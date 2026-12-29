@@ -1,46 +1,44 @@
 <!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bradd McBrearty — Technical Art Direction</title>
-<meta name="description" content="Explore Bradd McBrearty’s real-time films, interactive environments, visual effects and production workflows.">
+<meta name="description" content="Play eight real-time VFX scenes, inspect five films and explore technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
-<link rel="stylesheet" href="folio.css">
-<header><a class="logo" href="./"><i></i>Bradd McBrearty</a><nav><a href="#work">Work</a><a href="studies/films/">Films</a><a href="portfolio/about/">About</a></nav><a class="contact" href="mailto:bradd.mcbrearty@gmail.com">Contact ↗</a></header>
+<link rel="preload" href="start.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="folio.css?v=3">
+<link rel="modulepreload" href="studies/stage.js?v=35">
+<link rel="modulepreload" href="studies/redline.js?v=33">
+</head><body>
+<header><a class="word" href="./"><i></i>Bradd McBrearty</a><h1>Technical Art Direction</h1>
+<nav><a href="portfolio/work/">Credits</a><a href="portfolio/about/">About</a><a href="mailto:bradd.mcbrearty@gmail.com">Contact ↗</a></nav></header>
 <main>
-<section class="hero" aria-label="Featured work">
-<img id="art" src="studies/redline.webp" fetchpriority="high" alt="A scarlet concept car on a rain-slick track">
-<div class="intro"><p>Bradd McBrearty</p><h1>Technical<br>Art Direction</h1>
-<a class="cta" id="launch" href="studies/#redline">Explore Redline <span>↗</span></a></div>
-<div class="pager"><output aria-live="polite">01 / 03</output><button aria-label="Previous feature">←</button><button aria-label="Next feature">→</button></div>
-</section>
-<section id="work"><div class="row"><h2>Selected work</h2><div class="filters" aria-label="Filter projects"><button aria-pressed="true">All</button><button aria-pressed="false">Real-time</button><button aria-pressed="false">Direction</button><button aria-pressed="false">Tools</button></div></div>
-<div class="grid">
-<a class="project" data-tags="Real-time" href="studies/"><div><img loading="lazy" src="studies/ashfall.webp" alt=""></div><h3>VFX studies <span>↗</span></h3><small>Eight scenes · Pass breakdowns</small></a>
-<a class="project" data-tags="Real-time Direction" href="studies/films/"><div><img loading="lazy" src="studies/films/still-water.webp" alt=""></div><h3>Short films <span>↗</span></h3><small>Five films · Shot inspection</small></a>
-<a class="project" data-tags="Direction Real-time" href="game/"><div><img loading="lazy" src="game/art/court.webp" alt=""></div><h3>Overlords &amp; Outlaws <span>↗</span></h3><small>Dynastic strategy · Playable card game</small></a>
-<a class="project" data-tags="Real-time Tools" href="terrain/"><div><img loading="lazy" src="terrain.webp" alt=""></div><h3>Terrain workbench <span>↗</span></h3><small>Geospatial data · Procedural worlds</small></a>
-<a class="project" data-tags="Direction" href="eskate/"><div><img loading="lazy" src="eskate/race.webp" alt=""></div><h3>BnB Eskate <span>↗</span></h3><small>Product design · Board configurator</small></a>
-<a class="project" data-tags="Real-time" href="classroom/"><div><img loading="lazy" src="classroom.webp" alt=""></div><h3>Room to Wonder <span>↗</span></h3><small>First-person classroom · Lighting design</small></a>
-<a class="project" data-tags="Tools" href="atelier/"><div><img loading="lazy" src="studies/films/forest-delivery.webp" alt=""></div><h3>Local Atelier <span>↗</span></h3><small>ComfyUI · Film workflows and source kits</small></a>
-<a class="project" data-tags="Direction Tools" href="portfolio/"><div><img loading="lazy" src="portfolio/media/evidence/henry-vii-after-detail.webp" alt=""></div><h3>Art direction &amp; AI <span>↗</span></h3><small>Production art · Case studies and critique</small></a>
-</div></section></main>
-<footer><a class="logo" href="./"><i></i>Bradd McBrearty</a><a href="portfolio/work/">Production credits</a><a href="mailto:bradd.mcbrearty@gmail.com">Get in touch ↗</a></footer>
-<script>
-const features=[['Redline','studies/redline.webp','studies/#redline','A scarlet concept car on a rain-slick track'],['Still Water','studies/films/still-water.webp','studies/still-water/','Still Water film frame'],['BnB Eskate','eskate/race.webp','eskate/','A rider racing at sunset']]
-let index=0
-document.querySelectorAll('.pager button').forEach((b,i)=>b.onclick=()=>{
- index=(index+(i?1:2))%3
- const [name,img,url,alt]=features[index]
- document.querySelector('#art').src=img
- document.querySelector('#art').alt=alt
- document.querySelector('#launch').href=url
- document.querySelector('#launch').firstChild.nodeValue='Explore '+name+' '
- document.querySelector('output').value='0'+(index+1)+' / 03'
-})
-const buttons=document.querySelectorAll('.filters button')
-buttons.forEach((b,i)=>b.onclick=()=>{
- buttons.forEach(c=>c.setAttribute('aria-pressed',c===b))
- document.querySelectorAll('.project').forEach(a=>a.hidden=i!==0&&!a.dataset.tags.includes(b.textContent))
-})
-</script></html>
+<section class="show" aria-label="Featured 3D scene">
+<div class="screen">
+<video muted playsinline loop poster="start.webp" preload="none" aria-hidden="true"></video>
+<canvas id="surface" aria-label="Redline, a moving 3D race car. Drag to orbit."></canvas>
+<div class="status"><b></b><span id="mode">Redline</span></div>
+<div class="caption"><h2>Redline</h2>
+<div class="controls">
+<button id="play" aria-label="Pause animation" hidden><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
+<a class="open" href="studies/?shot=redline">Explore scene <span>↗</span></a>
+</div></div>
+</div>
+<div class="quick"><div class="line"><h2>VFX scenes</h2><a href="studies/">All scenes ↗</a></div><nav class="shots" aria-label="Open a VFX scene">
+<a href="studies/#redline" aria-label="Redline"><img src="studies/redline-sm.webp" alt=""><span>Redline</span></a>
+<a href="studies/#ashfall" aria-label="Ashfall"><img src="studies/ashfall-sm.webp" alt=""><span>Ashfall</span></a>
+<a href="studies/#undertow" aria-label="Undertow"><img src="studies/undertow-sm.webp" alt=""><span>Undertow</span></a>
+<a href="studies/#flux" aria-label="Flux"><img src="studies/flux-sm.webp" alt=""><span>Flux</span></a>
+<a href="studies/#monolith" aria-label="Monolith"><img src="studies/monolith-sm.webp" alt=""><span>Monolith</span></a>
+<a href="studies/#eclipse" aria-label="Eclipse"><img src="studies/eclipse-sm.webp" alt=""><span>Eclipse</span></a>
+<a href="studies/#bloom" aria-label="Bloom"><img src="studies/bloom-sm.webp" alt=""><span>Bloom</span></a>
+<a href="studies/#orrery" aria-label="Orrery"><img src="studies/orrery-sm.webp" alt=""><span>Orrery</span></a>
+</nav></div></section><section class="index" aria-label="Project directory"><div class="line"><h2>Projects</h2><span>01 — 08</span></div><div class="list">
+<a class="project" href="studies/"><img src="p0.webp" alt=""><div><h3>VFX studies</h3><small>8 interactive scenes</small></div><span aria-hidden="true">↗</span></a>
+<a class="project" href="studies/films/"><img src="p1.webp" alt=""><div><h3>Short films</h3><small>5 films & shot breakdowns</small></div><span aria-hidden="true">↗</span></a>
+<a class="project" href="game/"><img src="p2.webp" alt=""><div><h3>Overlords &amp; Outlaws</h3><small>Playable strategy game</small></div><span aria-hidden="true">↗</span></a>
+<a class="project" href="terrain/"><img src="p3.webp" alt=""><div><h3>Terrain workbench</h3><small>Maps & 3D asset library</small></div><span aria-hidden="true">↗</span></a>
+<a class="project" href="eskate/"><img src="p4.webp" alt=""><div><h3>BnB Eskate</h3><small>3D board configurator</small></div><span aria-hidden="true">↗</span></a>
+<a class="project" href="classroom/"><img src="p5.webp" alt=""><div><h3>Room to Wonder</h3><small>First-person classroom</small></div><span aria-hidden="true">↗</span></a>
+<a class="project" href="atelier/"><img src="p6.webp" alt=""><div><h3>Local Atelier</h3><small>ComfyUI workflows</small></div><span aria-hidden="true">↗</span></a>
+<a class="project" href="portfolio/"><img src="p7.webp" alt=""><div><h3>Art direction &amp; AI</h3><small>Case studies & production art</small></div><span aria-hidden="true">↗</span></a>
+</div></section></main><script type="module" src="home.js?v=3"></script></body></html>
