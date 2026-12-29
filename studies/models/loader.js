@@ -1,9 +1,63 @@
+async function meshStream(file,signal){
+  const response=await fetch(new URL(file,import.meta.url),{signal})
+  if(!response.ok)throw Error('Mesh unavailable')
+  return response.body.pipeThrough(new DecompressionStream('gzip'))
+}
+
+async function unpack(file){
+  return new Response(await meshStream(file)).arrayBuffer()
+}
+
+// tools/pack-pressure.py groups like bytes so gzip sees longer repetitions.
+// Stream straight into one delta buffer. The counts and version identify this
+// particular suit. A different revision must update all four parts together.
+async function pressureMesh(){
+  const count=368417,triangles=531414,version=1
+  const out=new Uint8Array(8+12*(count+triangles))
+  const header=new Uint32Array(out.buffer,0,2)
+  header[0]=count|0x80000000
+  header[1]=triangles
+  const controller=new AbortController()
+  async function readPart(i){
+    const stream=await meshStream('pressure-'+i+'.lanes?v='+version,controller.signal)
+    const reader=stream.getReader()
+    const start=8+12*Math.floor(i*count/3)
+    const stride=i===3?4:12
+    const records=i===3?3*triangles:Math.floor((i+1)*count/3)-Math.floor(i*count/3)
+    const end=start+records*stride
+    let prefix=0,lane=0,dst=start
+    while(true){
+      const {value,done}=await reader.read()
+      if(done)break
+      let j=0
+      while(prefix<9&&j<value.length){
+        if(value[j++]!==(prefix===8?i:out[prefix]))throw Error('Mismatched suit part')
+        prefix++
+      }
+      while(j<value.length){
+        if(lane>=stride)throw Error('Oversized suit part')
+        const stop=Math.min(value.length,j+Math.ceil((end-dst)/stride))
+        for(;j<stop;j++,dst+=stride)out[dst]=value[j]
+        if(dst>=end)dst=start+(++lane)
+      }
+    }
+    if(lane!==stride)throw Error('Incomplete suit part')
+  }
+  try{
+    await Promise.all([0,1,2,3].map(readPart))
+    return out.buffer
+  }catch(error){
+    controller.abort()
+    throw error
+  }
+}
+
 // Quantized indexed surfaces for beauty. Expand the index stream only for
 // inspection, where each triangle needs distinct barycentric coordinates.
 export async function loadMesh(gl,name){
-  const response=await fetch(new URL(name+'.mesh?v='+(name==='pressure'?7:1),import.meta.url))
-  if(!response.ok)throw Error(name+' mesh unavailable')
-  const bytes=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const bytes=await (name==='pressure'
+    ?pressureMesh().catch(()=>unpack('pressure.mesh?v=7'))
+    :unpack(name+'.mesh?v=1'))
   const [header,triangles]=new Uint32Array(bytes,0,2)
   const count=header&0x7fffffff
   if(bytes.byteLength!==8+12*(count+triangles))throw Error('Incomplete mesh')

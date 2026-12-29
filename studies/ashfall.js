@@ -1,6 +1,6 @@
 import {suitPasses,lightProjection,finishes} from './models/finishes.js?v=4'
 import {createStudy} from './space.js?v=12'
-import {hardware,metalInputs,loadMesh} from './models/loader.js?v=8'
+import {hardware,metalInputs,loadMesh} from './models/loader.js?v=9'
 
 const scene=`
 uniform vec4 framing;
