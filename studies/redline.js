@@ -1,7 +1,7 @@
 import {rainSurface} from './redline-rain.js?v=1'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlineMotion, motionGLSL, installMotion} from './redline-motion.js?v=13'
-import {carLayer, roofContacts} from './redline-car.js?v=17'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=18'
 import {fxLayers} from './redline-fx.js?v=16'
 import {createExposure} from './redline-post.js?v=6'
 
@@ -1155,14 +1155,15 @@ export async function createRedline(gl,field){
    if(!gl.isContextLost())console.warn('Keeping separate road and street',error)
  })
  try{
-   for(const layer of layers)layer.prepare?.()
- }finally{
-   try{await linked}catch(error){
-     await Promise.all([upgrade,environment])
-     if(startup)startup.dispose()
-     throw error
-   }
+   await Promise.all([linked,prepareCar()])
+ }catch(error){
+   await Promise.all([upgrade,environment])
+   if(startup)startup.dispose()
+   throw error
  }
+ // Restoration keeps the context object but invalidates its old textures.
+ if(!gl.isTexture(field))throw new Error('Redline context changed during startup')
+ for(const layer of layers)layer.prepare?.()
  return (time,x,y,pass,energy,controls={})=>{
    const {shot=-1,tap}=controls
    const directed=shot>=0

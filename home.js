@@ -77,10 +77,25 @@ function frame(now){
  try{draw()}catch{return fallback()}
  raf=requestAnimationFrame(frame)
 }
+// Give a cold graphics driver a head start without blocking links or video.
+// The temporary context lives only until the page obtains its own context.
+function warmDriver(){
+ if(typeof OffscreenCanvas==='undefined'||typeof Worker==='undefined')return
+ try{
+  const worker=new Worker(new URL('./warm.js?v=1',import.meta.url))
+  return new Promise(resolve=>{
+   const done=()=>{clearTimeout(timer);resolve(worker)}
+   const timer=setTimeout(done,900)
+   worker.onmessage=done
+   worker.onerror=e=>{e.preventDefault();done()}
+  })
+ }catch{}
+}
 async function boot(){
  const ticket=++attempt
+ let warming=ticket===1?warmDriver():null
  try{
-  const {createStage}=await import('./studies/stage.js?v=38')
+  const {createStage}=await import('./studies/stage.js?v=39')
   if(ticket!==attempt)return
   // Let the decoder submit the first frame before synchronous scene setup.
   // A stalled or unavailable preview should never delay the scene indefinitely.
@@ -92,7 +107,10 @@ async function boot(){
    })
    if(ticket!==attempt)return
   }
+  const worker=await warming
+  if(ticket!==attempt)return
   const renderer=createStage(canvas)
+  worker?.terminate();warming=null
   await renderer.select(3)
   if(ticket!==attempt)return
   stage=renderer
@@ -107,7 +125,7 @@ async function boot(){
   video.pause();resumeTime=null;live=true;canvas.classList.add('active')
   performance.mark('redline-live')
   sync()
- }catch{if(ticket===attempt)fallback()}
+ }catch{if(ticket===attempt)fallback()}finally{warming?.then(worker=>worker.terminate())}
 }
 // Hosts without byte ranges can report a completed seek at zero instead
 // of the requested frame. Retain the scene clock if that happens.

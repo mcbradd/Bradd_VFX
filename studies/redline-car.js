@@ -200,7 +200,43 @@ function shoulder(u,t){
 // height once, including all contact samples and both camera passes.
 const rollingRadius=.348,rideDrop=.38-rollingRadius
 const stride=10
-let mesh
+let mesh,preparation,rainHits
+
+// A dedicated module worker owns the scratch arrays. Only the packed buffers
+// and contact samples cross threads. Context restores reuse the page copy.
+if(typeof WorkerGlobalScope!=='undefined' && self instanceof WorkerGlobalScope &&
+   self.name==='redline-car'){
+  const geometry=assemble()
+  self.postMessage({geometry,hits:roofContacts()},[geometry.vertices.buffer,geometry.indices.buffer])
+}
+
+export function prepareCar(){
+  if(mesh||typeof Worker==='undefined')return
+  return preparation??=new Promise(resolve=>{
+    let worker,timer
+    const finish=()=>{
+      clearTimeout(timer)
+      worker?.terminate()
+      resolve() // assemble() still runs locally if worker startup failed.
+    }
+    try{
+      worker=new Worker(import.meta.url,{type:'module',name:'redline-car'})
+      worker.onerror=e=>{e.preventDefault();finish()}
+      worker.onmessageerror=finish
+      worker.onmessage=({data})=>{
+        if(data?.geometry?.vertices instanceof Float32Array &&
+           data.geometry.vertices.length>0 && data.geometry.vertices.length%stride===0 &&
+           data.geometry.indices instanceof Uint32Array && data.geometry.indices.length>0 &&
+           data.geometry.indices.length%3===0 && data.hits?.length===512){
+          mesh=data.geometry
+          rainHits=data.hits
+        }
+        finish()
+      }
+      timer=setTimeout(finish,8000)
+    }catch{finish()}
+  })
+}
 function assemble(){
   if(mesh)return mesh
   const data=[],tri=[]
@@ -1428,6 +1464,7 @@ function assemble(){
 // each height and normal at the exact hit so rain never lands over a gap.
 // Returned entries use plain arrays in car-local coordinates.
 export function roofContacts(count=512){
+  if(count===512&&rainHits)return rainHits
   const {vertices:v,indices:idx}=assemble()
   const grid=32,cells=Array.from({length:grid*grid},()=>[])
   const gx=x=>min(grid-1,max(0,Math.floor((x+1.2)/2.4*grid)))
