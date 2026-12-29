@@ -1,21 +1,41 @@
 const canvas=document.querySelector('#surface'),video=document.querySelector('video')
 const play=document.querySelector('#play'),mode=document.querySelector('#mode')
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
-let playing=!reduce.matches, stage,live=false,failed=false,raf=0,last=0,time=1.5,yaw=0,pitch=0,drag
+play.releasePreview?.()
+let blocked=play.dataset.motion==='blocked'
+let playing=play.dataset.motion?play.dataset.motion==='on':!reduce.matches
+let stage,live=false,failed=false,raf=0,last=0,time=1.5,yaw=0,pitch=0,drag
+let previewRequest=0,resumeTime=null,resumeStart=null
+const quality={}
 let attempt=0,scale=1,times=[],dirty=true
 video.muted=true
 function label(){
  play.setAttribute('aria-label',playing?'Pause animation':'Play animation')
  play.querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
- mode.textContent=live?(playing?'Live 3D':'Paused Â· 3D'):failed?'Film preview':playing?'Loading 3D':'Preview'
+ mode.textContent=live?(playing?'Live 3D':'Paused · 3D'):failed?(playing?'Film preview':'Preview'):playing?'Loading 3D':'Preview'
+}
+function sceneTime(){
+ if(resumeTime===null)return (1.5+video.currentTime)%15
+ return (resumeTime+(resumeStart===null?0:(performance.now()-resumeStart)/1000))%15
 }
 function sync(){
+ if(resumeTime!==null){
+  resumeTime=sceneTime()
+  resumeStart=playing&&!document.hidden?performance.now():null
+ }
+ const request=++previewRequest
  cancelAnimationFrame(raf);last=0
  if(playing&&!document.hidden){
   if(live)raf=requestAnimationFrame(frame)
   else {
    if(!video.hasAttribute('src')) video.src='start.mp4?v=2'
-   video.play().catch(()=>{})
+   if(video.error)video.load()
+   if(resumeTime!==null)video.currentTime=(resumeTime+13.5)%15
+   video.play().catch(()=>{
+    if(request!==previewRequest||live||document.hidden)return
+    if(resumeTime!==null)resumeTime=sceneTime()
+    resumeStart=null;blocked=true;playing=false;label()
+   })
   }
  }else video.pause()
  label()
@@ -23,13 +43,21 @@ function sync(){
 function draw(){
  if(dirty){
   const w=canvas.clientWidth,h=canvas.clientHeight
-  const ratio=Math.min(2,devicePixelRatio,Math.sqrt((w<650?680000:1400000)*scale/(w*h)))
+  if(!w||!h)return
+  const fit=q=>Math.min(2,devicePixelRatio,Math.sqrt((w<650?680000:1400000)*q/(w*h)),4096/w,4096/h)
+  const full=fit(1),ratio=fit(scale)
+  quality.width=Math.round(w*full);quality.height=Math.round(h*full)
   canvas.width=Math.max(2,Math.round(w*ratio));canvas.height=Math.max(2,Math.round(h*ratio))
   dirty=false
  }
- stage.draw(time,0,0,0,.65,{shot:time,yaw,pitch,amount:.65,steering:.5,split:.5})
+ stage.draw(time,0,0,0,.65,{quality,shot:time,yaw,pitch,amount:.65,steering:.5,split:.5})
 }
 function fallback(){
+ if(live){
+  resumeStart=null;resumeTime=time
+  if(video.hasAttribute('src')&&!video.error)video.currentTime=(time+13.5)%15
+ }
+ drag=null;stage=null;times=[]
  attempt++;failed=true;live=false;canvas.classList.remove('active');sync()
 }
 function frame(now){
@@ -54,24 +82,43 @@ async function boot(){
  try{
   const {createStage}=await import('./studies/stage.js?v=36')
   if(ticket!==attempt)return
+  // Let the decoder submit the first frame before synchronous scene setup.
+  // A stalled or unavailable preview should never delay the scene indefinitely.
+  if(playing&&!failed&&video.readyState<2&&resumeTime===null){
+   await new Promise(resolve=>{
+    const done=()=>{clearTimeout(timer);video.removeEventListener('playing',done);resolve()}
+    const timer=setTimeout(done,100)
+    video.addEventListener('playing',done)
+   })
+   if(ticket!==attempt)return
+  }
   const renderer=createStage(canvas)
   await renderer.select(3)
   if(ticket!==attempt)return
   stage=renderer
-  time=(1.5+video.currentTime)%15
+  time=sceneTime()
   draw()
   await new Promise(requestAnimationFrame)
   if(ticket!==attempt)return
-  time=(1.5+video.currentTime)%15
+  time=sceneTime()
   draw()
-  video.pause();live=true;canvas.classList.add('active')
+  if(blocked&&!reduce.matches)playing=true
+  blocked=false
+  video.pause();resumeTime=null;live=true;canvas.classList.add('active')
   performance.mark('redline-live')
   sync()
  }catch{if(ticket===attempt)fallback()}
 }
+// Hosts without byte ranges can report a completed seek at zero instead
+// of the requested frame. Retain the scene clock if that happens.
+video.addEventListener('seeked',()=>{
+ if(video.seeking||resumeTime===null)return
+ const delta=Math.abs((video.currentTime+1.5)%15-resumeTime)
+ if(Math.min(delta,15-delta)<.1)resumeTime=null
+})
 play.hidden=false
-play.onclick=()=>{playing=!playing;sync()}
-reduce.onchange=()=>{playing=!reduce.matches;sync()}
+play.onclick=()=>{blocked=false;playing=!playing;sync()}
+reduce.onchange=()=>{blocked=false;playing=!reduce.matches;sync()}
 document.addEventListener('visibilitychange',sync)
 window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
 new ResizeObserver(()=>{dirty=true;if(live&&!playing)draw()}).observe(canvas)

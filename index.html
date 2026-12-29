@@ -6,6 +6,7 @@
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="folio.css?v=4">
+<link rel="modulepreload" href="home.js?v=5">
 <link rel="modulepreload" href="studies/stage.js?v=36">
 <link rel="modulepreload" href="studies/redline.js?v=34">
 </head><body>
@@ -23,6 +24,39 @@
 <a class="open" href="studies/?shot=redline">Explore scene <span>↗</span></a>
 </div></div>
 </div>
+<script>
+{
+ // Keep the preview controllable even while the renderer downloads.
+ const video=document.querySelector('video'),play=document.querySelector('#play')
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+ let request=0
+ function preview(on){
+   const id=++request
+   play.dataset.motion=on?'on':'off'
+   play.hidden=false
+   play.setAttribute('aria-label',on?'Pause animation':'Play animation')
+   play.querySelector('path').setAttribute('d',on?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
+   if(!on||document.hidden)return video.pause()
+   video.muted=true
+   if(!video.hasAttribute('src'))video.src='start.mp4?v=2'
+   video.play().catch(()=>{
+     if(id!==request)return
+     preview(false)
+     play.dataset.motion='blocked'
+   })
+ }
+ play.onclick=()=>preview(play.dataset.motion!=='on')
+ reduce.onchange=()=>preview(!reduce.matches)
+ document.onvisibilitychange=()=>preview(play.dataset.motion==='on')
+ play.releasePreview=()=>{
+   request++
+   reduce.onchange=null
+   document.onvisibilitychange=null
+   delete play.releasePreview
+ }
+ preview(!reduce.matches)
+}
+</script>
 <div class="quick"><div class="line"><h2>VFX scenes</h2><a href="studies/">All scenes ↗</a></div><nav class="shots" aria-label="Open a VFX scene">
 <a href="studies/#redline" aria-label="Redline"><img src="studies/redline-sm.webp" alt=""><span>Redline</span></a>
 <a href="studies/#ashfall" aria-label="Ashfall"><img src="studies/ashfall-sm.webp" alt=""><span>Ashfall</span></a>
@@ -41,4 +75,4 @@
 <a class="project" href="classroom/"><img src="p5.webp" alt=""><div><h3>Room to Wonder</h3><small>First-person classroom</small></div><span aria-hidden="true">↗</span></a>
 <a class="project" href="atelier/"><img src="p6.webp" alt=""><div><h3>Local Atelier</h3><small>ComfyUI workflows</small></div><span aria-hidden="true">↗</span></a>
 <a class="project" href="portfolio/"><img src="p7.webp" alt=""><div><h3>Art direction &amp; AI</h3><small>Case studies & production art</small></div><span aria-hidden="true">↗</span></a>
-</div></section></main><script type="module" src="home.js?v=4"></script></body></html>
+</div></section></main><script type="module" src="home.js?v=5"></script></body></html>
