@@ -170,7 +170,16 @@ function leaveOpening(){
   $('#exit').hidden=true
   sizeStage()
 }
+let retryTimer
+function clearDelay(){
+  clearTimeout(retryTimer)
+  if(document.activeElement.matches('[data-retry]')&&studio.classList.contains('delayed')){
+    $(opening?'#exit':'#inspect').focus({preventScroll:true})
+  }
+  studio.classList.remove('delayed')
+}
 function handleFallback(){
+  clearDelay()
   const restorePassFocus=document.activeElement.matches('[data-pass="3"],[data-pass="4"],#comparison')
   stillCamera=opening||cinema
   leaveOpening()
@@ -191,6 +200,7 @@ function handleFallback(){
   syncPlay()
 }
 async function show(i,update=true,launch=false){
+  clearDelay()
   hideGesture()
   leaveOpening()
   stillCamera=false
@@ -203,7 +213,7 @@ async function show(i,update=true,launch=false){
   opening=launch&&!!shot.frames&&!fallback
   if(opening){
     studio.classList.add('cinema','immersive')
-    $('#loadingShot').textContent='Loading '+shot.name+'…'
+    $('#loadingShot span').textContent='Loading '+shot.name+'…'
     $('#exit').hidden=false
   }else if(studio.classList.contains('cinema')){
     studio.classList.remove('cinema','immersive')
@@ -239,6 +249,11 @@ async function show(i,update=true,launch=false){
   }
   sizeStage()
   if(fallback)return
+  // Slow connections can still finish. Offer a restart without replacing
+  // the current attempt or letting an old timer affect the next shot.
+  retryTimer=setTimeout(()=>{
+    if(ticket===token&&!ready)studio.classList.add('delayed')
+  },15000)
   try{
     const {createStage}=await import('./stage.js?v=43')
     if(ticket!==token)return
@@ -251,6 +266,7 @@ async function show(i,update=true,launch=false){
     // Direct camera links and active inspection still request all programs.
     const deferUpgrade=index===3&&!opening&&!inspecting()
     if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
+    clearDelay()
     ready=true
     $('#divider').hidden=pass!==3
     updateNotes()
@@ -587,6 +603,9 @@ motion.addEventListener('change',e=>{
   syncPlay()
 })
 $('#inspect').onclick=()=>inspect(true)
+// A failed module import is cached by the document. Reloading retries the
+// complete graph with a clean context and preserves the selected URL.
+for(const button of $$('[data-retry]'))button.onclick=()=>location.reload()
 $('#explore').onclick=()=>inspect(true,true)
 $('#switchMode').onclick=()=>setLabMode(!directing())
 $('#stepBack').onclick=()=>show(adjacent(-1))

@@ -400,6 +400,17 @@ dialog p + p {margin-top:14px}
 }
 
 #sequence {min-height:32px;font:700 12px Manrope,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);background:#1210109e;border:1px solid #ffffff73;border-radius:20px;padding:0 13px;gap:6px}
+[data-retry] {display:none}
+#studio.inactive :is(.actions,.labLinks) [data-retry],
+#studio.delayed :is(.tag,#loadingShot) [data-retry] {display:inline-flex}
+#studio.delayed #sequence {display:none}
+#studio.delayed #hero .tag {display:flex}
+:is(.tag,#loadingShot) [data-retry] {
+  background:#141415ec;color:var(--ink);border:1px solid var(--dim);
+  border-radius:24px;min-height:36px;padding:0 12px;font:700 13px Manrope,sans-serif;
+  text-transform:none;letter-spacing:0
+}
+[data-retry] svg {color:#ff9267}
 #sequence svg {width:13px;height:13px;color:var(--fire);fill:currentColor}
 #sequence:hover,#transport button:not(#sound):hover {color:var(--fire)}
 #sequence:disabled {color:#ffb493;cursor:wait}

@@ -553,6 +553,17 @@ dialog p + p {margin-top:14px}
 }
 
 #sequence {min-height:32px;font:700 12px Manrope,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);background:#1210109e;border:1px solid #ffffff73;border-radius:20px;padding:0 13px;gap:6px}
+[data-retry] {display:none}
+#studio.inactive :is(.actions,.labLinks) [data-retry],
+#studio.delayed :is(.tag,#loadingShot) [data-retry] {display:inline-flex}
+#studio.delayed #sequence {display:none}
+#studio.delayed #hero .tag {display:flex}
+:is(.tag,#loadingShot) [data-retry] {
+  background:#141415ec;color:var(--ink);border:1px solid var(--dim);
+  border-radius:24px;min-height:36px;padding:0 12px;font:700 13px Manrope,sans-serif;
+  text-transform:none;letter-spacing:0
+}
+[data-retry] svg {color:#ff9267}
 #sequence svg {width:13px;height:13px;color:var(--fire);fill:currentColor}
 #sequence:hover,#transport button:not(#sound):hover {color:var(--fire)}
 #sequence:disabled {color:#ffb493;cursor:wait}
@@ -734,12 +745,13 @@ button.nativeMute {bottom:54px}
 
     <section id="hero" aria-labelledby="title">
       <div id="intro" aria-live="polite" aria-atomic="true">
-        <p class="tag">Real-time VFX <button id="sequence" hidden><svg><use href="#start"/></svg>Play shot</button></p>
+        <p class="tag">Real-time VFX <button id="sequence" hidden><svg><use href="#start"/></svg>Play shot</button><button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button></p>
         <h1 id="title">Redline</h1>
         <p id="technique">Drift smoke &amp; wet reflections</p>
       </div>
       <div class="actions">
         <button id="explore"><svg><use href="#adjust"/></svg>Explore scene</button>
+        <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button>
         <button id="inspect"><svg><use href="#layers"/></svg>Breakdown</button>
       </div>
     </section>
@@ -834,6 +846,7 @@ button.nativeMute {bottom:54px}
           <p id="prompt"></p>
           <div class="labLinks">
             <button id="switchMode"><svg><use href="#layers"/></svg><span>Breakdown</span></button>
+            <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button>
             <button id="restore"><svg><use href="#reset"/></svg>Reset</button>
             <a href="orrery-concept.webp" target="_blank" rel="noopener" aria-label="Open Orrery concept art in a new tab">Concept</a>
             <a href="orrery.mp4" target="_blank" rel="noopener" aria-label="Watch the 15-second Orrery film in a new tab">Film</a>
@@ -850,7 +863,7 @@ button.nativeMute {bottom:54px}
         <button id="again">Replay</button>
       </div>
     </div>
-    <p id="loadingShot" role="status">Loading 3D…</p>
+    <p id="loadingShot"><span role="status">Loading 3D…</span> <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button></p>
     <button hidden id="exit" class="circle" aria-label="Leave immersive view"><svg><use href="#close"/></svg></button>
 
     <noscript>
@@ -927,7 +940,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=51">
+  <script type="module" data-source="site.js?v=52">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1144,7 +1157,16 @@ function leaveOpening(){
   $('#exit').hidden=true
   sizeStage()
 }
+let retryTimer
+function clearDelay(){
+  clearTimeout(retryTimer)
+  if(document.activeElement.matches('[data-retry]')&&studio.classList.contains('delayed')){
+    $(opening?'#exit':'#inspect').focus({preventScroll:true})
+  }
+  studio.classList.remove('delayed')
+}
 function handleFallback(){
+  clearDelay()
   const restorePassFocus=document.activeElement.matches('[data-pass="3"],[data-pass="4"],#comparison')
   stillCamera=opening||cinema
   leaveOpening()
@@ -1165,6 +1187,7 @@ function handleFallback(){
   syncPlay()
 }
 async function show(i,update=true,launch=false){
+  clearDelay()
   hideGesture()
   leaveOpening()
   stillCamera=false
@@ -1177,7 +1200,7 @@ async function show(i,update=true,launch=false){
   opening=launch&&!!shot.frames&&!fallback
   if(opening){
     studio.classList.add('cinema','immersive')
-    $('#loadingShot').textContent='Loading '+shot.name+'…'
+    $('#loadingShot span').textContent='Loading '+shot.name+'…'
     $('#exit').hidden=false
   }else if(studio.classList.contains('cinema')){
     studio.classList.remove('cinema','immersive')
@@ -1213,6 +1236,11 @@ async function show(i,update=true,launch=false){
   }
   sizeStage()
   if(fallback)return
+  // Slow connections can still finish. Offer a restart without replacing
+  // the current attempt or letting an old timer affect the next shot.
+  retryTimer=setTimeout(()=>{
+    if(ticket===token&&!ready)studio.classList.add('delayed')
+  },15000)
   try{
     const {createStage}=await import('./stage.js?v=43')
     if(ticket!==token)return
@@ -1225,6 +1253,7 @@ async function show(i,update=true,launch=false){
     // Direct camera links and active inspection still request all programs.
     const deferUpgrade=index===3&&!opening&&!inspecting()
     if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
+    clearDelay()
     ready=true
     $('#divider').hidden=pass!==3
     updateNotes()
@@ -1561,6 +1590,9 @@ motion.addEventListener('change',e=>{
   syncPlay()
 })
 $('#inspect').onclick=()=>inspect(true)
+// A failed module import is cached by the document. Reloading retries the
+// complete graph with a clean context and preserves the selected URL.
+for(const button of $$('[data-retry]'))button.onclick=()=>location.reload()
 $('#explore').onclick=()=>inspect(true,true)
 $('#switchMode').onclick=()=>setLabMode(!directing())
 $('#stepBack').onclick=()=>show(adjacent(-1))
