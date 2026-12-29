@@ -160,6 +160,10 @@ function tick(stamp) {
 function stop() {
   cancelAnimationFrame(raf)
   state.playing = false
+  disconnectSource()
+}
+
+function disconnectSource() {
   source?.stop()
   source?.disconnect()
   source = undefined
@@ -175,23 +179,34 @@ function pause() {
   refresh()
 }
 
-function play() {
-  if (!state.ready || state.playing || document.hidden) return
-  if (preview) seek(0)
-  if (!state.ready) return
+function beginEpoch(moving) {
   if (state.sound && audio.state === 'running') {
     source = audio.createBufferSource()
     source.buffer = mix
     source.loop = true
     source.playbackRate.value = rate
     source.connect(audio.destination)
-    start = (Math.round(audio.currentTime * sampleRate) + 1280) / sampleRate
-    source.start(start, offset)
+    const when = (Math.round(audio.currentTime * sampleRate) + 1280) / sampleRate
+    // During a mute change the picture is already moving. Schedule the
+    // sample that will be current when the new source reaches its start.
+    start = moving ? clock() : when
+    const position = offset + rate * (when - start)
+    const sample = Math.round(position * sampleRate) / sampleRate
+    if (moving) start += (position - sample) / rate
+    else offset = sample % duration
+    source.start(when, sample % duration)
   } else {
     if (state.sound) soundError = true
     state.sound = false
     start = performance.now() / 1000
   }
+}
+
+function play() {
+  if (!state.ready || state.playing || document.hidden) return
+  if (preview) seek(0)
+  if (!state.ready) return
+  beginEpoch(false)
   state.playing = true
   priorTick = undefined
   refresh()
@@ -235,11 +250,13 @@ const setSplit = split => inspect({split})
 const setIntensity = intensity => inspect({intensity})
 
 function activateSound(enabled) {
-  const resume = state.playing
-  if (resume) pause()
+  if (state.playing) {
+    offset = elapsed() % duration
+    disconnectSource()
+  }
   state.sound = enabled
-  if (resume) play()
-  else refresh()
+  if (state.playing) beginEpoch(true)
+  refresh()
 }
 
 function cancelSoundLoad() {
