@@ -79,7 +79,11 @@ export function createProgramBatch(gl){
       for(const {p} of programs)gl.linkProgram(p)
       if(ext){
         gl.flush()
-        while(programs.some(({p})=>!gl.getProgramParameter(p,ext.COMPLETION_STATUS_KHR))){
+        while(programs.some(({p})=>{
+          const done=gl.getProgramParameter(p,ext.COMPLETION_STATUS_KHR)
+          if(done==null)throw Error('Shader program no longer available')
+          return !done
+        })){
           if(gl.isContextLost())throw Error('WebGL context lost')
           await new Promise(resolve=>setTimeout(resolve,16))
         }
@@ -108,16 +112,35 @@ export function createSpace(gl,field,layers,batch){
   const depth=reflect?gl.createRenderbuffer():null
   const mirror=reflect?gl.createTexture():null
   let mw=0,mh=0
-  const programs=layers.map(({vertex=screen,fragment,draw,reflect})=>{
+  function program({vertex=screen,fragment,draw,reflect,bind},batch){
     const vs=common+vertex,fs=common+compare+fragment
     const item=batch?batch.add(vs,fs):compile(gl,vs,fs)
     if(!batch){
       gl.linkProgram(item.p)
       uniforms(gl,item)
     }
+    bind?.(item.p)
     return {...item,draw,reflect}
-  })
-  return (time,x,y,pass,energy,{tap,amount=.65,steering=.5,yaw=0,pitch=0,split=.5,framing,neck,quality})=>{
+  }
+  const programs=layers.map(layer=>program(layer,batch))
+  // A replacement takes effect only after all links succeed. Promise
+  // callbacks run between frames, never midway through a reflection.
+  async function replace(start,count,layer,ready){
+    const next=createProgramBatch(gl)
+    const item=program(layer,next)
+    // Retire the pending program on initial failure, even if its own
+    // asynchronous compilation is still being polled.
+    const result=next.finish().then(()=>null,error=>error)
+    try{await ready}catch{
+      if(!(await result))gl.deleteProgram(item.p)
+      return
+    }
+    const failure=await result
+    if(failure)throw failure
+    if(!gl.isProgram(item.p))return
+    for(const old of programs.splice(start,count,item))gl.deleteProgram(old.p)
+  }
+  function drawFrame(time,x,y,pass,energy,{tap,amount=.65,steering=.5,yaw=0,pitch=0,split=.5,framing,neck,quality}){
     const width=gl.drawingBufferWidth,height=gl.drawingBufferHeight
     // Adaptive pixel scaling must leave the study's geometry unchanged.
     const axis=Math.min(quality?.width??width,quality?.height??height)
@@ -182,4 +205,6 @@ export function createSpace(gl,field,layers,batch){
     gl.disable(gl.BLEND)
     gl.activeTexture(gl.TEXTURE0)
   }
+  drawFrame.replace=replace
+  return drawFrame
 }

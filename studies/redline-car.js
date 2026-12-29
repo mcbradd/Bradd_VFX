@@ -1601,7 +1601,9 @@ vec3 hardware(int kind,vec3 p,vec3 N,vec3 V,vec3 R,vec3 env,float ao){
  return c*ao;
 }
 `
-const carFragment=`
+// Group zero is the combined shader. During cold startup the first
+// program shades paint and the second handles every remaining finish.
+const carFragment=group=>`
 in vec3 autoWorld,autoNormal,autoRaw,autoEdge;
 in vec2 autoMask;
 flat in int autoFinish,autoPart;
@@ -2602,8 +2604,7 @@ void main(){
  }
  vec3 p=autoRaw;
  float x=abs(p.x),y=p.y,z=p.z;
- bool glass=autoFinish==2;
- bool coated=autoFinish==1||glass;
+ ${group===1?'const bool glass=false,coated=true;':'bool glass=autoFinish==2;\n bool coated='+(group===2?'glass':'autoFinish==1||glass')+';'}
  float water=0.;
  vec3 normal=N;
  if(coated)normal=rainCoat(p,N,glass,water);
@@ -2622,9 +2623,7 @@ void main(){
        c+=vec3(.58,.76,.97)*(.009+.025*high)*(.45+.55*sat(normal.y));
        c+=vec3(.59,.77,1.)*(.092+.27*high)*water*water;
      }
-   }else{
-     c=automotive(p,normal,V,ao,water);
-   }
+   }${group===2?'':'else{\n     c=automotive(p,normal,V,ao,water);\n   }'}
    float beadResponse=glass?.064:mix(.043,.146,smoothstep(.29,.86,normal.y));
    c+=vec3(.91,.93,1.)*(beadResponse*water*water+.002*water)*(.28+.72*grain)*ao;
  }else if(autoFinish>=10){
@@ -2861,6 +2860,7 @@ void main(){
 
 export function carLayer(gl,scene,lighting){
   let geometry,main,wire
+  const runs=[],programs=[]
   function upload(buffer){
     const vao=gl.createVertexArray()
     gl.bindVertexArray(vao)
@@ -2877,13 +2877,22 @@ export function carLayer(gl,scene,lighting){
     geometry=assemble()
     main=upload(geometry.vertices)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geometry.indices,gl.STATIC_DRAW)
+    const {indices,vertices}=geometry
+    // Preserve the original winner at equal depth, including reflections.
+    for(let i=0;i<indices.length;i+=3){
+      const group=vertices[indices[i]*stride+6]===1?1:2
+      if(runs[runs.length-1]?.group!==group)runs.push({group,first:i,count:0})
+      runs[runs.length-1].count+=3
+    }
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER,null)
   }
-  return {
-    vertex:scene+carVertex,fragment:scene+lighting+carFragment,reflect:true,prepare,
-    draw(gl,small,pass){
+  function draw(gl,small,pass,group=0){
+      const split=group!==0&&pass!==1&&pass!==4&&pass!==5&&pass!==6
+      // Both layers receive the current uniforms from createSpace. Submit
+      // their runs only once, after both sets of uniforms are installed.
+      if(group===1)return
       if(!main)prepare()
       const {vertices,indices}=geometry
       gl.enable(gl.DEPTH_TEST)
@@ -2903,9 +2912,22 @@ export function carLayer(gl,scene,lighting){
         gl.drawArrays(gl.TRIANGLES,0,indices.length)
       }else{
         gl.bindVertexArray(main)
-        gl.drawElements(gl.TRIANGLES,indices.length,indices.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0)
+        const size=indices.BYTES_PER_ELEMENT
+        const type=size===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
+        if(split){
+          for(const run of runs){
+            gl.useProgram(programs[run.group])
+            gl.drawElements(gl.TRIANGLES,run.count,type,run.first*size)
+          }
+        }else gl.drawElements(gl.TRIANGLES,indices.length,type,0)
       }
       gl.bindVertexArray(null)
-    }
   }
+  const vertex=scene+carVertex
+  const layers=[1,2].map(group=>({
+    vertex,reflect:true,prepare,bind:p=>{programs[group]=p},
+    fragment:scene+lighting+carFragment(group),
+    draw:(gl,small,pass)=>draw(gl,small,pass,group)
+  }))
+  return {vertex,layers,reflect:true,prepare,fragment:scene+lighting+carFragment(0),draw:(gl,small,pass)=>draw(gl,small,pass)}
 }

@@ -1,7 +1,7 @@
 import {rainSurface} from './redline-rain.js?v=1'
-import {createSpace,createProgramBatch} from './space.js?v=12'
+import {createSpace,createProgramBatch} from './space.js?v=13'
 import {redlineMotion, motionGLSL, installMotion} from './redline-motion.js?v=13'
-import {carLayer, roofContacts} from './redline-car.js?v=16'
+import {carLayer, roofContacts} from './redline-car.js?v=17'
 import {fxLayers} from './redline-fx.js?v=16'
 import {createExposure} from './redline-post.js?v=6'
 
@@ -1062,23 +1062,35 @@ export async function createRedline(gl,field){
  const car=carLayer(gl,motionGLSL,fixtures)
  const effects=fxLayers(gl,motionGLSL,fixtures,()=>roofContacts(512),car)
  let motion
- const layers=[{fragment:backdrop,reflect:true},rubber,car,...effects].map(layer=>({
+ const parallel=gl.getExtension('KHR_parallel_shader_compile')
+ const withMotion=layer=>({
    ...layer,draw(gl,small,pass,u){
      installMotion(gl,u,motion)
      if(layer.draw)layer.draw(gl,small,pass,u,motion)
      else gl.drawArrays(gl.TRIANGLES,0,3)
    }
- }))
+ })
+ const body=parallel?car.layers:[car]
+ const base=[{fragment:backdrop,reflect:true},rubber]
+ const layers=[...base,...body,...effects].map(withMotion)
  const batch=createProgramBatch(gl)
  const render=createSpace(gl,field,layers,batch)
  const expose=createExposure(gl,batch,redlineMotion)
  // Submit every link before tessellating the car and tracing roof contacts.
  // With KHR_parallel_shader_compile the driver can work during preparation.
  const linked=batch.finish()
+ // The two specialized programs can finish before the environment.
+ // Once the combined program is ready, retire both to save draw calls.
+ const upgrade=parallel&&render.replace(base.length,body.length,withMotion(car),linked).catch(error=>{
+   if(!gl.isContextLost())console.warn('Keeping separate Redline materials',error)
+ })
  try{
    for(const layer of layers)layer.prepare?.()
  }finally{
-   await linked
+   try{await linked}catch(error){
+     await upgrade
+     throw error
+   }
  }
  return (time,x,y,pass,energy,controls={})=>{
    const {shot=-1,tap}=controls
