@@ -3,7 +3,7 @@ const scenes=[
   async()=> (await import('./ashfall.js?v=27')).createAshfall,
   async()=> (await import('./undertow.js?v=22')).createUndertow,
   async()=> (await import('./flux.js?v=22')).createFlux,
-  async()=> (await import('./redline.js?v=37')).createRedline,
+  async()=> (await import('./redline.js?v=38')).createRedline,
   async()=> (await import('./monolith.js?v=22')).createMonolith,
   async()=> (await import('./eclipse.js?v=22')).createEclipse,
   async()=> (await import('./bloom.js?v=23')).createBloom,
@@ -34,7 +34,7 @@ export function createStage(canvas){
   let field
   const studies=[],pending=[]
   let shot=-1,request=0
-  async function select(index){
+  async function select(index,options){
     const ticket=++request
     if(!studies[index]){
       // A return visit can share a compile without reviving its old selection.
@@ -44,7 +44,7 @@ export function createStage(canvas){
         // Flux has no 3D noise sampler. Pay for the seeded field once,
         // only after a consumer wins selection in this context.
         if(index!==2 && !field)field=createField(gl)
-        pending[index]=Promise.resolve(create(gl,field))
+        pending[index]=Promise.resolve(create(gl,field,options))
           .then(study=>{studies[index]=study})
           .finally(()=>{pending[index]=null})
       }

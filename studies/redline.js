@@ -1121,7 +1121,7 @@ const rubber={vertex:rubberVertex,fragment:rubberFragment,draw(gl,small,pass,u,m
  gl.depthMask(true)
 }}
 
-export async function createRedline(gl,field){
+export async function createRedline(gl,field,{deferUpgrade=false}={}){
  const car=carLayer(gl,motionGLSL,fixtures)
  const effects=fxLayers(gl,motionGLSL,fixtures,()=>roofContacts(512),car)
  let motion
@@ -1141,23 +1141,28 @@ export async function createRedline(gl,field){
  const batch=createProgramBatch(gl)
  const render=createSpace(gl,field,layers,batch)
  const expose=createExposure(gl,batch,redlineMotion)
- // Submit every link before tessellating the car and tracing roof contacts.
+ // Submit every required link before waiting for car geometry.
  // With KHR_parallel_shader_compile the driver can work during preparation.
  const linked=batch.finish()
  // Retire each pair independently as its combined program completes.
  // A failed optional link leaves the corresponding startup layers intact.
- const upgrade=parallel&&render.replace(base.length,body.length,withMotion(car),linked).catch(error=>{
-   if(!gl.isContextLost())console.warn('Keeping separate Redline materials',error)
- })
- const environment=startup&&render.replace(0,2,withMotion(full),linked).then(swapped=>{
-   if(swapped)startup.dispose()
- }).catch(error=>{
-   if(!gl.isContextLost())console.warn('Keeping separate road and street',error)
- })
+ function combine(){
+   const upgrade=parallel&&render.replace(base.length,body.length,withMotion(car),linked).catch(error=>{
+     if(!gl.isContextLost())console.warn('Keeping separate Redline materials',error)
+   })
+   const environment=startup&&render.replace(0,2,withMotion(full),linked).then(swapped=>{
+     if(swapped)startup.dispose()
+   }).catch(error=>{
+     if(!gl.isContextLost())console.warn('Keeping separate road and street',error)
+   })
+   return Promise.all([upgrade,environment])
+ }
+ let pending=parallel&&deferUpgrade
+ const upgrades=pending?null:combine()
  try{
    await Promise.all([linked,prepareCar()])
  }catch(error){
-   await Promise.all([upgrade,environment])
+   await upgrades
    if(startup)startup.dispose()
    throw error
  }
@@ -1165,6 +1170,10 @@ export async function createRedline(gl,field){
  if(!gl.isTexture(field))throw new Error('Redline context changed during startup')
  for(const layer of layers)layer.prepare?.()
  return (time,x,y,pass,energy,controls={})=>{
+   if(pending&&controls.upgrade){
+     pending=false
+     combine()
+   }
    const {shot=-1,tap}=controls
    const directed=shot>=0
    function sample(at,view,sampleX=0,sampleY=0){

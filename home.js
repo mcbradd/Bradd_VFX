@@ -7,6 +7,7 @@ let playing=play.dataset.motion?play.dataset.motion==='on':!reduce.matches
 let stage,live=false,failed=false,raf=0,last=0,time=1.5,yaw=0,pitch=0,drag
 let previewRequest=0,resumeTime=null,resumeStart=null
 const quality={}
+let played=0,upgrade=false
 let attempt=0,scale=1,times=[],dirty=true
 video.muted=true
 function label(){
@@ -50,7 +51,7 @@ function draw(){
   canvas.width=Math.max(2,Math.round(w*ratio));canvas.height=Math.max(2,Math.round(h*ratio))
   dirty=false
  }
- stage.draw(time,0,0,0,.65,{quality,shot:time,yaw,pitch,amount:.65,steering:.5,split:.5})
+ stage.draw(time,0,0,0,.65,{quality,upgrade,shot:time,yaw,pitch,amount:.65,steering:.5,split:.5})
 }
 function fallback(){
  if(live){
@@ -65,9 +66,13 @@ function frame(now){
  if(last){
   const delta=now-last
   time=(time+Math.min(100,delta)/1000)%15
+  // Avoid queuing long driver jobs while a visitor is choosing a project.
+  // Combine the startup shaders after one loop, or sooner on slow frames.
+  played+=Math.min(100,delta)
   times.push(delta)
   if(times.length===32){
    const median=times.sort((a,b)=>a-b)[16]
+   if(played>=15000||median>19||times[28]>29)upgrade=true
    const next=median>29?Math.max(.36,scale*.72):median<19?Math.min(1,scale*1.12):scale
    if(next!==scale){scale=next;dirty=true}
    times=[]
@@ -95,8 +100,12 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage}=await import('./studies/stage.js?v=42')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=43')
   if(ticket!==attempt)return
+  // Fetch dependencies during driver warmup. The actual selection below
+  // handles errors and reuses the same modules and car preparation.
+  loadScene?.(3).catch(()=>{})
+  import('./studies/redline-car.js?v=18').then(m=>m.prepareCar()).catch(()=>{})
   // Let the decoder submit the first frame before synchronous scene setup.
   // A stalled or unavailable preview should never delay the scene indefinitely.
   if(playing&&!failed&&video.readyState<2&&resumeTime===null){
@@ -111,8 +120,9 @@ async function boot(){
   if(ticket!==attempt)return
   const renderer=createStage(canvas)
   worker?.terminate();warming=null
-  await renderer.select(3)
+  await renderer.select(3,{deferUpgrade:true})
   if(ticket!==attempt)return
+  played=0;upgrade=false
   stage=renderer
   time=sceneTime()
   draw()
@@ -149,6 +159,8 @@ canvas.onpointerdown=e=>{
 }
 canvas.onpointermove=e=>{
  if(!live||drag?.id!==e.pointerId)return
+ // Orbit inspection benefits from the lower draw count even while paused.
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)upgrade=true
  yaw=drag.yaw+(e.clientX-drag.x)*.006
  pitch=Math.max(-.6,Math.min(.6,drag.pitch+(e.clientY-drag.y)*.004))
  if(!playing)draw()
