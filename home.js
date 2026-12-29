@@ -95,7 +95,7 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage}=await import('./studies/stage.js?v=39')
+  const {createStage}=await import('./studies/stage.js?v=40')
   if(ticket!==attempt)return
   // Let the decoder submit the first frame before synchronous scene setup.
   // A stalled or unavailable preview should never delay the scene indefinitely.

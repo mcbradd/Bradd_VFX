@@ -232,7 +232,7 @@ void main(){
  float k=exp(-d*d*7.)+(.17+.25*defocus)*(1.-smoothstep(.5,.93,d));
  pixel=vec4(vec3(1.,.65,.23)*alpha*k,0.);
 }`
-export function createBloom(gl,field){
+export async function createBloom(gl,field){
  const parts=[[0,36,20,56],[1,9,6,143],[2,6,8,143],[3,6,8,92],[4,36,20,11],[5,6,8,1]]
  const flower=createSurfaces(gl)
  // Compare depths from the moving key. Render the same opened surfaces from
@@ -251,7 +251,8 @@ export function createBloom(gl,field){
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  gl.bindTexture(gl.TEXTURE_2D,null)
  gl.activeTexture(gl.TEXTURE0)
- return createStudy(gl,field,[
+ let firstPollen=0
+ const render=await createStudy(gl,field,[
   {fragment:garden},
   {vertex:'#define SHADOW_PASS\n'+vertex,fragment:'void main(){}',draw(gl,small,pass,u){
     if(pass===1||pass===4)return
@@ -279,7 +280,14 @@ export function createBloom(gl,field){
     gl.depthMask(false)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
-    gl.drawArrays(gl.POINTS,0,small?350:660)
+    gl.drawArrays(gl.POINTS,firstPollen,(small?350:660)-firstPollen)
   }}
  ])
+ return (time,x,y,pass,energy,controls)=>{
+   // Burst IDs expire by 2.42 s plus at most .15 s of delay. Keep a
+   // rounding margin and preserve the ambient particles' gl_VertexID.
+   const tap=controls.tap
+   firstPollen=!tap||time-tap.time>2.58?164:0
+   render(time,x,y,pass,energy,controls)
+ }
 }

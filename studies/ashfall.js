@@ -738,7 +738,9 @@ export async function createAshfall(gl,field){
   }},
   ...suitPasses(gl,draw,suit,material,pose),
   {vertex:debris,fragment:cinder,draw(gl,small,pass){
-   if(pass===1||pass===4)return
+   // Before the earliest launch every segment has zero heat. Independent
+   // tap spray and the continuing vent layers still draw below.
+   if(pass===1||pass===4||pose[0]<7.04)return
    gl.depthMask(false)
    gl.enable(gl.BLEND)
    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)

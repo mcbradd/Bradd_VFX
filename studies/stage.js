@@ -1,18 +1,20 @@
 // All studies share one context. Only compile a scene on its first visit.
 const scenes=[
-  async()=> (await import('./ashfall.js?v=24')).createAshfall,
+  async()=> (await import('./ashfall.js?v=25')).createAshfall,
   async()=> (await import('./undertow.js?v=22')).createUndertow,
   async()=> (await import('./flux.js?v=22')).createFlux,
   async()=> (await import('./redline.js?v=37')).createRedline,
   async()=> (await import('./monolith.js?v=22')).createMonolith,
   async()=> (await import('./eclipse.js?v=22')).createEclipse,
-  async()=> (await import('./bloom.js?v=22')).createBloom,
+  async()=> (await import('./bloom.js?v=23')).createBloom,
   async()=> (await import('./orrery.js?v=2')).createOrrery
 ]
 
-export function createStage(canvas){
-  const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})
-  if(!gl)throw new Error('WebGL 2 unavailable')
+export function loadScene(index){
+  return scenes[index]()
+}
+
+function createField(gl){
   const field=gl.createTexture()
   gl.bindTexture(gl.TEXTURE_3D,field)
   const data=new Uint8Array(64**3)
@@ -23,6 +25,13 @@ export function createStage(canvas){
   }
   gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,64,64,64,0,gl.RED,gl.UNSIGNED_BYTE,data)
   gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  return field
+}
+
+export function createStage(canvas){
+  const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})
+  if(!gl)throw new Error('WebGL 2 unavailable')
+  let field
   const studies=[],pending=[]
   let shot=-1,request=0
   async function select(index){
@@ -30,8 +39,11 @@ export function createStage(canvas){
     if(!studies[index]){
       // A return visit can share a compile without reviving its old selection.
       if(!pending[index]){
-        const create=await scenes[index]()
+        const create=await loadScene(index)
         if(ticket!==request)return false
+        // Flux has no 3D noise sampler. Pay for the seeded field once,
+        // only after a consumer wins selection in this context.
+        if(index!==2 && !field)field=createField(gl)
         pending[index]=Promise.resolve(create(gl,field))
           .then(study=>{studies[index]=study})
           .finally(()=>{pending[index]=null})
