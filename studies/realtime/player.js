@@ -19,6 +19,7 @@ let canvas = find('canvas')
 let session, renderer, layers, film, pending, failedImport = false
 let audio, mix, source, loadingSound = false, soundError = false
 let preview = false, resumeWhenVisible = false
+let rate = 1
 let start = 0, raf = 0, offset = 0, interval = 1000 / 60, priorTick, renderTime = 0
 
 function status(message = '', retry = false) {
@@ -66,6 +67,7 @@ function refresh() {
   for (const node of root.querySelectorAll('[data-split-only]')) node.hidden = state.pass !== 'split'
   range('intensity', Math.round(100 * state.intensity), '%')
   range('light', Math.round(state.light * 180 / Math.PI), '°')
+  range('rate', rate, '×')
   range('split', Math.round(100 * state.split), '%')
   showTime()
 }
@@ -129,7 +131,7 @@ function clock() {
 }
 
 function elapsed(lead = 0) {
-  return offset + Math.max(0, clock() - start + lead)
+  return offset + rate * Math.max(0, clock() - start + lead)
 }
 
 function tick(stamp) {
@@ -172,6 +174,7 @@ function play() {
     source = audio.createBufferSource()
     source.buffer = mix
     source.loop = true
+    source.playbackRate.value = rate
     source.connect(audio.destination)
     start = (Math.round(audio.currentTime * sampleRate) + 1280) / sampleRate
     source.start(start, offset)
@@ -268,6 +271,7 @@ function release() {
   state = {...initial}
   loadingSound = soundError = preview = resumeWhenVisible = false
   offset = renderTime = 0
+  rate = 1
   interval = 1000 / 60
   delete root.dataset.inspected
   refresh()
@@ -440,6 +444,14 @@ slider('frame').oninput = event => {
   seek(frame)
 }
 slider('light').oninput = event => setLight(event.target.valueAsNumber * Math.PI / 180)
+slider('rate').oninput = event => {
+  const next = event.target.valueAsNumber
+  const resume = state.playing
+  pause()
+  rate = next
+  if (resume) play()
+  else refresh()
+}
 slider('split').oninput = event => setSplit(event.target.valueAsNumber / 100)
 slider('intensity').oninput = event => setIntensity(event.target.valueAsNumber / 100)
 
@@ -479,7 +491,7 @@ window.atelierPlayer = {
   open, seek, play, pause, step, orbit, reset, setPass, setLight, setIntensity, setSplit, sound, capture, release,
   get canvas() { return canvas },
   get state() {
-    return {...state, elapsed: state.playing ? elapsed() % duration : offset, interval, renderTime}
+    return {...state, rate, elapsed: state.playing ? elapsed() % duration : offset, interval, renderTime}
   }
 }
 open()

@@ -46,7 +46,7 @@ let time=0, last=0, raf=0, pass=0, token=0, quality=1, timings=[], budget
 let x=0, y=0, toX=0, toY=0
 const intensity=$('#intensity'), lab=$('#lab'), video=$('video')
 const steering=$('#steering'),rate=$('#rate'),comparison=$('#comparison')
-let cinema=false,wasPlaying=false,opening=false
+let cinema=false,wasPlaying=false,opening=false,stillCamera=false
 const fullSize={width:0,height:0}
 const seek=$('#seek'), sound=$('#sound')
 const fps=24, mixDuration=481333/32000
@@ -77,7 +77,7 @@ const inspecting=()=>!lab.hidden
 function sizeStage(){
   const area=cinema||opening?$('#stage'):studio
   const w=area.clientWidth,h=area.clientHeight
-  if(!ready)galleryEntry.fit(index,opening)
+  if(!ready)galleryEntry.fit(index,opening,stillCamera)
   const scaleFor=q=>Math.min(devicePixelRatio||1,2,Math.sqrt(budget*q/(w*h)),4096/w,4096/h)
   const fullScale=scaleFor(1)
   fullSize.width=Math.round(w*fullScale)
@@ -143,7 +143,7 @@ function selectPass(n){
   $('#divider').hidden=n!==3
   for(const button of passButtons)button.setAttribute('aria-pressed',Number(button.dataset.pass)===n)
   intensity.disabled=pass===1||pass===4
-  if(fallback)galleryEntry.select(index,pass,opening)
+  if(fallback)galleryEntry.select(index,pass,opening,stillCamera)
   syncPlay()
   render()
 }
@@ -155,6 +155,7 @@ function leaveOpening(){
   sizeStage()
 }
 function handleFallback(){
+  stillCamera=opening||cinema
   leaveOpening()
   hideGesture()
   ready=false
@@ -166,13 +167,14 @@ function handleFallback(){
   studio.classList.add('inactive')
   if(directing())setLabMode(false)
   studio.classList.remove('ready')
-  galleryEntry.select(index,pass,opening)
+  galleryEntry.select(index,pass,opening,stillCamera)
   $('.energy').hidden=true
   syncPlay()
 }
 async function show(i,update=true,launch=false){
   hideGesture()
   leaveOpening()
+  stillCamera=false
   const ticket=++token
   if(cinema)endShot()
   index=(i+shots.length)%shots.length

@@ -82,7 +82,7 @@ python render_shot.py 2 --port 8188 --seed 906</code></pre><button class="copy" 
 <p>The script uploads just the selected image to your loopback server and prints the result name. Use <code>--stage frame</code> for an image edit or <code>--image</code> for your own art.</p>
 <div class="resources"><a href="https://github.com/mcbradd/local-atelier/blob/main/scripts/render_shot.py">Graph runner <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a><a href="https://github.com/Comfy-Org/ComfyUI">ComfyUI <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a></div></div></details>
 <details><summary>03 &nbsp; Install the Windows toolchain</summary>
-<div><p>My reference machine uses an RTX 4090 with 24 GB VRAM, 64 GB RAM and NVMe storage. Have a CUDA 13 compatible NVIDIA driver, PowerShell 7, Git, uv and FFmpeg ready. Blender 5.2 is optional for the studio renders.</p>
+<div><p>My reference machine uses an RTX 4090 with 24 GB VRAM, 64 GB RAM and NVMe storage. Have a CUDA 13 compatible graphics driver, PowerShell 7, Git, uv and FFmpeg ready. Blender 5.2 is optional for the studio renders.</p>
 <p>Choose a fresh install folder and a fast model library. The full download is 118.5 GB before reuse, plus space for Python, caches and renders. Review the <a href="https://github.com/mcbradd/local-atelier/blob/main/scripts/models.json">model sources</a> and their terms first. The installer pins ComfyUI v0.50.0 and checks file hashes.</p>
 <p>For one technique, add <code>-SkipModels</code> to the last line and use the weight command under the matching workflow. Keep the same PowerShell session open.</p>
 <div class="sample"><pre><code>git clone https://github.com/mcbradd/local-atelier.git
