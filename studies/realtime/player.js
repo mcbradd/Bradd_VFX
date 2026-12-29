@@ -18,7 +18,7 @@ const initial = resetView({...poseAt(slug, 0), playing: false, sound: false, rea
 let state = {...initial}
 let canvas = find('canvas')
 let session, renderer, layers, film, pending, failedImport = false
-let audio, mix, source, loadingSound = false, soundError = false
+let audio, mix, source, soundRequest, soundError = false
 let preview = false, resumeWhenVisible = false
 let rate = 1
 let start = 0, raf = 0, offset = 0, interval = 1000 / 60, priorTick, renderTime = 0
@@ -62,10 +62,13 @@ function refresh() {
   root.dataset.playing = state.playing
   root.style.setProperty('--split', state.split * 100 + '%')
   label('play', state.playing ? 'Pause' : 'Play')
-  label('sound', loadingSound ? 'Loading sound' : soundError ? 'Retry sound' :
-    state.sound ? 'Mute sound' : 'Enable sound', state.sound)
-  button('sound').textContent = loadingSound ? 'Loading…' : soundError ? 'Retry sound' :
+  const loadingSound = Boolean(soundRequest)
+  const soundLabel = loadingSound ? 'Cancel' : soundError ? 'Retry sound' :
     state.sound ? 'Sound on' : isMuted() ? 'Sound off' : 'Play sound'
+  label('sound', soundLabel, state.sound)
+  button('sound').title = loadingSound ? 'Cancel sound loading' : soundError ? 'Retry sound' :
+    state.sound ? 'Mute sound' : 'Enable sound'
+  if (loadingSound) button('sound').setAttribute('aria-label', 'Cancel sound loading')
   badge.hidden = !state.ready || state.sound || loadingSound || root.hasAttribute('data-capture')
   button('sound').setAttribute('aria-busy', loadingSound)
   for (const pass of passes) pass.setAttribute('aria-pressed', pass.dataset.pass === state.pass)
@@ -163,6 +166,7 @@ function stop() {
 }
 
 function pause() {
+  if (soundRequest) soundRequest.playWhenReady = false
   resumeWhenVisible = false
   if (!state.playing) return
   // Freeze the actual presented index even when the next boundary is near.
@@ -196,6 +200,7 @@ function play() {
 
 function seek(index) {
   if (!state.ready) return
+  if (soundRequest) soundRequest.playWhenReady = false
   const pose = poseAt(slug, index)
   const resume = state.playing
   preview = false
@@ -231,19 +236,42 @@ const setIntensity = intensity => inspect({intensity})
 
 function activateSound(enabled) {
   const resume = state.playing
-  pause()
+  if (resume) pause()
   state.sound = enabled
   if (resume) play()
   else refresh()
 }
 
+function cancelSoundLoad() {
+  if (!soundRequest) return
+  clearTimeout(soundRequest.timeout)
+  soundRequest.controller.abort()
+  soundRequest = undefined
+}
+
 async function sound(automatic = false) {
-  if (!state.ready || loadingSound) return
+  if (!state.ready) return
+  if (soundRequest) {
+    if (automatic) return
+    rememberMute(true)
+    cancelSoundLoad()
+    refresh()
+    return
+  }
   if (automatic && (isMuted() || state.sound || root.hasAttribute('data-capture'))) return
   if (!automatic) rememberMute(state.sound)
   if (state.sound) return activateSound(false)
-  const signal = session.signal
-  loadingSound = true
+  // A sound request can be cancelled or retried independently of the scene.
+  // A later pause or seek always wins over an earlier request to start playback.
+  const request = {controller: new AbortController(), playWhenReady: !automatic && !state.playing}
+  const {signal} = request.controller
+  soundRequest = request
+  request.timeout = setTimeout(() => {
+    if (soundRequest !== request) return
+    cancelSoundLoad()
+    soundError = true
+    refresh()
+  }, 15000)
   soundError = false
   refresh()
   try {
@@ -259,12 +287,13 @@ async function sound(automatic = false) {
     mix = buffer
     if (isMuted()) return
     activateSound(true)
-    if (!automatic && !state.playing) play()
+    if (request.playWhenReady && !state.playing) play()
   } catch {
     if (!signal.aborted) soundError = true
   } finally {
-    if (!signal.aborted) {
-      loadingSound = false
+    if (soundRequest === request) {
+      clearTimeout(request.timeout)
+      soundRequest = undefined
       refresh()
     }
   }
@@ -272,6 +301,7 @@ async function sound(automatic = false) {
 
 function release() {
   stop()
+  cancelSoundLoad()
   session?.abort()
   session = pending = undefined
   audio?.close()
@@ -282,7 +312,7 @@ function release() {
   renderer?.dispose()
   film = renderer = layers = undefined
   state = {...initial}
-  loadingSound = soundError = preview = resumeWhenVisible = false
+  soundError = preview = resumeWhenVisible = false
   offset = renderTime = 0
   rate = 1
   interval = 1000 / 60

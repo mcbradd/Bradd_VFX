@@ -1,3 +1,4 @@
+import {packedBuffer} from '../packed.js'
 import {makeSignet} from './contour/signet.js'
 import {createPalm} from './contour/palm.js'
 import {makePaper} from './contour/paper.js'
@@ -43,7 +44,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}){
   const texLoader=new T.TextureLoader()
   const names=['hand-albedo','walnut','wedding-print','plaster','glass','vertical-jamb','cross-jamb','window-sill']
   const [rock,tracks,lampTracks,skinSpec,skinBuffer,optics,chasing,maps]=await Promise.all([
-    load('basalt.json'),load('gem-track.json'),load('wall-lights.json'),load('articulated-hand.json'),load('articulated-hand.bin','arrayBuffer'),load('emerald.json'),texLoader.loadAsync(assetURL(base+'gold-relief.png')),
+    load('basalt.json'),load('gem-track.json'),load('wall-lights.json'),load('articulated-hand.json'),packedBuffer(assetURL(base+'articulated-hand.bin'),signal),load('emerald.json'),texLoader.loadAsync(assetURL(base+'gold-relief.png')),
     Promise.all(names.map(n=>texLoader.loadAsync(assetURL(base+n+'.webp'))))
   ])
   maps.forEach(map=>{map.colorSpace=T.SRGBColorSpace;map.flipY=false;map.anisotropy=4})

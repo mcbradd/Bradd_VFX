@@ -1,4 +1,4 @@
-import {loadStage,atmosphere,fetchData,interpolate} from './base/stage.js'
+import {loadStage,atmosphere,interpolate} from './base/stage.js'
 
 import {pilotDesert} from './base/desert.js'
 
@@ -210,11 +210,19 @@ function pressureGlass(stage,optics) {
   }
 }
 
+async function loadOptics({json,texture}){
+  const optics=await json('optics.json')
+  const lids=await Promise.all(optics.eyes.map(({name})=>Promise.all([
+    texture(name+'-upper-lid.webp'),texture(name+'-lower-lid.webp')
+  ])))
+  return {optics,lids}
+}
+
 // Each cornea is a complete sphere set behind the eyelid opening. The margin
 // sweeps over that sphere from two fixed canthi as the levator relaxes.
-async function eyes(stage,optics) {
+function eyes(stage,optics) {
   const {T}=stage, controls=[]
-  for(const data of optics.eyes){
+  for(const [index,data] of optics.eyes.entries()){
     const vec=k=>new T.Vector3(...data[k])
     const L=vec('left'),R=vec('right'),U=vec('top'),D=vec('lower')
     const x=R.clone().sub(L).normalize(),y=U.clone().sub(D).normalize()
@@ -252,7 +260,7 @@ async function eyes(stage,optics) {
     }
     stage.register(ball,color,'head');group.add(ball)
     const span=45,rows=8
-    async function lid(upper){
+    function lid(upper){
       const pts=new Float32Array(span*rows*3),uv=new Float32Array(span*rows*2),indices=[]
       const geo=new T.BufferGeometry(),attr=new T.BufferAttribute(pts,3)
       for(let j=0;j<rows-1;j++)for(let i=0;i<span-1;i++){
@@ -260,8 +268,7 @@ async function eyes(stage,optics) {
       }
       for(let j=0;j<rows;j++)for(let i=0;i<span;i++)uv.set([i/(span-1),j/(rows-1)],(j*span+i)*2)
       geo.setIndex(indices);geo.setAttribute('position',attr);geo.setAttribute('uv',new T.BufferAttribute(uv,2))
-      const map=await new T.TextureLoader().loadAsync(stage.url(data.name+(upper?'-upper-lid.webp':'-lower-lid.webp')))
-      map.flipY=false;map.colorSpace=T.SRGBColorSpace;stage.retain(map)
+      const map=stage.extras.lids[index][upper?0:1]
       const m=new T.MeshStandardMaterial({map,roughness:.87,side:T.DoubleSide,envMapIntensity:.02})
       m.onBeforeCompile=shader=>{
         shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
@@ -286,7 +293,7 @@ async function eyes(stage,optics) {
         attr.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
       }
     }
-    controls.push(...await Promise.all([lid(true),lid(false)]))
+    controls.push(lid(true),lid(false))
   }
   const keys=[[66,0],[107,.04],[119,.66],[121,.91],[125,.95],[127,.88],[131,.77],[137,.63]]
   let previous
@@ -298,12 +305,12 @@ async function eyes(stage,optics) {
   }
 }
 export async function createShot(context){
-  const stage=await loadStage(context,'pilot')
+  const stage=await loadStage(context,'pilot',loadOptics)
   let glass,lids
   try{
-    const optics=await fetchData(stage.url('optics.json'),'json')
+    const {optics}=stage.extras
     closeShell(stage);skin(stage);fitGarment(stage)
-    glass=pressureGlass(stage,optics);lids=await eyes(stage,optics)
+    glass=pressureGlass(stage,optics);lids=eyes(stage,optics)
   }
   catch(error){stage.dispose();throw error}
   const sky=atmosphere(stage,true),desert=pilotDesert(stage)

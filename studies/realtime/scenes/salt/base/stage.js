@@ -1,3 +1,5 @@
+import {packedBuffer} from '../../../packed.js'
+
 export function interpolate(rows, frame) {
   let right=rows.findIndex(row=>row[0]>=frame)
   if(right<0)right=rows.length-1
@@ -10,12 +12,46 @@ export async function fetchData(url,kind,signal) {
   if(!res.ok)throw Error('Missing Salt station asset '+url)
   return res[kind]()
 }
-export async function loadStage({THREE:T,renderer,assetURL,signal},shot) {
+export async function loadStage({THREE:T,renderer,assetURL,signal},shot,loadExtras) {
   const url=name=>assetURL('data/salt-circuit/station/'+shot+'/'+name)
-  const [surface,data,motion]=await Promise.all([
-    fetchData(url('surface.json'),'json',signal),fetchData(url('surface.bin'),'arrayBuffer',signal),fetchData(url('motion.json'),'json',signal)
-  ])
   const scene=new T.Scene(),resources=new Set(),entries=[],loader=new T.TextureLoader()
+  const textures=new Map()
+  let disposed=false
+  function dispose(){
+    if(disposed)return
+    disposed=true
+    resources.forEach(item=>item.dispose())
+    resources.clear()
+    textures.clear()
+  }
+  const json=name=>fetchData(url(name),'json',signal)
+  function texture(name,anisotropy=1){
+    signal?.throwIfAborted()
+    if(disposed)throw Error('Salt stage released')
+    if(!textures.has(name))textures.set(name,loader.loadAsync(url(name)).then(map=>{
+      // TextureLoader cannot cancel an in-flight image on sibling failure.
+      if(disposed||signal?.aborted){
+        map.dispose()
+        throw signal?.reason??Error('Salt stage released')
+      }
+      map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=anisotropy
+      retain(map)
+      return map
+    }))
+    return textures.get(name)
+  }
+  // Images depend only on their manifest. Overlap them with geometry,
+  // motion and any independent shot assets, preserving the manifest indices.
+  let surface,data,motion,maps,extras
+  try{
+    const manifest=json('surface.json')
+    ;[surface,data,motion,maps,extras]=await Promise.all([
+      manifest,packedBuffer(url('surface.bin'),signal),json('motion.json'),
+      manifest.then(spec=>Promise.all(spec.objects.map(part=>part.map?texture(part.map,4):null))),
+      loadExtras?.({json,texture})
+    ])
+    signal?.throwIfAborted()
+  }catch(error){dispose();throw error}
   const groups={head:new T.Group(),suit:new T.Group(),set:new T.Group()};scene.add(...Object.values(groups))
   const camera=new T.PerspectiveCamera(2*Math.atan(360/surface.focal)*180/Math.PI,16/9,.01,2200)
   camera.setViewOffset(1280,720,0,360-surface.cy,1280,720)
@@ -34,16 +70,8 @@ export async function loadStage({THREE:T,renderer,assetURL,signal},shot) {
   }
   // Decode in parallel, then allocate IDs in authored order. Material and
   // object IDs break depth ties, so network completion must never choose them.
-  function dispose(){resources.forEach(item=>item.dispose())}
-  const loaded=await Promise.allSettled(surface.objects.map(async part=>{
-    const map=part.map ? await loader.loadAsync(url(part.map)):null
-    if(map){map.flipY=false;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;retain(map)}
-    return map
-  }))
-  const error=loaded.find(row=>row.status==='rejected')
-  if(error||signal?.aborted){dispose();throw error?.reason??signal.reason}
   for(const [index,part] of surface.objects.entries()){
-    const map=loaded[index].value
+    const map=maps[index]
     const geometry=new T.BufferGeometry();retain(geometry)
     geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(data,...part.pos),3))
     geometry.setAttribute('uv',new T.BufferAttribute(new Uint16Array(data,...part.uv),2,true))
@@ -60,7 +88,7 @@ export async function loadStage({THREE:T,renderer,assetURL,signal},shot) {
     sunlight.position.set(-.64,.72,.32).applyAxisAngle(axis,light)
     for(const {mesh,mats} of entries)mesh.material=mats[pass]||mats.final
   }
-  return {T,renderer,scene,camera,orbitTarget,groups,surface,motion,register,retain,dispose,update,url}
+  return {T,renderer,scene,camera,orbitTarget,groups,surface,motion,extras,register,retain,dispose,update,url}
 }
 
 // Atmospheric colors are calibrated against a small set of height bands. Their

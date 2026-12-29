@@ -10,12 +10,19 @@
   <link rel="preload" href="../barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../shared.css?v=1">
-  <link rel="stylesheet" href="../realtime/film.css?v=3">
+  <link rel="stylesheet" href="../realtime/film.css?v=4">
   <link rel="stylesheet" href="../../sound.css">
   <script type="importmap">
     {"imports":{"three":"../realtime/vendor/three.module.js","three/addons/":"../realtime/vendor/addons/"}}
   </script>
-  <script type="module" src="../realtime/player.js?v=3"></script>
+  <link rel="modulepreload" href="../realtime/vendor/three.core.js">
+  <link rel="modulepreload" href="../realtime/vendor/three.module.js">
+  <link rel="modulepreload" href="../realtime/scenes/salt-circuit.js">
+  <link rel="preload" href="../realtime/data/salt-circuit/sim/pixal.glb" as="fetch" crossorigin>
+  <link rel="preload" href="../realtime/data/salt-circuit/station/flats/surface.json" as="fetch" crossorigin>
+  <link rel="preload" href="../realtime/data/salt-circuit/station/pilot/surface.json" as="fetch" crossorigin>
+  <link rel="preload" href="../realtime/data/salt-circuit/station/pilot/optics.json" as="fetch" crossorigin>
+  <script type="module" src="../realtime/player.js?v=4"></script>
 </head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -48,6 +55,7 @@
       Drag to orbit
     </div>
         <div class="loading">
+          <img class="cover" src="../films/salt-circuit.webp" fetchpriority="high" alt="">
           <p data-status role="status">Loading 3D film…</p>
           <button type="button" data-action="retry" hidden>Retry</button>
         </div>

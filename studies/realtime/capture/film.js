@@ -1,3 +1,4 @@
+import {packedBuffer} from '../packed.js'
 import { makeEyes } from './eyes.js'
 import { extendWoodland } from './woodland-set.js'
 /** Load closed, painted world-space surfaces and their calibrated camera and skeletal motion. */
@@ -22,17 +23,30 @@ function bracket(times, t) {
 
 async function loadShot({ THREE: T, assetURL, signal }, slug, key) {
   const path = name => assetURL(`data/${slug}/${key}/${name}`)
-  const [spec, buffer] = await Promise.all([
-    fetchData(path('shot.json'), 'json', signal), fetchData(path('mesh.bin'), 'arrayBuffer', signal)
-  ])
+  // Decode all albedos while the large mesh is in flight. Allocate the
+  // object/material IDs in manifest order, independent of network order.
+  const loader = new T.TextureLoader()
+  const textures = fetchData(path('shot.json'), 'json', signal).then(async spec => {
+    const maps = await Promise.allSettled(spec.objects.map(part => loader.loadAsync(path(part.albedo))))
+    return {spec, maps}
+  })
+  const [images, meshData] = await Promise.allSettled([textures, packedBuffer(path('mesh.bin'), signal)])
+  if (images.status === 'rejected') throw images.reason
+  const {spec, maps} = images.value
+  const error = maps.find(m => m.status === 'rejected')
+  if (meshData.status === 'rejected' || error || signal?.aborted) {
+    maps.forEach(m => m.value?.dispose())
+    signal?.throwIfAborted()
+    throw error?.reason ?? meshData.reason
+  }
+  const buffer = meshData.value
   const view = (Type, [offset, count]) => new Type(buffer, offset, count)
   const root = new T.Group()
   const objects = []
-  const loader = new T.TextureLoader()
   const scratch = new T.Quaternion()
   const resources = new Set()
   const ready = await Promise.allSettled(spec.objects.map(async (part, index) => {
-    const map = await loader.loadAsync(path(part.albedo))
+    const map = maps[index].value
     resources.add(map)
     signal?.throwIfAborted()
     map.colorSpace = T.SRGBColorSpace

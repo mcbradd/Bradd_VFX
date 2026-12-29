@@ -1,3 +1,4 @@
+import {packedBuffer} from '../../../packed.js'
 import {finishes} from './workshop.js'
 import {coat} from './finish.js'
 import {vehicle} from './vehicle.js'
@@ -45,10 +46,11 @@ function envMap(T,far){
  tex.needsUpdate=true;return tex
 }
 
-export async function createRally({THREE:T,renderer,assetURL},far){
+export async function createRally({THREE:T,renderer,assetURL,signal},far){
  const folder='data/salt-circuit/rally/'
  const [data,storm,visibility,clasts,crustImage,pigmentImage,emission,strata]=await Promise.all(['camera.json','storm.bin',(far?'pursuit':'rover')+'-visibility.bin','clasts.json','crust.png',(far?'pursuit':'rover')+'-finish.png','emission.json','strata.bin'].map(async name=>{
-   const r=await fetch(assetURL(folder+name));if(!r.ok)throw Error('Rally '+name+' '+r.status)
+   if(name.endsWith('-visibility.bin'))return packedBuffer(assetURL(folder+name),signal)
+   const r=await fetch(assetURL(folder+name),{signal});if(!r.ok)throw Error('Rally '+name+' '+r.status)
    return name.endsWith('json')?r.json():name.endsWith('.png')?createImageBitmap(await r.blob(),{colorSpaceConversion:'none'}):r.arrayBuffer()
  }))
  const tex=new T.DataTexture(new Uint8Array(storm),512,145,T.RGFormat,T.UnsignedByteType)
