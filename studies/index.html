@@ -77,17 +77,601 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    import('./stage.js?v=43').then(stage=>stage.loadScene(initial.id)).catch(()=>{})
+    import('./stage.js?v=43').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,poster,fit,select}
   })()
   </script>
-  <link rel="stylesheet" href="shared.css?v=1">
-  <link rel="stylesheet" href="site.css?controls=1&amp;v=12">
+  <!-- Generated styles and controls. Edit the sources and run tools/pack-gallery.py. -->
+  <style id="gallery-styles">
+@font-face{font-family:Manrope;src:url(manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:Barlow;src:url(barlow.woff2) format('woff2');font-weight:600;font-display:swap}
+:root {
+  color-scheme: dark;
+  --ink:#faf9f6;
+  --fire:#ff713c;
+  --edge:clamp(28px,5.1vw,140px);
+  --foot:clamp(24px,5.3vh,72px);
+  --dim:rgb(255 255 255 / .42);
+  --safe-top:max(env(safe-area-inset-top),clamp(20px,4.6vh,62px));
+  --ease:cubic-bezier(.18,.78,.16,1);
+  background:#090a0b;color:var(--ink);
+  font-family:Manrope,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  scrollbar-color:#615b56 #111;
+}
+* {box-sizing:border-box}
+/* The viewport belongs to the shot. Longer dialogs scroll independently. */
+html,body {height:100%;overflow:hidden;overscroll-behavior:none}
+body,h1,h2,h3,p {margin:0}
+button,a,input {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,a {color:inherit;font:inherit;font-size:14px;font-weight:650;line-height:1.35;cursor:pointer;text-decoration:none}
+button {background:none;border:0;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+:focus-visible {outline:3px solid var(--fire);outline-offset:5px}
+::selection {color:#100f0c;background:#ff9167}
+.defs {width:0;height:0;position:absolute}
+.sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+[hidden] {display:none!important}
+svg:not(.monogram) {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.identity {display:flex;align-items:center;text-shadow:0 1px 10px #0004}
+.identity {gap:17px;font-size:clamp(17px,1.34vw,22px);font-weight:800;line-height:1.14;letter-spacing:-.035em}
+.identity small {display:block;margin-top:6px;text-transform:uppercase;letter-spacing:.17em;font-size:max(11px,.53em);font-weight:650;color:#d4d2d1}
+.monogram {height:auto;width:clamp(54px,4.4vw,72px);color:var(--fire)}
+h1,h2 {font:600 1em/.96 Barlow,sans-serif;text-transform:uppercase}
+h1 {font-size:min(11.65vw,20vh);letter-spacing:-.021em;line-height:.92;margin:.055em 0 .135em -.032em}
+@media (max-width:1050px) {
+  :root {--edge:4.4vw}
+}
+@media (max-aspect-ratio:1/1),(max-width:770px) and (min-height:560px) {
+  :root {--edge:6vw}
+}
+@media (max-width:770px) {
+  .identity {font-size:16px;gap:11px}
+  .identity small {letter-spacing:.135em;margin-top:4px}
+  .monogram {width:45px}
+}
+@media(max-width:380px) {
+  :root {--edge:5vw}
+}
+@media (orientation:landscape) and (max-height:560px) {
+  :root {--edge:4vw}
+}
+#gesture {
+  position:absolute;left:64%;top:45%;transform:translate(-50%,-50%);pointer-events:none;
+  display:grid;justify-items:center;padding:6px 14px 10px;border-radius:18px;
+  background:#03162175;color:#e3fbff;font-size:12px;font-weight:700;letter-spacing:.04em;
+  text-shadow:0 1px 4px #000;animation:hint 4.2s both
+}
+#gesture svg {width:96px;height:52px;filter:drop-shadow(0 0 5px #6adeff)}
+#gesture g {fill:#83e2ff55;animation:orbit 1.65s ease-in-out infinite}
+@keyframes orbit {0%,100% {transform:translateX(-14px)} 50% {transform:translateX(14px)}}
+@keyframes hint {0%,100% {opacity:0} 10%,85% {opacity:1}}
+@media(prefers-reduced-motion:reduce) {
+  #gesture,#gesture g {animation:none}
+}
+@media(orientation:portrait) {
+  #gesture {top:34%;left:50%}
+}
+#studio {position:fixed;inset:0;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;--focus:63%;--frame:min(100%,calc(46% + 51vw));background:#090a0b}
+#studio {touch-action:pinch-zoom;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#studio input[type=range] {touch-action:none}
+#studio img {-webkit-user-drag:none}
+#stage,#shade,#film,#poster {position:absolute;inset:0;height:100%;width:100%;pointer-events:none}
+#stage {z-index:-2;overflow:hidden}
+#poster {height:var(--frame);object-fit:cover;object-position:var(--focus) 43%}
+#film {opacity:0;transition:opacity .45s var(--ease)}
+.ready #film {opacity:1}
+#shade {
+  z-index:-1;
+  background:linear-gradient(180deg,rgba(4,5,7,.8),rgba(4,5,7,.42) 9%,transparent 23%,transparent 53%,rgba(4,5,6,.14) 68%,rgba(5,5,6,.78)),
+    linear-gradient(90deg,rgba(7,8,10,.67),rgba(7,8,10,.35) 30%,transparent 61%);
+}
+.bar,#deck,.actions,.arrows,.count,.controls,.bar nav,.links,.labHead,.labBody,.email,.simple {display:flex;align-items:center}
+.bar,#deck,.simple {position:absolute;left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));justify-content:space-between}
+.bar {top:var(--safe-top)}
+.bar nav {gap:clamp(24px,3vw,48px)}
+.bar nav a,#navigation nav a {display:inline-flex;align-items:center}
+.bar button,.bar nav a {min-height:44px;transition:color .22s,background .22s}
+.contact,.circle {border-radius:40px;border:1px solid var(--dim)}
+.contact {padding:0 21px;gap:12px}
+.contact svg,.links svg {width:16px;height:16px}
+.narrow {display:none}
+#hero {position:absolute;left:max(env(safe-area-inset-left),var(--edge));bottom:clamp(145px,25.6%,450px);pointer-events:none}
+#hero button {pointer-events:auto}
+.tag {display:flex;align-items:center;gap:14px;text-transform:uppercase;letter-spacing:.23em;font-weight:750;font-size:clamp(10px,.8vw,13px);line-height:1.6}
+.tag::before {content:"";width:35px;height:2px;background:var(--fire)}
+#technique {font-size:clamp(15px,1.18vw,21px);font-weight:500;letter-spacing:.002em;color:#eeeae8;text-shadow:0 1px 5px #0008}
+.actions {gap:clamp(8px,1vw,16px);margin-top:clamp(24px,4vh,56px)}
+.actions button {min-height:54px;width:clamp(134px,40vw,178px);white-space:nowrap;font-size:15px;font-weight:700;background:#0b0c10a8;border:1px solid #ffffffa6;border-radius:40px;backdrop-filter:blur(12px);transition:color .2s,background .2s,transform .2s}
+.actions button svg {color:#ff9267}
+@media(hover:hover){
+  .actions button:hover {background:var(--ink);color:#101011;transform:translateY(-2px)}
+  .actions button:hover svg {color:#b53507}
+}
+
+#deck,.simple {bottom:max(var(--foot),env(safe-area-inset-bottom))}
+.circle,.icon {width:46px;height:46px;flex-shrink:0;transition:background .22s,color .22s,border-color .22s}
+.circle {border-color:#ffffff66;background:rgba(9,10,13,.19)}
+.circle svg,.controls svg {width:23px;height:23px}
+#prev svg {transform:rotate(180deg)}
+.arrows {gap:12px}
+.count {gap:12px;margin-left:13px;color:#c1bfbe;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.055em}
+.count b {font-weight:750;color:white}
+.count i {font-style:normal;font-weight:400;color:#a5a29e}
+#strip {display:flex;gap:clamp(9px,.91vw,20px);position:absolute;left:50%;transform:translateX(-50%)}
+#strip button {position:relative;width:min(7.15vw,13vh);aspect-ratio:1.8;min-height:44px}
+#strip button::before {content:"";position:absolute;inset:-4px;border:2px solid transparent;border-radius:7px;transition:border-color .24s}
+#strip button[aria-current]::before {border-color:var(--fire)}
+#strip img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 48%;border-radius:3px;opacity:.69;transition:opacity .32s}
+#strip button[aria-current] img {opacity:1}
+#strip button:focus-visible {outline-color:white}
+#deck {min-height:calc(min(8.4vw,15vh) / 1.8)}
+.controls {gap:12px;margin-right:-9px}
+#toggle svg {width:20px;height:20px}
+#full {position:relative}
+#full::before {position:absolute;content:"";background:var(--dim);width:1px;height:16px;left:-7px}
+#toggle[hidden]+#full::before {display:none}
+#exit,.dismiss {position:absolute;right:24px;top:24px}
+#exit {right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));background:#050506a6}
+.immersive .bar,.immersive #hero,.immersive #deck,.immersive #shade,.inspecting .bar,.inspecting #hero,.inspecting #deck .arrows,.inspecting #strip,.inspecting #full {display:none}
+.immersive #stage {background:#000}
+.inspecting #shade {background:linear-gradient(#070709a8,transparent 22%,transparent 51%,#060609eb 83%,#060609)}
+.inspecting #deck {left:auto;right:calc(max(var(--edge),env(safe-area-inset-right)) + 64px);top:var(--safe-top);height:46px;bottom:auto;min-height:0;z-index:1}
+.inspecting .controls {margin:0}
+#lab {position:absolute;inset:0;padding:var(--safe-top) max(var(--edge),env(safe-area-inset-right)) max(var(--foot),env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#lab button,#lab input,#lab label {pointer-events:auto}
+.labHead,.labBody {justify-content:space-between}
+.labHead h2 {font-size:42px;letter-spacing:.01em}
+.labBody {align-items:flex-end;gap:6vw;flex-direction:row-reverse}
+.processing {width:min(380px,37vw);flex:none}
+.passes {border-radius:28px;background:#0a0a0db5;display:flex;padding:4px;border:1px solid #ffffff61}
+.passes button {flex:1;min-height:44px;border-radius:40px;color:#e9e7e3;font-size:14px}
+.passes button[aria-pressed=true] {background:#fff;color:#111}
+.energy {display:flex;align-items:center;gap:16px;font-size:14px;font-weight:650;margin:14px 6px 0;min-height:44px}
+.energy input {accent-color:var(--fire);cursor:pointer;flex:1;min-width:55px;height:44px;margin:0}
+.energy output {min-width:3.5em;text-align:right}
+.energy:has(:disabled) {opacity:.55}
+.notes {max-width:570px}
+.notes h3 {font-size:clamp(19px,1.7vw,30px);line-height:1.26;letter-spacing:-.025em;margin-bottom:10px}
+.notes p, dialog p:not(.tag) {line-height:1.6;font-size:clamp(14px,1.06vw,17px);color:#dedddb;font-weight:500}
+#prompt {font-size:13px;color:#ffb493;margin-top:9px}
+.simple a {text-decoration:underline}
+dialog {
+  background:#111215;color:var(--ink);border:1px solid #ffffff26;max-height:90vh;max-height:90dvh;
+  width:min(710px,91vw);max-width:none;padding:clamp(28px,4vw,64px);border-radius:14px;
+  box-shadow:0 24px 120px #0008;overflow:auto;overscroll-behavior:contain;
+}
+dialog[open] {animation:appear .3s var(--ease)}
+dialog::backdrop {background:#020204c9;backdrop-filter:blur(10px)}
+@keyframes appear {from{opacity:0;transform:translateY(12px)}}
+dialog h2 {font-size:clamp(40px,5.5vw,76px);margin:18px 0 24px;letter-spacing:-.016em}
+dialog p + p {margin-top:14px}
+.links {gap:18px 26px;flex-wrap:wrap;margin-top:32px}
+.links a,.links button {display:inline-flex;align-items:center;gap:7px;font-size:14px;min-height:44px}
+.links svg {color:var(--fire)}
+#work {width:min(900px,92vw)}
+.credits {margin-top:28px}
+.credits a {display:flex;gap:26px;align-items:center;padding:22px 0;border-top:1px solid #ffffff32;line-height:1.55;letter-spacing:.002em;font-weight:500;color:#cdcdcf}
+.credits img {object-fit:cover;width:23%;aspect-ratio:1.68;border-radius:3px}
+.credits strong {display:block;font-size:21px;letter-spacing:-.02em;color:var(--ink);transition:color .2s;line-height:1.25}
+.credits em {display:block;font-weight:650;font-style:normal;color:#ffa884;font-size:13px;margin:3px 0 7px}
+.credits svg {margin-left:auto}
+#about .portrait {float:right;width:125px;height:170px;object-fit:cover;object-position:50% 30%;margin:38px 0 16px 30px;border-radius:4px}
+#about h2 {max-width:5.8em}
+#contact {width:min(630px,92vw)}
+.email {justify-content:space-between;gap:8px;margin-top:28px;border-block:1px solid #ffffff38;padding:12px 0}
+.email a {font-size:clamp(15px,3.6vw,25px);letter-spacing:-.028em;overflow-wrap:anywhere;user-select:all}
+#status {position:absolute;color:#ffae8c;font-size:13px;margin-top:8px}
+#navigation nav {display:flex;flex-direction:column;align-items:start;gap:10px;margin-top:24px}
+#navigation button:not(.dismiss),#navigation nav a {font-size:24px;letter-spacing:-.022em;min-height:54px}
+#reel {padding:0;width:min(95vw,138vh,1600px);max-height:98dvh;background:#080809}
+#reel video {display:block;width:100%;aspect-ratio:16/9;background:black;max-height:calc(98dvh - 126px)}
+#reel h2 {font:700 16px Manrope,sans-serif;letter-spacing:0;text-transform:none;margin:0 24px;line-height:62px}
+#reel h2 span {color:#ff9167;margin:0 7px}
+#reel .dismiss {right:12px;top:8px}
+#reel .links {margin:0 24px;height:62px;justify-content:space-between}
+@media (hover:hover) {
+  .icon:hover,.wide:hover,.links :is(a,button):hover,.credits a:hover strong,.email a:hover {color:#ff986c}
+  .circle:hover,.contact:hover {color:#101010;background:#fff;border-color:white}
+
+  #strip button:hover img {opacity:1}
+  .passes button[aria-pressed=false]:hover {background:#333}
+}
+@media (max-width:1050px) {
+  #strip {left:54%;gap:10px}
+  #strip button {width:6.45vw}
+  .arrows,.count,.controls {gap:8px}
+  .count {margin-left:6px}
+  .circle {width:44px;height:44px}
+  #full::before {left:-5px}
+  #hero {bottom:26%}
+  .actions button {min-height:50px;font-size:14px}
+}
+@media (max-aspect-ratio:1/1),(max-width:770px) and (min-height:560px) {
+  :root {--foot:max(20px,3.4vh)}
+  #shade {background:linear-gradient(180deg,#060708ac,transparent 18%,transparent 35%,#06070972 52%,#060708ee 81%,#060708),linear-gradient(70deg,#060709a1,transparent 64%)}
+  #poster {mask-image:linear-gradient(black 72%,transparent)}
+  #hero {bottom:24.5%}
+  h1 {font-size:min(20vw,13.6vh)}
+  #strip {position:relative;order:-1;transform:none;left:auto;width:100%;gap:clamp(6px,1.75vw,14px)}
+  #strip button {flex:1;width:auto;aspect-ratio:1.6;min-height:44px}
+  #deck {flex-wrap:wrap;row-gap:clamp(16px,2.55vh,38px)}
+  .arrows {gap:12px}
+  .count {margin-left:8px}
+  .controls {gap:13px}
+  #full::before {left:-7px}
+  #lab {gap:18px}
+  .labBody {flex-direction:column-reverse;align-items:start;gap:24px}
+  .processing,.notes {width:100%;max-width:none}
+  .inspecting #shade {background:linear-gradient(#040406a3,transparent 20%,transparent 27%,#030304db 60%,#030304)}
+  .energy {margin-top:5px}
+}
+@media (max-width:770px) {
+  :root {--safe-top:max(22px,env(safe-area-inset-top))}
+  .bar .narrow {display:inline-flex}
+  .bar .wide {display:none}
+  .bar nav {gap:6px;margin-right:-10px}
+  .bar .contact {font-size:13px;min-height:40px;padding:0 15px;gap:7px}
+  .tag {font-size:10px;gap:11px}
+  .tag::before {width:27px}
+  .actions {margin-top:24px}
+
+  .labHead h2 {font-size:35px}
+  .dismiss {right:14px;top:14px}
+  .credits img {width:25%;aspect-ratio:1;align-self:flex-start}
+  .credits a {gap:14px;font-size:13px}
+  .credits strong {font-size:17px}
+  .credits svg {display:none}
+  #about .portrait {width:75px;height:100px;margin:38px 0 6px 12px}
+  .links {gap:5px 16px}
+  #reel {width:100vw;border:0;border-radius:0}
+  #reel h2 {font-size:14px;margin-left:16px}
+  #reel .links {margin:0 14px;gap:4px}
+  #reel .links a,#reel .links button {font-size:13px;gap:5px}
+}
+@media(max-width:580px) {
+  .bar .contact {display:none}
+  #hero {bottom:25.5%}
+  .actions button {min-height:48px;font-size:14px}
+  .notes h3 {margin-bottom:6px}
+  .notes p {font-size:13px}
+  #prompt {font-size:12px}
+  .labBody {gap:14px}
+  .links {margin-top:28px}
+}
+@media(max-width:380px) {
+  .actions button {font-size:13px}
+
+  #technique {font-size:14px}
+  .credits img {display:none}
+  dialog {padding:22px}
+  #about .portrait {display:none}
+}
+@media(max-height:710px) and (orientation:portrait) {
+  :root {--foot:max(12px,2vh)}
+  #hero {bottom:max(26%,135px)}
+  .actions {margin-top:16px}
+  #deck {row-gap:13px}
+  .notes p {line-height:1.38}
+  .notes h3 {font-size:17px}
+  #prompt {margin-top:6px}
+  .labBody {gap:10px}
+}
+@media (orientation:landscape) and (max-height:560px) {
+  :root {--safe-top:max(10px,env(safe-area-inset-top));--foot:12px}
+  #hero {bottom:24%}
+  h1 {font-size:min(12vw,20vh);margin:.04em 0 .1em}
+  .tag,#technique {font-size:12px}
+  .tag {font-size:9px}
+  .actions {margin-top:13px}
+  .actions button {min-height:42px;font-size:13px}
+  .controls,.arrows {gap:4px}
+  #strip {gap:8px;left:52%}
+  #strip button {width:6.3vw;min-height:34px}
+  .count {display:none}
+  .inspecting #shade {background:linear-gradient(#030303a1,transparent 30%,#030304b8 65%,#030304)}
+  .notes h3 {font-size:16px;margin-bottom:6px}
+  .notes p,#prompt {font-size:12px;line-height:1.4}
+  .labBody {gap:3vw}
+  .passes button {min-height:36px;font-size:12px}
+  .energy {margin:4px 0 0;gap:8px;font-size:12px}
+  #reel {width:100vw;height:100dvh;max-height:100dvh;background:black;border:0}
+  #reel video {height:100%;max-height:none}
+  #reel h2,#reel .links {display:none}
+  #reel .dismiss {background:#080808ab}
+}
+@media(max-width:550px) and (orientation:landscape) {
+  #strip {left:50%;gap:7px}
+  #next,#prev {width:38px;height:38px}
+  .controls {gap:0}
+  #full::before {display:none}
+
+  .tag {display:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  #film,.circle,.icon,.bar button,#strip button::before,#strip img,.actions button {transition:none}
+  dialog[open] {animation:none}
+}
+#strip button {min-width:0}
+.bar nav,.tag,#hero h1 {text-shadow:0 1px 10px #0004}
+.bar nav .contact {background:#0002}
+@media (hover:hover) {.bar nav .contact:hover {background:var(--ink)}}
+@media(max-aspect-ratio:1/1),(max-width:770px) and (min-height:560px) {
+  #strip {display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+  #strip button {width:100%;aspect-ratio:1.6}
+}
+
+@media (max-height:485px) and (orientation:portrait) {
+  :root {--foot:10px;--safe-top:max(8px,env(safe-area-inset-top))}
+  #hero {bottom:119px}
+  #hero .tag,#technique {display:none}
+  .actions {margin-top:10px}
+  .actions button {min-height:40px}
+  #deck {row-gap:9px}
+  #lab {gap:5px}
+  .labBody {gap:5px}
+  .notes p {font-size:12px}
+  .notes h3 {font-size:15px}
+  #prompt {display:none}
+  .passes button {min-height:36px}
+  .energy {margin-top:0}
+  .inspecting #shade {background:linear-gradient(#04040699,transparent 15%,#060607ed 46%)}
+}
+@media (max-height:560px) and (min-width:551px) and (max-width:650px) and (orientation:landscape) {
+  #strip {left:50%}
+  #strip button {width:7vw}
+}
+
+/* Direct manipulation and frame-matched comparisons */
+.actions svg {height:19px;width:19px}
+#studio.inspecting {cursor:crosshair}
+.labTitle,.labLinks,.dial {display:flex;align-items:center}
+.labTitle h2 {margin-right:20px}
+#stepBack svg {transform:rotate(180deg)}
+.labLinks {gap:24px;margin-top:9px}
+.labLinks button {min-height:44px;font-size:14px;color:#fff}
+.labLinks a {display:inline-flex;align-items:center;min-height:44px;pointer-events:auto;font-size:13px;color:#ffb493;text-decoration:underline;text-underline-offset:4px}
+#studio:not(.orrery) .labLinks a,#lab.live .labLinks a {display:none}
+.labLinks svg {width:17px;height:17px;color:#ffa075}
+#lab:not(.live) .dials,#lab.live .passes,#lab.live #description,#lab:not(.live) #restore {display:none}
+#lab.live .notes h3 {font-size:clamp(23px,2.4vw,44px);max-width:16em;text-wrap:balance;line-height:1.15}
+#lab.live #prompt {font-size:15px;color:#ddd;max-width:35em}
+#lab.live .processing {padding-top:3px}
+#lab.live .energy,.dial {display:grid;grid-template-columns:86px 1fr 54px;gap:10px;align-items:center;font-size:14px;font-weight:650;margin:0;min-height:46px}
+#lab .dial input,#lab.live .energy input {accent-color:var(--fire);margin:0;min-width:0;width:100%;height:44px;cursor:pointer}
+#lab .dial output,#lab .energy output {font-variant-numeric:tabular-nums;text-align:right}
+.dial {padding-bottom:8px}
+.dial+.dial,#lab.live .energy {border-top:1px solid #ffffff22;padding-top:8px}
+#divider {position:absolute;inset:0;--split:50%;pointer-events:none}
+#divider::before {content:'';position:absolute;left:var(--split);top:12%;bottom:28%;width:2px;transform:translateX(-50%);background:linear-gradient(transparent,white 10%,white 90%,transparent);filter:drop-shadow(0 0 3px #0008)}
+#comparison {position:absolute;top:43%;transform:translateY(-50%);left:4%;width:92%;height:60%;opacity:0;cursor:ew-resize;margin:0;appearance:none}
+#comparison::-webkit-slider-thumb {-webkit-appearance:none;width:1px;height:100%}
+#comparison::-moz-range-thumb {width:1px;height:100%;border:0}
+.labHead,.labBody {position:relative}
+.labHead {z-index:1}
+.handle {position:absolute;top:43%;left:var(--split);transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#fff;color:#101012;display:grid;place-items:center;box-shadow:0 2px 18px #0004}
+#comparison:focus-visible+.handle {outline:3px solid var(--fire);outline-offset:3px}
+#lab:has(#divider:not([hidden])) .labBody {pointer-events:auto;cursor:auto}
+#lab .processing {pointer-events:auto;cursor:auto}
+#lab .notes {text-shadow:0 1px 5px #030303aa}
+#lab .passes button {font-size:13px}
+#studio.inactive #explore,#studio.inactive #switchMode,#studio.inactive [data-pass="3"] {display:none}
+#studio.inactive #inspect {background:#fff;color:#111;padding:0 24px;border-radius:40px;text-shadow:none}
+@media (max-aspect-ratio:1/1),(max-width:770px) and (min-height:560px) {
+  #lab.live .notes h3 {max-width:22em;font-size:23px}
+  .labLinks {margin-top:4px}
+  .labBody {gap:10px}
+  .labTitle h2 {margin-right:12px}
+  #lab .notes #prompt,#lab .notes #description {line-height:1.4;font-size:14px}
+  #lab .notes #prompt {margin-top:4px}
+  #lab .notes #credit {margin-bottom:6px}
+  #lab .handle,#lab #comparison {top:31%}
+  #comparison {height:42%}
+  #divider::before {top:10%;bottom:48%}
+}
+@media (max-width:560px) {
+  #lab.live .energy,.dial {grid-template-columns:76px 1fr 45px;font-size:13px;min-height:44px}
+  .labTitle h2 {font-size:28px;margin-right:3px}
+  .labTitle .icon {width:40px;height:44px}
+  .labLinks {gap:20px}
+  #lab .passes button {font-size:12px}
+  #lab .labLinks button {font-size:13px}
+  #lab .processing {padding:0}
+}
+@media (max-height:665px) and (orientation:portrait) {
+  #lab .notes #description {font-size:12px}
+  #lab .notes #prompt {font-size:12px}
+  .labBody {gap:3px}
+  .labLinks {margin-top:0}
+  #lab.live .notes #credit {font-size:20px}
+  #lab .handle,#lab #comparison {top:28%}
+  #comparison {height:31%}
+  #divider::before {top:12%;bottom:53%}
+  .inspecting #shade {background:linear-gradient(#070709b0,transparent 25%,#040407a1 48%,#040406eb 67%,#030304)}
+}
+@media (max-width:380px) {
+  .labTitle h2 {font-size:24px}
+  .labTitle .icon {width:36px}
+  #lab .labHead .circle {width:40px;height:40px}
+  .inspecting #deck {right:calc(var(--edge) + 46px)}
+}
+@media (max-height:560px) and (orientation:landscape) {
+  #lab.live .energy,.dial {grid-template-columns:61px 1fr 40px;gap:5px;font-size:12px;min-height:36px}
+  #lab.live .energy input,#lab .dial input {height:36px}
+  #lab.live .notes #credit {font-size:20px}
+  #lab .notes #prompt,#lab .notes #description {font-size:12px;margin-top:3px;line-height:1.28}
+  #lab .labLinks {margin-top:3px}
+  #lab .labLinks button {min-height:36px;font-size:12px}
+  #lab .passes button {font-size:11px}
+  #lab .notes h3 {margin-bottom:4px}
+  #lab .handle,#lab #comparison {top:34%}
+  #comparison {height:36%}
+  #divider::before {top:10%;bottom:43%}
+  #lab .notes {max-width:49vw}
+  #lab .processing {width:41vw}
+  #lab:not(.live) .energy {height:36px}
+}
+@media(max-height:470px) and (orientation:portrait) {
+  .labTitle h2 {font-size:22px}
+  #lab .notes #description,#lab .notes #prompt {display:none}
+  #lab .notes #credit {font-size:16px;margin-bottom:0}
+  #lab .labLinks button {min-height:32px}
+  #lab.live .energy,.dial {min-height:32px}
+  #lab.live .energy input,#lab .dial input {height:32px}
+  #lab .handle,#lab #comparison {top:29%}
+}
+@media (max-height:319px) and (orientation:landscape) {
+  #hero {bottom:64px}
+  #hero .tag,#technique,#lab .notes #description {display:none}
+  #lab .handle,#lab #comparison {top:38%}
+  #comparison {height:26%}
+  #divider::before {top:22%;bottom:46%}
+}
+
+#lab.live .dial,#lab.live .energy {grid-template-columns:90px minmax(40px,1fr) 52px}
+#studio.inactive [data-pass="4"] {display:none}
+@media(max-width:500px){
+  #hero .actions button {gap:6px;font-size:clamp(12px,3.4vw,14px)}
+  #hero .actions svg {width:17px;height:17px}
+  #lab.live .dial,#lab.live .energy {grid-template-columns:77px 1fr 44px}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #lab.live .dial,#lab.live .energy {grid-template-columns:66px 1fr 39px;min-height:32px;font-size:11px;gap:5px}
+  #lab.live .energy input,#lab .dial input {height:32px}
+}
+@media(max-height:635px) and (orientation:portrait){
+  #lab.live #prompt {display:none}
+}
+
+@media(min-aspect-ratio:1.001) and (min-width:771px) {
+  #strip {left:54%;width:min(56vw,calc(100% - 326px));display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+  #strip button {width:100%}
+}
+@media(max-width:770px) and (max-height:559px) and (orientation:landscape) {
+  #strip {left:50%;gap:6px}
+  #strip button {width:min(6vw,calc((89vw - 226px)/8))}
+  .count {display:none}
+}
+
+#sequence {min-height:32px;font:700 12px Manrope,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);background:#1210109e;border:1px solid #ffffff73;border-radius:20px;padding:0 13px;gap:6px}
+#sequence svg {width:13px;height:13px;color:var(--fire);fill:currentColor}
+#sequence:hover,#transport button:not(#sound):hover {color:var(--fire)}
+#sequence:disabled {color:#ffb493;cursor:wait}
+#sequence:disabled svg {display:none}
+#studio:not(.ready,.inactive) #hero:not(:has(#sequence:disabled:not([hidden]))) #technique::after {
+  content:'  /  Loading 3D…';color:#ffb493;font-size:12px;white-space:pre
+}
+#studio.cinema {
+  --margin:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --top:calc(74px + env(safe-area-inset-top));
+  --foot:max(10px,env(safe-area-inset-bottom));
+  --dock:calc(118px + var(--foot));
+  --ratio:25 / 11
+}
+#studio.cinema.orrery {--ratio:16 / 9}
+#studio.cinema #stage {
+  top:var(--top);bottom:var(--dock);margin:auto;height:auto;
+  width:min(calc(100% - 2 * var(--margin)),calc((100dvh - var(--top) - var(--dock)) * var(--ratio)));
+  aspect-ratio:var(--ratio)
+}
+.cinema #gesture {left:50%;top:calc((100% + var(--top) - var(--dock)) / 2)}
+#stage #comparison {pointer-events:auto;height:100%}
+#stage :is(.handle,#comparison) {top:50%}
+#stage #divider::before {inset-block:0;background:white}
+#studio.cinema #poster {height:100%;top:0;mask-image:none}
+#studio.cinema.ready #poster {visibility:hidden}
+#loadingShot {display:none}
+#studio.cinema:not(.ready) #loadingShot {
+  display:block;position:absolute;bottom:calc(var(--dock) / 2);width:100%;text-align:center
+}
+#studio.cinema #film {transition:none}
+#player {
+  position:absolute;bottom:var(--foot);left:50%;transform:translateX(-50%);
+  width:min(760px,calc(100% - 2 * var(--margin)));display:grid;grid-template-columns:minmax(0,1fr);gap:8px
+}
+#transport {display:flex;align-items:center;gap:10px;padding:0 14px 0 4px;background:#171719;border:1px solid #ffffff38;border-radius:30px}
+#transport button {height:44px;font-size:13px}
+#transport #roll {width:42px}
+#seek {flex:1;width:0;min-width:36px;height:44px;margin:0;accent-color:var(--fire)}
+#transport output {font:13px monospace;width:7ch;text-align:right}
+#player .processing {display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:center;width:100%}
+#player .passes button {font-size:13px}
+#player .dials {display:none}
+#player .energy {gap:10px;margin:0 6px;font-size:13px;font-variant-numeric:tabular-nums}
+#player .energy input {width:0}
+@media(max-width:679px) {
+  #studio.cinema {--dock:calc(158px + var(--foot))}
+  #player .processing {grid-template-columns:1fr;gap:0}
+  #player .passes button {font-size:12px}
+  #player .energy {margin-inline:12px}
+}
+@media(max-width:679px) and (orientation:portrait) {
+  #studio.cinema:not(.redline,.orrery) {--ratio:1 / 1}
+}
+@media(orientation:landscape) and (max-height:560px) {
+  #studio.cinema {--top:env(safe-area-inset-top);--dock:calc(108px + var(--foot))}
+  #studio.cinema #exit {top:max(8px,env(safe-area-inset-top));right:var(--margin)}
+  #player .processing {grid-template-columns:1.55fr 1fr;gap:6px}
+  #player .energy {margin:0;gap:4px;font-size:11px}
+  #player .passes button {font-size:11px;min-height:36px}
+  #player {gap:4px}
+}
+@media(max-height:450px){
+  .tag:has(#sequence:not([hidden])) {height:18px}
+  #sequence {min-height:26px;font-size:11px}
+  #transport {bottom:5px}
+  #transport button {height:34px}
+}
+@media(max-height:440px) and (orientation:landscape) {
+  #hero .tag:has(#sequence:not([hidden])) {display:flex}
+}
+@media(max-height:360px) and (orientation:landscape) {
+  #hero .tag:has(#sequence:not([hidden])) {position:absolute;left:0;bottom:100%;font-size:0;gap:0}
+  #hero .tag:has(#sequence:not([hidden]))::before {display:none}
+}
+#transport :focus-visible {outline-offset:0;border-radius:24px}
+#sound {flex:0 0 82px;white-space:nowrap}
+#sound[aria-pressed=true] {color:var(--fire)}
+#studio #hero .tag:has(#sequence:not([hidden])) {display:flex}
+@media(max-width:420px) {
+  #studio #transport {gap:6px;padding-right:10px}
+  #studio #transport #roll {width:34px}
+  #studio #transport button {font-size:12px}
+}
+#studio.orrery #lab.live :is(.dial,.energy) {grid-template-columns:8em minmax(40px,1fr) 3em}
+@media(max-width:560px), (max-height:560px) and (orientation:landscape) {
+  #studio.orrery .labLinks {gap:12px}
+  #studio.orrery .labLinks a {font-size:12px}
+}
+@media(max-height:560px) and (orientation:landscape) {
+  #studio.orrery .labLinks a {min-height:36px}
+}
+@media(max-width:380px) {
+  #studio.orrery .labLinks {gap:9px}
+  #studio.orrery .labLinks button {gap:5px}
+}
+@media(max-height:485px) and (orientation:portrait) {
+  #studio #hero .tag {font-size:0;gap:0}
+  #studio #hero .tag::before {display:none}
+}
+
+#studio:not(.cinema.redline) #stage .muteBadge {display:none}
+.reelMedia {position:relative}
+@media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}
+button.muteBadge {
+  position:absolute;right:8px;bottom:8px;z-index:5;pointer-events:auto;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  box-sizing:border-box;width:auto!important;height:38px;padding:0 10px;
+  border:1px solid #ffffff52;border-radius:24px;background:#101114e6;color:white;
+  font:600 12px/1.2 Manrope,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
+}
+button.muteBadge[hidden] {display:none!important}
+button.muteBadge svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+button.muteBadge:focus-visible {outline:2px solid #ff713c}
+button.nativeMute {bottom:54px}
+  </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Bradd McBrearty","jobTitle":"Technical Art Director","url":"https://mcbradd.github.io/Bradd_VFX/studies/","sameAs":["https://bradd.artstation.com/resume","https://www.linkedin.com/in/braddmcbrearty/"]}}
   </script>
-  <link rel="stylesheet" href="../sound.css">
-  <script type="module" src="site.js?v=49"></script>
 </head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -245,7 +829,7 @@
           </div>
         </div>
         <div class="notes">
-          <h3 id="credit"></h3>
+          <h3 id="credit" aria-live="polite"></h3>
           <p id="description"></p>
           <p id="prompt"></p>
           <div class="labLinks">
@@ -343,5 +927,826 @@
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
+  <script type="module" data-source="site.js?v=50">
+const key = 'Bradd_VFX.muted'
+let preference = false
+export function isMuted() {
+  try { preference = localStorage.getItem(key) === 'true' } catch {}
+  return preference
+}
+export function rememberMute(value) {
+  preference = value
+  try { localStorage.setItem(key, String(value)) } catch {}
+}
+
+export function muteBadge(parent, enable) {
+  const badge = document.createElement('button')
+  badge.type = 'button'
+  badge.hidden = true
+  badge.className = 'muteBadge'
+  badge.setAttribute('aria-label', 'Muted. Enable sound')
+  badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></svg>Muted'
+  badge.onclick = enable
+  parent.append(badge)
+  return badge
+}
+
+export function bindVideo(video) {
+  const parent = video.parentElement
+  if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative'
+  const badge = muteBadge(parent, () => {
+    if (!video.volume) video.volume = 1
+    video.muted = false
+    const cover = parent.querySelector('.cover:not([hidden])')
+    if (cover) return cover.click()
+    if (video.paused) video.play().catch(() => {})
+  })
+  badge.classList.add('nativeMute')
+  function sync() {
+    badge.hidden = !video.muted && video.volume > 0
+  }
+  video.muted = isMuted()
+  sync()
+  video.addEventListener('volumechange', () => {
+    sync()
+    rememberMute(!badge.hidden)
+  })
+}
+document.querySelectorAll('video[src$="film.mp4"],video[data-src="reel.mp4"]').forEach(bindVideo)
+const $ = selector => document.querySelector(selector)
+const $$ = selector => [...document.querySelectorAll(selector)]
+const studio=$('#studio'), canvas=$('#film')
+const {shots,names,order}=galleryEntry
+const details=[
+  {
+    detail:'Watch the spray arc above the crater and cool as it falls. Turn the helmet to see the same plume and lava field reflected across the curved visor.',
+    action:'Tap to ignite the crater. Drag to look around the helmet.'
+  },{
+    detail:'Follow the wave of light from the eye to the fins and tendrils. Below, a trail of bubbles marks the diver’s last few breaths.',
+    action:'Drag to orbit the creature. Move to steer the diver’s lamp.'
+  },{
+    detail:'Follow the bright crest of a pulse around the glass braid. The trail records where it passed, and only the bright strands spread light into the dark.',
+    action:'Tap to send a pulse along the knot. Drag to orbit.'
+  },{
+    detail:'Flash the headlights to catch drops in the mist and ripples on the asphalt. Play the shot to see tire smoke and fresh tracks through the turn.',
+    action:'Drag to orbit. Move across the paint to sweep a light or tap to flash the headlights.'
+  },{
+    detail:'Look down through the ring at the valley. Lightning picks out the gold seams and reaches the lake through a shifting reflection broken by rain.',
+    action:'Tap to call lightning. Drag to see through the portal.'
+  },{
+    detail:'Hot bands shear as they orbit. A bent ray can pass through the disc more than once, showing its far side above and below the dark center.',
+    action:'Drag to orbit the disc and watch the stars bend around it.'
+  },{
+    detail:'Turn the light to move the shadows between petals and catch dew on their veins. A tap shakes pollen from the tips of the stamens.',
+    action:'Drag to turn the flower and see how the petals overlap.'
+  },{
+    detail:'Tilt the gimbals to change how the rings cross the sun. Turn the window light to trace the edges of the metal.',
+    action:'Drag to orbit the rings and tap for a solar burst.'
+  }
+]
+const directions=[
+  ['Ignite the crater','Tap to release hot embers. Drag to orbit the helmet.','Wind'],
+  ['Follow the dive','Tap for a wave of light. Drag to orbit the creature.','Sun angle'],
+  ['Orbit the knot','Tap a strand to fire two pulses. Drag to turn the sculpture.','Shape'],
+  ['Light the rain','Drag to orbit. Flash the headlights with a tap.','Rain angle'],
+  ['Steer the wind','Tap to call lightning. Drag to orbit the ring.','Wind'],
+  ['Bend the light','Tap to send a flare inward. Drag to orbit the disc.','Inclination'],
+  ['Open the petals','Tap to release pollen. Drag to turn the flower.','Sun angle'],
+  ['Move the rings','Drag or use WASD to orbit. Tap or press F for a solar burst.','Window light']
+]
+const amount=$('#amount'),amountNames=['Lava flow','Approach','Trail length','Runoff','Pull','Gravity','Unfurl','Gimbal travel']
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+let playing=!motion.matches, index=0, stage, ready=false, fallback=false
+let time=0, last=0, raf=0, pass=0, token=0, quality=1, timings=[], budget
+let x=0, y=0, toX=0, toY=0
+const intensity=$('#intensity'), lab=$('#lab'), video=$('video')
+const steering=$('#steering'),rate=$('#rate'),comparison=$('#comparison')
+let cinema=false,wasPlaying=false,opening=false,stillCamera=false
+const fullSize={width:0,height:0}
+const seek=$('#seek'), sound=$('#sound')
+const fps=24, mixDuration=481333/32000
+// iOS can silence Web Audio with the ringer even while its clock runs.
+// Use the native media path, including on iPads with a desktop user agent.
+const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+let elapsed=0, origin=0, audio, mix, source, media, audioTicket=0, audible=true, muted=isMuted(), holdFrame=false
+let tap,yaw=0,pitch=0,drag,previousFocus
+const directing=()=>lab.classList.contains('live')
+const passButtons=$$('.passes button')
+const thumbs=$$('#strip button')
+const adjacent=step=>order[(order.indexOf(index)+step+order.length)%order.length]
+const gesture=$('#gesture')
+let hintTimer
+function hideGesture(){
+  clearTimeout(hintTimer)
+  gesture.hidden=true
+}
+function hintOrbit(){
+  hideGesture()
+  if(!ready||inspecting())return
+  gesture.hidden=false
+  hintTimer=setTimeout(hideGesture,4200)
+}
+const inspecting=()=>!lab.hidden
+
+function sizeStage(){
+  const area=cinema||opening?$('#stage'):studio
+  const w=area.clientWidth,h=area.clientHeight
+  if(!ready)galleryEntry.fit(index,opening,stillCamera)
+  const scaleFor=q=>Math.min(devicePixelRatio||1,2,Math.sqrt(budget*q/(w*h)),4096/w,4096/h)
+  const fullScale=scaleFor(1)
+  fullSize.width=Math.round(w*fullScale)
+  fullSize.height=Math.round(h*fullScale)
+  const scale=scaleFor(quality)
+  const width=Math.round(w*scale), height=Math.round(h*scale)
+  if(canvas.width!==width||canvas.height!==height){
+    canvas.width=width
+    canvas.height=height
+  }
+}
+function render(){
+  if(!ready||!stage)return
+  stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
+    quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
+  })
+  studio.classList.add('ready')
+}
+function loop(now){
+  raf=0
+  if(!playing||!ready||document.hidden||$('dialog[open]')){last=0;return}
+  const elapsed=last?now-last:0
+  // Cap the work on fast-refresh displays and ignore hidden-tab gaps.
+  if(elapsed&&elapsed<15){raf=requestAnimationFrame(loop);return}
+  last=now
+  const delta=Math.min(elapsed,100)*.001*rate.valueAsNumber/100
+  if(cinema){
+    advanceShot()
+    updateShot()
+  }else time+=delta
+  const k=1-Math.exp(-.009*elapsed)
+  x+=(toX-x)*k
+  y+=(toY-y)*k
+  if(elapsed>0)timings.push(elapsed)
+  if(timings.length===32){
+    const median=timings.sort((a,b)=>a-b)[16]
+    const next=median>37?Math.max(.32,quality*.70):median<21?Math.min(1,quality*1.12):quality
+    timings=[]
+    if(next!==quality){quality=next;sizeStage()}
+  }
+  render()
+  raf=requestAnimationFrame(loop)
+}
+function wake(){
+  if(!raf&&ready){last=0;raf=requestAnimationFrame(loop)}
+}
+function syncPlay(){
+  $('#prompt').textContent=fallback?'Still preview. Compare the source, effects and finished frame.'
+    :playing?details[index].action:'Motion paused. Compare the passes or open Explore scene to edit this frame.'
+  if(directing())$('#prompt').textContent=directions[index][1]
+  if(pass===4)$('#prompt').textContent=index===5?'Blue contours show each ray’s nearest approach. Gold marks crossings of the gas disc.':'The lines trace the triangles used to draw the moving surfaces.'
+  if(pass===3)$('#prompt').textContent=index===5?'Drag to compare straight rays on the left with curved rays on the right.':index===2?'Drag the divider. Left shows the raw render, right adds bloom.':'Drag to compare the clay model with the final lighting.'
+  if(!ready&&!fallback)$('#prompt').textContent='Still preview. Your settings will apply when 3D is ready.'
+  const label=playing?'Pause motion':'Resume motion'
+  $('#toggle use').setAttribute('href',playing?'#pause':'#start')
+  $('#toggle').setAttribute('aria-label',label)
+  $('#toggle').title=label
+  $('#toggle').hidden=fallback
+  if(cinema)updateShot()
+  if(playing)wake()
+}
+function selectPass(n){
+  pass=n
+  $('#divider').hidden=n!==3||!ready
+  for(const button of passButtons)button.setAttribute('aria-pressed',Number(button.dataset.pass)===n)
+  intensity.disabled=pass===1||pass===4
+  if(!ready){
+    // Only Final, Clay and Effects have stills. Queue the other views
+    // without showing a comparison divider over a single image.
+    galleryEntry.select(index,pass<=2?pass:0,opening,stillCamera)
+    updateNotes()
+  }
+  syncPlay()
+  render()
+}
+function leaveOpening(){
+  if(!opening)return
+  opening=false
+  studio.classList.remove('cinema','immersive')
+  $('#exit').hidden=true
+  sizeStage()
+}
+function handleFallback(){
+  const restorePassFocus=document.activeElement.matches('[data-pass="3"],[data-pass="4"],#comparison')
+  stillCamera=opening||cinema
+  leaveOpening()
+  hideGesture()
+  ready=false
+  if(cinema)endShot()
+  $('#sequence').hidden=true
+  fallback=true
+  stage=null
+  if(pass===3||pass===4)selectPass(0)
+  studio.classList.add('inactive')
+  if(directing())setLabMode(false)
+  studio.classList.remove('ready')
+  galleryEntry.select(index,pass,opening,stillCamera)
+  $('.energy').hidden=true
+  if(restorePassFocus)$('[data-pass="0"]').focus({preventScroll:true})
+  updateNotes()
+  syncPlay()
+}
+async function show(i,update=true,launch=false){
+  hideGesture()
+  leaveOpening()
+  stillCamera=false
+  const ticket=++token
+  if(cinema)endShot()
+  index=(i+shots.length)%shots.length
+  const shot=shots[index], name=names[index]
+  $('#sequence').hidden=!shot.frames||fallback
+  $('#sequence').disabled=true
+  opening=launch&&!!shot.frames&&!fallback
+  if(opening){
+    studio.classList.add('cinema','immersive')
+    $('#loadingShot').textContent='Loading '+shot.name+'…'
+    $('#exit').hidden=false
+  }else if(studio.classList.contains('cinema')){
+    studio.classList.remove('cinema','immersive')
+  }
+  studio.classList.toggle('redline',index===3)
+  studio.classList.toggle('orrery',index===7)
+  $('#explore').title=index===7?'WASD to orbit, F for a solar burst':''
+  $('#sequence').title=index===7?'WASD to orbit during playback':''
+  $('#roll').title=$('#sequence').title
+  $('#sequence').lastChild.textContent='Loading 3D…'
+  ready=false
+  resetControls()
+  quality=1
+  budget=matchMedia('(pointer:coarse)').matches?1370000:2620000
+  timings=[]
+  studio.classList.remove('ready')
+  studio.style.setProperty('--focus',shot.focus+'%')
+  $('#title').textContent=$('#breakTitle').textContent=shot.name
+  $('#technique').textContent=shot.technique
+  $('#current').textContent=String(order.indexOf(index)+1).padStart(2,'0')
+  $('#description').textContent=details[index].detail
+  $('[data-pass="1"]').textContent=index===5?'Straight':index===2?'Strands':'Clay'
+  $('[data-pass="2"]').textContent=index===5?'Gas':index===6?'Light':index===2?'Trails':'Effects'
+  $('[data-pass="4"]').textContent=index===5?'Rays':'Mesh'
+  thumbs.forEach((button,j)=>order[j]===index?button.setAttribute('aria-current','true'):button.removeAttribute('aria-current'))
+  selectPass(0)
+  if(update&&location.hash!=='#'+name){
+    try{history.replaceState(null,'','#'+name)}catch{} // Some embedded viewers restrict history changes.
+  }
+  if(!motion.matches&&update){
+    $('#intro').animate([{opacity:.25,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:360,easing:'cubic-bezier(.18,.78,.16,1)'})
+  }
+  sizeStage()
+  if(fallback)return
+  try{
+    const {createStage}=await import('./stage.js?v=43')
+    if(ticket!==token)return
+    if(!stage)stage=createStage(canvas)
+    if(!await stage.select(index)||ticket!==token)return
+    ready=true
+    $('#divider').hidden=pass!==3
+    updateNotes()
+    syncPlay()
+    $('#sequence').disabled=false
+    $('#sequence').lastChild.textContent=index===3||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
+    if(opening){opening=false;startShot(!motion.matches,true)}
+    else hintOrbit()
+    render()
+    wake()
+  }catch(e){
+    if(ticket===token){console.warn('Using the still edition.',e);handleFallback()}
+  }
+}
+
+function updateNotes(){
+  $('#amountName').textContent=amountNames[index]
+  $('[for="intensity"]').textContent=index===7?'Flare strength':'Intensity'
+  $('[data-pass="4"]').hidden=false
+  $('#steerName').textContent=directions[index][2]
+  const selected=$('[data-pass="'+pass+'"]').textContent
+  $('#credit').textContent=fallback?'Still preview':!ready
+    ?(pass>2?'Loading '+selected+'…':'Loading 3D…')
+    :directing()?directions[index][0]:'Procedural 3D · WebGL 2'
+}
+function resetControls(){
+  time=yaw=pitch=x=y=toX=toY=0
+  tap=null
+  drag=null
+  amount.value=intensity.value=65
+  rate.value=100
+  steering.value=comparison.value=50
+  updateReadouts()
+}
+function updateReadouts(){
+  $('#amountValue').textContent=amount.value+'%'
+  $('#value').textContent=intensity.value+'%'
+  $('#rateValue').textContent=rate.valueAsNumber/100+'×'
+  $('#steerValue').textContent=steering.value+'%'
+  $('#divider').style.setProperty('--split',comparison.value+'%')
+  comparison.setAttribute('aria-valuetext',comparison.value+'% before')
+}
+function setLabMode(live){
+  lab.classList.toggle('live',live)
+  $('#switchMode span').textContent=live?'Breakdown':'Explore scene'
+  $('#switchMode use').setAttribute('href',live?'#layers':'#adjust')
+  $('#back').setAttribute('aria-label',live?'Close scene controls':'Close breakdown')
+  updateNotes()
+  selectPass(0)
+}
+function inspect(open,live=false){
+  hideGesture()
+  if(open)previousFocus=live?$('#explore'):$('#inspect')
+  lab.hidden=!open
+  studio.classList.toggle('inspecting',open)
+  setLabMode(open&&live&&!fallback)
+  const focus=open?$('#back'):fallback?$('#inspect'):previousFocus
+  focus.focus({preventScroll:true})
+}
+function immersive(on,request=true,focus=true){
+  if(!on&&opening){leaveOpening();return}
+  if(!on&&cinema){endShot();return}
+  studio.classList.toggle('immersive',on)
+  $('#exit').hidden=!on
+  if(focus)$(on?'#exit':'#full').focus({preventScroll:true})
+  if(!request)return
+  if(on)studio.requestFullscreen?.().catch(()=>{})
+  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+}
+document.addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement)immersive(false,false)
+})
+function updateShot(){
+  seek.value=Math.floor(time*fps+1e-8)
+  $('#counter').textContent=time.toFixed(2)+' s'
+  $('#roll').setAttribute('aria-label',playing?'Pause shot':'Play shot')
+  $('#roll use').setAttribute('href',playing?'#pause':'#start')
+}
+const shotDuration=()=>index===3?mixDuration:shots[index].frames/fps
+function clock(){
+  if(!source)return performance.now()/1000
+  if(source===media)return media.ended?mixDuration:media.currentTime
+  // The output timestamp estimates which sample has reached the device.
+  const output=audio.getOutputTimestamp?.()
+  return output?.contextTime??Math.max(0,audio.currentTime-(audio.baseLatency||0)-(audio.outputLatency||0))
+}
+function stopSource(){
+  audioTicket++
+  holdFrame=false
+  if(sound.hasAttribute('aria-busy'))setSound(audible)
+  if(media)media.pause()
+  if(source&&source!==media){
+    source.stop()
+    source.disconnect()
+  }
+  source=null
+  origin=clock()-elapsed
+}
+function advanceShot(){
+  if(holdFrame)return
+  if(media&&source===media&&media.error)retrySound()
+  if(media&&source===media&&media.paused&&!media.ended){
+    playing=false
+    stopSource()
+    return
+  }
+  const duration=shotDuration()
+  // Native media wraps its own clock. Web Audio and silent playback use an advancing clock.
+  elapsed=source&&source===media?clock():Math.max(elapsed,clock()-origin)
+  if(elapsed>=duration){
+    origin+=Math.floor(elapsed/duration)*duration
+    elapsed%=duration
+  }
+  time=Math.min(elapsed,shots[index].frames/fps)
+}
+function pauseShot(){
+  if(playing)advanceShot()
+  playing=false
+  stopSource()
+  syncPlay()
+  render()
+}
+const badge = muteBadge($('#stage'), () => sound.click())
+function setSound(on){
+  badge.hidden = on
+  audible=on
+  sound.setAttribute('aria-pressed',on)
+  sound.removeAttribute('aria-busy')
+  sound.textContent=on?'Sound on':muted?'Sound off':'Play sound'
+  sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
+}
+async function loadMix(){
+  const response=await fetch('./redline.wav?v=1')
+  if(!response.ok)throw new Error('Audio unavailable')
+  const buffer=await audio.decodeAudioData(await response.arrayBuffer())
+  // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
+  if(buffer.numberOfChannels!==2||buffer.sampleRate!==audio.sampleRate||
+    Math.abs(buffer.length-mixDuration*buffer.sampleRate)>=1)throw new Error('Unexpected audio format')
+  return buffer
+}
+function playMix(buffer){
+  const node=audio.createBufferSource()
+  node.buffer=buffer
+  node.loop=true
+  node.connect(audio.destination)
+  const start=audio.currentTime
+  node.start(start,elapsed)
+  source=node
+  origin=start-elapsed
+}
+function retrySound(){
+  stopSource()
+  media=null
+  setSound(false)
+  sound.textContent='Retry sound'
+  sound.title='Sound unavailable. Try again.'
+}
+async function startSound(hold=false,automatic=false){
+  const ticket=++audioTicket
+  let timer,opening,pending
+  try{
+    if(audio?.state==='running'&&mix?.duration){
+      playMix(mix)
+      setSound(true)
+      return
+    }
+    holdFrame=hold
+    sound.setAttribute('aria-busy','true')
+    sound.textContent='Loading…'
+    if(!appleMobile&&!media&&(!audio||audio.state==='closed')){
+      const Context=window.AudioContext||window.webkitAudioContext
+      try{audio=new Context({sampleRate:32000})}
+      catch{
+        try{audio=new Context()}
+        catch{audio=null}
+      }
+      if(audio)audio.onstatechange=()=>{if(source&&audio.state!=='running')pauseShot()}
+    }
+    let ready
+    if(audio){
+      const resume=audio.resume()
+      // A blocked resume can remain pending until the next gesture.
+      if(automatic){
+        holdFrame=true
+        const allowed=await Promise.race([resume.then(()=>true),new Promise(resolve=>setTimeout(()=>resolve(false),120))])
+        if(ticket!==audioTicket)return
+        if(!allowed||audio.state!=='running'){
+          holdFrame=false
+          return setSound(false)
+        }
+        // Keep the opening cue on a fast load, but let slow downloads catch up.
+        opening=setTimeout(()=>{
+          if(ticket!==audioTicket)return
+          holdFrame=false
+          origin=clock()-elapsed
+        },600)
+      }
+      pending=mix??=loadMix().catch(error=>{
+        if(mix===pending)mix=null
+        throw error
+      })
+      ready=Promise.all([resume,pending])
+    }else{
+      // Safari needs audible play() in the tap itself. Unmuting later can
+      // lose the gesture and cause the browser to pause the element.
+      media??=new Audio('./redline.wav?v=1')
+      media.loop=true
+      media.muted=false
+      if(media.readyState||elapsed)media.currentTime=elapsed
+      ready=media.play()
+    }
+    const timeout=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('Audio timed out')),15000)
+    })
+    const result=await Promise.race([ready,timeout])
+    if(pending&&mix===pending)mix=result[1]
+    if(ticket!==audioTicket||!cinema||!audible||document.hidden||$('dialog[open]'))return
+    if(audio&&audio.state!=='running')throw new Error('Audio suspended')
+    if(playing)advanceShot()
+    if(!playing)return startShot(true)
+    holdFrame=false
+    if(media){
+      if(media.paused)return pauseShot()
+      if(media.muted)throw new Error('Media playback interrupted')
+      if(Math.abs(media.currentTime-elapsed)>1/32000)media.currentTime=elapsed
+      source=media
+      origin=0
+    }else playMix(result[1])
+    setSound(true)
+  }catch(error){
+    if(mix===pending&&ticket===audioTicket)mix=null
+    if(ticket!==audioTicket)return
+    if(media?.paused&&error.name==='AbortError')return pauseShot()
+    if(automatic&&error.name==='NotAllowedError'){
+      stopSource()
+      return setSound(false)
+    }
+    retrySound()
+  }finally{
+    clearTimeout(timer)
+    clearTimeout(opening)
+  }
+}
+sound.onclick=()=>{
+  if(playing)advanceShot()
+  stopSource()
+  muted=audible
+  rememberMute(muted)
+  setSound(!muted)
+  if(audible){
+    if(time>=shots[index].frames/fps)return startShot(true)
+    const paused=!playing
+    playing=true
+    startSound(paused)
+    syncPlay()
+    return
+  }
+  updateShot()
+}
+function startShot(play,automatic=false){
+  if(!ready||!shots[index].frames)return
+  if(!cinema){
+    wasPlaying=playing
+    $('#player').append($('.processing'))
+    $('#stage').append($('#divider'))
+    hintOrbit()
+  }
+  stopSource()
+  cinema=true
+  studio.classList.add('cinema')
+  immersive(true,false,!automatic)
+  $('#player').hidden=false
+  $('#transport').setAttribute('aria-label',shots[index].name+' camera playback')
+  seek.max=shots[index].frames
+  sound.hidden=index!==3
+  if(!automatic)$('#roll').focus({preventScroll:true})
+  resetControls()
+  elapsed=0
+  origin=clock()
+  last=0
+  playing=play
+  if(index===3){
+    muted=isMuted()
+    setSound(!muted)
+    if(play&&!muted)startSound(!automatic,automatic)
+  }
+  sizeStage()
+  syncPlay()
+  render()
+}
+function endShot(){
+  stopSource()
+  media=null
+  cinema=false
+  hideGesture()
+  $('.labBody').prepend($('.processing'))
+  $('.labBody').before($('#divider'))
+  selectPass(0)
+  studio.classList.remove('cinema','immersive')
+  $('#exit').hidden=$('#player').hidden=true
+  playing=wasPlaying
+  resetControls()
+  sizeStage()
+  syncPlay()
+  render()
+  $('#sequence').focus({preventScroll:true})
+}
+$('#sequence').onclick=$('#again').onclick=()=>startShot(true)
+$('#roll').onclick=()=>{
+  if(playing)return pauseShot()
+  if(elapsed>=shotDuration())return startShot(true)
+  origin=clock()-elapsed
+  playing=true
+  if(index===3&&!muted){
+    setSound(true)
+    startSound(true)
+  }
+  syncPlay()
+}
+seek.oninput=()=>{
+  playing=false
+  elapsed=time=seek.valueAsNumber/fps
+  stopSource()
+  tap=null
+  syncPlay()
+  render()
+}
+$('#full').onclick=()=>immersive(true)
+$('#exit').onclick=()=>immersive(false)
+$('#toggle').onclick=()=>{playing=!playing;syncPlay()}
+motion.addEventListener('change',e=>{
+  if(cinema){if(e.matches)pauseShot();return}
+  playing=!e.matches
+  syncPlay()
+})
+$('#inspect').onclick=()=>inspect(true)
+$('#explore').onclick=()=>inspect(true,true)
+$('#switchMode').onclick=()=>setLabMode(!directing())
+$('#stepBack').onclick=()=>show(adjacent(-1))
+$('#stepForward').onclick=()=>show(adjacent(1))
+$('#restore').onclick=()=>{
+  resetControls()
+  render()
+}
+$('#back').onclick=()=>inspect(false)
+for(const button of passButtons)button.onclick=()=>selectPass(Number(button.dataset.pass))
+for(const control of [intensity,steering,amount,rate,comparison,seek]){
+  if(control!==seek)control.oninput=()=>{updateReadouts();render()}
+  // Native mobile ranges can abandon a diagonal stroke. Capture the pointer
+  // until release, including above/below the track. Keep native keyboard input.
+  let active
+  function slide(e){
+    if(e.pointerId!==active||control.disabled)return
+    const rect=control.getBoundingClientRect()
+    const inset=control===comparison?0:8
+    const fraction=Math.max(0,Math.min(1,(e.clientX-rect.left-inset)/(rect.width-2*inset)))
+    const before=control.value
+    control.valueAsNumber=Number(control.min)+fraction*(control.max-control.min)
+    if(control.value!==before)control.dispatchEvent(new Event('input',{bubbles:true}))
+  }
+  control.addEventListener('touchstart',e=>{
+    if(e.cancelable&&e.touches.length===1)e.preventDefault()
+  },{passive:false})
+  control.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||control.disabled)return
+    e.preventDefault()
+    active=e.pointerId
+    control.setPointerCapture(active)
+    control.focus({preventScroll:true})
+    if(control===seek&&playing)pauseShot()
+    slide(e)
+  }
+  control.onpointermove=slide
+  control.onlostpointercapture=e=>{if(e.pointerId===active)active=undefined}
+}
+thumbs.forEach((button,i)=>button.onclick=()=>show(order[i]))
+$('#prev').onclick=()=>show(adjacent(-1))
+$('#next').onclick=()=>show(adjacent(1))
+window.addEventListener('hashchange',()=>show(galleryEntry.resolve().id,false))
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(cinema)pauseShot()}
+  else wake()
+})
+window.addEventListener('pagehide',()=>{if(cinema)pauseShot()})
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward')return
+  if(!history.state?.fromFilms)return
+  const link=$('.bar a[href="films/"]')
+  const target=$('#navigation[open] a')|| (link.offsetWidth?link:$('[data-open="navigation"]'))
+  target.focus({preventScroll:true})
+})
+for(const link of $$('a[href="films/"]'))link.addEventListener('click',()=>{
+  history.replaceState({...history.state,fromFilms:true},'')
+})
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();token++;handleFallback()})
+canvas.addEventListener('webglcontextrestored',()=>{
+  fallback=false
+  studio.classList.remove('inactive')
+  $('.energy').hidden=false
+  show(index,false)
+})
+new ResizeObserver(()=>{sizeStage();render()}).observe(studio)
+// Keep trackpad gestures on the artwork, even inside a scrolling embed.
+// Leave browser zoom and native scrolling in the sibling dialogs untouched.
+studio.addEventListener('wheel',e=>{
+  if(e.cancelable&&!e.ctrlKey&&!e.metaKey)e.preventDefault()
+},{passive:false})
+studio.addEventListener('dragstart',e=>e.preventDefault())
+function move(e){
+  if(!e.isPrimary||e.target.closest('button,a,input,dialog,.processing,.labLinks')||$('dialog[open]'))return
+  if(!drag&&(!playing||cinema))return
+  if(inspecting()&&!drag&&index!==0&&index!==1&&index!==3)return
+  const rect=studio.getBoundingClientRect()
+  if(drag){
+    yaw=drag.yaw+(e.clientX-drag.x)*Math.PI*2/rect.width
+    pitch=drag.pitch+(e.clientY-drag.y)*Math.PI/rect.height
+  }else{
+    toX=(e.clientX-rect.left)/rect.width*2-1
+    toY=(e.clientY-rect.top)/rect.height*2-1
+  }
+  // A deliberate stroke must also work with reduced motion and on a paused frame.
+  if(drag&&!playing){
+    render()
+  }
+}
+studio.addEventListener('pointermove',move)
+studio.addEventListener('pointerdown',e=>{
+  hideGesture()
+  if(!e.isPrimary||e.button!==0||e.target.closest('a,button,input,.processing,.labLinks'))return
+  if(pass===3)return
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch}
+  studio.setPointerCapture(e.pointerId)
+  move(e)
+})
+function burst(x,y){
+  const age=index===7&&!playing?.14:0
+  tap={time:time-age,x,y}
+}
+function endStroke(e){
+  if(!drag||e.pointerId!==drag.id)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(e.type==='pointerup'&&Math.hypot(dx,dy)<7){
+    const r=studio.getBoundingClientRect()
+    if(!cinema)burst((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height)
+  }
+  drag=null
+  if(!playing)render()
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])studio.addEventListener(type,endStroke)
+function orbitKey(e){
+  if(index!==7||!ready||e.isComposing||e.shiftKey||e.defaultPrevented)return
+  const direct=cinema&&e.target===document.body
+  if(!direct&&(!e.target.closest('button,input[type="range"]')||!studio.contains(e.target)))return
+  if(cinema&&!direct&&!e.target.closest('#player,#exit,#comparison'))return
+  if(!cinema&&(!inspecting()||!directing()))return
+  switch(e.key){
+    case 'a': yaw-=.12;break
+    case 'd': yaw+=.12;break
+    case 'w': pitch-=.1;break
+    case 's': pitch+=.1;break
+    case 'f':
+      if(cinema||e.repeat)return
+      burst(.5,.5)
+      break
+    default:return
+  }
+  e.preventDefault()
+  if(!playing)render()
+}
+document.addEventListener('keydown',e=>{
+  if($('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
+  orbitKey(e)
+  if(e.key==='Escape'){
+    if(inspecting())inspect(false)
+    else if(!$('#exit').hidden)immersive(false)
+  }
+  if(e.target===comparison||e.target===intensity)return
+  if(cinema&&e.key.startsWith('Arrow')){
+    e.preventDefault()
+    seek.value=seek.valueAsNumber+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1)
+    seek.oninput()
+    return
+  }
+  if(e.target.matches('input'))return
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault()
+    show(adjacent(e.key==='ArrowRight'?1:-1))
+  }
+  if(e.code==='Space'&&!e.target.closest('button,a,input')&&!$('#toggle').hidden){
+    e.preventDefault()
+    if(!e.repeat)$(cinema?'#roll':'#toggle').click()
+  }
+})
+
+for(const dialog of $$('dialog')){
+  const close=$('#dismiss').content.firstElementChild.cloneNode(true)
+  close.onclick=()=>dialog.close()
+  dialog.prepend(close)
+  dialog.addEventListener('click',e=>{
+    const r=dialog.getBoundingClientRect()
+    if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
+  })
+  dialog.addEventListener('close',()=>{
+    if(dialog.id==='reel')video.pause()
+    $('#status').textContent=''
+    wake()
+  })
+}
+for(const button of $$('[data-open]'))button.onclick=()=>{
+  const dialog=$('#'+button.dataset.open)
+  if(cinema)pauseShot()
+  $('dialog[open]')?.close()
+  dialog.showModal()
+  dialog.scrollTop=0
+  if(dialog.id==='reel'){
+    video.muted=isMuted()
+    if(!video.hasAttribute('src')){
+      video.poster=video.dataset.poster
+      video.src=video.dataset.src
+    }
+    video.currentTime=0
+    video.play().catch(()=>{}) // Native controls stay visible if playback is restricted.
+  }
+}
+$('#copyEmail').onclick=async()=>{
+  const email=$('.email a')
+  try {
+    await navigator.clipboard.writeText(email.textContent)
+    $('#status').textContent='Email copied'
+  }catch{
+    const range=document.createRange()
+    range.selectNodeContents(email)
+    getSelection().removeAllRanges()
+    getSelection().addRange(range)
+    $('#status').textContent='Email selected for copying'
+  }
+}
+const entry=galleryEntry.resolve()
+show(entry.id,false,entry.launch)
+  </script>
 </body>
 </html>

@@ -1,0 +1,41 @@
+"""Refresh the gallery's inline styles and controls from their editable sources."""
+import argparse
+import re
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+gallery = root / 'studies'
+page = gallery / 'index.html'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--check', action='store_true')
+args = parser.parse_args()
+
+def source(path):
+    return path.read_text(encoding='utf8').rstrip()
+
+def refresh(html, tag, text):
+    start = html.index(tag) + len(tag)
+    end_tag = '</' + tag[1:].split()[0] + '>'
+    end = html.index(end_tag, start)
+    if end_tag in text.lower():
+        raise ValueError(f'Unexpected {end_tag} in source')
+    return html[:start] + '\n' + text + '\n  ' + html[end:]
+
+original = page.read_bytes()
+html = original.decode('utf8').replace('\r\n', '\n')
+styles = [gallery / 'shared.css', gallery / 'site.css', root / 'sound.css']
+html = refresh(html, '<style id="gallery-styles">', '\n'.join(map(source, styles)))
+# Both modules run in the same scope here. Dynamic imports remain relative
+# to studies/ and do not load any other scene at entry.
+dependency, controls = source(gallery / 'site.js').split('\n', 1)
+if dependency != "import {isMuted, rememberMute, muteBadge} from '../sound.js'":
+    raise ValueError('Update the gallery dependency list before packing')
+tag, = re.findall(r'<script type="module" data-source="site\.js\?v=\d+">', html)
+html = refresh(html, tag, source(root / 'sound.js') + '\n' + controls)
+if b'\r\n' in original:
+    html = html.replace('\n', '\r\n')
+result = html.encode('utf8')
+if result != original:
+    if args.check:
+        raise SystemExit('Refresh studies/index.html with tools/pack-gallery.py')
+    page.write_bytes(result)

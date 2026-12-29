@@ -131,6 +131,7 @@ function syncPlay(){
   if(directing())$('#prompt').textContent=directions[index][1]
   if(pass===4)$('#prompt').textContent=index===5?'Blue contours show each ray’s nearest approach. Gold marks crossings of the gas disc.':'The lines trace the triangles used to draw the moving surfaces.'
   if(pass===3)$('#prompt').textContent=index===5?'Drag to compare straight rays on the left with curved rays on the right.':index===2?'Drag the divider. Left shows the raw render, right adds bloom.':'Drag to compare the clay model with the final lighting.'
+  if(!ready&&!fallback)$('#prompt').textContent='Still preview. Your settings will apply when 3D is ready.'
   const label=playing?'Pause motion':'Resume motion'
   $('#toggle use').setAttribute('href',playing?'#pause':'#start')
   $('#toggle').setAttribute('aria-label',label)
@@ -141,10 +142,15 @@ function syncPlay(){
 }
 function selectPass(n){
   pass=n
-  $('#divider').hidden=n!==3
+  $('#divider').hidden=n!==3||!ready
   for(const button of passButtons)button.setAttribute('aria-pressed',Number(button.dataset.pass)===n)
   intensity.disabled=pass===1||pass===4
-  if(fallback)galleryEntry.select(index,pass,opening,stillCamera)
+  if(!ready){
+    // Only Final, Clay and Effects have stills. Queue the other views
+    // without showing a comparison divider over a single image.
+    galleryEntry.select(index,pass<=2?pass:0,opening,stillCamera)
+    updateNotes()
+  }
   syncPlay()
   render()
 }
@@ -156,6 +162,7 @@ function leaveOpening(){
   sizeStage()
 }
 function handleFallback(){
+  const restorePassFocus=document.activeElement.matches('[data-pass="3"],[data-pass="4"],#comparison')
   stillCamera=opening||cinema
   leaveOpening()
   hideGesture()
@@ -170,6 +177,8 @@ function handleFallback(){
   studio.classList.remove('ready')
   galleryEntry.select(index,pass,opening,stillCamera)
   $('.energy').hidden=true
+  if(restorePassFocus)$('[data-pass="0"]').focus({preventScroll:true})
+  updateNotes()
   syncPlay()
 }
 async function show(i,update=true,launch=false){
@@ -202,13 +211,10 @@ async function show(i,update=true,launch=false){
   budget=matchMedia('(pointer:coarse)').matches?1370000:2620000
   timings=[]
   studio.classList.remove('ready')
-  pass=0
-  galleryEntry.select(index,pass,opening)
   studio.style.setProperty('--focus',shot.focus+'%')
   $('#title').textContent=$('#breakTitle').textContent=shot.name
   $('#technique').textContent=shot.technique
   $('#current').textContent=String(order.indexOf(index)+1).padStart(2,'0')
-  updateNotes()
   $('#description').textContent=details[index].detail
   $('[data-pass="1"]').textContent=index===5?'Straight':index===2?'Strands':'Clay'
   $('[data-pass="2"]').textContent=index===5?'Gas':index===6?'Light':index===2?'Trails':'Effects'
@@ -229,6 +235,9 @@ async function show(i,update=true,launch=false){
     if(!stage)stage=createStage(canvas)
     if(!await stage.select(index)||ticket!==token)return
     ready=true
+    $('#divider').hidden=pass!==3
+    updateNotes()
+    syncPlay()
     $('#sequence').disabled=false
     $('#sequence').lastChild.textContent=index===3||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
     if(opening){opening=false;startShot(!motion.matches,true)}
@@ -245,7 +254,10 @@ function updateNotes(){
   $('[for="intensity"]').textContent=index===7?'Flare strength':'Intensity'
   $('[data-pass="4"]').hidden=false
   $('#steerName').textContent=directions[index][2]
-  $('#credit').textContent=directing()?directions[index][0]:'Procedural 3D · WebGL 2'
+  const selected=$('[data-pass="'+pass+'"]').textContent
+  $('#credit').textContent=fallback?'Still preview':!ready
+    ?(pass>2?'Loading '+selected+'…':'Loading 3D…')
+    :directing()?directions[index][0]:'Procedural 3D · WebGL 2'
 }
 function resetControls(){
   time=yaw=pitch=x=y=toX=toY=0
