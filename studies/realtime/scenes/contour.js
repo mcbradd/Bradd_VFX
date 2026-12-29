@@ -1,6 +1,6 @@
 import {packedBuffer} from '../packed.js'
 import {makeSignet} from './contour/signet.js'
-import {createPalm} from './contour/palm.js'
+import {createPalm,preparePalm} from './contour/palm.js?v=2'
 import {makePaper} from './contour/paper.js'
 import {makeRoom} from './contour/room.js'
 
@@ -34,13 +34,20 @@ export function basaltProbe(T,lava){
     return hits.sort((a,b)=>a.distance-b.distance)[0]
   }
 }
-export async function createFilm({THREE:T,renderer,assetURL,signal}){
+export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortController().signal}){
   const base='data/contour/'
   const load=async(name,method='json')=>{
     const res=await fetch(assetURL(base+name),{signal})
     if(!res.ok)throw new Error('Failed to load Contour '+name)
     return res[method]()
   }
+  // Keep navigation responsive between the larger CPU geometry builds.
+  const yieldBuild=async()=>{
+    if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+    else await new Promise(resolve=>setTimeout(resolve,0))
+    if(signal.aborted)throw signal.reason??new Error('Film closed')
+  }
+  const prepared=preparePalm(T,signal)
   const texLoader=new T.TextureLoader()
   const names=['hand-albedo','walnut','wedding-print','plaster','glass','vertical-jamb','cross-jamb','window-sill']
   const [rock,tracks,lampTracks,skinSpec,skinBuffer,optics,chasing,maps]=await Promise.all([
@@ -72,7 +79,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}){
   }
   chasing.flipY=false
   const chaseCanvas=document.createElement('canvas');chaseCanvas.width=chasing.image.width;chaseCanvas.height=chasing.image.height
-  const chaseContext=chaseCanvas.getContext('2d');chaseContext.drawImage(chasing.image,0,0)
+  const chaseContext=chaseCanvas.getContext('2d',{willReadFrequently:true});chaseContext.drawImage(chasing.image,0,0)
   const ctx={T,add,at,lamp,level,isolated,optics,chasing,chasePixels:chaseContext.getImageData(0,0,chaseCanvas.width,chaseCanvas.height)}
   // A closed shell with a steep, broken perimeter and a flattened top.
   // Its central shelf retains the surveyed contact height beneath the bezel.
@@ -100,6 +107,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}){
   g.computeVertexNormals()
   // Build a periodic pore field once. Both sides of each seam receive the
   // same grain, with independently varied cavities and illuminated lips.
+  await yieldBuild()
   const grainSize=512,grain=new Uint8Array(grainSize*grainSize*4)
   let state=332
   const random=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296)
@@ -143,8 +151,10 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}){
         gl_FragColor=vec4(clamp(c,0.,1.),1.);
       }`})
   const wall=add(roots[0],'studio cyclorama',new T.BoxGeometry(6400,6400,6400),wallMat)
+  await yieldBuild()
   const rings=roots.map((r,i)=>makeSignet(ctx,r,i))
-  const updateHand=createPalm(T,add,roots[1],skinSpec,skinBuffer,maps[0])
+  await yieldBuild()
+  const {ready,update:updateHand}=createPalm(T,add,roots[1],skinSpec,skinBuffer,maps[0],prepared)
   const hand=objects.at(-1)
   makeRoom(ctx,roots[1],Object.fromEntries(names.map((name,i)=>[name,maps[i]])))
   const paper=makePaper(ctx,roots[2],maps[1],maps[2])
@@ -358,7 +368,16 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}){
       prevPass=pass
     }
   }
-  return {scene,camera,orbitTarget,update,handlesIntensity:true,render({shot,frame,presentationFrame=frame,yaw=0,pitch=0,light=0}){
+  function compileBeauty(){
+    // All cuts share this scene. Compiling hidden receivers without shadows
+    // can overwrite their final programs after their cut has already drawn.
+    const previous=renderer.shadowMap.enabled
+    try{
+      renderer.shadowMap.enabled=true
+      renderer.compile(scene,camera)
+    }finally{renderer.shadowMap.enabled=previous}
+  }
+  return {scene,camera,orbitTarget,ready,update,compileBeauty,handlesIntensity:true,render({shot,frame,presentationFrame=frame,yaw=0,pitch=0,light=0}){
     if(shot===2&&(yaw||pitch))paperOrbit(yaw,pitch)
     const previous=renderer.shadowMap.enabled
     renderer.shadowMap.enabled=prevPass==='final'||prevPass==='clay'

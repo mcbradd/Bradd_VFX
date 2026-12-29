@@ -323,10 +323,9 @@ function transfer(T,spec,bytes,atlas){
   atlas.image=canvas;atlas.needsUpdate=true
 }
 
-export function createPalm(T,add,root,spec,bytes,atlas){
-  transfer(T,spec,bytes,atlas)
-  const [bind,faces]=build(T,poses[0])
-  const xyz=vertices=>new Float32Array(vertices.flatMap(p=>p.slice(0,3)))
+const xyz=vertices=>new Float32Array(vertices.flatMap(p=>p.slice(0,3)))
+
+function poseSamples(T){
   const samples=[poses[0]]
   // Refit the limiting planes through the sweep to keep neighbouring pads
   // in their proper order between the photographed extremes.
@@ -338,7 +337,75 @@ export function createPalm(T,add,root,spec,bytes,atlas){
       samples.push([frame,...controls])
     }
   }
-  const keys=samples.map((p,i)=>xyz(i?build(T,p)[0]:bind))
+  return samples
+}
+
+// Only packed coordinates cross threads. The bind mesh, UVs and normals
+// stay with the renderer. A worker failure rebuilds just its own poses.
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope&&self.name==='contour-palm'){
+  self.onmessage=async({data})=>{
+    try{
+      const T=await import('../../vendor/three.core.js')
+      const keys=data.map(sample=>xyz(build(T,sample)[0]))
+      self.postMessage(keys,keys.map(key=>key.buffer))
+    }catch{self.postMessage(null)}
+  }
+}
+
+function prepareRange(samples,signal){
+  return new Promise(resolve=>{
+    let worker,timer
+    const finish=keys=>{
+      signal.removeEventListener('abort',abort)
+      clearTimeout(timer)
+      worker?.terminate()
+      resolve(keys)
+    }
+    const abort=()=>finish(null)
+    if(signal.aborted||typeof Worker==='undefined')return abort()
+    try{
+      worker=new Worker(import.meta.url,{type:'module',name:'contour-palm'})
+      signal.addEventListener('abort',abort,{once:true})
+      worker.onmessage=e=>finish(e.data)
+      worker.onerror=e=>{e.preventDefault();abort()}
+      worker.onmessageerror=abort
+      timer=setTimeout(abort,5000)
+      worker.postMessage(samples)
+    }catch{abort()}
+  })
+}
+
+export function preparePalm(T,signal){
+  const samples=poseSamples(T)
+  const size=Math.ceil((samples.length-1)/Math.min(3,Math.max(1,(globalThis.navigator?.hardwareConcurrency||2)-1)))
+  const ranges=[]
+  for(let i=1;i<samples.length;i+=size){
+    const part=samples.slice(i,i+size)
+    ranges.push(prepareRange(part,signal).then(keys=>({part,keys})))
+  }
+  return {samples,ranges:Promise.all(ranges),signal}
+}
+
+export function createPalm(T,add,root,spec,bytes,atlas,prepared){
+  transfer(T,spec,bytes,atlas)
+  const [bind,faces]=build(T,poses[0])
+  const {samples,ranges,signal}=prepared
+  const keys=[xyz(bind)]
+  const ready=ranges.then(async parts=>{
+    if(signal.aborted)return
+    for(const {part,keys:positions} of parts){
+      for(const [i,sample] of part.entries()){
+        const key=positions?.[i]
+        if(key instanceof Float32Array&&key.length===keys[0].length)keys.push(key)
+        else{
+          // Even without workers, let navigation run between pose builds.
+          await new Promise(resolve=>setTimeout(resolve,0))
+          if(signal.aborted)return
+          keys.push(xyz(build(T,sample)[0]))
+        }
+      }
+    }
+  })
   const position=new T.BufferAttribute(keys[0].slice(),3).setUsage(T.DynamicDrawUsage)
   const g=new T.BufferGeometry()
   g.setAttribute('position',position)
@@ -438,7 +505,7 @@ export function createPalm(T,add,root,spec,bytes,atlas){
   const hand=add(root,'articulated hand, wrist and nails',g,mat)
   hand.castShadow=true;hand.receiveShadow=true;hand.frustumCulled=false
   let current=-1
-  return frame=>{
+  function update(frame){
     if(current===frame)return
     let b=samples.findIndex(([f])=>f>=frame)
     if(b<0)b=samples.length-1
@@ -448,4 +515,5 @@ export function createPalm(T,add,root,spec,bytes,atlas){
     shade.value=T.MathUtils.smoothstep(frame,96,140)
     current=frame
   }
+  return {ready,update}
 }
