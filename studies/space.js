@@ -126,6 +126,8 @@ export function createSpace(gl,field,layers,batch){
   // A replacement takes effect only after all links succeed. Promise
   // callbacks run between frames, never midway through a reflection.
   async function replace(start,count,layer,ready){
+    // Other replacements may finish first and shift this range.
+    const previous=programs.slice(start,start+count)
     const next=createProgramBatch(gl)
     const item=program(layer,next)
     // Retire the pending program on initial failure, even if its own
@@ -138,7 +140,13 @@ export function createSpace(gl,field,layers,batch){
     const failure=await result
     if(failure)throw failure
     if(!gl.isProgram(item.p))return
-    for(const old of programs.splice(start,count,item))gl.deleteProgram(old.p)
+    const index=programs.indexOf(previous[0])
+    if(index<0||previous.some((old,i)=>old!==programs[index+i])){
+      gl.deleteProgram(item.p)
+      return
+    }
+    for(const old of programs.splice(index,count,item))gl.deleteProgram(old.p)
+    return true
   }
   function drawFrame(time,x,y,pass,energy,{tap,amount=.65,steering=.5,yaw=0,pitch=0,split=.5,framing,neck,quality}){
     const width=gl.drawingBufferWidth,height=gl.drawingBufferHeight
@@ -194,7 +202,7 @@ export function createSpace(gl,field,layers,batch){
         if(u.strike)gl.uniform3f(u.strike,tap?.x??0,tap?.y??0,tap?time-tap.time:10)
         for(const [k,v] of Object.entries({time,amount,steering,energy,split}))
           if(u[k])gl.uniform1f(u[k],v)
-        if(draw)draw(gl,small,pass,u)
+        if(draw)draw(gl,small,pass,u,mirrored)
         else gl.drawArrays(gl.TRIANGLES,0,3)
       }
     }

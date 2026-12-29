@@ -80,7 +80,7 @@ function frame(now){
 async function boot(){
  const ticket=++attempt
  try{
-  const {createStage}=await import('./studies/stage.js?v=37')
+  const {createStage}=await import('./studies/stage.js?v=38')
   if(ticket!==attempt)return
   // Let the decoder submit the first frame before synchronous scene setup.
   // A stalled or unavailable preview should never delay the scene indefinitely.

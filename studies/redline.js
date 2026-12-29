@@ -1,5 +1,5 @@
 import {rainSurface} from './redline-rain.js?v=1'
-import {createSpace,createProgramBatch} from './space.js?v=13'
+import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlineMotion, motionGLSL, installMotion} from './redline-motion.js?v=13'
 import {carLayer, roofContacts} from './redline-car.js?v=17'
 import {fxLayers} from './redline-fx.js?v=16'
@@ -954,12 +954,14 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
 }
 `
 
-const backdrop=motionGLSL+fixtures+location+road+`
+const backdrop=part=>motionGLSL+fixtures+location+road+`
 uniform sampler2D reflection;
+${part?'uniform vec2 tileOrigin;':''}
+${part==='street'?'uniform highp sampler2D tarmac;':''}
 out vec4 pixel;
 void main(){
  if(pass==5||pass==6){pixel=vec4(0.,0.,0.,1.);return;}
- vec2 uv=gl_FragCoord.xy/resolution;
+ vec2 uv=${part==='road'?'(gl_FragCoord.xy+tileOrigin)':'gl_FragCoord.xy'}/resolution;
  vec3 dir=basis()*normalize(vec3((uv-center())*frame(),-lens()));
  if(mirrored==1)dir.y=-dir.y;
  vec3 ro=camera();
@@ -967,15 +969,19 @@ void main(){
  float wall=toFacade(ro,dir);
  vec3 p=ro+dir*wall;
  bool faced=wall>0.&&wall<ground&&p.x> -32.85&&p.x<26.&&p.y<12.6;
- if(before()||pass==4){
+ if(${part==='road'?'pass==1':'before()'}||pass==4){
    pixel=vec4(film(vec3(ground<1e5&&!faced?.015:.027)),1.);return;
  }
+ ${part==='road'?`
+ if(faced||ground>=1e5)discard;
+ pixel=vec4(roadColor(reflection,ro+dir*ground,ro,dir,uv),1.);
+}`:`
  vec3 color;
  if(faced){
    color=garageColor(p,dir);
  }else{
    bool onRoad=ground<1e5;
-   if(onRoad)color=roadColor(reflection,ro+dir*ground,ro,dir,uv);
+   if(onRoad)color=${part==='street'?'texelFetch(tarmac,ivec2(gl_FragCoord.xy-tileOrigin),0).rgb':'roadColor(reflection,ro+dir*ground,ro,dir,uv)'};
    if(!onRoad||ground>31.){
      vec3 street=streetView(ro,dir,city(ro,dir));
      color=onRoad?mix(color,street,smoothstep(64.,215.,ground)):street;
@@ -1006,8 +1012,65 @@ void main(){
  color+=vec3(.057,.056,.061)*falloff*sq(mist);
  if(pass==2)color*=.106;
  pixel=vec4(film(color),mirrored==1?0.:1.);
-}
+}`}
 `
+
+// Keep the road linear and unquantized until the street shader resolves
+// fog, traffic and the horizon. The mirror only needs the street layer.
+function splitBackdrop(gl){
+ // One reusable 4 MiB tile, independent of canvas size. Even tile origins
+ // preserve the original fragment quads used by derivative instructions.
+ const side=512,texture=gl.createTexture(),target=gl.createFramebuffer()
+ function dispose(){
+   gl.deleteFramebuffer(target)
+   gl.deleteTexture(texture)
+ }
+ if(!texture||!target){dispose();return null}
+ gl.activeTexture(gl.TEXTURE7)
+ gl.bindTexture(gl.TEXTURE_2D,texture)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,side,side)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0)
+ const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.activeTexture(gl.TEXTURE0)
+ if(!ok){dispose();return null}
+ let roadProgram,streetProgram,roadUniforms
+ const layers=[{
+   fragment:backdrop('road'),bind:p=>{roadProgram=p},
+   draw(gl,small,pass,u){roadUniforms=u}
+ },{
+   fragment:backdrop('street'),reflect:true,bind:p=>{streetProgram=p},
+   draw(gl,small,pass,u,motion,mirrored){
+     gl.activeTexture(gl.TEXTURE7)
+     gl.bindTexture(gl.TEXTURE_2D,texture)
+     gl.activeTexture(gl.TEXTURE1)
+     gl.uniform1i(u.tarmac,7)
+     if(mirrored||pass===1||pass>=4){
+       gl.drawArrays(gl.TRIANGLES,0,3)
+       return
+     }
+     const width=gl.drawingBufferWidth,height=gl.drawingBufferHeight
+     for(let y=0;y<height;y+=side)for(let x=0;x<width;x+=side){
+       const w=Math.min(side,width-x),h=Math.min(side,height-y)
+       gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+       gl.viewport(0,0,w,h)
+       gl.useProgram(roadProgram)
+       gl.uniform2f(roadUniforms.tileOrigin,x,y)
+       gl.drawArrays(gl.TRIANGLES,0,3)
+       gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+       gl.viewport(x,y,w,h)
+       gl.useProgram(streetProgram)
+       gl.uniform2f(u.tileOrigin,x,y)
+       gl.drawArrays(gl.TRIANGLES,0,3)
+     }
+     gl.viewport(0,0,width,height)
+   }
+ }]
+ return {layers,dispose}
+}
 
 // Contact ribbons are anchored at fixed instants rather than at offsets
 // from a moving clock. No per-pixel walk through the pose history is needed.
@@ -1064,14 +1127,16 @@ export async function createRedline(gl,field){
  let motion
  const parallel=gl.getExtension('KHR_parallel_shader_compile')
  const withMotion=layer=>({
-   ...layer,draw(gl,small,pass,u){
+   ...layer,draw(gl,small,pass,u,mirrored){
      installMotion(gl,u,motion)
-     if(layer.draw)layer.draw(gl,small,pass,u,motion)
+     if(layer.draw)layer.draw(gl,small,pass,u,motion,mirrored)
      else gl.drawArrays(gl.TRIANGLES,0,3)
    }
  })
  const body=parallel?car.layers:[car]
- const base=[{fragment:backdrop,reflect:true},rubber]
+ const full={fragment:backdrop(),reflect:true}
+ const startup=parallel&&gl.getExtension('EXT_color_buffer_float')&&splitBackdrop(gl)
+ const base=[...(startup?startup.layers:[full]),rubber]
  const layers=[...base,...body,...effects].map(withMotion)
  const batch=createProgramBatch(gl)
  const render=createSpace(gl,field,layers,batch)
@@ -1079,16 +1144,22 @@ export async function createRedline(gl,field){
  // Submit every link before tessellating the car and tracing roof contacts.
  // With KHR_parallel_shader_compile the driver can work during preparation.
  const linked=batch.finish()
- // The two specialized programs can finish before the environment.
- // Once the combined program is ready, retire both to save draw calls.
+ // Retire each pair independently as its combined program completes.
+ // A failed optional link leaves the corresponding startup layers intact.
  const upgrade=parallel&&render.replace(base.length,body.length,withMotion(car),linked).catch(error=>{
    if(!gl.isContextLost())console.warn('Keeping separate Redline materials',error)
+ })
+ const environment=startup&&render.replace(0,2,withMotion(full),linked).then(swapped=>{
+   if(swapped)startup.dispose()
+ }).catch(error=>{
+   if(!gl.isContextLost())console.warn('Keeping separate road and street',error)
  })
  try{
    for(const layer of layers)layer.prepare?.()
  }finally{
    try{await linked}catch(error){
-     await upgrade
+     await Promise.all([upgrade,environment])
+     if(startup)startup.dispose()
      throw error
    }
  }
