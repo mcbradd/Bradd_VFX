@@ -2,19 +2,19 @@ const canvas=document.querySelector('#surface'),video=document.querySelector('vi
 const play=document.querySelector('#play'),mode=document.querySelector('#mode')
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
 let playing=!reduce.matches, stage,live=false,failed=false,raf=0,last=0,time=1.5,yaw=0,pitch=0,drag
-let scale=1,times=[],dirty=true
+let attempt=0,scale=1,times=[],dirty=true
 video.muted=true
 function label(){
  play.setAttribute('aria-label',playing?'Pause animation':'Play animation')
  play.querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
- mode.textContent=live?(playing?'Live 3D':'Paused · 3D'):failed?'Film preview':playing?'Loading 3D':'Preview'
+ mode.textContent=live?(playing?'Live 3D':'Paused Â· 3D'):failed?'Film preview':playing?'Loading 3D':'Preview'
 }
 function sync(){
  cancelAnimationFrame(raf);last=0
  if(playing&&!document.hidden){
   if(live)raf=requestAnimationFrame(frame)
   else {
-   if(!video.hasAttribute('src')) video.src='start.mp4'
+   if(!video.hasAttribute('src')) video.src='start.mp4?v=2'
    video.play().catch(()=>{})
   }
  }else video.pause()
@@ -30,7 +30,7 @@ function draw(){
  stage.draw(time,0,0,0,.65,{shot:time,yaw,pitch,amount:.65,steering:.5,split:.5})
 }
 function fallback(){
- failed=true;live=false;canvas.classList.remove('active');sync()
+ attempt++;failed=true;live=false;canvas.classList.remove('active');sync()
 }
 function frame(now){
  if(!playing||!live||document.hidden)return
@@ -50,21 +50,24 @@ function frame(now){
  raf=requestAnimationFrame(frame)
 }
 async function boot(){
+ const ticket=++attempt
  try{
-  const {createStage}=await import('./studies/stage.js?v=35')
-  stage=createStage(canvas)
-  await stage.select(3)
-  time=1.5+video.currentTime
+  const {createStage}=await import('./studies/stage.js?v=36')
+  if(ticket!==attempt)return
+  const renderer=createStage(canvas)
+  await renderer.select(3)
+  if(ticket!==attempt)return
+  stage=renderer
+  time=(1.5+video.currentTime)%15
   draw()
-  requestAnimationFrame(()=>{
-   if(failed)return
-   time=1.5+video.currentTime
-   draw()
-   video.pause();live=true;canvas.classList.add('active')
-   performance.mark('redline-live')
-   sync()
-  })
- }catch{fallback()}
+  await new Promise(requestAnimationFrame)
+  if(ticket!==attempt)return
+  time=(1.5+video.currentTime)%15
+  draw()
+  video.pause();live=true;canvas.classList.add('active')
+  performance.mark('redline-live')
+  sync()
+ }catch{if(ticket===attempt)fallback()}
 }
 play.hidden=false
 play.onclick=()=>{playing=!playing;sync()}
