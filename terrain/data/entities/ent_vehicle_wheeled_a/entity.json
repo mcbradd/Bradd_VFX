@@ -1,0 +1,211 @@
+{
+  "base_color_srgb": "#E7E7E7",
+  "bbox_m": {
+    "max": [
+      0.812847,
+      2.0,
+      1.623315
+    ],
+    "min": [
+      -0.812847,
+      0.0,
+      -1.623315
+    ]
+  },
+  "brief": {
+    "file": "brief.md",
+    "sha256": "5455d5ec0e33708c49cdf1da91542fcf1393eb494925837806ca11e290a5b89d"
+  },
+  "class": "vehicle",
+  "display": {
+    "mode": "token",
+    "table_size_m": 0.025
+  },
+  "front": "+Z",
+  "id": "ent_vehicle_wheeled_a",
+  "lods": [
+    {
+      "bytes": 3966296,
+      "file": "ent_vehicle_wheeled_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+      "texture_bytes": 67108860,
+      "tris": 6633,
+      "vertices": 4919,
+      "original_export": true,
+      "material": {
+        "model": "gltf_metallic_roughness",
+        "atlas": {
+          "width": 2048,
+          "height": 2048,
+          "uv_set": 0
+        },
+        "maps": {
+          "base_color": {
+            "sha256": "71817007e447b79e570493857a41c52db5dc53f99549937f98b4cb68d6952d46",
+            "mime": "image/jpeg",
+            "color_space": "srgb",
+            "channels": "rgba"
+          },
+          "normal": {
+            "sha256": "f44142c5eb5ae498b7ef2cfa0fbe2c11723e9c6beda577e9ee448d6fc62692a9",
+            "mime": "image/jpeg",
+            "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "e7d0996b3cc8a124bb6956bfc1418bc1200011b9597ea0001114dfbcd6166c21",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
+          }
+        }
+      },
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
+    },
+    {
+      "vertices": 3106,
+      "tris": 3560,
+      "bytes": 3899524,
+      "sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834",
+      "materials": 1,
+      "primitives": 1,
+      "texture_bytes": 67108860,
+      "material": {
+        "model": "gltf_metallic_roughness",
+        "atlas": {
+          "width": 2048,
+          "height": 2048,
+          "uv_set": 0
+        },
+        "maps": {
+          "base_color": {
+            "sha256": "71817007e447b79e570493857a41c52db5dc53f99549937f98b4cb68d6952d46",
+            "mime": "image/jpeg",
+            "color_space": "srgb",
+            "channels": "rgba"
+          },
+          "normal": {
+            "sha256": "f44142c5eb5ae498b7ef2cfa0fbe2c11723e9c6beda577e9ee448d6fc62692a9",
+            "mime": "image/jpeg",
+            "color_space": "linear",
+            "channels": "rgb_tangent_xyz"
+          },
+          "metallic_roughness": {
+            "sha256": "e7d0996b3cc8a124bb6956bfc1418bc1200011b9597ea0001114dfbcd6166c21",
+            "mime": "image/png",
+            "color_space": "linear",
+            "channels": "g_roughness_b_metallic"
+          }
+        }
+      },
+      "n": 1,
+      "file": "ent_vehicle_wheeled_a_LOD1.glb",
+      "fit_to_bounds": true,
+      "source_sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
+    },
+    {
+      "bytes": 259376,
+      "file": "ent_vehicle_wheeled_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "sha256": "dc6fafa6fc7c394822d1685b8fedfbb50a0c2528b79290d2794be35caa7ab2d7",
+      "texture_bytes": 1048572,
+      "tris": 488,
+      "vertices": 701,
+      "material": {
+        "atlas": {
+          "height": 256,
+          "uv_set": 0,
+          "width": 256
+        },
+        "maps": {
+          "base_color": {
+            "channels": "rgba",
+            "color_space": "srgb",
+            "mime": "image/png",
+            "sha256": "31444ae96b9a5562053ac97d1e45f7970cde96c40644e0a097a3e1e167a52cc9"
+          },
+          "metallic_roughness": {
+            "channels": "g_roughness_b_metallic",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "287107fb93980b534ba6512a3b0995dd876743acae3bfabcc976c4b413783376"
+          },
+          "normal": {
+            "channels": "rgb_tangent_xyz",
+            "color_space": "linear",
+            "mime": "image/png",
+            "sha256": "a170e7ec519d047182be2a85b94df4181baffd6d15176900716f0148a3125fc9"
+          }
+        },
+        "model": "gltf_metallic_roughness",
+        "sampler": {
+          "mag": 9729,
+          "min": 9987,
+          "wrap_s": 10497,
+          "wrap_t": 10497
+        }
+      }
+    }
+  ],
+  "material": {
+    "model": "gltf_metallic_roughness",
+    "atlas": {
+      "width": 2048,
+      "height": 2048,
+      "uv_set": 0
+    },
+    "maps": {
+      "base_color": {
+        "sha256": "71817007e447b79e570493857a41c52db5dc53f99549937f98b4cb68d6952d46",
+        "mime": "image/jpeg",
+        "color_space": "srgb",
+        "channels": "rgba"
+      },
+      "normal": {
+        "sha256": "f44142c5eb5ae498b7ef2cfa0fbe2c11723e9c6beda577e9ee448d6fc62692a9",
+        "mime": "image/jpeg",
+        "color_space": "linear",
+        "channels": "rgb_tangent_xyz"
+      },
+      "metallic_roughness": {
+        "sha256": "e7d0996b3cc8a124bb6956bfc1418bc1200011b9597ea0001114dfbcd6166c21",
+        "mime": "image/png",
+        "color_space": "linear",
+        "channels": "g_roughness_b_metallic"
+      }
+    }
+  },
+  "origin": "ground footprint center",
+  "preview": {
+    "file": "ent_vehicle_wheeled_a_thumb.png",
+    "sha256": "21ed2959a297970ace9676a128466b12d79976e0e8b535b491bd512bf9e96bc0"
+  },
+  "provenance": {
+    "creator": "Terrain Tile Demo using Tripo Studio P2.0 and Blender",
+    "kind": "authored",
+    "license": "LicenseRef-Tripo-Studio-Output-Terms"
+  },
+  "revision": 6,
+  "schema": 2,
+  "source_blend_sha256": "859194d1a9310a0244439c1bcf246c4893f2c677fa57ed89f9bb0d7282eee6d5",
+  "units": "m",
+  "up": "+Y",
+  "usage_domain": "scene",
+  "lod0_source": {
+    "kind": "original_tripo_export",
+    "source": "Utility_Truck_LOD0.glb",
+    "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066"
+  }
+}

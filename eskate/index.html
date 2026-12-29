@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101010" />
+    <meta name="robots" content="noindex" />
+    <title>BnB Eskate — Custom racing and off-road electric skateboards</title>
+    <meta
+      name="description"
+      content="Explore custom electric skateboard concepts for the track and trail. Configure a build or shop the crew apparel preview."
+    />
+    <link rel="icon" href="/Bradd_VFX/eskate/bolt.svg" />
+    <script type="module" crossorigin src="/Bradd_VFX/eskate/assets/index-7qllciT6.js"></script>
+    <link rel="stylesheet" crossorigin href="/Bradd_VFX/eskate/assets/index-BpKkHaRQ.css">
+  </head>
+  <body>
+    <a class="skip" href="#boards">Skip to products</a>
+    <header>
+      <a class="brand" href="./"
+        ><strong>BnB</strong> <span>Eskate</span><span class="sr-only"> home</span></a
+      >
+      <nav aria-label="Shop">
+        <a href="#boards">Boards</a><a href="#apparel">Apparel</a
+        ><a href="#crew">The Crew</a>
+      </nav>
+      <button type="button" id="bag">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16l1 15H3L4 7Z M8 10V6a4 4 0 0 1 8 0v4" /></svg
+        >Bag <span id="count">0</span>
+      </button>
+    </header>
+    <main>
+      <section class="hero" aria-label="Featured builds">
+        <div class="track">
+          <img class="scene" src="/Bradd_VFX/eskate/circuit.webp" fetchpriority="high"
+            alt="Concept of a helmeted rider carving a racing longboard on a sunset circuit" />
+          <canvas id="spray" aria-hidden="true"></canvas>
+        </div>
+        <div class="ride-controls">
+          <button type="button" id="replay">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" stroke="none" d="M4 2 18 10 4 18Z"/></svg>
+            <span>Throw sparks</span>
+          </button>
+          <span class="swipe"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M7 2 1 8l6 6m14-12 6 6-6 6M1 8h26"/></svg>Swipe</span>
+        </div>
+        <div class="pitch" aria-live="polite" aria-atomic="true">
+          <h1>Own the<span> apex.</span></h1>
+          <p id="lead">Custom electric skateboards for the track.</p>
+          <div class="offer">
+            <button class="action" id="build" type="button">Build your Apex R</button>
+            <span id="from">From $3,200</span>
+          </div>
+        </div>
+        <fieldset class="switch" aria-label="Choose terrain">
+          <button type="button" aria-pressed="true" id="mode-race">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m2 22 5-19m0 1c5-3 9 3 15 0l-3 11c-6 3-10-3-15 0" />
+              <path stroke="none" fill="currentColor" d="M7 3.9 12 3l-1.4 5.8L5.5 9zM10.6 8.8l5 1-1.4 5.5-5-1zM17 4.6l5-.6-1.4 5.5-5 .3z"/>
+            </svg>
+            Racing
+          </button>
+          <button type="button" aria-pressed="false" id="mode-dirt">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m2 19 8-15 8 15Zm11-10 3-3 7 13h-5M6 12l3-1 2 2 3-2"/>
+            </svg>
+            Off-road
+          </button>
+        </fieldset>
+        <button id="inspect" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 1 10 5.5v11L12 23 2 17.5v-11Zm0 22V12L2 6.5M12 12l10-5.5"/>
+          </svg>
+          Explore in 3D
+        </button>
+        <a href="#boards" class="compare" ><span class="sr-only">Compare boards</span>
+           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19m-8-8 8 8 8-8" /></svg>
+        </a>
+      </section>
+      <section class="shop" id="boards">
+        <div class="heading">
+          <h2>Custom boards</h2>
+          <button id="specs" type="button" aria-expanded="false" aria-controls="comparison"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h19l-5-5m6 15H3l5 5"/></svg>Compare specs</button>
+        </div>
+        <div id="comparison" hidden></div>
+        <div class="grid" id="models"></div>
+        <details>
+          <summary>What comes with a build?</summary>
+          <p>
+            Each concept includes a remote and charger. Ask about parts,
+            tuning, hand delivery and a rider kit. Confirm fit, availability,
+            warranty, returns and lead time with the shop. All images are
+            illustrations. Prices exclude shipping and tax.
+          </p>
+        </details>
+      </section>
+      <section class="shop" id="apparel">
+        <div class="heading">
+          <h2>Crew apparel</h2>
+          <p>Concept apparel &nbsp; / &nbsp; USD</p>
+        </div>
+        <div class="grid" id="gear"></div>
+      </section>
+      <section id="crew">
+        <img
+          loading="lazy"
+          src="/Bradd_VFX/eskate/miami.webp"
+          alt="Illustration of a rider on Miami’s waterfront at sunset"
+        />
+        <div>
+          <h2>The crew</h2>
+          <p>
+            A board to match the car in your garage. A black shirt for the
+            friends who show up at the track. That’s the idea behind BnB Eskate.
+          </p>
+          <p>
+            Start with a race deck or a mountainboard. Try different wheel,
+            truck and deck finishes in 3D, then save a summary of your build.
+          </p>
+          <a href="#boards">Compare boards</a>
+          <a href="#apparel">Choose crew apparel</a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div>
+        Miami &nbsp; / &nbsp; New&nbsp;York &nbsp; / &nbsp; San&nbsp;Diego
+        &nbsp; / &nbsp; Las&nbsp;Vegas
+      </div>
+      <a href="../">Back to portfolio</a>
+      <div class="meta"><span id="version"></span> · <time></time></div>
+    </footer>
+    <dialog aria-labelledby="title"></dialog>
+  </body>
+</html>

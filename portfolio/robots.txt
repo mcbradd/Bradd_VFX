@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Sitemap: https://mcbradd.github.io/Bradd_VFX/portfolio/sitemap-index.xml
+

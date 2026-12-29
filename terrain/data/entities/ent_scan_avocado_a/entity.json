@@ -1,0 +1,126 @@
+{
+  "base_color_srgb": "#DEDED6",
+  "bbox_m": {
+    "max": [
+      0.059062,
+      0.091002,
+      0.045674
+    ],
+    "min": [
+      -0.059062,
+      0.0,
+      -0.045674
+    ]
+  },
+  "brief": {
+    "file": "brief.md",
+    "sha256": "241bce44f6f229b71e9a745e2eed1abda4dc6fa9286085c3f247fab2156ff39c"
+  },
+  "class": "scan",
+  "display": {
+    "mode": "inspection"
+  },
+  "front": "+Z",
+  "id": "ent_scan_avocado_a",
+  "lods": [
+    {
+      "bytes": 349180,
+      "file": "ent_scan_avocado_a_LOD0.glb",
+      "materials": 1,
+      "n": 0,
+      "primitives": 1,
+      "sha256": "3ca95c285aa3df5f0db7174bffff11c494b918fb30cc8972af70397261665119",
+      "texture_bytes": 1048572,
+      "tris": 3098,
+      "vertices": 2874
+    },
+    {
+      "bytes": 296916,
+      "file": "ent_scan_avocado_a_LOD1.glb",
+      "materials": 1,
+      "n": 1,
+      "primitives": 1,
+      "sha256": "5d04bb26ac0d1d5b72207cd149f9f2fd5fd774d65313df51ee6ae482355cc83f",
+      "texture_bytes": 1048572,
+      "tris": 1748,
+      "vertices": 1954
+    },
+    {
+      "bytes": 235684,
+      "file": "ent_scan_avocado_a_LOD2.glb",
+      "materials": 1,
+      "n": 2,
+      "primitives": 1,
+      "sha256": "2106efb9448c15372170cd08c470a9f36d17ca81142447bd4ab84e612c27dc54",
+      "texture_bytes": 1048572,
+      "tris": 399,
+      "vertices": 847
+    }
+  ],
+  "material": {
+    "atlas": {
+      "height": 256,
+      "uv_set": 0,
+      "width": 256
+    },
+    "maps": {
+      "base_color": {
+        "channels": "rgba",
+        "color_space": "srgb",
+        "mime": "image/png",
+        "sha256": "291a7ad33f2e1d7e8a5e42e459857e960772579cb43a19177b08cddd48b472e6"
+      },
+      "metallic_roughness": {
+        "channels": "g_roughness_b_metallic",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "539fedda9b3031655e012b857e252e87b1615879897e5da11db22ec04150d529"
+      },
+      "normal": {
+        "channels": "rgb_tangent_xyz",
+        "color_space": "linear",
+        "mime": "image/png",
+        "sha256": "5821ebceb3e9cf818fc05fb2fad2fdd687c0093304222d302688eed53d2a68b2"
+      }
+    },
+    "model": "gltf_metallic_roughness",
+    "sampler": {
+      "mag": 9729,
+      "min": 9987,
+      "wrap_s": 10497,
+      "wrap_t": 10497
+    }
+  },
+  "origin": "ground footprint center",
+  "preview": {
+    "file": "ent_scan_avocado_a_thumb.png",
+    "sha256": "461817586ea7e08540a33977aa0438ae39f32929ab12d295b7d936357ee69e01"
+  },
+  "provenance": {
+    "creator": "Terrain Workbench using Tripo Studio P2.0 and Blender",
+    "kind": "scan_reference",
+    "license": "LicenseRef-Tripo-Studio-Output-Terms",
+    "processor": "P2.0 Smart Mesh from a Blender render of the CC0 scan, with de-lit texture and PBR maps",
+    "source": {
+      "archive": "3DAvocado001_HQ-1K-PNG.zip",
+      "asset_id": "3DAvocado001",
+      "bytes": 22616678,
+      "license_url": "https://docs.ambientcg.com/license/",
+      "scale": {
+        "audit": "The original generated proportions are preserved with one uniform scale, calibrated to a 0.118124 m largest dimension. Earlier independent-axis fitting has been undone in all three authored LODs.",
+        "basis": "documented_calibration",
+        "max_largest_m": 0.119,
+        "min_largest_m": 0.117
+      },
+      "sha256": "57af725b17346ae501ce4448591b9b553d9fa35f7f1a1c4528da3ea0984b74ea",
+      "source_url": "https://ambientcg.com/view?id=3DAvocado001",
+      "technique": "3d_photogrammetry"
+    }
+  },
+  "revision": 6,
+  "schema": 2,
+  "source_blend_sha256": "a37378856b9e7ed7f29f9cb15663434fd77690e30a06cd2eef3c0db8e3e281da",
+  "units": "m",
+  "up": "+Y",
+  "usage_domain": "inspection_only"
+}

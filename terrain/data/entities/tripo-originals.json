@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "exports": [
+    {
+      "id": "ent_generator_portable_a",
+      "file": "Portable_Generator_LOD0.glb",
+      "sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+      "source_file": "Portable_Generator_LOD0.glb",
+      "placement": {
+        "yaw_degrees": 90,
+        "uniform_scale_by_height": true
+      },
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_generator_portable_a_LOD1.glb",
+          "sha256": "41fc54986baab88628cfcfce1f2bb80c95799f494cec95e099ea199e4fff46b4",
+          "source_sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+          "midpoint_target": 2451.5,
+          "tris": 2451,
+          "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/tripo/lod2/ent_generator_portable_a_LOD2.glb",
+          "sha256": "46c2b450d6696c0689c194a6f34954921185690693f76e0ae6040cd416d83e88",
+          "source_sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+          "tris": 412,
+          "from_original_lod0": true
+        }
+      ],
+      "publication_revision": 20
+    },
+    {
+      "id": "ent_vehicle_wheeled_a",
+      "file": "Utility_Truck_LOD0.glb",
+      "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+      "source_file": "Utility_Truck_LOD0.glb",
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_vehicle_wheeled_a_LOD1.glb",
+          "sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834",
+          "source_sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+          "midpoint_target": 3560.5,
+          "tris": 3560,
+          "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/entities/ent_vehicle_wheeled_a/export/ent_vehicle_wheeled_a_LOD2.glb",
+          "sha256": "dc6fafa6fc7c394822d1685b8fedfbb50a0c2528b79290d2794be35caa7ab2d7"
+        }
+      ],
+      "publication_revision": 6,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
+    },
+    {
+      "id": "ent_mast_comms_a",
+      "file": "Comminucations_Mast_LOD0.glb",
+      "sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
+      "source_file": "Comminucations_Mast_LOD0.glb",
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_mast_comms_a_LOD1.glb",
+          "sha256": "7796996a1de97db2a315d11e8191773af68df1d8934ccf721e9b18c9870c7634",
+          "source_sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
+          "midpoint_target": 3126.0,
+          "tris": 3126,
+          "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/entities/ent_mast_comms_a/export/ent_mast_comms_a_LOD2.glb",
+          "sha256": "957e61059cb5e36093af2a1e0866385ddb732e00e6fe5f765e3d57f6316290c3"
+        }
+      ],
+      "publication_revision": 7,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
+    },
+    {
+      "id": "ent_uas_quad_a",
+      "file": "Quadrotor_LOD0.glb",
+      "sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
+      "source_file": "Quadrotor_LOD0.glb",
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_uas_quad_a_LOD1.glb",
+          "sha256": "9465d3fdfa367a52d5fd45db2218c9299cea450659d78fac9bd4516059ad35df",
+          "source_sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
+          "midpoint_target": 1049.0,
+          "tris": 1049,
+          "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/entities/ent_uas_quad_a/export/ent_uas_quad_a_LOD2.glb",
+          "sha256": "785c0483305cdf2f37dabe3eca354db3c0d14b69cb8defbc5f471f5af65dd105"
+        }
+      ],
+      "publication_revision": 7,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
+    },
+    {
+      "id": "ent_tank_water_a",
+      "file": "Water_Tank_LOD0.glb",
+      "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+      "source_file": "Water_Tank_LOD0.glb",
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_tank_water_a_LOD1.glb",
+          "sha256": "f495057941123584d8f90d844e584d157115d934460edddcadc6fed5ca13a01a",
+          "source_sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+          "midpoint_target": 3289.5,
+          "tris": 3289,
+          "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/entities/ent_tank_water_a/export/ent_tank_water_a_LOD2.glb",
+          "sha256": "1317a47191cde041f4002ef67692b3a27901c0faa5441389ca7ef94c8d73c7fd"
+        }
+      ],
+      "publication_revision": 6,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
+    },
+    {
+      "id": "ent_fence_segment_a",
+      "file": "tripo-pbr-fence-segment-acb0818e.glb",
+      "sha256": "25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83",
+      "job_id": "acb0818e-a377-4e18-9501-9e64da62411a",
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_fence_segment_a_LOD1.glb",
+          "sha256": "7d31976a965daab5900bf03254dd6ff2ad2718f216f5670d2aca9bdcb636d7c4",
+          "source_sha256": "25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83",
+          "midpoint_target": 951.5,
+          "tris": 951,
+          "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/entities/ent_fence_segment_a/export/ent_fence_segment_a_LOD2.glb",
+          "sha256": "f0f0f615228ea3165ee249e81659d96d9be3b37d6b9f7905eff5758b931e6ed8"
+        }
+      ],
+      "publication_revision": 5,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
+    },
+    {
+      "id": "ent_canopy_shade_a",
+      "file": "tripo-pbr-shade-canopy-3a880db7.glb",
+      "sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af",
+      "job_id": "3a880db7-0cf8-4990-83b7-b42df8469cd9",
+      "derived_lods": [
+        {
+          "n": 1,
+          "file": "assets/tripo/lod1/ent_canopy_shade_a_LOD1.glb",
+          "sha256": "a4d9d55ec76f069666057a2abd73f8ea4bf62ea924dfc323addd32541b57b45f",
+          "source_sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af",
+          "midpoint_target": 1490.5,
+          "tris": 1490,
+          "from_original_lod0": true
+        },
+        {
+          "n": 2,
+          "file": "assets/entities/ent_canopy_shade_a/export/ent_canopy_shade_a_LOD2.glb",
+          "sha256": "26eca113b3626db97610dbbd83af085a3374245202fb068b0d7fff52559e5a5c"
+        }
+      ],
+      "publication_revision": 5,
+      "placement": {
+        "yaw_degrees": 0,
+        "uniform_scale_by_height": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,486 @@
+{
+  "entities": [
+    {
+      "bbox_m": {
+        "max": [
+          0.988202,
+          2.3,
+          1.000562
+        ],
+        "min": [
+          -0.988202,
+          0.0,
+          -1.000562
+        ]
+      },
+      "class": "canopy",
+      "content_sha256": "3bd566501badb829dc2f408e3dd13595dbf3e5e8ffa5fa2a596efb54322a011a",
+      "entity_json": "ent_canopy_shade_a/entity.json",
+      "gates": {
+        "source": "SKIP",
+        "deliverable": "SKIP"
+      },
+      "id": "ent_canopy_shade_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_canopy_shade_a/ent_canopy_shade_a_LOD0.glb",
+          "n": 0,
+          "sha256": "24e2c874f69ed8274beed2737a198fa2acf38a53971fe1a6a06e02453fcd63af",
+          "tris": 2582,
+          "tris_max": 7000
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_canopy_shade_a/ent_canopy_shade_a_LOD1.glb",
+          "n": 1,
+          "sha256": "a4d9d55ec76f069666057a2abd73f8ea4bf62ea924dfc323addd32541b57b45f",
+          "tris": 1490,
+          "tris_max": 1490
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_canopy_shade_a/ent_canopy_shade_a_LOD2.glb",
+          "n": 2,
+          "sha256": "26eca113b3626db97610dbbd83af085a3374245202fb068b0d7fff52559e5a5c",
+          "tris": 399,
+          "tris_max": 399
+        }
+      ],
+      "name": "Shade canopy",
+      "thumbnail": "ent_canopy_shade_a/ent_canopy_shade_a_thumb.png",
+      "thumbnail_sha256": "2ee81c29835bf8b052e409f523ff4e9149a4ae4814496eaa2933b20ebbc7660f",
+      "usage_domain": "scene",
+      "version": 5,
+      "studio_thumbnail": "studio-previews/ent_canopy_shade_a.png"
+    },
+    {
+      "bbox_m": {
+        "max": [
+          2.043594,
+          1.2,
+          0.136772
+        ],
+        "min": [
+          -2.043594,
+          0.0,
+          -0.136772
+        ]
+      },
+      "class": "fence",
+      "content_sha256": "9606dd348c64e6e509ea461d65bb2ff528c230631c8d817831d2c41cea62da51",
+      "entity_json": "ent_fence_segment_a/entity.json",
+      "gates": {
+        "source": "SKIP",
+        "deliverable": "SKIP"
+      },
+      "id": "ent_fence_segment_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_fence_segment_a/ent_fence_segment_a_LOD0.glb",
+          "n": 0,
+          "sha256": "25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83",
+          "tris": 1504,
+          "tris_max": 7000
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_fence_segment_a/ent_fence_segment_a_LOD1.glb",
+          "n": 1,
+          "sha256": "7d31976a965daab5900bf03254dd6ff2ad2718f216f5670d2aca9bdcb636d7c4",
+          "tris": 951,
+          "tris_max": 951
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_fence_segment_a/ent_fence_segment_a_LOD2.glb",
+          "n": 2,
+          "sha256": "f0f0f615228ea3165ee249e81659d96d9be3b37d6b9f7905eff5758b931e6ed8",
+          "tris": 399,
+          "tris_max": 399
+        }
+      ],
+      "name": "Fence segment",
+      "thumbnail": "ent_fence_segment_a/ent_fence_segment_a_thumb.png",
+      "thumbnail_sha256": "489d614d47680797aeff75496845f0c850173d1772373d20daa072a63b7b9d4e",
+      "usage_domain": "scene",
+      "version": 5,
+      "studio_thumbnail": "studio-previews/ent_fence_segment_a.png"
+    },
+    {
+      "bbox_m": {
+        "max": [
+          0.751912,
+          1.9,
+          1.199661
+        ],
+        "min": [
+          -0.751912,
+          0.0,
+          -1.199661
+        ]
+      },
+      "class": "generator",
+      "content_sha256": "0547d61a2a14c237bd23e048385321fc18ce7387f83c46d1e09b6e5098132212",
+      "entity_json": "ent_generator_portable_a/entity.json",
+      "gates": {
+        "source": "SKIP",
+        "deliverable": "SKIP"
+      },
+      "id": "ent_generator_portable_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD0.glb",
+          "n": 0,
+          "sha256": "bd6813e3b0225707fcc4f6b054beb4b613a9ae6d7b1698f0161704cf8944de6f",
+          "tris": 4491,
+          "tris_max": 7000
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD1.glb",
+          "n": 1,
+          "sha256": "41fc54986baab88628cfcfce1f2bb80c95799f494cec95e099ea199e4fff46b4",
+          "tris": 2451,
+          "tris_max": 2451
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_generator_portable_a/ent_generator_portable_a_LOD2.glb",
+          "n": 2,
+          "sha256": "46c2b450d6696c0689c194a6f34954921185690693f76e0ae6040cd416d83e88",
+          "tris": 412,
+          "tris_max": 412
+        }
+      ],
+      "name": "Portable generator",
+      "thumbnail": "ent_generator_portable_a/ent_generator_portable_a_thumb.png",
+      "thumbnail_sha256": "3c9ab684dd83e04a028adaec51f91ad4151adc3c881cb4c2a16fc2da291895c9",
+      "usage_domain": "scene",
+      "version": 20,
+      "studio_thumbnail": "studio-previews/ent_generator_portable_a.png"
+    },
+    {
+      "bbox_m": {
+        "max": [
+          0.667562,
+          3.0,
+          0.559111
+        ],
+        "min": [
+          -0.667562,
+          0.0,
+          -0.559111
+        ]
+      },
+      "class": "mast",
+      "content_sha256": "1286323b8b380171b103f788d8a34bcc902be4dcf81a19f98eb03d9b33c38d48",
+      "entity_json": "ent_mast_comms_a/entity.json",
+      "gates": {
+        "source": "SKIP",
+        "deliverable": "SKIP"
+      },
+      "id": "ent_mast_comms_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_mast_comms_a/ent_mast_comms_a_LOD0.glb",
+          "n": 0,
+          "sha256": "8b775a740e5fdcfae5e9ef3bdbff87b6dd576b9d9621caf3640de5a89076b607",
+          "tris": 5756,
+          "tris_max": 7000
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_mast_comms_a/ent_mast_comms_a_LOD1.glb",
+          "n": 1,
+          "sha256": "7796996a1de97db2a315d11e8191773af68df1d8934ccf721e9b18c9870c7634",
+          "tris": 3126,
+          "tris_max": 3126
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_mast_comms_a/ent_mast_comms_a_LOD2.glb",
+          "n": 2,
+          "sha256": "957e61059cb5e36093af2a1e0866385ddb732e00e6fe5f765e3d57f6316290c3",
+          "tris": 496,
+          "tris_max": 496
+        }
+      ],
+      "name": "Communications mast",
+      "thumbnail": "ent_mast_comms_a/ent_mast_comms_a_thumb.png",
+      "thumbnail_sha256": "93b3af0666623a1896c189bc4eae4b54c3bd491dab5b6195c09694b54c86dfec",
+      "usage_domain": "scene",
+      "version": 7,
+      "studio_thumbnail": "studio-previews/ent_mast_comms_a.png"
+    },
+    {
+      "bbox_m": {
+        "max": [
+          0.059062,
+          0.091002,
+          0.045674
+        ],
+        "min": [
+          -0.059062,
+          0.0,
+          -0.045674
+        ]
+      },
+      "class": "scan",
+      "content_sha256": "eac9c8c9aaab05545256ba9bf55fabe8441c056a11b91915974744aaac915ad4",
+      "entity_json": "ent_scan_avocado_a/entity.json",
+      "gates": {
+        "deliverable": "PASS",
+        "source": "PASS"
+      },
+      "id": "ent_scan_avocado_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_scan_avocado_a/ent_scan_avocado_a_LOD0.glb",
+          "n": 0,
+          "sha256": "3ca95c285aa3df5f0db7174bffff11c494b918fb30cc8972af70397261665119",
+          "tris": 3098,
+          "tris_max": 3098
+        },
+        {
+          "error_m": 0.000378,
+          "error_px": 0.183194,
+          "error_px_max": 2.0,
+          "file": "ent_scan_avocado_a/ent_scan_avocado_a_LOD1.glb",
+          "n": 1,
+          "sha256": "5d04bb26ac0d1d5b72207cd149f9f2fd5fd774d65313df51ee6ae482355cc83f",
+          "tris": 1748,
+          "tris_max": 1748
+        },
+        {
+          "error_m": 0.006526,
+          "error_px": 1.582732,
+          "error_px_max": 2.0,
+          "file": "ent_scan_avocado_a/ent_scan_avocado_a_LOD2.glb",
+          "n": 2,
+          "sha256": "2106efb9448c15372170cd08c470a9f36d17ca81142447bd4ab84e612c27dc54",
+          "tris": 399,
+          "tris_max": 399
+        }
+      ],
+      "name": "Avocado scan reference",
+      "thumbnail": "ent_scan_avocado_a/ent_scan_avocado_a_thumb.png",
+      "thumbnail_sha256": "461817586ea7e08540a33977aa0438ae39f32929ab12d295b7d936357ee69e01",
+      "usage_domain": "inspection_only",
+      "version": 6,
+      "studio_thumbnail": "studio-previews/ent_scan_avocado_a.png"
+    },
+    {
+      "bbox_m": {
+        "max": [
+          1.021471,
+          3.1,
+          1.216829
+        ],
+        "min": [
+          -1.021471,
+          0.0,
+          -1.216829
+        ]
+      },
+      "class": "tank",
+      "content_sha256": "bb7d1e9f581a656aac4d9b0c2c081a44e600119fda697be8f74e888c7568b69b",
+      "entity_json": "ent_tank_water_a/entity.json",
+      "gates": {
+        "source": "SKIP",
+        "deliverable": "SKIP"
+      },
+      "id": "ent_tank_water_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_tank_water_a/ent_tank_water_a_LOD0.glb",
+          "n": 0,
+          "sha256": "31bb0dae329a450084fd38e4dae6e6ff9708989182fda9562b97c3cd7d2b05cb",
+          "tris": 6085,
+          "tris_max": 7000
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_tank_water_a/ent_tank_water_a_LOD1.glb",
+          "n": 1,
+          "sha256": "f495057941123584d8f90d844e584d157115d934460edddcadc6fed5ca13a01a",
+          "tris": 3289,
+          "tris_max": 3289
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_tank_water_a/ent_tank_water_a_LOD2.glb",
+          "n": 2,
+          "sha256": "1317a47191cde041f4002ef67692b3a27901c0faa5441389ca7ef94c8d73c7fd",
+          "tris": 494,
+          "tris_max": 494
+        }
+      ],
+      "name": "Water tank",
+      "thumbnail": "ent_tank_water_a/ent_tank_water_a_thumb.png",
+      "thumbnail_sha256": "53052fe09cde5d44706c8299ec06f92775a66099c8afea6a00b8262de73d630f",
+      "usage_domain": "scene",
+      "version": 6,
+      "studio_thumbnail": "studio-previews/ent_tank_water_a.png"
+    },
+    {
+      "bbox_m": {
+        "max": [
+          0.583592,
+          0.325,
+          0.626436
+        ],
+        "min": [
+          -0.583592,
+          0.0,
+          -0.626436
+        ]
+      },
+      "class": "uas",
+      "content_sha256": "4c43f9a2f1f56958937f914da6824d8e88b34d0c9caa806aa00373383de6c83f",
+      "entity_json": "ent_uas_quad_a/entity.json",
+      "gates": {
+        "source": "SKIP",
+        "deliverable": "SKIP"
+      },
+      "id": "ent_uas_quad_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_uas_quad_a/ent_uas_quad_a_LOD0.glb",
+          "n": 0,
+          "sha256": "f20148a34a9a673bf6dffdf4695a68a5ff5c6a5b95cd834d13efaeb9518ce8e0",
+          "tris": 1598,
+          "tris_max": 7000
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_uas_quad_a/ent_uas_quad_a_LOD1.glb",
+          "n": 1,
+          "sha256": "9465d3fdfa367a52d5fd45db2218c9299cea450659d78fac9bd4516059ad35df",
+          "tris": 1049,
+          "tris_max": 1049
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_uas_quad_a/ent_uas_quad_a_LOD2.glb",
+          "n": 2,
+          "sha256": "785c0483305cdf2f37dabe3eca354db3c0d14b69cb8defbc5f471f5af65dd105",
+          "tris": 500,
+          "tris_max": 500
+        }
+      ],
+      "name": "Quadrotor",
+      "thumbnail": "ent_uas_quad_a/ent_uas_quad_a_thumb.png",
+      "thumbnail_sha256": "4ae2f14a4656541999ca2b0e22a6a6ff7da28031db81b3da2e45865a6bdd7685",
+      "usage_domain": "scene",
+      "version": 7,
+      "studio_thumbnail": "studio-previews/ent_uas_quad_a.png"
+    },
+    {
+      "bbox_m": {
+        "max": [
+          0.812847,
+          2.0,
+          1.623315
+        ],
+        "min": [
+          -0.812847,
+          0.0,
+          -1.623315
+        ]
+      },
+      "class": "vehicle",
+      "content_sha256": "2800b2c5cb6021afb66c514ff257828d5af495665ad3eed0f376f70bc45f5a86",
+      "entity_json": "ent_vehicle_wheeled_a/entity.json",
+      "gates": {
+        "source": "SKIP",
+        "deliverable": "SKIP"
+      },
+      "id": "ent_vehicle_wheeled_a",
+      "lods": [
+        {
+          "error_m": 0.0,
+          "error_px": 0.0,
+          "error_px_max": 1.0,
+          "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD0.glb",
+          "n": 0,
+          "sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
+          "tris": 6633,
+          "tris_max": 7000
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD1.glb",
+          "n": 1,
+          "sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834",
+          "tris": 3560,
+          "tris_max": 3560
+        },
+        {
+          "error_m": null,
+          "error_px": null,
+          "error_px_max": 2.0,
+          "file": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_LOD2.glb",
+          "n": 2,
+          "sha256": "dc6fafa6fc7c394822d1685b8fedfbb50a0c2528b79290d2794be35caa7ab2d7",
+          "tris": 488,
+          "tris_max": 488
+        }
+      ],
+      "name": "Utility truck",
+      "thumbnail": "ent_vehicle_wheeled_a/ent_vehicle_wheeled_a_thumb.png",
+      "thumbnail_sha256": "21ed2959a297970ace9676a128466b12d79976e0e8b535b491bd512bf9e96bc0",
+      "usage_domain": "scene",
+      "version": 6,
+      "studio_thumbnail": "studio-previews/ent_vehicle_wheeled_a.png"
+    }
+  ],
+  "generator": "tilepipe 1.0.0",
+  "schema": 1
+}

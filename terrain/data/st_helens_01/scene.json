@@ -1,0 +1,292 @@
+{
+  "aoi": "st_helens_01",
+  "instances": [
+    {
+      "cell": [
+        970,
+        61
+      ],
+      "entity": "ent_vehicle_wheeled_a",
+      "heading_deg": 66,
+      "hover_table_m": 0.0,
+      "x": 615.0,
+      "z": 9705.0
+    },
+    {
+      "cell": [
+        936,
+        854
+      ],
+      "entity": "ent_vehicle_wheeled_a",
+      "heading_deg": 301,
+      "hover_table_m": 0.0,
+      "x": 8545.0,
+      "z": 9365.0
+    },
+    {
+      "cell": [
+        900,
+        951
+      ],
+      "entity": "ent_vehicle_wheeled_a",
+      "heading_deg": 75,
+      "hover_table_m": 0.0,
+      "x": 9515.0,
+      "z": 9005.0
+    },
+    {
+      "cell": [
+        143,
+        845
+      ],
+      "entity": "ent_vehicle_wheeled_a",
+      "heading_deg": 62,
+      "hover_table_m": 0.0,
+      "x": 8455.0,
+      "z": 1435.0
+    },
+    {
+      "cell": [
+        986,
+        315
+      ],
+      "entity": "ent_vehicle_wheeled_a",
+      "heading_deg": 196,
+      "hover_table_m": 0.0,
+      "x": 3155.0,
+      "z": 9865.0
+    },
+    {
+      "cell": [
+        370,
+        928
+      ],
+      "entity": "ent_vehicle_wheeled_a",
+      "heading_deg": 255,
+      "hover_table_m": 0.0,
+      "x": 9285.0,
+      "z": 3705.0
+    },
+    {
+      "cell": [
+        833,
+        934
+      ],
+      "entity": "ent_vehicle_wheeled_a",
+      "heading_deg": 178,
+      "hover_table_m": 0.0,
+      "x": 9345.0,
+      "z": 8335.0
+    },
+    {
+      "cell": [
+        971,
+        196
+      ],
+      "entity": "ent_vehicle_wheeled_a",
+      "heading_deg": 17,
+      "hover_table_m": 0.0,
+      "x": 1965.0,
+      "z": 9715.0
+    },
+    {
+      "cell": [
+        838,
+        644
+      ],
+      "entity": "ent_mast_comms_a",
+      "heading_deg": 105,
+      "hover_table_m": 0.0,
+      "x": 6445.0,
+      "z": 8385.0
+    },
+    {
+      "cell": [
+        907,
+        752
+      ],
+      "entity": "ent_mast_comms_a",
+      "heading_deg": 61,
+      "hover_table_m": 0.0,
+      "x": 7525.0,
+      "z": 9075.0
+    },
+    {
+      "cell": [
+        880,
+        912
+      ],
+      "entity": "ent_mast_comms_a",
+      "heading_deg": 289,
+      "hover_table_m": 0.0,
+      "x": 9125.0,
+      "z": 8805.0
+    },
+    {
+      "cell": [
+        928,
+        115
+      ],
+      "entity": "ent_mast_comms_a",
+      "heading_deg": 108,
+      "hover_table_m": 0.0,
+      "x": 1155.0,
+      "z": 9285.0
+    },
+    {
+      "cell": [
+        512,
+        992
+      ],
+      "entity": "ent_mast_comms_a",
+      "heading_deg": 5,
+      "hover_table_m": 0.0,
+      "x": 9925.0,
+      "z": 5125.0
+    },
+    {
+      "cell": [
+        832,
+        154
+      ],
+      "entity": "ent_mast_comms_a",
+      "heading_deg": 284,
+      "hover_table_m": 0.0,
+      "x": 1545.0,
+      "z": 8325.0
+    },
+    {
+      "cell": [
+        95,
+        799
+      ],
+      "entity": "ent_mast_comms_a",
+      "heading_deg": 274,
+      "hover_table_m": 0.0,
+      "x": 7995.0,
+      "z": 955.0
+    },
+    {
+      "cell": [
+        128,
+        352
+      ],
+      "entity": "ent_mast_comms_a",
+      "heading_deg": 168,
+      "hover_table_m": 0.0,
+      "x": 3525.0,
+      "z": 1285.0
+    },
+    {
+      "cell": [
+        953,
+        606
+      ],
+      "entity": "ent_uas_quad_a",
+      "heading_deg": 280,
+      "hover_table_m": 0.02,
+      "x": 6065.0,
+      "z": 9535.0
+    },
+    {
+      "cell": [
+        329,
+        928
+      ],
+      "entity": "ent_uas_quad_a",
+      "heading_deg": 355,
+      "hover_table_m": 0.02,
+      "x": 9285.0,
+      "z": 3295.0
+    },
+    {
+      "cell": [
+        889,
+        59
+      ],
+      "entity": "ent_uas_quad_a",
+      "heading_deg": 212,
+      "hover_table_m": 0.02,
+      "x": 595.0,
+      "z": 8895.0
+    },
+    {
+      "cell": [
+        875,
+        778
+      ],
+      "entity": "ent_uas_quad_a",
+      "heading_deg": 327,
+      "hover_table_m": 0.02,
+      "x": 7785.0,
+      "z": 8755.0
+    },
+    {
+      "cell": [
+        790,
+        670
+      ],
+      "entity": "ent_uas_quad_a",
+      "heading_deg": 57,
+      "hover_table_m": 0.02,
+      "x": 6705.0,
+      "z": 7905.0
+    },
+    {
+      "cell": [
+        976,
+        989
+      ],
+      "entity": "ent_uas_quad_a",
+      "heading_deg": 110,
+      "hover_table_m": 0.02,
+      "x": 9895.0,
+      "z": 9765.0
+    },
+    {
+      "cell": [
+        708,
+        99
+      ],
+      "entity": "ent_uas_quad_a",
+      "heading_deg": 330,
+      "hover_table_m": 0.02,
+      "x": 995.0,
+      "z": 7085.0
+    },
+    {
+      "cell": [
+        52,
+        227
+      ],
+      "entity": "ent_uas_quad_a",
+      "heading_deg": 64,
+      "hover_table_m": 0.02,
+      "x": 2275.0,
+      "z": 525.0
+    },
+    {
+      "cell": [
+        635,
+        110
+      ],
+      "entity": "ent_generator_portable_a",
+      "heading_deg": 66,
+      "hover_table_m": 0.0,
+      "x": 1105.0,
+      "z": 6355.0
+    },
+    {
+      "cell": [
+        938,
+        379
+      ],
+      "entity": "ent_tank_water_a",
+      "heading_deg": 193,
+      "hover_table_m": 0.0,
+      "x": 3795.0,
+      "z": 9385.0
+    }
+  ],
+  "schema": 1
+}

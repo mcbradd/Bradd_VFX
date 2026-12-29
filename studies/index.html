@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bradd McBrearty — Real-time VFX &amp; Technical Art</title>
+  <meta name="description" content="Explore eight interactive studies by technical art director Bradd McBrearty. Release embers, steer light through water and orbit a mechanical solar system.">
+  <meta name="theme-color" content="#090a0b">
+  <link rel="canonical" href="https://mcbradd.github.io/Bradd_VFX/studies/">
+  <meta property="og:title" content="Bradd McBrearty — Real-time VFX &amp; Technical Art">
+  <meta property="og:description" content="Shape eight real-time scenes with touch or a mouse and explore their effects, one pass at a time.">
+  <meta property="og:image" content="https://mcbradd.github.io/Bradd_VFX/studies/cover.jpg">
+  <meta property="og:url" content="https://mcbradd.github.io/Bradd_VFX/studies/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+  // Choose the poster before the preload scanner encounters any scene modules.
+  // The renderer IDs stay fixed, independently of the order of the thumbnails.
+  const galleryEntry=(()=>{
+    const shots=[
+      {name:'Ashfall',frames:240,focus:59,technique:'Volumetric smoke & molten rock',alt:"A volcanic eruption reflected in an astronaut’s visor."},
+      {name:'Undertow',focus:54,technique:'Bioluminescence & creature animation',alt:'A tiny diver swims below a luminous, winged sea creature.'},
+      {name:'Flux',focus:65,technique:'3D filaments & meteor trails',alt:'Ribbons of electric blue and magenta light twist through a cloud of sparks.'},
+      {name:'Redline',frames:360,focus:46,technique:'Drift smoke & wet reflections',alt:'A scarlet prototype car sits under red neon in the rain.'},
+      {name:'Monolith',focus:76,technique:'Portal, cloth & water reflections',alt:'A traveler faces a stone portal that opens onto a sunlit valley above a stormy lake.'},
+      {name:'Eclipse',focus:64,technique:'Gravitational lensing & stellar plasma',alt:'A black hole bends a glowing disc of gold and violet gas into a halo.'},
+      {name:'Bloom',focus:64,technique:'Procedural growth & translucent petals',alt:'A coral flower unfolds around a cluster of golden stamens.'},
+      {name:'Orrery',frames:360,focus:64,technique:'Mechanical motion & solar flares',alt:'A mechanical orrery surrounds a glowing sun with nested brass rings.'}
+    ]
+    const names=shots.map(shot=>shot.name.toLowerCase())
+    const order=[3,0,1,2,4,5,6,7]
+    function resolve(){
+      const hash=location.hash.slice(1)
+      const requested=hash||new URLSearchParams(location.search).get('shot')||''
+      const id=names.indexOf(requested.toLowerCase())
+      const launch=!hash&&!!shots[id]?.frames
+      return {id:id>=0&&(hash||launch)?id:order[0],launch}
+    }
+    const poster=new Image(1800,800)
+    poster.id='poster'
+    poster.fetchPriority='high'
+    function fit(id,launch){
+      const portrait=Math.min(1,Math.max(0,(1-innerWidth/innerHeight)*2))
+      const shift=launch?0:portrait*[0,.092,0,.136,.092,.07,.07,.07][id]
+      const span=launch?1:Math.min(1,.46+innerWidth/innerHeight*.51)-shift*1.96
+      poster.style.height=(span*100)+'%'
+      poster.style.top=(shift*100)+'%'
+      poster.style.maskImage=shift>0?'linear-gradient(transparent,black 15%,black 78%,transparent)':''
+      // object-fit:cover can require a wider source than the visible portrait crop.
+      const square=id===0&&innerWidth<=679&&innerHeight>=innerWidth
+      const ratio=square?1:id===7?16/9:25/11
+      const width=launch?(innerWidth-16)*Math.max(1,2.25/ratio):Math.max(innerWidth,span*innerHeight*2.25)
+      const sizes=Math.ceil(width)+'px'
+      if(poster.sizes!==sizes)poster.sizes=sizes
+    }
+    function select(id,pass,launch){
+      const base=names[id]+'-pass'+pass
+      const src=base+'.webp?v='+(id===7?1:id===3?32:21)
+      fit(id,launch)
+      if(poster.getAttribute('src')===src)return
+      poster.alt=shots[id].alt
+      if(pass===0){
+        const widths=names[id]==='eclipse'?[450]:[450,576]
+        poster.srcset=[...widths.map(w=>base+'-'+w+'.webp '+w+'w'),src+' 1800w'].join(', ')
+      }else poster.removeAttribute('srcset')
+      poster.src=src
+    }
+    poster.onerror=()=>{if(poster.srcset)poster.removeAttribute('srcset')}
+    const initial=resolve()
+    select(initial.id,0,initial.launch)
+    return {shots,names,order,resolve,initial,poster,fit,select}
+  })()
+  </script>
+  <link rel="modulepreload" href="stage.js?v=35">
+  <link rel="stylesheet" href="shared.css?v=1">
+  <link rel="stylesheet" href="site.css?v=12">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Bradd McBrearty","jobTitle":"Technical Art Director","url":"https://mcbradd.github.io/Bradd_VFX/studies/","sameAs":["https://bradd.artstation.com/resume","https://www.linkedin.com/in/braddmcbrearty/"]}}
+  </script>
+  <script type="module" src="site.js?v=40"></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="adjust" viewBox="0 0 24 24"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.7A1.5 1.5 0 0 1 7.3 3.4l13 7.3a1.5 1.5 0 0 1 0 2.6l-13 7.3A1.5 1.5 0 0 1 5 19.3Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M15 20h5v-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h10"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M4 17v4h16v-4"/></symbol>
+  </svg>
+
+  <main id="studio" aria-label="Interactive VFX portfolio">
+    <div id="stage">
+      <script>
+        {
+          const {id,launch}=galleryEntry.initial
+          const studio=document.getElementById('studio')
+          studio.style.setProperty('--focus',galleryEntry.shots[id].focus+'%')
+          if(launch)studio.classList.add('cinema','immersive',galleryEntry.names[id])
+          document.getElementById('stage').append(galleryEntry.poster)
+        }
+      </script>
+      <noscript><img id="poster" width="1800" height="800" fetchpriority="high" src="redline-pass0.webp?v=32" alt="A scarlet prototype car sits under red neon in the rain."></noscript>
+      <canvas id="film" aria-hidden="true"></canvas>
+    </div>
+    <div id="shade"></div>
+    <div id="gesture" aria-hidden="true" hidden>
+      <svg viewBox="0 0 96 52">
+        <path d="M22 21H5l6-6M5 21l6 6m63-6h17l-6-6m6 6-6 6"/>
+        <g>
+          <circle cx="42" cy="9" r="7"/>
+          <path d="M40 46c-3-6-9-12-12-17-2-4 2-7 6-4l5 4V9a3 3 0 0 1 6 0v12-5a3 3 0 0 1 6 0v6-4a3 3 0 0 1 6 0v6-3a3 3 0 0 1 6 0v9c0 7-4 11-5 16Z"/>
+        </g>
+      </svg>
+      Drag to orbit
+    </div>
+
+    <header class="bar">
+      <a class="identity" href="/Bradd_VFX/" aria-label="Bradd McBrearty Technical Art Director, Home">
+        <svg class="monogram" viewBox="0 0 75 40" aria-hidden="true" fill="currentColor">
+          <path d="M0 39 11 1h20c10 0 12 11 3 18 6 6 0 20-11 20H0Zm13-8h10c5 0 6-8 2-8h-10Zm4-15h10c4 0 6-7 2-7H19Z" fill-rule="evenodd"/>
+          <path d="M34 39 45 1h9l2 17L67 1h8L64 39H54l5-17-9 12-2-12-5 17Z"/>
+        </svg>
+        <span>Bradd McBrearty <small>Technical Art Director</small></span>
+      </a>
+      <nav aria-label="Main">
+        <a class="wide" href="films/">Films</a>
+        <button class="wide" data-open="work">Production work</button>
+        <button class="wide" data-open="about">About</button>
+        <button data-open="contact" class="contact">Contact <svg><use href="#out"/></svg></button>
+        <button class="narrow icon" data-open="navigation" aria-label="Menu"><svg><use href="#menu"/></svg></button>
+      </nav>
+    </header>
+
+    <section id="hero" aria-labelledby="title">
+      <div id="intro" aria-live="polite" aria-atomic="true">
+        <p class="tag">Real-time VFX <button id="sequence" hidden><svg><use href="#start"/></svg>Play shot</button></p>
+        <h1 id="title">Redline</h1>
+        <p id="technique">Drift smoke &amp; wet reflections</p>
+      </div>
+      <div class="actions">
+        <button id="explore"><svg><use href="#adjust"/></svg>Explore scene</button>
+        <button id="inspect"><svg><use href="#layers"/></svg>Breakdown</button>
+      </div>
+    </section>
+
+    <footer id="deck">
+      <div class="arrows">
+        <button id="prev" class="circle" aria-label="Previous shot"><svg><use href="#arrow"/></svg></button>
+        <button id="next" class="circle" aria-label="Next shot"><svg><use href="#arrow"/></svg></button>
+        <span class="count"><b id="current">01</b><i>/</i>08</span>
+      </div>
+      <nav id="strip" aria-label="Select a shot">
+        <button aria-label="01 Redline" aria-current="true"><img alt="" src="redline-sm.webp?v=32"></button>
+        <button aria-label="02 Ashfall"><img alt="" src="ashfall-sm.webp?v=21"></button>
+        <button aria-label="03 Undertow"><img alt="" src="undertow-sm.webp?v=21"></button>
+        <button aria-label="04 Flux"><img alt="" src="flux-sm.webp?v=21"></button>
+        <button aria-label="05 Monolith"><img alt="" src="monolith-sm.webp?v=21"></button>
+        <button aria-label="06 Eclipse"><img alt="" src="eclipse-sm.webp?v=21"></button>
+        <button aria-label="07 Bloom"><img alt="" src="bloom-sm.webp?v=21"></button>
+        <button aria-label="08 Orrery"><img alt="" src="orrery-sm.webp?v=1"></button>
+      </nav>
+      <div class="controls">
+        <button id="toggle" class="icon" aria-label="Pause motion" title="Pause motion"><svg><use href="#pause"/></svg></button>
+        <button id="full" class="icon" title="Immersive view" aria-label="Immersive view"><svg><use href="#expand"/></svg></button>
+      </div>
+    </footer>
+
+    <script>
+      {
+        const {shots,initial,order}=galleryEntry
+        const position=order.indexOf(initial.id)
+        document.getElementById('title').textContent=shots[initial.id].name
+        document.getElementById('technique').textContent=shots[initial.id].technique
+        if(shots[initial.id].frames){
+          const play=document.getElementById('sequence')
+          play.disabled=true
+          play.hidden=false
+          play.lastChild.textContent='Loading 3D…'
+        }
+        document.getElementById('current').textContent=String(position+1).padStart(2,'0')
+        document.querySelector('#strip [aria-current]').removeAttribute('aria-current')
+        document.querySelectorAll('#strip button')[position].setAttribute('aria-current','true')
+      }
+    </script>
+    <section hidden id="lab" aria-labelledby="breakTitle">
+      <div class="labHead">
+        <div class="labTitle">
+          <h2 id="breakTitle" aria-live="polite">Redline</h2>
+          <button id="stepBack" class="icon" aria-label="Previous scene"><svg><use href="#arrow"/></svg></button>
+          <button id="stepForward" class="icon" aria-label="Next scene"><svg><use href="#arrow"/></svg></button>
+        </div>
+        <button class="circle" id="back" aria-label="Close breakdown"><svg><use href="#close"/></svg></button>
+      </div>
+      <div id="divider" hidden>
+        <input id="comparison" type="range" min="4" max="96" value="50" aria-label="Split position">
+        <span class="handle" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M15 7l5 5-5 5"/></svg></span>
+      </div>
+      <div class="labBody">
+        <div class="processing">
+          <div class="passes" role="group" aria-label="Render pass">
+            <button data-pass="1">Clay</button>
+            <button data-pass="4">Mesh</button>
+            <button data-pass="2">Effects</button>
+            <button data-pass="3">Split</button>
+            <button data-pass="0" aria-pressed="true">Final</button>
+          </div>
+          <div class="dials">
+            <div class="dial">
+              <label for="steering" id="steerName">Wind</label>
+              <input type="range" id="steering" min="0" max="100" value="50">
+              <output for="steering" id="steerValue">50%</output>
+            </div>
+            <div class="dial">
+              <label for="amount" id="amountName">Lava flow</label>
+              <input type="range" id="amount" min="0" max="100" value="65">
+              <output for="amount" id="amountValue">65%</output>
+            </div>
+            <div class="dial">
+              <label for="rate">Speed</label>
+              <input type="range" id="rate" min="10" max="200" value="100" step="5">
+              <output for="rate" id="rateValue">1×</output>
+            </div>
+          </div>
+          <div class="energy">
+            <label for="intensity">Intensity</label>
+            <input type="range" id="intensity" min="0" max="100" value="65">
+            <output for="intensity" id="value">65%</output>
+          </div>
+        </div>
+        <div class="notes">
+          <h3 id="credit"></h3>
+          <p id="description"></p>
+          <p id="prompt"></p>
+          <div class="labLinks">
+            <button id="switchMode"><svg><use href="#layers"/></svg><span>Breakdown</span></button>
+            <button id="restore"><svg><use href="#reset"/></svg>Reset</button>
+            <a href="orrery-concept.webp" target="_blank" rel="noopener" aria-label="Open Orrery concept art in a new tab">Concept</a>
+            <a href="orrery.mp4" target="_blank" rel="noopener" aria-label="Watch the 15-second Orrery film in a new tab">Film</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div id="player" hidden>
+      <div id="transport" role="group" aria-label="Camera playback">
+        <button id="roll" aria-label="Pause shot"><svg><use href="#pause"/></svg></button>
+        <input type="range" id="seek" min="0" max="240" step="1" value="0" aria-label="Shot frame">
+        <output id="counter" for="seek">0.00 s</output>
+        <button id="sound" aria-pressed="true" hidden>Sound on</button>
+        <button id="again">Replay</button>
+      </div>
+    </div>
+    <p id="loadingShot" role="status">Loading 3D…</p>
+    <button hidden id="exit" class="circle" aria-label="Leave immersive view"><svg><use href="#close"/></svg></button>
+
+    <noscript>
+      <style>.actions,.bar nav,.narrow,#deck,#technique::after {display:none!important} #hero {bottom:37%} .simple {flex-wrap:wrap;gap:14px} #studio {--focus:46%}</style>
+      <div class="simple"><a href="films/">Films</a><a href="reel.mp4">Watch original reel</a><a href="https://bradd.artstation.com">Production work</a><a href="mailto:bradd.mcbrearty@gmail.com">Contact Bradd</a></div>
+    </noscript>
+  </main>
+
+  <dialog id="navigation" aria-label="Navigation">
+    <nav>
+      <a href="films/">Films</a>
+      <button data-open="work">Production work</button>
+      <button data-open="about">About Bradd</button>
+      <button data-open="contact">Contact</button>
+    </nav>
+  </dialog>
+  <dialog id="work" aria-labelledby="workTitle">
+    <p class="tag">Bradd McBrearty</p>
+    <h2 id="workTitle">Production work</h2>
+    <p class="summary">Selected game credits. Open a project for footage and a closer look at my contribution.</p>
+    <div class="credits">
+      <a href="https://bradd.artstation.com/projects/qe5BrP" target="_blank" rel="noopener">
+        <img loading="lazy" src="tetris-falling-fantasy.webp" alt="">
+        <span><strong>Tetris Beat</strong><em>Technical Art Director</em>
+        I built the effects for Falling Fantasy with 500 instances of one mesh. A single unlit shader makes the tunnel bend and catch light.</span>
+        <svg><use href="#out"/></svg>
+      </a>
+      <a href="https://bradd.artstation.com/projects/dKoq3J" target="_blank" rel="noopener">
+        <img loading="lazy" src="saw-hires.webp" alt="">
+        <span><strong>Saw X: Survive the Obby</strong><em>Technical Art Director</em>
+        I built a lighting system for individual rooms and sequencers that let artists time camera moves and visual effects.</span>
+        <svg><use href="#out"/></svg>
+      </a>
+      <a href="https://bradd.artstation.com/projects/kNERqn" target="_blank" rel="noopener">
+        <img loading="lazy" src="ultimate-rivals-hires.webp" alt="">
+        <span><strong>Ultimate Rivals: The Rink</strong><em>Technical Art Director</em>
+        I led the content pipeline from prototype through live operations and oversaw the final quality of animation, lighting, VFX and UI.</span>
+        <svg><use href="#out"/></svg>
+      </a>
+    </div>
+  </dialog>
+  <dialog id="about" aria-labelledby="aboutTitle">
+    <img loading="lazy" src="bradd.webp" class="portrait" alt="Bradd McBrearty">
+    <p class="tag">About</p>
+    <h2 id="aboutTitle">Bradd McBrearty</h2>
+    <p>I'm a technical art director working across real-time effects, animation and tools for artists. I like figuring out how to keep the scale of a shot when the screen fits in your hand.</p>
+    <p>My production work includes audio-reactive effects for <i>Tetris Beat</i> and lighting and camera tools for <i>Saw X: Survive the Obby</i>.</p>
+    <p>The eight browser studies are independent experiments made with AI assistance. All eight interactive scenes are generated in code. The original reel uses OpenAI-generated artwork. Codex assisted with implementation and Sound generated the reel score.</p>
+    <div class="links">
+      <button data-open="reel"><svg><use href="#start"/></svg>Watch original reel</button>
+      <a href="https://bradd.artstation.com/resume" target="_blank" rel="noopener">Résumé <svg><use href="#out"/></svg></a>
+      <button data-open="work">Production work <svg><use href="#arrow"/></svg></button>
+      <button data-open="contact">Contact <svg><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
+  <dialog id="contact" aria-labelledby="contactTitle">
+    <p class="tag">Bradd McBrearty</p>
+    <h2 id="contactTitle">Get in touch</h2>
+    <p>Technical art direction, real-time VFX and AI-assisted production.</p>
+    <div class="email"><a href="mailto:bradd.mcbrearty@gmail.com">bradd.mcbrearty@gmail.com</a>
+      <button class="icon" id="copyEmail" aria-label="Copy email address"><svg><use href="#copy"/></svg></button>
+    </div>
+    <span id="status" role="status"></span>
+    <div class="links">
+      <a href="https://www.linkedin.com/in/braddmcbrearty/" target="_blank" rel="noopener">LinkedIn <svg><use href="#out"/></svg></a>
+      <a href="https://bradd.artstation.com/" target="_blank" rel="noopener">ArtStation <svg><use href="#out"/></svg></a>
+      <a href="/Bradd_VFX/portfolio/" target="_blank" rel="noopener">Leadership <svg><use href="#out"/></svg></a>
+    </div>
+  </dialog>
+  <dialog id="reel" aria-label="30-second VFX reel">
+    <h2>Bradd McBrearty <span>/</span> VFX reel</h2>
+    <video controls playsinline preload="none" aria-label="Bradd McBrearty VFX reel" aria-describedby="reelText" data-poster="ashfall.webp" data-src="reel.mp4"></video>
+    <p id="reelText" class="sr">An astronaut watches volcanic embers, a diver encounters a luminous creature, glowing filaments form a knot, rain streaks across a parked red car and a ring of stone floats over a lake. Instrumental score, no dialogue.</p>
+    <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
+  </dialog>
+  <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
+</body>
+</html>

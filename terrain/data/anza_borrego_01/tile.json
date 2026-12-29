@@ -1,0 +1,3779 @@
+{
+  "cell_m": 10.0,
+  "cells": 1024,
+  "chunks": [
+    {
+      "aabb": {
+        "max": [
+          2560.0,
+          1468.809326,
+          2560.0
+        ],
+        "min": [
+          0.0,
+          76.676483,
+          0.0
+        ]
+      },
+      "cx": 0,
+      "cz": 0,
+      "id": "c0_0",
+      "lods": [
+        {
+          "bytes": 178384,
+          "e_max_m": 3.99991,
+          "e_rms_m": 1.301411,
+          "edge_counts": [
+            302,
+            281,
+            264,
+            260
+          ],
+          "edge_sha256": [
+            "d2e9723fde8e9dfeaddc3d999fea032db84528efabdb590da9c68394e08e631e",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90",
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "14d789f70249fa4f3d19123be2af9e71c6fd0637fdadcd04c30001a90187fd1b"
+          ],
+          "file": "terrain_c0_0_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "6c97f0eae9e5680ad55dee8ec1f84d6d18266dbf2e138ad895e5c3abc77d60c1",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 7122,
+          "tris": 14259,
+          "tris_skirt": 1120,
+          "tris_surface": 13139,
+          "vertices": 7684
+        },
+        {
+          "bytes": 129616,
+          "e_max_m": 5.693523,
+          "e_rms_m": 1.812408,
+          "edge_counts": [
+            302,
+            281,
+            264,
+            260
+          ],
+          "edge_sha256": [
+            "d2e9723fde8e9dfeaddc3d999fea032db84528efabdb590da9c68394e08e631e",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90",
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "14d789f70249fa4f3d19123be2af9e71c6fd0637fdadcd04c30001a90187fd1b"
+          ],
+          "file": "terrain_c0_0_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "e4bea8616e9fda7846fc66e673754ebf5f05a01600e7add472b585eb4a769847",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 5090,
+          "tris": 10195,
+          "tris_skirt": 1120,
+          "tris_surface": 9075,
+          "vertices": 5652
+        },
+        {
+          "bytes": 107680,
+          "e_max_m": 7.197266,
+          "e_rms_m": 2.256418,
+          "edge_counts": [
+            302,
+            281,
+            264,
+            260
+          ],
+          "edge_sha256": [
+            "d2e9723fde8e9dfeaddc3d999fea032db84528efabdb590da9c68394e08e631e",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90",
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "14d789f70249fa4f3d19123be2af9e71c6fd0637fdadcd04c30001a90187fd1b"
+          ],
+          "file": "terrain_c0_0_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "bfea85e6a38a3eb1952bf02044f0ca567ce402ceb034848bf2cddc8767914e96",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4176,
+          "tris": 8367,
+          "tris_skirt": 1120,
+          "tris_surface": 7247,
+          "vertices": 4738
+        },
+        {
+          "bytes": 92968,
+          "e_max_m": 8.78118,
+          "e_rms_m": 2.672306,
+          "edge_counts": [
+            302,
+            281,
+            264,
+            260
+          ],
+          "edge_sha256": [
+            "d2e9723fde8e9dfeaddc3d999fea032db84528efabdb590da9c68394e08e631e",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90",
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "14d789f70249fa4f3d19123be2af9e71c6fd0637fdadcd04c30001a90187fd1b"
+          ],
+          "file": "terrain_c0_0_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "cb404c7694665024234ba82f6b63fc754d1684c067319f8c878185bad9ce942d",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3563,
+          "tris": 7141,
+          "tris_skirt": 1120,
+          "tris_surface": 6021,
+          "vertices": 4125
+        },
+        {
+          "bytes": 52168,
+          "e_max_m": 21.994084,
+          "e_rms_m": 6.523714,
+          "edge_counts": [
+            302,
+            281,
+            264,
+            260
+          ],
+          "edge_sha256": [
+            "d2e9723fde8e9dfeaddc3d999fea032db84528efabdb590da9c68394e08e631e",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90",
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "14d789f70249fa4f3d19123be2af9e71c6fd0637fdadcd04c30001a90187fd1b"
+          ],
+          "file": "terrain_c0_0_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "02d6104a7445a8ba394dbe8aab25efc1ed1fb38d701719f761ccd9488c40bb59",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1863,
+          "tris": 3741,
+          "tris_skirt": 1120,
+          "tris_surface": 2621,
+          "vertices": 2425
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          5120.0,
+          1349.749512,
+          2560.0
+        ],
+        "min": [
+          2560.0,
+          76.676483,
+          0.0
+        ]
+      },
+      "cx": 1,
+      "cz": 0,
+      "id": "c1_0",
+      "lods": [
+        {
+          "bytes": 216512,
+          "e_max_m": 3.999909,
+          "e_rms_m": 1.367334,
+          "edge_counts": [
+            277,
+            261,
+            260,
+            281
+          ],
+          "edge_sha256": [
+            "a0948abe97b9a442c35c91389b03bcdf49ba0f15c44d156e51c8ae09b3fe8759",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469",
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90"
+          ],
+          "file": "terrain_c1_0_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "d40612eb3c4c603b544b298b39a9c5ff5dd8ab997f1746a543f616178a995ee0",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 8988,
+          "tris": 17451,
+          "tris_skirt": 552,
+          "tris_surface": 16899,
+          "vertices": 9265
+        },
+        {
+          "bytes": 153676,
+          "e_max_m": 5.698304,
+          "e_rms_m": 1.852399,
+          "edge_counts": [
+            277,
+            261,
+            260,
+            281
+          ],
+          "edge_sha256": [
+            "a0948abe97b9a442c35c91389b03bcdf49ba0f15c44d156e51c8ae09b3fe8759",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469",
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90"
+          ],
+          "file": "terrain_c1_0_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "466a8395f37bbfedb11285934282a6a48b54cfb159fc7d4ca9352e62d8242f45",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 6370,
+          "tris": 12215,
+          "tris_skirt": 552,
+          "tris_surface": 11663,
+          "vertices": 6647
+        },
+        {
+          "bytes": 124660,
+          "e_max_m": 7.198998,
+          "e_rms_m": 2.269041,
+          "edge_counts": [
+            277,
+            261,
+            260,
+            281
+          ],
+          "edge_sha256": [
+            "a0948abe97b9a442c35c91389b03bcdf49ba0f15c44d156e51c8ae09b3fe8759",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469",
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90"
+          ],
+          "file": "terrain_c1_0_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "357eba24a0fdae5c7362b971e06e54cd73e2953b17c2008d35b30552072e2ec1",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 5161,
+          "tris": 9797,
+          "tris_skirt": 552,
+          "tris_surface": 9245,
+          "vertices": 5438
+        },
+        {
+          "bytes": 104984,
+          "e_max_m": 8.796058,
+          "e_rms_m": 2.699277,
+          "edge_counts": [
+            277,
+            261,
+            260,
+            281
+          ],
+          "edge_sha256": [
+            "a0948abe97b9a442c35c91389b03bcdf49ba0f15c44d156e51c8ae09b3fe8759",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469",
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90"
+          ],
+          "file": "terrain_c1_0_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "da009996def382e997a1017bdd0b21881224f6df28d0ddaf1aa8fc26ebb1764d",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4341,
+          "tris": 8157,
+          "tris_skirt": 552,
+          "tris_surface": 7605,
+          "vertices": 4618
+        },
+        {
+          "bytes": 48604,
+          "e_max_m": 21.939057,
+          "e_rms_m": 6.958773,
+          "edge_counts": [
+            277,
+            261,
+            260,
+            281
+          ],
+          "edge_sha256": [
+            "a0948abe97b9a442c35c91389b03bcdf49ba0f15c44d156e51c8ae09b3fe8759",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469",
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "8ce11a06562fe17b5515410eb71641b69309e39c9cd56d0bd63f292c1dce2c90"
+          ],
+          "file": "terrain_c1_0_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "d9d6c7c3f339d5042f3bc47fe82efddc268518967f43f3d713d35a76d5751c98",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1992,
+          "tris": 3459,
+          "tris_skirt": 552,
+          "tris_surface": 2907,
+          "vertices": 2269
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          7680.0,
+          793.938232,
+          2560.0
+        ],
+        "min": [
+          5120.0,
+          76.676483,
+          0.0
+        ]
+      },
+      "cx": 2,
+      "cz": 0,
+      "id": "c2_0",
+      "lods": [
+        {
+          "bytes": 125420,
+          "e_max_m": 3.998383,
+          "e_rms_m": 1.238059,
+          "edge_counts": [
+            269,
+            257,
+            265,
+            261
+          ],
+          "edge_sha256": [
+            "791a35466cadb5f43aca01e277fea10186e6805f24c640b2af73a38369fa46d0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc",
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469"
+          ],
+          "file": "terrain_c2_0_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "18f5e65517996901a338f7c87324cecfdc5c5d6f5df441d3e67fd901714e66b7",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 5194,
+          "tris": 9874,
+          "tris_skirt": 536,
+          "tris_surface": 9338,
+          "vertices": 5463
+        },
+        {
+          "bytes": 92900,
+          "e_max_m": 5.693976,
+          "e_rms_m": 1.705318,
+          "edge_counts": [
+            269,
+            257,
+            265,
+            261
+          ],
+          "edge_sha256": [
+            "791a35466cadb5f43aca01e277fea10186e6805f24c640b2af73a38369fa46d0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc",
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469"
+          ],
+          "file": "terrain_c2_0_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "43505d322b43f4509ea33cc7a58c5b2a937cfa6aac5aff4792e48ca25be9b80d",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3839,
+          "tris": 7164,
+          "tris_skirt": 536,
+          "tris_surface": 6628,
+          "vertices": 4108
+        },
+        {
+          "bytes": 78188,
+          "e_max_m": 7.191703,
+          "e_rms_m": 2.117965,
+          "edge_counts": [
+            269,
+            257,
+            265,
+            261
+          ],
+          "edge_sha256": [
+            "791a35466cadb5f43aca01e277fea10186e6805f24c640b2af73a38369fa46d0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc",
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469"
+          ],
+          "file": "terrain_c2_0_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "f5f5e8c4d6babe7eebd36171a606f6d5bc8517fc6df138bc5348639cdbb31727",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3226,
+          "tris": 5938,
+          "tris_skirt": 536,
+          "tris_surface": 5402,
+          "vertices": 3495
+        },
+        {
+          "bytes": 68636,
+          "e_max_m": 8.794648,
+          "e_rms_m": 2.506435,
+          "edge_counts": [
+            269,
+            257,
+            265,
+            261
+          ],
+          "edge_sha256": [
+            "791a35466cadb5f43aca01e277fea10186e6805f24c640b2af73a38369fa46d0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc",
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469"
+          ],
+          "file": "terrain_c2_0_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "ea60111de48c1ce9c9541ee038336a5dfa11982ec37e8abbbc2780779f9e1780",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2828,
+          "tris": 5142,
+          "tris_skirt": 536,
+          "tris_surface": 4606,
+          "vertices": 3097
+        },
+        {
+          "bytes": 39212,
+          "e_max_m": 21.897551,
+          "e_rms_m": 6.026987,
+          "edge_counts": [
+            269,
+            257,
+            265,
+            261
+          ],
+          "edge_sha256": [
+            "791a35466cadb5f43aca01e277fea10186e6805f24c640b2af73a38369fa46d0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc",
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "149f7ce04b9e484557cc76a05ab6b31bb45067affac5cb435fb086e5e915f469"
+          ],
+          "file": "terrain_c2_0_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "c4ae65e994a98d2ec514409f6a2666b8acb41a402ba4646c5f87862e7529b6f5",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1602,
+          "tris": 2690,
+          "tris_skirt": 536,
+          "tris_surface": 2154,
+          "vertices": 1871
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          10240.0,
+          350.228271,
+          2560.0
+        ],
+        "min": [
+          7680.0,
+          76.676483,
+          0.0
+        ]
+      },
+      "cx": 3,
+      "cz": 0,
+      "id": "c3_0",
+      "lods": [
+        {
+          "bytes": 41792,
+          "e_max_m": 3.989021,
+          "e_rms_m": 0.426753,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "bb00a4605cbe8899d8dc42e5533b176e0c5b48a9426ebfe2390b6516034f522c",
+            "f066b79a454980ca767b4365ace53c7213ad66d20d8343fabff81b7e898eafbf",
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc"
+          ],
+          "file": "terrain_c3_0_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "05faefdd0e0064fe16b86a15268ea468fc22b4062371fb049043df83ec62c792",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1459,
+          "tris": 2916,
+          "tris_skirt": 1024,
+          "tris_surface": 1892,
+          "vertices": 1973
+        },
+        {
+          "bytes": 40256,
+          "e_max_m": 5.579546,
+          "e_rms_m": 0.485632,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "bb00a4605cbe8899d8dc42e5533b176e0c5b48a9426ebfe2390b6516034f522c",
+            "f066b79a454980ca767b4365ace53c7213ad66d20d8343fabff81b7e898eafbf",
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc"
+          ],
+          "file": "terrain_c3_0_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "4449afbad3bc023b9158b89d8f53880a15c4793be96ead241ac871fd23200b44",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1395,
+          "tris": 2788,
+          "tris_skirt": 1024,
+          "tris_surface": 1764,
+          "vertices": 1909
+        },
+        {
+          "bytes": 39584,
+          "e_max_m": 7.139978,
+          "e_rms_m": 0.56163,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "bb00a4605cbe8899d8dc42e5533b176e0c5b48a9426ebfe2390b6516034f522c",
+            "f066b79a454980ca767b4365ace53c7213ad66d20d8343fabff81b7e898eafbf",
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc"
+          ],
+          "file": "terrain_c3_0_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "dcdce280518d1d3a0e9636fc6b18a07fdcbe4542f5773dd7211c8f6c38b9867c",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1367,
+          "tris": 2732,
+          "tris_skirt": 1024,
+          "tris_surface": 1708,
+          "vertices": 1881
+        },
+        {
+          "bytes": 39224,
+          "e_max_m": 8.553429,
+          "e_rms_m": 0.601565,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "bb00a4605cbe8899d8dc42e5533b176e0c5b48a9426ebfe2390b6516034f522c",
+            "f066b79a454980ca767b4365ace53c7213ad66d20d8343fabff81b7e898eafbf",
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc"
+          ],
+          "file": "terrain_c3_0_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "aaa2c775595f88d26a91c16e2a7bde7e25c9615db10712e4011d285135ac19f1",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1352,
+          "tris": 2702,
+          "tris_skirt": 1024,
+          "tris_surface": 1678,
+          "vertices": 1866
+        },
+        {
+          "bytes": 37232,
+          "e_max_m": 21.848364,
+          "e_rms_m": 1.527035,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "bb00a4605cbe8899d8dc42e5533b176e0c5b48a9426ebfe2390b6516034f522c",
+            "f066b79a454980ca767b4365ace53c7213ad66d20d8343fabff81b7e898eafbf",
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "17b9d2a3702bd3e122b0f1cccb9bc4242d321c068a8953bfbcaf62538a02d0cc"
+          ],
+          "file": "terrain_c3_0_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "08ffb8b5c4644408b602b9948664f5d61dfc22fbcaeef35227e01af3bae7ffea",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1269,
+          "tris": 2536,
+          "tris_skirt": 1024,
+          "tris_surface": 1512,
+          "vertices": 1783
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          2560.0,
+          1479.434814,
+          5120.0
+        ],
+        "min": [
+          0.0,
+          76.676483,
+          2560.0
+        ]
+      },
+      "cx": 0,
+      "cz": 1,
+      "id": "c0_1",
+      "lods": [
+        {
+          "bytes": 176964,
+          "e_max_m": 3.997393,
+          "e_rms_m": 1.320645,
+          "edge_counts": [
+            264,
+            268,
+            269,
+            261
+          ],
+          "edge_sha256": [
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd",
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "4678fcc4bed5fd034bbc019da0a70d0425de780f1f73c72cce1670a558103c42"
+          ],
+          "file": "terrain_c0_1_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "92f2d8f542e7c320631b47accf79429809447249491af30c1856334971cbaac9",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 7352,
+          "tris": 14164,
+          "tris_skirt": 520,
+          "tris_surface": 13644,
+          "vertices": 7613
+        },
+        {
+          "bytes": 126396,
+          "e_max_m": 5.696436,
+          "e_rms_m": 1.79843,
+          "edge_counts": [
+            264,
+            268,
+            269,
+            261
+          ],
+          "edge_sha256": [
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd",
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "4678fcc4bed5fd034bbc019da0a70d0425de780f1f73c72cce1670a558103c42"
+          ],
+          "file": "terrain_c0_1_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "e1e1329d8c2ff0c82f3233f3ec5fd61962b9b0a652439d4a0a8f92110cca0102",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 5245,
+          "tris": 9950,
+          "tris_skirt": 520,
+          "tris_surface": 9430,
+          "vertices": 5506
+        },
+        {
+          "bytes": 103044,
+          "e_max_m": 7.198708,
+          "e_rms_m": 2.228303,
+          "edge_counts": [
+            264,
+            268,
+            269,
+            261
+          ],
+          "edge_sha256": [
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd",
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "4678fcc4bed5fd034bbc019da0a70d0425de780f1f73c72cce1670a558103c42"
+          ],
+          "file": "terrain_c0_1_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "6dab2d2c82d32db790c78d51a859766114831848812122c7f7436258fc548f9b",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4272,
+          "tris": 8004,
+          "tris_skirt": 520,
+          "tris_surface": 7484,
+          "vertices": 4533
+        },
+        {
+          "bytes": 87464,
+          "e_max_m": 8.798646,
+          "e_rms_m": 2.731949,
+          "edge_counts": [
+            264,
+            268,
+            269,
+            261
+          ],
+          "edge_sha256": [
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd",
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "4678fcc4bed5fd034bbc019da0a70d0425de780f1f73c72cce1670a558103c42"
+          ],
+          "file": "terrain_c0_1_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "f945490feaf8e0f17cc69411857ed41b4c096d5c6fe40b64e055ab1ba5d21f73",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3623,
+          "tris": 6706,
+          "tris_skirt": 520,
+          "tris_surface": 6186,
+          "vertices": 3884
+        },
+        {
+          "bytes": 46064,
+          "e_max_m": 21.796247,
+          "e_rms_m": 6.34559,
+          "edge_counts": [
+            264,
+            268,
+            269,
+            261
+          ],
+          "edge_sha256": [
+            "f1a184f5af1b12ac7e8f350df350acd69b0807ed48f61c688382c1bc0c63ea9a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd",
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "4678fcc4bed5fd034bbc019da0a70d0425de780f1f73c72cce1670a558103c42"
+          ],
+          "file": "terrain_c0_1_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "f521dc35fde949a070ea18919338c751d34d01b68c10dc06cf4169f5460dc4dc",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1898,
+          "tris": 3256,
+          "tris_skirt": 520,
+          "tris_surface": 2736,
+          "vertices": 2159
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          5120.0,
+          1316.203979,
+          5120.0
+        ],
+        "min": [
+          2560.0,
+          374.689209,
+          2560.0
+        ]
+      },
+      "cx": 1,
+      "cz": 1,
+      "id": "c1_1",
+      "lods": [
+        {
+          "bytes": 204060,
+          "e_max_m": 3.999622,
+          "e_rms_m": 1.32497,
+          "edge_counts": [
+            260,
+            281,
+            276,
+            268
+          ],
+          "edge_sha256": [
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a",
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd"
+          ],
+          "file": "terrain_c1_1_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "65f9a08c651677659bdaa288ca247b9b800bbd3dbcb6a3beb4ab50f269e2e851",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 8747,
+          "tris": 16411,
+          "tris_skirt": 0,
+          "tris_surface": 16411,
+          "vertices": 8747
+        },
+        {
+          "bytes": 140480,
+          "e_max_m": 5.698895,
+          "e_rms_m": 1.835921,
+          "edge_counts": [
+            260,
+            281,
+            276,
+            268
+          ],
+          "edge_sha256": [
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a",
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd"
+          ],
+          "file": "terrain_c1_1_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "b95d049827accf670239d966c82fe592ea1e0bd4b1f7a1a83132b5e8452e3e34",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 6098,
+          "tris": 11113,
+          "tris_skirt": 0,
+          "tris_surface": 11113,
+          "vertices": 6098
+        },
+        {
+          "bytes": 108584,
+          "e_max_m": 7.197846,
+          "e_rms_m": 2.276812,
+          "edge_counts": [
+            260,
+            281,
+            276,
+            268
+          ],
+          "edge_sha256": [
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a",
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd"
+          ],
+          "file": "terrain_c1_1_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "6bbb9b174694cca0672360e3675bc2e261d53b082a67d9ef8fa8288d7464aa68",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4769,
+          "tris": 8455,
+          "tris_skirt": 0,
+          "tris_surface": 8455,
+          "vertices": 4769
+        },
+        {
+          "bytes": 89288,
+          "e_max_m": 8.793295,
+          "e_rms_m": 2.772531,
+          "edge_counts": [
+            260,
+            281,
+            276,
+            268
+          ],
+          "edge_sha256": [
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a",
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd"
+          ],
+          "file": "terrain_c1_1_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "f0d9b0a74fd5f4dc164944661679aa0fa03ac38aadce880a5f03bf300f97a6f8",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3965,
+          "tris": 6847,
+          "tris_skirt": 0,
+          "tris_surface": 6847,
+          "vertices": 3965
+        },
+        {
+          "bytes": 45776,
+          "e_max_m": 21.972519,
+          "e_rms_m": 6.366301,
+          "edge_counts": [
+            260,
+            281,
+            276,
+            268
+          ],
+          "edge_sha256": [
+            "0fd09b2c7f069410ed473fb66fd5a9bb8547006698f82f4af83476b7cb1e2d91",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a",
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "3c71ea58a60b8d676e875149d5c500e20dc8cd2ffc7ca74757af126d2f572bdd"
+          ],
+          "file": "terrain_c1_1_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "330cead23a82be289efbc46b28d7a90660145aee0f11d65b50b7bbf9828e2340",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2152,
+          "tris": 3221,
+          "tris_skirt": 0,
+          "tris_surface": 3221,
+          "vertices": 2152
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          7680.0,
+          1206.232544,
+          5120.0
+        ],
+        "min": [
+          5120.0,
+          191.692337,
+          2560.0
+        ]
+      },
+      "cx": 2,
+      "cz": 1,
+      "id": "c2_1",
+      "lods": [
+        {
+          "bytes": 160740,
+          "e_max_m": 3.998871,
+          "e_rms_m": 1.275566,
+          "edge_counts": [
+            265,
+            259,
+            264,
+            281
+          ],
+          "edge_sha256": [
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176",
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a"
+          ],
+          "file": "terrain_c2_1_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "79ea3bd6ec19356adeb395df1d7febb1b838d68c86b383b4dfc5c297dd5c4266",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 6938,
+          "tris": 12809,
+          "tris_skirt": 0,
+          "tris_surface": 12809,
+          "vertices": 6938
+        },
+        {
+          "bytes": 111708,
+          "e_max_m": 5.697727,
+          "e_rms_m": 1.762293,
+          "edge_counts": [
+            265,
+            259,
+            264,
+            281
+          ],
+          "edge_sha256": [
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176",
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a"
+          ],
+          "file": "terrain_c2_1_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "aa839974c4584868cc74949b156a1da85499569fb4809a413e66c6199554bf9f",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4895,
+          "tris": 8723,
+          "tris_skirt": 0,
+          "tris_surface": 8723,
+          "vertices": 4895
+        },
+        {
+          "bytes": 89624,
+          "e_max_m": 7.195078,
+          "e_rms_m": 2.175779,
+          "edge_counts": [
+            265,
+            259,
+            264,
+            281
+          ],
+          "edge_sha256": [
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176",
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a"
+          ],
+          "file": "terrain_c2_1_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "1975eed77448b89903981626383821fd964d9482c66d3cfd0cc02eb42c6b90d0",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3975,
+          "tris": 6883,
+          "tris_skirt": 0,
+          "tris_surface": 6883,
+          "vertices": 3975
+        },
+        {
+          "bytes": 75584,
+          "e_max_m": 8.784219,
+          "e_rms_m": 2.576915,
+          "edge_counts": [
+            265,
+            259,
+            264,
+            281
+          ],
+          "edge_sha256": [
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176",
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a"
+          ],
+          "file": "terrain_c2_1_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "825df96b242191c6c2f437d838d142b474ab47bd8cb4af5d4f4458ff15270a27",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3390,
+          "tris": 5713,
+          "tris_skirt": 0,
+          "tris_surface": 5713,
+          "vertices": 3390
+        },
+        {
+          "bytes": 36752,
+          "e_max_m": 21.998964,
+          "e_rms_m": 6.757571,
+          "edge_counts": [
+            265,
+            259,
+            264,
+            281
+          ],
+          "edge_sha256": [
+            "e32e4fe6219f3bc835b8758d0639a190c7eade948209926a6d9e1d83eea343d9",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176",
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "4882bbcd8ba628ba31ce2c25741dc58258a7ae3566556f4924c0e681c606219a"
+          ],
+          "file": "terrain_c2_1_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "13e3cea5b502fb9fba2046e8b6290de740b191177322eb5af46eb69dd4d06fad",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1772,
+          "tris": 2477,
+          "tris_skirt": 0,
+          "tris_surface": 2477,
+          "vertices": 1772
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          10240.0,
+          303.250977,
+          5120.0
+        ],
+        "min": [
+          7680.0,
+          76.676483,
+          2560.0
+        ]
+      },
+      "cx": 3,
+      "cz": 1,
+      "id": "c3_1",
+      "lods": [
+        {
+          "bytes": 36920,
+          "e_max_m": 3.893443,
+          "e_rms_m": 0.52198,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "61c221d1ccf2bc4b659d47cabf7839e5cdce2f1912025ca4e8b96c0e5835fc86",
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176"
+          ],
+          "file": "terrain_c3_1_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "ca2f087711c26d66290c02421852010abd076a3dfa0cb08a432055599fba214d",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1513,
+          "tris": 2510,
+          "tris_skirt": 512,
+          "tris_surface": 1998,
+          "vertices": 1770
+        },
+        {
+          "bytes": 35000,
+          "e_max_m": 5.616498,
+          "e_rms_m": 0.617578,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "61c221d1ccf2bc4b659d47cabf7839e5cdce2f1912025ca4e8b96c0e5835fc86",
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176"
+          ],
+          "file": "terrain_c3_1_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "e0c7e68a7bcf5a43aa561f35baa99aff87830a33ad00236a2b76c95f3b9a9f7f",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1433,
+          "tris": 2350,
+          "tris_skirt": 512,
+          "tris_surface": 1838,
+          "vertices": 1690
+        },
+        {
+          "bytes": 33584,
+          "e_max_m": 6.909546,
+          "e_rms_m": 0.695197,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "61c221d1ccf2bc4b659d47cabf7839e5cdce2f1912025ca4e8b96c0e5835fc86",
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176"
+          ],
+          "file": "terrain_c3_1_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "a06451b4d575d70799124468dcf05c3ce499337ae9d8d1c330c90ef5d9bd816b",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1374,
+          "tris": 2232,
+          "tris_skirt": 512,
+          "tris_surface": 1720,
+          "vertices": 1631
+        },
+        {
+          "bytes": 33104,
+          "e_max_m": 8.744511,
+          "e_rms_m": 0.809499,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "61c221d1ccf2bc4b659d47cabf7839e5cdce2f1912025ca4e8b96c0e5835fc86",
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176"
+          ],
+          "file": "terrain_c3_1_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "dcee7b1e3bb2041c49a3422d95524e762933aefa226cb890636e54026aaf34c2",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1354,
+          "tris": 2192,
+          "tris_skirt": 512,
+          "tris_surface": 1680,
+          "vertices": 1611
+        },
+        {
+          "bytes": 30872,
+          "e_max_m": 20.785127,
+          "e_rms_m": 1.534257,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "8dbb391fe9b84c331c2525dce51a035e0e8c7d272e2f03df3f6c80d6d4d011c0",
+            "61c221d1ccf2bc4b659d47cabf7839e5cdce2f1912025ca4e8b96c0e5835fc86",
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "a84e8f15943ebbd21f6a8ea9a494787cb89e4a075558ec6a89a3df925a40e176"
+          ],
+          "file": "terrain_c3_1_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "6f9730e62c78f4c1ec9718ead11cfd378bfdee2dbab464de1ab64a495041c498",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1261,
+          "tris": 2006,
+          "tris_skirt": 512,
+          "tris_surface": 1494,
+          "vertices": 1518
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          2560.0,
+          1787.243896,
+          7680.0
+        ],
+        "min": [
+          0.0,
+          76.676483,
+          5120.0
+        ]
+      },
+      "cx": 0,
+      "cz": 2,
+      "id": "c0_2",
+      "lods": [
+        {
+          "bytes": 131924,
+          "e_max_m": 3.997452,
+          "e_rms_m": 1.273288,
+          "edge_counts": [
+            269,
+            258,
+            258,
+            260
+          ],
+          "edge_sha256": [
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323",
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "48c6fbd94f91dd55de665836d588912ec6e41181f97f80434cb34797e7fcc54a"
+          ],
+          "file": "terrain_c0_2_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "21814cdea82c31b4ca9a69eff6b8c0e89a4e8b42c8baab6b03026df47c30ccc0",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 5472,
+          "tris": 10419,
+          "tris_skirt": 518,
+          "tris_surface": 9901,
+          "vertices": 5732
+        },
+        {
+          "bytes": 97100,
+          "e_max_m": 5.697936,
+          "e_rms_m": 1.769415,
+          "edge_counts": [
+            269,
+            258,
+            258,
+            260
+          ],
+          "edge_sha256": [
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323",
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "48c6fbd94f91dd55de665836d588912ec6e41181f97f80434cb34797e7fcc54a"
+          ],
+          "file": "terrain_c0_2_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "076efa834507f97691de1672f71b6dcc5bbf9ff467f501f9871909a2426efa3a",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4021,
+          "tris": 7517,
+          "tris_skirt": 518,
+          "tris_surface": 6999,
+          "vertices": 4281
+        },
+        {
+          "bytes": 79940,
+          "e_max_m": 7.199659,
+          "e_rms_m": 2.167961,
+          "edge_counts": [
+            269,
+            258,
+            258,
+            260
+          ],
+          "edge_sha256": [
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323",
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "48c6fbd94f91dd55de665836d588912ec6e41181f97f80434cb34797e7fcc54a"
+          ],
+          "file": "terrain_c0_2_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "4f22b4ef0b41187f17db7386079a7b3458c62fd5894a5515c1d63475d20083ac",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3306,
+          "tris": 6087,
+          "tris_skirt": 518,
+          "tris_surface": 5569,
+          "vertices": 3566
+        },
+        {
+          "bytes": 67316,
+          "e_max_m": 8.759242,
+          "e_rms_m": 2.688999,
+          "edge_counts": [
+            269,
+            258,
+            258,
+            260
+          ],
+          "edge_sha256": [
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323",
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "48c6fbd94f91dd55de665836d588912ec6e41181f97f80434cb34797e7fcc54a"
+          ],
+          "file": "terrain_c0_2_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "d0262206f05c1e042e9412fe4dfc73a272315b59dc5de67902f83fbd5a6bd64a",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2780,
+          "tris": 5035,
+          "tris_skirt": 518,
+          "tris_surface": 4517,
+          "vertices": 3040
+        },
+        {
+          "bytes": 38080,
+          "e_max_m": 21.950978,
+          "e_rms_m": 6.352816,
+          "edge_counts": [
+            269,
+            258,
+            258,
+            260
+          ],
+          "edge_sha256": [
+            "c4ea950d98c3d9f5c8a5861e6b3954aa7bcdd18c56e4308e758cb1f6827adbc5",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323",
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "48c6fbd94f91dd55de665836d588912ec6e41181f97f80434cb34797e7fcc54a"
+          ],
+          "file": "terrain_c0_2_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "e13e3baf7af0d012e9eabb41c613bdc73cbe043149e3539eb2f11b4494365b43",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1562,
+          "tris": 2599,
+          "tris_skirt": 518,
+          "tris_surface": 2081,
+          "vertices": 1822
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          5120.0,
+          1596.2854,
+          7680.0
+        ],
+        "min": [
+          2560.0,
+          349.838257,
+          5120.0
+        ]
+      },
+      "cx": 1,
+      "cz": 2,
+      "id": "c1_2",
+      "lods": [
+        {
+          "bytes": 155208,
+          "e_max_m": 3.998003,
+          "e_rms_m": 1.294199,
+          "edge_counts": [
+            276,
+            269,
+            259,
+            258
+          ],
+          "edge_sha256": [
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de",
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323"
+          ],
+          "file": "terrain_c1_2_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "fbeea40deb6d0e175ff7637f59858c0cc396974429b22850c6d77f5daff6bfdb",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 6706,
+          "tris": 12352,
+          "tris_skirt": 0,
+          "tris_surface": 12352,
+          "vertices": 6706
+        },
+        {
+          "bytes": 109224,
+          "e_max_m": 5.69987,
+          "e_rms_m": 1.788693,
+          "edge_counts": [
+            276,
+            269,
+            259,
+            258
+          ],
+          "edge_sha256": [
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de",
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323"
+          ],
+          "file": "terrain_c1_2_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "a9547364e3732f812dfc9bc47363367e2ac03effa3ab4bd1273e55a239d6289e",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4790,
+          "tris": 8520,
+          "tris_skirt": 0,
+          "tris_surface": 8520,
+          "vertices": 4790
+        },
+        {
+          "bytes": 87072,
+          "e_max_m": 7.192794,
+          "e_rms_m": 2.2439,
+          "edge_counts": [
+            276,
+            269,
+            259,
+            258
+          ],
+          "edge_sha256": [
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de",
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323"
+          ],
+          "file": "terrain_c1_2_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "111a679aadfcd88178edd49f1d5a98d85537d46b16fb5d19c019913551b186c1",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3867,
+          "tris": 6674,
+          "tris_skirt": 0,
+          "tris_surface": 6674,
+          "vertices": 3867
+        },
+        {
+          "bytes": 71544,
+          "e_max_m": 8.795805,
+          "e_rms_m": 2.676764,
+          "edge_counts": [
+            276,
+            269,
+            259,
+            258
+          ],
+          "edge_sha256": [
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de",
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323"
+          ],
+          "file": "terrain_c1_2_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "146dc09a72f8e5d9551b96e9b6d72d1e3e6d1049be4bfed5a76f4203e0680613",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3220,
+          "tris": 5380,
+          "tris_skirt": 0,
+          "tris_surface": 5380,
+          "vertices": 3220
+        },
+        {
+          "bytes": 34176,
+          "e_max_m": 21.898302,
+          "e_rms_m": 6.932426,
+          "edge_counts": [
+            276,
+            269,
+            259,
+            258
+          ],
+          "edge_sha256": [
+            "289b850c6d22009a8b59722e6eae206e35a8fe3a04ecb92e56a9bb9c1d2d6a7a",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de",
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "900cfe493af5e26be39088d0dc475a4c83e9b869824c20ef429eaf8d5b366323"
+          ],
+          "file": "terrain_c1_2_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "c8030ca573e8aa7b4dc3c7f29fafd3db634d5d23946c80d017a9cef069f116ff",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1663,
+          "tris": 2266,
+          "tris_skirt": 0,
+          "tris_surface": 2266,
+          "vertices": 1663
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          7680.0,
+          710.357666,
+          7680.0
+        ],
+        "min": [
+          5120.0,
+          213.315155,
+          5120.0
+        ]
+      },
+      "cx": 2,
+      "cz": 2,
+      "id": "c2_2",
+      "lods": [
+        {
+          "bytes": 91104,
+          "e_max_m": 3.999457,
+          "e_rms_m": 1.061858,
+          "edge_counts": [
+            264,
+            257,
+            260,
+            269
+          ],
+          "edge_sha256": [
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee",
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de"
+          ],
+          "file": "terrain_c2_2_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "abb61bcffad8f43affd6091d77fd9ca132ef7ef9335c1f9965f1e026c9e4e749",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4032,
+          "tris": 7016,
+          "tris_skirt": 0,
+          "tris_surface": 7016,
+          "vertices": 4032
+        },
+        {
+          "bytes": 67608,
+          "e_max_m": 5.698145,
+          "e_rms_m": 1.404112,
+          "edge_counts": [
+            264,
+            257,
+            260,
+            269
+          ],
+          "edge_sha256": [
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee",
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de"
+          ],
+          "file": "terrain_c2_2_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "e080d37b6f017c1e111806bd616abd60860df8756106cef0844f73a876139b5d",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3053,
+          "tris": 5058,
+          "tris_skirt": 0,
+          "tris_surface": 5058,
+          "vertices": 3053
+        },
+        {
+          "bytes": 57096,
+          "e_max_m": 7.166907,
+          "e_rms_m": 1.766757,
+          "edge_counts": [
+            264,
+            257,
+            260,
+            269
+          ],
+          "edge_sha256": [
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee",
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de"
+          ],
+          "file": "terrain_c2_2_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "331a8d60a2f199faac3b4fb86e150953e8327cf51539c42d2fe603eddfbc3101",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2615,
+          "tris": 4182,
+          "tris_skirt": 0,
+          "tris_surface": 4182,
+          "vertices": 2615
+        },
+        {
+          "bytes": 49200,
+          "e_max_m": 8.79845,
+          "e_rms_m": 2.079038,
+          "edge_counts": [
+            264,
+            257,
+            260,
+            269
+          ],
+          "edge_sha256": [
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee",
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de"
+          ],
+          "file": "terrain_c2_2_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "ba954a77feff0f6be144a71726789ad8a437ca50056c3d091dbcdc070ad8b294",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2286,
+          "tris": 3524,
+          "tris_skirt": 0,
+          "tris_surface": 3524,
+          "vertices": 2286
+        },
+        {
+          "bytes": 29328,
+          "e_max_m": 21.925187,
+          "e_rms_m": 5.015238,
+          "edge_counts": [
+            264,
+            257,
+            260,
+            269
+          ],
+          "edge_sha256": [
+            "fc6d1a24784a014e0386d5096ddbfd863274e2cd71b0b40382e1294c81b699dc",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee",
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "e399149cf2c3cf6c959ad013b7d058a2c8053715a9b431529ba8dcc4ed4025de"
+          ],
+          "file": "terrain_c2_2_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "63d693fee9ff2de52a320c691634b0616ccd53df16c96d7690e74bb4b0b4691a",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1458,
+          "tris": 1868,
+          "tris_skirt": 0,
+          "tris_surface": 1868,
+          "vertices": 1458
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          10240.0,
+          252.372177,
+          7680.0
+        ],
+        "min": [
+          7680.0,
+          76.676483,
+          5120.0
+        ]
+      },
+      "cx": 3,
+      "cz": 2,
+      "id": "c3_2",
+      "lods": [
+        {
+          "bytes": 31656,
+          "e_max_m": 3.649795,
+          "e_rms_m": 0.327391,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "f300b660bb1020b51ac706aa8ab9c8ec22859c9ff647b67ca6eb270d5b8f6ec7",
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee"
+          ],
+          "file": "terrain_c3_2_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "64603c7387f6e5f8d8afe5cf480ce78b6de7715490c9590f078897259d5d6e15",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1293,
+          "tris": 2072,
+          "tris_skirt": 512,
+          "tris_surface": 1560,
+          "vertices": 1550
+        },
+        {
+          "bytes": 31512,
+          "e_max_m": 5.140842,
+          "e_rms_m": 0.331763,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "f300b660bb1020b51ac706aa8ab9c8ec22859c9ff647b67ca6eb270d5b8f6ec7",
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee"
+          ],
+          "file": "terrain_c3_2_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "d867b16beb902a240c56e487796613cadab3b8e379af7aad9db97522d8d69f6d",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1287,
+          "tris": 2060,
+          "tris_skirt": 512,
+          "tris_surface": 1548,
+          "vertices": 1544
+        },
+        {
+          "bytes": 31320,
+          "e_max_m": 5.53808,
+          "e_rms_m": 0.337395,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "f300b660bb1020b51ac706aa8ab9c8ec22859c9ff647b67ca6eb270d5b8f6ec7",
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee"
+          ],
+          "file": "terrain_c3_2_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "6eb3a9e378b487025b3ccfc9bfe8ac8c48ca5f5d581329e22362443b141a2b21",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1279,
+          "tris": 2044,
+          "tris_skirt": 512,
+          "tris_surface": 1532,
+          "vertices": 1536
+        },
+        {
+          "bytes": 31104,
+          "e_max_m": 8.171756,
+          "e_rms_m": 0.373131,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "f300b660bb1020b51ac706aa8ab9c8ec22859c9ff647b67ca6eb270d5b8f6ec7",
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee"
+          ],
+          "file": "terrain_c3_2_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "db348a9b83b6be7a048b3bba03043c15c8b35da20e07b57ee34aab65711d7616",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1270,
+          "tris": 2026,
+          "tris_skirt": 512,
+          "tris_surface": 1514,
+          "vertices": 1527
+        },
+        {
+          "bytes": 30600,
+          "e_max_m": 20.855169,
+          "e_rms_m": 0.610376,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            257
+          ],
+          "edge_sha256": [
+            "7ebf3535d67ac83cfd5f87985203aa0617d49e5dc97023b0e163a8f1752df328",
+            "f300b660bb1020b51ac706aa8ab9c8ec22859c9ff647b67ca6eb270d5b8f6ec7",
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "22a3ea69993b13ecb9ee5db6a8e5dc10b53ab8a88d562241675cb2770e0fdaee"
+          ],
+          "file": "terrain_c3_2_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "9b058de5a48e7e695d43f1b9902d88045819337be71836ef5c1945d1a8c3583a",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1249,
+          "tris": 1984,
+          "tris_skirt": 512,
+          "tris_surface": 1472,
+          "vertices": 1506
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          2560.0,
+          1531.750977,
+          10240.0
+        ],
+        "min": [
+          0.0,
+          76.676483,
+          7680.0
+        ]
+      },
+      "cx": 0,
+      "cz": 3,
+      "id": "c0_3",
+      "lods": [
+        {
+          "bytes": 130948,
+          "e_max_m": 3.995911,
+          "e_rms_m": 1.235116,
+          "edge_counts": [
+            258,
+            258,
+            261,
+            260
+          ],
+          "edge_sha256": [
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7",
+            "d34fa56c454e3347f00635ef1d7bc91b52911bfd4cd3782c875be2f95ab73078",
+            "9495e87f3f44cd746ed123caa1a6671e77d19e11a6512e18d2786dac0303c16e"
+          ],
+          "file": "terrain_c0_3_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "f0d287b1e9d6764f27875d79d0e5c09eb5d9a7390e6ec0eeaf744d3cab18fede",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 5169,
+          "tris": 10341,
+          "tris_skirt": 1038,
+          "tris_surface": 9303,
+          "vertices": 5690
+        },
+        {
+          "bytes": 98860,
+          "e_max_m": 5.699115,
+          "e_rms_m": 1.703317,
+          "edge_counts": [
+            258,
+            258,
+            261,
+            260
+          ],
+          "edge_sha256": [
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7",
+            "d34fa56c454e3347f00635ef1d7bc91b52911bfd4cd3782c875be2f95ab73078",
+            "9495e87f3f44cd746ed123caa1a6671e77d19e11a6512e18d2786dac0303c16e"
+          ],
+          "file": "terrain_c0_3_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "64e71f02e8ced9fd424b1a490edc9b2e83efccee8a7078937e50bf8a593607d4",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3832,
+          "tris": 7667,
+          "tris_skirt": 1038,
+          "tris_surface": 6629,
+          "vertices": 4353
+        },
+        {
+          "bytes": 80644,
+          "e_max_m": 7.179754,
+          "e_rms_m": 2.176703,
+          "edge_counts": [
+            258,
+            258,
+            261,
+            260
+          ],
+          "edge_sha256": [
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7",
+            "d34fa56c454e3347f00635ef1d7bc91b52911bfd4cd3782c875be2f95ab73078",
+            "9495e87f3f44cd746ed123caa1a6671e77d19e11a6512e18d2786dac0303c16e"
+          ],
+          "file": "terrain_c0_3_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "ceb5b8f91aaa56a562b97d7d864f4200f4b97eccac18ee16dff502e89d01f55a",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3073,
+          "tris": 6149,
+          "tris_skirt": 1038,
+          "tris_surface": 5111,
+          "vertices": 3594
+        },
+        {
+          "bytes": 70348,
+          "e_max_m": 8.790397,
+          "e_rms_m": 2.63188,
+          "edge_counts": [
+            258,
+            258,
+            261,
+            260
+          ],
+          "edge_sha256": [
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7",
+            "d34fa56c454e3347f00635ef1d7bc91b52911bfd4cd3782c875be2f95ab73078",
+            "9495e87f3f44cd746ed123caa1a6671e77d19e11a6512e18d2786dac0303c16e"
+          ],
+          "file": "terrain_c0_3_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "a2dd1816d4e70f1a98ee6a5b43e3f1a598428f00196f71647e2170e6edf9e7e3",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2644,
+          "tris": 5291,
+          "tris_skirt": 1038,
+          "tris_surface": 4253,
+          "vertices": 3165
+        },
+        {
+          "bytes": 41836,
+          "e_max_m": 21.886057,
+          "e_rms_m": 6.086074,
+          "edge_counts": [
+            258,
+            258,
+            261,
+            260
+          ],
+          "edge_sha256": [
+            "e2d892a75ebcc74926c88574e6db026b043c10ccefae240494490e76fbb308c6",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7",
+            "d34fa56c454e3347f00635ef1d7bc91b52911bfd4cd3782c875be2f95ab73078",
+            "9495e87f3f44cd746ed123caa1a6671e77d19e11a6512e18d2786dac0303c16e"
+          ],
+          "file": "terrain_c0_3_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "93d8f091c1983434fb78147cf738e2b4f7ee8e1a39c144aee29c9dcb79481f17",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1456,
+          "tris": 2915,
+          "tris_skirt": 1038,
+          "tris_surface": 1877,
+          "vertices": 1977
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          5120.0,
+          1288.730225,
+          10240.0
+        ],
+        "min": [
+          2560.0,
+          76.676483,
+          7680.0
+        ]
+      },
+      "cx": 1,
+      "cz": 3,
+      "id": "c1_3",
+      "lods": [
+        {
+          "bytes": 127440,
+          "e_max_m": 3.999796,
+          "e_rms_m": 1.272698,
+          "edge_counts": [
+            259,
+            259,
+            265,
+            258
+          ],
+          "edge_sha256": [
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c",
+            "581d376f71eb95d94dc867cff851f9ba73626b28a8bb83f7478f1b7777044709",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7"
+          ],
+          "file": "terrain_c1_3_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "ce8cdd994168d1a1421640587b9913497969d1bf8a49418979b4fc3f76459874",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 5279,
+          "tris": 10047,
+          "tris_skirt": 528,
+          "tris_surface": 9519,
+          "vertices": 5544
+        },
+        {
+          "bytes": 92204,
+          "e_max_m": 5.693576,
+          "e_rms_m": 1.796371,
+          "edge_counts": [
+            259,
+            259,
+            265,
+            258
+          ],
+          "edge_sha256": [
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c",
+            "581d376f71eb95d94dc867cff851f9ba73626b28a8bb83f7478f1b7777044709",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7"
+          ],
+          "file": "terrain_c1_3_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "c5364a140db65a81b2e2b6d3b57c140e56e4517edce93bf503267bbb65d669ef",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3811,
+          "tris": 7111,
+          "tris_skirt": 528,
+          "tris_surface": 6583,
+          "vertices": 4076
+        },
+        {
+          "bytes": 75812,
+          "e_max_m": 7.19472,
+          "e_rms_m": 2.223421,
+          "edge_counts": [
+            259,
+            259,
+            265,
+            258
+          ],
+          "edge_sha256": [
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c",
+            "581d376f71eb95d94dc867cff851f9ba73626b28a8bb83f7478f1b7777044709",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7"
+          ],
+          "file": "terrain_c1_3_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "9d0b97287d9e99a3236567bf33037b5574e9bc6b748db95fb6a8704073327ed8",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3128,
+          "tris": 5745,
+          "tris_skirt": 528,
+          "tris_surface": 5217,
+          "vertices": 3393
+        },
+        {
+          "bytes": 64868,
+          "e_max_m": 8.796849,
+          "e_rms_m": 2.675607,
+          "edge_counts": [
+            259,
+            259,
+            265,
+            258
+          ],
+          "edge_sha256": [
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c",
+            "581d376f71eb95d94dc867cff851f9ba73626b28a8bb83f7478f1b7777044709",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7"
+          ],
+          "file": "terrain_c1_3_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "e5c1e480070b0a5d0be42973b1dcdbce69b727d57058ca30825b75ceda14fe5a",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2672,
+          "tris": 4833,
+          "tris_skirt": 528,
+          "tris_surface": 4305,
+          "vertices": 2937
+        },
+        {
+          "bytes": 36764,
+          "e_max_m": 21.989235,
+          "e_rms_m": 6.672563,
+          "edge_counts": [
+            259,
+            259,
+            265,
+            258
+          ],
+          "edge_sha256": [
+            "3fd24e80c172115cff5dc6e7cd080fc39015c94089ab831e21a5a0111d0c342d",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c",
+            "581d376f71eb95d94dc867cff851f9ba73626b28a8bb83f7478f1b7777044709",
+            "6d468ec3588d77519977a79ca4540a478045d52eda8c9ba5d468f8a9516714b7"
+          ],
+          "file": "terrain_c1_3_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "c6682110752af85fa6e2a192e7e30d9fff38c841d1d84baf0075414dd24ba083",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1501,
+          "tris": 2491,
+          "tris_skirt": 528,
+          "tris_surface": 1963,
+          "vertices": 1766
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          7680.0,
+          798.185669,
+          10240.0
+        ],
+        "min": [
+          5120.0,
+          76.676483,
+          7680.0
+        ]
+      },
+      "cx": 2,
+      "cz": 3,
+      "id": "c2_3",
+      "lods": [
+        {
+          "bytes": 97892,
+          "e_max_m": 3.999039,
+          "e_rms_m": 1.089799,
+          "edge_counts": [
+            260,
+            261,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b",
+            "eac5459e6646a9b09d6b42a94abc638431184c75d87cd99b8e58a9a921b51111",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c"
+          ],
+          "file": "terrain_c2_3_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "45228e682263860b8e066dc3b23fba10928d02490fb1f9f62a3169ddffd37552",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 4055,
+          "tris": 7587,
+          "tris_skirt": 512,
+          "tris_surface": 7075,
+          "vertices": 4312
+        },
+        {
+          "bytes": 74972,
+          "e_max_m": 5.69632,
+          "e_rms_m": 1.485526,
+          "edge_counts": [
+            260,
+            261,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b",
+            "eac5459e6646a9b09d6b42a94abc638431184c75d87cd99b8e58a9a921b51111",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c"
+          ],
+          "file": "terrain_c2_3_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "282ce1adb211112aa6456f80aaca25842f803cada28c079d34934346a59f5542",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 3100,
+          "tris": 5677,
+          "tris_skirt": 512,
+          "tris_surface": 5165,
+          "vertices": 3357
+        },
+        {
+          "bytes": 64484,
+          "e_max_m": 7.187768,
+          "e_rms_m": 1.829205,
+          "edge_counts": [
+            260,
+            261,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b",
+            "eac5459e6646a9b09d6b42a94abc638431184c75d87cd99b8e58a9a921b51111",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c"
+          ],
+          "file": "terrain_c2_3_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "9bd4a001a039290d27c83fa4a1b4bd383781cc9f94055af4fab72ad90425a52c",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2663,
+          "tris": 4803,
+          "tris_skirt": 512,
+          "tris_surface": 4291,
+          "vertices": 2920
+        },
+        {
+          "bytes": 56516,
+          "e_max_m": 8.78504,
+          "e_rms_m": 2.185666,
+          "edge_counts": [
+            260,
+            261,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b",
+            "eac5459e6646a9b09d6b42a94abc638431184c75d87cd99b8e58a9a921b51111",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c"
+          ],
+          "file": "terrain_c2_3_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "abcf8ab71d9613155ce2f90ad84ba83f64d44f863811c0f6354298f9fc0da6b1",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2331,
+          "tris": 4139,
+          "tris_skirt": 512,
+          "tris_surface": 3627,
+          "vertices": 2588
+        },
+        {
+          "bytes": 34868,
+          "e_max_m": 21.990456,
+          "e_rms_m": 5.450041,
+          "edge_counts": [
+            260,
+            261,
+            257,
+            259
+          ],
+          "edge_sha256": [
+            "6e09a86339e3dd720e1e7ca5f9593bcaee5e667bf64f9da1cfaa5e8622a9ccc0",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b",
+            "eac5459e6646a9b09d6b42a94abc638431184c75d87cd99b8e58a9a921b51111",
+            "74c65e1f1289c39cfa4339a705a37a9f9170662fd8f0e824720337e0a6bbab8c"
+          ],
+          "file": "terrain_c2_3_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "9d7e6352b640691f71318651f92797de088f1f44376ae4eade565d03bc4dd636",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1429,
+          "tris": 2335,
+          "tris_skirt": 512,
+          "tris_surface": 1823,
+          "vertices": 1686
+        }
+      ]
+    },
+    {
+      "aabb": {
+        "max": [
+          10240.0,
+          359.925903,
+          10240.0
+        ],
+        "min": [
+          7680.0,
+          76.676483,
+          7680.0
+        ]
+      },
+      "cx": 3,
+      "cz": 3,
+      "id": "c3_3",
+      "lods": [
+        {
+          "bytes": 73432,
+          "e_max_m": 3.99066,
+          "e_rms_m": 0.929985,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            261
+          ],
+          "edge_sha256": [
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "917c16359238e1b990385b1d825e3f0a05adafe7bac49d870bb05c590857be31",
+            "c2b2e1cde16ca6caa10b41acaf6844e0010429fa7cec03a77f3df0c0a07af838",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b"
+          ],
+          "file": "terrain_c3_3_lod0.glb",
+          "index_type": "uint16",
+          "k": 0,
+          "sha256": "abe5adff4726e4dfadda7b1e4a308bec47c3343a0ba0411a1f4b8227b291ac76",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2778,
+          "tris": 5550,
+          "tris_skirt": 1024,
+          "tris_surface": 4526,
+          "vertices": 3292
+        },
+        {
+          "bytes": 59584,
+          "e_max_m": 5.695072,
+          "e_rms_m": 1.242435,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            261
+          ],
+          "edge_sha256": [
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "917c16359238e1b990385b1d825e3f0a05adafe7bac49d870bb05c590857be31",
+            "c2b2e1cde16ca6caa10b41acaf6844e0010429fa7cec03a77f3df0c0a07af838",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b"
+          ],
+          "file": "terrain_c3_3_lod1.glb",
+          "index_type": "uint16",
+          "k": 1,
+          "sha256": "f45e8cb8eca043afce959d8261ae7c39b34c187541ea90f4b279bc1237abe321",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 2201,
+          "tris": 4396,
+          "tris_skirt": 1024,
+          "tris_surface": 3372,
+          "vertices": 2715
+        },
+        {
+          "bytes": 53296,
+          "e_max_m": 7.144442,
+          "e_rms_m": 1.555246,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            261
+          ],
+          "edge_sha256": [
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "917c16359238e1b990385b1d825e3f0a05adafe7bac49d870bb05c590857be31",
+            "c2b2e1cde16ca6caa10b41acaf6844e0010429fa7cec03a77f3df0c0a07af838",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b"
+          ],
+          "file": "terrain_c3_3_lod2.glb",
+          "index_type": "uint16",
+          "k": 2,
+          "sha256": "24a890bb41777e5d5616e299936ba774ba0d0fa5c5d498bb9f2c0aba1e1bb858",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1939,
+          "tris": 3872,
+          "tris_skirt": 1024,
+          "tris_surface": 2848,
+          "vertices": 2453
+        },
+        {
+          "bytes": 47416,
+          "e_max_m": 8.765429,
+          "e_rms_m": 1.941268,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            261
+          ],
+          "edge_sha256": [
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "917c16359238e1b990385b1d825e3f0a05adafe7bac49d870bb05c590857be31",
+            "c2b2e1cde16ca6caa10b41acaf6844e0010429fa7cec03a77f3df0c0a07af838",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b"
+          ],
+          "file": "terrain_c3_3_lod3.glb",
+          "index_type": "uint16",
+          "k": 3,
+          "sha256": "1d3a3e7448fc2658ecc7ac7e1da8c1450122f86b042645a21b72f7df23ca1554",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1694,
+          "tris": 3382,
+          "tris_skirt": 1024,
+          "tris_surface": 2358,
+          "vertices": 2208
+        },
+        {
+          "bytes": 37428,
+          "e_max_m": 21.959639,
+          "e_rms_m": 4.421554,
+          "edge_counts": [
+            257,
+            257,
+            257,
+            261
+          ],
+          "edge_sha256": [
+            "9403409c87bb0b64a88666666e331418ef2819e47b26504a4fca1db48a5b9faf",
+            "917c16359238e1b990385b1d825e3f0a05adafe7bac49d870bb05c590857be31",
+            "c2b2e1cde16ca6caa10b41acaf6844e0010429fa7cec03a77f3df0c0a07af838",
+            "a8d02a0a1b0bb9d3ec234241c3c3c3b02cd7803a57e9912ebe80973f8003df0b"
+          ],
+          "file": "terrain_c3_3_lod4.glb",
+          "index_type": "uint16",
+          "k": 4,
+          "sha256": "14cb414482eca405602c0e25541b94ee2e3bee713b42906af85216618bea906c",
+          "skirt_depth_m": 0.0,
+          "surface_vertices": 1278,
+          "tris": 2550,
+          "tris_skirt": 1024,
+          "tris_surface": 1526,
+          "vertices": 1792
+        }
+      ]
+    }
+  ],
+  "crs": {
+    "epsg": 32611,
+    "height_unit": "m",
+    "hemisphere": "N",
+    "vertical_datum": "NAVD88",
+    "zone": 11
+  },
+  "entities": [
+    "ent_vehicle_wheeled_a",
+    "ent_mast_comms_a",
+    "ent_uas_quad_a",
+    "ent_generator_portable_a",
+    "ent_tank_water_a"
+  ],
+  "extent_m": 10240.0,
+  "frame": {
+    "front_face": "CCW",
+    "handedness": "right",
+    "origin": "NW corner, elevation 0",
+    "up": "+Y",
+    "x": "east",
+    "z": "south"
+  },
+  "generator": "tilepipe 1.0.0",
+  "height": {
+    "max": 1787.322144,
+    "min": 176.676483,
+    "plinth_bottom": 76.676483
+  },
+  "layers": {
+    "draws": 1,
+    "marker_tris": 0,
+    "overlay": {
+      "bytes": 2097152,
+      "format": "RG8_UNORM",
+      "height": 1024,
+      "tex_samples": 1,
+      "width": 1024
+    },
+    "streams": {
+      "bytes": 67408,
+      "credit": "Streams: U.S. Geological Survey, National Hydrography Dataset. Public domain.",
+      "file": "layer_streams.u16.bin",
+      "layer": "Flowline - Large Scale",
+      "layout": "uint16 LE pairs (x, z) = TL meters * 65534 / extent; the pair (65535, 65535) ends a polyline",
+      "length_m": 460799.640685,
+      "polylines": 857,
+      "sha256": "cb714dd473b6b724353d709cbfe77fa698d8ddcbd9b8fb432d17fd1fae90e223",
+      "source_crs": "EPSG:4269",
+      "source_sha256": "10db3555f4eb91378c6da0fb93044df34bd2e247fde825cce3e3ee7129023578",
+      "vertices": 15995
+    },
+    "track": {
+      "bytes": 17844,
+      "duration_s": 14860.0,
+      "file": "layer_track.f32.bin",
+      "label": "Synthetic track: a generic replayed path generated from a fixed seed. It is not a real trip.",
+      "layout": "float32 LE, 3 per point: t_s, x, z (TL meters)",
+      "points": 1487,
+      "seed": 20261113,
+      "sha256": "1efbd5f80e43c58be33e2753b51f1b142d4d35a25bf9e97af125463abe9f618a",
+      "source_crs": "EPSG:4326",
+      "start": {
+        "E": 556633.678894,
+        "N": 3682470.0,
+        "lat": 33.279789,
+        "lon": -116.391824,
+        "mgrs": "11SNS5663382470"
+      },
+      "synthetic": true
+    }
+  },
+  "looks": [
+    "additive",
+    "opaque"
+  ],
+  "map_context": {
+    "imagery": {
+      "bounds": [
+        547950,
+        3677350,
+        558190,
+        3687590
+      ],
+      "bytes": 263278,
+      "epsg": 32611,
+      "height": 1024,
+      "resolution_m": 10.0,
+      "sha256": "c408867f4dd0cd9996f7d438951417a4dc670a7c8cd93f3fca1ec504b7f35a0e",
+      "source": {
+        "acquisition_dates": [
+          "2024-05-01",
+          "2024-05-03"
+        ],
+        "acquisition_type": "aerial",
+        "acquisition_year": 2024,
+        "attribution": "Aerial imagery: USDA National Agriculture Imagery Program (NAIP). Public domain.",
+        "license": "Public domain",
+        "license_url": "https://www.usa.gov/publicdomain/label/1.0/",
+        "native_resolution_m": 0.6,
+        "product": "National Agriculture Imagery Program (NAIP)",
+        "provider": "USDA Farm Production and Conservation Business Center",
+        "sha256": "d1a3184ba989529dc65482ba847272110abd3bfe49627745d2302b8aa98ffd1a"
+      },
+      "url": "imagery.jpg",
+      "width": 1024
+    },
+    "schemaVersion": 1,
+    "travel": {
+      "bounds": [
+        547950,
+        3677350,
+        558190,
+        3687590
+      ],
+      "bytes": 74081,
+      "counts": {
+        "rail": 0,
+        "road": 323,
+        "trail": 27
+      },
+      "epsg": 32611,
+      "sha256": "4722c7bb7e4d4eec9eb27a949f7ae68601f7a3d3010023d5ec92d01dc962dd1a",
+      "simplificationToleranceM": 3,
+      "source": {
+        "attribution": "Transportation: U.S. Geological Survey, National Transportation Dataset. Public domain.",
+        "license": "Public domain",
+        "license_url": "https://www.usa.gov/publicdomain/label/1.0/",
+        "product": "The National Map National Transportation Dataset",
+        "provider": "U.S. Geological Survey",
+        "sha256": "ec14585f137e03c4942a4b678be258f62d98c05d4deca5eed87deeed3564a9d1"
+      },
+      "url": "travel.json"
+    }
+  },
+  "mgrs": {
+    "center": "11SNS5307082470",
+    "gzd": "11S",
+    "square": "NS"
+  },
+  "name": "Anza-Borrego, Borrego Palm Canyon",
+  "origin": {
+    "E0": 547950,
+    "N0": 3677350,
+    "N_top": 3687590
+  },
+  "profiles": {
+    "integrated_laptop": {
+      "batches": [
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1468.809326,
+              2560.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 178384,
+          "chunks": [
+            "c0_0"
+          ],
+          "file": "terrain_integrated_laptop_b00.glb",
+          "index_type": "uint16",
+          "sha256": "6c97f0eae9e5680ad55dee8ec1f84d6d18266dbf2e138ad895e5c3abc77d60c1",
+          "tris": 14259,
+          "vertices": 7684
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1349.749512,
+              2560.0
+            ],
+            "min": [
+              2560.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 216512,
+          "chunks": [
+            "c1_0"
+          ],
+          "file": "terrain_integrated_laptop_b01.glb",
+          "index_type": "uint16",
+          "sha256": "d40612eb3c4c603b544b298b39a9c5ff5dd8ab997f1746a543f616178a995ee0",
+          "tris": 17451,
+          "vertices": 9265
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              793.938232,
+              2560.0
+            ],
+            "min": [
+              5120.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 125420,
+          "chunks": [
+            "c2_0"
+          ],
+          "file": "terrain_integrated_laptop_b02.glb",
+          "index_type": "uint16",
+          "sha256": "18f5e65517996901a338f7c87324cecfdc5c5d6f5df441d3e67fd901714e66b7",
+          "tris": 9874,
+          "vertices": 5463
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              350.228271,
+              2560.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 41792,
+          "chunks": [
+            "c3_0"
+          ],
+          "file": "terrain_integrated_laptop_b03.glb",
+          "index_type": "uint16",
+          "sha256": "05faefdd0e0064fe16b86a15268ea468fc22b4062371fb049043df83ec62c792",
+          "tris": 2916,
+          "vertices": 1973
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1479.434814,
+              5120.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              2560.0
+            ]
+          },
+          "bytes": 176964,
+          "chunks": [
+            "c0_1"
+          ],
+          "file": "terrain_integrated_laptop_b04.glb",
+          "index_type": "uint16",
+          "sha256": "92f2d8f542e7c320631b47accf79429809447249491af30c1856334971cbaac9",
+          "tris": 14164,
+          "vertices": 7613
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1316.203979,
+              5120.0
+            ],
+            "min": [
+              2560.0,
+              374.689209,
+              2560.0
+            ]
+          },
+          "bytes": 204060,
+          "chunks": [
+            "c1_1"
+          ],
+          "file": "terrain_integrated_laptop_b05.glb",
+          "index_type": "uint16",
+          "sha256": "65f9a08c651677659bdaa288ca247b9b800bbd3dbcb6a3beb4ab50f269e2e851",
+          "tris": 16411,
+          "vertices": 8747
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              1206.232544,
+              5120.0
+            ],
+            "min": [
+              5120.0,
+              191.692337,
+              2560.0
+            ]
+          },
+          "bytes": 160740,
+          "chunks": [
+            "c2_1"
+          ],
+          "file": "terrain_integrated_laptop_b06.glb",
+          "index_type": "uint16",
+          "sha256": "79ea3bd6ec19356adeb395df1d7febb1b838d68c86b383b4dfc5c297dd5c4266",
+          "tris": 12809,
+          "vertices": 6938
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              303.250977,
+              5120.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              2560.0
+            ]
+          },
+          "bytes": 36920,
+          "chunks": [
+            "c3_1"
+          ],
+          "file": "terrain_integrated_laptop_b07.glb",
+          "index_type": "uint16",
+          "sha256": "ca2f087711c26d66290c02421852010abd076a3dfa0cb08a432055599fba214d",
+          "tris": 2510,
+          "vertices": 1770
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1787.243896,
+              7680.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              5120.0
+            ]
+          },
+          "bytes": 131924,
+          "chunks": [
+            "c0_2"
+          ],
+          "file": "terrain_integrated_laptop_b08.glb",
+          "index_type": "uint16",
+          "sha256": "21814cdea82c31b4ca9a69eff6b8c0e89a4e8b42c8baab6b03026df47c30ccc0",
+          "tris": 10419,
+          "vertices": 5732
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1596.2854,
+              7680.0
+            ],
+            "min": [
+              2560.0,
+              349.838257,
+              5120.0
+            ]
+          },
+          "bytes": 155208,
+          "chunks": [
+            "c1_2"
+          ],
+          "file": "terrain_integrated_laptop_b09.glb",
+          "index_type": "uint16",
+          "sha256": "fbeea40deb6d0e175ff7637f59858c0cc396974429b22850c6d77f5daff6bfdb",
+          "tris": 12352,
+          "vertices": 6706
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              710.357666,
+              7680.0
+            ],
+            "min": [
+              5120.0,
+              213.315155,
+              5120.0
+            ]
+          },
+          "bytes": 91104,
+          "chunks": [
+            "c2_2"
+          ],
+          "file": "terrain_integrated_laptop_b10.glb",
+          "index_type": "uint16",
+          "sha256": "abb61bcffad8f43affd6091d77fd9ca132ef7ef9335c1f9965f1e026c9e4e749",
+          "tris": 7016,
+          "vertices": 4032
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              252.372177,
+              7680.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              5120.0
+            ]
+          },
+          "bytes": 31656,
+          "chunks": [
+            "c3_2"
+          ],
+          "file": "terrain_integrated_laptop_b11.glb",
+          "index_type": "uint16",
+          "sha256": "64603c7387f6e5f8d8afe5cf480ce78b6de7715490c9590f078897259d5d6e15",
+          "tris": 2072,
+          "vertices": 1550
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1531.750977,
+              10240.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 130948,
+          "chunks": [
+            "c0_3"
+          ],
+          "file": "terrain_integrated_laptop_b12.glb",
+          "index_type": "uint16",
+          "sha256": "f0d287b1e9d6764f27875d79d0e5c09eb5d9a7390e6ec0eeaf744d3cab18fede",
+          "tris": 10341,
+          "vertices": 5690
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1288.730225,
+              10240.0
+            ],
+            "min": [
+              2560.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 127440,
+          "chunks": [
+            "c1_3"
+          ],
+          "file": "terrain_integrated_laptop_b13.glb",
+          "index_type": "uint16",
+          "sha256": "ce8cdd994168d1a1421640587b9913497969d1bf8a49418979b4fc3f76459874",
+          "tris": 10047,
+          "vertices": 5544
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              798.185669,
+              10240.0
+            ],
+            "min": [
+              5120.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 97892,
+          "chunks": [
+            "c2_3"
+          ],
+          "file": "terrain_integrated_laptop_b14.glb",
+          "index_type": "uint16",
+          "sha256": "45228e682263860b8e066dc3b23fba10928d02490fb1f9f62a3169ddffd37552",
+          "tris": 7587,
+          "vertices": 4312
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              359.925903,
+              10240.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 73432,
+          "chunks": [
+            "c3_3"
+          ],
+          "file": "terrain_integrated_laptop_b15.glb",
+          "index_type": "uint16",
+          "sha256": "abe5adff4726e4dfadda7b1e4a308bec47c3343a0ba0411a1f4b8227b291ac76",
+          "tris": 5550,
+          "vertices": 3292
+        }
+      ],
+      "budget_forced": true,
+      "e_star_m": 3.99991,
+      "entity_lod": 1,
+      "error_px_nominal": 1.604245,
+      "error_px_v3": 3.208487,
+      "scatter": {
+        "bytes": 1071944,
+        "draws": 2,
+        "instances": {
+          "rock": 1024,
+          "shrub": 61
+        },
+        "tris": 21212,
+        "tris_max": 142366
+      },
+      "scene_entity_descriptors": {
+        "ent_generator_portable_a": {
+          "bytes": 6266,
+          "file": "entity-scene-lod1.json",
+          "sha256": "b9c437caf59df397218ccf19254b8e77c0f12efa1360a29906002dd8f52d7d23",
+          "source_sha256": "41fc54986baab88628cfcfce1f2bb80c95799f494cec95e099ea199e4fff46b4"
+        },
+        "ent_mast_comms_a": {
+          "bytes": 6133,
+          "file": "entity-scene-lod1.json",
+          "sha256": "74ebe388aa4e9d6de9799386208abeed83b8d72cc4f95f9ce378cb3f49e805cd",
+          "source_sha256": "7796996a1de97db2a315d11e8191773af68df1d8934ccf721e9b18c9870c7634"
+        },
+        "ent_tank_water_a": {
+          "bytes": 6124,
+          "file": "entity-scene-lod1.json",
+          "sha256": "d22469eb3eda23ea7e11ecf7bdb285942c350168b02e03bd2db88c52de0a68b6",
+          "source_sha256": "f495057941123584d8f90d844e584d157115d934460edddcadc6fed5ca13a01a"
+        },
+        "ent_uas_quad_a": {
+          "bytes": 6113,
+          "file": "entity-scene-lod1.json",
+          "sha256": "dd3096f216068c6c98b46902144049389d5c11f7a9e6cbdd289b684760e1d3fc",
+          "source_sha256": "9465d3fdfa367a52d5fd45db2218c9299cea450659d78fac9bd4516059ad35df"
+        },
+        "ent_vehicle_wheeled_a": {
+          "bytes": 6155,
+          "file": "entity-scene-lod1.json",
+          "sha256": "91c3b1f1fb244612135e3d5c20b0095adb690780dd2ce598020ced9d1c8a69cb",
+          "source_sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834"
+        }
+      },
+      "selection": {
+        "c0_0": 0,
+        "c0_1": 0,
+        "c0_2": 0,
+        "c0_3": 0,
+        "c1_0": 0,
+        "c1_1": 0,
+        "c1_2": 0,
+        "c1_3": 0,
+        "c2_0": 0,
+        "c2_1": 0,
+        "c2_2": 0,
+        "c2_3": 0,
+        "c3_0": 0,
+        "c3_1": 0,
+        "c3_2": 0,
+        "c3_3": 0
+      },
+      "tau_target_m": 3.739992,
+      "terrain_draws": 16,
+      "terrain_tex_samples": 2,
+      "terrain_tris": 155778,
+      "texture_bytes": 91575616,
+      "web_payload_bytes": 22140469
+    },
+    "mobile_ar": {
+      "batches": [
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1479.434814,
+              5120.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 548300,
+          "chunks": [
+            "c0_0",
+            "c1_0",
+            "c0_1",
+            "c1_1"
+          ],
+          "file": "terrain_mobile_ar_b00.glb",
+          "index_type": "uint16",
+          "sha256": "9d5b982c3025852becd39c75dd5a5df415ba3f3085a158871d6c974cedfdd26d",
+          "tris": 43473,
+          "vertices": 23903
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              1206.232544,
+              5120.0
+            ],
+            "min": [
+              5120.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 278004,
+          "chunks": [
+            "c2_0",
+            "c3_0",
+            "c2_1",
+            "c3_1"
+          ],
+          "file": "terrain_mobile_ar_b01.glb",
+          "index_type": "uint16",
+          "sha256": "536646c993bf412d626af0365936509718711f9a9caf1aaa54d836146b660221",
+          "tris": 21025,
+          "vertices": 12602
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1786.490845,
+              10240.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              5120.0
+            ]
+          },
+          "bytes": 395520,
+          "chunks": [
+            "c0_2",
+            "c1_2",
+            "c0_3",
+            "c1_3"
+          ],
+          "file": "terrain_mobile_ar_b02.glb",
+          "index_type": "uint16",
+          "sha256": "f504201898ccc69bb80a049876a362e0b00d041d11c6193841a8896484376f4e",
+          "tris": 30815,
+          "vertices": 17500
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              798.185669,
+              10240.0
+            ],
+            "min": [
+              5120.0,
+              76.676483,
+              5120.0
+            ]
+          },
+          "bytes": 231616,
+          "chunks": [
+            "c2_2",
+            "c3_2",
+            "c2_3",
+            "c3_3"
+          ],
+          "file": "terrain_mobile_ar_b03.glb",
+          "index_type": "uint16",
+          "sha256": "74ee2dee16cb2fcb05bf252399904c3cba7fad7c85b91bde5587ed068ab9cdea",
+          "tris": 17175,
+          "vertices": 10661
+        }
+      ],
+      "budget_forced": true,
+      "e_star_m": 5.69987,
+      "entity_lod": 2,
+      "error_px_nominal": 2.449337,
+      "error_px_v3": 4.898664,
+      "scatter": {
+        "bytes": 1071944,
+        "draws": 2,
+        "instances": {
+          "rock": 1024,
+          "shrub": 61
+        },
+        "tris": 21212,
+        "tris_max": 43468
+      },
+      "selection": {
+        "c0_0": 1,
+        "c0_1": 1,
+        "c0_2": 1,
+        "c0_3": 1,
+        "c1_0": 1,
+        "c1_1": 1,
+        "c1_2": 1,
+        "c1_3": 1,
+        "c2_0": 1,
+        "c2_1": 1,
+        "c2_2": 1,
+        "c2_3": 1,
+        "c3_0": 1,
+        "c3_1": 1,
+        "c3_2": 2,
+        "c3_3": 1
+      },
+      "tau_target_m": 4.654213,
+      "terrain_draws": 4,
+      "terrain_tex_samples": 2,
+      "terrain_tris": 112488,
+      "texture_bytes": 12932416,
+      "web_payload_bytes": 10567973
+    },
+    "workstation": {
+      "batches": [
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1468.809326,
+              2560.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 178384,
+          "chunks": [
+            "c0_0"
+          ],
+          "file": "terrain_workstation_b00.glb",
+          "index_type": "uint16",
+          "sha256": "6c97f0eae9e5680ad55dee8ec1f84d6d18266dbf2e138ad895e5c3abc77d60c1",
+          "tris": 14259,
+          "vertices": 7684
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1349.749512,
+              2560.0
+            ],
+            "min": [
+              2560.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 216512,
+          "chunks": [
+            "c1_0"
+          ],
+          "file": "terrain_workstation_b01.glb",
+          "index_type": "uint16",
+          "sha256": "d40612eb3c4c603b544b298b39a9c5ff5dd8ab997f1746a543f616178a995ee0",
+          "tris": 17451,
+          "vertices": 9265
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              793.938232,
+              2560.0
+            ],
+            "min": [
+              5120.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 125420,
+          "chunks": [
+            "c2_0"
+          ],
+          "file": "terrain_workstation_b02.glb",
+          "index_type": "uint16",
+          "sha256": "18f5e65517996901a338f7c87324cecfdc5c5d6f5df441d3e67fd901714e66b7",
+          "tris": 9874,
+          "vertices": 5463
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              350.228271,
+              2560.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              0.0
+            ]
+          },
+          "bytes": 41792,
+          "chunks": [
+            "c3_0"
+          ],
+          "file": "terrain_workstation_b03.glb",
+          "index_type": "uint16",
+          "sha256": "05faefdd0e0064fe16b86a15268ea468fc22b4062371fb049043df83ec62c792",
+          "tris": 2916,
+          "vertices": 1973
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1479.434814,
+              5120.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              2560.0
+            ]
+          },
+          "bytes": 176964,
+          "chunks": [
+            "c0_1"
+          ],
+          "file": "terrain_workstation_b04.glb",
+          "index_type": "uint16",
+          "sha256": "92f2d8f542e7c320631b47accf79429809447249491af30c1856334971cbaac9",
+          "tris": 14164,
+          "vertices": 7613
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1316.203979,
+              5120.0
+            ],
+            "min": [
+              2560.0,
+              374.689209,
+              2560.0
+            ]
+          },
+          "bytes": 204060,
+          "chunks": [
+            "c1_1"
+          ],
+          "file": "terrain_workstation_b05.glb",
+          "index_type": "uint16",
+          "sha256": "65f9a08c651677659bdaa288ca247b9b800bbd3dbcb6a3beb4ab50f269e2e851",
+          "tris": 16411,
+          "vertices": 8747
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              1206.232544,
+              5120.0
+            ],
+            "min": [
+              5120.0,
+              191.692337,
+              2560.0
+            ]
+          },
+          "bytes": 160740,
+          "chunks": [
+            "c2_1"
+          ],
+          "file": "terrain_workstation_b06.glb",
+          "index_type": "uint16",
+          "sha256": "79ea3bd6ec19356adeb395df1d7febb1b838d68c86b383b4dfc5c297dd5c4266",
+          "tris": 12809,
+          "vertices": 6938
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              303.250977,
+              5120.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              2560.0
+            ]
+          },
+          "bytes": 36920,
+          "chunks": [
+            "c3_1"
+          ],
+          "file": "terrain_workstation_b07.glb",
+          "index_type": "uint16",
+          "sha256": "ca2f087711c26d66290c02421852010abd076a3dfa0cb08a432055599fba214d",
+          "tris": 2510,
+          "vertices": 1770
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1787.243896,
+              7680.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              5120.0
+            ]
+          },
+          "bytes": 131924,
+          "chunks": [
+            "c0_2"
+          ],
+          "file": "terrain_workstation_b08.glb",
+          "index_type": "uint16",
+          "sha256": "21814cdea82c31b4ca9a69eff6b8c0e89a4e8b42c8baab6b03026df47c30ccc0",
+          "tris": 10419,
+          "vertices": 5732
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1596.2854,
+              7680.0
+            ],
+            "min": [
+              2560.0,
+              349.838257,
+              5120.0
+            ]
+          },
+          "bytes": 155208,
+          "chunks": [
+            "c1_2"
+          ],
+          "file": "terrain_workstation_b09.glb",
+          "index_type": "uint16",
+          "sha256": "fbeea40deb6d0e175ff7637f59858c0cc396974429b22850c6d77f5daff6bfdb",
+          "tris": 12352,
+          "vertices": 6706
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              710.357666,
+              7680.0
+            ],
+            "min": [
+              5120.0,
+              213.315155,
+              5120.0
+            ]
+          },
+          "bytes": 91104,
+          "chunks": [
+            "c2_2"
+          ],
+          "file": "terrain_workstation_b10.glb",
+          "index_type": "uint16",
+          "sha256": "abb61bcffad8f43affd6091d77fd9ca132ef7ef9335c1f9965f1e026c9e4e749",
+          "tris": 7016,
+          "vertices": 4032
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              252.372177,
+              7680.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              5120.0
+            ]
+          },
+          "bytes": 31656,
+          "chunks": [
+            "c3_2"
+          ],
+          "file": "terrain_workstation_b11.glb",
+          "index_type": "uint16",
+          "sha256": "64603c7387f6e5f8d8afe5cf480ce78b6de7715490c9590f078897259d5d6e15",
+          "tris": 2072,
+          "vertices": 1550
+        },
+        {
+          "aabb": {
+            "max": [
+              2560.0,
+              1531.750977,
+              10240.0
+            ],
+            "min": [
+              0.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 130948,
+          "chunks": [
+            "c0_3"
+          ],
+          "file": "terrain_workstation_b12.glb",
+          "index_type": "uint16",
+          "sha256": "f0d287b1e9d6764f27875d79d0e5c09eb5d9a7390e6ec0eeaf744d3cab18fede",
+          "tris": 10341,
+          "vertices": 5690
+        },
+        {
+          "aabb": {
+            "max": [
+              5120.0,
+              1288.730225,
+              10240.0
+            ],
+            "min": [
+              2560.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 127440,
+          "chunks": [
+            "c1_3"
+          ],
+          "file": "terrain_workstation_b13.glb",
+          "index_type": "uint16",
+          "sha256": "ce8cdd994168d1a1421640587b9913497969d1bf8a49418979b4fc3f76459874",
+          "tris": 10047,
+          "vertices": 5544
+        },
+        {
+          "aabb": {
+            "max": [
+              7680.0,
+              798.185669,
+              10240.0
+            ],
+            "min": [
+              5120.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 97892,
+          "chunks": [
+            "c2_3"
+          ],
+          "file": "terrain_workstation_b14.glb",
+          "index_type": "uint16",
+          "sha256": "45228e682263860b8e066dc3b23fba10928d02490fb1f9f62a3169ddffd37552",
+          "tris": 7587,
+          "vertices": 4312
+        },
+        {
+          "aabb": {
+            "max": [
+              10240.0,
+              359.925903,
+              10240.0
+            ],
+            "min": [
+              7680.0,
+              76.676483,
+              7680.0
+            ]
+          },
+          "bytes": 73432,
+          "chunks": [
+            "c3_3"
+          ],
+          "file": "terrain_workstation_b15.glb",
+          "index_type": "uint16",
+          "sha256": "abe5adff4726e4dfadda7b1e4a308bec47c3343a0ba0411a1f4b8227b291ac76",
+          "tris": 5550,
+          "vertices": 3292
+        }
+      ],
+      "budget_forced": true,
+      "e_star_m": 3.99991,
+      "entity_lod": 0,
+      "error_px_nominal": 1.432362,
+      "error_px_v3": 2.864721,
+      "scatter": {
+        "bytes": 1071944,
+        "draws": 2,
+        "instances": {
+          "rock": 1024,
+          "shrub": 61
+        },
+        "tris": 21212,
+        "tris_max": 273438
+      },
+      "selection": {
+        "c0_0": 0,
+        "c0_1": 0,
+        "c0_2": 0,
+        "c0_3": 0,
+        "c1_0": 0,
+        "c1_1": 0,
+        "c1_2": 0,
+        "c1_3": 0,
+        "c2_0": 0,
+        "c2_1": 0,
+        "c2_2": 0,
+        "c2_3": 0,
+        "c3_0": 0,
+        "c3_1": 0,
+        "c3_2": 0,
+        "c3_3": 0
+      },
+      "tau_target_m": 2.792527,
+      "terrain_draws": 16,
+      "terrain_tex_samples": 2,
+      "terrain_tris": 155778,
+      "texture_bytes": 343233856,
+      "web_payload_bytes": 32571057
+    }
+  },
+  "scatter": {
+    "candidates": 1085,
+    "classes": [
+      {
+        "cells": 20619,
+        "color_srgb": "#B8A882",
+        "index": 0,
+        "name": "wash",
+        "scatter_slope_max_deg": 12.0
+      },
+      {
+        "cells": 361459,
+        "color_srgb": "#77736E",
+        "index": 1,
+        "name": "rock",
+        "scatter_slope_max_deg": 50.0
+      },
+      {
+        "cells": 260007,
+        "color_srgb": "#9A8A78",
+        "index": 2,
+        "name": "scree",
+        "scatter_slope_max_deg": 32.0
+      },
+      {
+        "cells": 20205,
+        "color_srgb": "#7E8A74",
+        "index": 3,
+        "name": "shade",
+        "scatter_slope_max_deg": 18.0
+      },
+      {
+        "cells": 1540,
+        "color_srgb": "#A7A497",
+        "index": 4,
+        "name": "upland",
+        "scatter_slope_max_deg": 18.0
+      },
+      {
+        "cells": 384746,
+        "color_srgb": "#CDBE9C",
+        "index": 5,
+        "name": "sand",
+        "scatter_slope_max_deg": 18.0
+      }
+    ],
+    "instance_layout": "float32 LE, 5 per instance: x, y, z (TL meters), heading_deg (clockwise from north), scale",
+    "mask": {
+      "bytes": 1048576,
+      "file": "scatter_class.r8.bin",
+      "format": "R8_UINT",
+      "height": 1024,
+      "sha256": "118b80f6b268d8a324958e259a43e0dbe1f60d763f9d4ebb2b45d617eb40d4da",
+      "width": 1024
+    },
+    "meshes": [
+      {
+        "bytes": 884,
+        "color_srgb": "#8C8780",
+        "file": "scatter_rock.glb",
+        "id": "rock",
+        "instances": 1024,
+        "instances_bytes": 20480,
+        "instances_file": "scatter_rock.f32.bin",
+        "instances_sha256": "9203fe58fe7b8d0f2151f0a4b4696ae36a2394cc468b0332f9d4ec2dd71bf847",
+        "sha256": "985424574340eb01b878427438dbdba2a6294821edd54bbbb2dff40f9898bd0f",
+        "size_m": 4.0,
+        "table_size_m": 0.004,
+        "tris": 20,
+        "vertices": 12
+      },
+      {
+        "bytes": 784,
+        "color_srgb": "#6F7D62",
+        "file": "scatter_shrub.glb",
+        "id": "shrub",
+        "instances": 61,
+        "instances_bytes": 1220,
+        "instances_file": "scatter_shrub.f32.bin",
+        "instances_sha256": "ab2868ed1413c446afa9ae21baeae7c02c2c9cc36b43e86144883dc7f01e8105",
+        "sha256": "4045191b6ff5b3e6b8c71226347011af377aae4863abe20adb5e3ebff2ea67e0",
+        "size_m": 3.0,
+        "table_size_m": 0.003,
+        "tris": 12,
+        "vertices": 8
+      }
+    ],
+    "rules": "biomes.toml",
+    "seed": 20261113
+  },
+  "scene": "scene.json",
+  "schema": 1,
+  "source": {
+    "credit": "Elevation: U.S. Geological Survey, 3D Elevation Program, 1/3 arc-second DEM. Public domain.",
+    "crop_sha256": "89df841df79536257a07f699e2fa8c8c10cebc3b1056bd9485c25e661d60b995",
+    "product": "USGS 3DEP 1/3 arc-second DEM",
+    "retrieved_utc": "2026-11-14T19:08:49Z",
+    "urls": [
+      "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/13/TIFF/current/n34w117/USGS_13_n34w117.tif"
+    ]
+  },
+  "table": {
+    "exaggeration_allowed": [
+      1.0,
+      1.5,
+      2.0,
+      3.0
+    ],
+    "exaggeration_default": 1.5,
+    "scale": 8000
+  },
+  "terrain_geometry": {
+    "cell_m": 10.0,
+    "checker": "triangle-overlay-v1",
+    "diagonal": "ne-sw",
+    "grid_origin_xz_m": [
+      -635.0,
+      -635.0
+    ],
+    "grid_sha256": "dee4a2be33f3e6f259b67f50fd4b41ec857ec48e7cd0b945b7053816d5445366",
+    "version": "edge-constrained-delaunay-v1"
+  },
+  "textures": [
+    {
+      "bytes": 2097152,
+      "channels": {
+        "RG": "h = min + (R*65280 + G*255) / 65535 * (max - min), R and G sampled as 0..1"
+      },
+      "colorspace": "linear",
+      "file": "terrain_height.rg8.bin",
+      "filter": "bilinear",
+      "format": "RG8_UNORM",
+      "height": 1024,
+      "id": "height",
+      "mip_levels": 1,
+      "sha256": "63cf58136c7e7bb30afdd91545db9705762bcfdcf88c9b51d85254e60240eb3a",
+      "width": 1024,
+      "wrap": "clamp"
+    },
+    {
+      "bytes": 5592404,
+      "channels": {
+        "A": "reserved, 255",
+        "B": "ambient occlusion",
+        "G": "normal.z * 0.5 + 0.5",
+        "R": "normal.x * 0.5 + 0.5"
+      },
+      "colorspace": "linear",
+      "file": "terrain_nao.rgba8.bin",
+      "filter": "trilinear",
+      "format": "RGBA8_UNORM",
+      "height": 1024,
+      "id": "nao",
+      "mip_levels": 11,
+      "sha256": "c48e60e547143993726e012adee55389abdd3856bb8d62628cb76a554c0e2945",
+      "width": 1024,
+      "wrap": "clamp"
+    }
+  ],
+  "tile_id": "anza_borrego_01"
+}
