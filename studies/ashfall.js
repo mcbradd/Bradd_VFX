@@ -1,6 +1,6 @@
-import {suitPasses,lightProjection,finishes} from './models/finishes.js?v=4'
+import {suitPasses,lightProjection,finishes} from './models/finishes.js?v=5'
 import {createStudy} from './space.js?v=12'
-import {hardware,metalInputs,loadMesh} from './models/loader.js?v=9'
+import {hardware,metalInputs,prepareMesh} from './models/loader.js?v=10'
 
 const scene=`
 uniform vec4 framing;
@@ -726,17 +726,16 @@ void main(){
  pixel=vec4(tint.rgb*a,a);
 }`
 export async function createAshfall(gl,field){
- const draw=await loadMesh(gl,'pressure')
  // The lamp is fixed in world space. Only pose() and orient() move the
  // shadow caster. A paused camera orbit leaves their inputs unchanged.
  const pose=new Float64Array(6)
- const render=await createStudy(gl,field,[
+ const layers=[
   {fragment:sky,draw(gl){
    gl.enable(gl.DEPTH_TEST)
    gl.depthFunc(gl.ALWAYS)
    gl.drawArrays(gl.TRIANGLES,0,3)
   }},
-  ...suitPasses(gl,draw,suit,material,pose),
+  ...suitPasses(gl,(ctx,small,pass)=>draw(ctx,small,pass),suit,material,pose),
   {vertex:debris,fragment:cinder,draw(gl,small,pass){
    // Before the earliest launch every segment has zero heat. Independent
    // tap spray and the continuing vent layers still draw below.
@@ -767,7 +766,15 @@ export async function createAshfall(gl,field){
    gl.blendFunc(gl.ONE,gl.ONE)
    gl.drawArrays(gl.POINTS,0,small?1540:2150)
   }}
+ ]
+ // The suit passes only need their VAOs at draw time. Let the browser
+ // compile and link the programs while the geometry streams in.
+ const [upload,render]=await Promise.all([
+   prepareMesh('pressure'),
+   createStudy(gl,field,layers)
  ])
+ if(!gl.isTexture(field))throw new Error('Ashfall context changed during startup')
+ const draw=upload(gl)
  return (time,x,y,pass,energy,controls)=>{
    const {shot=-1,pitch=0}=controls
    const [a,d,u,v,b,nx,ny]=shot>=0?track(shot):[55,4.87,.712,.598,0,0,0]

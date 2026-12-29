@@ -109,9 +109,10 @@ export function suitPasses(gl,draw,vertex,fragment,pose){
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,texture,0)
   gl.drawBuffers([gl.NONE])
   gl.readBuffer(gl.NONE)
-  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Missing pressure suit depth target')
+  const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER)
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   gl.bindTexture(gl.TEXTURE_2D,null)
+  if(status!==gl.FRAMEBUFFER_COMPLETE)throw Error('Missing pressure suit depth target')
   return [
     {vertex,fragment:'void main(){}',draw(gl,small,pass,u){
       if(pass===1||pass===4)return

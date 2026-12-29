@@ -54,7 +54,7 @@ async function pressureMesh(){
 
 // Quantized indexed surfaces for beauty. Expand the index stream only for
 // inspection, where each triangle needs distinct barycentric coordinates.
-export async function loadMesh(gl,name){
+export async function prepareMesh(name){
   const bytes=await (name==='pressure'
     ?pressureMesh().catch(()=>unpack('pressure.mesh?v=7'))
     :unpack(name+'.mesh?v=1'))
@@ -67,6 +67,10 @@ export async function loadMesh(gl,name){
     for(let i=12;i<vertices.length;i++)vertices[i]+=vertices[i-12]
     for(let i=1;i<indices.length;i++)indices[i]+=indices[i-1]
   }
+  return gl=>uploadMesh(gl,vertices,indices)
+}
+
+function uploadMesh(gl,vertices,indices){
   function bind(data){
     const vao=gl.createVertexArray()
     gl.bindVertexArray(vao)
@@ -79,6 +83,7 @@ export async function loadMesh(gl,name){
       gl.enableVertexAttribArray(i)
       gl.vertexAttribPointer(i,size,type,normalized,12,start)
     }
+    gl.bindBuffer(gl.ARRAY_BUFFER,null)
     return vao
   }
   const normal=bind(vertices)
@@ -92,7 +97,7 @@ export async function loadMesh(gl,name){
     if(pass===4){
       if(!inspection){
         const buffer=new Uint32Array(indices.length*3)
-        const xyz=new Uint32Array(bytes,8,count*3)
+        const xyz=new Uint32Array(vertices.buffer,vertices.byteOffset,vertices.byteLength/4)
         for(let i=0;i<indices.length;i++){
           const j=indices[i]*3
           buffer[i*3]=xyz[j]
