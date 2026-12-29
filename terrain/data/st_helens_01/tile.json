@@ -3001,6 +3001,18 @@
         "tris_max": 153786
       },
       "scene_entity_descriptors": {
+        "ent_canopy_shade_a": {
+          "bytes": 6155,
+          "file": "entity-scene-lod1.json",
+          "sha256": "f2e2ec673061c6eb973f78c4ad88006d3c2c9aaa16eb0aebec228d46542e6377",
+          "source_sha256": "a4d9d55ec76f069666057a2abd73f8ea4bf62ea924dfc323addd32541b57b45f"
+        },
+        "ent_fence_segment_a": {
+          "bytes": 6158,
+          "file": "entity-scene-lod1.json",
+          "sha256": "1238125f92770acc8a58dc93950af159ee1ea79b00b3251401ab4e905cc8e554",
+          "source_sha256": "7d31976a965daab5900bf03254dd6ff2ad2718f216f5670d2aca9bdcb636d7c4"
+        },
         "ent_generator_portable_a": {
           "bytes": 6266,
           "file": "entity-scene-lod1.json",
@@ -3054,8 +3066,8 @@
       "terrain_draws": 16,
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
-      "texture_bytes": 91575616,
-      "web_payload_bytes": 22003054
+      "texture_bytes": 125130040,
+      "web_payload_bytes": 27899542
     },
     "mobile_ar": {
       "batches": [
@@ -3201,8 +3213,8 @@
       "terrain_draws": 4,
       "terrain_tex_samples": 2,
       "terrain_tris": 110906,
-      "texture_bytes": 12932416,
-      "web_payload_bytes": 10548602
+      "texture_bytes": 15029560,
+      "web_payload_bytes": 11120706
     },
     "workstation": {
       "batches": [
@@ -3612,8 +3624,8 @@
       "terrain_draws": 16,
       "terrain_tex_samples": 2,
       "terrain_tris": 144358,
-      "texture_bytes": 343233856,
-      "web_payload_bytes": 32433642
+      "texture_bytes": 880104760,
+      "web_payload_bytes": 59719150
     }
   },
   "scatter": {

@@ -37,8 +37,8 @@ function plantFeet(THREE, position, floor) {
   return ground
 }
 
-// Pixal is a single indexed primitive with two embedded PNG maps and no normals.
-async function robot(THREE, buffer, visibility, floor) {
+// Pixal is a single indexed primitive with two lossless embedded maps and no normals.
+async function robot(THREE, buffer, visibility, floor, signal) {
   const view = new DataView(buffer)
   const length = view.getUint32(12, true)
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, length)))
@@ -56,18 +56,29 @@ async function robot(THREE, buffer, visibility, floor) {
   mesh.setAttribute('uv', attribute(primitive.attributes.TEXCOORD_0, Float32Array, 2))
   mesh.setAttribute('visibility', new THREE.BufferAttribute(visibility, 4, true))
   mesh.setIndex(attribute(primitive.indices, Uint32Array, 1))
+  // A failed decode must not mutate the shared floor or leak its sibling bitmap.
+  const decoded = await Promise.allSettled(json.images.map(async image => {
+    const blob = new Blob([bytes(image.bufferView)], {type: image.mimeType})
+    return createImageBitmap(blob, {colorSpaceConversion: 'none'})
+  }))
+  const failure = decoded.find(result => result.status === 'rejected')
+  if (failure || signal?.aborted || decoded.length !== 2) {
+    for (const result of decoded) result.value?.close()
+    mesh.dispose()
+    signal?.throwIfAborted()
+    throw failure?.reason ?? Error('Expected two studio maps')
+  }
   const groundY = plantFeet(THREE,mesh.attributes.position,floor)
   mesh.computeVertexNormals()
   mesh.computeBoundingBox()
-  const maps = await Promise.all(json.images.map(async image => {
-    const png = new Blob([bytes(image.bufferView)], {type: image.mimeType})
-    const texture = new THREE.Texture(await createImageBitmap(png, {colorSpaceConversion: 'none'}))
+  const maps = decoded.map(({value}) => {
+    const texture = new THREE.Texture(value)
     texture.generateMipmaps = true
     texture.minFilter = THREE.LinearMipmapLinearFilter
     texture.flipY = false
     texture.needsUpdate = true
     return texture
-  }))
+  })
   maps[0].colorSpace = THREE.SRGBColorSpace
   return {mesh, maps, groundY}
 }
@@ -199,18 +210,25 @@ void main(){
   gl_FragColor=vec4(color,1.);
 }`
 
-export async function createShot({THREE, renderer, assetURL}) {
+export async function createShot({THREE, renderer, assetURL, signal}) {
   const load = async name => {
-    const result = await fetch(assetURL(name))
+    const result = await fetch(assetURL(name), {signal})
     if (!result.ok) throw Error('Missing studio asset ' + name)
     return result.arrayBuffer()
   }
   const data = 'data/salt-circuit/sim/'
-  const [glb, housing, floor, lut] = await Promise.all([
-    load('data/salt-circuit/sim/pixal.glb'), load(data+'housing.bin'), load(data+'floor.bin'), load(data+'display.bin')
+  const [candidate, housing, floor, lut] = await Promise.all([
+    load(data+'pixal-webp.glb').catch(() => null), load(data+'housing.bin'), load(data+'floor.bin'), load(data+'display.bin')
   ])
+  signal?.throwIfAborted()
   const floorLight = new Uint8Array(floor)
-  const {mesh, maps, groundY} = await robot(THREE, glb, new Uint8Array(housing), floorLight)
+  const build = buffer => robot(THREE, buffer, new Uint8Array(housing), floorLight, signal)
+  let model
+  if (candidate) {
+    try { model = await build(candidate) }
+    catch (error) { if (signal?.aborted) throw error }
+  }
+  const {mesh, maps, groundY} = model ?? await build(await load(data+'pixal.glb'))
   const shadow = new THREE.DataTexture(floorLight, 256, 256)
   const rgb = new Uint8Array(lut)
   const rgba = new Uint8Array(rgb.length * 4 / 3)
