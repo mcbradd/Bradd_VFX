@@ -71,17 +71,22 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
         const id=base.uuid+kind
         if(!finishes.has(id)){
           const m=base.clone(),upstream=base.onBeforeCompile.bind(base)
-          if(shot===1&&['roof','dock','deck'].includes(kind))m.roughness=.31
+          // Palette and emissive values are per-material uniforms. Only
+          // specialize a program when the generated shader actually changes.
+          const lantern=kind==='lantern'&&base.emissiveIntensity>.8
+          const wet=shot===1&&['dock','deck','roof'].includes(kind)
+          const shoulder=shot===2?(kind==='food'?.87:kind==='counter'?.67:0):0
+          if(wet)m.roughness=.31
           m.onBeforeCompile=shader=>{
             upstream(shader)
-            if(kind==='lantern'&&base.emissiveIntensity>.8){
+            if(lantern){
               shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
                 float opticalDepth=abs(dot(normalize(normal),normalize(vViewPosition)));
                 outgoingLight*=mix(vec3(.86,.36,.11),vec3(1.03,.82,.66),smoothstep(0.,.94,opticalDepth));
                 #include <opaque_fragment>
               `)
             }
-            if(shot===1&&['dock','deck','roof'].includes(kind)){
+            if(wet){
               shader.vertexShader='varying vec3 wetPlace;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wetPlace=(modelMatrix*vec4(position,1.)).xyz;')
               shader.fragmentShader='varying vec3 wetPlace;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
                 vec2 pp=wetPlace.xz;
@@ -96,9 +101,8 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
                 #include <opaque_fragment>
               `)
             }
-            if(shot===2&&['food','counter'].includes(kind)){
+            if(shoulder){
               // Compress hot highlights before the painted finish and bloom.
-              const shoulder=kind==='food'?.87:.67
               shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
                 float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
                 outgoingLight*=${shoulder}/max(1.,peak);
@@ -115,7 +119,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
               #include <opaque_fragment>
             `)
           }
-          m.customProgramCacheKey=()=>base.customProgramCacheKey()+'-quay-finish-'+shot+'-'+kind+'-'+base.emissiveIntensity
+          m.customProgramCacheKey=()=>base.customProgramCacheKey()+'-quay-finish-'+[lantern,wet,shoulder].join('-')
           A.resources.add(m);finishes.set(id,m)
         }
         o.material=finishes.get(id)
@@ -192,6 +196,15 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     stage.water.m.uniforms.clock.value=t
     stage.water.m.uniforms.turn.value=light
   }
+  // Both the mirror and the finished picture render to linear targets.
+  // Compiling against the canvas instead creates unused sRGB variants.
+  function compileBeauty(){
+    const previous=renderer.getRenderTarget()
+    try{
+      renderer.setRenderTarget(mirrorTarget)
+      renderer.compile(scene,camera)
+    }finally{renderer.setRenderTarget(previous)}
+  }
   function render(){
     const stage=stages[current],{water}=stage
     if(currentPass==='final'||currentPass==='effects'){
@@ -232,5 +245,5 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     scene.clear()
   }
   update({frame:0})
-  return {scene,camera,orbitTarget,update,render,dispose,handlesIntensity:true}
+  return {scene,camera,orbitTarget,update,compileBeauty,render,dispose,handlesIntensity:true}
 }

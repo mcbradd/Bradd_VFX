@@ -348,10 +348,36 @@ function fail(error) {
 // transform and antialiasing as playback. Keep the public clock at rest.
 async function warmShots(gl, signal) {
   const yieldTask = () => new Promise(resolve => setTimeout(resolve, 4))
-  for (const frame of edit.cuts) {
-    const view = {...initial, ...poseAt(slug, frame)}
-    film.update(view)
-    renderer.compile(film.scene, film.camera)
+  const views = edit.cuts.map(frame => ({...initial, ...poseAt(slug, frame)}))
+  const parallel = film.compileBeauty && gl.getExtension('KHR_parallel_shader_compile')
+  const programs = []
+  // Submit the actual offscreen and reflection variants before any draw
+  // blocks on linking. A real draw still warms every cut in edit order.
+  if (parallel) {
+    for (const view of views) {
+      film.update(view)
+      const first = renderer.info.programs.length
+      film.compileBeauty()
+      programs.push(renderer.info.programs.slice(first))
+      await yieldTask()
+      if (signal.aborted) return
+    }
+  }
+  if (parallel) gl.flush()
+  const deadline = performance.now() + 1500
+  for (const view of views) {
+    if (parallel) {
+      const pending = programs.shift()
+      while (performance.now() < deadline && pending.some(program => !program.isReady())) {
+        await yieldTask()
+        if (signal.aborted) return
+        if (gl.isContextLost()) throw Error('WebGL context lost during film preparation')
+      }
+    } else {
+      film.update(view)
+      if (film.compileBeauty) film.compileBeauty()
+      else renderer.compile(film.scene, film.camera)
+    }
     layers.draw(view, pass => render(pass, view))
     await yieldTask()
     if (signal.aborted) return
@@ -387,7 +413,7 @@ async function startScene(signal) {
     renderer = new THREE.WebGLRenderer({canvas, context, antialias: true})
     renderer.setSize(edit.width, edit.height, false)
     layers = compositor(renderer, slug, edit)
-    const module = await import('./scenes/' + slug + '.js').catch(error => {
+    const module = await import('./scenes/' + slug + '.js' + (['last-orders', 'salt-circuit'].includes(slug) ? '?v=2' : '')).catch(error => {
       failedImport = true
       throw error
     })

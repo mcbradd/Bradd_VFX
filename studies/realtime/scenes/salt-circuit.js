@@ -56,6 +56,19 @@ export async function createFilm(context) {
       const localFrame=pose.localFrame+(frame-pose.frame)
       current.update({...pose,frame,localFrame,time:frame/24,localTime:localFrame/24,intensity:pose.intensity??1})
     },
+    compileBeauty() {
+      const {scene,camera}=current
+      renderer.compile(scene,camera)
+      // The brine reflector needs linear variants as well as canvas ones.
+      let mirror
+      scene.traverseVisible(object=>{if(object.isReflector)mirror=object})
+      if(!mirror)return
+      const previous=renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(mirror.getRenderTarget())
+        renderer.compile(scene,camera)
+      } finally { renderer.setRenderTarget(previous) }
+    },
     render(pose) {
       clearGround(current)
       if (!current.render) { renderer.render(current.scene,current.camera); return }
