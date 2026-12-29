@@ -32,26 +32,60 @@ export function spline(points, subdivisions = 3) {
 
 // Cross-sections are elliptical rings. Index 3 is the profile radius and index
 // 4 the thickness towards the plate camera. Join both end caps at their poles.
+const circles=new Map()
+function circle(sides) {
+  if(!circles.has(sides)) {
+    const table=new Float64Array(2*sides)
+    for(let j=0;j<sides;j++){
+      const angle=Math.PI*2*j/sides
+      table[2*j]=Math.cos(angle)
+      table[2*j+1]=Math.sin(angle)
+    }
+    circles.set(sides,table)
+  }
+  return circles.get(sides)
+}
+
 export class Carving {
   constructor() { this.xyz = []; this.rgb = []; this.kinds = []; this.rims = []; this.indices = [] }
+  // A fixed-topology pose writes only XYZ in the same order as the
+  // original carving, including the hull vertices and both cap poles.
+  rewrite(position) { this.target=position.array; this.cursor=0 }
   point(p, color, kind, rim = 1) {
+    if(this.target) {
+      const i=this.cursor
+      this.target[i]=p[0]-480;this.target[i+1]=272-p[1];this.target[i+2]=p[2]
+      this.cursor+=3
+      return i/3
+    }
     this.xyz.push(p[0]-480,272-p[1],p[2])
     this.rgb.push(color[0]/255,color[1]/255,color[2]/255)
     this.rims.push(rim);this.kinds.push(kind)
     return this.kinds.length-1
   }
-  quad(a,b,c,d) { this.indices.push(a,b,d,b,c,d) }
+  quad(a,b,c,d) { if(!this.target)this.indices.push(a,b,d,b,c,d) }
   tube(points, color = ink, kind = 0, sides = 8, smooth = 1) {
     if (smooth>1) points = spline(points,smooth)
+    const arc=circle(sides)
     let previous
     for (let i=0;i<points.length;i++) {
       const p=points[i], a=points[Math.max(0,i-1)], b=points[Math.min(i+1,points.length-1)]
       const dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy)||1
       const r=Math.max(.035,p[3]), thickness=Math.max(.035,p[4]??r)
+      const across=dy/length*r, rise=dx/length*r
+      if(this.target) {
+        for(let j=0;j<sides;j++){
+          this.target[this.cursor++]=p[0]-across*arc[2*j]-480
+          this.target[this.cursor++]=272-(p[1]+rise*arc[2*j])
+          this.target[this.cursor++]=p[2]+thickness*arc[2*j+1]
+        }
+        if(i===0 || i===points.length-1)this.point(p,color,kind)
+        continue
+      }
       const begin=this.kinds.length
       for(let j=0;j<sides;j++) {
-        const t=Math.PI*2*j/sides
-        this.point([p[0]-dy/length*r*Math.cos(t),p[1]+dx/length*r*Math.cos(t),p[2]+thickness*Math.sin(t)],color,kind,Math.abs(Math.sin(t)))
+        const x=arc[2*j],y=arc[2*j+1]
+        this.point([p[0]-across*x,p[1]+rise*x,p[2]+thickness*y],color,kind,Math.abs(y))
       }
       if(i) for(let j=0;j<sides;j++) this.quad(previous+j,previous+(j+1)%sides,begin+(j+1)%sides,begin+j)
       if(i===0 || i===points.length-1) {

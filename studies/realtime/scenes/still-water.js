@@ -1,7 +1,7 @@
-import {animals} from './ink/animals.js'
-import {finish,lakeDepth,pitch} from './ink/carving.js'
-import {landscape} from './ink/landscape.js'
-import {crests,lake,margin,mist} from './ink/water.js'
+import {movingCast} from './ink/animals.js?v=2'
+import {finish,lakeDepth,pitch} from './ink/carving.js?v=2'
+import {landscape} from './ink/landscape.js?v=2'
+import {crests,lake,margin,mist} from './ink/water.js?v=2'
 
 export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   const response=await fetch(assetURL('data/still-water/measurements.json'),{signal})
@@ -13,12 +13,13 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   const basis=new T.Group()
   basis.rotation.x=-pitch;scene.add(basis)
   const surface=finish(T), land=landscape(T,measured.branches,measured.sedges,measured.roof,surface), fog=mist(T)
-  const cast=new T.Mesh(new T.BufferGeometry(),surface), water=lake(T), border=margin(T)
+  const motion=movingCast(T,measured)
+  const cast=new T.Mesh(motion.at(0,0),surface), water=lake(T), border=margin(T)
   const waveSets=measured.waves.map((groups,i)=>crests(T,groups,i))
   for(const waves of waveSets)basis.add(waves.mesh)
   basis.add(land,fog,cast);scene.add(water)
   const orbitTarget=new T.Vector3()
-  let prior=-1, mode='final'
+  let mode='final'
   function update({frame:index,presentationFrame:frame=index,shot,light,pass,intensity=1}) {
     const time=frame/16
     const zoom=[.96235,1.002,1][shot],tx=[15.16,-1.07,0][shot],ty=[11.07,-.43,0][shot]
@@ -29,9 +30,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     orbitTarget.set(shot===2?147:0,shot===2?50:20,shot===2?350:lakeDepth(469))
     orbitTarget.applyAxisAngle(new T.Vector3(1,0,0),-pitch)
-    if(prior!==frame) {
-      cast.geometry.dispose();cast.geometry=animals(T,measured,frame,shot);prior=frame
-    }
+    cast.geometry=motion.at(frame,shot)
     cast.scale.setScalar(1/zoom);cast.position.set(ox,oy,-oy/Math.tan(pitch))
     const code=['final','clay','mesh','ids','effects'].indexOf(pass)
     scene.background.set(code===4?0x1a1a1a:0xf3eddf)
@@ -71,7 +70,8 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     }
   }
   function dispose() {
-    for(const mesh of [cast,land,fog,border.scene.children[0],water])mesh.geometry.dispose()
+    motion.dispose()
+    for(const mesh of [land,fog,border.scene.children[0],water])mesh.geometry.dispose()
     for(const w of waveSets)w.dispose()
     surface.dispose();fog.material.dispose();border.material.dispose();water.dispose()
   }

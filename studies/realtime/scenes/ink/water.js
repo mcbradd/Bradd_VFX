@@ -1,5 +1,5 @@
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {Carving, at, clamp, lakeDepth, paper, random} from './carving.js'
+import {Carving, at, clamp, lakeDepth, paper, random} from './carving.js?v=2'
 
 export function lake(T) {
   const water=new Reflector(new T.PlaneGeometry(6100,5400),{textureWidth:960,textureHeight:544,multisample:0,
@@ -195,6 +195,7 @@ export function crests(T,groups,shot) {
   }
   const g=b.geometry(T),vertices=g.attributes.position,baseline=new Float32Array(vertices.array)
   const solid=new T.Mesh(g,rubber);solid.frustumCulled=false;mesh.add(solid)
+  vertices.setUsage(T.DynamicDrawUsage)
   let previous
   return {mesh,update(frame,light,mode,intensity){
     rubber.uniforms.intensity.value=intensity
@@ -202,13 +203,17 @@ export function crests(T,groups,shot) {
     rubber.wireframe=mode===2
     if(previous===frame)return
     previous=frame
-    for(const {start,end,keys} of samples) {
+    let changed=false
+    for(const sample of samples) {
+      const {start,end,keys}=sample
       if(!keys.length) continue
       const [dx,dy]=at(keys,frame)
+      if(dx===sample.dx&&dy===sample.dy)continue
+      sample.dx=dx;sample.dy=dy;changed=true
       for(let i=start;i<end;i++) {
         vertices.setXYZ(i,baseline[3*i]+dx/z0,baseline[3*i+1]-dy/z0,baseline[3*i+2]+dy/z0/Math.tan(.23))
       }
     }
-    vertices.needsUpdate=true
+    if(changed)vertices.needsUpdate=true
   },dispose(){g.dispose();rubber.dispose()}}
 }
