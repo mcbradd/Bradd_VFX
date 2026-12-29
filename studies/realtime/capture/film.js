@@ -1,6 +1,6 @@
 import {packedBuffer} from '../packed.js'
 import { makeEyes } from './eyes.js'
-import { extendWoodland } from './woodland-set.js'
+import { extendWoodland } from './woodland-set.js?v=2'
 /** Load closed, painted world-space surfaces and their calibrated camera and skeletal motion. */
 async function fetchData(url, kind, signal) {
   const response = await fetch(url, {signal})
@@ -21,13 +21,36 @@ function bracket(times, t) {
   return [a, b, (t - times[a]) / (times[b] - times[a])]
 }
 
-async function loadShot({ THREE: T, assetURL, signal }, slug, key) {
+async function yieldBuild(signal) {
+  if (globalThis.scheduler?.yield) await globalThis.scheduler.yield()
+  else await new Promise(resolve => setTimeout(resolve, 0))
+  signal?.throwIfAborted()
+}
+
+// These original meshes still drive attachments under the replacement
+// fruit and snail. Keep their geometry and rigs, but skip unused paint.
+const rigOnly = new Map([
+  [90, new Set(['berry', 'berry-calyx'])],
+  [180, new Set(['near-berry', 'near-berry-calyx', 'ground-berry', 'ground-berry-calyx', 'snail'])]
+])
+
+async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
   const path = name => assetURL(`data/${slug}/${key}/${name}`)
   // Decode all albedos while the large mesh is in flight. Allocate the
   // object/material IDs in manifest order, independent of network order.
   const loader = new T.TextureLoader()
   const textures = fetchData(path('shot.json'), 'json', signal).then(async spec => {
-    const maps = await Promise.allSettled(spec.objects.map(part => loader.loadAsync(path(part.albedo))))
+    const hidden = slug==='forest-delivery' ? rigOnly.get(key) : null
+    const files = spec.objects.map(part => hidden?.has(part.name) ? null : part.albedo)
+    if (spec.dressing) files.push('woods.webp')
+    const maps = await Promise.allSettled(files.map(async file => {
+      if (file === null) return null
+      const texture = await loader.loadAsync(path(file))
+      // Decode before the first upload. Some browsers reject decode() for
+      // already loaded images, which the normal WebGL path can still use.
+      try { await texture.image.decode?.() } catch {}
+      return texture
+    }))
     return {spec, maps}
   })
   const [images, meshData] = await Promise.allSettled([textures, packedBuffer(path('mesh.bin'), signal)])
@@ -45,13 +68,17 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key) {
   const objects = []
   const scratch = new T.Quaternion()
   const resources = new Set()
+  const woods = spec.dressing ? maps.at(-1).value : null
+  if (woods) resources.add(woods)
   const ready = await Promise.allSettled(spec.objects.map(async (part, index) => {
     const map = maps[index].value
-    resources.add(map)
+    if (map) {
+      resources.add(map)
+      map.colorSpace = T.SRGBColorSpace
+      map.flipY = false
+      map.anisotropy = 4
+    }
     signal?.throwIfAborted()
-    map.colorSpace = T.SRGBColorSpace
-    map.flipY = false
-    map.anisotropy = 4
     const geometry = new T.BufferGeometry()
     resources.add(geometry)
     geometry.setAttribute('position', new T.BufferAttribute(view(Float32Array, part.vertices), 3))
@@ -183,13 +210,27 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key) {
     resources.forEach(resource => resource.dispose())
     throw failed.reason
   }
-  const dressing = spec.dressing ? await extendWoodland(T,root,spec,path) : null
-  const cast=slug==='forest-delivery' ? forestCast(T,root,spec,resources) : null
+  let dressing, cast
+  try {
+    await yieldBuild(signal)
+    if (woods) dressing = extendWoodland(T,root,spec,woods,shared)
+    await yieldBuild(signal)
+    if (slug==='forest-delivery') cast = forestCast(T,root,spec,resources)
+    for (const {mesh} of objects) {
+      if (rigOnly.get(key)?.has(mesh.name) && slug==='forest-delivery' && mesh.visible)
+        throw Error('Expected a hidden rig source: '+mesh.name)
+    }
+  } catch (error) {
+    dressing?.dispose()
+    resources.forEach(resource => resource.dispose())
+    throw error
+  }
   const cameraTimes = spec.cameras.map(p => p[0])
   const pos = new T.Vector3()
   let previous
   return {
-    root, background: dressing?.background, woodland: !!spec.dressing, fov: spec.fov, target: new T.Vector3(...spec.target),
+    root, background: dressing?.background, compileBackground: dressing?.compileBackground,
+    backgroundMaps: dressing?.maps, woodland: !!spec.dressing, fov: spec.fov, target: new T.Vector3(...spec.target),
     pose(camera, frame, pass, light) {
       dressing?.pass(pass)
 
@@ -210,10 +251,16 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key) {
 
 export async function createCapturedFilm(context, slug, keys) {
   const { THREE: T } = context
-  const loaded = await Promise.allSettled(keys.map(key => loadShot(context, slug, key)))
+  const shared = {}
+  const loaded = await Promise.allSettled(keys.map(key => loadShot(context, slug, key, shared)))
   const shots = loaded.filter(r => r.status === 'fulfilled').map(r => r.value)
   const error = loaded.find(r => r.status === 'rejected')
-  if (error) { shots.forEach(s => s.dispose()); throw error.reason }
+  function dispose() {
+    shots.forEach(s => s.dispose())
+    shared.mossMap?.dispose()
+    shared.barkMap?.dispose()
+  }
+  if (error) { dispose(); throw error.reason }
   const scene = new T.Scene()
   scene.background = new T.Color(0x27352b)
   const camera = new T.PerspectiveCamera(shots[0].fov, 1.5, .025, 130)
@@ -253,7 +300,30 @@ export async function createCapturedFilm(context, slug, keys) {
     if(active.background)scene.background=active.background(context.renderer,camera)
     context.renderer.render(scene,camera)
   }
-  return { scene, camera, orbitTarget, update, render, dispose() { shots.forEach(s => s.dispose()) } }
+  async function prepareMaps() {
+    const maps = new Set()
+    for (const shot of shots) {
+      for (const texture of shot.backgroundMaps ?? []) maps.add(texture)
+      for (const child of shot.root.children) child.traverseVisible(object => {
+        const materials = Array.isArray(object.material) ? object.material : [object.material]
+        for (const material of materials) if (material?.map?.image) maps.add(material.map)
+      })
+    }
+    let last = performance.now()
+    for (const map of maps) {
+      context.signal?.throwIfAborted()
+      context.renderer.initTexture(map)
+      if (performance.now()-last > 8) {
+        await yieldBuild(context.signal)
+        last = performance.now()
+      }
+    }
+  }
+  function compileBeauty() {
+    active.compileBackground?.(context.renderer,camera)
+    context.renderer.compile(scene,camera)
+  }
+  return { scene, camera, orbitTarget, update, render, compileBeauty, prepareMaps, dispose }
 }
 
 
@@ -588,6 +658,18 @@ function bindSmile(T,{part,find},root,tracked) {
   const V=T.Vector3, ray=new T.Ray(new V(),new V(0,0,-1))
   const a=new V(),b=new V(),c=new V(),hit=new V(),weights=new V()
   const src=face.geometry.attributes.position, indices=face.geometry.index.array
+  // Every fitting ray runs parallel to -Z through a lip vertex. Reject
+  // triangles outside the whole strip once, keeping order for equal hits.
+  const bounds=new T.Box3().setFromBufferAttribute(position).expandByScalar(1e-6)
+  const candidates=[]
+  for(let j=0;j<indices.length;j+=3){
+    a.fromBufferAttribute(src,indices[j])
+    b.fromBufferAttribute(src,indices[j+1])
+    c.fromBufferAttribute(src,indices[j+2])
+    if(Math.max(a.x,b.x,c.x)<bounds.min.x||Math.min(a.x,b.x,c.x)>bounds.max.x||
+       Math.max(a.y,b.y,c.y)<bounds.min.y||Math.min(a.y,b.y,c.y)>bounds.max.y)continue
+    candidates.push(j)
+  }
   const rows=[]
   for(let k=0;k<=48;k++){
     const t=k/48
@@ -598,7 +680,7 @@ function bindSmile(T,{part,find},root,tracked) {
     }
     ray.origin.set(position.getX(id),position.getY(id),0)
     let top=-Infinity,anchor=null
-    for(let j=0;j<indices.length;j+=3){
+    for(const j of candidates){
       const ia=indices[j],ib=indices[j+1],ic=indices[j+2]
       a.fromBufferAttribute(src,ia);b.fromBufferAttribute(src,ib);c.fromBufferAttribute(src,ic)
       if(!ray.intersectTriangle(a,b,c,false,hit) || hit.z<=top)continue

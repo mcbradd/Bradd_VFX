@@ -1,4 +1,4 @@
-import { createCapturedFilm } from '../capture/film.js'
+import { createCapturedFilm } from '../capture/film.js?v=2'
 import { woodlandWeather } from '../capture/woodland-weather.js'
 
 export async function createFilm(context) {

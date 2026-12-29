@@ -1,12 +1,10 @@
 /** Build the miniature forest around the calibrated clearing. */
-export async function extendWoodland(T, root, spec, path) {
+export function extendWoodland(T, root, spec, woods, shared) {
   const night = spec.key === 90, amber = spec.key === 180
   let seed = 5137
   const random = () => (seed = (1664525*seed + 1013904223) >>> 0)/4294967296
   const resources = []
   const keep = object => { resources.push(object); return object }
-  const loader = new T.TextureLoader()
-  const woods = keep(await loader.loadAsync(path('woods.webp')))
   woods.colorSpace = T.SRGBColorSpace
   woods.wrapS = T.RepeatWrapping
 
@@ -37,13 +35,19 @@ export async function extendWoodland(T, root, spec, path) {
         }
       }
     }
-    const map=keep(new T.CanvasTexture(canvas))
+    const map=new T.CanvasTexture(canvas)
     map.colorSpace=T.SRGBColorSpace
     map.wrapS=map.wrapT=T.RepeatWrapping
     map.anisotropy=4
     return map
   }
-  const mossMap=surface(false), barkMap=surface(true)
+  // Both grains are independent of the shot. Restore the exact generator
+  // state after painting them so every leaf keeps its original placement.
+  shared.mossMap ??= surface(false)
+  shared.barkMap ??= surface(true)
+  shared.afterPaint ??= seed
+  seed=shared.afterPaint
+  const {mossMap,barkMap}=shared
   const tint = new T.Color(night ? 0x376bb6 : amber ? 0xffd07c : 0xe7e8cc)
   const height = (x,z) => {
     const distance=Math.hypot(x,(z+4.8)*1.6)
@@ -335,6 +339,16 @@ export async function extendWoodland(T, root, spec, path) {
   const mesh=keep(new T.MeshBasicMaterial({color:0x718f80,wireframe:true,side:T.DoubleSide}))
   const black=keep(new T.MeshBasicMaterial({color:0,side:T.DoubleSide}))
   return {
+    maps: [canopyMap,woods,barkMap],
+    compileBackground(renderer,camera) {
+      const target=renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(defocus)
+        renderer.compile(distant,camera)
+        renderer.setRenderTarget(soft)
+        renderer.compile(blur,screen)
+      } finally { renderer.setRenderTarget(target) }
+    },
     background(renderer,camera) {
       const width=Math.round(170*camera.aspect)
       if(defocus.width!==width) defocus.setSize(width,170)

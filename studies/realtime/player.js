@@ -364,6 +364,10 @@ async function warmShots(gl, signal) {
     }
   }
   if (parallel) gl.flush()
+  if (film.prepareMaps) {
+    await film.prepareMaps()
+    if (signal.aborted) return
+  }
   const deadline = performance.now() + 1500
   for (const view of views) {
     if (parallel) {
@@ -413,7 +417,7 @@ async function startScene(signal) {
     renderer = new THREE.WebGLRenderer({canvas, context, antialias: true})
     renderer.setSize(edit.width, edit.height, false)
     layers = compositor(renderer, slug, edit)
-    const module = await import('./scenes/' + slug + '.js' + (['last-orders', 'contour', 'salt-circuit'].includes(slug) ? '?v=2' : '')).catch(error => {
+    const module = await import('./scenes/' + slug + '.js' + (['last-orders', 'contour', 'salt-circuit', 'forest-delivery'].includes(slug) ? '?v=2' : '')).catch(error => {
       failedImport = true
       throw error
     })
