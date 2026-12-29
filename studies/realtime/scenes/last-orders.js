@@ -240,7 +240,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     for(const resource of [...A.resources,clay,wire,depth,...ids.values(),shadowFloor.material,shadowFloor.geometry,mirrorTarget])resource.dispose()
     for(const s of stages)s.root.traverse(o=>{if(o.isInstancedMesh)o.dispose()})
     finishPass.dispose()
-    key.shadow.map?.dispose()
+    key.shadow.dispose()
     Object.assign(renderer.shadowMap,oldShadow)
     scene.clear()
   }

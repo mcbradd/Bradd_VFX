@@ -2,7 +2,7 @@ import {isMuted, rememberMute, muteBadge} from '../../sound.js'
 import * as THREE from 'three'
 import {presentationAt, films, poseAt, sampleRate, stepFrame} from './clock.mjs'
 import {resetView, sliderOwnsKey, updateView} from './inspection.mjs'
-import {compositor} from './compositor.js'
+import {compositor} from './compositor.js?v=2'
 
 const root = document.querySelector('[data-film]')
 const slug = root.dataset.film
@@ -102,14 +102,14 @@ function render(pass, view = state) {
   else renderer.render(film.scene, camera)
 }
 
-function draw(pose) {
+function draw(pose, resuming = false) {
   if (!state.ready) return
   const begin = performance.now()
   Object.assign(state, pose)
   try {
-    layers.draw(state, render)
+    const reused = layers.draw(state, render, resuming)
     showTime()
-    renderTime = .75 * renderTime + .25 * (performance.now() - begin)
+    if (!reused) renderTime = .75 * renderTime + .25 * (performance.now() - begin)
   } catch (error) {
     fail(error)
   }
@@ -223,7 +223,7 @@ function seek(index) {
   pose.continuous = false
   pose.presentationFrame = pose.frame
   offset = pose.time
-  draw(pose)
+  draw(pose, resume)
   if (resume) play()
 }
 
@@ -417,7 +417,7 @@ async function startScene(signal) {
     renderer = new THREE.WebGLRenderer({canvas, context, antialias: true})
     renderer.setSize(edit.width, edit.height, false)
     layers = compositor(renderer, slug, edit)
-    const module = await import('./scenes/' + slug + '.js?v=2').catch(error => {
+    const module = await import('./scenes/' + slug + '.js?v=3').catch(error => {
       failedImport = true
       throw error
     })

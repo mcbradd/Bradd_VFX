@@ -14,15 +14,18 @@ export function compositor(renderer, slug, {width, height, frames, fps}) {
   clay.format = THREE.RGBFormat
   clay.internalFormat = 'RGB8'
   const wipe = new THREE.ShaderMaterial({
-    uniforms: {clay: {value: clay}, boundary: {value: 0}},
+    uniforms: {clay: {value: clay}, beauty: {value: clay}, cached: {value: false}, boundary: {value: 0}},
     depthTest: false, depthWrite: false, toneMapped: false,
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `
-      uniform sampler2D clay;
+      uniform sampler2D clay, beauty;
+      uniform bool cached;
       uniform float boundary;
       void main() {
-        if (gl_FragCoord.x >= boundary) discard;
-        gl_FragColor = texelFetch(clay, ivec2(gl_FragCoord.xy), 0);
+        ivec2 pixel = ivec2(gl_FragCoord.xy);
+        if (gl_FragCoord.x < boundary) gl_FragColor = texelFetch(clay, pixel, 0);
+        else if (cached) gl_FragColor = texelFetch(beauty, pixel, 0);
+        else discard;
       }`
   })
   const plane = new THREE.Mesh(geometry, fade)
@@ -47,22 +50,54 @@ export function compositor(renderer, slug, {width, height, frames, fps}) {
     overlay(fade)
   }
 
+  // One context and fixed projection size per compositor. The directed
+  // camera and lens derive from the edit time plus the inspection orbit.
+  let beauty, previous
+  function releasePair() {
+    previous = null
+    wipe.uniforms.beauty.value = clay
+    beauty?.dispose()
+    beauty = null
+  }
+
   return {
-    draw(state, render) {
+    draw(state, render, resuming = false) {
+      const time = state.presentationFrame ?? state.frame
+      const pausedSplit = state.pass === 'split' && state.playing === false && !resuming
+      if (!pausedSplit && beauty) releasePair()
       if (state.pass !== 'split') {
         render(state.pass)
-        finish(state.presentationFrame ?? state.frame)
-        return
+        finish(time)
+        return false
       }
-      render('clay')
-      finish(state.presentationFrame ?? state.frame)
-      renderer.copyFramebufferToTexture(clay)
-      render('final')
-      finish(state.presentationFrame ?? state.frame)
+      const key = pausedSplit && [state.frame, time, !!state.continuous,
+        state.yaw, state.pitch, state.light, state.intensity]
+      const reused = !!previous && previous.every((value, i) => value === key[i])
+      if (!reused) {
+        previous = null
+        render('clay')
+        finish(time)
+        renderer.copyFramebufferToTexture(clay)
+        render('final')
+        finish(time)
+        if (pausedSplit) {
+          if (!beauty) {
+            beauty = new THREE.FramebufferTexture(width, height)
+            beauty.format = THREE.RGBFormat
+            beauty.internalFormat = 'RGB8'
+            wipe.uniforms.beauty.value = beauty
+          }
+          renderer.copyFramebufferToTexture(beauty)
+          previous = key
+        }
+      }
+      wipe.uniforms.cached.value = pausedSplit
       wipe.uniforms.boundary.value = state.split * width
       overlay(wipe)
+      return reused
     },
     dispose() {
+      releasePair()
       clay.dispose()
       wipe.dispose()
       fade.dispose()
