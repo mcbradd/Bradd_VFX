@@ -70,6 +70,12 @@ export async function prepareMesh(name){
   return gl=>uploadMesh(gl,vertices,indices)
 }
 
+// Older cached scene modules can still request this entry point on Pages.
+export async function loadMesh(gl,name){
+  const upload=await prepareMesh(name)
+  return upload(gl)
+}
+
 function uploadMesh(gl,vertices,indices){
   function bind(data){
     const vao=gl.createVertexArray()
