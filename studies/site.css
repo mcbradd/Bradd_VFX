@@ -500,3 +500,7 @@ dialog p + p {margin-top:14px}
   #studio #hero .tag {font-size:0;gap:0}
   #studio #hero .tag::before {display:none}
 }
+
+#studio:not(.cinema.redline) #stage .muteBadge {display:none}
+.reelMedia {position:relative}
+@media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}

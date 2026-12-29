@@ -10,11 +10,12 @@
   <link rel="preload" href="../barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../shared.css?v=1">
-  <link rel="stylesheet" href="../realtime/film.css">
+  <link rel="stylesheet" href="../realtime/film.css?v=3">
+  <link rel="stylesheet" href="../../sound.css">
   <script type="importmap">
     {"imports":{"three":"../realtime/vendor/three.module.js","three/addons/":"../realtime/vendor/addons/"}}
   </script>
-  <script type="module" src="../realtime/player.js?v=2"></script>
+  <script type="module" src="../realtime/player.js?v=3"></script>
 </head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -23,14 +24,14 @@
     <symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.7A1.5 1.5 0 0 1 7.3 3.4l13 7.3a1.5 1.5 0 0 1 0 2.6l-13 7.3A1.5 1.5 0 0 1 5 19.3Z"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M15 20h5v-5"/></symbol>
-
     <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/></symbol>
   </svg>
   <main data-film="contour" data-pass="final" data-playing="false">
     <header>
         <a href="../films/#contour" class="return"><svg aria-hidden="true"><use href="#arrow"/></svg><span>Films</span></a>
         <h1>Contour</h1>
-      </header>
+          <button type="button" data-action="full" aria-label="Fullscreen"><svg aria-hidden="true"><use href="#expand"/></svg><span class="sr" data-label>Fullscreen</span></button>
+    </header>
     <div class="screen">
       <div id="stage">
         <canvas width="912" height="608" tabindex="0" aria-label="Contour, interactive 3D film" aria-describedby="instructions"></canvas>
@@ -57,22 +58,15 @@
       <legend class="sr">Film controls</legend>
       <div class="transport">
         <button type="button" data-action="play" aria-label="Play"><svg aria-hidden="true"><use href="#start"/></svg><svg aria-hidden="true"><use href="#pause"/></svg><span class="sr" data-label>Play</span></button>
-        <button type="button" data-action="previous" aria-label="Previous frame"><svg aria-hidden="true"><use href="#arrow"/></svg><span class="sr" data-label>Previous frame</span></button>
-        <button type="button" data-action="next" aria-label="Next frame"><svg aria-hidden="true"><use href="#arrow"/></svg><span class="sr" data-label>Next frame</span></button>
         <label class="timeline">
           <span class="sr">Frame</span>
           <input type="range" data-control="frame" min="0" max="239" value="0">
         </label>
-        <span class="counter"><output data-value="frame">0</output> / 239</span>
-        <button type="button" data-action="sound" aria-label="Enable sound"><svg aria-hidden="true"><use href="#speaker"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 8q3 4 0 8m3-11q5 7 0 14"/></svg><span class="sr" data-label>Enable sound</span></button>
-        <button type="button" data-action="full" aria-label="Fullscreen"><svg aria-hidden="true"><use href="#expand"/></svg><span class="sr" data-label>Fullscreen</span></button>
+        <output class="counter" data-value="frame">0.00 s</output>
+        <button type="button" data-action="sound">Sound on</button>
+        <button type="button" data-action="replay">Replay</button>
       </div>
-      <div class="inspection">
-        <div class="shots" role="group" aria-label="Shots">
-          <button type="button" data-shot="0" aria-current="true">Stone</button>
-          <button type="button" data-shot="1">Palm</button>
-          <button type="button" data-shot="2">Paper</button>
-        </div>
+      <div class="processing">
         <div class="passes" role="group" aria-label="Render passes">
           <button type="button" data-pass="clay" aria-pressed="false">Clay</button>
           <button type="button" data-pass="mesh" aria-pressed="false">Mesh</button>
@@ -80,11 +74,24 @@
           <button type="button" data-pass="split" aria-pressed="false">Split</button>
           <button type="button" data-pass="final" aria-pressed="true">Final</button>
         </div>
-        <div class="settings">
           <label>
             <span>Intensity <output data-value="intensity">100%</output></span>
             <input type="range" data-control="intensity" min="0" max="200" value="100">
           </label>
+      </div>
+      <details>
+        <summary>Shot &amp; camera controls</summary>
+        <div class="inspection">
+        <div class="steps">
+        <button type="button" data-action="previous" aria-label="Previous frame"><svg aria-hidden="true"><use href="#arrow"/></svg><span class="sr" data-label>Previous frame</span></button>
+        <button type="button" data-action="next" aria-label="Next frame"><svg aria-hidden="true"><use href="#arrow"/></svg><span class="sr" data-label>Next frame</span></button>
+        </div>
+        <div class="shots" role="group" aria-label="Shots">
+          <button type="button" data-shot="0" aria-current="true">Stone</button>
+          <button type="button" data-shot="1">Palm</button>
+          <button type="button" data-shot="2">Paper</button>
+        </div>
+        <div class="settings">
           <label>
             <span>Relight <output data-value="light">0°</output></span>
             <input type="range" data-control="light" min="-180" max="180" value="0">
@@ -100,6 +107,7 @@
           <button type="button" data-action="reset" aria-label="Reset view"><svg aria-hidden="true"><use href="#reset"/></svg><span class="sr" data-label>Reset view</span></button>
         </div>
       </div>
+      </details>
     </fieldset>
   </main>
 </body>

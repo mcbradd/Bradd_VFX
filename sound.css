@@ -1,0 +1,11 @@
+button.muteBadge {
+  position:absolute;right:8px;bottom:8px;z-index:5;pointer-events:auto;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  box-sizing:border-box;width:auto!important;height:38px;padding:0 10px;
+  border:1px solid #ffffff52;border-radius:24px;background:#101114e6;color:white;
+  font:600 12px/1.2 Manrope,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
+}
+button.muteBadge[hidden] {display:none!important}
+button.muteBadge svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+button.muteBadge:focus-visible {outline:2px solid #ff713c}
+button.nativeMute {bottom:54px}

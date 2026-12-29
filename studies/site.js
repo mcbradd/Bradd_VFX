@@ -1,3 +1,4 @@
+import {isMuted, rememberMute, muteBadge} from '../sound.js'
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 const studio=$('#studio'), canvas=$('#film')
@@ -54,7 +55,7 @@ const fps=24, mixDuration=481333/32000
 // Use the native media path, including on iPads with a desktop user agent.
 const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
-let elapsed=0, origin=0, audio, mix, source, media, audioTicket=0, audible=true, muted=false, holdFrame=false
+let elapsed=0, origin=0, audio, mix, source, media, audioTicket=0, audible=true, muted=isMuted(), holdFrame=false
 let tap,yaw=0,pitch=0,drag,previousFocus
 const directing=()=>lab.classList.contains('live')
 const passButtons=$$('.passes button')
@@ -343,7 +344,9 @@ function pauseShot(){
   syncPlay()
   render()
 }
+const badge = muteBadge($('#stage'), () => sound.click())
 function setSound(on){
+  badge.hidden = on
   audible=on
   sound.setAttribute('aria-pressed',on)
   sound.removeAttribute('aria-busy')
@@ -466,6 +469,7 @@ sound.onclick=()=>{
   if(playing)advanceShot()
   stopSource()
   muted=audible
+  rememberMute(muted)
   setSound(!muted)
   if(audible){
     if(time>=shots[index].frames/fps)return startShot(true)
@@ -500,6 +504,7 @@ function startShot(play,automatic=false){
   last=0
   playing=play
   if(index===3){
+    muted=isMuted()
     setSound(!muted)
     if(play&&!muted)startSound(!automatic,automatic)
   }
@@ -732,6 +737,7 @@ for(const button of $$('[data-open]'))button.onclick=()=>{
   dialog.showModal()
   dialog.scrollTop=0
   if(dialog.id==='reel'){
+    video.muted=isMuted()
     if(!video.hasAttribute('src')){
       video.poster=video.dataset.poster
       video.src=video.dataset.src

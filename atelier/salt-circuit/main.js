@@ -1,3 +1,4 @@
+import {bindVideo} from '../../sound.js'
 import peaks from './js/waves.js'
 const $=id=>document.getElementById(id)
 const base='https://github.com/mcbradd/local-atelier/blob/main/'
@@ -59,6 +60,7 @@ function show(key){
  }else delete $('alternate').dataset.piece
  $('player').querySelector('video')?.pause()
  $('player').replaceChildren(media)
+ if(key==='reel')bindVideo(media)
  playing?.pause()
  if(!screen.open)screen.showModal()
  if(media.play)media.play().catch(()=>{})

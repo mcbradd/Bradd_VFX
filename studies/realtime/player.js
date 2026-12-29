@@ -1,3 +1,4 @@
+import {isMuted, rememberMute, muteBadge} from '../../sound.js'
 import * as THREE from 'three'
 import {presentationAt, films, poseAt, sampleRate, stepFrame} from './clock.mjs'
 import {resetView, sliderOwnsKey, updateView} from './inspection.mjs'
@@ -43,10 +44,11 @@ function range(name, value, suffix = '') {
   input.value = value
   input.style.setProperty('--progress', 100 * (value - input.min) / (input.max - input.min) + '%')
   const output = find('[data-value="' + name + '"]')
-  output.value = value + suffix
+  output.value = name === 'frame' ? (value / edit.fps).toFixed(2) + ' s' : value + suffix
   output.setAttribute('aria-live', 'off')
 }
 
+const badge = muteBadge(find('#stage'), () => sound())
 const shots = root.querySelectorAll('button[data-shot]')
 const passes = root.querySelectorAll('button[data-pass]')
 function showTime() {
@@ -62,6 +64,9 @@ function refresh() {
   label('play', state.playing ? 'Pause' : 'Play')
   label('sound', loadingSound ? 'Loading sound' : soundError ? 'Retry sound' :
     state.sound ? 'Mute sound' : 'Enable sound', state.sound)
+  button('sound').textContent = loadingSound ? 'Loading…' : soundError ? 'Retry sound' :
+    state.sound ? 'Sound on' : isMuted() ? 'Sound off' : 'Play sound'
+  badge.hidden = !state.ready || state.sound || loadingSound || root.hasAttribute('data-capture')
   button('sound').setAttribute('aria-busy', loadingSound)
   for (const pass of passes) pass.setAttribute('aria-pressed', pass.dataset.pass === state.pass)
   for (const node of root.querySelectorAll('[data-split-only]')) node.hidden = state.pass !== 'split'
@@ -232,8 +237,10 @@ function activateSound(enabled) {
   else refresh()
 }
 
-async function sound() {
+async function sound(automatic = false) {
   if (!state.ready || loadingSound) return
+  if (automatic && (isMuted() || state.sound || root.hasAttribute('data-capture'))) return
+  if (!automatic) rememberMute(state.sound)
   if (state.sound) return activateSound(false)
   const signal = session.signal
   loadingSound = true
@@ -241,12 +248,18 @@ async function sound() {
   refresh()
   try {
     audio ??= new AudioContext({sampleRate})
-    await audio.resume()
+    // A browser may leave resume() pending indefinitely until a gesture.
+    if (audio.state !== 'running') {
+      await Promise.race([audio.resume(), new Promise(resolve => setTimeout(resolve, 400))])
+      if (audio.state !== 'running') return
+    }
     if (signal.aborted) return
     const buffer = mix ?? await loadMix(audio, signal)
     if (signal.aborted) return
     mix = buffer
+    if (isMuted()) return
     activateSound(true)
+    if (!automatic && !state.playing) play()
   } catch {
     if (!signal.aborted) soundError = true
   } finally {
@@ -352,7 +365,7 @@ async function startScene(signal) {
     refresh()
     if (!preview) {
       if (document.hidden) resumeWhenVisible = true
-      else play()
+      else { play(); sound(true) }
     }
   } catch (error) {
     if (!signal.aborted) fail(error)
@@ -407,12 +420,22 @@ bindDrag(find('[data-divider]'), (drag, event) => {
   setSplit((event.clientX - bounds.left) / bounds.width)
 })
 
-const toggle = () => state.playing ? pause() : play()
+function startPlayback() {
+  play()
+  sound(true)
+}
+const toggle = () => state.playing ? pause() : startPlayback()
+button('replay').onclick = () => {
+  pause()
+  reset()
+  seek(0)
+  startPlayback()
+}
 button('play').onclick = toggle
 button('previous').onclick = () => step(-1)
 button('next').onclick = () => step(1)
 button('reset').onclick = reset
-button('sound').onclick = sound
+button('sound').onclick = () => sound()
 button('retry').onclick = async () => {
   await open()
   if (state.ready) canvas.focus()
@@ -458,12 +481,14 @@ slider('intensity').oninput = event => setIntensity(event.target.valueAsNumber /
 document.addEventListener('keydown', event => {
   const {key, target} = event
   if (!state.ready || event.altKey || event.ctrlKey || event.metaKey || sliderOwnsKey(target, key)) return
-  if (target.matches('input,button,a') && (key === ' ' || key === 'Home' || key === 'End')) return
+  if (target.matches('input,button,a,summary') && (key === ' ' || key === 'Home' || key === 'End')) return
   const keys = {
-    ArrowLeft: () => target === canvas ? orbit(state.yaw - .08, state.pitch) : step(-1),
-    ArrowRight: () => target === canvas ? orbit(state.yaw + .08, state.pitch) : step(1),
-    ArrowUp: () => orbit(state.yaw, state.pitch + .08),
-    ArrowDown: () => orbit(state.yaw, state.pitch - .08),
+    ArrowLeft: () => step(-1), ArrowRight: () => step(1),
+    ArrowUp: () => step(1), ArrowDown: () => step(-1),
+    a: () => orbit(state.yaw - .12, state.pitch),
+    d: () => orbit(state.yaw + .12, state.pitch),
+    w: () => orbit(state.yaw, state.pitch + .1),
+    s: () => orbit(state.yaw, state.pitch - .1),
     ',': () => step(-1), '.': () => step(1),
     Home: reset, ' ': toggle
   }
@@ -480,7 +505,7 @@ document.addEventListener('visibilitychange', () => {
     resumeWhenVisible = resume
   } else if (resumeWhenVisible) {
     resumeWhenVisible = false
-    play()
+    startPlayback()
   }
 })
 motion.addEventListener('change', () => { if (motion.matches) pause() })
