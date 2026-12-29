@@ -45,6 +45,9 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let playing=!motion.matches, index=0, stage, ready=false, fallback=false
 let time=0, last=0, raf=0, pass=0, token=0, quality=1, timings=[], budget
 let x=0, y=0, toX=0, toY=0
+// Count visible Redline playback across visits to this stage. Its renderer
+// stays cached while the visitor browses other studies.
+let redlineMs=0, upgradeDue=false
 const intensity=$('#intensity'), lab=$('#lab'), video=$('video')
 const steering=$('#steering'),rate=$('#rate'),comparison=$('#comparison')
 let cinema=false,wasPlaying=false,opening=false,stillCamera=false
@@ -93,6 +96,7 @@ function sizeStage(){
 function render(){
   if(!ready||!stage)return
   stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
+    upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
     quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
   })
   studio.classList.add('ready')
@@ -112,9 +116,14 @@ function loop(now){
   const k=1-Math.exp(-.009*elapsed)
   x+=(toX-x)*k
   y+=(toY-y)*k
+  if(index===3&&!upgradeDue){
+    redlineMs+=Math.min(elapsed,100)
+    if(redlineMs>=15000)upgradeDue=true
+  }
   if(elapsed>0)timings.push(elapsed)
   if(timings.length===32){
     const median=timings.sort((a,b)=>a-b)[16]
+    if(index===3&&(median>19||timings[28]>29))upgradeDue=true
     const next=median>37?Math.max(.32,quality*.70):median<21?Math.min(1,quality*1.12):quality
     timings=[]
     if(next!==quality){quality=next;sizeStage()}
@@ -210,6 +219,7 @@ async function show(i,update=true,launch=false){
   quality=1
   budget=matchMedia('(pointer:coarse)').matches?1370000:2620000
   timings=[]
+  last=0
   studio.classList.remove('ready')
   studio.style.setProperty('--focus',shot.focus+'%')
   $('#title').textContent=$('#breakTitle').textContent=shot.name
@@ -232,8 +242,15 @@ async function show(i,update=true,launch=false){
   try{
     const {createStage}=await import('./stage.js?v=43')
     if(ticket!==token)return
-    if(!stage)stage=createStage(canvas)
-    if(!await stage.select(index)||ticket!==token)return
+    if(!stage){
+      stage=createStage(canvas)
+      redlineMs=0
+      upgradeDue=false
+    }
+    // Don't leave expensive optional driver jobs queued behind a quick visit.
+    // Direct camera links and active inspection still request all programs.
+    const deferUpgrade=index===3&&!opening&&!inspecting()
+    if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
     ready=true
     $('#divider').hidden=pass!==3
     updateNotes()
