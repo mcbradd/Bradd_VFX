@@ -2,8 +2,8 @@ import {cloudVolume} from './volume.js'
 
 const unit=(n)=>{const q=Math.sin(n*127.1+311.7)*43758.5453;return q-Math.floor(q)}
 const scatter=(n)=>unit(n)*2-1
-export function dust(T,scene,far,uniforms,path,W,L,emission){
-  const volume=cloudVolume(T,scene,uniforms,far)
+export function dust(T,scene,far,uniforms,path,W,L,emission,kernel){
+  const volume=cloudVolume(T,scene,uniforms,far,kernel)
   const grains=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({color:0xffffff,roughness:.88}),1100)
   grains.name='Ballistic sand and salt chips';grains.frustumCulled=false;scene.add(grains)
   const chip=new T.Object3D(),tint=new T.Color()

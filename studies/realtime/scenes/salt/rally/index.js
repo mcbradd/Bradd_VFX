@@ -46,13 +46,30 @@ function envMap(T,far){
  tex.needsUpdate=true;return tex
 }
 
+async function roverDensity(signal){
+ if(typeof WebAssembly==='undefined')return null
+ try{
+   // Pin this build to the matching grid dimensions and exported memory layout.
+   const integrity='sha256-P5XXF15lpHoXzFzh1TZrV3peyW/GLBBWaHHiLQ/WjbU='
+   const response=await fetch(new URL('./density.wasm',import.meta.url),{signal,integrity})
+   if(!response.ok)return null
+   const {instance}=await WebAssembly.instantiate(await response.arrayBuffer())
+   const api=instance.exports
+   if(api.memory && api.mass && api.air && api.deposit)return api
+ }catch{ /* Offline, aborted, incompatible SIMD or wrong binary. */ }
+ return null
+}
+
 export async function createRally({THREE:T,renderer,assetURL,signal},far){
  const folder='data/salt-circuit/rally/'
- const [data,storm,visibility,clasts,crustImage,pigmentImage,emission,strata]=await Promise.all(['camera.json','storm.bin',(far?'pursuit':'rover')+'-visibility.bin','clasts.json','crust.png',(far?'pursuit':'rover')+'-finish.png','emission.json','strata.bin'].map(async name=>{
+ const assets=['camera.json','storm.bin',(far?'pursuit':'rover')+'-visibility.bin','clasts.json','crust.png',(far?'pursuit':'rover')+'-finish.png','emission.json','strata.bin'].map(async name=>{
    if(name.endsWith('-visibility.bin'))return packedBuffer(assetURL(folder+name),signal)
    const r=await fetch(assetURL(folder+name),{signal});if(!r.ok)throw Error('Rally '+name+' '+r.status)
    return name.endsWith('json')?r.json():name.endsWith('.png')?createImageBitmap(await r.blob(),{colorSpaceConversion:'none'}):r.arrayBuffer()
- }))
+ })
+ // Loading a slow optional accelerator must never hold up playback.
+ const kernel=far?null:roverDensity(signal)
+ const [data,storm,visibility,clasts,crustImage,pigmentImage,emission,strata]=await Promise.all(assets)
  const tex=new T.DataTexture(new Uint8Array(storm),512,145,T.RGFormat,T.UnsignedByteType)
  tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true;tex.unpackAlignment=1
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,16/9,.085,3500)
@@ -105,7 +122,7 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
   const v=sample(data.road,253+t*24,true)
   return {x:v[0],z:v[1],yaw:v[2]}
  }
- const powder=dust(T,scene,far,uniforms,track,far?1.15:rig.W,rig.L,emission)
+ const powder=dust(T,scene,far,uniforms,track,far?1.15:rig.W,rig.L,emission,kernel)
  const depthPass=new T.WebGLRenderTarget(768,432,{depthTexture:new T.DepthTexture(768,432)})
  const viewport=new T.Vector2()
  scene.traverse(o=>{if(o.isMesh&&(o.layers.test(ortho.layers)||o.name==='Cut salt crust'||o.name==='Evaporite floor'||o.name==='crystals'))o.layers.enable(2)})

@@ -1,10 +1,20 @@
 /** Local Eulerian density and self-shadow for the entrained salt and ferric dust. */
-export function cloudVolume(T,scene,u,far){
+export function cloudVolume(T,scene,u,far,pending){
  const dims=far?[86,31,196]:[78,39,172]
  const ext=far?[6.8,2.65,23.5]:[5.8,3.0,16.]
  const offset=far?[-3.4,-.02,-1.4]:[-2.9,.027,-12.8]
  const [nx,ny,nz]=dims,N=nx*ny*nz
- const mass=new Float32Array(N),air=new Float32Array(N)
+ // The compiled grid is specific to this rover cut. Keep the scalar path
+ // for pursuit, changed dimensions and browsers without WebAssembly SIMD.
+ let kernel,mass,air
+ if(!far&&nx===78&&ny===39&&nz===172&&pending){
+   pending.then(api=>{
+     if(!api)return
+     mass=new Float32Array(api.memory.buffer,api.mass(),N)
+     air=new Float32Array(api.memory.buffer,api.air(),N)
+     kernel=api
+   })
+ }
  // Each row records the union of particle spans that can reach it.
  // Clear the byte field every pose so cuts and backwards seeks leave no trails.
  const first=new Uint16Array(ny*nz),end=new Uint16Array(ny*nz)
@@ -82,7 +92,8 @@ export function cloudVolume(T,scene,u,far){
  const volume=new T.Mesh(new T.BoxGeometry(...ext),mat)
  volume.name='Entrained oxide and salt volume';volume.renderOrder=17;volume.frustumCulled=false;scene.add(volume)
  function update(particles,pos){
-  mass.fill(0);air.fill(0);voxels.fill(0);first.fill(nx);end.fill(0)
+  mass??=new Float32Array(N);air??=new Float32Array(N)
+  mass.fill(0);air.fill(0);voxels.fill(0);first.fill(kernel?0:nx);end.fill(kernel?nx:0)
   const origin=[pos.x+offset[0],offset[1],pos.z+offset[2]]
   u.volOrigin.value.fromArray(origin);volume.position.set(...origin).addScaledVector(u.volSize.value,.5)
   const densityScale=far?.77:.68
@@ -90,6 +101,10 @@ export function cloudVolume(T,scene,u,far){
     if(v.info[1]<.01)continue
     const cx=(v.c[0]-origin[0])*nx/ext[0],cy=(v.c[1]-origin[1])*ny/ext[1],cz=(v.c[2]-origin[2])*nz/ext[2]
     const rx=Math.max(1.05,v.r[0]*nx/ext[0]*1.27),ry=Math.max(1.0,v.r[1]*ny/ext[1]*1.23),rz=Math.max(1.1,v.r[2]*nz/ext[2]*1.29)
+    if(kernel){
+      kernel.deposit(cx,cy,cz,rx,ry,rz,v.info[1],v.info[3])
+      continue
+    }
     const x0=Math.max(0,Math.floor(cx-rx)),x1=Math.min(nx-1,Math.ceil(cx+rx))
     const y0=Math.max(0,Math.floor(cy-ry)),y1=Math.min(ny-1,Math.ceil(cy+ry))
     const z0=Math.max(0,Math.floor(cz-rz)),z1=Math.min(nz-1,Math.ceil(cz+rz))
