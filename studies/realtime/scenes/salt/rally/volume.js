@@ -5,6 +5,11 @@ export function cloudVolume(T,scene,u,far){
  const offset=far?[-3.4,-.02,-1.4]:[-2.9,.027,-12.8]
  const [nx,ny,nz]=dims,N=nx*ny*nz
  const mass=new Float32Array(N),air=new Float32Array(N)
+ // Each row records the union of particle spans that can reach it.
+ // Clear the byte field every pose so cuts and backwards seeks leave no trails.
+ const first=new Uint16Array(ny*nz),end=new Uint16Array(ny*nz)
+ // Keep squared distances in double precision, matching the scalar kernel.
+ const dx=new Float64Array(nx),dy=new Float64Array(ny)
  const voxels=new Uint8Array(N*2)
  const field=new T.Data3DTexture(voxels,nx,ny,nz)
  field.format=T.RGFormat;field.minFilter=field.magFilter=T.LinearFilter;field.unpackAlignment=1;field.needsUpdate=true
@@ -77,7 +82,7 @@ export function cloudVolume(T,scene,u,far){
  const volume=new T.Mesh(new T.BoxGeometry(...ext),mat)
  volume.name='Entrained oxide and salt volume';volume.renderOrder=17;volume.frustumCulled=false;scene.add(volume)
  function update(particles,pos){
-  mass.fill(0);air.fill(0)
+  mass.fill(0);air.fill(0);voxels.fill(0);first.fill(nx);end.fill(0)
   const origin=[pos.x+offset[0],offset[1],pos.z+offset[2]]
   u.volOrigin.value.fromArray(origin);volume.position.set(...origin).addScaledVector(u.volSize.value,.5)
   const densityScale=far?.77:.68
@@ -88,16 +93,35 @@ export function cloudVolume(T,scene,u,far){
     const x0=Math.max(0,Math.floor(cx-rx)),x1=Math.min(nx-1,Math.ceil(cx+rx))
     const y0=Math.max(0,Math.floor(cy-ry)),y1=Math.min(ny-1,Math.ceil(cy+ry))
     const z0=Math.max(0,Math.floor(cz-rz)),z1=Math.min(nz-1,Math.ceil(cz+rz))
-    for(let k=z0;k<=z1;k++)for(let j=y0;j<=y1;j++){
-      const rz2=((k+.5-cz)/rz)**2+((j+.5-cy)/ry)**2;if(rz2>1)continue
-      for(let i=x0;i<=x1;i++){
-        const d=1-rz2-((i+.5-cx)/rx)**2;if(d<=0)continue
-        const q=i+nx*(j+ny*k),weight=d*d*v.info[1]*densityScale
-        mass[q]+=weight;air[q]+=weight*v.info[3]
+    if(x0>x1||y0>y1||z0>z1)continue
+    const opacity=v.info[1],tint=v.info[3]
+    for(let i=x0;i<=x1;i++)dx[i]=((i+.5-cx)/rx)**2
+    for(let j=y0;j<=y1;j++)dy[j]=((j+.5-cy)/ry)**2
+    for(let k=z0;k<=z1;k++){
+     const dz=((k+.5-cz)/rz)**2
+     for(let j=y0;j<=y1;j++){
+      const rz2=dz+dy[j];if(rz2>1)continue
+      const row=j+ny*k,extent=rx*Math.sqrt(1-rz2)
+      // A one-cell margin leaves the original density test in charge of edge rounding.
+      const left=Math.max(x0,Math.floor(cx-extent-.5)),right=Math.min(x1,Math.ceil(cx+extent-.5))
+      first[row]=Math.min(first[row],left);end[row]=Math.max(end[row],right+1)
+      for(let i=left;i<=right;i++){
+        const d=1-rz2-dx[i];if(d<=0)continue
+        const q=i+nx*row,weight=d*d*opacity*densityScale
+        mass[q]+=weight;air[q]+=weight*tint
       }
+     }
     }
   }
-  for(let k=0;k<N;k++){voxels[2*k]=Math.min(255,Math.round(255*(1-Math.exp(-mass[k]))));voxels[2*k+1]=mass[k]>.0001?Math.min(255,255*air[k]/mass[k]):0}
+  for(let row=0;row<end.length;row++){
+    const stop=nx*row+end[row]
+    for(let k=nx*row+first[row];k<stop;k++){
+      const m=mass[k]
+      if(!m)continue
+      voxels[2*k]=Math.min(255,Math.round(255*(1-Math.exp(-m))))
+      if(m>.0001)voxels[2*k+1]=Math.min(255,255*air[k]/m)
+    }
+  }
   field.needsUpdate=true
  }
  return {update,volume,dispose(){field.dispose();turbul.dispose()}}
