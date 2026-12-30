@@ -1,6 +1,6 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,gaitClock} from './surveyor-legs.js?v=glide1'
-import {buildBody} from './surveyor-body.js?v=glide1'
+import {buildLegs,gaitClock} from './surveyor-legs.js?v=hoses2'
+import {buildBody} from './surveyor-body.js?v=hoses2'
 import {buildGround} from './surveyor-ground.js?v=stable5'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.

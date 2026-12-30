@@ -1,3 +1,4 @@
+import {manifold} from './surveyor-mounts.js'
 import {T,V,mat,mesh,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 
@@ -111,13 +112,21 @@ export function hydraulicKit(material){
  return {barrel,sleeve,rod,mounts}
 }
 
-export function attachDrives(kit,copy,upper,lower,femurLength,front){
+export function attachDrives(kit,copy,upper,lower,femurLength,body,front){
  const barrel=copy(kit.barrel,'twin barrels'),sleeve=copy(kit.sleeve,'sliding tubes'),rod=copy(kit.rod,'piston rods')
  const a=kit.mounts.clone(),b=kit.mounts.clone()
  upper.add(a);lower.add(b)
  a.position.x=femurLength-crank;b.position.x=lever
  const start=V(),end=V(),axis=V(),normal=V(),basis=new T.Matrix4()
- const route=lines(barrel.parent,upper,barrel,front)
+ // Paired compression fittings on the underside of the camera-facing ram.
+ if(front){
+  const brass=mat(0xc68b46,.76,.29),steel=mat(0x85878b,.8,.31)
+  for(const x of [.37,.54]){
+   mesh(new T.CylinderGeometry(.035,.035,.046,6),steel,x,-.084,front*track,barrel)
+   mesh(new T.CylinderGeometry(.026,.026,.033,12),brass,x,-.118,front*track,barrel)
+  }
+ }
+ const route=lines(barrel.parent,upper,barrel,body,front)
  const drive={barrel,sleeve,rod,start,end,track}
  drive.pose=(side,stroke)=>{
   start.copy(a.position).applyQuaternion(upper.quaternion).add(upper.position)
@@ -142,7 +151,7 @@ export function attachDrives(kit,copy,upper,lower,femurLength,front){
 
 // Two flexible feed hoses per leg. Sweep circular sections in the moving hinge
 // frame so the fittings stay registered when the knee pole rotates.
-function lines(parent,upper,barrel,front){
+function lines(parent,upper,barrel,body,front){
  const path=new T.CubicBezierCurve3(V(),V(),V(),V())
  const geo=new T.BufferGeometry(),steps=18,sides=8
  const pos=new T.BufferAttribute(new Float32Array(2*(steps+1)*sides*3),3)
@@ -158,22 +167,23 @@ function lines(parent,upper,barrel,front){
  const tube=mesh(geo,mat(0x242327,.19,.58,{side:T.DoubleSide}),0,0,0,parent)
  tube.name=barrel.name.replace('twin barrels','hoses')
  tube.frustumCulled=false
- // Front pairs share the outboard manifold. The fixed end uses the
- // shoulder's radial frame, independent of the moving femur and ram.
- const radial=V(front*.5,0,Math.sqrt(.75)),out=V(front*radial.z,0,-.5)
+ const down=V(),radius=front ? .018 : .013
  const p=V(),d=V(),x=V(),y=V(),next=V()
  return side=>{
   let k=0
   for(const s of [-1,1]){
    if(front){
-    path.v0.copy(upper.position).addScaledVector(radial,.073).addScaledVector(out,.176)
-    path.v0.y+=s*.032
-    path.v1.copy(path.v0).addScaledVector(radial,.21).addScaledVector(out,.18)
-    path.v1.y+=s*.09
-    // side = axis x up points left on a forward-facing link.
-    const sign=-front,x=s>0?.124:.556
-    path.v3.set(x,0,sign*(track+.111)).applyQuaternion(barrel.quaternion).add(barrel.position)
-    path.v2.copy(path.v3).addScaledVector(side,sign*.19).addScaledVector(out,.09)
+    // Launch below the hip and bow forward, with a separate bend radius
+    // per line. The other tangent follows the rotating barrel fitting.
+    path.v0.set(front*(manifold.x+s*manifold.spacing),manifold.y,
+     manifold.z+manifold.depth+manifold.nozzle).applyMatrix4(body.matrix)
+    path.v1.copy(path.v0)
+    path.v1.z+=.36
+    path.v1.y-=s>0?.34:.21
+    path.v3.set(s>0?.54:.37,-.131,front*track).applyQuaternion(barrel.quaternion).add(barrel.position)
+    down.set(0,-1,0).applyQuaternion(barrel.quaternion)
+    path.v2.copy(path.v3).addScaledVector(down,s>0?.39:.29)
+    path.v2.x=front*Math.max(.415,front*path.v2.x)
    }else{
     path.v0.set(.025,-.088,s*.158).applyQuaternion(upper.quaternion).add(upper.position)
     path.v1.set(.05,-.34,s*.36).applyQuaternion(upper.quaternion).add(upper.position)
@@ -191,7 +201,7 @@ function lines(parent,upper,barrel,front){
     for(const [u,v] of ring){
      const a=x.x*u+y.x*v,b=x.y*u+y.y*v,c=x.z*u+y.z*v
      normal.setXYZ(k,a,b,c)
-     pos.setXYZ(k++,p.x+a*.013,p.y+b*.013,p.z+c*.013)
+     pos.setXYZ(k++,p.x+a*radius,p.y+b*radius,p.z+c*radius)
     }
    }
   }

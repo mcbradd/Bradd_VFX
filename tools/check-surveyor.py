@@ -21,9 +21,9 @@ with sync_playwright() as p:
         ('gate',(0,0,1440,697),[92.2,87.6,81.6,53.3]),
         ('sky',(0,0,530,86),[15.2,22.1,28.9,7.2]),
         ('foreground',(0,560,680,137),[115.9,109.6,101,38.5]),
-        ('chassis',(565,150,200,205),[86.9,86.9,86.4,56.3]),
-        ('near leg',(780,170,180,450),[98.2,87.1,73,57.1]),
-        ('hills',(0,150,330,110),[113.8,112.2,108.6,29.8])
+        ('chassis',(565,150,200,205),[79.8,85.1,89.1,55.5]),
+        ('near leg',(780,170,180,450),[107.6,100,89.6,61.8]),
+        ('hills',(0,150,330,110),[120.6,113.1,105,32.2])
     ]:
         region=frame[y:y+h,x:x+w]
         measurement=np.r_[region.mean(axis=(0,1)),region.std()]
@@ -106,6 +106,37 @@ with sync_playwright() as p:
       // actual hose vertices against the full width of the objective.
       const clock=gaitClock(),hoses=rig.children.filter(o=>/ (1|6) hoses$/.test(o.name))
       if(hoses.length!==2)throw Error('Missing front hose pairs')
+      const {manifold}=await import('./surveyor-mounts.js')
+      const point=new T.Vector3(),center=new T.Vector3()
+      function checkFront(index,sign,hose){
+        const barrel=walk.drives[index].barrel
+        const arm=rig.getObjectByName('Surveyor '+(index+1)+' femur')
+        // Sample the moving surfaces against the lens and the complete
+        // envelope of the fixed supply block, including its couplings.
+        for(const group of [arm,barrel]){
+          group.updateMatrixWorld()
+          group.traverse(part=>{
+            if(!part.isMesh)return
+            const vertices=part.geometry.attributes.position
+            for(let k=0;k<vertices.count;k+=11){
+              point.fromBufferAttribute(vertices,k).applyMatrix4(part.matrixWorld).sub(body.position)
+              const {x,y,z}=point
+              if(z>.67&&z<1.12&&Math.hypot(x,y+.055)<.335)throw Error('Joint in lens')
+              if(Math.abs(sign*x-manifold.x)<.083&&Math.abs(y-manifold.y)<.05&&
+                 z>manifold.z-manifold.depth&&z<manifold.z+.129)throw Error('Joint in manifold')
+            }
+          })
+        }
+        const pts=hose.geometry.attributes.position
+        for(const s of [-1,1]){
+          const start=s<0?0:pts.count/2
+          // The terminal ring must follow the inner ram in every pose.
+          center.setScalar(0)
+          for(let k=0;k<8;k++)center.add(point.fromBufferAttribute(pts,start+pts.count/2-8+k))
+          point.set(s>0?.54:.37,-.131,sign*walk.drives[index].track).applyMatrix4(barrel.matrixWorld)
+          if(center.divideScalar(8).distanceTo(point)>1e-5)throw Error('Detached hydraulic line')
+        }
+      }
       const commands=[0,1,3,2,0,3,1,2]
       let mode=0
       const planted=[]
@@ -117,6 +148,10 @@ with sync_playwright() as p:
         const {base,here,poses}=walk.state
         const y=base+gait.clearance+.065-840*1.62/20700
         if(Math.abs(body.position.y-y)>1e-8||body.quaternion.w!==1)throw Error('Gait moved deck')
+        if(i%6===0){
+          checkFront(0,1,hoses[0])
+          checkFront(5,-1,hoses[1])
+        }
         for(const hose of hoses){
           const points=hose.geometry.attributes.position
           for(let j=0;j<points.count;j++){

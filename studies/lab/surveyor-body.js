@@ -1,3 +1,4 @@
+import {hipAngle,hipRadius,manifold} from './surveyor-mounts.js'
 import {T,V,mat,tau,pi} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 
@@ -260,9 +261,10 @@ export function buildBody(parent){
   }
  }
  for(let i=0;i<6;i++){
-  const angle=tau*(i+.5)/6
+  const angle=hipAngle(i)
   const axis=radial(angle,1,0)
-  const pivot=radial(angle,.772,-.092)
+  const pivot=radial(angle,hipRadius(i),-.092)
+  if(i===0||i===5)barrel(.177,-.16,-.04,iron,pivot,axis,.014,36)
   barrel(.174,-.05,.054,iron,pivot,axis,.018,36)
   barrel(.148,.052,.08,steel,pivot,axis,.007,36)
   barrel(.132,.078,.087,rubber,pivot,axis,.003,36)
@@ -332,18 +334,14 @@ export function buildBody(parent){
   bolt(radial(angle,.524,.486),normal,.011)
  }
  for(const sign of [-1,1]){
-  const side=V(sign*.42,-.062,.776)
-  const housing=new T.BoxGeometry(.102,.212,.085)
-  add(housing,iron,side.clone().add(V(0,0,-.031)))
-  for(const y of [-.089,.089])bolt(side.clone().add(V(sign*.044,y,.012)),front,.007)
-  barrel(.093,-.105,.039,dark,side,front,.018,32)
-  for(const y of [-.061,.064]){
-   const position=side.clone().add(V(0,y,0))
-   barrel(.048,.021,.05,trim,position,front,.004,32)
-   barrel(.038,.045,.058,rubber,position,front,.003,32)
-   barrel(.021,.054,.061,light,position,front,.002,24)
-   barrel(.015,.06,.064,dark,position,front,.002,24)
-   barrel(.009,.064,.066,light,position,front,.001,16)
+  // The front supply and return terminate below the swept hip bearings.
+  const block=V(sign*manifold.x,manifold.y,manifold.z)
+  add(new T.BoxGeometry(.166,.1,2*manifold.depth),iron,block)
+  for(const s of [-1,1]){
+   const port=block.clone().add(V(sign*s*manifold.spacing,0,manifold.depth))
+   barrel(.034,-.008,.016,steel,port,front,.003,6)
+   barrel(.027,.016,.041,gold,port,front,.003,12)
+   barrel(.022,.041,.059,rubber,port,front,.002,16)
   }
  }
  // The objective is layered with stepped baffles, an engraved outer rim
