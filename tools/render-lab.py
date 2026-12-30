@@ -11,20 +11,21 @@ with sync_playwright() as p:
   if t.locator('#launch').count():t.locator('#launch').click()
   t.wait_for_selector('#status:text("orbit")')
   water=shot=="water"
-  fps=25 if water else 20
+  boiler=shot=='smoke'
+  fps=24 if boiler else 25 if water else 20
   t.evaluate("""fps=>{
    const c=document.querySelector('canvas'),el=document.querySelector('#time')
    window.snap=(n)=>new Promise(done=>{
-    el.value=(240+(fps===25?Math.max(0,n-1):n)*100/fps)%1800;el.dispatchEvent(new Event('input'))
+    el.value=fps===24?(n?Math.round((n-1)*100/24):650):(240+(fps===25?Math.max(0,n-1):n)*100/fps)%1800;el.dispatchEvent(new Event('input'))
     requestAnimationFrame(()=>done(c.toDataURL(n>0?'image/jpeg':'image/webp',n?.95:.88).split(',')[1]))
    })
   }""",fps)
   cover=base64.b64decode(t.evaluate('snap(0)'))
   (folder/(shot+'-stage.webp')).write_bytes(cover)
-  if water:
-   subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(folder/'water-stage.webp'),'-vf','scale=288:-2',str(folder/'water.webp')],check=True)
-  proc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-framerate',str(fps),'-c:v','mjpeg','-i','pipe:0','-vf','scale=800:-2' if water else 'scale=672:-2','-c:v','libx264','-crf','23','-pix_fmt','yuv420p','-movflags','+faststart',str(folder/(shot+'.mp4'))],stdin=subprocess.PIPE)
-  for n in range(1,451 if water else 81):proc.stdin.write(base64.b64decode(t.evaluate('n=>snap(n)',n)))
+  if water or boiler:
+   subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(folder/(shot+'-stage.webp')),'-vf','scale=288:-2',str(folder/(shot+'.webp'))],check=True)
+  proc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-framerate',str(fps),'-c:v','mjpeg','-i','pipe:0','-vf','scale=912:-2' if boiler else 'scale=800:-2' if water else 'scale=672:-2','-c:v','libx264','-crf','23','-pix_fmt','yuv420p','-movflags','+faststart',str(folder/(shot+'.mp4'))],stdin=subprocess.PIPE)
+  for n in range(1,362 if boiler else 451 if water else 81):proc.stdin.write(base64.b64decode(t.evaluate('n=>snap(n)',n)))
   proc.stdin.close()
   assert proc.wait()==0
   if water:

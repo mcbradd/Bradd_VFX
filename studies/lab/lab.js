@@ -1,4 +1,4 @@
-import {entries} from './studies.js?v=4'
+import {entries} from './studies.js?v=5'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
@@ -10,27 +10,32 @@ get('type').textContent=type
 get('number').textContent='STUDY '+String(index+1).padStart(2,'0')
 get('lede').textContent=lead;get('try').textContent=action;get('guide').textContent=notes
 get('sources').innerHTML=sources.map(n=>'<a href="guide.html#post-'+String(n).padStart(2,'0')+'">Source '+n+'</a>').join(' &nbsp; ')
-get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img alt="" src="'+key+'.webp"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
+get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img alt="" src="'+key+'.webp?v=5"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
+const boiler=id==='smoke'
+const duration=boiler?361/24:18
+const start=boiler?0:2.4
+get('time').max=Math.floor(duration*100)
 const preview=get('preview')
-preview.poster=id+'-stage.webp?v=4'
+preview.poster=id+'-stage.webp?v=5'
 preview.muted=true
 let launched=false
 preview.ontimeupdate=()=>{
  if(!launched&&preview.currentTime){
-  time=(2.4+preview.currentTime)%18
+  time=(start+preview.currentTime)%duration
   get('time').value=Math.round(time*100)
  }
 }
 function previewPlayback(){
  if(launched)return
  if(active){
-   if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4?v=4'
+   if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4?v=5'
    preview.play().catch(()=>{if(!launched)play(false)})
  }else preview.pause()
 }
-let variant=0,pass=0,time=2.4,gain=1
+let variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
+get('time').value=time*100
 function buttons(group,names,change){
  const el=get(group)
  for(const [i,name] of names.entries()){
@@ -39,7 +44,14 @@ function buttons(group,names,change){
   el.append(b)
  }
 }
-buttons('variants',options,i=>variant=i)
+buttons('variants',options,i=>{
+ variant=i
+ if(boiler&&active&&i===3&&time<13.3){
+  time=13.35
+  get('time').value=Math.round(time*100)
+  if(!launched)preview.currentTime=time
+ }
+})
 buttons('passes',['Final','Clay','Mesh','Effects','Split'],i=>{
  pass=i
  get('wipe').hidden=i!==4
@@ -60,7 +72,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=id==='water'?import('./water.js?v=4'):['fire','smoke'].includes(id)?import('./plume.js?v=2'):import('./machines.js')
+ const load=boiler?import('./boiler.js'):id==='water'?import('./water.js?v=4'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const demo=await (await load).build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
@@ -68,7 +80,7 @@ async function run(){
  const clamp=T.MathUtils.clamp
  const fingers=new Map()
  function orbit(dx,dy){
-  yaw-=dx*.006;pitch=clamp(pitch+dy*.005,.035,1.34);dirty=true
+  yaw-=dx*.006;pitch=clamp(pitch+dy*.005,boiler?-.95:.035,1.34);dirty=true
  }
  function scale(f){zoom=clamp(zoom*f,.64,1.7);dirty=true}
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,new T.Vector2(e.clientX,e.clientY))}
@@ -101,7 +113,8 @@ async function run(){
  scene.background=mode===0?bg:black
  world.visible=mode!==3
  if(id==='fire'||id==='smoke')fx.visible=mode!==1&&mode!==2
- renderer.render(scene,camera)
+ if(demo.render)demo.render(renderer,camera,mode)
+ else renderer.render(scene,camera)
  scene.overrideMaterial=null;scene.background=bg;world.visible=fx.visible=true
  }
  let last=performance.now()
@@ -113,13 +126,13 @@ async function run(){
   if(late>9&&scaleFactor>.57){scaleFactor=Math.max(.56,scaleFactor*.81);late=0;resize()}
   if(stable>200&&scaleFactor<1){scaleFactor=Math.min(1,scaleFactor+.08);stable=0;resize()}
  }
- if(active){time=(time+dt)%18;get('time').value=Math.round(time*100)}
+ if(active){time=(time+dt)%duration;get('time').value=Math.round(time*100)}
  if(dirty||active){
  const d=zoom*demo.distance
  camera.position.copy(demo.target).add(V(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch)))
  camera.lookAt(demo.target)
  demo.update(time,gain,variant)
- demo.before?.(renderer,camera)
+ demo.before?.(renderer,camera,yaw,pitch,zoom)
  if(pass===4){
  const w=canvas.clientWidth,h=canvas.clientHeight
  const cut=Math.round(w*get("wipe").value/100)
@@ -142,7 +155,7 @@ async function run(){
 function launch(){
  if(launched)return
  launched=true
- if(active)time=(2.4+preview.currentTime)%18
+ if(active)time=(start+preview.currentTime)%duration
  preview.pause()
  get('status').textContent='Loading 3D'
  get('launch').textContent='Loading…'

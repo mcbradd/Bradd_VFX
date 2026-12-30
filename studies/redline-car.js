@@ -339,8 +339,9 @@ vec3 markings(vec3 paint,vec3 N,vec3 V,float water){
      // Project along the slope of the bonnet, above the low splitter.
      vec2 hood=vec2(p.x,.51*p.y-.86*p.z);
      ink=printAt(hood,vec2(0.,-1.393),vec2(.475),vec2(0.,0.),4.);
-     ink+=printAt(hood,vec2(0.,-1.721),vec2(.414,.126),vec2(1.,4.),1.);
-     if(p.z>2.27){
+     ink+=printAt(hood,vec2(0.,-1.719),vec2(.419,.15),vec2(1.,4.),1.);
+     // Keep the crest cutoff in the same projection as the lettering.
+     if(hood.y< -1.802){
        badge=true;
        ink=printAt(hood,vec2(0.,-1.878),vec2(.122,.134),vec2(1.,0.),4.);
      }
@@ -405,6 +406,61 @@ vec3 markings(vec3 paint,vec3 N,vec3 V,float water){
  }
  return mix(paint,c,coverage);
 }
+// A jittered, impact-shaped stain with a tapered tail. Coordinates are
+// measured on the car, so the dirt survives camera motion and reflection.
+float splat(vec2 uv,float density,float seed,float elongation){
+ vec2 cell=floor(uv);
+ float id=seed+dot(cell,vec2(1.,523.));
+ vec2 q=fract(uv)-.5+.48*(vec2(hash(id+13.),hash(id+83.))-.5);
+ float radius=.042+.158*sq(hash(id+49.));
+ q.y+=q.x*.25*(hash(id+39.)-.5);
+ q.x/=1.+elongation*smoothstep(-.08,.15,q.x);
+ float edge=length(q)+.017*sin(43.*q.y+17.*q.x);
+ float aa=clamp(.38*length(fwidth(uv)),.02,.33);
+ return (1.-smoothstep(radius-aa,radius+aa,edge))*min(1.,radius/aa)*
+        smoothstep(0.,.1,density-hash(id+2.));
+}
+
+// Wet track residue. The channels hold silt, oil, exposed primer and soot.
+vec4 roadWear(vec3 p,float pixelSize,float joint){
+ float x=abs(p.x),y=p.y,z=p.z;
+ float side=smoothstep(.62,1.04,x);
+ float front=smoothstep(1.55,2.38,z);
+ float rear=smoothstep(1.6,2.16,-z);
+ float low=1.-smoothstep(.07,.58,y);
+ float gap=abs(z)-wheelStation.y;
+ float arch=exp(-sq((length(vec2(gap,y-wheelRadius))-.46)*15.))*side;
+ // The leading tire casts a fan onto the door and the rear tire dirties
+ // the tail. Backwash from the diffuser reaches the rear fascia.
+ float behind=(z< -wheelStation.y?-wheelStation.y:wheelStation.y)-z;
+ float fan=side*smoothstep(.32,.52,behind)*(1.-smoothstep(.55,1.57,behind));
+ float height=.31+.26*(behind-.46);
+ fan*=1.-smoothstep(height-.14,height+.24,y);
+ float zone=sat(low*(.61+.24*rear)+.84*fan+.58*arch+.125*front+.19*rear);
+ float coarse=n(p*vec3(10.,14.,8.));
+ float fine=n(p*vec3(101.,137.,89.));
+ float clumps=.54*coarse+.29*n(p*33.+6.)+.17*fine;
+ // Lengthen thrown droplets rearwards. Change the seed across the car.
+ vec2 plane=vec2(-z+.81*p.x,y+.23*z-.14*p.x);
+ vec2 drift=plane+vec2(.004,.003)*(fine-.5);
+ float streak=n(vec3(plane*vec2(6.,112.),p.x*7.));
+ float splash=splat(drift*vec2(14.,26.),zone*.86,350000.,1.5);
+ float specks=splat(plane*vec2(51.,68.),zone,750000.,.43);
+ float fade=1.-smoothstep(.006,.024,pixelSize);
+ float runoff=n(vec3(p.x*49.,y*3.,z*72.));
+ float film=smoothstep(.38,.79,clumps+.23*(streak-.5)+.2*(runoff-.5)+.17*zone);
+ float mud=zone*(.058+.53*film)+(.71*splash+.91*specks)*fade;
+ mud+=.36*low*smoothstep(.57,.82,streak)*clumps;
+ // Greasy deposits collect low and streak away from wheel openings.
+ float oil=zone*smoothstep(.56,.81,.57*streak+.25*fine+.18*coarse);
+ float soot=sat(.42*arch+rear*.42+1.6*(1.-joint)+.38*low)*(.32+.94*clumps);
+ // Chips on impact faces and rubbed edges. Long scuffs run along the sill.
+ float chips=splat(vec2(p.x+.56*z,y-.48*z)*57.,front*.43+arch*.42,1250000.,.24);
+ float scuff=smoothstep(.71,.91,n(vec3(p.x*18.,(y+.033*z)*216.,z*4.5)));
+ float wear=chips*.74+scuff*low*side*smoothstep(.4,.67,clumps);
+ return clamp(vec4(mud,oil,wear*fade,soot),0.,1.);
+}
+
 void main(){
  if(pass==5){pixel=vec4(1.,float(autoFinish),float(autoPart),255.)/255.;return;}
  if(pass==6){pixel=vec4(0.,0.,0.,1.);return;}
@@ -457,6 +513,22 @@ void main(){
  bool rubber=m==10;
  float up=sat(N.y*.5+.5);
  float fill=.16+.84*smoothstep(.015,.47,autoWorld.y);
+ bool exposed=autoPart<14&&!glass&&m!=5&&m!=8&&m!=6;
+ vec4 residue=vec4(0.);
+ if(exposed){
+   residue=roadWear(autoRaw,footprint,jointShade);
+   // Shield the recessed air channels. Rain cuts paths through old dust
+   // but leaves the deposits baked onto the leading lips.
+   float access=m==2?.18:m==3?.34:m==7?.53:1.;
+   float wash=1.-.45*water;
+   residue.xz*=access;
+   residue.x*=wash*(.68+.32*smoothstep(.43,.98,abs(autoRaw.x)));
+   // Recover a filtered surface gradient for the wet dirt ridges.
+   vec3 dx=dFdx(autoWorld),dy=dFdy(autoWorld);
+   float thickness=.0014*residue.x-.00052*residue.z;
+   vec3 gradient=dFdx(thickness)*cross(dy,N)+dFdy(thickness)*cross(N,dx);
+   N=normalize(N-gradient/max(.000003,abs(dot(dx,cross(dy,N)))));
+ }
  float dirt=n(autoRaw*vec3(9.,28.,8.));
  float spray=(1.-smoothstep(.075,.38,autoRaw.y+.064*dirt))*smoothstep(.66,.99,abs(autoRaw.x));
  vec3 base=vec3(.012,.013,.016),f0=vec3(.04);
@@ -510,6 +582,10 @@ void main(){
    base=vec3(.034,.036,.043)*(1.+.27*weave*resolved);
    rough=.35+.13*dirt;
  }
+ // The rough mineral film scatters the clearcoat reflection. A wet
+ // oil streak has a much narrower reflection than the surrounding grit.
+ rough=mix(rough,.72-.19*amount,residue.x);
+ rough=mix(rough,.102,residue.y);
  vec3 R=reflect(-V,N);
  float nv=sat(dot(N,V));
  vec3 spec=envBRDF(f0,rough,nv);
@@ -614,7 +690,6 @@ void main(){
    c*=1.+(glass?.16:.035)*filmNoise;
    // Cool wet pavement return on the lower flanks.
    c+=vec3(.007,.009,.014)*(1.-up)*ao;
-   c=mix(c,vec3(.041,.032,.027),spray*sq(dirt)*.38);
  }
  // Apply before transparent spray, so the depth field cannot draw
  // body details over a dense plume. Skip the virtual mirror camera.
@@ -645,6 +720,26 @@ void main(){
    c=mix(c,wetColor,sat(water));
  }
  if((m==1&&autoPart==2)||((m==1||m==2)&&autoPart==3))c=markings(c,N,V,water);
+ // Residue crosses paint, vinyl and carbon continuously. Keep the
+ // metallic return under the grime, then add the fresh wet highlights.
+ if(exposed){
+   float wet=sat(amount)*(.36+.64*dirt);
+   float grit=n(autoRaw*173.);
+   vec3 silt=mix(vec3(.088,.057,.034),vec3(.29,.207,.135),grit);
+   vec3 bounce=.14+skyIrradiance(N)*.55+.27*key+.15*abs(N.x);
+   c*=1.-.72*residue.w;
+   c=mix(c,silt*bounce*(1.-.56*wet)+wet*.013*env,residue.x);
+   vec3 grease=vec3(.009,.008,.007)+(.035+.09*sq(1.-nv))*env;
+   c=mix(c,grease,.87*residue.y);
+   c=mix(c,vec3(.24,.216,.188)*bounce+.086*env,residue.z);
+ }else if(powder||rubber||yellow){
+   // Use unrotated wheel coordinates to keep brake dust on the spokes.
+   float dust=.57*n(autoRaw*38.)+.43*n(autoRaw*121.);
+   float deposit=smoothstep(.32,.78,dust);
+   float edge=smoothstep(.32,.395,r);
+   vec3 powderColor=mix(vec3(.034,.025,.019),vec3(.106,.079,.056),edge);
+   c=mix(c,powderColor*(.39+.56*up),deposit*(yellow?.21:rubber?.65:.49));
+ }
  c*=jointShade;
  if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*(powder?.24:2.3);
  if(pass==2&&autoPart>=14){

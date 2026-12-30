@@ -8,7 +8,7 @@ Use the source IDs in field-sources.txt to trace a claim. Each numbered section 
 
 * For an already rendered plate, use the [donor study](../studies/field/) and preserve source times. It has no free camera.
 * For the [inlet](../studies/lab/?study=water), render opaque depth first. Bend the source lookup only when the shifted depth is behind the water. Use an unsigned-byte target without floating-point render support. The impact uses a common launch time for ballistic parcels, a widening ring and surface displacement.
-* For [smoke](../studies/lab/?study=smoke) and [fire](../studies/lab/?study=fire), gate density in world space and integrate front to back. Change the density field before the lighting ramp. Smoke rings use expanding toroidal cores. Sparks and the local fire light share the burner origin. Both volumes are bounded procedural fields, with no pressure solve.
+* For [Pressure](../studies/lab/?study=smoke), follow the [boiler shot specification](pressure.md). Compare the relief jets and firebox exhaust at 6.5 seconds. For [fire](../studies/lab/?study=fire), gate density in world space and integrate front to back. Sparks and the local fire light share the burner origin.
 * For articulated parts, the surveyor solves each leg geometrically. Inspect a crouch and wide stance. For flexible contact, the mantle is an analytic example. Use the constraint trials in source 37 before moving to a garment solver.
 * For a reflective vehicle see the [Redline material notes](redline-realism.md). Compare mirrored, reduced-resolution and full-resolution views. Do not assume a visible change proves realism.
 
@@ -23,6 +23,7 @@ From the Pages root, use Python with Markdown and Playwright, Chrome and FFmpeg.
     python tools/pack-gallery.py
     python tools/pack-gallery.py --check
     python tools/check-field.py http://127.0.0.1:8247
+    python tools/check-pressure.py http://127.0.0.1:8247
     python tools/check-lab.py http://127.0.0.1:8247
 
-Repeat the last two checks against https://mcbradd.github.io/Bradd_VFX after deploying main. The desktop matrix includes all four variants and five passes for each 3D study. The mobile matrix checks layout, camera reset and playback in Chromium emulation. The repair test sends continuous touch sequences, including two reversals in one gesture. Use the [asset list](../studies/lab/credits.md) for provenance.
+Repeat the last three checks against https://mcbradd.github.io/Bradd_VFX after deploying main. The desktop matrix includes all four variants and five passes for each 3D study. The mobile matrix checks layout, camera reset and playback in Chromium emulation. The repair test sends continuous touch sequences, including two reversals in one gesture. Use the [asset list](../studies/lab/credits.md) for provenance.
