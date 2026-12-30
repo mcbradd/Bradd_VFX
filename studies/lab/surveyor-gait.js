@@ -40,7 +40,7 @@ export function gaitClock(){
   // cannot move an existing foothold or redirect an airborne foot.
   now.atCycle=cycle=>{
    if(plans.has(cycle))return plans.get(cycle)
-   let lo=time-3,hi=time
+   let lo=time-6,hi=time
    for(let i=0;i<36;i++){
     const mid=(lo+hi)/2
     if(sample(mid).cycle<cycle)lo=mid

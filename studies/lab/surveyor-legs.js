@@ -4,8 +4,8 @@ import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 
-import {speeds,steady} from './surveyor-gait.js'
-export {speeds,gaitClock} from './surveyor-gait.js'
+import {speeds,steady} from './surveyor-gait.js?v=lunar1'
+export {speeds,gaitClock} from './surveyor-gait.js?v=lunar1'
 const upperLength = 1.04, lowerLength = 1.58, ankleHeight = .18
 const up = V(0,1,0)
 const clamp = T.MathUtils.clamp
@@ -396,6 +396,14 @@ export function buildLegs(parent,body){
    leg.drive.pose(side,stroke)
   }
   return travel
+ }
+ // Solve historical contacts without moving the displayed linkage.
+ const probes=legs.map(leg=>({...leg,foot:new T.Group()}))
+ const contacts=legs.map(()=>({foot:V(),normal:V(),load:0}))
+ const proxy=new T.Group()
+ update.contact=(cycle,gait,height,settings)=>{
+  const step={...gait.atCycle(cycle),cycle,atCycle:gait.atCycle}
+  return support(probes,contacts,proxy,height,step,settings)
  }
  update.drives=legs.map(leg=>leg.drive)
  update.joints=legs.map(leg=>leg.joints)

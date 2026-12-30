@@ -31,6 +31,35 @@ with sync_playwright() as p:
         print(name,measurement.round(2),f'{error:.2%}',flush=True)
         assert error<=.08,name
     page.set_viewport_size(dict(width=1440,height=960))
+    # Inspect the displayed assemblies through a seek, including a return
+    # from beyond the particle lifetime to force reconstruction.
+    page.evaluate("""async()=>{
+      const {world}=await import('./common.js')
+      const rotor=world.getObjectByName('Surveyor / radar'),lamps=[]
+      let dust
+      world.traverse(o=>{
+        if(o.isSprite)lamps.push(o)
+        if(o.geometry?.attributes.mist)dust=o
+      })
+      const [stones]=dust.parent.children
+      async function sample(t){
+        const slider=document.querySelector('#time')
+        slider.value=t
+        slider.dispatchEvent(new Event('input'))
+        await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+        if(!dust.count||!stones.count||stones.count%30)throw Error('Missing tripod debris')
+        return [rotor.rotation.y,lamps.map(l=>l.material.opacity),
+          ...[stones,dust].map(m=>Array.from(m.instanceMatrix.array.slice(0,m.count*16)))]
+      }
+      const a=await sample(240),b=await sample(282)
+      if(lamps.length!==4||a[0]>=b[0]||a[1].join()===b[1].join())throw Error('Instrument animation')
+      await sample(811)
+      const replay=await sample(240)
+      for(const i of [2,3]){
+        if(a[i].length!==replay[i].length||a[i].some((v,j)=>!(Math.abs(v-replay[i][j])<1e-5)))
+          throw Error('Debris changed on replay')
+      }
+    }""")
     result=page.evaluate("""async()=>{
       const {T}=await import('./common.js')
       const {buildGround}=await import('./surveyor-ground.js')

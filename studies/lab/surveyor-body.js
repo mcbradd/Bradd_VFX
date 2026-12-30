@@ -122,7 +122,7 @@ function caution(){
  return mat(0xffffff,0,.63,{map,alphaTest:.45,polygonOffset:true,polygonOffsetFactor:-2})
 }
 
-function optics(){
+function optics(scan){
  const map=print(512,512,c=>{
   const gradient=c.createRadialGradient(256,256,0,256,256,256)
   for(const [distance,color] of [[0,'#152844'],[.24,'#263955'],[.28,'#132339'],[.48,'#203955'],[.52,'#618bc0'],[.54,'#1b3657'],[.72,'#264b76'],[.81,'#406fab'],[.89,'#12274a'],[1,'#0a203c']])gradient.addColorStop(distance,color)
@@ -134,16 +134,6 @@ function optics(){
    c.lineWidth=i%3===0?1:2
    c.arc(256,256,85+i*4.8,0,tau)
    c.stroke()
-  }
-  for(let i=0;i<9;i++){
-   c.beginPath()
-   c.fillStyle='#050b13'
-   c.moveTo(256,256)
-   for(const offset of [-.33,.33]){
-    const a=i*tau/9+offset
-    c.lineTo(256+68*Math.cos(a),256+68*Math.sin(a))
-   }
-   c.fill()
   }
  })
  const glass=new T.MeshPhysicalMaterial({
@@ -159,10 +149,26 @@ function optics(){
    vec3 eye=normalize(-mvPosition.xyz);
    pupilShift=vec2(dot(eye,modelViewMatrix[0].xyz),dot(eye,modelViewMatrix[1].xyz));
   `)
-  shader.fragmentShader='varying vec2 pupilShift;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.uniforms.scan=scan
+  shader.fragmentShader='uniform vec2 scan; varying vec2 pupilShift;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
    vec2 apertureUV=vMapUv-.5+.105*pupilShift;
    vec2 coords=apertureUV+.5;
    vec3 pupil=texture2D(map,coords).rgb;
+   // Eight overlapping leaves behind the curved glass. The straight
+   // inner edges stay tangent to the variable entrance pupil.
+   vec2 q=apertureUV+vec2(0.,scan.y);
+   float r=length(q),sector=.78539816;
+   float a=atan(q.y,q.x)+scan.x*4.;
+   float local=mod(a+sector*.5,sector)-sector*.5;
+   float blade=r*cos(local)-scan.x;
+   float leaf=(a+acos(clamp(scan.x/max(.001,r),0.,1.)))/sector;
+   float seam=fract(leaf);
+   float steel=.35+.38*seam+.16*cos(floor(leaf)*sector);
+   steel+=.6*smoothstep(.94,1.,seam)-.26*(1.-smoothstep(.0,.08,seam));
+   vec3 leaves=vec3(.16,.24,.32)*steel;
+   leaves+=.24*exp(-abs(blade)*240.);
+   vec3 opening=vec3(.003,.01,.027)+vec3(.02,.07,.14)*pow(r/.26,3.);
+   pupil=mix(mix(opening,leaves,smoothstep(-.004,.004,blade)),pupil,smoothstep(.265,.284,length(apertureUV)));
    float edge=length(vMapUv-.5);
    diffuseColor.rgb*=mix(pupil,vec3(.007,.018,.039),smoothstep(.405,.5,edge));
   `).replace('#include <emissivemap_fragment>',`
@@ -183,7 +189,25 @@ function optics(){
 export function buildBody(parent){
  const finish=finishes()
  const {yellow,iron,dark,steel,trim,rubber,gold}=finish
- const batches=new Map()
+ const scan={value:new T.Vector2()}
+ const lamps=[]
+ const haloMap=print(64,64,c=>{
+  const g=c.createRadialGradient(32,32,0,32,32,32)
+  for(const [r,a] of [[0,1],[.2,.52],[.55,.11],[1,0]])g.addColorStop(r,'rgba(255,255,255,'+a+')')
+  c.fillStyle=g
+  c.fillRect(0,0,64,64)
+ })
+ function lamp(root,point,color,radius){
+  const core=new T.Mesh(new T.SphereGeometry(radius,12,8),new T.MeshBasicMaterial())
+  const halo=new T.Sprite(new T.SpriteMaterial({map:haloMap,color,blending:T.AdditiveBlending,depthWrite:false}))
+  core.position.copy(point)
+  halo.material.allowOverride=false
+  halo.scale.setScalar(radius*10)
+  core.add(halo)
+  root.add(core)
+  lamps.push({core,halo,tint:new T.Color(color)})
+ }
+ let batches=new Map()
  const up=V(0,1,0),front=V(0,0,1)
  const light=new T.MeshStandardMaterial({color:0x205881,emissive:0x449be0,emissiveIntensity:1.3})
  function add(geometry,material,position=V(),axis=up){
@@ -379,7 +403,7 @@ export function buildBody(parent){
  glass.scale(1,.36,1)
  const position=glass.attributes.position,uv=glass.attributes.uv
  for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/.55,.5-position.getZ(i)/.55)
- add(glass,optics(),lens.clone().add(V(0,0,.155)),front)
+ add(glass,optics(scan),lens.clone().add(V(0,0,.155)),front)
  for(const [material,parts] of batches){
   for(const part of parts.slice(start.get(material)??0)){
    part.translate(0,.055,0).scale(.89,.89,1).translate(0,-.055,0)
@@ -395,6 +419,12 @@ export function buildBody(parent){
  const dish=mount.clone().add(V(0,.215,0))
  const direction=V(-.49,.65,.58).normalize()
  rod(mount.clone().add(V(0,.167,0)),dish,.025,dark)
+ const swivel=new T.Group()
+ swivel.name='Surveyor / radar'
+ swivel.position.copy(dish)
+ parent.add(swivel)
+ const fixed=batches
+ batches=new Map()
  const profile=[]
  for(let i=0;i<=14;i++){
   const r=i*.011
@@ -414,8 +444,13 @@ export function buildBody(parent){
   const arm=radial(i*tau/3,.147,.066).applyQuaternion(rotate).add(dish)
   rod(arm,tip,.0035,steel)
  }
+ flush(swivel,dish)
+ lamp(swivel,direction.clone().multiplyScalar(.148),0xff1020,.016)
+ batches=fixed
+ const colors=[0xff1020,0x167aff,0x14ff58]
  for(const [x,z,height] of [[.35,-.15,.49],[.443,-.106,.29],[.178,-.32,.225]]){
   const foot=V(x,.534,z)
+  lamp(parent,V(x,.54+height,z),colors.shift(),.013)
   barrel(.049,-.035,.05,iron,foot)
   barrel(.031,.051,.106,trim,foot)
   barrel(.019,.105,.16,dark,foot)
@@ -423,12 +458,36 @@ export function buildBody(parent){
   barrel(.013,.152,.177,trim,foot,up,.002,12)
   barrel(.007,height-.017,height+.003,dark,foot,up,.002,12)
  }
- // The stationary fittings follow one chassis transform. One draw per finish.
- for(const [material,parts] of batches){
-  const geometry=mergeGeometries(parts)
-  const object=new T.Mesh(geometry,material)
-  object.castShadow=object.receiveShadow=true
-  object.name='Surveyor / chassis'
-  parent.add(object)
+ flush(parent,V())
+ function flush(root,origin){
+  for(const [material,parts] of batches){
+   const geometry=mergeGeometries(parts)
+   const object=new T.Mesh(geometry,material)
+   object.castShadow=object.receiveShadow=true
+   object.name='Surveyor / chassis'
+   geometry.translate(-origin.x,-origin.y,-origin.z)
+   root.add(object)
+  }
+ }
+ return (time,here,height)=>{
+  swivel.rotation.y=time*tau/14
+  lamps.forEach(({core,halo,tint},i)=>{
+   const pulse=T.MathUtils.smoothstep(Math.cos(tau*(time/[1.4,1.05,1.22,1.57][i]+i*.31)),.12,.84)
+   core.material.color.copy(tint).multiplyScalar(.28+4*pulse)
+   halo.material.opacity=pulse*.85
+  })
+  // Sweep the sight line from nearby tread to distant terrain.
+  const pitch=.29+.235*Math.sin(time*1.43)+.03*Math.sin(time*3.1)
+  let range=0,previous=0
+  for(;range<16;range+=.125){
+   const z=range+1.1
+   const gap=parent.position.y-.055-range*pitch-height(here.x+here.s*z,here.z+here.c*z)
+   if(gap<=0){
+    if(range>0)range-=.125*gap/(gap-previous)
+    break
+   }
+   previous=gap
+  }
+  scan.value.set(.044+.174*T.MathUtils.smoothstep(range,1.5,8),.13*pitch)
  }
 }

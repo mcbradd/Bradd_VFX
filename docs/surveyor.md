@@ -4,6 +4,12 @@
 
 Pause with one tripod in the air. Switch to Effects to see the two support groups, increase elevation and frequency, then compare the joint angles in Crouch and Wide stance. Split compares the same solved pose in clay and final lighting. The time slider revisits the current 18-second interval. Playback advances to the next interval without resetting travel. New terrain selects a fresh seed.
 
+## Instruments and surface detail
+
+The receiver turns once every 14 seconds. Its red beacon and the three antenna lamps use independent pulse periods. The eye scans down the route and samples terrain height along its sight line. Near ground closes the eight shader blades under the glass. Distant ground opens them. Orbiting the viewer leaves that measurement unchanged.
+
+At each half cycle, [the surface simulation](../studies/lab/surveyor-dust.js) reconstructs the landing tripod from the gait clock. Each pad scatters ten grains under 1.62 m/s² gravity. Fixed 30 Hz paths record slope impacts and rolling distance for replay. A rough powder layer catches light on upward-facing surfaces. Soft, textured dust swells follow the lifting ankle and fade as the foot moves away. The curls are an artistic approximation of suspended dust in low gravity.
+
 ## From tread cycle to ground contact
 
 The [joint deformation trial](field-craft.md#post-18) motivates separate rigid links. The [motion audit](field-craft.md#post-24) leaves an important question open. Does a planted foot keep its world coordinate while the camera follows the vehicle?

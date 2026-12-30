@@ -1,6 +1,7 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,gaitClock} from './surveyor-legs.js?v=hoses2'
-import {buildBody} from './surveyor-body.js?v=hoses2'
+import {buildLegs,gaitClock} from './surveyor-legs.js?v=lunar1'
+import {buildBody} from './surveyor-body.js?v=lunar1'
+import {lunarSurface} from './surveyor-dust.js?v=lunar1'
 import {buildGround} from './surveyor-ground.js?v=perf2'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
@@ -154,7 +155,7 @@ export async function build(settings){
   return {source,twin}
  })
  const close=walk.drives[5]
- const [ground]=await Promise.all([groundRequest,buildBody(body),lightRequest])
+ const [ground,instruments]=await Promise.all([groundRequest,buildBody(body),lightRequest])
  scene.background=null
  body.traverse(o=>{
   if(o.isMesh&&o.material.metalness>.3){o.material.envMap=scene.environment;o.material.envMapIntensity=.93}
@@ -173,6 +174,7 @@ export async function build(settings){
   o.material.envMapIntensity=.19
   o.material.color.multiply(new T.Color(.75,.72,.68))
  })
+ const debris=lunarSurface(rig,floor,ground.height,walk,settings)
  const sun=key(0xfff2e2,5.0,[-8,6.4,-1.2],6)
  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches?1536:3072)
  sun.shadow.bias=-.000045;sun.shadow.normalBias=.003;sun.shadow.radius=1.35
@@ -191,6 +193,8 @@ export async function build(settings){
    rig.rotation.y=fx.rotation.y=here.yaw
    floor.position.x=-here.x
    ground.update(travel)
+   instruments(elapsed,here,ground.height)
+   debris.update(gait,here)
    diagnose(walk.joints,walk.state,body.position.y)
    target.y=.833+walk.state.base
    this.distance=gait.distance
@@ -242,6 +246,7 @@ export async function build(settings){
    else focus=-optic.set(0,-.055,1.12).applyMatrix4(body.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z
   },
   render(r,camera,mode){
+   debris.visible=mode===0
    fx.visible=mode===3
    if(mode===3)for(const {source,twin} of hydraulicView){
     twin.position.copy(source.position)

@@ -47,7 +47,16 @@ with sync_playwright() as p:
     hashes=set()
     for i in range(4):
      t.locator('#variants button').nth(i).click()
+     # The walker eases new commands over 1.15 s. Compare all four
+     # gaits at the same later time, then rewind before the next command.
+     if id=='walker':
+      assert snap()==original,('instantaneous gait jump',i)
+      t.locator('#time').fill('400')
      hashes.add(snap())
+     if id=='walker':
+      t.locator('#time').fill('240')
+      snap()
+    if id=='walker':assert len(hashes)==4,id
     assert len(hashes)>1,id
     for i in [1,2,3,4]:
      t.locator('#passes button').nth(i).click()
