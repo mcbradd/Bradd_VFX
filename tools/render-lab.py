@@ -13,7 +13,7 @@ with sync_playwright() as p:
    from pressure_audio import analyse
    source=Path(os.environ.get('BOILER_SOURCE',video))
    analyse(source,folder/'assets/boiler-drive.json')
-  t.set_viewport_size(dict(width=1888,height=1450) if boiler else dict(width=1250,height=900))
+  t.set_viewport_size(dict(width=1888,height=1450) if boiler else dict(width=2087,height=1200) if shot=='walker' else dict(width=1250,height=900))
   t.goto(sys.argv[1].rstrip('/')+'/studies/lab/?study='+shot+('&capture' if boiler else ''))
   t.wait_for_selector('#status:text("orbit")')
   water=shot=="water"
@@ -29,9 +29,9 @@ with sync_playwright() as p:
   }""",fps)
   cover=base64.b64decode(t.evaluate('snap(0)'))
   (folder/(shot+'-stage.webp')).write_bytes(cover)
-  if water or boiler:
+  if water or boiler or shot=='walker':
    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(folder/(shot+'-stage.webp')),'-vf','scale=288:-2',str(folder/(shot+'.webp'))],check=True)
-  video_filter='scale=800:-2' if water else 'scale=672:-2'
+  video_filter='scale=800:-2' if water else 'scale=960:-2' if shot=='walker' else 'scale=672:-2'
   encoding=['-crf','23']
   if boiler:
    video_filter='scale=1888:1072:out_color_matrix=bt709:out_range=tv,setsar=1'

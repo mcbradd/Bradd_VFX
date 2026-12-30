@@ -82,51 +82,6 @@ function silk(){
   pos.needsUpdate=true;geo.computeVertexNormals();cloth.frustumCulled=false
  }}
 }
-function walker(){
- const bot=group(fx,0,0,0)
- const shell=mat(0xd18417,.42,.3)
- for(let i=0;i<5;i++){
-  const radius=[.51,.62,.65,.61,.49][i]
-  cyl(radius,.125,i%2?steel:shell,0,i*.105-.21,0,bot)
- }
- bead(.48,steel,0,.18,0,bot).scale.y=.52
- round(.275,.26,black,0,.03,.61,bot);ring(.227,.035,nickel,0,.03,.755,bot)
- bead(.192,mat(0x164361,.7,.1,{emissive:0x003755}),0,.03,.74,bot).scale.z=.53
- ring(.148,.009,diode,0,.03,.821,bot);bolts(bot,.252,.75,10,.018)
- const legs=[]
- circle(6,(a,i)=>{
-  a+=pi/6
-  const links=[]
-  for(let j=0;j<2;j++){
-   const link=group(fx,0,0,0)
-   cyl(.078,1,steel,0,0,0,link)
-   cyl(.11,.52,shell,0,.13,0,link)
-   for(let y of [-.25,-.21,.36])cyl(.116,.035,nickel,0,y,0,link)
-   for(let z of [-.115,.115])cyl(.024,.84,nickel,0,0,z,link)
-   links.push(link)
-  }
-  const joints=[.17,.148,.093].map(r=>bead(r,steel,0,0,0,fx))
-  const foot=cyl(.13,.065,black,0,0,0,fx)
-  legs.push({a,i,links,joints,foot})
- })
- return {target:V(0,.74,0),distance:4.7,angle:.32,elev:.32,update(t,g,k){
- const phase=t*(k===1?6:3.3)*g
- const lift=k===2?.48+.24*sin(phase):.82+.046*sin(2*phase)
- bot.position.y=lift
- for(const {a,i,links,joints,foot} of legs){
-  const step=phase+i*pi,reach=k===3?1.76:1.55
-  const hip=V(sin(a)*.54,lift,cos(a)*.54)
-  const toe=V(sin(a)*reach,.067+(k===2?0:.3*Math.max(0,sin(step))),cos(a)*reach+(k===2?0:.28*cos(step)))
-  const axis=toe.clone().sub(hip),d=axis.length();axis.normalize()
-  const normal=V(0,1,0).addScaledVector(axis,-axis.y).normalize()
-  const along=(.88**2-1.16**2+d*d)/(2*d)
-  const knee=hip.clone().addScaledVector(axis,along).addScaledVector(normal,Math.sqrt(Math.max(0,.88**2-along*along)))
-  const pts=[hip,knee,toe]
-  joints.forEach((o,j)=>o.position.copy(pts[j]));foot.position.copy(toe);foot.position.y-=.033
-  links.forEach((o,j)=>{const diff=pts[j+1].clone().sub(pts[j]);o.position.copy(pts[j]).lerp(pts[j+1],.5);o.scale.y=diff.length();o.quaternion.setFromUnitVectors(V(0,1,0),diff.normalize())})
- }
- }}
-}
 function escapement(){
  const dial=group(world,0,1.8,0)
  round(1.74,.23,black,0,0,-.25,dial)
@@ -268,6 +223,6 @@ function arc(){
 export async function build(id){
  if(id==='meadow')return meadow()
  await studio(({silk:0xff9873,arc:0x755dff,clock:0xff8834})[id]||0x83caff,id==='clock'?'burnt_warehouse':'industrial_workshop_foundry')
- return ({engine,silk,walker,clock:escapement,arc})[id]()
+ return ({engine,silk,clock:escapement,arc})[id]()
 }
 

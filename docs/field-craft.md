@@ -73,6 +73,8 @@ OpenGame advertises 2,375 characters and 168 animation presets. Its remote MCP a
 
 **Trial.** The public Istra Flint of Observatory entry listed 194,323 triangles. Both fetched GLBs contained 579,516 triangle indices, giving 193,172 triangles. Each had 203,204 vertices and 52 joints. Every normalized weight sum was exactly one and all joint indices were in range. The bare GLB measured 14,327,084 bytes. The animated GLB measured 24,833,232 bytes, with 168 clips. Its standard run had 53 channels over 0.7333 seconds. These are structural checks. Test root motion, foot planting, decoder cost and pose quality before selecting a character. [Sample metadata](https://characters.opengame.io/v1/characters/istra-flint-of-observatory)
 
+**Surveyor field test · Foot planting on endless terrain.** In the [leg articulation study](../studies/lab/?study=walker), select Effects and pause while one tripod is airborne. Advance the clock through touchdown. An ankle moves backwards relative to the camera while its support stays at the same world coordinate. A stance anchor uses the same triangle diagonal as the rendered ground. Return the surface height at the contact point, estimate its slope across the shoe, then solve the two rigid links from the tilted ankle pivot. Use a separate knee pole for each mounting angle. The [rig, terrain and physical lens notes](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/surveyor.md) include a repeatable test for drift across tile boundaries.
+
 <a id="post-26"></a>
 
 ## 26 · Build a turntable before fitting details

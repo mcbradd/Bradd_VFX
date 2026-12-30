@@ -1,0 +1,351 @@
+import {T,V,mat,tau,pi} from './common.js'
+import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
+
+// A shared finish tile. The same chips cut through color, roughness and
+// metalness. The coarse pits and fine grain stay fixed to the chassis.
+function finishes(){
+ const size=512, count=size*size
+ let state=8191
+ const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+ const scratches=document.createElement('canvas')
+ scratches.width=scratches.height=size
+ const context=scratches.getContext('2d')
+ context.fillStyle='#000'
+ context.fillRect(0,0,size,size)
+ context.strokeStyle='#fff'
+ for(let i=0;i<420;i++){
+  const x=random()*size,y=random()*size
+  context.lineWidth=.25+random()*1.4
+  context.beginPath()
+  context.moveTo(x,y)
+  context.lineTo(x+random()*28,y+random()*5-2.5)
+  context.stroke()
+ }
+ const marks=context.getImageData(0,0,size,size).data
+ const heights=new Float32Array(count)
+ const paint=new Uint8Array(4*count),alloy=new Uint8Array(4*count)
+ const weather=new Uint8Array(4*count),normal=new Uint8Array(4*count)
+ const field=Array.from({length:64*64},random)
+ const sample=(x,y)=>field[(x&63)+(y&63)*64]
+ const mix=T.MathUtils.lerp
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const index=y*size+x,offset=index*4
+  const a=x>>3,b=y>>3
+  const grain=mix(mix(sample(a,b),sample(a+1,b),(x&7)/8),
+   mix(sample(a,b+1),sample(a+1,b+1),(x&7)/8),(y&7)/8)
+  const fine=random(),scratch=marks[offset]/255
+  const chip=Math.min(1,Math.max(0,(grain*.63+fine*.37-.84)*11)+scratch)
+  const dust=.8+.25*grain+.14*fine
+  heights[index]=grain*1.5+fine*.47-chip*.63
+  paint.set([Math.round(206*dust-79*chip),Math.round(135*dust-13*chip),Math.round(46*dust+67*chip),255],offset)
+  alloy.set([dust*220,dust*220,dust*220,255],offset)
+  weather.set([255,Math.round(119+grain*45+fine*26-chip*70),Math.round(16+chip*210),255],offset)
+ }
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const index=y*size+x
+  const dx=heights[y*size+((x+1)&511)]-heights[y*size+((x-1)&511)]
+  const dy=heights[((y+1)&511)*size+x]-heights[((y-1)&511)*size+x]
+  normal.set([128-dx*34,128-dy*34,255,255],index*4)
+ }
+ function tile(data,color=false){
+  const texture=new T.DataTexture(data,size,size)
+  texture.wrapS=texture.wrapT=T.RepeatWrapping
+  texture.generateMipmaps=true
+  texture.minFilter=T.LinearMipmapLinearFilter
+  texture.magFilter=T.LinearFilter
+  texture.anisotropy=4
+  if(color)texture.colorSpace=T.SRGBColorSpace
+  texture.needsUpdate=true
+  return texture
+ }
+ const roughnessMap=tile(weather),normalMap=tile(normal),map=tile(alloy,true)
+ const metal=(color,roughness,metalness)=>mat(color,metalness,roughness,{map,normalMap,roughnessMap})
+ return {
+  yellow:mat(0xffffff,1,.9,{map:tile(paint,true),normalMap,roughnessMap,metalnessMap:roughnessMap}),
+  iron:metal(0x43484c,.87,.83),dark:metal(0x202328,.95,.64),
+  steel:metal(0xaaa9a4,.66,.91),trim:metal(0x727473,.76,.85),
+  rubber:mat(0x101216,.09,.65),gold:metal(0xad8652,.72,.75)
+ }
+}
+
+function print(width,height,draw){
+ const canvas=document.createElement('canvas')
+ canvas.width=width
+ canvas.height=height
+ draw(canvas.getContext('2d'))
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
+ map.anisotropy=4
+ return map
+}
+
+function markings(){
+ const map=print(1024,256,c=>{
+  c.fillStyle='#e5e3d9'
+  c.font='italic bold 122px Arial'
+  c.fillText('SURVEYOR',27,138)
+  c.font='bold 28px Arial'
+  c.fillText('S  /  06     •     LUNAR EXPLORATION SYSTEMS',38,185)
+  c.fillStyle='#e4b056'
+  c.fillRect(40,211,712,9)
+  for(let i=0;i<16;i++)c.fillRect(770+i*13,211,7,9)
+ })
+ return mat(0xffffff,0,.71,{map,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-2})
+}
+
+function caution(){
+ const map=print(512,96,c=>{
+  c.fillStyle=c.strokeStyle='#271d15'
+  c.lineWidth=5
+  c.beginPath()
+  c.moveTo(47,9)
+  c.lineTo(87,84)
+  c.lineTo(7,84)
+  c.closePath()
+  c.stroke()
+  c.fillRect(44,34,7,26)
+  c.fillRect(44,66,7,7)
+  c.font='bold 32px Arial'
+  c.fillText('CAUTION',108,44)
+  c.font='bold 22px Arial'
+  c.fillText('KEEP CLEAR OF DRIVE',109,75)
+  for(let i=0;i<9;i++)c.fillRect(331+i*8,20,3+i%2,24)
+ })
+ return mat(0xffffff,0,.63,{map,alphaTest:.45,polygonOffset:true,polygonOffsetFactor:-2})
+}
+
+function optics(){
+ const map=print(512,512,c=>{
+  const gradient=c.createRadialGradient(256,256,0,256,256,256)
+  for(const [distance,color] of [[0,'#152844'],[.24,'#263955'],[.28,'#132339'],[.48,'#203955'],[.52,'#618bc0'],[.54,'#1b3657'],[.72,'#264b76'],[.81,'#406fab'],[.89,'#12274a'],[1,'#0a203c']])gradient.addColorStop(distance,color)
+  c.fillStyle=gradient
+  c.fillRect(0,0,512,512)
+  for(let i=0;i<32;i++){
+   c.beginPath()
+   c.strokeStyle=i%3===0?'#bccdd93d':'#01040775'
+   c.lineWidth=i%3===0?1:2
+   c.arc(256,256,85+i*4.8,0,tau)
+   c.stroke()
+  }
+  for(let i=0;i<9;i++){
+   c.beginPath()
+   c.fillStyle='#050b13'
+   c.moveTo(256,256)
+   for(const offset of [-.33,.33]){
+    const a=i*tau/9+offset
+    c.lineTo(256+68*Math.cos(a),256+68*Math.sin(a))
+   }
+   c.fill()
+  }
+ })
+ const glass=new T.MeshPhysicalMaterial({
+  map,roughness:.18,metalness:.32,clearcoat:1,clearcoatRoughness:.045,ior:1.52,
+  emissiveMap:map,emissive:0x689bef,emissiveIntensity:.31
+ })
+ // A reflected grazing strip on the front element follows the camera.
+ // The inner aperture and its baffles stay fixed to the optical axis.
+ glass.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+   vec3 sun=normalize(vec3(-.66,.55,.46));
+   float cosine=max(0.,dot(ray,sun));
+   float flare=pow(cosine,390.)+.065*pow(cosine,24.);
+   float glint=pow(max(0.,dot(ray,normalize(vec3(-.55,.25,.79)))),1450.);
+   float streak=exp(-150.*abs(ray.y-.32))*smoothstep(.05,.55,-ray.x);
+   outgoingLight+=vec3(.64,.81,1.)*(2.6*flare+.12*streak+2.3*glint);
+   #include <opaque_fragment>`)
+ }
+ return glass
+}
+
+export function buildBody(parent){
+ const finish=finishes()
+ const {yellow,iron,dark,steel,trim,rubber,gold}=finish
+ const batches=new Map()
+ const up=V(0,1,0),front=V(0,0,1)
+ const light=new T.MeshStandardMaterial({color:0x205881,emissive:0x449be0,emissiveIntensity:1.3})
+ function add(geometry,material,position=V(),axis=up){
+  const rotation=new T.Quaternion().setFromUnitVectors(up,axis)
+  geometry.applyQuaternion(rotation).translate(...position.toArray())
+  if(!geometry.index)geometry.setIndex(Array.from({length:geometry.attributes.position.count},(_,i)=>i))
+  if(!batches.has(material))batches.set(material,[])
+  batches.get(material).push(geometry)
+ }
+ function turn(profile,material,position=V(),axis=up,segments=80){
+  const section=profile.map(([r,y])=>new T.Vector2(r,y))
+  add(new T.LatheGeometry(section,segments),material,position,axis)
+ }
+ function barrel(radius,start,end,material,position=V(),axis=up,bevel=.009,segments=64){
+  const edge=Math.min(bevel,(end-start)/3,radius/3)
+  turn([[0,start],[radius-edge,start],[radius,start+edge],[radius,end-edge],[radius-edge,end],[0,end]],material,position,axis,segments)
+ }
+ function ring(radius,tube,material,position,axis=up,segments=72){
+  const geometry=new T.TorusGeometry(radius,tube,8,segments)
+  geometry.rotateX(-pi/2)
+  add(geometry,material,position,axis)
+ }
+ function rod(a,b,radius,material){
+  const delta=b.clone().sub(a)
+  add(new T.CylinderGeometry(radius,radius,delta.length(),12),material,a.clone().lerp(b,.5),delta.normalize())
+ }
+ function bolt(position,axis,radius=.016){
+  barrel(radius*1.35,-.003,.006,dark,position,axis,.002,12)
+  barrel(radius,.005,.014,steel,position,axis,.002,6)
+  barrel(radius*.53,.013,.015,rubber,position,axis,.001,6)
+ }
+ function radial(angle,radius,y){
+  return V(Math.sin(angle)*radius,y,Math.cos(angle)*radius)
+ }
+ // Undercarriage, maintenance seam and rolled bumper.
+ barrel(.56,-.48,-.42,dark)
+ barrel(.65,-.439,-.344,yellow,V(),up,.025)
+ barrel(.706,-.356,-.294,iron)
+ barrel(.742,-.309,-.257,trim)
+ barrel(.795,-.266,.112,dark)
+ barrel(.824,.036,.17,iron,V(),up,.024)
+ barrel(.84,.115,.163,trim)
+ barrel(.802,.161,.181,rubber)
+ barrel(.735,.176,.272,yellow,V(),up,.014)
+ barrel(.725,.266,.287,dark)
+ turn([[.716,.278],[.704,.292],[.644,.354],[.522,.488],[.426,.566],[.37,.58],[0,.58]],iron)
+ ring(.712,.006,steel,V(0,.281,0))
+ ring(.742,.007,trim,V(0,.185,0))
+ barrel(.352,.572,.596,dark)
+ barrel(.321,.594,.606,trim)
+ for(let i=0;i<24;i++){
+  const angle=tau*(i+.5)/24
+  const axis=radial(angle,1,0)
+  bolt(radial(angle,.827,.137),axis,.012)
+  if(i%2===0)bolt(radial(angle,.703,-.322),axis,.013)
+  if(i%3===0){
+   const seam=new T.BoxGeometry(.009,.079,.013)
+   seam.rotateY(angle)
+   add(seam,rubber,radial(angle,.734,.224))
+  }
+ }
+ for(let i=0;i<6;i++){
+  const angle=tau*(i+.5)/6
+  const axis=radial(angle,1,0)
+  const pivot=radial(angle,.772,-.092)
+  barrel(.174,-.05,.054,iron,pivot,axis,.018,36)
+  barrel(.148,.052,.08,steel,pivot,axis,.007,36)
+  barrel(.132,.078,.087,rubber,pivot,axis,.003,36)
+ }
+ // Raised cooling fins, fill ports and rivets around the sloped upper shell.
+ for(const angle of [-.81,.78,2.28,-2.32]){
+  const base=radial(angle,.572,.432)
+  const slope=Math.atan2(.134,.122)
+  function vent(geometry,material,x,y,z){
+   geometry.rotateX(slope).rotateY(angle)
+   const offset=V(x,y,z).applyAxisAngle(V(1,0,0),slope).applyAxisAngle(up,angle)
+   add(geometry,material,base.clone().add(offset))
+  }
+  vent(new T.BoxGeometry(.152,.039,.152),dark,0,0,0)
+  for(let i=0;i<7;i++)vent(new T.BoxGeometry(.132,.018,.011),trim,0,.025,(i-3)*.019)
+  for(const x of [-.074,.074])vent(new T.BoxGeometry(.009,.03,.15),steel,x,.022,0)
+ }
+ const label=new T.PlaneGeometry(.4,.1,24,3)
+ const points=label.attributes.position
+ for(let i=0;i<points.count;i++){
+  const angle=points.getX(i)/.583
+  const radius=.583-points.getY(i)*.673
+  const y=.354+(.644-radius)*.134/.122
+  points.setXYZ(i,...radial(angle,radius+.002,y+.003).toArray())
+ }
+ label.computeVertexNormals()
+ add(label,markings())
+ const warnings=caution()
+ for(const center of [.38,pi+.38]){
+  const decal=new T.PlaneGeometry(.245,.046,18,1)
+  const positions=decal.attributes.position
+  for(let i=0;i<positions.count;i++){
+   const angle=center+positions.getX(i)/.735
+   positions.setXYZ(i,...radial(angle,.737,.225+positions.getY(i)).toArray())
+  }
+  decal.computeVertexNormals()
+  add(decal,warnings)
+ }
+ for(const angle of [-.42,.42,-1.24,1.24,-2.05,2.05,pi]){
+  const normal=radial(angle,.739,.674)
+  bolt(radial(angle,.627,.373),normal,.013)
+  bolt(radial(angle,.524,.486),normal,.011)
+ }
+ for(const sign of [-1,1]){
+  const side=V(sign*.42,-.062,.776)
+  barrel(.093,-.105,.039,dark,side,front,.018,32)
+  for(const y of [-.061,.064]){
+   const position=side.clone().add(V(0,y,0))
+   barrel(.048,.021,.05,trim,position,front,.004,32)
+   barrel(.038,.045,.058,rubber,position,front,.003,32)
+   barrel(.021,.054,.061,light,position,front,.002,24)
+  }
+ }
+ // The objective is layered with stepped baffles, an engraved outer rim
+ // and a curved clearcoat surface. The front element remains opaque.
+ const lens=V(0,-.055,.86)
+ const start=new Map(Array.from(batches,([material,parts])=>[material,parts.length]))
+ barrel(.371,-.189,.098,dark,lens,front,.023)
+ barrel(.374,.045,.112,trim,lens,front,.011)
+ barrel(.363,.112,.132,steel,lens,front,.007)
+ barrel(.336,.126,.147,iron,lens,front,.008)
+ ring(.322,.009,steel,lens.clone().add(V(0,0,.149)),front)
+ ring(.303,.012,rubber,lens.clone().add(V(0,0,.151)),front)
+ ring(.292,.004,light,lens.clone().add(V(0,0,.161)),front)
+ ring(.28,.006,trim,lens.clone().add(V(0,0,.159)),front)
+ for(let i=0;i<12;i++){
+  const a=tau*i/12
+  bolt(lens.clone().add(V(.346*Math.sin(a),.346*Math.cos(a),.131)),front,.01)
+ }
+ const glass=new T.SphereGeometry(.275,64,24,0,tau,0,pi/2)
+ glass.scale(1,.36,1)
+ const position=glass.attributes.position,uv=glass.attributes.uv
+ for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/.55,.5-position.getZ(i)/.55)
+ add(glass,optics(),lens.clone().add(V(0,0,.155)),front)
+ for(const [material,parts] of batches){
+  for(const part of parts.slice(start.get(material)??0)){
+   part.translate(0,.055,0).scale(.89,.89,1).translate(0,-.055,0)
+  }
+ }
+ // Dish and receiver. Mount height is set by the dome section.
+ const mount=V(-.242,.56,.09)
+ barrel(.087,-.015,.055,dark,mount)
+ barrel(.059,.05,.115,trim,mount)
+ barrel(.044,.11,.19,iron,mount)
+ const dish=mount.clone().add(V(0,.215,0))
+ const direction=V(-.49,.65,.58).normalize()
+ rod(mount.clone().add(V(0,.167,0)),dish,.025,dark)
+ const profile=[]
+ for(let i=0;i<=14;i++){
+  const r=i*.011
+  profile.push([r,r*r*2.65])
+ }
+ for(let i=14;i>=0;i--){
+  const r=i*.011
+  profile.push([r,r*r*2.65+.007])
+ }
+ turn(profile,trim,dish,direction,48)
+ ring(.154,.006,steel,dish.clone().addScaledVector(direction,.064),direction,48)
+ const tip=dish.clone().addScaledVector(direction,.117)
+ rod(dish,tip,.009,iron)
+ barrel(.023,-.007,.024,dark,tip,direction,.005,24)
+ const rotate=new T.Quaternion().setFromUnitVectors(up,direction)
+ for(let i=0;i<3;i++){
+  const arm=radial(i*tau/3,.147,.066).applyQuaternion(rotate).add(dish)
+  rod(arm,tip,.0035,steel)
+ }
+ for(const [x,z,height] of [[.35,-.15,.49],[.443,-.106,.29],[.178,-.32,.225]]){
+  const foot=V(x,.534,z)
+  barrel(.049,-.035,.05,iron,foot)
+  barrel(.031,.051,.106,trim,foot)
+  barrel(.019,.105,.16,dark,foot)
+  barrel(.005,.16,height,steel,foot,up,.001,12)
+ }
+ // The stationary fittings follow one chassis transform. One draw per finish.
+ for(const [material,parts] of batches){
+  const geometry=mergeGeometries(parts)
+  const object=new T.Mesh(geometry,material)
+  object.castShadow=object.receiveShadow=true
+  object.name='Surveyor / chassis'
+  parent.add(object)
+ }
+}

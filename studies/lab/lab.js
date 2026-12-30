@@ -1,10 +1,10 @@
 import {warmDriver} from '../driver.js?v=1'
-import {entries} from './studies.js?v=pressure5'
+import {entries} from './studies.js?v=survey1'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='smoke'?'?v=pressure5':key==='water'?'?v=stone1':'?v=foam1'
+const mediaVersion=key=>key==='walker'?'?v=survey1':key==='smoke'?'?v=pressure5':key==='water'?'?v=stone1':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -16,6 +16,28 @@ get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const boiler=id==='smoke'
+const walker=id==='walker'
+const terrain={relief:.45,rocks:.55,roughness:.5,seed:42}
+if(walker){
+ document.body.classList.add('surveyor')
+ const caption=document.querySelector('.caption')
+ caption.querySelector('h2').after(get('status'))
+ get('screen').after(caption)
+ get('power').firstChild.data='Aperture'
+ const controls=document.createElement('div')
+ controls.className='landscape'
+ for(const [key,name] of Object.entries({relief:'Relief',rocks:'Rocks',roughness:'Roughness'})){
+  const label=document.createElement('label'),slider=document.createElement('input')
+  slider.type='range';slider.id=key;slider.value=terrain[key]*100
+  slider.oninput=()=>{terrain[key]=slider.value/100;dirty=true}
+  label.append(name,slider);controls.append(label)
+ }
+ const seed=document.createElement('button')
+ seed.textContent='New terrain'
+ seed.onclick=()=>{terrain.seed=crypto.getRandomValues(new Uint32Array(1))[0]%1000000;dirty=true}
+ controls.append(seed)
+ get('passes').before(controls)
+}
 const capture=boiler&&params.has('capture')
 if(boiler){
  document.body.classList.add('pressure')
@@ -34,7 +56,7 @@ const preview=get('preview')
 preview.poster=id+'-stage.webp'+mediaVersion(id)
 preview.muted=true
 let launched=false
-let waterLaps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
+let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure5')).soundtrack(
  preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
 const readout=document.createElement('span')
@@ -108,7 +130,11 @@ get('time').oninput=e=>{
   if(preview.hasAttribute('src'))preview.currentTime=(time-start+duration)%duration
  }
 }
-get('gain').oninput=e=>{gain=e.target.value/100;dirty=true}
+function apertureLabel(){
+ if(walker)get('gain').setAttribute('aria-valuetext','f/'+(4*Math.pow(2,(1-gain)*3)).toFixed(1))
+}
+apertureLabel()
+get('gain').oninput=e=>{gain=e.target.value/100;dirty=true;apertureLabel()}
 const statusLabel=get('status')
 const progress=statusLabel.querySelector('progress')
 async function run(){
@@ -126,10 +152,10 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=boiler?import('./boiler.js?v=pressure5'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=walker?import('./surveyor.js'):boiler?import('./boiler.js?v=pressure5'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
- const demo=await module.build(id==='fire'?true:boiler||id==='water'?renderer:id)
+ const demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id)
  progress.value=3
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
@@ -195,16 +221,17 @@ async function run(){
   if(stable>200&&scaleFactor<1){scaleFactor=Math.min(1,scaleFactor+.08);stable=0;resize()}
  }
  if(active){
- if(id==='water'&&time+dt>=duration)waterLaps++
+ if((walker||id==='water')&&time+dt>=duration)laps++
  time=(track?track.read(time+dt):time+dt)%duration
  showTime()
  }
  if(dirty||active){
+ if(walker)demo.update(time,gain,variant,time+duration*laps)
  const d=zoom*demo.distance
  camera.position.copy(demo.target).add(V(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch)))
  camera.lookAt(demo.target)
  demo.coastDetail?.(camera,pitch,inspecting&&(pass===0||pass===4),()=>{dirty=true})
- demo.update(time,gain,variant,time+duration*waterLaps)
+ if(!walker)demo.update(time,gain,variant,time+duration*laps)
  demo.before?.(renderer,camera,yaw,pitch,zoom)
  if(pass===4){
  const w=canvas.clientWidth,h=canvas.clientHeight

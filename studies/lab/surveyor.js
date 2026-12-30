@@ -1,0 +1,179 @@
+import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
+import {buildLegs,speeds} from './surveyor-legs.js'
+import {buildBody} from './surveyor-body.js'
+import {buildGround} from './surveyor-ground.js'
+
+// All sky features live in direction space so orbiting cannot slide the horizon.
+function skyDome(){
+ const sky=shader(`
+ varying vec3 ray;
+ void main(){
+  ray=position;
+  gl_Position=(projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.)).xyww;
+ }`,`
+ varying vec3 ray;
+ float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005838))));}
+ void main(){
+  vec3 d=normalize(ray);
+  float h=exp(-max(.0,d.y)*13.);
+  vec3 c=vec3(.0031,.0063,.0105)+vec3(.023,.032,.043)*h;
+  vec2 p=vec2(atan(d.x,d.z),asin(d.y))*224.;
+  vec2 q=floor(p);
+  float s=hash(q);
+  c+=step(.952,s)*.31*exp(-50.*dot(fract(p)-.5,fract(p)-.5))*hash(q.yx+17.);
+  vec3 n=normalize(vec3(-.12,.025,-1.));
+  vec3 u=normalize(cross(n,vec3(0,1,0)));
+  vec2 a=vec2(dot(d,u),dot(d,cross(u,n)))/.009;
+  a=mat2(.97,-.24,.24,.97)*a;
+  if(dot(d,n)>.99){
+   float r=length(a*vec2(1.,5.));
+   float lit=dot(vec3(a,sqrt(max(0.,1.-dot(a,a)))),normalize(vec3(-1.,.35,-.3)));
+   if(length(a)<1.)c=vec3(.009,.014,.021)+vec3(.106,.099,.083)*max(lit,0.);
+   if(r>1.25&&r<2.2&&(a.y<0.||length(a)>1.)) c+=.019+.013*sin(r*21.);
+  }
+  gl_FragColor=vec4(c,1.);`+finish,{}, {side:T.BackSide,depthWrite:false})
+ const dome=put(new T.Mesh(new T.SphereGeometry(1,48,24),sky),0,0,0,scene)
+ dome.frustumCulled=false;dome.renderOrder=-10
+ return dome
+}
+
+// Radius in sensor pixels from the thin lens equation. Reject sharp silhouette
+// samples when gathering a defocused background behind an in-focus limb.
+function cameraPass(){
+ const target=new T.WebGLRenderTarget(1,1,{
+  type:T.HalfFloatType,samples:matchMedia('(pointer: coarse)').matches?0:4,
+  depthTexture:new T.DepthTexture(1,1)
+ })
+ const quad=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ const m=shader(`
+ varying vec2 st;
+ void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,`
+ varying vec2 st;
+ uniform sampler2D plate,depth;
+ uniform vec2 px;
+ uniform vec4 lens;
+ float z(vec2 uv){return lens.x/(lens.y-texture2D(depth,uv).x);}
+ void main(){
+  vec2 p=st-.5;
+  float dist=dot(p,p);
+  vec2 uv=st;
+  float t=z(uv);
+  float coc=clamp(lens.w*abs(1.-lens.z/t),0.,5.);
+  vec3 c=texture2D(plate,uv).rgb;
+  float weights=1.;
+  vec2 dir=vec2(.95,.31);
+  float occlusion=0.;
+  for(int i=0;i<12;i++){
+   dir=mat2(-.7374,.6755,-.6755,-.7374)*dir;
+   vec2 delta=dir*px*sqrt((float(i)+.5)/12.);
+   if(coc>.45){
+    vec2 tap=uv+delta*coc;
+    float w=smoothstep(.1,.8,abs(1.-lens.z/z(tap))*lens.w);
+    c+=texture2D(plate,tap).rgb*w;
+    weights+=w;
+   }
+   // Paired depths cancel a planar slope. Limit the radius in camera space.
+   vec2 e=delta*clamp(.012/px.x*7./t,2.,24.);
+   float a=t-z(uv+e),b=t-z(uv-e);
+   occlusion+=smoothstep(.007,.09,a+b)*(1.-smoothstep(.12,.46,max(abs(a),abs(b))));
+  }
+  c=c/weights*.97+.004;
+  c*=1.-.62*occlusion/12.*(1.-smoothstep(14.,32.,t));
+  c*=1.-.41*dist;
+  // A mild print curve deepens midtone separation without clipping the toe.
+  c*=1.+.105*clamp(log2(max(c,vec3(.001))/.16),-1.,1.)*smoothstep(vec3(.008),vec3(.05),c);
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))))-.5;
+  c+=.028*grain*sqrt(c);
+  gl_FragColor=vec4(c,1.);`+finish,
+  {plate:target.texture,depth:target.depthTexture,px:new T.Vector2(),lens:new T.Vector4()})
+ quad.add(new T.Mesh(new T.PlaneGeometry(2,2),m))
+ const size=new T.Vector2()
+ return (r,cam,focus,N)=>{
+  if(!r.extensions.has('EXT_color_buffer_float'))return r.render(scene,cam)
+  if(target.width===1){
+   const gl=r.getContext()
+   if(!gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES).includes(4))target.samples=0
+  }
+  const {x:w,y:h}=r.getDrawingBufferSize(size)
+  target.setSize(w,h)
+  const {near,far}=cam,f=cam.getFocalLength()/1000
+  m.uniforms.lens.value.set(near*far/(far-near),far/(far-near),focus,
+   f*f*w/(2*N*(focus-f)*.036))
+  m.uniforms.px.value.set(1/w,1/h)
+  r.setRenderTarget(target);r.render(scene,cam)
+  r.setRenderTarget(null);r.render(quad,ortho)
+ }
+}
+
+function rigDisplay(){
+ const bone=new T.CylinderGeometry(.017,.017,1,10)
+ const joint=new T.SphereGeometry(.052,16,12)
+ const up=V(0,1,0),axis=V()
+ const legs=Array.from({length:6},(_,i)=>{
+  const m=new T.MeshBasicMaterial({color:i%2?0xffb447:0x63ddff})
+  return [joint,joint,joint,bone,bone].map(g=>put(new T.Mesh(g,m),0,0,0,fx))
+ })
+ return joints=>joints.forEach((pts,i)=>{
+  const parts=legs[i]
+  pts.forEach((point,j)=>{
+   parts[j].position.copy(point)
+   if(!j)return
+   const link=parts[j+2]
+   axis.subVectors(point,pts[j-1])
+   link.position.copy(point).lerp(pts[j-1],.5)
+   link.scale.y=axis.length()
+   link.quaternion.setFromUnitVectors(up,axis.normalize())
+  })
+ })
+}
+
+export async function build(settings){
+ const body=put(new T.Group()),floor=put(new T.Group())
+ const walk=buildLegs(world,body),diagnose=rigDisplay()
+ const [ground]=await Promise.all([buildGround(floor,settings),buildBody(body),environment('coastal_rocks',.54,1,2.6)])
+ scene.background=null
+ body.traverse(o=>{
+  if(o.isMesh&&o.material.metalness>.3){o.material.envMap=scene.environment;o.material.envMapIntensity=.82}
+ })
+ const groundMaterials=new Set()
+ floor.traverse(o=>{
+  if(!o.isMesh||groundMaterials.has(o.material))return
+  groundMaterials.add(o.material)
+  o.material.envMap=scene.environment
+  o.material.envMapIntensity=.16
+  o.material.color.multiply(new T.Color(.75,.72,.68))
+ })
+ const sun=key(0xfff2e2,5.0,[-8,6.4,-1.2],6)
+ sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches?1536:3072)
+ sun.shadow.bias=-.000045;sun.shadow.normalBias=.003;sun.shadow.radius=1.35
+ scene.add(new T.HemisphereLight(0xb5cbff,0xe6ceaf,.19))
+ const sky=skyDome(),target=V(0,.96,0),lens=cameraPass(),optic=V()
+ let aperture=4,focus=6,previous=0,offset=0
+ return {sky,target,distance:9.18,angle:.26,elev:.106,
+  update(t,gain,mode,elapsed){
+   // At a gait switch preserve the world coordinate under the chassis.
+   offset+=elapsed*(speeds[previous]-speeds[mode])
+   previous=mode
+   const travel=elapsed*speeds[mode]+offset
+   walk(elapsed,mode,ground.height,travel)
+   ground.update(travel)
+   diagnose(walk.joints)
+   target.y=.833+.25*(ground.height(0,0,travel)+ground.height(1,0,travel)+ground.height(-1,0,travel)+ground.height(0,1,travel))
+   this.distance=mode===3?9.85:9.18
+   aperture=4*Math.pow(2,(1-gain)*3)
+  },
+  before(r,camera){
+   camera.filmGauge=36
+   camera.far=450
+   camera.setFocalLength(45*Math.min(1,2.06/camera.aspect))
+   camera.updateMatrixWorld()
+   body.updateMatrixWorld(true)
+   focus=-optic.set(0,-.055,1.12).applyMatrix4(body.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z
+  },
+  render(r,camera,mode){
+   fx.visible=mode===3
+   if(mode===0)lens(r,camera,focus,aperture)
+   else r.render(scene,camera)
+  }
+ }
+}
