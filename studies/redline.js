@@ -2,7 +2,7 @@ import {nightMap,nightGLSL} from './redline-light.js?v=1'
 import {rainSurface} from './redline-rain.js?v=4'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlineMotion, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=15'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=31'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=32'
 import {fxLayers} from './redline-fx.js?v=24'
 import {createExposure} from './redline-post.js?v=9'
 
@@ -705,7 +705,27 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float falloff=1.-smoothstep(.105,.177,-dir.y);
  float laneWet=smoothstep(10.,19.,range);
  c+=traffic(eyePos,dir,true,roughness,cover)*mix(.16,.68,micro)*falloff*laneWet;
- c+=vec3(.055,.053,.053)*paintLines(roadUV)*(.94+.72*grit)*smoothstep(.019,.042,-dir.y);
+ // Traffic scours the lane markings down to the underlying aggregate.
+ float paintLoss=smoothstep(.16,.43,.68*grit+.41*grain+.57*wetSpot);
+ c+=vec3(.055,.053,.053)*paintLines(roadUV)*(.94+.72*grit)*(1.-.88*paintLoss)*smoothstep(.019,.042,-dir.y);
+ // Old oil patches pool in hollows. Thin edges split the reflected
+ // light into muted interference colors, broken by wet aggregate.
+ float nearRoad=(1.-smoothstep(6.,21.,range))*smoothstep(.036,.22,-dir.y);
+ if(nearRoad>0.){
+   vec2 warp=roadUV+vec2(ripple,wetSpot)*.053;
+   float stain=n(vec3(warp*vec2(1.51,1.04),28.));
+   float islands=n(vec3(warp*vec2(4.4,3.2),32.));
+   float thickness=.64*stain+.36*islands+.08*grit;
+   float slick=smoothstep(.666,.74,thickness)*nearRoad;
+   vec3 hues=.5+.5*cos(vec3(0.,2.1,4.2)+thickness*47.+dir.y*5.);
+   c*=1.-slick*(.37-.32*hues);
+   c+=slick*(.001+.006*hues)*(.55+damp);
+   // Jagged, discontinuous cracks with a wet edge catching the light.
+   float fissure=abs(n(vec3(warp*.81,9.))-.5+.019*grain);
+   float breaks=smoothstep(.45,.77,islands+.09*grit)*nearRoad;
+   c*=1.-.63*breaks*(1.-smoothstep(.002,.014,fissure));
+   c+=vec3(.009,.007,.006)*breaks*exp(-sq((fissure-.015)*143.));
+ }
  // Low fog and its reflection are strongest against the lights in the
  // distance. Projected rails retain their thickness where they meet it.
  float barrier=slit(roadUV.x+12.21,.14,.053)*smoothstep(3.9,6.,-roadUV.y);
@@ -839,6 +859,11 @@ void main(){
      float grit=n(hit*vec3(71.,62.,59.));
      color=skySurface(vec3(.19,.17,.16),vec3(.04),.67,normal,-dir)*(.38+.62*seam)*(.5+grit);
      color+=envBRDF(vec3(.04),.67,sat(dot(normal,-dir)))*panels(hit,reflect(dir,normal));
+     // Rain leaches fine mineral trails down the wall over a dark
+     // splash band at its base. Both stay fixed to the concrete.
+     float run=n(hit*vec3(29.,.85,24.))*.6+n(hit*vec3(7.,.6,9.))*.4;
+     float tide=1.-smoothstep(.12,.59,hit.y+.24*(run-.5));
+     color*=1.-.31*tide-.19*smoothstep(.57,.82,run);
      color*=smoothstep(-.018,.055,hit.y);
    }
  }
