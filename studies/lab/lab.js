@@ -102,9 +102,7 @@ previewPlayback()
 get('time').oninput=e=>{
  play(false);time=e.target.value/100;dirty=true
  if(track){
-  track.play();track.seek(time)
-  readout.textContent=time.toFixed(2)+'s'
-  get('time').setAttribute('aria-valuetext',time.toFixed(2)+' seconds')
+  track.play();track.seek(time);showTime()
  }else if(!launched){
   preview.pause()
   if(preview.hasAttribute('src'))preview.currentTime=(time-start+duration)%duration

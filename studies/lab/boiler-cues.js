@@ -17,7 +17,10 @@ export async function score(){
  return function cue(t,gain,variant){
   const low=sample(thump,t),air=sample(hiss,t)
   const blast=variant===0||variant===3?t-failure:-1
-  const pulse=fade(0,.075,blast)*Math.exp(-2.28*Math.max(0,blast-.19))
+  // The release begins before the bass transient. Keep increasing the
+  // room bounce through the attack, which crests around frame 340.
+  const pulse=(.14*fade(0,.023,blast)+.86*fade(.019,.25,blast))*
+   (.8+.2*low)*Math.exp(-2.72*Math.max(0,blast-.25))
   const puff=fade(3.94,4.1,t)*(1-fade(6.54,6.91,t))
             +fade(7.49,7.75,t)*(1-fade(9.12,9.51,t))
   const crack=fade(9.75,13.54,t)

@@ -23,7 +23,8 @@ From the Pages root, use Python with Markdown and Playwright, Chrome and FFmpeg.
     python tools/pack-gallery.py
     python tools/pack-gallery.py --check
     python tools/check-field.py http://127.0.0.1:8247
+    python -B tools/check-pressure-media.py
     python tools/check-pressure.py http://127.0.0.1:8247
     python tools/check-lab.py http://127.0.0.1:8247
 
-Repeat the last three checks against https://mcbradd.github.io/Bradd_VFX after deploying main. The desktop matrix includes all four variants and five passes for each 3D study. The mobile matrix checks layout, camera reset and playback in Chromium emulation. The repair test sends continuous touch sequences, including two reversals in one gesture. Use the [asset list](../studies/lab/credits.md) for provenance.
+Repeat the three URL-based checks against https://mcbradd.github.io/Bradd_VFX after deploying main. For exact image comparisons on GPUs with variable multisample rounding, use the same check-lab.py command with the optional --software flag. The desktop matrix includes all four variants and five passes for each 3D study. The mobile matrix checks layout, camera reset and playback in Chromium emulation. The repair test sends continuous touch sequences, including two reversals in one gesture. Use the [asset list](../studies/lab/credits.md) for provenance.

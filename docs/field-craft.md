@@ -24,6 +24,8 @@ For a new effect, use an image reference for silhouette and value grouping. Nano
 
 **Trial.** A one-second expanding pulse used 49 samples on a 512 px render. Linear interpolation between the endpoints missed the analytic ring radius by up to 53.085 px. Five evenly spaced keys reduced the maximum error to 8.136 px. A WebGL 2 fragment shader rendered those five-key samples. Reading a radial scan from each of 49 actual draws gave a maximum centroid error of 0.098 px against the fitted curve. Add keys around the acceleration or fit the easing itself before adjusting bloom. This trial measures a synthetic motion target and shader output, with no inference timing claim.
 
+**Pressure timing study.** In [the boiler room](../studies/lab/?study=smoke), scrub from 13.88 to 13.92 seconds. The hiss builds before the seam opens. Frame 333 holds the steel and frame 334 shows the first flash. A windowed analysis of the original stereo mix separates low impacts from high-frequency hiss. Sample both curves at the current media position, including on reverse seeks. Follow the [cue sheet and shader references](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure.md) to reproduce the shot and test a slow frame during playback.
+
 <a id="post-18"></a>
 
 ## 18 · Test the generated rig under rotation

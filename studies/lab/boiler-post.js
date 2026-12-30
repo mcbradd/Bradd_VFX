@@ -236,8 +236,8 @@ export function optics(mist){
   // Meter the opening against enamel. Hold the flash, then let exposure
   // close down and recover more slowly than the incandescent gas cools.
   v.exposure.value=.72+.29*T.MathUtils.smoothstep(time,.24,2.45)
-  const iris=T.MathUtils.smoothstep(blast,.085,.34)*(1-T.MathUtils.smoothstep(blast,.4,1.13))
-  v.exposure.value+=.18*pulse-.23*iris
+  const iris=T.MathUtils.smoothstep(blast,.25,.425)*(1-T.MathUtils.smoothstep(blast,.46,1.13))
+  v.exposure.value+=.125*pulse+.061*pulse*state.low-.235*iris
   draw(final,null)
  }
 }

@@ -5,7 +5,10 @@ from playwright.sync_api import sync_playwright
 base=sys.argv[1].rstrip('/')+'/studies/lab/'
 dest=Path(tempfile.gettempdir())
 with sync_playwright() as p:
- b=p.chromium.launch(channel='chrome')
+ # Optional reference backend for exact image comparisons. Some GPU
+ # multisample resolves vary by one channel level even on a paused frame.
+ args=['--use-angle=swiftshader'] if '--software' in sys.argv[2:] else []
+ b=p.chromium.launch(channel='chrome',args=args)
  for w,h in [(1360,930),(375,812)]:
   t=b.new_page(viewport=dict(width=w,height=h),reduced_motion='reduce',has_touch=True)
   errors=[]
@@ -19,6 +22,13 @@ with sync_playwright() as p:
   for id in ('water','smoke','fire','engine','walker','silk','meadow','clock','arc'):
    t.goto(base+'?study='+id,wait_until='domcontentloaded')
    t.wait_for_selector('#status:text("orbit")',timeout=25000)
+   # The horizontal strip loads thumbnails on demand. Visit both ends
+   # before requiring all ten images, then restore the opening scroll.
+   if w<500:
+    t.locator('#list .project').last.scroll_into_view_if_needed()
+    t.locator('#list .project img').last.evaluate('img=>img.decode()')
+    t.locator('#list').evaluate('e=>e.scrollLeft=0')
+    t.evaluate('window.scrollTo(0,0)')
    t.wait_for_function('document.querySelectorAll(".project img").length===10 && [...document.querySelectorAll(".project img")].every(i=>i.naturalWidth)')
    assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,id)
    t.screenshot(path=dest/f'{id}{w}.jpg')
@@ -49,6 +59,10 @@ with sync_playwright() as p:
    canvas.press('ArrowLeft')
    assert snap()!=original,('orbit',id)
    t.locator('#reset').click()
+   # A narrow viewport sees the coast during orbit. Let the 20-second
+   # texture retention window expire so reset uses the same assets.
+   if id=='water' and t.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('coastal-horizon'))"):
+    t.wait_for_timeout(20200)
    assert snap()==original,('reset',id)
    t.locator('#play').click()
    t.wait_for_function("document.querySelector('#time').value>245")
