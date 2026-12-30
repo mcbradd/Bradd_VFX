@@ -10,6 +10,21 @@ const quality={}
 let played=0,upgrade=false
 let attempt=0,scale=1,times=[],dirty=true
 video.muted=true
+// Preserve continuous motion while the mesh competes for bandwidth.
+// Separate thresholds prevent rate changes on every network chunk.
+function pacePreview(){
+ if(live||!video.buffered.length)return
+ const t=video.currentTime
+ for(let i=0;i<video.buffered.length;i++){
+  if(video.buffered.start(i)>t||video.buffered.end(i)<t)continue
+  const end=video.buffered.end(i),ahead=end-t
+  const rate=end>=video.duration-.05||ahead>1?1:ahead<.45 ? .5 : video.playbackRate
+  if(video.playbackRate!==rate)video.playbackRate=rate
+  break
+ }
+}
+video.addEventListener('playing',pacePreview)
+video.addEventListener('timeupdate',pacePreview)
 function label(){
  play.setAttribute('aria-label',playing?'Pause animation':'Play animation')
  play.querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
