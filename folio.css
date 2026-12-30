@@ -26,7 +26,7 @@ h2{font:400 clamp(24px,min(3vw,5.3dvh),78px)/1.12 Poster,Impact,sans-serif;text-
 .active~.caption .orbit{display:block}
 .controls{grid-area:1/2/3;align-self:end;gap:10px;pointer-events:auto}
 .open,#play{border-radius:40px;height:50px}
-#play{width:50px;background:#090a0b80;border:1px solid #ffffff88}
+#play{width:50px;background:#faf9f6;color:#090a0b;padding:0}
 #play svg,.open svg{display:block;margin:auto}
 .open{background:#faf9f6;color:#090a0b;font-weight:800;gap:18px;padding-inline:22px}
 #projects{display:grid;grid-template-rows:repeat(5,1fr);padding-inline:2.4vw}
@@ -45,7 +45,9 @@ dialog::backdrop{background:#000c}
 body:has(dialog[open]){overflow:hidden}
 .top,.extra{justify-content:space-between}
 .top{margin-bottom:20px}
-#loopToggle{margin-left:auto;margin-right:10px;font-size:17px}
+#loopToggle{margin-left:auto;margin-right:10px;background:#faf9f6;color:#090a0b;border:0;padding:0}
+#loopToggle svg{display:block;margin:auto}
+#loopToggle:not(.paused) .resume,#loopToggle.paused .pause{display:none}
 .top h2{font-size:clamp(30px,6vw,52px)}
 .top button{font:32px/1 Arial;border:var(--rule);border-radius:50%;height:44px;width:44px}
 .links a{padding:16px 0;gap:16px;font-size:clamp(16px,2vw,21px)}
@@ -62,7 +64,7 @@ body:has(dialog[open]){overflow:hidden}
 .extra{margin-top:18px;border-top:var(--rule);padding-top:14px;font-size:14px}
 @media(hover:hover){
  a:hover,button:hover{color:var(--signal)}
- .open:hover,#play:hover{background:var(--signal);color:#090a0b}
+ .open:hover,#play:hover,#loopToggle:hover{background:var(--signal);color:#090a0b}
 }
 @media(prefers-reduced-motion:no-preference){
  a,button,img,.portraits{transition:color .18s,background .18s,transform .24s}

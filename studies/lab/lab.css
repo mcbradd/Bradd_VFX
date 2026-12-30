@@ -26,8 +26,11 @@ h2{font:700 clamp(55px,min(7vw,10vh),155px)/.85 Barlow,Impact,sans-serif;letter-
 #status{top:clamp(14px,3svh,42px);background:#101012c9;border:1px solid #fff4;padding:8px 13px;border-radius:24px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
 #status:has(progress):before{display:none}
 #status:before{content:'';display:inline-block;background:var(--red);width:7px;height:7px;border-radius:50%;margin-right:8px}
-.controls button{width:48px;height:48px;border-radius:50%;border:1px solid #fff9;background:#0b0c0d99;font-size:20px}
-#play{background:#faf9f7;color:#111;font-size:15px}
+.controls button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;background:#37393e;color:#faf9f6;box-shadow:0 3px 10px #0005}
+#play{background:#faf9f6;color:#090a0b}
+#play:not(.paused) .resume,#play.paused .pause{display:none}
+.controls button:focus-visible{outline-offset:3px}
+@media(hover:hover){.controls #reset:hover,.controls #play:hover{background:#ff493d;color:#090a0b}}
 #desk{padding:20px var(--pad);display:grid;gap:12px}
 .line{justify-content:space-between;font-size:17px;letter-spacing:-.035em}
 .line a,.line span,.project span{font-size:12px;color:#aaa;letter-spacing:0}

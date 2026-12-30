@@ -71,7 +71,7 @@ buttons('passes',['Final','Clay','Mesh','Effects','Split'],i=>{
 })
 get('wipe').oninput=()=>{dirty=true;get('screen').style.setProperty('--wipe',get('wipe').value+'%')}
 function play(state){
- active=state;get('play').textContent=active?'Ⅱ':'▶';get('play').setAttribute('aria-label',active?'Pause':'Play')
+ active=state;get('play').classList.toggle('paused',!active);get('play').setAttribute('aria-label',active?'Pause':'Play')
 }
 play(active)
 get('play').onclick=()=>{

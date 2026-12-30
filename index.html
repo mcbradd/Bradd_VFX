@@ -8,7 +8,7 @@
 <link rel="modulepreload" href="home.js?v=46">
 <link rel="modulepreload" href="studies/stage.js?v=66">
 <link rel="modulepreload" href="studies/redline.js?v=59">
-<link rel="stylesheet" href="folio.css?v=45">
+<link rel="stylesheet" href="folio.css?v=46">
 <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=33"></head><body>
 <header><a class="word" href="./">Bradd McBrearty</a><h1>Technical Art Direction</h1>
 <nav><a href="portfolio/work/">Credits</a><a href="portfolio/about/">About</a><a class="contact" href="portfolio/contact/">Contact <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a></nav></header>
@@ -20,7 +20,7 @@
 
 <div class="caption"><h2>Redline</h2><div class="status"><b></b><span id="mode" role="status">3D Scene Loading<progress max="4" class="sceneBar" aria-label="3D Scene Loading"></progress></span><span class="orbit">Drag to orbit</span></div>
 <div class="controls">
-<button id="play" aria-label="Pause animation" hidden><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
+<button id="play" aria-label="Pause animation" hidden><svg aria-hidden="true" viewBox="0 0 20 20" width="26" height="26" fill="currentColor"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
 <a class="open" href="studies/?shot=redline">Open scene <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
 </div></div>
 </div>
@@ -65,7 +65,7 @@
 <a href="#direction"><span class="portraits"><img src="portfolio/media/evidence/portrait-alba-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-2-thumb.webp" alt=""></span><div><h2>Art direction</h2><small>Production art & case studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="#tools"><img src="p6.webp" alt=""><div><h2>Tools & pipelines</h2><small>Effects, terrain & AI workflows</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 </nav></main>
-<dialog id="scenes" aria-labelledby="scenes-title"><div class="top"><h2 id="scenes-title">VFX scenes</h2><button id="loopToggle" hidden aria-label="Pause previews">Ⅱ</button><button aria-label="Close VFX scenes" autofocus>×</button></div>
+<dialog id="scenes" aria-labelledby="scenes-title"><div class="top"><h2 id="scenes-title">VFX scenes</h2><button id="loopToggle" hidden aria-label="Pause previews"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path class="pause" d="M4 3h6v18H4zM14 3h6v18h-6z"/><path class="resume" d="M5 2 22 12 5 22Z"/></svg></button><button aria-label="Close VFX scenes" autofocus>×</button></div>
 <div class="links">
 <a href="studies/?shot=redline"><img loading="lazy" src="studies/redline-sm.webp" alt=""><div>Redline</div></a>
 <a href="studies/lab/?study=water"><img loading="lazy" src="studies/lab/water.webp" alt=""><div>Tide pools</div></a>
@@ -135,7 +135,7 @@ const toggleLoops = document.querySelector('#loopToggle')
 let stopped = false, frameId
 toggleLoops.onclick = () => {
   stopped = !stopped
-  toggleLoops.textContent = stopped ? '▶' : 'Ⅱ'
+  toggleLoops.classList.toggle('paused',stopped)
   toggleLoops.setAttribute('aria-label',stopped ? 'Play previews' : 'Pause previews')
   syncScenes()
 }
