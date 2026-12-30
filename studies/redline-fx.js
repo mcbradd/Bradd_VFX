@@ -73,25 +73,15 @@ vec2 corner(){
 // Two entrainment regimes. Water entrained in the tread hugs the road.
 // The hot fraction rolls up, slowing down in the surrounding air. Each
 // instance bounds an ellipsoid in metres. Its surface is never rendered.
-const vaporVertex=`
-flat out vec3 driftPath;
-flat out float hemisphere;
-// Four 10 Hz samples per uniform. Store 4.6 s of history and one
-// sample past the current knot to interpolate fractional birth times.
-uniform vec4 axleLoss[${workSamples/4}];
-float driveBalance(float age){
- float tick=shotTime*${workHz}.;
- float t=max(0.,${workNow}.+fract(tick)-age*${workHz}.);
- int a=min(int(t),${workNow}),b=a+1;
- return mix(axleLoss[a/4][a%4],axleLoss[b/4][b%4],fract(t));
-}
-flat out vec3 origin,radii,dye,transport;
-flat out float absorb;
-out vec3 ray;
+// Independent links let the driver compile the two large particle paths
+// concurrently. Preserve the original instance numbers and blend order.
+const tireCount=12*48
+const mistVertex=`
+int mistID;
 void outletMist(){
  // Hot exhaust and condensation emerge from separate rear sockets.
  // Start each jet at the sprung transform of the port at birth.
- int i=gl_InstanceID-12*48-22;
+ int i=mistID-12*48-22;
  float side=i%2==0?-1.:1.;
  bool steam=(i/2)%3==0;
  float tick=floor(shotTime*30.)-float(11-i/6);
@@ -136,8 +126,8 @@ void outletMist(){
 void lampMist(){
    // A cone of illuminated rain mist along each guide, clipped against
    // the car by the same depth texture as the moving tire smoke.
-   int row=gl_InstanceID/2;
-   float side=gl_InstanceID%2==0?-1.:1.;
+   int row=mistID/2;
+   float side=mistID%2==0?-1.:1.;
    float d=.17+.33*float(row);
    float spread=.31+.22*d;
    origin=carToWorld(headGuide(side,.5)+vec3(side*.06*d,-.055*d,d));
@@ -149,7 +139,7 @@ void tailMist(){
  // Direct backlighting through the shallow wake below the wing. The
  // casing shades the sides, with maximum transmission down the lamp axis.
  if(pass==6)return;
- float side=gl_InstanceID%2==0?1.:-1.;
+ float side=mistID%2==0?1.:-1.;
  vec3 source=tailGuide(side,.5);
  origin=carToWorld(source-vec3(0.,.08,.16));
  vec3 v=normalize(worldToCar(camera())-source);
@@ -165,7 +155,7 @@ void tailMist(){
 void returnMist(){
  float work=history(.024).w;
  if(work<.04||pass==6)return;
- float side=gl_InstanceID%2==0?1.:-1.;
+ float side=mistID%2==0?1.:-1.;
  origin=carToWorld(tailGuide(side,1.)-vec3(0.,0.,.06));
  radii=vec3(.157,.118,.157);
  absorb=.398*work*brake;
@@ -175,7 +165,7 @@ void returnMist(){
 // trailing side. Crossflow feeds a thinner sheet under the wing.
 void guideMist(){
  if(pass==6)return;
- int slot=gl_InstanceID-(12*48+22+72);
+ int slot=mistID-(12*48+22+72);
  float side=slot%2==0?-1.:1.;
  vec2 velocity=turn(yaw)*sprungSpeed(.024,tailGuide(side,.5)).xz;
  float work=history(.08).w;
@@ -211,7 +201,7 @@ void lingeringMist(){
  if(pass==6)return;
  float residual=1.-smoothstep(1.37,3.3,shotTime)+smoothstep(13.4,14.6,shotTime);
  if(residual<.01)return;
- float key=float(gl_InstanceID);
+ float key=float(mistID);
  float a=hash(key),b=hash(key+33.),c=hash(key+13.);
  float phase=6.283185*shotTime/15.+key;
  origin=vec3(-3.89+1.57*a+.15*sin(phase),.38+.33*c+.11*cos(phase),-1.84+.61*b);
@@ -219,6 +209,8 @@ void lingeringMist(){
  absorb=.185*residual;
  dye=vec3(.58,.31,.344);
 }
+`
+const tireVertex=`
 void tireVapor(){
  int lane=gl_InstanceID%12;
  bool low=lane==2||lane==3;
@@ -758,19 +750,36 @@ void tireVapor(){
  origin+=vec3(shift,rise*sqrt(radii.y),-1.15*shift)*smoothstep(0.,.085,age);
  radii.y*=1.+span;
 }
+`
+const vaporVertex=tires=>`
+flat out vec3 driftPath;
+flat out float hemisphere;
+// Four 10 Hz samples per uniform. Store 4.6 s of history and one
+// sample past the current knot to interpolate fractional birth times.
+uniform vec4 axleLoss[${workSamples/4}];
+float driveBalance(float age){
+ float tick=shotTime*${workHz}.;
+ float t=max(0.,${workNow}.+fract(tick)-age*${workHz}.);
+ int a=min(int(t),${workNow}),b=a+1;
+ return mix(axleLoss[a/4][a%4],axleLoss[b/4][b%4],fract(t));
+}
+flat out vec3 origin,radii,dye,transport;
+flat out float absorb;
+out vec3 ray;
+${tires?tireVertex:mistVertex}
 void main(){
  gl_Position=vec4(2.,2.,2.,1.);
  absorb=0.;
  transport=vec3(0.);
  driftPath=vec3(0.);
  hemisphere=0.;
+ ${tires?"tireVapor();":`mistID=gl_InstanceID+(directed==0?0:${tireCount});
  if(directed==0)lampMist();
- else if(gl_InstanceID>=12*48+22+72)guideMist();
- else if(gl_InstanceID>=12*48+22)outletMist();
- else if(gl_InstanceID>=12*48+20)tailMist();
- else if(gl_InstanceID>=12*48+18)returnMist();
- else if(gl_InstanceID>=12*48)lingeringMist();
- else tireVapor();
+ else if(mistID>=12*48+22+72)guideMist();
+ else if(mistID>=12*48+22)outletMist();
+ else if(mistID>=12*48+20)tailMist();
+ else if(mistID>=12*48+18)returnMist();
+ else lingeringMist();`}
  if(absorb<.002)return;
  vec3 dist=origin-camera();
  if(mirrored!=0)dist.y=-dist.y;
@@ -1348,23 +1357,24 @@ export function fxLayers(gl,scene,lighting,contact,car){
      gl.bindFramebuffer(gl.FRAMEBUFFER,null)
    }
  }
- const smoke={
-   vertex:scene+lighting+rainField+emission+vaporVertex,fragment:scene+vaporFragment,reflect:true,
+ const smoke=tires=>({
+   vertex:scene+lighting+rainField+emission+vaporVertex(tires),fragment:scene+vaporFragment,reflect:true,
    draw(gl,small,pass,u,m){
      if(pass===1||pass===4||pass===5||(!m.directed&&pass===6))return
+     if(tires&&!m.directed)return
      const tick=uploadHistory(u,m)
-     gl.uniform4fv(u['axleLoss[0]'],tireWork.subarray(tick,tick+workSamples))
+     if(u['axleLoss[0]'])gl.uniform4fv(u['axleLoss[0]'],tireWork.subarray(tick,tick+workSamples))
      begin(gl,false)
      gl.activeTexture(gl.TEXTURE4)
      gl.bindTexture(gl.TEXTURE_2D,depth)
      gl.uniform1i(u.opaqueDepth,4)
      gl.uniform1i(u.clipBody,car?1:0)
-     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m.directed?12*48+22+72+4:16)
+     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,tires?tireCount:m.directed?22+72+4:16)
      gl.bindTexture(gl.TEXTURE_2D,null)
      gl.activeTexture(gl.TEXTURE1)
      finish(gl)
    }
- }
+ })
  const glare={
    vertex:scene+rainField+emission+glareVertex,fragment:scene+glareFragment,
    draw(gl,small,pass){
@@ -1407,5 +1417,5 @@ export function fxLayers(gl,scene,lighting,contact,car){
      finish(gl)
    }
  }
- return [occluder,smoke,trail,glare,rain].filter(Boolean)
+ return [occluder,smoke(true),smoke(false),trail,glare,rain].filter(Boolean)
 }
