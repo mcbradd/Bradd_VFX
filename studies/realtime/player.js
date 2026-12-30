@@ -36,49 +36,69 @@ function status(message = '', retry = false) {
   button('retry').hidden = !retry
 }
 
-function label(action, text, pressed) {
+function attribute(node, key, value) {
+  if (node.getAttribute(key) !== String(value)) node.setAttribute(key, value)
+}
+
+function label(action, text, pressed, title = text, accessible = text) {
   const control = button(action)
-  control.setAttribute('aria-label', text)
-  control.title = text
+  attribute(control, 'aria-label', accessible)
+  attribute(control, 'title', title)
   const caption = control.querySelector('[data-label]') ?? control
-  caption.textContent = text
-  if (pressed !== undefined) control.setAttribute('aria-pressed', pressed)
+  if (caption.textContent !== text) caption.textContent = text
+  if (pressed !== undefined) attribute(control, 'aria-pressed', pressed)
+}
+
+const ranges = new Map()
+for (const output of root.querySelectorAll('[data-value]')) {
+  const name = output.dataset.value
+  output.setAttribute('aria-live', 'off')
+  ranges.set(name, {input: slider(name), output})
 }
 
 function range(name, value, suffix = '') {
-  const input = slider(name)
-  input.value = value
+  const entry = ranges.get(name)
+  const {input, output} = entry
+  // A user may have moved the input since the last presented frame.
+  if (input.valueAsNumber !== value) input.value = value
+  if (entry.value === value) return
+  entry.value = value
   input.style.setProperty('--progress', 100 * (value - input.min) / (input.max - input.min) + '%')
-  const output = find('[data-value="' + name + '"]')
   output.value = name === 'frame' ? (value / edit.fps).toFixed(2) + ' s' : value + suffix
-  output.setAttribute('aria-live', 'off')
 }
 
 const badge = muteBadge(find('#stage'), () => sound())
 const shots = root.querySelectorAll('button[data-shot]')
 const passes = root.querySelectorAll('button[data-pass]')
+let displayedShot
 function showTime() {
   range('frame', state.frame)
-  for (const shot of shots) shot.setAttribute('aria-current', Number(shot.dataset.shot) === state.shot)
+  if (displayedShot === state.shot) return
+  displayedShot = state.shot
+  for (const shot of shots) attribute(shot, 'aria-current', Number(shot.dataset.shot) === state.shot)
 }
 
 function refresh() {
-  find('fieldset').disabled = !state.ready
-  root.dataset.pass = state.pass
-  root.dataset.playing = state.playing
+  const controls = find('fieldset')
+  if (controls.disabled !== !state.ready) controls.disabled = !state.ready
+  attribute(root, 'data-pass', state.pass)
+  attribute(root, 'data-playing', state.playing)
   root.style.setProperty('--split', state.split * 100 + '%')
   label('play', state.playing ? 'Pause' : 'Play')
   const loadingSound = Boolean(soundRequest)
   const soundLabel = loadingSound ? 'Cancel' : soundError ? 'Retry sound' :
     state.sound ? 'Sound on' : isMuted() ? 'Sound off' : 'Play sound'
-  label('sound', soundLabel, state.sound)
-  button('sound').title = loadingSound ? 'Cancel sound loading' : soundError ? 'Retry sound' :
+  const soundTitle = loadingSound ? 'Cancel sound loading' : soundError ? 'Retry sound' :
     state.sound ? 'Mute sound' : 'Enable sound'
-  if (loadingSound) button('sound').setAttribute('aria-label', 'Cancel sound loading')
-  badge.hidden = !state.ready || state.sound || loadingSound || root.hasAttribute('data-capture')
-  button('sound').setAttribute('aria-busy', loadingSound)
-  for (const pass of passes) pass.setAttribute('aria-pressed', pass.dataset.pass === state.pass)
-  for (const node of root.querySelectorAll('[data-split-only]')) node.hidden = state.pass !== 'split'
+  label('sound', soundLabel, state.sound, soundTitle, loadingSound ? soundTitle : soundLabel)
+  const hideBadge = !state.ready || state.sound || loadingSound || root.hasAttribute('data-capture')
+  if (badge.hidden !== hideBadge) badge.hidden = hideBadge
+  attribute(button('sound'), 'aria-busy', loadingSound)
+  for (const pass of passes) attribute(pass, 'aria-pressed', pass.dataset.pass === state.pass)
+  const hideSplit = state.pass !== 'split'
+  for (const node of root.querySelectorAll('[data-split-only]')) {
+    if (node.hidden !== hideSplit) node.hidden = hideSplit
+  }
   range('intensity', Math.round(100 * state.intensity), '%')
   range('light', Math.round(state.light * 180 / Math.PI), '°')
   range('rate', rate, '×')

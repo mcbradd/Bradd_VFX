@@ -1040,6 +1040,7 @@ const steering=$('#steering'),rate=$('#rate'),comparison=$('#comparison')
 let cinema=false,wasPlaying=false,opening=false,stillCamera=false
 const fullSize={width:0,height:0}
 const seek=$('#seek'), sound=$('#sound')
+const counter=$('#counter'), roll=$('#roll'), rollIcon=$('#roll use')
 const fps=24, mixDuration=481333/32000
 // iOS can silence Web Audio with the ringer even while its clock runs.
 // Use the native media path, including on iPads with a desktop user agent.
@@ -1086,7 +1087,7 @@ function render(){
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
     quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
   })
-  studio.classList.add('ready')
+  if(!studio.classList.contains('ready'))studio.classList.add('ready')
 }
 function loop(now){
   raf=0
@@ -1327,10 +1328,15 @@ document.addEventListener('fullscreenchange',()=>{
   if(!document.fullscreenElement)immersive(false,false)
 })
 function updateShot(){
-  seek.value=Math.floor(time*fps+1e-8)
-  $('#counter').textContent=time.toFixed(2)+' s'
-  $('#roll').setAttribute('aria-label',playing?'Pause shot':'Play shot')
-  $('#roll use').setAttribute('href',playing?'#pause':'#start')
+  const frame=Math.floor(time*fps+1e-8)
+  if(seek.valueAsNumber!==frame)seek.value=frame
+  const text=time.toFixed(2)+' s'
+  if(counter.value!==text)counter.value=text
+  const label=playing?'Pause shot':'Play shot'
+  if(roll.getAttribute('aria-label')!==label){
+    roll.setAttribute('aria-label',label)
+    rollIcon.setAttribute('href',playing?'#pause':'#start')
+  }
 }
 const shotDuration=()=>index===3?mixDuration:shots[index].frames/fps
 function clock(){
