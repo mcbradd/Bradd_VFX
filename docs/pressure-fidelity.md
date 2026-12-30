@@ -345,3 +345,83 @@ The following comparison covers the instrument and performance pass immediately 
 The film handed off to WebGL at 3.30 and 3.47 seconds versus 4.42 and 3.21 seconds for the original. With audio running, the median and p95 callback intervals were 16.7 and 16.8 ms on both builds. The longest interval increased from 17.5 to 33.3 ms. Neither build exceeded one frame at 24 fps.
 
 At 375 CSS pixels, the earlier 468 × 266 surface produced unstable rim and stack measurements. The directed camera now requests 1172 × 666 with an upper bound on the pixel ratio and adaptive reduction under load. The change costs more on a small surface. In the isolated sampling test the median pre-release draw rose from 2.9 to 5.4 ms and the burst from 3.4 to 6.7 ms. The 0.4 scale floor on narrow screens lets the renderer fall back to about 469 pixels of width when slow. No physical phone was timed.
+
+## Seventh pass specification
+
+Use the published capture `8434759` as the baseline. The largest miss is still the first expansion. The opening handwheels now have level spindles, but the relationship between the cast header, the wheel seats and the three sockets still differs in the close-up. Inspect the two problems independently, then render the whole shot together.
+
+1. Separate the indirect light on the service wall from the two hot reflections on the slab. At frame 335 on the 472 by 268 gate, the upper rear wall is about 40 luma levels too dark, the flue area about 15 too light and the right side of the floor about 31 too dark. At 341 that same part of the floor is 17 too light. Test the rear light, the gas and the combined pass independently through 342 and inspect the cool-down through 360.
+2. Trace the dark gaps, bright rims and visible floor through the entire burst. Include ground contact, the bloom that surrounds the release and the later fragment silhouettes. Hold release timing, stereo cues and the 180-degree shutter fixed. Check a side view for clipping and measure the projected stroke against the existing lamps.
+3. Narrow the firebox opening, reshape the lower hose and check the front plate and pipe valve at 76, 95, 106, 120, 145, 180, 255, 320 and 333. Preserve contact at the hinge pins, the centre of the jet and the appearance of the room during the orbit.
+4. Raise the centre of the instrument casting and blend the sockets into it. Keep both wheel axes horizontal, keep the registration of the needles and cover glass, and compare the trailing rim during the pan. Record any loss in the wide framing. Check a side orbit and the geometry test for both widths.
+5. Compare the warm and cool parts of the foundry separately during the pressure build. Check the diameter and position of each wall fitting, the return on the rolled jacket, the contact shadow below the drum, the standing seam, and how the depth of field changes as the camera leaves the gauges.
+6. Use the original frame ranges and thresholds for the film and the player at both widths. Test seeking, reset, effect controls, audio and the 3D handoff. Benchmark the final geometry and optics at the same resolution on the same GPU, including an audio loop. Preserve the previous build for comparison.
+
+## Seventh capture
+
+The first expansion and the hot reflection on the floor had the largest disagreement in the previous export. The front jet, rear tear and ground flash now have separate positions and durations. Low rolls of smoke screen the floor reflection. The inner parts of the two rising lobes roll back toward the furnace as the debris comes through. The source still shows more of the lower iron through the light at 335. The dark lobes separate at different heights during cooling.
+
+### Shape and camera
+
+The near and far handwheel spindles are horizontal. The forged header centre is at −0.702 m and the two bearing axes at −0.801 m in the local gauge assembly. Spindle reaches are 0.463 and 0.436 m before the common scale of 1.08205. A radiused tee joins the centre socket to the header. Each stem has a seat, thread and two locknuts. The union now has two raised flanges, retaining beads and through bolts. Inspect both rims at frame 95 in Clay by orbiting a little to the left. The bank stays fixed while the camera moves. The left rim still leaves the wide view earlier than it does in the film. A second, rotated mounting recovered a little of that rim at the cost of alignment during the earlier pan.
+
+The furnace opening measures 556 by 508 mm at the lip. The arched casting, brick return, cover and hinge knuckles share a common datum. A loop of hose drops from the underside of the open cover. A second row of fasteners catches light on the return face of the stanchion. The stop valve sits on a pair of brackets, the riser meets the wall through a longer elbow and the pipe clamps follow the stepped joint. The saddle carries folded edge strips, vertical straps and a separate surface finish. A layer of low exhaust and scattered fragments break up the straight line where it meets the deck.
+
+Keep the 180-degree shutter. Focus travels from the instrument glass to the outlet and up to the crown. The iris opens from f/2.25 to f/0.86 during the pull and closes to f/1.42 on the wider view. The calibrated horizontal field of view at frame 333 narrows from 63.6 degrees to 62.9 degrees. This is a fit to visible geometry. The film does not establish the original sensor or lens specifications.
+
+### Measurements
+
+All percentages below use the original comparison windows and thresholds. The film runs for 361 frames at 24 fps. Both interactive tests used the normal 1172 by 666 drawing buffer at viewport widths of 1360 and 375 CSS pixels. Values in the three peak columns have three decimal places because the interactive drum measurements fall just below 5%. The smaller viewport used mobile browser emulation on the same machine.
+
+| Region | Prior film mean | Film mean | Film peak | Peak frame | Desktop peak | Compact peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whole take | 6.74 | 6.14 | 11.106 | 343 | 10.526 | 10.529 |
+| First gauge | 4.48 | 4.31 | 4.593 | 34 | 4.444 | 4.426 |
+| Receding gauges | 4.74 | 4.43 | 5.888 | 38 | 5.732 | 5.738 |
+| Focus pull | 7.39 | 6.42 | 7.642 | 76 | 7.400 | 7.401 |
+| Relief stream | 7.33 | 6.91 | 7.927 | 86 | 7.368 | 7.373 |
+| Furnace surges | 6.65 | 5.86 | 7.905 | 108 | 7.791 | 7.792 |
+| Drum and fittings | 5.47 | 4.99 | 5.377 | 174 | 4.996 | 4.997 |
+| Chimney plume | 3.98 | 3.80 | 4.562 | 250 | 4.260 | 4.261 |
+| Ceiling bank | 4.12 | 3.74 | 4.772 | 332 | 4.469 | 4.469 |
+| Rising exhaust | 6.84 | 6.65 | 7.635 | 310 | 6.997 | 6.999 |
+| Jacket and seam | 6.49 | 6.02 | 6.663 | 305 | 6.487 | 6.487 |
+| Lit rear wall | 6.89 | 6.00 | 6.459 | 292 | 6.419 | 6.416 |
+| Base and floor | 5.44 | 4.07 | 4.419 | 333 | 4.237 | 4.236 |
+| Flash and lobes | 9.91 | 8.71 | 10.214 | 335 | 9.616 | 9.619 |
+| Airborne debris | 7.76 | 7.61 | 8.533 | 348 | 8.083 | 8.087 |
+| Cooling rolls | 7.39 | 7.36 | 9.339 | 345 | 8.842 | 8.844 |
+
+The film, desktop and compact player pass 4, 5 and 5 of the 16 peak image checks, respectively. The overall 5% goal remains open. The desktop and compact full-frame means are 5.87% and 5.87%. The onset and peak occur at frames 334 and 340 in all three versions. The largest bright-area discrepancies are 3.36, 2.14 and 2.15 percentage points.
+
+### Recoil and flex
+
+The position of the two lamp housings provides the reference for horizontal movement. The rail adjustment affected the projected strokes, especially at the bottom drain. Repeat the original five measurements at each size. The following values are absolute percentage errors in peak-to-peak travel.
+
+| Part | Film | Desktop | Compact |
+| --- | ---: | ---: | ---: |
+| Front wheel | 0.66 | 1.02 | 1.25 |
+| Crown wheel | 1.47 | 3.61 | 3.98 |
+| Flue | 1.01 | 0.29 | 0.11 |
+| Low wheel | 0.14 | 3.34 | 3.59 |
+| Rear wheel | 0.70 | 2.39 | 2.96 |
+
+### Cost on the review GPU
+
+A ray that cannot meet either jet now skips all jet samples. The new bounds retain the stagger between the upper outlets. Chords that can contribute keep their original sample positions and weights. Once the pressure has dropped, the support of the short buoyant plume ends before 0.90 m. Skip the higher frequency noise beyond that point while preserving the separate low eddy. Skip zero-strength light pools and impacts.
+
+The comparison used Chrome on the same RTX 4090 with a 1172 by 666 WebGL drawing buffer. Match the same 361 shot times on the original build at `374a681` and the updated build, alternating which page draws first on each pair. Time the render callback plus a one-pixel readback, in milliseconds. These measurements include synchronization with the GPU. They do not measure pure GPU time.
+
+| Frames | Original median | Revised median | Original p95 | Revised p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 0–360 | 3.20 | 3.10 | 6.20 | 4.90 |
+| 0–83 | 3.00 | 2.65 | 4.07 | 3.50 |
+| 84–192 | 3.30 | 3.10 | 4.90 | 4.26 |
+| 193–333 | 3.10 | 3.10 | 4.50 | 4.60 |
+| 334–360 | 6.40 | 5.00 | 7.96 | 5.87 |
+
+The paired means were 3.50 and 3.23 ms. In the long pressure build the revised mean was slightly slower, 3.28 versus 3.20 ms. A separate pair of complete audio runs on each build measured playback. The order was original, revised, revised, original. With changing load on the machine, both builds produced four callback intervals above 41.67 ms in their two 16-second runs combined. The longest original interval was 50.3 ms. The revised maximum was 66.6 ms. The original handoffs took 3.46 and 5.17 seconds and the revised handoffs took 4.46 and 5.81 seconds. The fragment preview and player fixes in the shared site also changed between builds. Repeat playback tests when the GPU is idle before attributing those differences to the renderer alone.
+
+### Remaining discrepancies
+
+Frame 343 has the largest full-frame error. Inspect the bright opening above the collapsing central sheet and the ash at the right wall before increasing any lobe's size. Mean error for the debris window improved, but the worst frame increased from 8.41% to 8.53%. The second and third gauges still reach their worst error at frame 38. For the next pass, preserve the straight shafts and measure the silhouette of each bezel separately from the backing plate and its light return.

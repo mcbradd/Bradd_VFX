@@ -185,8 +185,8 @@ vec3 aperture(vec4 centre,float foreground,vec2 motion){
 vec3 printResponse(vec3 c){
  // Toe, shoulder and gentle highlight desaturation in linear light.
  c=max(c,vec3(0.));
- vec3 y=c*(1.35*c+.28)/(c*(1.35*c+1.01)+.44);
- return mix(y,vec3(luma(y)),.055+.09*smoothstep(2.,12.,luma(c)));
+ vec3 y=c*(1.35*c+.2538)/(c*(1.35*c+.989)+.44);
+ return mix(y,vec3(luma(y)),.0645+.09*smoothstep(2.,12.,luma(c)));
 }
 void main(){
  vec4 centre=texture2D(source,uv0);
@@ -206,10 +206,10 @@ void main(){
  vec3 glow=g1.rgb*.20+g2.rgb*.19+g3.rgb*.20+g4.rgb*.17+g5.rgb*.14+wide*.10;
  // Scatter the highlights. Soft-knee rolloff keeps hot smoke from
  // turning the entire room yellow while retaining a warm rim at the grate.
- vec3 key=max(g3.rgb*.26+g4.rgb*.41+g5.rgb*.33-.135,0.);
- vec3 scatter=key/(1.+.29*luma(key));
+ vec3 key=max(g3.rgb*.26+g4.rgb*.41+g5.rgb*.33-.2023,0.);
+ vec3 scatter=key/(1.+.19*luma(key));
  vec3 exposed=c;
- c=mix(c,glow,.18+.123*rush)+scatter*vec3(.198,.084,.028);
+ c=mix(c,glow,.303+.113*rush)+scatter*vec3(.139,.117,.039);
  c+=flare*vec3(.142,.065,.017)*min(wide,vec3(3.));
  vec3 veil=max(wide-.075,0.);
  c+=veil*vec3(.097,.046,.022)/(1.+luma(veil));
@@ -217,8 +217,8 @@ void main(){
  c=max(c-vec3(.0053,.00535,.0054),0.);
  vec2 off=uv0-.5;
  // Mild cos^4 lens shading with corner compensation.
- float falloff=1./pow(1.+(.43+.72*flare-.24*rush)*dot(off,off),2.);
- c*=mix(vec3(.91,1.,1.145),vec3(1.055,.99,.926),smoothstep(.014,.24,luma(c)));
+ float falloff=1./pow(1.+(.3376+.72*flare-.24*rush)*dot(off,off),2.);
+ c*=mix(vec3(.988,1.,.924),vec3(.9537,.99,.874),smoothstep(.014,.24,luma(c)));
  // The exposure rolls off green before red in the warm, luminous
  // gases. Preserve neutral soot by keying on the source chroma.
  float warm=smoothstep(.06,.62,c.r-c.b);
@@ -308,7 +308,9 @@ export function optics(mist){
   // Large-format gate and thin lens in metres. CoC diameter at the
   // image plane is f² / (N (S-f)) * abs(S/z - 1).
   const gate=.065,f=gate/(2*camera.aspect*Math.tan(camera.fov*Math.PI/360))
-  const N=inspecting?16:3.57-2.23*T.MathUtils.smoothstep(time,1.5,3.58)+.17*T.MathUtils.smoothstep(time,6.9,8.8)
+  // Open for the pull to the steam valve and stop down for the wide.
+  const N=inspecting?16:2.25-1.39*T.MathUtils.smoothstep(time,1.5,3.58)
+    +.56*T.MathUtils.smoothstep(time,8.25,10.94)
   const limit=Math.max(4,w*.0105)
   const {near,far}=camera
   const u=plate.uniforms
@@ -361,9 +363,9 @@ export function optics(mist){
   // Meter the opening against enamel. Hold the flash, then let exposure
   // close down and recover more slowly than the incandescent gas cools.
   const rise=(a,b)=>T.MathUtils.smoothstep(time,a,b)
-  v.exposure.value=.365+.242*rise(0,.43)+.203*rise(1.38,2.26)
-  v.exposure.value+=.124*rise(2.02,3.06)*(1.-rise(4.18,5.39))
-  v.exposure.value+=.135*rise(9.79,12.92)+.075*rise(13.83,13.946)
+  v.exposure.value=T.MathUtils.lerp(T.MathUtils.lerp(.3948,.71,rise(0,.43)),.81,rise(1.38,2.26))
+  v.exposure.value+=.1431*rise(2.02,3.06)*(1.-rise(4.18,5.39))
+  v.exposure.value+=.1197*rise(9.79,12.92)+.075*rise(13.83,13.946)
   v.blast.value=T.MathUtils.smoothstep(blast,0,.065)
   v.rush.value=state.variant===1?0:Math.min(state.gain,1)*T.MathUtils.smoothstep(blast,.004,.049)*(1-T.MathUtils.smoothstep(blast,.297,.484))
   v.flare.value=state.variant===1?0:state.gain*pulse
@@ -372,7 +374,7 @@ export function optics(mist){
   // the main pulse. The darker outer curtain then screens it.
   const returnLight=rise(14.018,14.148)*(1-rise(14.203,14.40))
   v.exposure.value+=.117*pulse*returnLight
-  v.exposure.value+=.221*pulse+.058*pulse*state.low-.064*iris
+  v.exposure.value+=.2949*pulse+.058*pulse*state.low-.0539*iris
   draw(final,null)
  }
 }

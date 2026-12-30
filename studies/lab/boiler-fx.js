@@ -1,6 +1,6 @@
 import {T,V,shader} from './common.js'
-import {vesselInverse,frontVent,flue,seamHeight} from './boiler-motion.js?v=pressure7g'
-import {cinders} from './boiler-cinders.js?v=pressure7g'
+import {vesselInverse,frontVent,flue,seamHeight} from './boiler-motion.js?v=pressure8r'
+import {cinders} from './boiler-cinders.js?v=pressure8r'
 
 // Ray distances, not view z. Each layer is premultiplied linear radiance plus
 // its opacity moment, so soft vapor and bright flame can carry focus depth.
@@ -64,7 +64,7 @@ Layer jet(bool upper){
  if(controls.x==0.||t<on||t>off+.81)return gas;
  vec3 origin=upper?vec3(-.105,3.32,.73):frontVent;
  vec2 s=upper?segment(origin-vec3(.98,0.,.88),origin+vec3(.98,3.1,1.)):
-              segment(origin-vec3(1.94,.85,0.),origin+vec3(.99,1.16,3.82));
+              segment(origin-vec3(2.22,1.15,0.),origin+vec3(1.42,1.35,4.19));
  if(s.y<=s.x)return gas;
  float stepSize=(s.y-s.x)/mix(28.,42.,quality);
  float opening=1.-smoothstep(2.36,3.72,t);
@@ -73,7 +73,16 @@ Layer jet(bool upper){
  float early=1.-smoothstep(3.54,5.28,t);
  float kick=smoothstep(3.91,4.63,t);
  float ease=smoothstep(5.81,6.67,t);
- float reach=upper?3.02:2.41+.91*smoothstep(4.55,6.87,t)+.48*opening;
+ // As the pressure head falls, the same jet starts curling back
+ // under the overhead joist. At first the open valve straightens it.
+ float returnAir=smoothstep(5.19,7.64,t);
+ float reach=upper?3.02:2.41+.2471*smoothstep(4.55,6.87,t)+.3067*opening;
+ // Reject chords wholly beyond the jet. Keep the original sampling
+ // interval for intersecting rays, including the staggered upper outlets.
+ vec3 start=ro-origin;
+ float axis=upper?start.y:start.z, slope=upper?rd.y:rd.z;
+ float entry=axis+s.x*slope,exitZ=axis+s.y*slope;
+ if(max(entry,exitZ)<=0.||min(entry,exitZ)>=.99*reach+(upper?.08:0.))return gas;
  float forward=phaseHG(dot(rd,normalize(vec3(-.39,.69,-.61))),.38);
  for(int i=0;i<42;i++){
   float dist=s.x+stepSize*(float(i)+jitter);
@@ -81,39 +90,45 @@ Layer jet(bool upper){
   vec3 p=ro+dist*rd-origin;
   if(upper)p=p.xzy;
   float d=p.z-((upper&&p.x>0.)?.08:0.);
-  if(d<=0.||d>reach)continue;
+  if(d<=0.||d>=.99*reach)continue;
   float u=d/reach;
   float front=t-d*(.039+.017*d);
   float shut=smoothstep(off,off+.436,front);
   float valve=smoothstep(on,on+.185,front)*(1.-shut);
   if(valve<=0.)continue;
-  float r=(upper ? .031+.091*d+.017*d*d : .031+.070*d+.008*d*d)*(1.+.22*shut);
+  float r=(upper ? .031+.091*d+.017*d*d : .031+.0746*d+.0102*d*d)*(1.+.22*shut);
   if(upper){
    p.x=abs(p.x)-(.105+.019*d);
    p.y-=.1*u*u;
    r*=.63;
   }else{
-   r*=1.194-.31*early-.134*u+.17*opening;
-   p.x+=.059*d*d+.127*opening*d-.051*smoothstep(.02,.55,d);
-   p.y-=d*(.029+.069*early+.102*kick-.036*ease-.034*d+.08*shut)+.067*smoothstep(.0,.63,d)*ease;
+   r*=1.194-.3883*early-.134*u+.01*opening;
+   p.x+=.059*d*d+.1715*opening*d-.051*smoothstep(.02,.55,d);
+   p.y+=returnAir*.0866*d*u-.0393*opening*d;
+   p.y-=d*(.003+.0823*early+.136*kick-.036*ease-.034*d+.08*shut)+.067*smoothstep(.0,.63,d)*ease;
   }
-  if(length(p.xy)>2.15*r)continue;
+  if(dot(p.xy,p.xy)>sq(2.15*r))continue;
   vec3 advect=vec3(p.xy*.95,(.19*d+.052*d*d)-t*1.56);
   vec4 n=eddy(advect);
   vec4 f=eddy(advect*2.92+n.xyz*.17+vec3(0.,0.,.61*t));
   vec4 g=eddy(advect*6.85+f.xyz*.18);
-  float shear=.09+(upper?.65:.43)*u+.43*shut;
+  float shear=.09+(upper?.65:.2413)*u+.43*shut;
   float h=length(p.xy/r+(n.xy+.32*f.xy+.16*g.xy)*shear);
   float wet=smoothstep(.033,.225,d+.023*h+.01*n.a);
   float edge=1.12-h*h+(.36*n.a+.18*f.a+.09*g.a)*(.38+shear);
   float density=smoothstep(-.41,1.06,edge)*wet*valve;
-  density*=(.81+.28*drive.y)*mix(7.55,.82,sqrt(u))*(1.-smoothstep(.28,.99,u));
-  if(!upper)density*=1.17+3.03*u+.81*opening;
+  density*=(.81+.28*drive.y)*mix(7.55,.82,sqrt(u))*(1.-smoothstep(.3124,.99,u));
+  if(!upper){
+   float tail=smoothstep(.29,.87,u);
+   density*=1.6982+4.5634*u+.03*opening;
+   density*=1.-.7069*returnAir*tail;
+  }
   else density*=2.14;
+  if(density<=0.)continue;
   float lit=exp(-.42*sat(1.-p.y/r)*sat(edge));
   float scatter=(.51+.26*forward)*(.61+.44*lit+.22*n.a+.09*g.a);
   vec3 light=mix(vec3(.36,.363,.38),vec3(.386,.328,.258),.23+.55*u)*scatter;
-  sampleGas(gas,light*(upper?1.28:.758+.396*u-.099*early),density*stepSize*controls.x,dist);
+  sampleGas(gas,light*(upper?.7645:.758+.4761*u-.1576*early),density*stepSize*controls.x,dist);
  }
  return gas;
 }
@@ -143,6 +158,7 @@ Layer hearth(){
  float returnFlow=smoothstep(7.46,7.99,t)*(1.-smoothstep(8.72,9.36,t));
  // The late exhaust rolls back across the sill as the upper jet stalls.
  float downdraft=smoothstep(10.25,12.68,t);
+ float recirculation=smoothstep(10.22,12.92,t);
  vec2 s=segment(vec3(-.87-.32*run,.17,1.29),vec3(.87+.32*run,2.84,4.07+1.79*run));
  if(controls.y==0.||s.y<=s.x)return gas;
  float ds=max((s.y-s.x)/mix(45.,68.,quality),mix(.061,.043,quality));
@@ -159,39 +175,40 @@ Layer hearth(){
    vec4 n=eddy(q);
    vec4 f=eddy(q*2.6+.23*n.xyz);
    float strand=sin(32.*p.x+9.*p.z+2.7*n.x+1.2*sin(8.1*t));
-   float tongue=.74-h*.88+.91*n.a+.42*f.a+.15*strand-2.4*p.x*p.x;
+   float tongue=.7946-h*.8022+.91*n.a+.42*f.a+.15*strand-2.4*p.x*p.x;
    float flame=smoothstep(.04,.19,h)*smoothstep(-.14,.23,tongue)*
       (1.-smoothstep(-.39,.16,z))*(1.-smoothstep(.31,.405,abs(p.x)));
    // The arched iron lintel is solid. Die out inside its profile.
    flame*=1.-smoothstep(1.368-.39*p.x*p.x,1.45-.39*p.x*p.x,p.y);
-   float core=.675+.213*tongue+.084*drive.x+.027*f.y;
-   sampleGas(gas,emission(core)*mix(vec3(1.,.924,.692),vec3(.927,.661,.331),returnFlow)*controls.y,(5.82+4.6*downdraft)*ds*flame*controls.y,dist);
+   float core=.603+.1829*tongue+.0425*downdraft+.084*drive.x+.027*f.y;
+   sampleGas(gas,emission(core)*mix(vec3(1.,1.11,.6529),vec3(.927,.661,.331),returnFlow)*controls.y,(3.72+7.0805*downdraft)*ds*flame*controls.y,dist);
   }
   if(z<0.||t<2.82)continue;
   float u=z/4.12, pulse=t-z*(.061+.021*z+.006*early+.017*later);
-  float first=smoothstep(3.811,4.099,pulse)*(1.-smoothstep(6.65,7.04,pulse));
+  float first=smoothstep(3.8302,4.1168,pulse)*(1.-smoothstep(6.65,7.04,pulse));
   float second=smoothstep(7.648,7.984,pulse)*(1.-smoothstep(9.037,9.42,pulse));
   float push=first+second;
-  if(push==0.&&z>1.77)continue;
+  // Without thrust the buoyant body is zero past sqrt(2.74/3.46)
+  // metres. Keep the separate eddy by the sill during the late return.
+  if(push==0.&&z>.9&&(recirculation==0.||z>=1.35||p.y>=1.824))continue;
   // Old exhaust coasts clear while the new hot column turns upward.
   // Blending their densities avoids bending the entire jet at once.
-  float r=.121+.079*z+.011*drive.x;
+  float r=.112+.0863*z+.011*drive.x;
   float drift=.016*sin(z*3.-t*6.)*z;
-  float jetY=p.y-1.056-.024*z*z+(.101-.018*early+.022*later-.123*launch)*z+.72*drift
+  float jetY=p.y-1.0749-.024*z*z+(.101-.018*early+.022*later-.1325*launch)*z+.72*drift
     -(.096+.058*early+.016*later)*smoothstep(.0,.49,z);
   float upY=p.y-1.157-.956*z*z+drift;
   float rise=1.-smoothstep(.24,.78,push);
   float y=mix(jetY,upY,rise*(1.-smoothstep(.29,.84,z)));
-  // The late exhaust rolls back across the sill as the upper jet stalls.
-  float recirculation=smoothstep(10.22,12.92,t);
   if(recirculation>0.&&z<1.35&&p.y<1.824){
-   vec3 w=vec3(p.x-.134,p.y-1.029,z-.349)*vec3(2.16,2.017,1.928);
+   vec3 w=vec3(p.x-.121,p.y-1.0238,z-.363)*vec3(1.89,2.251,2.57);
    vec4 gust=eddy(.23*w-vec3(.0,-.39,.28)*t);
-   w+=.327*gust.xyz;
+   w+=.297*gust.xyz;
    float fume=sat(1.252-dot(w,w)+.641*gust.a);
-   vec3 scatter=vec3(3.297,.987,.146)*(.62+gust.a*.48)*(.48+.46*p.y);
-   sampleGas(gas,scatter,fume*ds*controls.y*recirculation*1.62,dist);
+   vec3 scatter=vec3(2.8736,.8018,.187)*(.62+gust.a*.48)*(.48+.46*p.y);
+   sampleGas(gas,scatter,fume*ds*controls.y*recirculation*1.6508,dist);
   }
+  if(push==0.&&z>.9)continue;
   if(abs(p.x)>r*2.25||min(abs(jetY),abs(upY))>r*2.65)continue;
   vec3 q=vec3(p.x*.59,y*.58,z*(.24+.045*z)-t*1.18);
   // Roll the leading shear layer back toward the grate as momentum drops.
@@ -212,13 +229,16 @@ Layer hearth(){
   float lift=smoothstep(.075,.29,z)*(1.-smoothstep(.33,.76,z));
   body+=second*.284*lift*smoothstep(-.28,.97,curl-dot(vUp,vUp));
   float density=body*(1.-smoothstep(.156-.014*early,.696-.051*early-.151*second,u))*(4.31-1.63*u);
-  float plume=smoothstep(2.82,3.18,t)*mix(.507,.958,push)*(1.-.24*second);
+  float plume=smoothstep(2.82,3.18,t)*mix(.342,1.179,push)*(1.-.2078*second);
+  // Once the blowback subsides the throat draws in cold air.
+  plume*=1.-.085*downdraft;
   plume*=mix(.54,1.,smoothstep(3.787,4.035,pulse));
   plume*=1.-.94*smoothstep(6.78,7.17,pulse)*(1.-smoothstep(7.57,7.87,pulse));
-  float hot=exp(-z*(1.465+.576*second+.583*rise))*sat(.98-.23*dsq+.21*n.a+.098*f.a);
+  if(density<=0.||plume<=0.)continue;
+  float hot=exp(-z*(1.465+.576*second+.4462*rise))*sat(.98-.23*dsq+.21*n.a+.098*f.a);
   float shade=exp(-.73*body*(1.-.52*sat(v.y+.43)));
-  vec3 smoke=vec3(.136,.116,.103)*(.56+shade);
-  vec3 light=vec3(4.892,1.852,.555)*hot*(.46+.75*shade+.21*grit);
+  vec3 smoke=vec3(.2068,.116,.103)*(.56+shade);
+  vec3 light=vec3(4.5911,2.1712,.555)*hot*(.46+.75*shade+.21*grit);
   light+=emission(hot+.13*f.a)*(.12+.055*push);
   light+=vec3(1.29,.47,.127)*push*exp(-1.24*dsq-1.97*z);
   sampleGas(gas,smoke+light*mix(vec3(1.),vec3(.708,.539,.324),second),density*ds*controls.y*plume,dist);
@@ -238,6 +258,7 @@ const vec2 rearAxis=vec2(.31,-1.88);
 // Backtrace a rising jet into an outward sheet and a descending lip.
 // xy carries the lateral displacement, z the lift and w the clear core.
 vec4 impact(vec2 delta,float roof,float power,float phase){
+ if(power<=0.)return vec4(0.);
  float radius=length(delta);
  float wave=phase-5.6*radius-2.1*roof;
  float ring=exp(-sq((radius-.79-.12*sin(wave))*2.3));
@@ -264,10 +285,10 @@ Layer stack(){
    2.61*controls.y*smoothstep(7.42,9.33,t)*decay);
  if(s.y<=s.x)return corner;
  float ds=max(.042,(s.y-s.x)/mix(23.,38.,quality));
- float spread=1.26+2.02*smoothstep(7.65,12.21,t);
+ float spread=1.7142+2.02*smoothstep(7.65,12.21,t);
  float steam=sat(controls.x)*decay*(.87+.13*drive.y);
- float load=smoothstep(10.03,11.24,t);
- float poolLight=(.26+.74*smoothstep(9.46,11.49,t))*(1.+.29*smoothstep(11.99,13.8,t))*decay;
+ float load=smoothstep(10.02,11.24,t);
+ float poolLight=(.26+.74*smoothstep(9.46,11.49,t))*(1.+.29*smoothstep(12.297,13.8,t))*decay;
  for(int i=0;i<38;i++){
   float dist=s.x+ds*(float(i)+jitter);
   if(dist>=s.y||gas.light.a>.994)break;
@@ -276,7 +297,7 @@ Layer stack(){
   float h=max(q.y,0.);
   vec2 axis=p.xz-flue.xz;
   float roof=6.25-p.y;
-  if(length(axis)>spread+.65)continue;
+  if(dot(axis,axis)>sq(spread+.65))continue;
   float height=p.y-3.3;
   float travel=height*(.039+.017*height);
   float fast=1.-smoothstep(7.42,7.856,t-travel);
@@ -291,8 +312,8 @@ Layer stack(){
   float r=length(axis);
   float pulse=t-.46*h;
   float chuff=.51+.33*sin(10.4*pulse)+.15*sin(16.3*pulse);
-  float width=.306+h*(.153+.251*chuff+.078*(1.-load));
-  float outlet=length(q.xz-vec2(-.072*h,.086*h))/width;
+  float width=.306+h*(.1272+.135*chuff+.015*(1.-load));
+  float outlet=length(q.xz-vec2(-.0534*h,.0704*h))/width;
   float turn=smoothstep(.37,1.24,r);
   // Use radius as the streamwise coordinate after the bend. The material
   // at the roof travels faster than the returning underside.
@@ -305,24 +326,24 @@ Layer stack(){
   advect+=.48*shear*n.xyz;
   vec4 f=eddy(.61*advect+.156*n.xyz);
   float textureWeight=.79+.4*n.a+.19*f.a;
-  float throat=(1.-smoothstep(.78,1.16,outlet-(.08+.213*h)*(n.a+.43*f.a)))*
+  float throat=(1.-smoothstep(.493,1.16,outlet-(.08+.213*h)*(n.a+.43*f.a)))*
     smoothstep(-.029,.038,q.y)*smoothstep(5.8,6.36,pulse)*decay;
   float head=spread-r+.53*n.a+.29*f.a;
   float rim=exp(-sq((head-.44)*1.84));
-  float depth=.789+.09*rim+.768*n.y+.18*f.a;
+  float depth=.58+.09*rim+.5839*n.y+.18*f.a;
   depth+=shear*(.45*f.y+.29*n.a)-wake.z;
   float cap=smoothstep(-.24,.54,head)*smoothstep(-.18,.37,depth-roof)*
     smoothstep(6.23,7.65,t)*smoothstep(.56,1.14,r)*(1.-.93*smoothstep(.32,1.46,axis.y));
   // Dense soot keeps its own momentum while the rim turns outward.
-  float black=throat*(13.6+6.4*chuff);
+  float black=throat*(10.3+6.4*chuff);
   // Thin, overturning edges catch the fixture through the steam.
   float fringe=exp(-sq(4.1*(depth-roof+.16*f.a)))*sat(.76+n.z+.62*f.a);
   float packedSoot=smoothstep(.01,.64,depth-roof+.24*f.a);
-  black+=cap*(.076+.19*packedSoot);
+  black+=cap*(.0928+.19*packedSoot);
   float bank=cap*(1.52+.72*rim+.65*shear);
   // Light enters the rolling layer from the rim fixture beside the
   // jacket. Model a shorter path through the entrained outer folds.
-  float fold=smoothstep(.7,1.28,outlet+.09*f.a-.072*n.y)*smoothstep(.06,.52,h);
+  float fold=smoothstep(.849,1.28,outlet+.09*f.a-.072*n.y)*smoothstep(.06,.384,h);
   float facing=smoothstep(-.33,.62,axis.x-.46*axis.y);
   // A stream of soot flows along the roof toward the door. Shorter
   // paths through the sides of that stream catch the warm rim light.
@@ -332,17 +353,17 @@ Layer stack(){
   float skin=abs(across+.085*n.x+.021)+eddyWidth;
   float right=smoothstep(-.08,.62,across)*(1.-load);
   float terrace=exp(-sq((along-1.137+.49*right)*.92)-sq((roof-.055-.21*right-.055*load)*2.27));
-  float band=terrace*smoothstep(.352,.689,skin)*(1.-smoothstep(1.83,3.29,skin));
+  float band=terrace*smoothstep(.4061,.689,skin)*(1.-smoothstep(1.83,3.29,skin));
   float curl=fold*band*poolLight*(.753+.36*facing);
   // The warm side reaches the far girders later than the flue.
   curl*=1.-.413*(1.-smoothstep(10.67,11.33,t))*smoothstep(1.,1.25,across);
   float packet=.62+.32*sin((along+.51*roof)*7.8-8.55*t+.64*f.a);
   float sheet=terrace*(1.-smoothstep(.277,.612,skin))*decay*packet*smoothstep(6.6,7.82,t);
-  black+=sheet*9.21*smoothstep(.35,1.,along);
-  bank+=curl*2.61;
+  black+=sheet*3.41*smoothstep(.5,1.,along);
+  bank+=curl*3.9938;
   float spill=smoothstep(.83,2.11,-across)*smoothstep(.65,1.48,along)*
     smoothstep(-.12,.34,depth+.41-roof)*smoothstep(7.1,8.75,t);
-  black+=spill*2.26*decay;
+  black+=spill*3.1766*decay;
   float displaced=1.-.95*smoothstep(.14,.93,wake.w+.34*shear*f.a);
   black*=displaced;
   bank*=displaced;
@@ -353,10 +374,10 @@ Layer stack(){
   // bowed ridges move up the flue and turn over under the roof.
   float crest=17.4*(t-.784*h-.105*sq(across/width))+.96*n.a+.52*f.a;
   float ridge=sq(.5+.5*cos(crest));
-  ash+=vec3(.012,.013,.012)*fold*(.19+.59*chuff+.32*packet);
+  ash+=vec3(.0093,.013,.012)*fold*(.19+.59*chuff+.32*packet);
   ash+=vec3(.013,.014,.012)*ridge*throat;
-  ash+=vec3(.082,.075,.057)*exp(-sq((outlet-1.089)*7.1))*(.59+.62*ridge)*(.47+.88*facing);
-  vec3 light=vec3(.151,.131,.104)*mix(.39,.84,smoothstep(9.5,10.7,t))*max(.18,shade)*(.78+.24*rim);
+  ash+=vec3(.051,.056,.045)*exp(-sq((outlet-1.089)*10.0))*(.59+.62*ridge)*(.47+.88*facing);
+  vec3 light=vec3(.151,.131,.104)*mix(.39,.8777,smoothstep(9.5,11.64,t))*max(.18,shade)*(.78+.24*rim);
   light+=vec3(.622,.592,.521)*curl*sat(.71+.41*n.y+.3*f.a);
   light+=vec3(.34,.32,.29)*fringe*(.095+1.32*shear);
   // Incident rays pass through very different lengths of soot above
@@ -415,7 +436,7 @@ Layer condensate(){
   float reliefGas=sat(1.-dot(valve,valve)/sq(.19+.17*height))*reliefFlow(height);
   float pressure=smoothstep(12.92,13.53,t);
   vec2 shoulder=q.xz-.48*pressure*turbulence.xz-vec2(1.21968+.128*height,1.0707-.151*height);
-  float mist=sat(1.-dot(shoulder,shoulder)/sq(0.442+.092*height+.086*pressure))*smoothstep(9.58,13.38,t-.09*height);
+  float mist=sat(1.-dot(shoulder,shoulder)/sq(.442+.092*height+.086*pressure))*smoothstep(9.58,13.38,t-.09*height);
   vec3 vent=attached+turbulence*vec3(.83,1.,.73);
   // Opening pressure is highest near the forward cap. Eddies shed
   // from its edge, turning the first bleed toward the front ring.
@@ -423,21 +444,23 @@ Layer condensate(){
   float drift=front*(.121+.161*smoothstep(.11,.72,h));
   float d=min(abs(vent.z-1.38-drift),min(abs(vent.z+.36),abs(vent.z+2.18)));
   float ring=sin(4.31*h-4.81*t+1.68*vent.z);
-  float bend=1.28342+0.31828*h-0.14868*h*h+.036*ring;
+  float bend=1.301+.386*h-.14868*h*h+.036*ring;
   // Follow the barrel curvature upward and downward from each bleed.
   // A little longitudinal drift keeps the three veils distinct.
-  float side=sat(1.-sq((vent.x-bend)/(0.50154+.074*abs(h)+.026*ring))-sq(d/(0.25792+.051*abs(h)+.027*ring)))*
+  float side=sat(1.-sq((vent.x-bend)/(.5534+.074*abs(h)+.026*ring))-sq(d/(.3049+.051*abs(h)+.027*ring)))*
     (1.-smoothstep(.84,1.69,abs(h-.286)));
   float warm=smoothstep(.0,.62,h);
   side*=.56+warm*(1.03+1.07*front)+front*.32;
-  float steam=side*0.95+(top*.46+reliefGas*.074)*smoothstep(3.23,3.49,p.y);
+  // Air entrained along the seam cools faster before the jacket heats.
+  float hotSide=smoothstep(8.14,10.92,t);
+  float steam=side*mix(1.1642,.943,hotSide)+(top*.46+reliefGas*.074)*smoothstep(3.23,3.49,p.y);
   steam+=2.4272*mist*smoothstep(2.23,2.83,p.y)*(1.-smoothstep(3.38,3.51,p.y-.257*pressure));
   // Retarded phase keeps the exhaust attached to the door as each
   // successive billow is pushed up into the next one.
   float curl=3.7936*lift-5.37435*t;
   float swell=smoothstep(1.2,3.34,lift);
   float draw=smoothstep(-.14,.79,lift)*(1.-smoothstep(1.31,3.39,lift));
-  vec2 stem=vec2(-.021-0.122*draw+.049*swell,2.58137+.179*draw-.109*swell);
+  vec2 stem=vec2(-.021-.122*draw+.049*swell,2.58137+.179*draw-.109*swell);
   vec2 trail=p.xz-stem+turbulence.xz*(.52+.48*swell)-
              vec2(.069*sin(curl),.122*cos(curl))*swell;
   // Successive hot pulses carry a wider stem away from the grate.
@@ -445,27 +468,27 @@ Layer condensate(){
   trail+=vec2(.051,.0219)*surge*draw;
   trail-=vec2(.095,-.074)*surge*smoothstep(2.25,3.53,lift);
   float exhaust=relief*smoothstep(-.28,.426,lift)*
-    sat(1.-dot(trail,trail)/sq(0.3457+.068*max(lift,0.)+.112*swell*sin(curl+1.72)+.046*swell*surge+.072*surge*draw));
+    sat(1.-dot(trail,trail)/sq(.3457+.068*max(lift,0.)+.112*swell*sin(curl+1.72)+.046*swell*surge+.072*surge*draw));
   float seam=sat(1.-sq((attached.x-1.42)/.20)-sq(h/.068))*smoothstep(1.77-4.5*sat(split),2.08-4.5*sat(split),attached.z)*(1.-smoothstep(1.74,2.11,attached.z));
   seam*=.14+.86*smoothstep(-2.3,1.98,attached.z);
   float headLift=smoothstep(9.43,11.42,t-.125*lift);
-  float carbon=controls.y*3.6968*exhaust*(1.-.91*(1.-headLift)*smoothstep(1.65,2.88,lift))*(1.-.286*swell)*(1.-smoothstep(4.76,5.84,p.y));
+  float carbon=controls.y*3.91*exhaust*(1.-.91*(1.-headLift)*smoothstep(1.65,2.88,lift))*(1.-.286*swell)*(1.-smoothstep(4.76,5.84,p.y));
   // The forward bleeder throws a wet veil over the crack. The hot
   // end lifts faster than the falling condensation below the seam.
   float hiss=smoothstep(10.12,13.39,t);
-  vec2 fogAxis=vent.xz-vec2(1.55804+.07054*h*h,1.44-.02854*h);
-  float puff=sat(1.-dot(fogAxis,fogAxis)/sq(0.4741+.082*ring)-sq((h-0.6322)*1.013));
+  vec2 fogAxis=vent.xz-vec2(1.5195+.07054*h*h,1.44-.02854*h);
+  float puff=sat(1.-dot(fogAxis,fogAxis)/sq(.4741+.082*ring)-sq((h-.6322)*1.013));
   float cloud=hiss*puff;
-  float droplets=plume*(steam+cloud*1.59645)+split*seam;
+  float droplets=plume*(steam+cloud*1.73)+split*seam;
   if(carbon+droplets<.001)continue;
-  float shade=0.64729+n.a*.41+f.a*.176;
-  vec3 pale=vec3(.256,.236,.202)*shade*(1.+.301*mist);
-  pale+=vec3(0.27214,0.22,.112)*hiss*mist;
-  pale+=vec3(0.232,0.07895,0.04)*cloud*split*exp(-sq((h-.17)*1.23));
-  pale+=vec3(0.103,0.02313,.031)*split*side*exp(-sq((h-.145)*3.12));
-  vec3 ash=mix(vec3(.041,.037,.034),vec3(0.22115,.211,.17),smoothstep(.267,1.212,lift))*shade;
+  float shade=mix(.8473,.647,hotSide)+n.a*.41+f.a*.176;
+  vec3 pale=mix(vec3(.189,.169,.1732),vec3(.256,.236,.202),hotSide)*shade*(1.+.301*mist);
+  pale+=vec3(.27214,.22,.112)*hiss*mist;
+  pale+=vec3(.232,.07895,.04)*cloud*split*exp(-sq((h-.17)*1.23));
+  pale+=vec3(.106,.023,.031)*split*side*exp(-sq((h-.145)*3.12));
+  vec3 ash=mix(vec3(.041,.037,.034),vec3(.22115,.211,.17),smoothstep(.267,1.212,lift))*shade;
   ash*=1.+.85*smoothstep(11.95,13.76,t)*smoothstep(1.39,2.71,lift);
-  ash+=vec3(1.265,0.467,.121)*exp(-5.24*max(0.,lift));
+  ash+=vec3(1.265,.467,.121)*exp(-5.24*max(0.,lift));
   ash+=vec3(.181,.105,.052)*sat(drive.w*2.3);
   vec3 color=mix(pale,ash,carbon/max(.001,droplets+carbon));
   color+=vec3(.55,.108,.012)*split*seam;
@@ -497,20 +520,29 @@ Layer rupture(){
  float late=smoothstep(.38,.655,age);
  // The leading sheet reaches the valve stand before the central
  // flow. The front curls up the jamb and breaks into spray.
- float contactWave=smoothstep(.062,.29,age)*(1.-smoothstep(0.346,.69,age));
+ float contactWave=smoothstep(.062,.29,age)*(1.-smoothstep(.346,.69,age));
  float pressure=smoothstep(.001,.021,age)*(1.-smoothstep(.071,.162,age));
  float burst=smoothstep(.061,.218,age)*(1.-smoothstep(.257,.503,age));
  float cooling=smoothstep(.42,1.04,age);
+ float shoulderTurn=smoothstep(.359,.487,age)*(1.-smoothstep(.591,.883,age));
+ float rebound=smoothstep(.013,.055,age)*(1.-smoothstep(.065,.129,age));
  float ds=(s.y-s.x)/mix(55.,76.,quality);
  float charge=smoothstep(.06,.1549,age)*(1.-smoothstep(.2662,.5651,age));
  // The gas escaping the torn lip precedes the reflected flow off the
  // deck. Leave a gap between the two feet until the pressure builds.
  float peel=smoothstep(.018,.055,age)*(1.-smoothstep(.066,.144,age));
- float wrapTime=smoothstep(.039,.122,age)*(1.-smoothstep(.23,.36,age));
+ float wrapTime=smoothstep(.031,.106,age)*(1.-smoothstep(.23,.36,age));
+ // The far roll first shades the seam. It then overtakes the jet as
+ // the fresh gas bends out around the rising end of the vessel.
+ float sweepOut=smoothstep(.145,.264,age);
+ float travel=sweepOut*(1.-smoothstep(.296,.368,age));
+ float acrossFlow=.3818*wrapTime*(1.-sweepOut)-.27284*travel;
+ float rearPulse=smoothstep(.038,.103,age)*(1.-smoothstep(.171,.351,age));
+ float skimPulse=smoothstep(.027,.065,age)*(1.-smoothstep(.105,.201,age));
  float drift=age*(1.-smoothstep(.44,.79,age));
  float forwardRoll=smoothstep(.383,.748,age);
  float overturn=smoothstep(.352,.461,age);
- float returnFlow=smoothstep(0.49353,0.879,age);
+ float returnFlow=smoothstep(.56353,.9526,age);
  float settle=smoothstep(.711,1.073,age);
  float radius=4.02+3.41*shock;
  float lead=4.3+3.39*smoothstep(.38,.94,age);
@@ -539,7 +571,7 @@ Layer rupture(){
   // roll forward over the slowing ground sheet.
   c+=forwardRoll*vec3(.131-.047*w-.097*side,.094+.1528*w,-.45+w*1.1169);
 
-  c.x+=0.016*contactWave*side;
+  c.x+=.016*contactWave*side;
   c.y+=.13408*contactWave;
   c.x-=ignition*(.08974+.07518*side);
   c.y-=ignition*(.15164+.107*side);
@@ -560,18 +592,18 @@ Layer rupture(){
   float roll=bulb(vec3(abs(b.x)-c.x,b.yz-c.yz),rollRadius+side*vec3(.045,.09,0.));
   float surge=bulb(offset+vec3(.26,.69,-.43)+.14*f.rgb,vec3(.64+w*.87,.41+w*.68,.29+w*.7));
   float foot=bulb(vec3(abs(b.x)-1.46,b.y-.15,b.z-1.85-w*3.-age),vec3(.41+1.38*shock,.14+.56*w,.52+1.53*w));
-  float back=bulb(b-vec3(1.96+kick*1.64,1.64204+age*.59,-.94),vec3(0.9039+1.94*shock,.78+1.77*w,.57+2.65*w));
+  float back=bulb(b-vec3(1.96+kick*1.64,1.71345+age*.59,-.94),vec3(.66154+1.30664*shock,.78+1.77*w,.57+2.65*w));
   float skirt=bulb(vec3(b.x,b.y-.09,b.z-1.-w*3.44),vec3(.6+2.87*shock,.08+.54*kick,.12+2.17*kick));
   float cap=bulb(b-vec3(-1.321+w*.26,2.63+.98*age,1.56+w*1.71),vec3(.31+w*1.05,.23+w*.71,.53+w*.73));
-  float flank=bulb(b-vec3(-1.87-kick*1.87,.88+.46*w,1.12+.71*w),vec3(.69+1.94*shock,.63+1.27*shock,.47+1.35*shock));
+  float flank=bulb(b-vec3(-1.87-kick*1.705,.88+.46*w,1.12+.71*w),vec3(.69+1.775*shock,.63+1.27*shock,.47+1.35*shock));
   float wall=max(max(max(roll,foot),max(back,flank)),max(surge,max(skirt*.47,cap-1.8*(1.-smoothstep(.29,.93,age)))));
   // Flash burning outward at the opening, through the side, and at the rear.
-  float hatch=bulb(b-vec3(-0.96208-.13*cooling,1.64713+1.62*age,2.65+.42*w),vec3(0.51832+.71*kick,0.092+.73*kick,.45+1.13*w));
+  float hatch=bulb(b-vec3(-.96208-.13*cooling,1.64713+1.62*age,2.65+.42*w),vec3(.51832+.71*kick,.092+.73*kick,.45+1.13*w));
   float columnFire=bulb(b-vec3(-1.04,1.38+.57*age,3.24),vec3(1.13,1.21,1.06));
   hatch=max(hatch,columnFire-1.3*(1.-smoothstep(.33,.75,age)));
   float tear=bulb(b-vec3(1.51,1.13,.53),vec3(.54+1.13*kick,.27+.98*kick,.92+1.19*kick));
-  float crown=bulb(b-vec3(1.018,3.92+1.95*age,-1.51),vec3(.24+.57*kick,.27+.52*kick,.48+.54*kick));
-  float plume=bulb(b-vec3(1.14,3.63+1.24*age,-1.51),vec3(.36+.12*w,.66+.89*age,.49));
+  float crown=bulb(b-vec3(.86426,3.87+1.89*age,-1.72),vec3(.24+.57*kick,.27+.52*kick,.48+.54*kick));
+  float plume=bulb(b-vec3(.927,3.392+1.25*age,-1.69),vec3(.41+.12*w,.61+.83*age,.46));
   crown=max(crown,plume);
   // Flame vents through the upper opening into the receding steam.
   if(cooling>.25){
@@ -589,12 +621,20 @@ Layer rupture(){
   jet.x-=openingJet*(.37*run-.125);
   jet.z-=openingJet*run*(.48+.13*f.a);
   float sideJet=bulb(jet-vec3(1.50752+.82*kick,seamHeight-.31-.25*kick,1.44592),
-                     vec3(0.073+1.12*kick,0.3559+.51*kick,.47+kick));
+                     vec3(.073+1.12*kick,.3559+.51*kick,.47+kick));
   float rearJet=bulb(jet-vec3(1.496+.57*kick,1.34524-.19*kick,-2.54146),
-                     vec3(0.42804+1.03*kick,.72+.55*kick,.63+kick));
+                     vec3(.42804+1.03*kick,.72+.55*kick,.63+kick));
   float pilot=bulb(p+.13*f.xyz-vec3(-.11,.56,2.55),vec3(.52,.29,.37))-.69*(1.-start);
   float vent=bulb(jet-vec3(1.47,seamHeight,1.62),vec3(.19+.63*kick,.091+.36*kick,.63));
   sideJet=max(sideJet,vent);
+  if(openingJet>0.){
+   // A short upward branch runs along the torn lip before the jet
+   // turns over into the lower discharge.
+   vec3 edgeJet=b-vec3(.5442+.42*kick,1.232+.65*kick,2.194+.38*kick);
+   edgeJet.x-=.23*edgeJet.y;
+   float slot=bulb(edgeJet,vec3(.27812+.482*kick,.323+.354*kick,.434));
+   sideJet=max(sideJet,slot-1.65*(1.-openingJet));
+  }
   float core=max(max(max(hatch,tear),max(underside,crown-1.3*(1.-smoothstep(.085,.21,age))))-2.0124*(1.-start),
                  max(max(sideJet,rearJet),pilot))+crust;
   wall-=1.64*(1.-start);
@@ -604,16 +644,26 @@ Layer rupture(){
   // the front plate. In barrel coordinates the tip bends outward.
   float tongue=0.;
   if(peel>0.){
-   vec3 lipFlow=b-vec3(-0.389,1.24652,2.307+.51*kick);
+   vec3 lipFlow=b-vec3(-.389,1.24652,2.088+.51*kick);
    lipFlow.x-=.31*lipFlow.z+.076*lipFlow.y;
-   tongue=sat(bulb(lipFlow,vec3(0.23098,0.64352,.51))+.41*crust)*peel;
-   core=max(core,0.57612*tongue-.32);
+   lipFlow.x+=.047+.94364*min(0.,lipFlow.y+.083);
+   tongue=sat(bulb(lipFlow,vec3(.27,.86576,.53))+.41*crust)*peel;
+   core=max(core,.77*tongue-.266);
+  }
+  float sootArc=0.;
+  if(rebound>0.){
+   // The return from the split runs back beneath the grate. A
+   // narrower hot tip climbs the curl before it leaves the door.
+   vec3 crescent=b-vec3(-.583,.711,2.841+.794*kick);
+   crescent.y-=.213*crescent.x+.138*crescent.z;
+   float fork=bulb(crescent,vec3(.372,.331,.664));
+   sootArc=sat(.163+fork+.476*crust)*rebound;
   }
   if(pressure>0.){
    // A branch forced under the door separates from the hearth.
-   vec3 bulbPoint=b-vec3(-1.4152,0.75314+.64*kick,1.90369+1.92*kick);
+   vec3 bulbPoint=b-vec3(-1.4152,.75314+.64*kick,1.90369+1.92*kick);
    bulbPoint.y+=.336*bulbPoint.z;
-   float spurt=bulb(bulbPoint,vec3(0.32402+.62*kick,0.281+.58*kick,.71));
+   float spurt=bulb(bulbPoint,vec3(.32402+.62*kick,.281+.58*kick,.71));
    core=max(core,spurt+.68*crust-2.2968*(1.-pressure));
   }
   float spillway=0.;
@@ -622,15 +672,15 @@ Layer rupture(){
    float band=length(arc.xy)-1.72883-.73*kick;
    float fan=1.-sq(band/(.11+.61*kick))-sq(arc.z/(.6277+.44*kick));
    fan-=smoothstep(-.24,.16,arc.y)*1.75;
-   float turn=bulb(b-vec3(0.50192,0.36808,2.07184+1.35*kick),vec3(.96+1.76*kick,0.0992+.89*kick,.61+.74*kick));
+   float turn=bulb(b-vec3(.50192,.36808,2.07184+1.35*kick),vec3(.96+1.76*kick,.0992+.89*kick,.61+.74*kick));
    spillway=max(fan,turn);
    wall=max(wall,spillway-1.88022*(1.-gust));
   }
   float entrained=0.;
   if(fog>0.){
-   vec3 axis=vec3(abs(b.x-.4151)-1.5385-1.2235*kick,b.y-0.99646-.39*kick,b.z-2.6539-1.1292*kick);
-   float rimSoot=bulb(axis,vec3(0.30195+.5159*kick,1.08678+.1736*kick,.2902+.72*kick));
-   float rise=bulb(b-vec3(.448,2.21+.65*kick,1.568+.41*kick),vec3(.273+.52*kick,1.3548,.54+.62*kick));
+   vec3 axis=vec3(abs(b.x-.4151)-1.5385-1.2235*kick,b.y-.99646-.39*kick,b.z-2.6539-1.1292*kick);
+   float rimSoot=bulb(axis,vec3(.30195+.5159*kick,1.08678+.1736*kick,.2902+.72*kick));
+   float rise=bulb(b-vec3(.74004,2.21+.65*kick,2.24276+.41*kick),vec3(.6022+.52*kick,1.3548,.54+.62*kick));
    entrained=sat(.51+max(rise,rimSoot)+.78*crust)*fog;
   }
   // Backflow under the two curling crests. The front shoulder is
@@ -638,19 +688,19 @@ Layer rupture(){
   float ridge=0.;
   float eddyWake=0.;
   if(overturn>0.){
-   vec3 shoulder=b-vec3(-1.063-.185*forwardRoll,2.47+.24*forwardRoll,3.59+.46*forwardRoll);
+   vec3 shoulder=b-vec3(-.93628-.185*forwardRoll,2.678+.24*forwardRoll,3.59+.46*forwardRoll);
    shoulder.x+=.26*shoulder.y;
-   float fold=bulb(shoulder,vec3(.916,.761,.94));
+   float fold=bulb(shoulder,vec3(1.1456,.71096,.94));
    vec3 chimney=b-vec3(.705,3.5075+.25*returnFlow,1.8334+.54*forwardRoll);
    chimney.x-=.15*chimney.y;
-   float billow=bulb(chimney,vec3(0.4337+.09*returnFlow,0.5218+.13*returnFlow,.76));
+   float billow=bulb(chimney,vec3(.49002+.09*returnFlow,.4168+.13*returnFlow,.76));
    float hood=max(fold,billow);
    wall=max(wall,hood-1.93*(1.-overturn));
    ridge=smoothstep(-.46,.31,hood+.58*crust)*overturn;
    // A thinner return crosses the wake and sinks as the drum falls.
-   vec3 loop=b-vec3(0.7059,2.4-.84*settle,4.176+.36*returnFlow);
+   vec3 loop=b-vec3(.44186,2.618-.84*settle,4.56304+.36*returnFlow);
    loop.x-=.24*loop.y;
-   eddyWake=sat(bulb(loop,vec3(.78,0.9404,.73))+.51*crust)*returnFlow;
+   eddyWake=sat(bulb(loop,vec3(.78,.9404,.73))+.51*crust)*returnFlow;
   }
   float shell=wall+crust+.09*kick*(1.-abs(f.g));
   float lip=.092+smoothstep(-.5,.6,n.y+.4*f.r)*.31;
@@ -672,7 +722,7 @@ Layer rupture(){
    float ejecta=bulb(bank,vec3(.702,.702,.745));
    driftAsh=sat(max(spray,ejecta-.99*(1.-forwardRoll))+.26*crust)*overturn;
   }
-  if(max(shell,core)<-.25&&entrained<.002&&eddyWake<.002&&driftAsh<.002)continue;
+  if(max(shell,core)<-.25&&sootArc<.002&&entrained<.002&&eddyWake<.002&&driftAsh<.002)continue;
   float soot=smoothstep(-.22,.53,shell);
   float fire=smoothstep(-.2,.62,core);
   // Keep an oblique low-density path above the ground surge. The
@@ -684,10 +734,15 @@ Layer rupture(){
   // Density falls on the upstream side of the manifold wall.
   // Slow the ground flow at the foot while its top spills over.
   float screen=smoothstep(3.62,4.26,p.z+.131*n.x)*
-   (1.-smoothstep(-1.16,-0.127,p.x+.083*f.x));
+   (1.-smoothstep(-1.16,-.127,p.x+.083*f.x));
   float floorMask=max(deckDrag(q,n.a,lead),screen*(1.-smoothstep(.43,.725,age)));
-  float skim=1.-smoothstep(.029,0.45672,p.y);
-  rho*=1.-0.37426*contactWave*skim;
+  // Low lateral spray is swept up under the heads. Leave the cold
+  // feet and reflected layer visible beneath the hot curtain.
+  float turned=smoothstep(1.688,2.47339,abs(q.x)+.088*n.x);
+  float clearance=.19759*turned*smoothstep(.022,.086,age)*(1.-smoothstep(.212,.423,age));
+  floorMask=max(floorMask,1.-smoothstep(-.166,.14,q.y-clearance+.069*f.a));
+  float skim=1.-smoothstep(.029,.45672,p.y);
+  rho*=1.-.437*contactWave*skim;
   rho*=1.-floorMask;
   rho*=1.-(.997-.098*smoothstep(.49,.81,age))*smoothstep(.17,.66,wake)*smoothstep(.16,.69,age);
   // Open a wake in the lee of the lifting front plate. The front
@@ -698,8 +753,10 @@ Layer rupture(){
    float venting=smoothstep(1.84,2.81,q.y+.14*n.y)*sat(1.-sq((q.x-.461)*1.86));
    rho*=1.-.946*returnFlow*venting;
   }
-  float joinDelay=peel*sat(1.12-sq((b.x-.27)*0.5364))*sat(1.31-1.25*b.y);
-  rho*=1.-0.80716*joinDelay;
+  // Only the first gap remains unlit. The thin sheet starts to
+  // transmit the returning light before it reaches the next foot.
+  float joinDelay=peel*(1.-.354*smoothstep(.027,.068,age))*sat(1.12-sq((b.x-.27)*.5364))*sat(1.31-1.25*b.y);
+  rho*=1.-.80716*joinDelay;
   float reach=length(vec3((q.x-.24-.31*cooling)*.84,q.y*1.23-1.69,q.z-1.73));
   // Approximate the shadow along the chord through the nearest moving
   // roll. Sample the advected profile in the same basis as the view ray.
@@ -718,7 +775,7 @@ Layer rupture(){
    column+=sat(extent+.38*field.a*kick+.2)*(.43+.25*float(j))*(1.-drag);
   }
   float scatter=phaseHG(clamp(dot(lightDir,direction),-1.,1.),.099);
-  float falloff=exp(-.55*reach-0.8008*column)*(.6005+.1449*scatter);
+  float falloff=exp(-.55*reach-.8008*column)*(.6005+.1449*scatter);
   float top=sat(.52+.3*offset.y+.31*n.a+.24*f.a);
   float carve=sat(.54+n.y*.48+f.r*.36+grit*.23);
   float edge=sat(1.13-soot-.22*fire);
@@ -728,7 +785,7 @@ Layer rupture(){
   float temp=sat(.62+.45*n.a+.41*f.a+.21*grit-.33*age);
   vec3 lit=mix(vec3(1.,.149,.022),vec3(1.,.255,.102),temp);
   vec3 burning=(emission(temp)*.18+lit*(3.12+9.1*flash))*(.51+.52*temp)*fire*exp(-1.89*column);
-  burning+=lit*max(0.,max(back,flank)+crust)*27.844*flash*exp(-0.7254*column);
+  burning+=lit*max(0.,max(back,flank)+crust)*27.844*flash*exp(-.7254*column);
   // Warm back-scattering under the rolling fronts. Keep the tops cool
   // while the floor sheds a band of light into the advancing soot.
   float under=sat(1.087-.54*p.y+.28*n.a+.11*f.a);
@@ -770,33 +827,34 @@ Layer rupture(){
   color+=vec3(1.,.36,.091)*bounce*(.77*lift+.181*late)*(.77+.38*carve);
   color+=vec3(1.,.37,.088)*sat(1.25-abs(q.x+.83))*(lift+late)*sat(hatch+.13);
   float opening=exp(-sq(q.x*1.36)-sq((q.y-1.24)*1.48));
-  color+=vec3(1.,.34,.095)*opening*.908*smoothstep(.47,.73,age);
+  color+=vec3(1.,.34,.095)*opening*.44224*smoothstep(.47,.73,age);
   color*=max(.16,1.+smoothstep(.57,.81,age)*(.43*n.a+.24*f.a+.22*(hotEdge-.5)-.267));
   // Faster side flow wraps the cooler head in a backlit rim.
   // Advect the variation with the same curl as the opaque shell.
   float headCharge=max(charge,wrapTime);
   if(headCharge>0.){
-   vec2 d=vec2(abs(q.x)-c.x+0.18332+.5782*side*drift,q.y-c.y+0.15718-.3007*drift);
+   vec2 d=vec2(abs(q.x)-c.x+.18332+.5782*side*drift,q.y-c.y+.15718-.3007*drift);
    d+=.1266*n.xy+.062*f.xy;
    // The two sides clear different parts of the saddle. Broaden
    // the right shadow before its head rolls off the lip.
-   d.y-=0.35192*wrapTime;
-   d.x+=0.06231*side*wrapTime;
-   vec2 span=vec2(2.21936,1.88368)-wrapTime*(.64+.36*side)*vec2(.38,.51);
+   d.y-=.35192*wrapTime;
+   d.x+=.06231*side*wrapTime+acrossFlow*smoothstep(.04,.81,side);
+   vec2 span=vec2(1.99612,1.969)-wrapTime*(.64+.36*side)*vec2(.49,.37);
    vec2 chord=d*span;
-   float path=exp(-dot(chord,chord)*(1.-0.14464*ignition));
+   float path=exp(-dot(chord,chord)*(1.-.14464*ignition));
    float atten=sat(column*.853+soot*.533+.141*f.a);
    float flankHeat=smoothstep(-.71,.83,side);
-   float extinction=3.7369-(2.722-0.272*ignition)*contactWave*(1.-flankHeat);
+   float extinction=2.713+.591*wrapTime-(2.68-.66*ignition)*contactWave*(1.-flankHeat);
+   extinction*=1.-.45*travel*flankHeat;
    color*=exp(-extinction*headCharge*path*atten);
-   float arch=exp(-sq((length(d*vec2(1.,.8459))-0.83472)*2.6244));
-   color+=vec3(1.,.5644,.134)*headCharge*(0.47898+.324*carve)*arch;
+   float arch=exp(-sq((length(d*vec2(1.,.8459))-.83472)*2.6244));
+   color+=vec3(1.,.5644,.134)*headCharge*(.47898+.324*carve)*arch;
   }
   // Radiance returning from the side leaks around the lower lip.
   // The low sunken band of ash shades the gap between the two rolls.
   if(contactWave>0.){
-   float trench=exp(-sq((q.x-0.5463)*1.043)-sq((q.y-0.28804)*2.34));
-   color*=1.-0.969*contactWave*trench;
+   float trench=exp(-sq((q.x-.5463)*1.043)-sq((q.y-.28804)*2.34));
+   color*=1.-.969*contactWave*trench;
    float bow=exp(-sq((q.x+1.5338)*.88)-sq((q.y-2.328)*1.45));
    color+=vec3(1.,.359,.119)*bow*2.88*contactWave*(.52+.48*carve);
   }
@@ -805,10 +863,10 @@ Layer rupture(){
   color+=vec3(.25,.123,.046)*shadeBand*sat(under)*hotEdge;
   // The central pulse lights the advancing edge through the soot.
   // Darken the cores first and let the lower curl stay incandescent.
-  color*=1.-0.229*spill*sat(column*.78+soot*.76)*smoothstep(.23,1.28,p.y);
+  color*=1.-.229*spill*sat(column*.78+soot*.76)*smoothstep(.23,1.28,p.y);
   color+=vec3(1.,.316,.088)*gust*sat(.49+spillway)*(.2349+1.3637*under);
   color*=1.-.1776*cooling*smoothstep(.3229,.98,offset.y)*sat(1.07-.43*carve);
-  color+=vec3(.3938,.3718,.3449)*cooling*smoothstep(0.09,1.09,offset.y);
+  color+=vec3(.3938,.3718,.3449)*cooling*smoothstep(.09,1.09,offset.y);
   if(cooling>0.){
    // Ash above the lifted sleeve catches the cooler roof light.
    // The bent rim blocks most of the flash from the upper rolls.
@@ -818,45 +876,77 @@ Layer rupture(){
    float curlLight=sq((q.x-2.1474)*2.0514)+sq((q.y-3.0173+.0746*q.z)*1.886);
    color+=vec3(1.,.367,.105)*cooling*(1.4757*exp(-gap)+.7761*exp(-curlLight));
   }
-  color*=1.-0.98*joinDelay;
+  color*=1.-.98*joinDelay;
   color+=vec3(1.,.364,.109)*2.324*tongue;
   if(ignition>0.){
    // The underside is illuminated by two escape paths until the
    // fast-moving ground flow catches up to the suspended cloud.
    float hotFoot=exp(-sq((q.y-.411)*2.813)-sq((q.x+.16)*.663));
-   color+=vec3(1.,.398,.122)*hotFoot*ignition*0.7398*(.65+.6*edge);
+   color+=vec3(1.,.398,.122)*hotFoot*ignition*.7398*(.65+.6*edge);
    color*=1.-ignition*(.2384*fire+.3089*sat(soot*column))*sat(1.66-.56*q.y);
   }
   if(entrained>.002){
-   float dust=1.8899*entrained*controls.z*contact*(1.-floorMask);
+   float dust=.791*entrained*controls.z*contact*(1.-floorMask);
    float grey=shadeBand*.42+.58;
    float wrap=exp(-sq((q.y-.9496)*1.136)-sq((abs(q.x)-1.82)*1.3649));
    vec3 cold=vec3(.288,.275,.246)*grey*(.66+.43*carve);
    cold+=vec3(1.,.378,.128)*wrap*(1.4686+.432*carve+.9264*burst)*exp(-.71*column);
    // The outside of the advancing spray sees the flank fires directly.
    float skirtLight=smoothstep(-.081,.469,abs(q.x)-c.x+.19*n.x)*sat(1.6-.74*p.y);
-   cold+=vec3(1.,.39,.142)*skirtLight*(1.6952*peel+0.461*wrapTime);
+   cold+=vec3(1.,.39,.142)*skirtLight*(1.6952*peel+.461*wrapTime);
    color=mix(color,cold,dust/(rho+dust+.0001));
    rho+=dust;
+  }
+  if(rebound>0.){
+   // The iron door blocks direct light behind the first return.
+   float lee=exp(-sq((q.x+.964)*2.758)-sq((q.y-1.677)*1.57));
+   color*=1.-.783*lee*rebound;
+  }
+  if(sootArc>.002){
+   // The curling tip carries hot ash with a thin incandescent edge.
+   float sootMass=2.414*sootArc*controls.z*contact*(1.-floorMask);
+   vec3 amber=vec3(1.,.286,.071)*(.63+.817*carve+.262*edge);
+   color=mix(color,amber,sootMass/(rho+sootMass+.0001));
+   rho+=sootMass;
+  }
+  if(rearPulse>0.){
+   // The moving shoulder screens the hot seam before rolling under.
+   float shoulderAsh=exp(-sq((q.x-1.065-.733*kick)*1.554)-sq((q.y-1.31)*1.76));
+   color*=1.-.573*shoulderAsh*rearPulse;
+   // On the far side, the outside of the advancing fold sees hot
+   // gas from the open rear seam. The head still shades the interior.
+   float outerFold=smoothstep(.20412,.876,q.x-c.x+.142*n.x);
+   float backlit=outerFold*sat(1.52-.574*q.y)*
+     exp(-.077*sq(q.z-1.46)-.88*column);
+   color+=vec3(1.,.529,.256)*rearPulse*backlit*(3.67+2.93*carve);
+   // Cooler spray still lies below the incandescent arc.
+   color*=1.-.221*rearPulse*sat(1.09-.461*abs(q.x))*skim;
+  }
+  if(skimPulse>0.){
+   // Ash caught in the expanding ground layer screens the incandescent
+   // underside. The warm rebound is limited to the turned-up lip.
+   float suspended=smoothstep(.12,.62,soot+.38*fire);
+   float ashPath=(1.-smoothstep(.131,.799,q.y+.117*n.y))*suspended;
+   color*=exp(-.694*skimPulse*ashPath);
   }
   if(overturn>0.){
    // The leading foot gets little direct light. Thick material on
    // the outside of the turn intercepts most of the low bounce.
    float low=1.-smoothstep(.16,.94,q.y);
    float outer=smoothstep(.52,1.94,abs(q.x-.18)+.13*f.a);
-   float footShade=low*(0.38928+0.2329*outer)*(1.-.47*settle);
+   float footShade=low*(.38928+.2329*outer)*(1.-.47*settle);
    float flankShade=smoothstep(1.25,2.76,-q.x+.29*n.x)*(.86-.44*settle);
    color*=1.-overturn*max(footShade,flankShade)*smoothstep(2.11,3.72,q.z);
    // Backlight follows the advected folds, leaving a cool cap as
    // fresh smoke reaches the ceiling.
    vec3 emberLight=vec3(1.,.43,.146);
-   color+=emberLight*ridge*(1.4585-1.32*returnFlow)*(.78+.46*carve);
+   color+=emberLight*ridge*(1.7855-1.32*returnFlow)*(.78+.46*carve);
    color+=vec3(.243,.233,.227)*ridge*returnFlow;
    float below=sat(1.21-sq((q.y-.61)*1.28)-sq((q.x-.54)*.94));
-   color+=emberLight*settle*below*(0.1596+.155*carve);
+   color+=emberLight*settle*below*(.1596+.155*carve);
    // Advect the suspended ash independently of the source term.
-   float mist=eddyWake*(0.3564+.39*settle)*controls.z;
-   vec3 ashLight=emberLight*(1.48-.61*settle)*(.76+.42*carve);
+   float mist=eddyWake*(.2344+.39*settle)*controls.z;
+   vec3 ashLight=emberLight*(1.48-.80352*settle)*(.76+.42*carve);
    color=mix(color,ashLight,mist/(rho+mist+.0001));
    rho+=mist;
    // The lower curl catches the reflected pulse, shaded by the
@@ -868,14 +958,21 @@ Layer rupture(){
    color*=1.-.217*overturn*shoulder*brow;
    color+=vec3(1.,.355,.09)*overturn*belly*(.108+1.84*(1.-forwardRoll))*(.68+.64*carve);
    float cavity=exp(-sq((q.x-.897)*1.84)-sq((q.y-1.86+.111*q.z)*1.58));
-   color+=vec3(1.,.391,.114)*overturn*cavity*(.013+.91*returnFlow);
+   color+=vec3(1.,.391,.114)*overturn*cavity*(.013+1.06808*returnFlow);
    float dark=shoulder*sat(.97-.58*brow)*smoothstep(3.25,4.72,q.z);
-   color*=1.-overturn*.721*dark;
+   color*=1.-overturn*.844*dark;
    float tinder=exp(-sq((q.x+.89)*1.94)-sq((q.y-2.25)*1.09));
-   color+=vec3(1.,.31,.062)*tinder*overturn*1.026*(1.-.42*settle);
-   float loss=(.284+.12*column)*forwardRoll*(1.-.63*settle);
+   color+=vec3(1.,.31,.062)*tinder*overturn*.9044*(1.-.42*settle);
+   float loss=(.51524+.12*column)*forwardRoll*(1.-.63*settle);
    color*=1.-loss*exp(-sq((q.x+.536)*1.34)-sq(q.y-2.05));
    color+=vec3(1.,.392,.105)*(.32+.73*carve)*overturn*exp(-sq((q.x+.284)*1.49)-sq((q.y-3.3)*1.4));
+   // The lower fold sees the fire reflected from the lifted jacket.
+   // The opaque crest intercepts this return above its rolling axis.
+   float inner=exp(-sq((abs(q.x-.131)-1.52324)*1.916)-sq((q.y-1.0606)*1.83));
+   float crestAsh=smoothstep(1.143,2.667,q.y+.185*n.a);
+   float ashColumn=sat(.3*column+.61*soot+.21*f.a);
+   color*=1.-.0782*crestAsh*ashColumn*shoulderTurn;
+   color+=vec3(1.,.397,.102)*inner*shoulderTurn*(.32676+.552*carve);
    float coldDust=2.81*driftAsh*controls.z*contact;
    float topAsh=smoothstep(.94,1.89,q.y+.195*n.a);
    vec3 dustLight=vec3(.22,.206,.185)*(.731+.62*carve)*(.37+.973*topAsh);
@@ -884,6 +981,13 @@ Layer rupture(){
    dustLight*=1.-.416*skin*(1.-.52*topAsh);
    color=mix(color,dustLight,coldDust/(rho+coldDust+.0001));
    rho+=coldDust;
+   // The torn jacket shields a pocket of ash low on the return.
+   // Later the core shines through the thinner wake on either side.
+   float recess=exp(-sq((q.x-.72)*1.496)-sq((q.y-.761)*2.627));
+   color*=1.-.452*shoulderTurn*recess;
+   float windowGlow=exp(-sq((abs(q.x-.19)-.892)*1.741)-sq((q.y-1.487)*2.117));
+   color+=vec3(1.,.419,.124)*windowGlow*returnFlow*(.168+.127*carve)*(1.-.75*settle);
+   color*=1.-.56012*settle*low*outer;
   }
   sampleGas(gas,color,rho*ds,dist);
  }
@@ -893,6 +997,7 @@ Layer rupture(){
 // A depth-clipped chord through dusty air around each caged lamp. The
 // anisotropy makes the suspended dust brighten as the lens faces the source.
 void pool(inout Layer gas,vec3 center,vec3 scale,vec3 radiance,float strength){
+ if(strength<=0.)return;
  vec3 a=(ro-center)/scale,b=rd/scale;
  float mid=-dot(a,b)/dot(b,b);
  vec3 local=a+b*mid;
@@ -950,11 +1055,19 @@ void main(){
  #ifndef RELEASE
  if(age<=0.){
  #endif
+ // Settling exhaust below the door. The low cloud screens the black web
+ // of the saddle, then breaks up as the first pressure front passes.
+ float settling=controls.y*smoothstep(3.23,4.32,t)*(1.-smoothstep(.012,.13,age));
+ if(settling>0.){
+  float curl=smoothstep(8.61,12.75,t);
+  pool(gas,vec3(-.137,.543,2.581),vec3(1.094,.64,1.089),
+    mix(vec3(.069,.057,.051),vec3(.386,.123,.039),curl),settling*(.48+.116*drive.x));
+ }
  pool(gas,vec3(-2.26,2.33,1.18),vec3(1.45,1.65,1.53),vec3(.58,.436,.28),.059*smoothstep(.95,2.22,t));
  pool(gas,vec3(1.21,3.82,-3.31),vec3(1.74,2.01,1.72),vec3(.48,.347,.226),.064);
  pool(gas,vec3(.09,3.57,.26),vec3(2.78,3.01,2.86),vec3(.18,.215,.272),.016);
  float burstPower=1.-smoothstep(.32,.59,age);
- if(age>0.)pool(gas,vec3(.4,1.31,1.95),vec3(4.54,5.18,4.22),vec3(2.23,1.04,.35),(.033+.031*burstPower)*drive.w);
+ if(age>0.)pool(gas,vec3(-.454,1.365,2.24224),vec3(5.16636,4.53227,4.21),vec3(1.87397,.93208,.2059),(.033+.031*burstPower)*drive.w);
  #ifndef RELEASE
  }
  #endif

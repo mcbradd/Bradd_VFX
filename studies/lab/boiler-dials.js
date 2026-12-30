@@ -1,5 +1,5 @@
 import {T,mesh,mat,tau} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure7g'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure8r'
 const {PI,cos,sin}=Math
 
 function printedFace(map,warning,angle,exposure){
@@ -81,18 +81,33 @@ function hand(m,g){
 function header(bank,m){
  // A continuous cast pipe runs behind the valve seats. The centre branch
  // has a thicker sleeve. Only the downstream union has a bolted joint.
- const level=-.771
+ const level=-.702, axle=-.801
+ const jacket=.201
  const barrel=m.bankIron.clone()
- barrel.color.setHex(0x676665)
+ barrel.color.setHex(0x62605e)
  barrel.metalness=.59
  barrel.roughness=.83
  barrel.normalScale.setScalar(.23)
- barrel.onBeforeCompile=m.bankIron.onBeforeCompile
+ barrel.onBeforeCompile=s=>{
+  m.bankIron.onBeforeCompile(s)
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   // Dark oxide covers the broad cast surfaces between the turned lips.
+   outgoingLight*=.74;
+   #include <opaque_fragment>`)
+ }
  const steel=m.steel.clone()
  steel.color.setHex(0xbab4ac)
  steel.metalness=.76
  steel.roughness=.59
  steel.normalScale.setScalar(.32)
+ // The forged rim and spokes share the same light from the hearth.
+ steel.onBeforeCompile=s=>{
+  m.bankIron.onBeforeCompile(s)
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   outgoingLight*=vec3(.83,.76,.71);
+   outgoingLight+=vec3(.128,.052,.009)*spill*smoothstep(.17,.96,-nWorld.z);
+   #include <opaque_fragment>`)
+ }
  const edge=m.rim.clone()
  edge.color.setHex(0xd6cbc0)
  edge.roughness=.56
@@ -105,35 +120,72 @@ function header(bank,m){
    // A broad amber edge from the open doorway, strongest across the
    // shoulders of the tee. The dark cleft between the flanges stays clear.
    float side=smoothstep(.08,.92,-nWorld.z);
-   outgoingLight+=vec3(.054,.018,.004)*spill*side;
+   outgoingLight+=vec3(.056,.021,.008)*spill*side;
    #include <opaque_fragment>`)
  }
  const shaftMetal=m.caseMetal.clone()
  shaftMetal.color.setHex(0x675e55)
  shaftMetal.roughness=.66
  const metal={...m,steel,rim:edge,cool:cast,caseMetal:shaftMetal}
- pipe([[-.52,-1.95,0],[-.52,level,0],[.52,level,0],[.52,-1.95,0]],.158,cast,bank)
- const sleeve=turn([[.156,-.243],[.169,-.234],[.173,-.219],[.173,-.098],
-  [.177,-.05],[.177,.08],[.173,.167],[.164,.191],[.158,.193]],barrel,0,level,0,bank)
+ const line=pipe([[-.52,-1.95,0],[-.52,level,0],[.52,level,0],[.52,-1.95,0]],.174,cast,bank)
+ line.name='instrument-manifold'
+ const sleeve=turn([[.173,-.256],[.18,-.248],[.185,-.234],[.192,-.212],
+  [.198,-.192],[.201,-.168],[jacket,.167],[.199,.181],[.194,.19],
+  [.183,.198],[.174,.2]],barrel,0,level,0,bank)
  sleeve.rotation.y=PI/2
- const union=pivot(.26,level,0,bank)
+ sleeve.name='cast-bridge'
+ const union=pivot(.266,level,0,bank)
+ union.name='pressure-union'
  union.rotation.y=PI/2
- for(const z of [-.049,.006]){
-  flange(.207,.044,cast,0,0,z,union,.153)
-  bead(.201,.005,steel,0,0,z+.037,union)
+ for(const z of [-.063,.006]){
+  flange(.234,.056,cast,0,0,z,union,.171)
+  bead(.228,.005,steel,0,0,z+.049,union)
  }
  for(let i=0;i<8;i++){
-  const a=tau*i/8+.17,bx=.178*cos(a),by=.178*sin(a)
-  shaft(.014,.14,shaftMetal,bx,by,0,union,12)
-  nut(.023,steel,bx,by,-.066,union)
-  nut(.023,steel,bx,by,.063,union)
+  const a=tau*i/8+.17,bx=.202*cos(a),by=.202*sin(a)
+  shaft(.017,.174,shaftMetal,bx,by,0,union,12)
+  nut(.027,steel,bx,by,-.087,union)
+  nut(.027,steel,bx,by,.075,union)
  }
  // The forged branch, two hexagonal locknuts and exposed thread meet the
  // underside of each case. The sockets run into the casting below the lip.
  for(const [x,z] of [[-.51867,-.01335],[-.00223,-.02364],[.45524,-.04209]]){
   const tap=pivot(x,0,z,bank)
-  turn([[.115,-.756],[.117,-.663],[.111,-.55],[.102,-.518],
-   [.094,-.484],[.093,-.421],[.087,-.398],[.081,-.394],[.042,-.394]],barrel,0,0,0,tap).rotation.x=-PI/2
+  tap.name=x<-.2 ? 'near-tap' : x>.2 ? 'far-tap' : 'centre-tap'
+  // The outer branches widen into the two elbows. Their packed sockets
+  // are turned on the same vertical axes as the threaded stems.
+  const base=Math.abs(x)>.2?[
+   [.17,-.788],[.181,-.737],[.183,-.684],[.178,-.633],[.164,-.586],
+   [.143,-.549],[.123,-.515],[.112,-.484],[.101,-.45]
+  ]:[]
+  const socket=turn([...base,[.096,-.437],[.094,-.422],[.091,-.409],
+   [.086,-.399],[.081,-.394],[.042,-.394]],barrel,0,0,0,tap)
+  socket.rotation.x=-PI/2
+  // Blend the middle branch into the cylindrical jacket with a broad
+  // fillet. The lower ring follows the sleeve and meets it tangentially.
+  if(!base.length){
+   const vertices=[],uv=[],indices=[],steps=10,sides=48
+   for(let i=0;i<=steps;i++){
+    const t=i/steps,r=.096+.073*t*t
+    for(let k=0;k<=sides;k++){
+     const a=tau*k/sides,d=r*sin(a)
+     const seat=level+Math.sqrt(jacket*jacket-(z+d)**2)-.002
+     const y=seat+(-.437-seat)*(1-t)*(1-t)
+     vertices.push(r*cos(a),y,d)
+     uv.push(k/sides,t)
+     if(i&&k){
+      const q=i*(sides+1)+k
+      indices.push(q-sides-2,q-sides-1,q,q-sides-2,q,q-1)
+     }
+    }
+   }
+   const fillet=new T.BufferGeometry()
+   fillet.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+   fillet.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   fillet.setIndex(indices)
+   fillet.computeVertexNormals()
+   mesh(fillet,barrel,0,0,0,tap).name='cast-branch-fillet'
+  }
   bead(.079,.004,steel,0,-.394,0,tap,32).rotation.x=PI/2
   stem(.04,.238,m.bronze,0,-.292,0,tap)
   for(const y of [-.389,-.382,-.375,-.368,-.361,-.354,-.286,-.279,-.272])
@@ -149,33 +201,37 @@ function header(bank,m){
  // axis. Both hubs project from the casting at the same working height.
  for(const x of [-.52,.52]){
   const right=x>0
-  const valve=pivot(right ? .491 : -.457,level,.055,bank)
+  const valve=pivot(right ? .478 : -.485,axle,.055,bank)
   valve.name=right ? 'inlet-right' : 'inlet-left'
-  valve.rotation.y=right ? .194 : .502
-  const reach=right ? .439 : .488
-  turn([[.002,-.095],[.125,-.095],[.165,-.061],[.177,.018],
-   [.176,.093],[.166,.132],[.151,.165],[.1,.173]],barrel,0,0,0,valve)
-  for(const z of [.135,.181])flange(.192,.038,cast,0,0,z,valve,.121)
-  bead(.186,.006,steel,0,0,.215,valve)
+  valve.rotation.y=right ? .24 : .48
+  const reach=right ? .436 : .463
+  const casing=turn([[.002,-.111],[.143,-.111],[.178,-.091],[.195,-.067],
+   [.206,-.038],[.213,.006],[.211,.049],[.201,.089],[.185,.128],
+   [.158,.162],[.1,.173]],barrel,0,0,0,valve)
+  casing.name='valve-casting'
+  for(const z of [.138,.19])flange(.202,.044,cast,0,0,z,valve,.121)
+  bead(.196,.006,steel,0,0,.23,valve)
   for(let i=0;i<6;i++){
-   const a=i*PI/3+.24,bx=.151*cos(a),by=.151*sin(a)
-   shaft(.016,.121,shaftMetal,bx,by,.181,valve,12)
-   nut(.027,steel,bx,by,.23,valve)
+   const a=i*PI/3+.24,bx=.161*cos(a),by=.161*sin(a)
+   shaft(.017,.13,shaftMetal,bx,by,.185,valve,12)
+   nut(.029,steel,bx,by,.246,valve)
   }
-  turn([[.128,.184],[.123,.211],[.102,.229],[.088,.237],
-   [.074,.257],[.07,.262],[.068,.274],[.049,.276]],cast,0,0,0,valve)
-  bead(.068,.005,steel,0,0,.263,valve,32)
-  shaft(.05,reach-.256,shaftMetal,0,0,(reach+.256)/2,valve)
-  const handwheel=wheel(right ? .29 : .27,metal,0,0,reach,valve,3)
+  turn([[.129,.189],[.126,.216],[.119,.23],[.106,.248],
+   [.098,.266],[.092,.281],[.086,.299],[.079,.316],[.072,.326],
+   [.06,.329],[.049,.329]],cast,0,0,0,valve)
+  bead(.074,.005,steel,0,0,.322,valve,32)
+  shaft(.052,reach-.287,shaftMetal,0,0,(reach+.287)/2,valve).name='level-spindle'
+  const handwheel=wheel(right ? .301 : .267,metal,0,0,reach,valve,3)
+  handwheel.rotation.z=right ? .72 : .43
   handwheel.name='handwheel'
   // The rounded back of the rolled rim broadens the contact surface.
   bead(.915,.112,steel,0,0,-.013,handwheel,48)
   // Retaining bands and floor shoes keep both legs on the same bed.
   for(const y of [-1.089,-1.826]){
-   stem(.173,.057,cast,x,y,0,bank)
-   for(const dy of [-.026,.026])bead(.17,.004,steel,x,y+dy,0,bank).rotation.x=PI/2
+   stem(.19,.057,cast,x,y,0,bank)
+   for(const dy of [-.026,.026])bead(.188,.004,steel,x,y+dy,0,bank).rotation.x=PI/2
   }
-  stem(.186,.049,cast,x,-1.923,0,bank)
+  stem(.195,.049,cast,x,-1.923,0,bank)
   for(const dx of [-.163,.163])for(const dz of [-.126,.126])
    nut(.026,shaftMetal,x+dx,-1.899,dz,bank).rotation.x=-PI/2
  }
@@ -210,7 +266,7 @@ export function instruments(m){
   m.bankIron.onBeforeCompile(s)
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    // The warm return on the raised lip catches the furnace and work light.
-   outgoingLight+=vec3(.087,.032,.005)*spill*max(0.,nWorld.x);
+   outgoingLight+=vec3(.217,.069,.009)*spill*max(0.,nWorld.x);
    #include <opaque_fragment>`)
  }
  bar(.084,5.34,.041,facing,1.116,.72,.033,back)
@@ -220,7 +276,7 @@ export function instruments(m){
  for(const x of [-.52,.52]){
   for(const y of [-1.089,-1.826]){
    bar(.16,.085,.125,m.graphite,x,y,-.178,gauges)
-   stem(.178,.03,m.caseMetal,x,y,0,gauges)
+   stem(.194,.03,m.caseMetal,x,y,0,gauges)
   }
   bar(.454,.042,.411,m.graphite,x,-1.928,0,gauges)
  }
@@ -230,6 +286,12 @@ export function instruments(m){
  brass.roughness=.69
  brass.normalScale.setScalar(.31)
  brass.flatShading=true
+ brass.onBeforeCompile=s=>{
+  m.bankIron.onBeforeCompile(s)
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   outgoingLight+=vec3(.178,.046,.006)*spill*smoothstep(.23,.81,-nWorld.z);
+   #include <opaque_fragment>`)
+ }
  header(gauges,{...m,brass})
  m.dial.repeat.set(1.038,1.01)
  m.dial.offset.set(.0014,.0038)
@@ -301,7 +363,7 @@ export function instruments(m){
   -11.17,-2.33,7.25,17.08,25.0,34.5,43.08,53.42,
   63.0,71.75,80.5,89.0,97.67,105.5,113.5,120.75,
   127.17,133.25,137.5,139.25,137.25,127.32,114.71,98.16,
-  76.49,48.6,24.49,10.98,0.98,-6.37,-10.95,-14.02,
+  76.49,48.6,24.49,10.98,.98,-6.37,-10.95,-14.02,
   -17.15,-20.41,-23.44,-25.65,-27.98,-29.91,-31.59,-33.71
  ]
  const poses=[

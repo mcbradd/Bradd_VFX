@@ -34,16 +34,16 @@ function place(rig,t,blast,strain){
  const wind=smooth(t,9.85,13.83)*(1-smooth(age,0,.096))
  const sway=wind*rock(t*24)
  const tremor=wind*(1-smooth(t,13,13.25))*(.0018*sin(t*24)+.0022*cos(t*31))
- const shiver=tremor-.0224738*sway
+ const shiver=tremor-.0193447*sway
  // The 24 Hz take holds the lip against the fire for roughly half a second.
  // A time-scaled arc lifts it ~1 m. The upper barrel clears the sill first.
  const u=age/1.125,lift=max(0,4*u*(1-u))
  const release=smooth(age,0,.144)
  const ring=release*sin(22*age)*exp(-4*age)
- const pitch=tremor*.33+.0046311*sway-.022*lift+.016*ring
+ const pitch=tremor*.33+.0028679*sway-.022*lift+.016*ring
  const roll=shiver-.037*lift+.018*ring
- rig.rotation.set(pitch,.0107708*sway-.024*release*age,roll)
- rig.position.set(.0183021*sway+.155*age+.027*ring,1.61+1.025*lift+.008*wind*strain,.0055392*sway-.109*age)
+ rig.rotation.set(pitch,.0094548*sway-.024*release*age,roll)
+ rig.position.set(.0203325*sway+.155*age+.027*ring,1.61+1.025*lift+.008*wind*strain,.0055471*sway-.109*age)
  rig.position.sub(axis.set(0,1.61,0).applyQuaternion(rig.quaternion))
  rig.updateMatrix()
  return sway

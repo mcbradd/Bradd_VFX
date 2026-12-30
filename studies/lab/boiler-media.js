@@ -1,5 +1,5 @@
-const master='smoke.mp4?v=pressure7g'
-const folder='../../assets/pressure-b525ae2e/'
+const master='smoke.mp4?v=pressure8r'
+const folder='../../assets/pressure-2e096655/'
 const sound='audio/mp4; codecs="mp4a.40.2"'
 const picture='video/mp4; codecs="avc1.640032"'
 const duration=361/24
@@ -22,7 +22,7 @@ export function pressureMedia(video,live,retry){
  // Hold both tracks at the last usable frame until another segment arrives.
  function guard(){
   clearTimeout(timer)
-  if(signal.aborted||handed||!images||index===32||!images.buffered.length||video.paused)return
+  if(signal.aborted||handed||!images||index===31||!images.buffered.length||video.paused)return
   const remaining=images.buffered.end(0)-video.currentTime-1/24
   if(remaining>0){
    timer=setTimeout(guard,Math.max(1,remaining*1000))
@@ -66,13 +66,13 @@ export function pressureMedia(video,live,retry){
     media.removeSourceBuffer(images)
     images=null
    }
-   if((handed||index===32)&&media.readyState==='open')media.endOfStream()
+   if((handed||index===31)&&media.readyState==='open')media.endOfStream()
    if(handed)resume()
   }catch{fallback()}
  }
  async function pump(){
   if(signal.aborted||busy||!images||images.updating||media.readyState!=='open')return
-  if(handed||index===32)return finish()
+  if(handed||index===31)return finish()
   if(index&&(video.paused||video.buffered.length&&video.buffered.end(0)-video.currentTime>1.1))return
   busy=true
   try{

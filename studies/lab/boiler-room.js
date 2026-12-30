@@ -1,5 +1,5 @@
 import {T,mesh,rand} from './common.js'
-import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure7g'
+import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure8r'
 const {PI}=Math
 
 function stanchion(root,m,x,z,yaw=0){
@@ -9,7 +9,11 @@ function stanchion(root,m,x,z,yaw=0){
   bar(.384,6.28,.054,m.cool,0,3.14,side*.137,g)
   bar(.019,6.28,.031,m.cool,.177*side,3.14,.163,g)
   bar(.034,6.28,.239,m.plate,.124*side,3.14,0,g)
-  for(let j=0;j<32;j++)rivet(.024,m.cool,.127*side,.134+j*.197,.164,g)
+  for(let j=0;j<30;j++){
+   const x=.117*side,y=.146+j*.207
+   rivet(.03,m.cool,x,y,.164,g)
+   if(y<2.36)rivet(.03,m.cool,x,y,-.164,g)
+  }
  }
  for(const y of [.061,5.46]){
   bar(.45,.092,.415,m.plate,0,y,0,g)
@@ -31,8 +35,10 @@ function columnSteel(m){
    float scale=texture2D(normalMap,vNormalMapUv*vec2(1.12,8.9)).r;
    vec2 castUV=vNormalMapUv*vec2(.92,9.7);
    float oxide=texture2D(map,castUV).r;
-   vec3 coolFill=vec3(.014,.013,.012)*clamp(.27+oxide+.78*scale,.25,1.23);
-   outgoingLight=outgoingLight*mix(.72,.214,sheltered)+coolFill*sheltered;
+   vec3 coolFill=vec3(.014,.02,.023)*clamp(.27+oxide+.78*scale,.25,1.23);
+   // The roof slit catches both rivet heads and the rolled inner edge.
+   float grazing=pow(1.-min(1.,abs(beamNormal.z)),2.);
+   outgoingLight=outgoingLight*mix(.54,.147,sheltered)+coolFill*(.61+.48*sheltered+.51*grazing);
    #include <opaque_fragment>`)
  }
  return face
@@ -142,7 +148,7 @@ function walls(m){
     rivet(.022,m.steel,x+.158*sign,y+dy,.393,leftParts)
   }
  }
- const globe=new T.MeshBasicMaterial({color:new T.Color(6,3.57,1.63)})
+ const globe=new T.MeshBasicMaterial({color:new T.Color(9,5.08,2.49)})
  const practical=globe.clone()
  function lamp(p,x,y,d){
   const g=pivot(x,y,d,p)
@@ -150,7 +156,7 @@ function walls(m){
   shaft(.153,.037,m.cool,0,0,-.084,g).scale.y=.104
   flange(.129,.063,m.cool,0,0,-.146,g)
   const glass=mesh(new T.SphereGeometry(.126,24,12),p===leftParts?practical:globe,0,0,0,g)
-  glass.scale.set(1.204,.652,.73);glass.castShadow=false
+  glass.scale.set(1.223,.688,.78);glass.castShadow=false
   for(const z of [-.033,.059]){
    const cage=bead(.112,.009,m.cool,0,0,z,g);cage.scale.x=1.39
   }
@@ -178,19 +184,29 @@ function walls(m){
  }
  // Cast stop valve in the narrow aisle between the gauge partition
  // and the hatch. Its spindle projects toward the boiler handwheel.
- const man=pivot(.968,0,.7,leftParts)
+ const man=pivot(.742,0,1.007,leftParts)
+ // The taller cheek of each bracket bridges the extra depth of the riser.
+ for(const y of [1.855,2.401]){
+  bar(.072,.071,1.015,m.cool,0,y,-.496,man)
+  bar(.19,.237,.04,m.cool,0,y,-.969,man)
+  for(const sign of [-1,1])nut(.03,m.steel,.058*sign,y+.069,-.942,man)
+  stem(.166,.04,m.steel,0,y,0,man,32)
+ }
  stem(.143,3.42,m.cool,0,1.71,0,man)
- pipe([[0,3.39,0],[0,3.869,0],[0,3.869,-.735]],.143,m.cool,man)
- stem(.171,.435,m.cool,0,2.17,0,man)
+ pipe([[0,3.39,0],[0,3.869,0],[0,3.869,-1.045]],.143,m.cool,man)
+ stem(.18,.448,m.cool,0,2.117,0,man)
  stem(.168,.325,m.cool,0,.164,0,man)
- for(const y of [.09,.311,1.908,2.435,3.52]){
+ for(const y of [.09,.311,1.908,2.342,3.52]){
   const radius=y>1.5&&y<3?.2:.162
   stem(radius,.062,m.cool,0,y,0,man)
   stem(radius+.009,.024,m.steel,0,y+.032,0,man)
   stem(radius+.005,.022,m.cool,0,y-.033,0,man)
  }
- stopValve(man,m,0,2.168,0,.152)
- for(const y of [1.89,2.45])bar(.061,.061,.703,m.cool,0,y,-.349,man)
+ stopValve(man,m,0,2.117,0,.152)
+ // Socket and two stepped ferrules under the change of direction.
+ for(const y of [3.21,3.445])unionAt(man,m,0,y,0,.128)
+ for(const y of [2.003,2.23])for(const side of [-1,1])
+  nut(.031,m.steel,side*.105,y,.152,man)
  // Small drain, isolator and the feed returning behind the gauge leg.
  pipe([[1.52,0,.148],[1.52,3.38,.148],[2.125,3.38,.148]],.021,m.cool,leftParts)
  pipe([[1.52,1.406,.148],[3.55,1.406,.148],[3.55,.723,.148],
@@ -206,7 +222,7 @@ function walls(m){
  for(const y of [.218,3.884,5.704])bar(.23,.095,.802,m.cool,-.171,y,.409,leftParts)
  for(let k=0;k<22;k++)rivet(.014,m.steel,-.16,.242+k*.263,.818,leftParts).castShadow=false
  // Pipe returns and a pull box on the far wall, visible through the steam.
- const r=pivot(-.498,0,0,rearParts)
+ const r=pivot(-.576,-.113,0,rearParts)
  // The overhead return follows the inner edge of the longitudinal
  // beam. The drop leg ends in a union before turning into the wall.
  pipe([[-.914,1.566,-.041],[-.914,1.566,.285],[-.914,5.456,.285],
@@ -215,7 +231,7 @@ function walls(m){
  for(const x of [-.914,1.956])stem(.087,.088,m.steel,x,5.199,.285,r)
  for(const z of [.66,2.8,4.94,7.08]){
   shaft(.082,.067,m.cool,1.956,5.456,z,r)
-  bar(.064,.181,.064,m.cool,1.956,5.545,z,r)
+  bar(.064,.394,.064,m.cool,1.956,5.653,z,r)
  }
  // A cast stop body supplies two smaller returns. The hot upright
  // enters a reduced crossing instead of obscuring the service cover.
@@ -233,8 +249,8 @@ function walls(m){
  // Condensate receiver beside the vertical return. Two branches
  // pass it on separate saddles and one terminates in a drain cock.
  const down=pivot(2.071,0,.322,r)
- stem(.081,1.856,m.cool,0,.928,0,down)
- for(const y of [.104,.458,1.273,1.731])unionAt(down,m,0,y,0,.081)
+ stem(.081,1.743,m.cool,0,.9845,0,down)
+ for(const y of [.182,.458,1.273,1.731])unionAt(down,m,0,y,0,.081)
  stem(.104,.208,m.cool,0,1.514,0,down)
  shaft(.051,.162,m.steel,0,1.497,.078,down,12)
  nut(.056,m.cool,0,1.497,.163,down)
@@ -294,10 +310,13 @@ function saddleFinish(m){
    vec2 millUV=vec2(saddlePoint.x+saddlePoint.z,saddlePoint.y)*1.18;
    vec3 scaleColor=texture2D(map,millUV).rgb;
    float seamShade=smoothstep(.012,.229,saddlePoint.y);
-   float faceLight=.2+.8*smoothstep(.87,1.13,abs(saddlePoint.x));
+   float faceLight=.49+.51*smoothstep(.87,1.13,abs(saddlePoint.x));
    outgoingLight*=vec3(.092,.086,.081)*(.36+.64*seamShade)*faceLight;
-   outgoingLight+=vec3(.014,.009,.007)*(.29+.71*facing)*(.23+scaleColor.r*1.58)*
+   outgoingLight+=vec3(.008,.009,.011)*(.46+.54*facing)*(.23+scaleColor.r*1.58)*
     (.15+.85*seamShade)*faceLight;
+   // The lip of the forward saddle catches skylight returning from the deck.
+   float front=smoothstep(.81,1.96,saddlePoint.z);
+   outgoingLight+=vec3(.009,.007,.006)*front*(.34+.66*seamShade)*(.52+scaleColor.r);
    #include <opaque_fragment>`)
  }
  return bed
@@ -312,7 +331,7 @@ function clinker(m){
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 up=inverseTransformDirection(normal,viewMatrix);
    float gritLight=clamp(.16+1.23*texture2D(map,vMapUv*3.1).r,.19,.94);
-   vec3 diffuseSky=vec3(.018,.023,.029)*smoothstep(.05,1.,up.y)*gritLight;
+   vec3 diffuseSky=vec3(.022,.031,.037)*smoothstep(.05,1.,up.y)*gritLight;
    // Under the drum the fragments catch skylight but very little
    // direct light from the rear seam.
    outgoingLight=outgoingLight*gritLight/(1.+5.7*dot(outgoingLight,vec3(.31,.58,.11)))+diffuseSky;
@@ -343,7 +362,13 @@ function footings(g,m){
   // Recessed guard in three sections. A narrow gap exposes the web.
   for(let i=0;i<3;i++){
    const z=-1.75+i*1.44
-   bar(.037,.483,1.423,bed,1.145*sign,.346,z,g)
+   bar(.037,.453,1.408,bed,1.145*sign,.346,z,g)
+   // Folded sheet returns and a riveted stiffener strap over each joint.
+   for(const y of [.131,.56])bar(.049,.024,1.405,bed,1.148*sign,y,z,g)
+   if(i<2){
+    bar(.047,.503,.068,bed,1.154*sign,.348,z+.72,g)
+    for(const y of [.193,.35,.507])rivet(.018,bed,1.174*sign,y,z+.72,g).rotation.y=sign*PI/2
+   }
    for(const end of [-1,1]){
     for(const y of [.165,.524])
      nut(.021,bed,1.164*sign,y,z+.624*end,g).rotation.y=sign*PI/2
@@ -381,10 +406,10 @@ function footings(g,m){
    scatter(gravel,x+w*q*Math.cos(a),z+d*q*Math.sin(a),.005+.027*random()**3*(1.-.7*q),random(),random())
   }
  }
- grit(-2.06,2.276,.57,.39,175)
+ grit(-1.759,2.508,.57,.39,175)
  grit(-2.45,2.648,.62,.39,160)
  grit(-1.242,4.55,.6,.64,320)
- grit(4.657,4.123,.59,.52,215)
+ grit(4.615,4.123,.59,.52,215)
  for(let i=0;i<1280;i++){
   const side=i%2?1:-1,r=.004+.023*random()**2
   const x=i%3?side*(1.13+.664*random()):random()*2.85-1.41
@@ -404,17 +429,17 @@ export function foundry(m){
  }
  // Longitudinal stringers bear on the wall piers above the rising soot.
  for(const x of [-1.847,3.168,4.444])bar(.223,.296,14.42,m.cool,x,5.709,3.25,rafters).castShadow=false
- const post=pivot(4.657,0,4.123)
+ const post=pivot(4.615,0,4.123)
  post.rotation.y=.018
  const mast=pivot(0,0,0,post)
- mast.scale.set(.662,1,.683)
+ mast.scale.set(.821,1,.763)
  const face=columnSteel(m)
  stanchion(mast,{...m,cool:face,plate:face},0,0)
  // The handwheel sits on a bushed spindle through the left cheek.
  // Pipe saddles bridge the far cheek and the vertical supply.
- shaft(.038,.148,m.cool,-.154,1.397,0,post).rotation.y=-PI/2
+ shaft(.026,.146,m.cool,-.174,1.397,0,post).rotation.y=-PI/2
  shaft(.066,.043,m.steel,-.126,1.397,0,post).rotation.y=-PI/2
- wheel(.127,m,-.238,1.397,0,post).rotation.y=-PI/2
+ wheel(.112,m,-.246,1.397,0,post).rotation.y=-PI/2
  pipe([[.211,0,-.026],[.211,5.534,-.026],[.211,5.534,-8.116]],.061,m.cool,post)
  for(const y of [1.045,1.53,3.6,5.37]){
   stem(.084,.081,m.steel,.211,y,-.026,post)

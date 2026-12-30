@@ -1,10 +1,10 @@
 import {T,put,scene,environment} from './common.js'
-import {atmosphere} from './boiler-fx.js?v=pressure7g'
-import {direction} from './boiler-camera.js?v=pressure7g'
-import {metals,ease} from './boiler-metal.js?v=pressure7g'
-import {instruments} from './boiler-dials.js?v=pressure7g'
-import {foundry} from './boiler-room.js?v=pressure7g'
-import {vessel} from './boiler-vessel.js?v=pressure7g'
+import {atmosphere} from './boiler-fx.js?v=pressure8r'
+import {direction} from './boiler-camera.js?v=pressure8r'
+import {metals,ease} from './boiler-metal.js?v=pressure8r'
+import {instruments} from './boiler-dials.js?v=pressure8r'
+import {foundry} from './boiler-room.js?v=pressure8r'
+import {vessel} from './boiler-vessel.js?v=pressure8r'
 import {score} from './boiler-cues.js?v=8'
 
 export async function build(renderer){
@@ -14,7 +14,7 @@ export async function build(renderer){
  const dials=instruments({...m,cool:m.bankIron}),hall=foundry(m),boiler=vessel(m)
  const lamp=(x,y,z,color,power,range)=>put(new T.PointLight(color,power,range),x,y,z,scene)
  const left=lamp(-2.2,3.29,1.2,0xffd29b,3.4,3.7)
- lamp(1.21,4.98,-3.31,0xffd299,3.38,4.55)
+ lamp(1.21,4.98,-3.31,0xffd299,1.3,4.55)
  const hearth=lamp(0,1.12,2.38,0xff8e36,0,5.7)
  const bank=lamp(-.31,2.58,5.81,0xe3eef2,.65,3.3)
  // Light returned from the advancing flame onto the near post and slab.
@@ -45,16 +45,16 @@ export async function build(renderer){
    const state=cue(t,gain,variant)
    const {blast,heat,pulse,puff,low,air,crack,strain}=state
    const practical=.034+.966*ease(1.47,2.53,t)
-   left.intensity=(4.2+2.8*(1-ease(3.68,5.66,t)))*practical
+   left.intensity=(5.6+3.2945*(1-ease(3.68,5.66,t)))*practical
    bank.intensity=(.57+.082*low)*(1-.62*ease(.91,3.31,t))
-   hall.practical.color.setRGB(6*practical,3.57*practical,1.63*practical)
+   hall.practical.color.setRGB(10.3*practical,6.07*practical,2.97*practical)
    const frame=boiler.update(t,heat,blast,strain)
    hearth.position.set(0,1.12,2.41+.37*puff).applyMatrix4(frame)
    state.fireCentre=hearth.position
    state.crossings=boiler.crossings
-   hearth.intensity=heat*(1.08+1.12*puff+crack*1.53)*(1-.78*ease(0,.18,blast))
-   returnFlash.intensity=variant===1?0:gain*178*pulse*ease(.009,.076,blast)
-   flash.intensity=variant===1?0:gain*(crack*3.5+strain*3.2+386*pulse)
+   hearth.intensity=heat*(.34+.19*puff+crack*.86)*(1-.78*ease(0,.18,blast))
+   returnFlash.intensity=variant===1?0:gain*90.13*pulse*ease(.009,.076,blast)
+   flash.intensity=variant===1?0:gain*(crack*3.5+strain*3.2+250.0*pulse)
    m.update(state)
    lens.update(state)
    dials.update(t,air,low)

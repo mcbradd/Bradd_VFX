@@ -1,6 +1,6 @@
 import {T,V,tau,mesh,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure7g'
-import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure7g'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure8r'
+import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure8r'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
 const blackbody=()=>new T.MeshBasicMaterial({color:0x000000})
@@ -26,73 +26,119 @@ function hood(w,h,lip=0,Path=T.Shape){
  s.closePath()
  return s
 }
+// Center the nested arches on one door pivot. Offset the outer arc
+// back to the pressure vessel axis so the front rim stays concentric.
 function firebox(root,m,coals,glow){
- const opening=arch(.342,.235,.063,T.Path)
- const outer=new T.Shape();outer.absarc(0,.457,1.323,0,tau,false)
- outer.holes.push(opening)
- extrude(outer,.096,m.plate,0,-.457,2.03,root,.009)
- const door=pivot(.008,-.457,0,root)
- const collar=hood(.512,.612)
- collar.holes.push(arch(.329,.232,.067,T.Path))
- extrude(collar,.073,m.plate,0,0,2.131,door,.012)
- const rim=hood(.512,.612,.009)
- rim.holes.push(hood(.512,.612,.024,T.Path))
- extrude(rim,.011,m.cool,0,0,2.204,door,.004)
- const lip=arch(.37,.272,.082)
- lip.holes.push(arch(.318,.221,.066,T.Path))
- extrude(lip,.059,m.caseMetal,0,0,2.205,door,.007)
- const seat=arch(.352,.254,.074)
- seat.holes.push(arch(.318,.221,.066,T.Path))
- extrude(seat,.013,m.steel,0,0,2.264,door,.003)
- const throat=arch(.349,.254,.075)
- throat.holes.push(arch(.311,.217,.066,T.Path))
- extrude(throat,.854,m.iron,0,0,1.293,door,.003)
- extrude(arch(.338,.251,.073),.018,glow,0,0,1.276,door,.002)
- for(const x of [-.405,.405]){
-  for(const y of [-.391,.309])rivet(.025,m.steel,x,y,2.207,door)
-  for(const y of [-.184,.134]){
-   // Roll the hinge knuckles around one common projecting pin.
-   const pin=x<0?-.403:.403
-   bar(.098,.064,.092,m.caseMetal,pin,y,2.246,door)
-   stem(.024,.139,m.steel,pin,y,2.304,door,16)
+ const cx=.008,cy=-.472
+ const door=pivot(cx,cy,0,root)
+ const sheet=new T.Shape()
+ sheet.absarc(-cx,-cy,1.323,0,tau,false)
+ sheet.holes.push(arch(.305,.279,.064,T.Path))
+ // Give the casting and the refractory inside the door separate finishes.
+ const cast=m.plate.clone(),lining=m.slag.clone()
+ // The inclined cheeks of the stoking plate face the open bed. Vary
+ // their return in casting space, following the assembly through recoil.
+ cast.onBeforeCompile=(shader,renderer)=>{
+  m.plate.onBeforeCompile(shader,renderer)
+  shader.vertexShader='varying vec2 throatXY;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   throatXY=transformed.xy-vec2(${cx},${cy});`)
+  shader.fragmentShader='varying vec2 throatXY;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+   #include <emissivemap_fragment>
+   vec2 hood=(throatXY-vec2(-.205,.296))*vec2(2.97,3.97);
+   vec2 sill=(throatXY-vec2(-.5,-.299))*vec2(2.89,3.24);
+   totalEmissiveRadiance*=.95+3.47*exp(-dot(hood,hood))+2.49*exp(-dot(sill,sill));`)
+ }
+ lining.color.setHex(0x564938)
+ lining.normalScale.setScalar(.73)
+ lining.emissiveMap=lining.map
+ const returnBrick=m.iron.clone()
+ returnBrick.roughness=.94
+ returnBrick.emissiveMap=lining.map
+ extrude(sheet,.096,cast,0,0,2.03,door,.009)
+ const collar=hood(.529,.639)
+ collar.holes.push(arch(.295,.272,.066,T.Path))
+ extrude(collar,.073,cast,0,0,2.131,door,.014)
+ const rim=hood(.529,.639,.009)
+ rim.holes.push(hood(.529,.639,.027,T.Path))
+ extrude(rim,.012,m.cool,0,0,2.204,door,.004)
+ const lip=arch(.34,.289,.076)
+ lip.holes.push(arch(.281,.259,.063,T.Path))
+ extrude(lip,.066,m.caseMetal,0,0,2.205,door,.006)
+ const frame=arch(.353,.303,.08)
+ frame.holes.push(arch(.312,.276,.071,T.Path))
+ extrude(frame,.017,m.caseMetal,0,0,2.246,door,.004)
+ const seat=arch(.321,.279,.068)
+ seat.holes.push(arch(.278,.254,.063,T.Path))
+ extrude(seat,.011,m.steel,0,0,2.271,door,.003)
+ const throat=arch(.306,.269,.072)
+ throat.holes.push(arch(.271,.249,.063,T.Path))
+ extrude(throat,.946,returnBrick,0,0,1.293,door,.003)
+ extrude(arch(.299,.261,.073),.018,glow,0,0,1.276,door,.002)
+ const pin=.349,axis=2.33,levels=[-.185,.152]
+ for(const sign of [-1,1]){
+  for(const y of [-.391,.309])rivet(.026,m.cool,sign*.425,y,2.208,door)
+  const x=sign*pin
+  stem(.014,.31,m.caseMetal,x,0,axis,door,12)
+  for(const y of levels){
+   turn([[.001,0],[.061,0],[.061,.035],[.043,.073],[.036,.098],[.034,.129],[.001,.129]],m.caseMetal,x,y,2.206,door,12)
+   bar(.117,.091,.019,m.cool,x,y,2.217,door)
+   rivet(.014,m.caseMetal,x+.054*sign,y,2.228,door)
+   stem(.023,.168,m.steel,x,y,axis,door,16)
    for(const dy of [-.056,0,.056]){
-    stem(.033,dy===0?.055:.031,m.cool,pin,y+dy,2.304,door,16)
-    stem(.036,.009,m.steel,pin,y+dy+.012,2.304,door,16)
+    stem(.032,dy===0?.055:.046,m.cool,x,y+dy,axis,door,16)
+    stem(.035,.009,m.steel,x,y+dy+.021,axis,door,16)
    }
-   if(x>0){
-    bar(.103,.043,.04,m.cool,.376,y,2.306,door)
-    rivet(.013,m.steel,.341,y,2.327,door)
+   if(sign>0){
+    bar(.053,.037,.042,m.cool,.358,y,axis,door)
+    rivet(.014,m.steel,.342,y,axis+.022,door)
    }
   }
  }
- for(const x of [-.213,0,.213])rivet(.024,m.steel,x,.541-.94*x*x,2.209,door)
- for(const x of [-.207,.207])rivet(.021,m.cool,x,-.513,2.209,door)
- // An ashy rebate frames the hot face of the cover when swung clear.
- const hatch=pivot(-.403,0,2.304,door)
- hatch.rotation.y=-3.014
- extrude(arch(.384,.272,.068),.046,m.cool,.397,0,-.019,hatch,.01)
- extrude(arch(.35,.237,.06),.033,m.iron,.397,0,-.055,hatch,.007)
- extrude(arch(.314,.206,.054),.009,m.slag,.397,0,-.068,hatch,.005)
- const rebate=arch(.374,.262,.065)
- rebate.holes.push(arch(.358,.244,.061,T.Path))
- extrude(rebate,.018,m.steel,.397,0,-.044,hatch,.003)
- for(const x of [.08,.71])for(const y of [-.199,.16])rivet(.015,m.steel,x,y,-.056,hatch).rotation.y=PI
- for(const y of [-.184,.134]){
-  bar(.696,.041,.035,m.steel,.392,y,.039,hatch)
+ for(const x of [-.229,0,.229])rivet(.024,m.cool,x,.535-.95*x*x,2.209,door)
+ for(const x of [-.213,.213])rivet(.023,m.caseMetal,x,-.549,2.209,door)
+ // The ash face closes just inside the clear arch. The rolled rebate
+ // bears against the polished land rather than the firebrick.
+ const hatch=pivot(-pin,0,axis,door)
+ hatch.rotation.y=-2.974
+ extrude(arch(.325,.286,.068),.046,m.cool,pin,0,-.019,hatch,.009)
+ extrude(arch(.305,.256,.063),.022,m.iron,pin,0,-.042,hatch,.005)
+ extrude(arch(.261,.221,.06),.02,lining,pin,0,-.064,hatch,.004)
+ const rebate=arch(.318,.269,.067)
+ rebate.holes.push(arch(.304,.254,.061,T.Path))
+ extrude(rebate,.017,m.steel,pin,0,-.045,hatch,.003)
+ for(const x of [.071,.621])for(const y of [-.202,.152])rivet(.015,m.steel,x,y,-.045,hatch).rotation.y=PI
+ for(const y of levels){
+  bar(.618,.04,.035,m.steel,pin,y,.039,hatch)
   bar(.154,.049,.035,m.cool,.057,y,0,hatch)
-  for(let i=0;i<6;i++)nut(.012,m.caseMetal,.091+i*.118,y,.058,hatch)
+  for(let i=0;i<6;i++)nut(.012,m.caseMetal,.096+i*.101,y,.058,hatch)
  }
- pipe([[.745,-.006,.017],[.822,-.006,.017],[.948,-.194,.017]],.012,m.steel,hatch)
- shaft(.037,.106,m.steel,.749,-.008,0,hatch,16)
- bar(.056,.047,.01,m.cool,.777,-.006,-.021,hatch)
- bar(.634,.017,.058,m.caseMetal,0,-.216,2.254,door)
+ pipe([[.63,-.006,.017],[.701,-.006,.017],[.806,-.194,.017]],.013,m.steel,hatch)
+ shaft(.037,.106,m.steel,.63,-.008,0,hatch,16)
+ bar(.056,.047,.01,m.cool,.655,-.006,-.021,hatch)
+ // A slotted iron sill retains the coal above a hot firebrick return.
+ bar(.551,.02,.081,m.caseMetal,0,-.245,2.195,door)
+ bar(.554,.028,.121,m.cool,0,-.255,2.215,door)
+ bar(.552,.016,.102,returnBrick,0,-.249,2.208,door)
+ bar(.556,.018,.022,m.caseMetal,0,-.245,2.268,door)
+ for(let i=0;i<13;i++)bar(.019,.019,.071,m.graphite,(i-6)*.041,-.24,2.223,door)
+ bar(.531,.014,.107,returnBrick,0,-.242,2.104,door)
  const bed=pivot(0,0,0,door)
- bed.scale.set(.736,.642,1)
- const ash=pivot(0,0,0,hatch)
- ash.scale.set(.744,.66,1)
+ bed.scale.set(.641,.744,1)
+ const ash=pivot(.022,0,0,hatch)
+ ash.scale.set(.614,.726,1)
  // Embedded refractory and an irregular bed of coke, with gaps to the radiant floor.
  bar(.891,.012,.987,coals,0,-.329,1.765,bed)
  const clinkers=new T.DodecahedronGeometry(1,1)
+ // Use a repeatable chipped silhouette without consuming any of the
+ // seeded random stream shared with the pressure fragments.
+ const points=clinkers.attributes.position
+ for(let i=0;i<points.count;i++){
+  const x=points.getX(i),y=points.getY(i),z=points.getZ(i)
+  const size=.93+.14*sin(9*x+11*y)*cos(17*z-5*y)
+  points.setXYZ(i,x*size,y*(size-.14),z*size)
+ }
+ clinkers.computeVertexNormals()
  for(let i=0;i<158;i++){
   const x=rand()*.804-.402,z=1.384+rand()*.813,r=.016+rand()**3*.07
   const o=mesh(clinkers,i%7?m.slag:coals,x,-.324+.28*r+(2.19-z)*.087,z,bed)
@@ -100,16 +146,24 @@ function firebox(root,m,coals,glow){
  }
  for(let i=0;i<18;i++){
   const size=.031+rand()*.061,x=(i%9-4)*.087
-  const o=mesh(clinkers,m.slag,x,-.267+rand()*.041+.018*cos(27*x),2.13+rand()*.116,bed)
-  o.scale.set(size,1.1*size,1.34*size);o.rotation.set(rand(),rand()*tau,rand())
+  const o=mesh(clinkers,i%4===1?coals:m.slag,x,-.277+rand()*.039+.018*cos(27*x),2.142+rand()*.093,bed)
+  o.scale.set(.96*size,.92*size,1.14*size);o.rotation.set(rand(),rand()*tau,rand())
  }
  for(let i=0;i<60;i++){
-  const o=mesh(clinkers,m.slag,.176+rand()*.716,-.254+rand()**2*.187,-.073,ash)
+  const o=mesh(clinkers,i%4===0?lining:m.slag,.156+rand()*.701,-.254+rand()**2*.187,-.073,ash)
   o.scale.set(.008+rand()*.032,.017,.012);o.rotation.z=rand()*tau
   if(i%6===2){
    const spark=mesh(clinkers,coals,o.position.x,o.position.y-.007,-.079,ash)
-   spark.scale.set(.004,.009,.005)
+   spark.scale.set(.006,.011,.006)
   }
+ }
+ return (t,heat)=>{
+  const pressure=ease(11.23,13.58,t)
+  const amber=heat*(.0078+.032*pressure)
+  cast.emissive.setRGB(amber,.286*amber,.071*amber)
+  const reflected=heat*(1-.616*ease(4.,6.93,t))
+  lining.emissive.setRGB(.077*reflected,.02*reflected,.017*reflected)
+  returnBrick.emissive.setRGB(2.019*heat,.683*heat,.154*heat)
  }
 }
 
@@ -171,14 +225,18 @@ function outlet(root,m,x,y,z,vertical,r,depth){
 // A flexible door return drops from the cooler edge of the hatch, bends
 // beneath the opening and enters a threaded elbow on the tube sheet.
 function returnLine(front,m){
- const x=-.99,z=2.38
+ // The upper ferrule fits over the lower edge of the open cover.
+ const x=-.846,z=2.419
  const curve=new T.CatmullRomCurve3([
-  V(x,-.709,z),V(x,-.854,z),V(-.981,-.959,2.374),V(-.926,-1.022,2.353),
-  V(-.816,-1.048,2.321),V(-.642,-1.049,2.29),V(-.521,-1.032,2.241),V(-.51,-1.013,2.147)])
- mesh(new T.TubeGeometry(curve,27,.026,10,false),m.slag,0,0,0,front)
- stem(.034,.071,m.caseMetal,x,-.72,z,front,8)
- stem(.039,.017,m.steel,x,-.748,z,front,14)
- shaft(.051,.067,m.cool,-.51,-1.013,2.153,front,8)
+  V(x,-.769,z),V(x,-.916,z),V(-.834,-1.019,2.393),V(-.779,-1.078,2.367),
+  V(-.698,-1.094,2.319),V(-.604,-1.072,2.278),V(-.532,-1.065,2.254),V(-.51,-1.013,2.147)])
+ mesh(new T.TubeGeometry(curve,28,.027,12,false),m.graphite,0,0,0,front)
+ stem(.036,.102,m.caseMetal,x,-.755,z,front,8)
+ stem(.039,.015,m.steel,x,-.796,z,front,14)
+ stem(.031,.031,m.cool,x,-.819,z,front,14)
+ shaft(.057,.045,m.cool,-.51,-1.013,2.146,front,8)
+ shaft(.041,.036,m.steel,-.51,-1.013,2.176,front,12)
+ shaft(.045,.023,m.caseMetal,-.515,-1.019,2.196,front,8)
 }
 // Rolled liquid-level tubes. A short branch feeds the open vent from
 // between the two stopcocks. Keep the mouth on the shared vapor origin.
@@ -401,12 +459,41 @@ function trim(root,front,m){
  // Update the shared smoke origin in pre-rolling space.
  const length=flue.y-collar.position.y
  return sway=>{
-  const angle=-.003921*sway
-  crown.rotation.z=-.0022634*sway
+  const angle=-.0046677*sway
+  crown.rotation.z=-.024751*sway
   collar.rotation.z=angle
   flue.x=collar.position.x-length*sin(angle)
   flue.y=collar.position.y+length*cos(angle)
  }
+}
+
+// Turn the feed into the spindle chest beside the upright. The short
+// cross-piece remains on the front sheet until the mounting breaks.
+function feedWheel(handle,front,m){
+ const body=pivot(.641,.429,2.201,front)
+ shaft(.041,.249,m.cool,.117,0,0,body,16).rotation.y=PI/2
+ for(const x of [.091,.214])shaft(.046,.018,m.steel,x,0,0,body,16).rotation.y=PI/2
+ shaft(.043,.088,m.cool,.253,0,.041,body,14)
+ stem(.043,.114,m.cool,.253,0,.051,body,16)
+ for(const k of [-.061,.061])stem(.05,.014,m.steel,.253,k,.051,body,12)
+ const chest=pivot(0,0,0,handle)
+ chest.rotation.y=-.076
+ turn([[.001,-.018],[.108,-.018],[.109,.015],[.096,.036],[.074,.04],
+  [.059,.098],[.047,.14],[.06,.168],[.067,.214],[.057,.242],
+  [.046,.269],[.041,.289],[.001,.289]],m.cool,0,0,0,chest,24)
+ shaft(.101,.014,m.steel,0,0,.022,chest,24)
+ for(let i=0;i<6;i++)nut(.011,m.caseMetal,.087*cos(i*PI/3),.087*sin(i*PI/3),.029,chest)
+ shaft(.069,.015,m.steel,0,0,.204,chest,20)
+ shaft(.048,.032,m.caseMetal,0,0,.279,chest,8)
+ shaft(.026,.087,m.steel,0,0,.33,chest,16)
+ // Keep the released wheel on the original spindle and within its
+ // collision profile. The upper rim is polished by repeated handling.
+ const grip=m.steel.clone()
+ grip.color.setHex(0xb69b84)
+ grip.roughness=.656
+ grip.normalScale.setScalar(.119)
+ const w=handwheel(.183,{...m,bronze:grip,steel:m.caseMetal},0,0,.39,chest)
+ w.rotation.z=.04
 }
 
 // At failure the tube sheet has torn through the firehole and the valve
@@ -415,7 +502,7 @@ function trim(root,front,m){
 function rupture(m,rig){
  const front=pivot(0,1.61,0,rig),broken=pivot(0,1.61,0,rig)
  const handle=pivot(.641,2.039,2.124)
- valve(handle,m,0,0,0,.39,.196,-.076)
+ feedWheel(handle,front,m)
  batch(handle)
  const land=new T.Shape()
  land.moveTo(-.207,.06)
@@ -831,7 +918,7 @@ export function vessel(m){
  const rig=pivot(),root=pivot(0,1.61,0,rig)
  const coals=blackbody(),glow=blackbody()
  const failure=rupture(m,rig)
- firebox(failure.front,m,coals,glow)
+ const warm=firebox(failure.front,m,coals,glow)
  const stack=trim(root,failure.front,m)
  batch(failure.front)
  // The joint begins below the midline. Rotate the complete cylindrical
@@ -845,6 +932,7 @@ export function vessel(m){
  return {crossings:shards.crossings,get staticShadow(){return staticShadow},update(t,heat,blast,strain){
   staticShadow=t<=9.85
   stack(poseVessel(rig,t,blast,strain))
+  warm(t,heat)
   coals.color.setRGB(heat*1.52,heat*.274,heat*.0053)
   glow.color.setRGB(heat*2.4,heat*.51,heat*.05)
   failure.update(blast,heat);tear(t,heat,blast,strain);shards.update(blast)
