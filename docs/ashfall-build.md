@@ -2,6 +2,15 @@
 
 [Production board and asset register](ashfall.md) · [Field guide](ashfall-methods.md) · [Shot player](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall)
 
+## Indexed suit transport
+
+After baking a new pressure.bin, run the following from the repository root. Retain pressure.bin for fallback. The runtime uses a byte-plane transpose and first-reference index coding. Neither path changes bind positions or joint weights. The file name refers to the astronaut's pressure suit in Ashfall.
+
+1. Run `python tools/ashfall/pack-skin.py` to regenerate pressure.skp. The script requires NumPy.
+2. Update the point, corner and color counts and both printed digests in studies/ashfall/skin-buffer.js. Change the query revisions on both binary requests and their importing modules. Update the test fixture URLs in tools/ashfall/skin-roundtrip.mjs. Keep old snapshots reproducible when the model changes.
+3. Run `python tools/ashfall/pack-skin.py --check` and `node tools/ashfall/skin-roundtrip.mjs`. Confirm the original and reconstructed records agree at every referenced corner and that a corrupt stream selects the original. The two-byte distance format rejects distances above 65,535.
+4. Run `python tools/pack-gallery.py` and `python tools/pack-gallery.py --check`. Check the film, wire view, inspection camera and restoration, including the deployed asset response. Verify the version in tools/ashfall/capture.py.
+
 ## Integration contract
 
 The stage creates one WebGL2 context per gallery canvas and lazily requests this study. The originating lens sees x increasing right, y increasing down and z increasing away from the viewer. A pixel position p at distance d maps to ((p − (640,352)) × d / 1152, d). The reference frame is floor(24 × time), with an exposure at index 360. Cinema frames fit the full 20:11 aperture. A free camera rotates around the moving subject. Scale and the motion into depth are inferred from a single view. The off-camera terrain, materials and rigging are designed extensions. The build combines measured, time-varying material maps and procedural geometry, lighting and particles. It is specific to this camera path and performance.

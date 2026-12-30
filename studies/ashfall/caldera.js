@@ -105,9 +105,13 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-export function createCaldera({gl,bind,program},field){
+export function createCaldera({gl,bind,program,afterLinks},field){
  const shader=program(vs,fs)
- const layer=gl.getUniformLocation(shader,'layer'),noise=gl.getUniformLocation(shader,'field')
+ let layer,noise
+ afterLinks(()=>{
+   layer=gl.getUniformLocation(shader,'layer')
+   noise=gl.getUniformLocation(shader,'field')
+ })
  const surfaces=[80,320,160].map((w,i)=>{
    const cols=w+1,rows=i===0?32:64,points=[],faces=[]
    for(let j=0;j<=rows;j++)for(let k=0;k<=w;k++){

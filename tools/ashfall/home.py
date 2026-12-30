@@ -108,7 +108,8 @@ def check(browser, base, reduced):
             page.wait_for_function("!sheet.paused && !ashPreview.paused")
             page.keyboard.press("Escape")
             page.wait_for_selector("#scenes:not([open])", state="attached")
-            assert page.evaluate("sheet.paused && ashPreview.paused")
+            # Dialog close is dispatched after the open attribute is removed.
+            page.wait_for_function("sheet.paused && ashPreview.paused", timeout=1000)
             page.click('a[href="#scenes"]')
             page.wait_for_function("!sheet.paused && !ashPreview.paused")
             page.emulate_media(reduced_motion="reduce")

@@ -1,19 +1,22 @@
+import {beginMeshes} from './ashfall/mesh-jobs.js?v=2901'
 import {stageSpace} from './ashfall/stage-space.js?v=2'
-import {runtime} from './ashfall/runtime.js?v=34'
-import {createPerformer} from './ashfall/performer.js?v=34'
-import {createValley} from './ashfall/valley.js?v=34'
-import {createHatch} from './ashfall/hatch.js?v=34'
-import {createVent} from './ashfall/vent.js?v=34'
-import {createMeteor} from './ashfall/meteor.js?v=34'
+import {runtime} from './ashfall/runtime.js?v=2901'
+import {createPerformer} from './ashfall/performer.js?v=2901'
+import {createValley} from './ashfall/valley.js?v=2901'
+import {createHatch} from './ashfall/hatch.js?v=2901'
+import {createVent} from './ashfall/vent.js?v=2901'
+import {createMeteor} from './ashfall/meteor.js?v=2901'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
  const tracking=fetch(new URL('./ashfall/pose.json?v=1',import.meta.url)).then(r=>r.json())
+ const meshes=beginMeshes(gl,field)
  const [valley,vent,performer,hatch,meteor]=await Promise.all([
-   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api),createMeteor(api)
- ])
+   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api,meshes),createMeteor(api)
+ ]).finally(meshes.stop)
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
+ api.finishLinks()
  return function render(t,x,y,pass,energy,controls){
    const {shot=-1,pitch=0,yaw=0,amount=.65,steering=.5,split=.5,tap}=controls
    // A free-view launch retimes the entire take. The cone can be outside

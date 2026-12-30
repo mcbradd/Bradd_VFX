@@ -1,5 +1,5 @@
 import {names,pose} from './rig.js?v=2'
-import {skinBuffer} from './skin-buffer.js?v=1'
+import {skinBuffer} from './skin-buffer.js?v=2901'
 
 // Bind positions double as material coordinates. Use the cofactor for
 // normals so a nonuniform forearm stretch cannot move a panel highlight.

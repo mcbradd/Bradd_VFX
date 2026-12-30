@@ -223,8 +223,11 @@ function populate(s,age,late) {
 export async function createVent(api) {
   const {gl,program,bind}=api;
   const shader=program(vertex,fragment);
-  const elapsed=gl.getUniformLocation(shader,'elapsed');
-  const rim=gl.getUniformLocation(shader,'rim');
+  let elapsed,rim
+  api.afterLinks(()=>{
+    elapsed=gl.getUniformLocation(shader,'elapsed');
+    rim=gl.getUniformLocation(shader,'rim');
+  })
   const vao=gl.createVertexArray();
   const instance=gl.createBuffer();
   const solids=debrisMesh(), volume=sphere();

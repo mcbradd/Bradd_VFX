@@ -36,6 +36,21 @@ int view(){return pass==3?(gl_FragCoord.x<split*resolution.x?1:0):pass;}
 `
 export function runtime(gl){
  const locations=new Map()
+ // Queue locations until all shader links have been submitted. Asking
+ // the driver for a uniform too early can serialize unrelated programs.
+ const pending=[], programs=new Set()
+ function verify(p){
+   if(!programs.has(p))return
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))
+     throw new Error(gl.getProgramInfoLog(p)+' '+gl.getAttachedShaders(p).map(v=>gl.getShaderInfoLog(v)).join(' '))
+   programs.delete(p)
+ }
+ function afterLinks(resolve){pending.push(resolve)}
+ function finishLinks(){
+   for(const p of programs)verify(p)
+   for(const resolve of pending)resolve()
+   pending.length=0
+ }
  function program(vertex,fs){
    const p=gl.createProgram()
    for(const [stage,body] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment+fs]]){
@@ -46,13 +61,13 @@ export function runtime(gl){
      gl.deleteShader(shader)
    }
    gl.linkProgram(p)
+   programs.add(p)
    return p
  }
  function bind(p,s){
    let u=locations.get(p)
    if(!u){
-     if(!gl.getProgramParameter(p,gl.LINK_STATUS))
-       throw new Error(gl.getProgramInfoLog(p)+' '+gl.getAttachedShaders(p).map(v=>gl.getShaderInfoLog(v)).join(' '))
+     verify(p)
      u=Object.fromEntries(['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split','pass','resolution','focus','anchor','boots','distanceToTarget','inspect'].map(k=>[k,gl.getUniformLocation(p,k)]))
      locations.set(p,u)
    }
@@ -95,5 +110,5 @@ export function runtime(gl){
    gl.clearDepth(1)
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  }
- return {gl,program,bind,texture,begin}
+ return {gl,program,bind,texture,begin,afterLinks,finishLinks}
 }

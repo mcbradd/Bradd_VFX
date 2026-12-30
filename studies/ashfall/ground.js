@@ -289,7 +289,10 @@ function stones(){
 export function createGround(api,noise){
  const {gl,program,bind}=api;
  const shader=program(vertex,fragment);
- const uniforms=Object.fromEntries(['part','field'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+ let uniforms
+ api.afterLinks(()=>{
+   uniforms=Object.fromEntries(['part','field'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+ })
  function mesh(data,instances){
    const vao=gl.createVertexArray();
    gl.bindVertexArray(vao);

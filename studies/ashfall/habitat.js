@@ -112,7 +112,7 @@ void main(){
 
 // Each plate is a closed extrusion. Short diagonal facets catch highlights
 // on corners, including when the camera is almost parallel to the shell.
-function fabrication(){
+export function fabrication(){
  const vertices=[]
  let transform
  function point(x,y,z){return transform(x,y,z)}
@@ -385,17 +385,16 @@ function fabrication(){
  return new Float32Array(vertices)
 }
 
-export function createHabitat(api){
+export async function createHabitat(api,meshes){
  const {gl,program,bind}=api
  const pipeline=program(vertex,fragment)
- const vertices=fabrication()
- const count=vertices.length/6
+ const mesh=await meshes.habitat
  const old=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
  const buffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING)
  const vao=gl.createVertexArray()
  gl.bindVertexArray(vao)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
- gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW)
+ const drawMesh=meshes.upload(mesh,fabrication,6)
  gl.enableVertexAttribArray(0)
  gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0)
  gl.enableVertexAttribArray(1)
@@ -405,6 +404,6 @@ export function createHabitat(api){
  return function draw(s){
    bind(pipeline,s)
    gl.bindVertexArray(vao)
-   gl.drawArrays(gl.TRIANGLES,0,count)
+   drawMesh()
  }
 }

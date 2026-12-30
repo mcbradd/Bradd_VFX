@@ -72,7 +72,10 @@ export function createPlumes(api,field){
  const {gl,program,bind}=api
  const steps=matchMedia('(pointer:coarse)').matches?24:42
  const shader=program(vs,fs.replaceAll('STEPS',String(steps)))
- const u=Object.fromEntries(['field','origin','activity'].map(k=>[k,gl.getUniformLocation(shader,k)]))
+ let u
+ api.afterLinks(()=>{
+   u=Object.fromEntries(['field','origin','activity'].map(k=>[k,gl.getUniformLocation(shader,k)]))
+ })
  return s=>{
    if(s.pass===1||s.pass===4)return
    bind(shader,s)

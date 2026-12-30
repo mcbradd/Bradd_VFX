@@ -348,9 +348,12 @@ function fillInstances(f, s) {
 export async function createMeteor(api) {
   const { gl, program, bind } = api;
   const shader = program(vertex,fragment);
-  const clock = gl.getUniformLocation(shader,'time');
-  const direction = gl.getUniformLocation(shader,'direction');
-  const sampler = gl.getUniformLocation(shader,'turbulence');
+  let clock,direction,sampler
+  api.afterLinks(()=>{
+    clock = gl.getUniformLocation(shader,'time');
+    direction = gl.getUniformLocation(shader,'direction');
+    sampler = gl.getUniformLocation(shader,'turbulence');
+  })
   const mesh = sphereMesh(23);
   const puff = sphereMesh(8);
   const vertices = new Float32Array(mesh.length+puff.length);

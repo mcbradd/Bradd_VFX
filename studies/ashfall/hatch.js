@@ -1,4 +1,4 @@
-import {createHabitat,habitatSpace,weathering} from './habitat.js?v=2'
+import {createHabitat,habitatSpace,weathering} from './habitat.js?v=2901'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
 // The stored cross sections use sixteenths of a drafting unit in X/Y
@@ -248,20 +248,21 @@ void main(){
  pixel=vec4(c,alpha*mix(.32+.68*cover,cover,grit));
 }
 `
-export async function createHatch(api){
+export async function createHatch(api,meshes){
  const {gl,program,bind}=api
- const habitat=createHabitat(api)
+ const habitatReady=createHabitat(api,meshes)
  const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
- const buffer=await fetch(new URL('./hatch.bin?v=1',import.meta.url)).then(r=>{
+ const hatchReady=fetch(new URL('./hatch.bin?v=1',import.meta.url)).then(r=>{
      if(!r.ok)throw Error('Ashfall hatch mesh failed to load')
      return r.arrayBuffer()
-   })
+   }).then(async buffer=>({buffer,mesh:await meshes.request('hatch',buffer)}))
+ const [geometry,habitat]=await Promise.all([hatchReady,habitatReady])
  const vao=gl.createVertexArray()
  const array=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
  const previous=gl.getParameter(gl.ARRAY_BUFFER_BINDING)
  gl.bindVertexArray(vao)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
- gl.bufferData(gl.ARRAY_BUFFER,buffer,gl.STATIC_DRAW)
+ const drawMesh=meshes.upload(geometry.mesh,()=>geometry.buffer,2)
  gl.enableVertexAttribArray(0)
  gl.vertexAttribPointer(0,4,gl.SHORT,false,0,0)
  gl.bindVertexArray(array)
@@ -275,7 +276,7 @@ export async function createHatch(api){
    bind(casing,s)
    gl.uniform1f(casingAge,age)
    gl.bindVertexArray(vao)
-   gl.drawArrays(gl.TRIANGLES,0,buffer.byteLength/8)
+   drawMesh()
    gl.bindVertexArray(oldVAO)
    gl.useProgram(old)
    if(!deferSpray)spray()
