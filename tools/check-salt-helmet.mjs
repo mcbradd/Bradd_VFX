@@ -2,7 +2,7 @@ import {fitEquipment} from '../studies/realtime/scenes/salt/performance.js'
 import {fitHead} from '../studies/realtime/scenes/salt/head-fit.js'
 import * as T from '../studies/realtime/vendor/three.module.js'
 import {helmet} from '../studies/realtime/scenes/salt/helmet.js'
-import {rimY,up,down,width,centerX,cut} from '../studies/realtime/scenes/salt/helmet-shell.js'
+import {rimY,up,down,width,centerX,visorDepth} from '../studies/realtime/scenes/salt/helmet-shell.js'
 import {readFile} from 'node:fs/promises'
 const scene=new T.Scene(),head=new T.Group()
 scene.add(head)
@@ -23,15 +23,20 @@ model.visor.updateMatrix()
 model.shell.updateMatrix()
 if(!model.shell.matrix.equals(model.visor.matrix))throw Error("Shell and visor mounts differ")
 skull.updateMatrix()
-attr.applyMatrix4(model.visor.matrix.clone().invert().multiply(skull.matrix))
+const fit=model.visor.matrix.clone().invert().multiply(skull.matrix)
+const expected=new T.Matrix4().makeTranslation(centerX-.010,0,0)
+if(fit.elements.some((v,i)=>Math.abs(v-expected.elements[i])>1e-8))
+  throw Error('Head must share the shell orientation, scale and eye midline')
+if(!model.visor.scale.equals(new T.Vector3(1,1,1)))throw Error('Scaled shell')
+attr.applyMatrix4(fit)
 const temp=new T.Vector3()
 let min=1,violations=0,limited=0
 for(let i=0;i<data.length;i+=3){
   const [x,y,z]=data.subarray(i,i+3)
   const u=(x-centerX)/width,q=(y-rimY)/(y>=rimY?up:down)
-  let r2=u*u+q*q
+  const r2=u*u+q*q
   if(r2>1)continue
-  const depth=cut(u,q)[2]+.052*Math.sqrt(1-r2)
+  const depth=visorDepth(u,q)
   const gap=depth-z
   if(gap<min){min=gap;temp.set(x,y,z)}
   if(gap<0)violations++
@@ -40,8 +45,7 @@ for(let i=0;i<data.length;i+=3){
 console.log('Analytic visor clearance',min,temp.toArray(),violations,limited)
 // Project the actual fitted triangles, including the curved, uneven rim.
 // The neck opening is intentional. Only sample the skull above the collar.
-function clearance(mesh,axis,sign){
-  const {geometry:g}=mesh
+function clearance(g,axis,sign){
   const pos=g.attributes.position
   const u=(axis+1)%3,v=(axis+2)%3
   const cells=new Map()
@@ -89,16 +93,51 @@ function clearance(mesh,axis,sign){
   }
   if(!samples||!Number.isFinite(gap))throw Error('No projected clearance samples')
   console.log('Projected clearance',axis,sign,gap,samples,missing)
+  if(missing)throw Error('Skull is outside the assembled envelope')
   return gap
 }
 const housing=model.shell.getObjectByName('Formed enamel shell')
 const lens=model.visor.getObjectByName('Clear pressure visor')
-const lensGap=clearance(lens,2,1)
-const shellGaps=[[0,-1],[0,1],[1,1],[2,-1]].map(([axis,sign])=>clearance(housing,axis,sign))
+// The nose extends above the lower skirt and into the visor cavity.
+// The skirt alone is an open surface. Test both pieces on every axis,
+// including the ring just inside the polygonal approximation of the seal.
+const envelope=new T.BufferGeometry()
+const g=housing.geometry,b=lens.geometry
+envelope.setAttribute('position',new T.Float32BufferAttribute([
+  ...g.attributes.position.array,...b.attributes.position.array],3))
+envelope.setIndex([...g.index.array,...Array.from(b.index.array,i=>i+g.attributes.position.count)])
+const lensGap=clearance(envelope,2,1)
+const shellGaps=[[0,-1],[0,1],[1,1],[2,-1]].map(([axis,sign])=>clearance(envelope,axis,sign))
+// Every vertex of the formed parts and hardpoints must have its
+// reflected partner to within one micrometre in the assembly frame.
+function symmetry(mesh){
+  const q=mesh.geometry.attributes.position
+  const cells=new Map()
+  const key=(x,y,z)=>(Math.round(y*10000)*10000+Math.round(z*10000))*10000+Math.round(x*10000)
+  const pts=Array.from({length:q.count},(_,i)=>new T.Vector3().fromBufferAttribute(q,i).applyMatrix4(mesh.matrix))
+  for(const v of pts){
+    const k=key(v.x,v.y,v.z)
+    if(!cells.has(k))cells.set(k,[])
+    cells.get(k).push(v)
+  }
+  let worst=0
+  for(const v of pts){
+    const r=new T.Vector3(2*centerX-v.x,v.y,v.z)
+    function nearest(x){
+      for(const u of cells.get(key(x,r.y,r.z))||[])if(u.distanceTo(r)<1e-6)return u.distanceTo(r)
+    }
+    const d=nearest(r.x)??nearest(r.x+.0001)??nearest(r.x-.0001)
+    if(d===undefined)throw Error('Off-axis '+mesh.name+' at '+v.toArray())
+    worst=Math.max(worst,d)
+  }
+  console.log('Mirrored',mesh.name,pts.length,'maximum deviation (m)',worst)
+}
 let faces=0,invalid=0,degenerate=0
 for(const group of [model.shell,model.visor]){
   group.traverse(mesh=>{
     if(!mesh.isMesh)return
+    mesh.updateMatrix()
+    symmetry(mesh)
     if(!known.has(mesh))throw Error('unregistered')
     const g=mesh.geometry,q=g.attributes.position,tri=new T.Triangle(),index=g.index
     for(let i=0;i<(index?.count||q.count);i+=3){
@@ -116,4 +155,5 @@ for(const pass of ['final','clay','ids','mesh','effects']){
   if(model.visor.visible!==['final','effects'].includes(pass))throw Error('visor pass')
   console.log('pass',pass,'visor visible',model.visor.visible)
 }
+if(faces>80000)throw Error('Check equipment tessellation')
 if(lensGap<.018||shellGaps.some(gap=>gap<=0)||violations||limited||invalid||degenerate||!faces||min===1)throw Error('Helmet validation failed')

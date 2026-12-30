@@ -29,7 +29,6 @@ export function pilotAir(stage) {
     tint: {value: bands.map(([,r,g,b]) => new T.Vector3(r,g,b))},
     bankRotation: {value: new T.Matrix3()},
     drift: {value: new T.Vector2()},
-    surveyOrigin: {value: new T.Vector3()},
     exposure: {value: 0}
   }
   const common = `
@@ -37,7 +36,6 @@ export function pilotAir(stage) {
     uniform vec3 tint[${bands.length}];
     uniform mat3 bankRotation;
     uniform vec2 drift;
-    uniform vec3 surveyOrigin;
     float soft(float a,float b,float x) {
       return smoothstep(a-4.,a+4.,x)*(1.-smoothstep(b-4.,b+4.,x));
     }
@@ -47,14 +45,14 @@ export function pilotAir(stage) {
     }
     vec3 daylight(vec3 point,float light) {
       vec3 ray=normalize(point-cameraPosition);
-      // The bank is fixed to the surveyed terrain. Moving around the
-      // helmet changes the visible patch of salt and its parallax.
-      vec3 bearing=bankRotation*normalize(point-surveyOrigin);
-      float forward=max(.55,-bearing.z);
-      float east=1080.*bearing.x/forward;
-      float altitude=360.-1080.*bearing.y/forward;
+      // Distant features use a full turn of surveyed azimuth. A clamped
+      // forward projection kinks the horizon and repeats the depot behind us.
+      vec3 bearing=bankRotation*ray;
+      float azimuth=atan(bearing.x,-bearing.z);
+      float east=1080.*azimuth;
+      float altitude=360.-1080.*bearing.y/max(.08,length(bearing.xz));
       float progress=drift.x/78.;
-      float slope=clamp((east+350.)/300.,-1.3,1.3);
+      float slope=clamp((1080.*sin(azimuth)+350.)/300.,-1.3,1.3);
       float level=altitude-drift.y*smoothstep(380.,500.,altitude);
       level+=1.9*progress*clamp(slope,-1.,1.)*smoothstep(470.,500.,altitude);
       vec3 color=tint[0];
@@ -72,7 +70,7 @@ export function pilotAir(stage) {
       float wall=soft(-3.,29.,building)*soft(509.,520.,level);
       float shade=soft(34.,45.,building)*soft(509.,520.,level);
       color+=vec3(50.,41.,25.)*wall-vec3(21.,17.,13.)*shade;
-      color+=vec3(1.,1.,1.)*sin(east*.013+level*.015)*smoothstep(530.,575.,level);
+      color+=vec3(1.,1.,1.)*sin(azimuth*14.+level*.015)*smoothstep(530.,575.,level);
       color+=vec3(4.,4.,3.)*haze(vec2(0.,level-513.),vec2(1.,11.));
       float flash=smoothstep(.12,.37,progress);
       float falloff=1.-smoothstep(596.,635.,level);
@@ -124,7 +122,6 @@ export function pilotAir(stage) {
     const camera=interpolate(motion.cameras,frame)
     rotation.fromArray(camera,4).normalize().invert()
     uniforms.bankRotation.value.setFromMatrix4(matrix.makeRotationFromQuaternion(rotation))
-    uniforms.surveyOrigin.value.copy(stage.camera.position)
     uniforms.drift.value.set(east,height)
     uniforms.exposure.value=-2.3*(1.-T.MathUtils.smoothstep(frame,81,92))+.4*T.MathUtils.smoothstep(frame,112,135)
   }

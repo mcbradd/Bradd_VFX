@@ -77,54 +77,38 @@ const keys=[
   [137,13.597,-0.47,1.002299,-0.02917]
 ]
 
-// Rigid mounts in portrait-local coordinates, shared with the clearance test.
+// Wearer space is right handed. The midpoint between the eye pivots
+// is at X .010 on the reconstructed head. The helmet and collar axis is
+// X .009. The only offset between those frames is that millimetre.
 export function fitEquipment(T,skull,gear){
-  const rest=new T.Matrix4().fromArray([0.2950135,0.00319331,0.95548779,0,-0.09194232,0.99544892,0.02506098,0,-0.95105926,-0.09524309,0.29396447,0,0.23603145,0.08184899,-1.02746698,1])
-  const toLocal=rest.clone().invert()
-  const mount=(part,model)=>{
-    const pose=toLocal.clone().multiply(model)
-    pose.decompose(part.position,part.quaternion,part.scale)
+  for(const part of [gear.shell,gear.visor,skull]){
+    part.position.set(part===skull?-.010:-.009,-.121,-.045)
+    part.quaternion.identity()
+    part.scale.setScalar(1)
   }
-  const hard=new T.Matrix4().set(
-    .22606,-.06039,-.91793,.31286,
-    -.03987,.87648,-.07735,-.03076,
-    .89636,.05421,.22806,-.92335,
-    0,0,0,1)
-  hard.multiply(new T.Matrix4().makeRotationY(.050))
-  for(const part of [gear.shell,gear.visor])mount(part,hard)
-  const visage=new T.Matrix4().fromArray([0.58150359,0.01317772,0.94578683,0,-0.06132544,1.10841162,0.02226149,0,-0.94388854,-0.06389625,0.58122672,0,0.31201156,-0.06577239,-1.1176835,1])
-  visage.elements[12]+=.012
-  visage.elements[13]+=.0005
-  for(let i=0;i<16;i++)if(i%4!==3)visage.elements[i]*=.865
-  mount(skull,visage)
-  return rest
 }
 
 export function bindPortrait(stage,skull,gear){
-  const {T,camera,groups}=stage
-  const rest=fitEquipment(T,skull,gear)
-  // Rebase the garment at the neck, away from the moving face.
-  const costume=new T.Group()
-  for(const p of [...groups.head.children]){
-    if(p!==skull&&p!==gear.shell&&p!==gear.visor)costume.add(p)
-  }
-  groups.head.add(costume)
-  costume.position.set(.049,-.018,-.004).applyQuaternion(groups.head.quaternion.clone().invert())
-  // Match the centres of the garment and helmet couplings in depth.
-  // Scaling about the optical centre keeps the directed shot in register.
-  const fit=.872
-  const lens=new T.Vector3().applyMatrix4(rest.clone().invert())
-  costume.scale.setScalar(fit)
-  costume.position.sub(lens).multiplyScalar(fit).add(lens)
-  const anchor=new T.Vector3(.25,.075,-.9)
-  const follow=new T.Matrix4(),move=new T.Matrix4(),roll=new T.Matrix4()
-  return frame=>{
+  const {T,camera,groups,orbitTarget}=stage
+  const wearer=groups.head
+  wearer.name='Pilot and flight equipment'
+  fitEquipment(T,skull,gear)
+  const bind=new T.Quaternion().setFromEuler(new T.Euler(.012,-1.065,-.018,'YXZ'))
+  const forward=new T.Vector3(0,0,1),offset=new T.Vector3()
+  return ({frame,yaw=0,pitch=0})=>{
     const [,dx,dy,zoom,angle]=interpolate(keys,frame)
-    camera.updateMatrixWorld(true)
-    move.makeTranslation(-anchor.x,-anchor.y,-anchor.z)
-    roll.makeRotationZ(angle)
-    follow.makeTranslation((anchor.x+dx/1200)/zoom,(anchor.y-dy/1200)/zoom,anchor.z/zoom)
-    follow.multiply(roll).multiply(move).multiply(rest).premultiply(camera.matrixWorld)
-    follow.decompose(groups.head.position,groups.head.quaternion,groups.head.scale)
+    // One rigid transform drives the complete character. Dolly along the
+    // optical axis for the small handheld motion, preserving proportions.
+    wearer.position.set(.249+dx/1140,.061-dy/1140,-.965/zoom)
+      .applyQuaternion(camera.quaternion).add(camera.position)
+    wearer.quaternion.setFromAxisAngle(forward,angle).multiply(bind).premultiply(camera.quaternion)
+    wearer.scale.setScalar(.967)
+    // Ease from the editorial framing to a centred inspection orbit.
+    // The periodic weight makes a complete turn return to the exact shot.
+    const inspect=T.MathUtils.smoothstep(Math.hypot(2*Math.sin(yaw/2),pitch),0,.92)
+    orbitTarget.copy(wearer.position)
+    offset.set(.249*inspect,.031*inspect,.133*inspect).applyQuaternion(camera.quaternion)
+    camera.position.add(offset)
+    camera.updateMatrixWorld()
   }
 }

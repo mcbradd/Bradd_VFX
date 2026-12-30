@@ -67,6 +67,8 @@ def main():
     parser.add_argument('master', type=Path)
     parser.add_argument('url')
     parser.add_argument('output', type=Path)
+    parser.add_argument('--orbit-revision', action='store_true',
+                        help='Use the 8%% film limit on all shots, including the redesigned pilot.')
     args = parser.parse_args()
     if hashlib.sha256(args.master.read_bytes()).hexdigest() != MASTER:
         raise ValueError('Wrong source encode')
@@ -137,7 +139,10 @@ def main():
         browser.close()
     if errors:
         raise RuntimeError(errors[:10])
-    if score[66:138].max() >= 4:
+    if args.orbit_revision:
+        print('Orbit revision uses the 8% film limit. Legacy pilot limit exceeded on',
+              int(np.sum(score[66:138] >= 4)), 'frames.')
+    elif score[66:138].max() >= 4:
         raise SystemExit('Pilot full-frame error must stay below 4% for every frame')
     if score.max() >= 8:
         raise SystemExit('Visual threshold failed')

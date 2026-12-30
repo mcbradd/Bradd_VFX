@@ -1,6 +1,34 @@
 # Salt Circuit pilot portrait
 
-## Current assets and rig
+## Current model
+
+This is a helmeted upper-body portrait for the [interactive film](../studies/salt-circuit/). The face, timing, signal-orange paint and worn hardware follow the sample. Unseen details are design decisions. These include the cream racing stripe, 07 stencil, rear filter and the layout of the life-support pack. The film uses a rigid upper-body mount with local facial, hair and fabric motion. It does not include a walking rig for the pilot.
+
+| Asset | Construction and inspection |
+| --- | --- |
+| Head and eyes | The 224,994-triangle local reconstruction retains its facial shape. Shallow and deep filtered normals soften diffuse light while the cornea, tear margin and fine skin reflections stay sharp. The eyelids use three cached poses. The pupil remains clipped to the aperture throughout the blink. |
+| Shell and visor | A tangent elliptical dome flows into the lower shell. A single oval drives the opening, flange and separate clear sheet. The sheet rises 54 mm at centre in authoring units. It renders both sides in order and reflects the moving key. |
+| Helmet hardware | Mirrored ear covers and connectors, centred chin regulator, brow rail, formed rear filter, fasteners, seals, padding and flexible neck boot share the shell frame. The shell, fittings and visor have 62,664 triangles across nine meshes. |
+| Surface finish | Object-space wear modulates enamel colour, roughness, relief and exposed alloy. The lining uses the inward surface. The racing number follows the rear curve. Wear can vary on either side of a symmetric shell. |
+| Garment | The fitted canvas jacket, shoulder harness, clamps, ribbed hoses, vented pack and gathered scarf share four indexed batches with 61,000 triangles. The scarf tails update 798 vertices. A soft analytic shadow follows the key in suit coordinates. |
+| Motion and setting | The shot retains its measured track. One parent carries all rigid parts. The camera eases out for inspection. The distant bank uses a complete azimuth so the original forward view does not repeat behind the pilot. |
+
+The helmet midplane is at x = 0.009 in its local coordinates. The midpoint of the eye sockets is x = 0.010 on the fitted head. The two mounts subtract their own offsets, placing both midlines at x = 0. Keep the matched y and z translations. The camera has no control over the shapes of the parts. A spatial index limits hair fitting to nearby cheek vertices. The old garment GLB and directed-view dye table stay out of the load path.
+
+## Orbit review
+
+Run these commands from the Pages root. PLAYER_URL points to the Salt Circuit film page. The Chrome checks use Playwright with D3D11. The optional review video uses FFmpeg. Keep the local source footage and review output outside the public site.
+
+1. Run `node tools/check-salt-helmet.mjs`. Reflect every equipment vertex, compare shell and lens mounts and project the fitted head against both surfaces together. The smallest sampled gaps are 58.74 mm toward the visor, 53.85 mm laterally, 33.99 mm above and 65.87 mm behind in assembly coordinates. These are axial measurements of the outer envelope. They do not certify padding clearance or physical safety.
+2. Run `python tools/check-salt-performance.py PLAYER_URL`. Inspect each frame forward and backward, including the eye midpoint, eyelid seams, coif and suit contacts. Project all equipment vertices at the 72 original camera poses and at five elevations and 24 headings on each of three poses. The 432 projections kept the helmet in frame. Eight Split and reset cycles check transparent edges.
+3. Run `python tools/salt-pilot-orbit.py PLAYER_URL OUTPUT_DIR --video`. This uses the actual shot module and a centred inspection camera held on frame 100. The contact sheet covers 24 headings at each of 0°, +35° and −35°. The silent 1080p loop contains 300 views at 30 fps. Check both ear covers, the underside, back panel, straps and hose endpoints.
+4. Run `python tools/check-salt.py MASTER PLAYER_URL OUTPUT_DIR --orbit-revision`. This retains the 8% full-frame film check on all 447 frames and reports the earlier 4% pilot criterion separately. Without the switch the original strict check still runs. The revision prioritizes three-dimensional fit. The original camera-specific results below no longer describe the live model.
+
+At native 1280 × 720 in Chrome on an RTX 4090 the player submitted 35 draws and 377,916 triangles for the Pilot shot. The earlier version submitted 103 and 796,751 respectively. These are complete frame counts, including the environment and transparent surfaces. The current full-frame comparison measured 7.1861% mean and 7.2703% maximum over the 72 pilot frames. It exceeds the earlier 4% target. The 447-frame mean was 4.8414% and the maximum was 7.9873% at frame 331.
+
+## Previous directed-view model
+
+The following assembly, calibration and comparison describe the previous version of the shot. The head reconstruction remains in use. The single-angle dye bake and garment extraction are historical procedures.
 
 The film loads a 224,994-triangle synthetic head, a separate garment and collar, an enamel pressure shell and an independently rendered clear visor. The face is a reconstruction from an original local portrait. Its unseen anatomy, fitted hair, pigmentation and scattering distances are artistic estimates. The master footage supplies timing, landmarks, material calibration and visual comparisons. It stays outside the player.
 
@@ -30,7 +58,7 @@ The bake compares uncorrected renders and reference frames 74, 100 and 131. A su
 4. Inspect the windows separately. The helmet window is x 650–1169, y 0–499. The wider face is x 716–879, y 185–419. The eyes are x 740–864, y 230–295. The lower garment is x 650–1279, y 510–719. These fixed windows include neighboring materials and some background. The shot is a fit to known footage, including the three calibration frames. The result measures reproduction at the directed view. Check unseen camera angles and facial likeness separately.
 5. Run `python tools/check-salt-performance.py PLAYER_URL`. It compares Split against Clay and Final and checks reset over eight cycles of frame 100. Drawing both sides of the transparent visor in a single pass had produced intermittent discrepancies of up to five 8-bit levels around the silhouette. The two-pass material draws the back faces first. The test also evaluates each of the 72 poses forward and backward on the actual scene meshes. It checks the visor mount, the head transform relative to the shell, hair roots, blink timing, tear margin and lash position.
 
-## Current comparison
+## Previous directed-view comparison
 
 Chrome 159 with D3D11 rendered the following native-resolution results for the 72-frame close-up. The previous independent portrait averaged 6.37% over the same full frames. The clothing, eye area, individual chips, direction of the strands and the shape of the chin fitting remain visible differences. The rigid fit and depth-corrected collar also support orbit inspection. The face is a synthetic reconstruction and the rig covers the actions in this shot.
 

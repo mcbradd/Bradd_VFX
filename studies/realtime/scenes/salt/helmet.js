@@ -1,151 +1,245 @@
-import {workshop} from './rally/workshop.js?v=3'
-import {skin,bubble,point,collar,section,centerX,rimY} from './helmet-shell.js?v=3'
-import {enamel,metal,visorMaterial} from './helmet-finish.js?v=3'
+import {skin,bubble,point,collar,section,centerX,rimY,baseY,neckZ,cut,up} from './helmet-shell.js?v=4'
+import {enamel,metal,visorMaterial} from './helmet-finish.js?v=4'
 
-function fittings(T,w,m){
-  const arc=(dr=0,dz=0,steps=144)=>{
-    const points=[]
-    for(let i=0;i<=steps;i++){
-      const a=i*Math.PI*2/steps
-      const p=point(a)
-      points.push([p[0]+dr*Math.cos(a),p[1]+dr*Math.sin(a)*(Math.sin(a)<0&&dr<0?.13:1),p[2]+dz])
+const {sin,cos,PI}=Math
+const loop=(n,fn)=>Array.from({length:n},(_,i)=>fn(i*2*PI/n,i))
+
+// Preserve indexed rings, including the closing span. The fittings are
+// batched per finish, independently of the shell and transparent sheet.
+function assembly(T,parent){
+  const bins=new Map()
+  function append(g,m,matrix){
+    if(matrix)g.applyMatrix4(matrix)
+    if(!g.attributes.normal)g.computeVertexNormals()
+    const bin=bins.get(m)||{pos:[],norm:[],index:[]}
+    const base=bin.pos.length/3
+    bins.set(m,bin)
+    for(const v of g.attributes.position.array)bin.pos.push(v)
+    for(const v of g.attributes.normal.array)bin.norm.push(v)
+    for(const i of g.index.array)bin.index.push(i+base)
+    g.dispose()
+  }
+  function strip(rows,m,closed=true){
+    const n=rows[0].length,idx=[]
+    for(let j=1;j<rows.length;j++){
+      for(let i=0;i<(closed?n:n-1);i++){
+        const a=(j-1)*n+i,b=(j-1)*n+(i+1)%n
+        idx.push(a,b,a+n,b,b+n,a+n)
+      }
     }
-    return points
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(2),3))
+    g.setIndex(idx)
+    append(g,m)
   }
-  const strip=(rows,mat)=>w.skin(rows,mat)
-  // A rolled flange bridges the painted shell and the translucent sheet.
-  // Three metal lips, the graphite seat, and the padded return share the cut.
-  strip([arc(.009,-.018),arc(.012,-.012),arc(.012,-.004),arc(.009,.003),arc(.006,.006)],m.rim)
-  strip([arc(.006,.006),arc(.001,.008),arc(-.005,.007),arc(-.008,.004)],m.steel)
-  strip([arc(-.008,.004),arc(-.009,-.005),arc(-.012,-.011)],m.rubber)
-  strip([arc(-.012,-.011),arc(-.016,-.019),arc(-.022,-.031)],m.rim)
-  const inner=arc(-.025,-.033)
-  const innerLip=inner.map(([x,y,z])=>[centerX+(x-centerX)*.96,rimY+(y-rimY)*(y<rimY?1.075:.935),z-.012])
-  strip([arc(-.022,-.031),inner,innerLip],m.gasket)
-  w.pipe(arc(-.014,-.013,64).slice(0,-1),.0055,m.gasket,true,10)
-  w.pipe(arc(.009,-.005,64).slice(0,-1),.0021,m.steel,true,8)
-  // A fabric liner runs inboard from the ring to the coif at the temples.
-  const support=innerLip.map(([x,y,z])=>[centerX+(x-centerX)*.85,rimY+(y-rimY)*(y<rimY?1.08:.88),z-.053])
-  const coif=support.map(([x,y,z])=>[centerX+(x-centerX)*.94,rimY+(y-rimY)*.97,z-.028])
-  strip([innerLip,support,coif],m.coif)
-  // The inner return extends back along the skull, with a padded brow and ear pockets.
-  const insert=coif.map(([x,y,z])=>[centerX+(x-centerX)*1.06,rimY+(y-rimY)*1.13,z-.039])
-  const skirt=insert.map(([x,y,z])=>[centerX+(x-centerX)*1.17,rimY+(y-rimY)*1.22,z-.021])
-  strip([coif,insert,skirt],m.coif)
-  const hem=arc(-.016,-.023,64).slice(0,-1)
-  w.pipe(hem,.0029,m.rubber,true,8)
-  const cable=arc(-.022,-.030,64).slice(0,-1)
-  w.pipe(cable,.0027,m.gasket,true,8)
-  const roll=arc(-.033,.004,96).slice(0,-1).map(([x,y,z])=>[x,y,z-.025*T.MathUtils.smoothstep(rimY-y,0,.108)])
-  w.pipe(arc(-.025,.005,96).slice(0,-1),.005,m.rubber,true,10)
-  w.pipe(roll,.0095,m.gasket,true,12)
-  w.pipe(arc(.010,-.009,96).slice(0,-1),.0046,m.rubber,true,10)
-  w.pipe(arc(-.015,.002,96).slice(0,-1),.007,m.rubber,true,12)
-  w.pipe(arc(.003,.006,96).slice(0,-1),.0027,m.alloy,true,10)
-  const bolts=arc(.003,.006,20)
-  for(let i=0;i<20;i++){
-    const [x,y,z]=bolts[i]
-    const a=i*Math.PI*.1,dx=.001*Math.cos(a),dy=.001*Math.sin(a)
-    w.rod([x-dx,y-dy,z-.002],[x+dx,y+dy,z+.004],.0024,m.alloy,12)
-    w.rod([x+dx,y+dy,z+.004],[x+dx*1.12,y+dy*1.12,z+.0047],.0014,m.graphite,8)
+  function stud(a,axis,r,depth,m,n=10){
+    const mat=new T.Matrix4().makeRotationFromQuaternion(
+      new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis))
+    const p=new T.Vector3(...a).addScaledVector(axis,depth*.5)
+    append(new T.CylinderGeometry(r*.87,r,depth,n),m,mat.setPosition(p))
   }
-  // Stepped pressure seal around the tilted 180 mm coupling.
-  const band=(r,h)=>Array.from({length:145},(_,i)=>collar(i*Math.PI/72,r,h))
-  strip([band(.151,-.006),band(.165,-.010),band(.182,-.011),band(.191,-.008)],m.rubber)
-  strip([band(.191,-.008),band(.196,-.006),band(.198,-.002),band(.198,.002),band(.195,.006)],m.steel)
-  strip([band(.195,.006),band(.192,.011),band(.186,.013)],m.rim)
-  const lip=Array.from({length:145},(_,i)=>section(-.054,i*Math.PI/72))
-  strip([band(.186,.013),lip],m.rim)
-  const seam=lip.map(([x,y,z])=>[x+(x-centerX)*.022,y-.007,z+(z-.045)*.021])
-  strip([lip,seam],m.steel)
-  strip([seam,seam.map(([x,y,z])=>[x+(centerX-x)*.045,y-.004,z+(.045-z)*.043])],m.rim)
-  w.pipe(seam.filter((_,i)=>i%2===0).slice(0,-1),.0065,m.steel,true,12)
-  w.pipe(band(.196,-.001).filter((_,i)=>i%2===0).slice(0,-1),.0031,m.rim,true,10)
-  w.pipe(band(.188,.009).filter((_,i)=>i%2===0).slice(0,-1),.0019,m.alloy,true,8)
-  for(let i=0;i<18;i++){
-    const a=i*Math.PI/9
-    w.rod(collar(a,.188,.009),collar(a,.191,.014),.0034,m.alloy,8)
-    w.rod(collar(a,.191,.014),collar(a,.192,.015),.0018,m.graphite,6)
+  function finish(){
+    for(const [m,bin] of bins){
+      const g=new T.BufferGeometry()
+      g.setAttribute('position',new T.Float32BufferAttribute(bin.pos,3))
+      g.setAttribute('normal',new T.Float32BufferAttribute(bin.norm,3))
+      g.setIndex(bin.index)
+      const mesh=new T.Mesh(g,m)
+      mesh.name=m.name;parent.add(mesh)
+    }
+    bins.clear()
   }
-  // A compressible ribbed seal bridges the angled shell to the suit collar.
-  const folds=Array.from({length:49},(_,j)=>{
-    const t=j/48,r=.142-.017*Math.sin(t*Math.PI)+.0029*Math.cos(t*16*Math.PI)
-    return Array.from({length:113},(_,i)=>{
-      const a=i*Math.PI/56
-      const [x,y,z]=collar(a,r)
-      return [x,T.MathUtils.lerp(y+.009,-.146,t),z-.018*t]
+  return {append,strip,stud,finish}
+}
+
+function trim(T,w,m){
+  const rim=(dr,dz)=>loop(128,a=>{
+    const [x,y,z]=point(a)
+    // Maintain depth at the brow, with a recessed chin pad below the lip.
+    const bottom=T.MathUtils.smoothstep(-sin(a),.18,.95)
+    return [x+dr*cos(a),y+dr*sin(a)*(dr<0?1-.74*bottom:1),z+dz]
+  })
+  function sweep(mat,...rings){w.strip(rings.map(([r,z])=>rim(r,z)),mat)}
+  sweep(m.rubber,[.013,-.019],[.016,-.012],[.016,-.006],[.012,-.003])
+  sweep(m.rim,[.012,-.011],[.013,-.005],[.011,.003],[.007,.007])
+  sweep(m.steel,[.007,.007],[.004,.0085],[-.004,.0085],[-.007,.006])
+  sweep(m.alloy,[-.007,.006],[-.009,.004],[-.009,.001])
+  sweep(m.rubber,[-.009,.001],[-.010,-.008],[-.013,-.014])
+  sweep(m.gasket,[-.013,-.014],[-.018,-.016],[-.022,-.022],[-.022,-.030],[-.017,-.036])
+  sweep(m.coif,[-.017,-.036],[-.009,-.054],[.001,-.073],[.008,-.096])
+  const forward=new T.Vector3(0,0,1)
+  for(const p of loop(20,a=>rimPoint(a,.001,.008))){
+    w.stud(p,forward,.0023,.0019,m.alloy)
+    w.stud([p[0],p[1],p[2]+.00189],forward,.00096,.00025,m.graphite,6)
+  }
+  function rimPoint(a,dr,dz){
+    const [x,y,z]=point(a)
+    return [x+dr*cos(a),y+dr*sin(a),z+dz]
+  }
+  // The bellows change from the raked mounting plane to a horizontal
+  // lower ring. The small overlap at each end keeps the seal light-tight.
+  const band=(r,h)=>loop(120,a=>collar(a,r,h))
+  const foot=loop(120,a=>section(baseY,a))
+  w.strip([foot,band(.187,.006),band(.190,.005),band(.191,.003)],m.rim)
+  w.strip([band(.191,.003),band(.192,.001),band(.192,-.005),band(.190,-.007)],m.steel)
+  w.strip([band(.190,-.007),band(.187,-.010),band(.152,-.011),band(.144,-.008)],m.rubber)
+  w.strip([band(.144,-.008),band(.144,.016),band(.159,.03)],m.coif)
+  const folds=Array.from({length:37},(_,i)=>{
+    const f=i/36
+    return loop(88,a=>{
+      const [x,y,z]=collar(a,.15,.002)
+      const r=.15-.009*sin(PI*f)+.0042*cos(PI*12*f)
+      const end=[centerX+.144*sin(a),-.145,neckZ+.144*cos(a)]
+      return [x+(r-.15)*sin(a)+f*(end[0]-x),
+        y+f*(end[1]-y),z+(r-.15)*cos(a)+f*(end[2]-z)]
     })
   })
-  strip(folds,m.rubber)
-  // Inner pressure skirt runs into the neck opening. The shell remains hollow.
-  strip([band(.151,-.006),band(.152,.008),band(.149,.022),band(.142,.032)],m.coif)
+  w.strip(folds,m.rubber)
+  w.strip([folds.at(-1),loop(88,a=>[centerX+.09*sin(a),-.144,neckZ+.09*cos(a)])],m.coif)
+  const pad=new T.SphereGeometry(1,32,14)
+  pad.scale(.119,.034,.054);pad.translate(centerX,.241,.173)
+  w.append(pad,m.coif)
   for(const side of [-1,1]){
-    const p=[centerX+side*.151,.151,.109]
-    const pad=new T.SphereGeometry(1,24,16)
-    pad.scale(.019,.061,.061)
-    pad.translate(...p)
-    w.append(pad,m.coif)
-    const liner=new T.SphereGeometry(1,24,16)
-    liner.scale(.019,.052,.052)
-    liner.translate(p[0]+side*.025,p[1],p[2])
-    w.append(liner,m.rubber)
-    w.rod([p[0]+side*.033,p[1],p[2]],[p[0]+side*.057,p[1],p[2]],.035,m.graphite,28)
+    const pad=new T.SphereGeometry(1,24,14)
+    pad.scale(.022,.07,.07);pad.translate(centerX+side*.164,.141,.077)
+    w.append(pad,m.rubber)
   }
 }
 
-function service(T,w,m,origin,normal,radius,kind){
-  const n=new T.Vector3(...normal).normalize()
-  const u=new T.Vector3(0,1,0).cross(n).normalize()
-  const v=n.clone().cross(u).normalize()
-  if(kind==='ear')u.multiplyScalar(.809)
-  const pt=(h,r=0,a=0)=>new T.Vector3(...origin).addScaledVector(n,h).addScaledVector(u,Math.cos(a)*r).addScaledVector(v,Math.sin(a)*r).toArray()
-  const ring=(h,r,thickness,mat)=>{
-    const g=new T.TorusGeometry(r*radius,thickness,12,72)
-    const matrix=new T.Matrix4().makeBasis(u,v,n).setPosition(...pt(h))
-    w.append(g,mat,matrix)
-  }
-  const part=(a,b,r1,r2,mat,steps=64)=>{
-    const piece=new T.CylinderGeometry(radius*r2,radius*r1,b-a,steps)
-    piece.rotateX(Math.PI/2)
-    w.append(piece,mat,new T.Matrix4().makeBasis(u,v,n).setPosition(...pt((a+b)/2)))
-  }
-  const screw=(h,r,a,size)=>{
-    w.rod(pt(h,r,a),pt(h+.0022,r,a),size,m.alloy,10)
-    w.rod(pt(h+.0022,r,a),pt(h+.0025,r,a),size*.57,m.graphite,6)
-  }
-  if(kind==='ear'){
-    part(-.033,-.005,1.014,1.017,m.rubber)
-    part(-.005,.002,1.018,1.005,m.rim)
-    part(.002,.006,1.005,.942,m.steel)
-    part(.006,.008,.940,.894,m.graphite)
-    ring(.007,.911,.0011,m.rim)
-    part(.008,.012,.831,.822,m.graphite)
-    ring(.012,.812,.00065,m.rim)
-    part(.012,.013,.792,.779,m.graphite)
-    for(let i=0;i<8;i++)screw(.008,.900*radius,i*Math.PI/4,.0022)
-    for(const a of [0,Math.PI])screw(.013,.147*radius,a,.0027)
-  }else{
-    part(-.032,-.004,.92,1.05,m.rubber)
-    part(-.004,.002,.993,.935,m.steel)
-    part(.002,.009,.919,.912,m.graphite)
-    ring(.009,.845,.0012,m.alloy)
-    part(.009,.014,.777,.694,m.steel)
-    part(.014,.031,.741,.706,m.graphite,kind==='chin'?48:12)
-    part(.031,.034,.701,.668,m.rim)
-    part(.034,.037,.642,.601,m.rubber)
-    ring(.036,.574,.0021,m.steel)
-    if(kind==='chin'){
-      part(.037,.039,.556,.525,m.alloy)
-      part(.039,.041,.47,.453,m.graphite)
-      for(let j=0;j<8;j++)screw(.039,.372*radius,j*Math.PI/4,.0019)
-      part(.041,.043,.178,.17,m.steel)
-    }else{
-      part(.037,.038,.389,.381,m.rubber)
-      ring(.038,.378,.0012,m.graphite)
-      part(.038,.039,.348,.34,m.rubber)
+// A short turned section forms each flange. Radial dimensions are
+// measured perpendicular to its own unit axis, keeping bearings round.
+function cartridge(T,w,m,origin,axis,kind){
+  const n=new T.Vector3(...axis).normalize()
+  const u=new T.Vector3(0,1,0).cross(n).normalize(),v=n.clone().cross(u)
+  const p=new T.Vector3(...origin),ear=kind==='ear',air=kind==='air'
+  const point=(z,r=0,a=0)=>p.clone().addScaledVector(n,z).addScaledVector(u,r*cos(a)).addScaledVector(v,r*sin(a)).toArray()
+  const ring=(mat,...profile)=>w.strip(profile.map(([r,z])=>loop(ear?60:36,a=>point(z,r,a))),mat)
+  const disc=(r,z,mat)=>w.stud(point(z-.002),n,r/.87,.002,mat,ear?60:36)
+  const screws=(count,r,z,radius)=>{
+    for(let i=0;i<count;i++){
+      const a=i*PI*2/count
+      w.stud(point(z-.0003,r,a),n,radius,.00135,m.alloy)
+      w.stud(point(z+.001,r,a),n,radius*.45,.00022,m.graphite,6)
     }
-    for(let i=0;i<6;i++)screw(.009,.844*radius,i*Math.PI/3,.0018)
   }
+  if(ear){
+    ring(m.rubber,[.064,-.019],[.065,-.003],[.063,.0004],[.060,.001])
+    ring(m.steel,[.060,.001],[.060,.005],[.058,.008],[.054,.009])
+    ring(m.rim,[.054,.009],[.049,.009],[.047,.007])
+    ring(m.graphite,[.047,.007],[.046,.007],[.045,.010],[.042,.0115],[.014,.0115])
+    ring(m.rim,[.014,.0115],[.012,.012],[.011,.011])
+    disc(.011,.011,m.graphite)
+    screws(8,.052,.009,.00205)
+    screws(2,.0072,.011,.00185)
+    return
+  }
+  const r=air?.025:.034
+  ring(m.rubber,[r+.002,-.015],[r+.002,.002],[r,.005])
+  ring(m.steel,[r,.005],[r-.002,.008],[r-.004,.008])
+  ring(m.graphite,[r-.004,.008],[r-.004,.013],[r-.005,.015],[r-.008,.015])
+  ring(m.alloy,[r-.008,.015],[r-.008,.018],[r-.009,.019])
+  ring(m.rim,[r-.009,.019],[r-.009,.026],[r-.010,.028],[r-.012,.028])
+  ring(m.rubber,[r-.012,.028],[r-.013,.022],[r-.013,.018])
+  disc(r-.013,.018,m.graphite)
+  if(air){
+    w.stud(point(.018),n,.006,.003,m.rim)
+    screws(6,.009,.018,.00145)
+  }else{
+    ring(m.steel,[.015,.018],[.016,.023],[.014,.024],[.012,.023],[.011,.018])
+    screws(6,.009,.018,.0022)
+    w.stud(point(.018),n,.004,.005,m.rim)
+  }
+}
+
+// Recessed filter and inspection cover on the occipital curve.
+// Each surround follows the shell, including the lower shoulder fillet.
+function filter(T,w,m){
+  function seat(x,y,d){
+    let lo=baseY,hi=.15,z
+    for(let i=0;i<15;i++){
+      const t=(hi+lo)*.5,rx=section(t,PI*.5)[0]-centerX
+      const p=section(t,PI-Math.asin(x/rx))
+      if(p[1]<y)lo=t
+      else hi=t
+      z=p[2]
+    }
+    return [centerX+x,y,z-d]
+  }
+  // The long edges need intermediate stations to match the curvature.
+  const rail=(h,b,r,z,y=.089)=>{
+    const row=[]
+    const dx=h-r,dy=b-r
+    for(let k=0;k<4;k++){
+      const a=(k+.5)*PI*.5
+      const u=dx*Math.sign(cos(a)),v=dy*Math.sign(sin(a))
+      for(let j=0;j<=4;j++){
+        const phi=(k+j/4)*PI*.5
+        row.push(seat(u+r*cos(phi),y+v+r*sin(phi),z))
+      }
+      const count=k%2?3:12
+      for(let j=1;j<count;j++){
+        const t=1-2*j/count
+        row.push(seat(k%2?Math.sign(u)*h:u*t,y+(k%2?v*t:Math.sign(v)*b),z))
+      }
+    }
+    return row
+  }
+  const bezel=(mat,...rows)=>w.strip(rows.map(args=>rail(...args)),mat)
+  const fill=(y,h,b,d,mat)=>{
+    const rows=Array.from({length:7},(_,j)=>Array.from({length:25},(_,i)=>
+      seat(h*(i/12-1),y+b*(j/3-1),d)))
+    w.strip(rows,mat,false)
+  }
+  bezel(m.rubber,[.086,.043,.014,-.004],[.086,.043,.014,.003],[.083,.04,.012,.005],[.08,.037,.011,.005])
+  bezel(m.steel,[.081,.038,.011,.004],[.081,.038,.011,.007],[.078,.035,.009,.01],[.076,.033,.008,.01])
+  bezel(m.graphite,[.076,.033,.008,.01],[.073,.03,.007,.011],[.058,.028,.005,.011],[.055,.025,.004,.011])
+  bezel(m.rim,[.055,.025,.004,.011],[.052,.022,.003,.008],[.051,.021,.002,.006])
+  fill(.089,.052,.022,.006,m.coif)
+  for(let i=-1;i<=1;i++){
+    const y=.089+.014*i
+    const blade=(dy,z)=>Array.from({length:25},(_,j)=>seat(.053*(j/12-1),y+dy,z))
+    w.strip([blade(.004,.005),blade(.004,.009),blade(.002,.013),blade(0,.014),blade(-.002,.014)],m.rim,false)
+    w.strip([blade(-.002,.014),blade(-.003,.013),blade(-.003,.006)],m.steel,false)
+  }
+  for(const side of [-1,1]){
+    const n=new T.Vector3(.34*side,-.04,-1).normalize()
+    for(const y of [.070,.108]){
+      const p=seat(side*.065,y,.0104)
+      w.stud(p,n,.0038,.002,m.alloy,16)
+      w.stud(new T.Vector3(...p).addScaledVector(n,.00195).toArray(),n,.0016,.00022,m.graphite,6)
+    }
+    const p=seat(side*.065,.089,.0108)
+    w.stud(p,n,.0054,.0018,m.rim,16)
+    w.stud(new T.Vector3(...p).addScaledVector(n,.0017).toArray(),n,.0037,.001,m.steel,16)
+  }
+}
+
+function equipment(T,w,m){
+  for(const side of [-1,1]){
+    cartridge(T,w,m,[centerX+side*.197,.145,.084],[side,0,.064],'ear')
+    const a=side*1.04
+    cartridge(T,w,m,section(.022,a),[side*.855,-.135,.5],'air')
+    for(const t of [.35,.74,1.16,1.57,2.01,2.45,2.86]){
+      const q=section(baseY+.014,side*t)
+      const axis=new T.Vector3(side*sin(t),0,cos(t)).normalize()
+      w.stud(q,axis,.0032,.002,m.steel)
+    }
+  }
+  cartridge(T,w,m,section(-.042,0),[0,-.255,1],'chin')
+  // Form a short brow rail on the crown. Follow both curvatures so the
+  // rail lands on the shell over its full width, including at the ends.
+  const row=(t,height,half)=>Array.from({length:17},(_,i)=>{
+    const x=(i/8-1)*half,y=.284+.046*t
+    const p=cut(x/.154,(y-rimY)/up)
+    return [p[0],y+height*.71,p[2]+height*.71]
+  })
+  const layer=(z,x)=>Array.from({length:10},(_,i)=>row(i/9,z,x))
+  const inner=layer(-.002,.036),outer=layer(.008,.031)
+  w.strip(outer,m.graphite,false)
+  for(const k of [0,16])w.strip([inner.map(r=>r[k]),outer.map(r=>r[k])],m.rim,false)
+  for(const k of [0,9])w.strip([inner[k],outer[k]],m.rim,false)
+  w.strip([row(.055,.0082,.031),row(.12,.009,.031),row(.28,.0082,.031)],m.steel,false)
+  for(const t of [.43,.61,.79])w.strip([row(t,.0083,.023),row(t+.048,.0089,.023)],m.rim,false)
 }
 
 export function helmet(stage){
@@ -156,70 +250,32 @@ export function helmet(stage){
   groups.head.add(shell,visor)
   const mat=(name,color,metallic,roughness)=>metal(T,name,color,metallic,roughness)
   const m={
-    rim:mat('Brushed nickel flange',0x474849,.72,.36),
-    alloy:mat('Machined alloy',0xb8b9aa,.76,.27),
-    graphite:mat('Gunmetal faceplate',0x3f4040,.56,.37),
-    steel:mat('Brushed steel',0x85877c,.68,.32),
-    rubber:mat('Pressure seal',0x181615,.02,.68),
-    gasket:mat('Braided gasket',0x554130,.07,.84),
-    coif:mat('Dark padded liner',0x12141a,.02,.91)
+    rim:mat('Brushed nickel flange',0x575751,.71,.36),
+    alloy:mat('Machined alloy',0xc2bfb1,.76,.26),
+    graphite:mat('Gunmetal faceplate',0x393c3d,.58,.38),
+    steel:mat('Brushed steel',0xa8a495,.69,.31),
+    rubber:mat('Pressure seal',0x201d1a,.02,.68),
+    gasket:mat('Braided gasket',0x725341,.07,.78),
+    coif:mat('Dark padded liner',0x171417,.02,.91)
   }
-  const w=workshop(T,shell)
+  const w=assembly(T,shell)
   const housing=new T.Mesh(skin(T),enamel(T))
   housing.name='Formed enamel shell'
   shell.add(housing)
-  fittings(T,w,m)
-  for(const side of [-1,1]){
-    service(T,w,m,[centerX+side*.211,.128,.135],[side*.946,.005,.52],.053,'ear')
-    service(T,w,m,[centerX+side*.166,.007,.172],[side*.86,-.32,-.19],.023,'air')
-  }
-  service(T,w,m,[centerX,-.057,.276],[.171,-.155,.974],.040,'chin')
-  // Flush rivets follow the cheek line into the lower rolled seal.
-  for(const side of [-1,1])for(const a of [.38,.80,1.20,1.57,1.9,2.4]){
-    const angle=side*a
-    const p=section(-.033,angle)
-    const fastener=new T.SphereGeometry(.00365,12,8)
-    fastener.translate(p[0]+.0018*side,p[1],p[2]+.001)
-    w.append(fastener,m.alloy)
-  }
-  // Reinforcing bridge with a recessed index plate above the brow.
-  const bridge=[[.009,.281,.251],[.009,.295,.248],[.009,.316,.211],[.009,.33,.19]]
-  const plate=bridge.map(([x,y,z])=>[[-.032,y,z+.019],[x,y+.002,z+.022],[.055,y,z+.019]])
-  w.skin(plate,m.graphite)
-  const trim=plate.slice(0,2).map(row=>row.map(([x,y,z])=>[x,y,z+.003]))
-  w.skin(trim,m.steel)
-  const surround=metal(T,'Enamel brow reinforcement',0x8b3614,.14,.47)
-  for(const i of [0,2]){
-    const edge=plate.map(row=>row[i])
-    const bevel=edge.map(([x,y,z])=>[x+(i===0?-.006:.006),y-.001,z-.002])
-    const root=edge.map(([x,y,z])=>[x+(i===0?-.012:.012),y-.011,z-.017])
-    w.skin([edge,bevel,root],surround)
-  }
-  const brow=plate.map(row=>row.map(([x,y,z])=>[x,y-.014,z-.012]))
-  for(const i of [0,2])w.skin([plate.map(row=>row[i]),brow.map(row=>row[i])],m.rim)
-  for(const i of [0,3])w.skin([plate[i],brow[i]],m.rim)
-  for(const x of [-.024,.042])w.rod([x,.286,.27],[x,.288,.277],.004,m.alloy,10)
-  w.pipe([[-.037,.283,.272],[.009,.286,.275],[.055,.283,.272]],.0050,m.rim)
-  const browPad=new T.SphereGeometry(1,40,16)
-  browPad.scale(.132,.038,.068)
-  browPad.translate(centerX,.213,.182)
-  w.append(browPad,m.coif)
-  w.finish()
+  trim(T,w,m);equipment(T,w,m);filter(T,w,m);w.finish()
   const glass=visorMaterial(T)
   const lens=new T.Mesh(bubble(T),glass)
   lens.name='Clear pressure visor'
   lens.renderOrder=10
   visor.add(lens)
-  for(const group of [shell,visor]){
-    for(const mesh of [...group.children]){
-      stage.register(mesh,mesh.material,'head',group===visor)
-      group.add(mesh)
-    }
+  for(const group of [shell,visor])for(const mesh of [...group.children]){
+    stage.register(mesh,mesh.material,'head',group===visor)
+    group.add(mesh)
   }
-  const light=new T.Vector3(-.841,.085,.533)
+  const light=new T.Vector3(-.64,.72,.32).normalize()
   const axis=new T.Vector3(0,1,0)
   function update(pose){
-    glass.uniforms.sun.value.copy(light).applyAxisAngle(axis,pose.light??0).normalize()
+    glass.uniforms.sun.value.copy(light).applyAxisAngle(axis,pose.light??0)
     visor.visible=pose.pass==='final'||pose.pass==='effects'||pose.pass===undefined
   }
   return {shell,visor,update}

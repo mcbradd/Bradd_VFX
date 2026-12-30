@@ -1,52 +1,57 @@
-import {pigments} from './pigment.js?v=2'
-import {dress} from './garment.js?v=1'
-import {pilotAir} from './pilot-air.js?v=1'
-import {bindPortrait} from './performance.js?v=1'
+import {dress} from './garment.js?v=2'
+import {pilotAir} from './pilot-air.js?v=2'
+import {bindPortrait} from './performance.js?v=2'
 import {fitHead} from './head-fit.js?v=2'
-import {makeHead} from './head.js?v=2'
-import {helmet} from './helmet.js?v=3'
-import {extendSuit} from './suit.js?v=1'
-import {noiseGLSL} from './rally/desert.js?v=6'
+import {makeHead} from './head.js?v=3'
+import {helmet} from './helmet.js?v=4'
 import {atmosphere,interpolate} from './base/stage.js?v=2'
 import {pilotDesert} from './base/desert.js?v=3'
-import {portraitStage} from './portrait.js?v=3'
+import {portraitStage} from './portrait.js?v=4'
 
 // Loose hairs curve from the liner across the cheek. Sample the fitted
 // surface once so that the tips follow the cheekbone in profile and orbit.
 function wisps(stage,skull,points){
   const {T}=stage
-  const cheek=[]
+  const cheek=new Map()
+  const cell=(x,y)=>Math.floor(x*100)+32*Math.floor(y*100)
   for(let i=0;i<points.count;i++){
     const x=points.getX(i),y=points.getY(i),z=points.getZ(i)
-    if(x>.021&&y>.04&&y<.165&&z>.145)cheek.push([x,y,z])
+    if(x<=.021||y<=.04||y>=.165||z<=.145)continue
+    const key=cell(x,y)
+    if(!cheek.has(key))cheek.set(key,[])
+    cheek.get(key).push([x,y,z])
   }
   const xyz=[],index=[],tint=[]
-  for(let k=0;k<33;k++){
+  for(let k=0;k<21;k++){
     const a=Math.sin(45.32*k),b=Math.cos(73.741*k)
-    const root=.108+.016*a+.018*b
-    const tip=.106+.009*b-.009*(k%4===0)
-    const radius=.00107+.00052*Math.sin(k*3.7)
+    const root=.115+.011*a+.012*b
+    const tip=.127+.009*b-.014*(k%4===0)
+    const radius=.00057+.00025*Math.sin(k*3.7)
     for(let j=0;j<=24;j++){
       const t=j/24
-      const x=.128-(.077+.015*a)*t
-      const y=root+(tip-root)*t-(.014+.009*b)*Math.sin(Math.PI*t)
+      const x=.128-(.058+.009*a)*t
+      const y=root+(tip-root)*t-(.013+.005*b)*Math.sin(Math.PI*t)
       let sum=0,total=0
-      for(const [u,v,w] of cheek){
-        const r=((u-x)**2+(v-y)**2)/.000055
-        if(r<1){sum+=w*(1-r)**2;total+=(1-r)**2}
+      const id=cell(x,y)
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        for(const [u,v,w] of cheek.get(id+dx+32*dy)||[]){
+          const r=((u-x)**2+(v-y)**2)/.000055
+          if(r<1){sum+=w*(1-r)**2;total+=(1-r)**2}
+        }
       }
-      const z=(total?sum/total:.15)+.003+.003*Math.sin(t*3+k)
+      const z=(total?sum/total:.15)+.003+.0014*Math.sin(t*3+k)
       const n=xyz.length/3,r=radius*(1-t*t*t)
       xyz.push(x,y-r,z,x,y+r,z)
       for(let h=0;h<2;h++)tint.push(.052+.024*b,.019+.01*b,.009)
       if(j)index.push(n-2,n-1,n,n,n-1,n+1)
     }
   }
+  cheek.clear()
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
   g.setIndex(index);g.computeVertexNormals()
-  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.66,transparent:true,opacity:.54})
+  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.66,transparent:true,opacity:.66,depthWrite:false})
   const strands=new T.Mesh(g,m)
   strands.name='Loose locks under pressure seal'
   stage.register(strands,m)
@@ -59,15 +64,16 @@ function wisps(stage,skull,points){
   strands.frustumCulled=false
   return frame=>{
     const pull=interpolate(gusts,frame)[1]
-    for(let i=0;i<vertices.count;i++){
+    for(let i=0;i<vertices.count;i+=2){
       const root=i-i%50,j=Math.floor((i%50)/2),lock=root/50
       const u=j*(1-pull*(1+.14*Math.cos(lock*3.1)))
       const a=(root+2*Math.floor(u))*3,b=Math.min(a+6,(root+48)*3),t=u%1
-      const sample=c=>T.MathUtils.lerp(xyz[a+c],xyz[b+c],t)
-      const centre=.5*(sample(1)+sample(4))
+      const x=T.MathUtils.lerp(xyz[a],xyz[b],t),z=T.MathUtils.lerp(xyz[a+2],xyz[b+2],t)
+      const centre=.5*T.MathUtils.lerp(xyz[a+1]+xyz[a+4],xyz[b+1]+xyz[b+4],t)
       const wave=pull*.007*(j/24)**2*Math.sin(frame*.36+lock*.6)
-      vertices.setXYZ(i,sample(0),centre+wave+xyz[i*3+1]-xyz[(root+2*j)*3+1]-
-        .5*(xyz[(root+2*j)*3+4]-xyz[(root+2*j)*3+1]),sample(2))
+      const r=.5*(xyz[3*i+4]-xyz[3*i+1])
+      vertices.setXYZ(i,x,centre+wave-r,z)
+      vertices.setXYZ(i+1,x,centre+wave+r,z)
     }
     vertices.needsUpdate=true
     g.computeVertexNormals()
@@ -76,38 +82,11 @@ function wisps(stage,skull,points){
 
 export async function createShot(context){
   const stage=await portraitStage(context)
-  const {T,scene,camera,orbitTarget,geometry,maps,groups}=stage
-  const material=new T.MeshPhysicalMaterial({
-    map:maps[0],roughnessMap:maps[1],metalnessMap:maps[1],
-    roughness:1,metalness:1,envMapIntensity:.48,side:T.DoubleSide
-  })
-  const motion={value:0}
+  const {T,scene,camera,orbitTarget,groups}=stage
   const blink=[[66,.04],[80,.02],[89,.04],[100,.06],[110,.04],[114,.12],[117,.44],[119,.67],[122,.87],[125,.97],[128,.9],[131,.76],[137,.43]]
-  material.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 localPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPos=position;')
-    shader.fragmentShader='varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      float fabric=(1.-smoothstep(-.11,-.067,localPos.y))*smoothstep(.16,.36,diffuseColor.r);
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.40,.305,.20),fabric);
-      float pack=smoothstep(.15,.22,-localPos.z)*(1.-smoothstep(.006,.084,localPos.y));
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.11,.095,.070),pack);
-      diffuseColor.rgb*=1.-.60*smoothstep(-.015,.13,-localPos.y)*(1.-fabric);
-      diffuseColor.rgb*=1.-.35*smoothstep(.13,.2,localPos.x)*(1.-fabric);
-      diffuseColor.rgb*=1.-.16*smoothstep(.05,.22,localPos.x)*fabric;
-    `)
-  }
-  const bust=new T.Mesh(geometry,material)
-  bust.name='Pilot pressure suit'
-  stage.register(bust,material)
-  const scale=.949
-  const pivot=new T.Vector3(.008,.121,.047)
-  bust.position.copy(pivot).multiplyScalar(-scale)
-  bust.scale.setScalar(scale)
-  extendSuit(stage,bust)
-
-  groups.head.position.copy(orbitTarget)
-  groups.head.rotation.set(.024,-1.187,-.06,'YXZ')
-  const suitParts=new Set(groups.head.children)
+  const bust=new T.Group()
+  bust.name='Suit mount'
+  bust.position.set(-.009,-.121,-.045)
   let face
   try{
     face=await makeHead(stage,context.assetURL,context.signal)
@@ -116,7 +95,8 @@ export async function createShot(context){
     throw error
   }
   const skull=new T.Group()
-  for(const mesh of [...groups.head.children])if(!suitParts.has(mesh))skull.add(mesh)
+  for(const mesh of [...groups.head.children])skull.add(mesh)
+  skull.name='Anatomical mount'
   groups.head.add(skull)
   const gear=helmet(stage)
   const hair=face.mesh.geometry.attributes.position
@@ -124,91 +104,17 @@ export async function createShot(context){
   face.mesh.geometry.computeBoundingBox()
   const sweep=wisps(stage,skull,hair)
   face.skin.userData.hood.value=1
-  const scarfMat=new T.MeshStandardMaterial({color:0x491916,roughness:.95,side:T.DoubleSide})
-  scarfMat.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 weave;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n weave=position;')
-    shader.fragmentShader='varying vec3 weave;\n'+noiseGLSL+shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      vec2 thread=vec2(weave.x+weave.z,weave.y);
-      float yarn=fb(thread*251.);
-      float crease=sin(340.*weave.y+9.*fb(thread*17.));
-      diffuseColor.rgb*=.58+.82*yarn+.16*crease;
-    `)
-  }
-  const scarfGeo=new T.TorusGeometry(.205,.031,36,144)
-  scarfGeo.rotateX(Math.PI*.5)
-  const scarfPos=scarfGeo.attributes.position
-  for(let i=0;i<scarfPos.count;i++){
-    const x=scarfPos.getX(i),z=scarfPos.getZ(i)
-    const a=Math.atan2(z,x)
-    const y=scarfPos.getY(i)
-    const pleat=.006*Math.sin(85*y+2*a)+.004*Math.sin(190*y-4*a)
-    const offset=.013*Math.sin(3*a)+.009*Math.sin(5*a)
-    scarfPos.setXYZ(i,x+.008+pleat*Math.cos(a),y-.102-.09*z+offset,z+.038+pleat*Math.sin(a))
-  }
-  scarfGeo.computeVertexNormals()
-  const scarf=new T.Mesh(scarfGeo,scarfMat)
-  scarf.name='Woven neck wrap'
-  stage.register(scarf,scarfMat)
-  scarf.position.copy(bust.position)
-  scarf.scale.copy(bust.scale)
-  const wrap=new T.TorusGeometry(.205,.026,32,144)
-  wrap.rotateX(Math.PI*.5)
-  const folded=wrap.attributes.position
-  for(let i=0;i<folded.count;i++){
-    const x=folded.getX(i),z=folded.getZ(i)
-    const a=Math.atan2(z,x)
-    const y=folded.getY(i)
-    folded.setXYZ(i,x+.008,y-.132-.11*z+.028*Math.sin(2*a)+.006*Math.sin(7*a),z+.033)
-  }
-  wrap.computeVertexNormals()
-  const band=new T.Mesh(wrap,scarfMat)
-  band.name='Folded scarf'
-  stage.register(band,scarfMat)
-  band.position.copy(bust.position)
-  band.scale.copy(bust.scale)
-  // A loose tapered tail is tucked into the forward fold.
-  const tail=new T.PlaneGeometry(1,1,16,32)
-  const ribbon=tail.attributes.position
-  for(let i=0;i<ribbon.count;i++){
-    const x=ribbon.getX(i),v=.5-ribbon.getY(i)
-    const width=.072+.03*v
-    const ripple=Math.sin(11*x+3*v)*.009
-    ribbon.setXYZ(i,.065+x*width+.014*v,-.133-.218*v+.014*x,.237+.044*v+ripple)
-  }
-  tail.computeVertexNormals()
-  const restingTail=ribbon.array.slice()
-  const loose=new T.Mesh(tail,scarfMat)
-  loose.name='Scarf tail'
-  stage.register(loose,scarfMat)
-  loose.position.copy(bust.position)
-  loose.scale.copy(bust.scale)
-  dress(stage,bust)
+  const waveScarf=dress(stage,bust)
   const sky=atmosphere(stage,true),desert=pilotDesert(stage)
   const air=pilotAir(stage)
   const perform=bindPortrait(stage,skull,gear)
-  try{
-    await pigments(stage,context.assetURL,context.signal)
-  }catch(error){
-    stage.dispose()
-    throw error
-  }
   return {scene,camera,orbitTarget,update(pose){
     stage.update(pose)
-    perform(pose.frame)
+    perform(pose)
     sweep(pose.frame)
     face.update(pose,interpolate(blink,pose.frame)[1])
     gear.update(pose)
-    motion.value=(pose.frame-66)*.18
-    for(let i=0;i<ribbon.count;i++){
-      const offset=i*3
-      const weight=Math.max(0,Math.min(1,(-restingTail[offset+1]-.135)/.216))
-      const wave=Math.sin(motion.value*1.85-3.6*weight)
-      ribbon.setX(i,restingTail[offset]+.007*weight*weight*wave)
-      ribbon.setZ(i,restingTail[offset+2]+.013*weight*weight*wave)
-    }
-    ribbon.needsUpdate=true
-    tail.computeVertexNormals()
+    waveScarf(pose.frame)
     sky(pose);desert(pose);air(pose)
   },dispose:stage.dispose}
 }

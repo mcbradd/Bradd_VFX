@@ -58,21 +58,18 @@ export async function portraitGeometry(T,buffer,signal) {
 
 export async function portraitStage({THREE:T,renderer,assetURL,signal}) {
   const root='data/salt-circuit/station/pilot/'
-  const [motion,buffer]=await Promise.all([
-    fetchData(assetURL(root+'motion.json'),'json',signal),
-    fetchData(assetURL(root+'garment.glb'),'arrayBuffer',signal)
-  ])
-  const {geometry,maps}=await portraitGeometry(T,buffer,signal)
+  const motion=await fetchData(assetURL(root+'motion.json'),'json',signal)
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(2*Math.atan(1/3)*180/Math.PI,16/9,.01,2200)
   const orbitTarget=new T.Vector3(.236,1.617,-.925)
   const groups={head:new T.Group(),suit:new T.Group()}
-  const resources=new Set([geometry,...maps])
+  const resources=new Set()
   const retain=(...items)=>items.forEach(item=>resources.add(item))
-  const sunlight=new T.DirectionalLight(0xfff3e1,Math.PI*.332)
-  const fill=new T.HemisphereLight(0xd8e8ff,0xffe2c1,Math.PI*.534)
+  const sunlight=new T.DirectionalLight(0xfff3e1,Math.PI*.63)
+  const fill=new T.HemisphereLight(0xd8e8ff,0xffe2c1,Math.PI*.328)
   const axis=new T.Vector3(0,1,0)
-  scene.add(...Object.values(groups),sunlight,fill)
+  const bounce=new T.DirectionalLight(0xb9dfff,Math.PI*.267)
+  scene.add(...Object.values(groups),sunlight,fill,bounce)
   const entries=[]
   function register(mesh,final,group='head',effect=false){
     const mats={final,clay:new T.MeshStandardMaterial({color:0xaaaaaa,side:T.DoubleSide}),
@@ -87,13 +84,13 @@ export async function portraitStage({THREE:T,renderer,assetURL,signal}) {
     const pose=interpolate(motion.cameras,frame)
     camera.position.fromArray(pose,1)
     camera.quaternion.fromArray(pose,4).normalize()
+    bounce.position.set(.74,.37,-.81).applyAxisAngle(axis,light)
     sunlight.position.set(-.64,.72,.32).applyAxisAngle(axis,light)
     for(const {mesh,mats} of entries)mesh.material=mats[pass]||mats.final
   }
   function dispose(){
     for(const resource of resources)resource.dispose()
-    for(const map of maps)map.image.close()
     resources.clear()
   }
-  return {T,camera,scene,renderer,geometry,maps,groups,orbitTarget,motion,surface:{cy:360,focal:1080},retain,register,dispose,update}
+  return {T,camera,scene,renderer,groups,orbitTarget,motion,surface:{cy:360,focal:1080},retain,register,dispose,update}
 }

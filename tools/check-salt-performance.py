@@ -45,6 +45,13 @@ CHECK = r"""async () => {
       if(j%50<2&&d>1e-6)throw Error('Root moved at '+f)
       lockDelta=Math.max(lockDelta,d)
     }
+    const rim=pos('Clear pressure visor')
+    const eyeMid=(pos('Left sclera').getX(32)+pos('Right sclera').getX(32))*.5
+    const centre=new T.Vector3(eyeMid,0,0).applyMatrix4(relative())
+    if(Math.abs(centre.x-rim.getX(0))>1e-6)throw Error('Off-centre eye rig at '+f)
+    for(const name of ['Pilot pressure suit','Pack and pressure circuit','Brushed harness fittings','Scarf tail']){
+      if(!obj(name).matrixWorld.equals(shell.matrixWorld))throw Error('Detached '+name+' at '+f)
+    }
     const values=[]
     for(const side of ['Right ','Left ']){
       const white=pos(side+'sclera'), iris=pos(side+'iris and recessed pupil')
@@ -76,9 +83,42 @@ CHECK = r"""async () => {
   }
   if(!(lockDelta>.01&&Math.abs(records.get(117)[0]-records.get(117)[3])>.0001))
     throw Error('Missing strand sweep or paired asymmetric blink')
+  // Replicate the player's orbit after the shot has updated its framing.
+  // Check the actual projected vertices, including the protruding fittings.
+  const camera=shot.camera, point=new T.Vector3(), mvp=new T.Matrix4()
+  let views=0,maxExtent=0,worstView
+  function checkView(frame,yaw,pitch){
+    shot.update({frame,time:frame/24,intensity:1,light:0,pass:'final',yaw,pitch})
+    const up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion)
+    const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion)
+    const orbit=new T.Quaternion().setFromAxisAngle(up,yaw)
+      .multiply(new T.Quaternion().setFromAxisAngle(right,pitch))
+    camera.position.sub(shot.orbitTarget).applyQuaternion(orbit).add(shot.orbitTarget)
+    camera.quaternion.premultiply(orbit)
+    camera.updateMatrixWorld()
+    shot.scene.updateMatrixWorld(true)
+    const view=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    for(const part of [shell,visor])part.traverse(mesh=>{
+      if(!mesh.isMesh)return
+      const a=mesh.geometry.attributes.position
+      mvp.multiplyMatrices(view,mesh.matrixWorld)
+      for(let i=0;i<a.count;i++){
+        point.fromBufferAttribute(a,i).applyMatrix4(mvp)
+        const edge=Math.max(Math.abs(point.x),Math.abs(point.y))
+        if(!(Math.abs(point.z)<=1&&Number.isFinite(edge)))throw Error('Invalid projection')
+        if(edge>maxExtent){maxExtent=edge;worstView=[frame,yaw,pitch,mesh.name]}
+      }
+    })
+    views++
+  }
+  for(let frame=66;frame<=137;frame++)checkView(frame,0,0)
+  for(const f of [66,100,137])for(let i=0;i<24;i++)for(const d of [-60,-35,0,35,60]){
+    checkView(f,i*Math.PI/12,d*Math.PI/180)
+  }
+  if(maxExtent>=1)throw Error('Clipped helmet '+maxExtent+' at '+worstView)
   shot.dispose()
   renderer.dispose()
-  return {poses:records.size,reverse:records.size,lockDelta,maxSlip}
+  return {poses:records.size,reverse:records.size,lockDelta,maxSlip,views,maxExtent,worstView}
 }"""
 
 def check_glass(page):

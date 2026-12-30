@@ -6,7 +6,7 @@
 
 [Portrait construction and measured results](salt-portrait.md) · [Human modeling and motion guide](human-performance.md) · [Character tools](character-projects.md) / [Research index](character-posts.md)
 
-The revised close-up is checked against a strict 4% limit for each full frame from 66 through 137. On Chrome 159 with D3D11 the revised Pilot shot averaged 2.9492%, peaking at 3.2303% on frame 115. The full 447-frame film averaged 4.1589%, with a 7.9873% maximum at frame 331. Earlier comparisons below document prior revisions. The separate portrait windows in the shot notes show where visible differences remain.
+The current Pilot uses a centred head mount, symmetric helmet, independent visor and a fitted torso with a complete pack and harness. Check the [orbit review](salt-portrait.md#orbit-review) for reproducible mesh, motion and framing checks. The original single-view 4% result belongs to the earlier rig. The current 72 pilot frames averaged 7.1861% RGB error and peaked at 7.2703%. All 447 frames remained under 8% in the full-film comparison. Earlier comparisons below document prior revisions.
 
 ## Asset list
 
