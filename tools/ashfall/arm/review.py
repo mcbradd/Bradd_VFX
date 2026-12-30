@@ -18,6 +18,9 @@ def run(site,output):
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('response',lambda r:errors.append(f'{r.status} {r.url}') if r.status>=400 else None)
         page.goto(site.rstrip('/')+'/studies/ashfall/suit.html?review=arm')
+        # Establish that both pages complete their own requests. Navigating
+        # away immediately would cancel the full suit's in-flight textures.
+        page.wait_for_function("document.querySelector('#status').hidden && !document.querySelector('#play').disabled",timeout=45000)
         page.locator('a[href="arm.html"]').click()
         page.wait_for_function("document.querySelector('#status').hidden",timeout=40000)
         page.wait_for_load_state('networkidle')
