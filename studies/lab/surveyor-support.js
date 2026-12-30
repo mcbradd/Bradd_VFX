@@ -10,13 +10,13 @@ for(let i=0;i<3;i++){
 }
 
 // Probe in the same tilted and yawed local frame as the visible tread pads.
-function sole(leg,pose,height,travel){
+function sole(leg,pose,height){
  const rotation=leg.foot.quaternion.setFromUnitVectors(up,pose.normal)
- leg.foot.rotateY(pi/2-leg.angle)
- let y=height(pose.foot.x,pose.foot.z,travel)
+ leg.foot.rotateY(pi/2-leg.angle+pose.yaw)
+ let y=height(pose.foot.x,pose.foot.z)
  for(const point of tread){
   offset.copy(point).applyQuaternion(rotation)
-  y=Math.max(y,height(pose.foot.x+offset.x,pose.foot.z+offset.z,travel)-offset.y)
+  y=Math.max(y,height(pose.foot.x+offset.x,pose.foot.z+offset.z)-offset.y)
  }
  return y
 }
@@ -69,7 +69,13 @@ function reactions(poses,start,x,z,load){
  trio.forEach((p,i)=>p.load=load*shares[i]/sum)
 }
 
-export function support(legs,poses,body,height,travel,cycle,stride,period,mode,settings){
+export function support(legs,poses,body,terrain,travel,cycle,stride,period,mode,settings){
+ const frame=z=>terrain.route?.(z)??{x:0,z,c:1,s:0,yaw:0}
+ const here=frame(travel)
+ function sample(f,x,z){
+  return terrain(f.x+f.c*x+f.s*z,f.z+f.c*z-f.s*x)
+ }
+ const height=(x,z)=>sample(here,x,z)
  const {grip=.65,mass=840,bias=0}=settings
  const radius=[2.50,2.49,2.49,2.64][mode]
  const lift=[.28,.34,.16,.22][mode]
@@ -86,10 +92,21 @@ export function support(legs,poses,body,height,travel,cycle,stride,period,mode,s
   const t=(phase+(i%2)*.5)%1
   const reach=radius*((i===1||i===4)?1.04:1)
   const x=direction.x*reach
-  const z=direction.z*reach+travel+stride*(stance/2-t)
-  // Align the reach probe with the nominal radial direction.
-  const hip={x:mount.x,z:direction.z*reach,offset:direction.z*reach-mount.z}
-  const p=plant(height,x,z,hip,stride,clearance,grip)
+  const z=direction.z*reach
+  const hip={x:mount.x,z,offset:z-mount.z}
+  // The target is chosen in its own mid-stance frame, then transformed
+  // into today's chassis axes. A turn never drags a planted tread.
+  function anchor(mid){
+   const f=frame(mid)
+   const p=plant((u,v)=>sample(f,u,v),x,z,hip,stride,clearance,grip)
+   const dx=f.x-here.x+f.c*p.x+f.s*p.z
+   const dz=mid-travel+f.c*p.z-f.s*p.x
+   const c=here.c*f.c+here.s*f.s,s=here.c*f.s-here.s*f.c
+   return {x:here.c*dx-here.s*dz,z:here.s*dx+here.c*dz,
+     dx:c*p.dx+s*p.dz,dz:c*p.dz-s*p.dx,y:p.y,slope:p.slope}
+  }
+  const mid=travel+stride*(stance/2-t)
+  const p=anchor(mid)
   // A vertical reaction needs shear/normal = tan(slope). Integrate the
   // excess downhill acceleration from touchdown, bounded by ankle travel.
   const excess=Math.max(0,p.slope-grip)
@@ -100,7 +117,7 @@ export function support(legs,poses,body,height,travel,cycle,stride,period,mode,s
   const arc=Math.sin(Math.PI*swing)**2
   let y=height(px,pz)
   if(swing>0){
-   const q=plant(height,x,z+stride,hip,stride,clearance,grip)
+   const q=anchor(mid+stride)
    const ease=smooth(swing)
    let rise=lift
    for(let k=1;k<8;k++){
@@ -112,12 +129,15 @@ export function support(legs,poses,body,height,travel,cycle,stride,period,mode,s
    pz+=(q.z-pz)*ease
    y=Math.max(y+(q.y-y)*ease+rise*arc,height(px,pz)+lift*arc)
   }
-  const surface=patch(height,px,pz)
+  const surface=patch(terrain,here.x+here.c*px+here.s*pz,travel+here.c*pz-here.s*px)
+  const dx=here.c*surface.dx-here.s*surface.dz
+  const dz=here.s*surface.dx+here.c*surface.dz
   // Stop the ankle at its articulation limit on steep crater walls.
   const tilt=(1-arc)*Math.min(1,.6/Math.max(.001,surface.slope))
-  pose.normal.set(-surface.dx*tilt,1,-surface.dz*tilt).normalize()
-  pose.foot.set(px,y,pz-travel)
-  pose.ground=sole(legs[i],pose,height,travel)
+  pose.normal.set(-dx*tilt,1,-dz*tilt).normalize()
+  pose.foot.set(px,y,pz)
+  pose.yaw=frame(mid).yaw-here.yaw+(frame(mid+stride).yaw-frame(mid).yaw)*smooth(swing)
+  pose.ground=sole(legs[i],pose,height)
   pose.foot.y=Math.max(y,pose.ground+lift*arc)
   pose.slip=slip
   pose.sliding=t<stance && excess>0
@@ -152,5 +172,5 @@ export function support(legs,poses,body,height,travel,cycle,stride,period,mode,s
  body.position.set(shift,base+clearance+.065-.028*Math.cos(2*motion),0)
  body.rotation.set(clamp(-slopeZ*.22,-.19,.19)+.009*Math.sin(2*motion),
     .009*Math.sin(motion),clamp(slopeX*.22,-.19,.19)+.016*Math.cos(motion),'YXZ')
- return {peak,sliding,comX,comZ,poses}
+ return {peak,sliding,comX,comZ,poses,here}
 }

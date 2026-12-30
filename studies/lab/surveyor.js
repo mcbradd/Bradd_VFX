@@ -1,7 +1,7 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,speeds} from './surveyor-legs.js?v=stride3'
+import {buildLegs,speeds} from './surveyor-legs.js?v=traverse4'
 import {buildBody} from './surveyor-body.js?v=ram2'
-import {buildGround} from './surveyor-ground.js?v=stride3'
+import {buildGround} from './surveyor-ground.js?v=traverse4'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
 function skyDome(){
@@ -141,8 +141,9 @@ function rigDisplay(){
 }
 
 export async function build(settings){
- const body=put(new T.Group()),floor=put(new T.Group())
- const walk=buildLegs(world,body),diagnose=rigDisplay()
+ const rig=put(new T.Group()),floor=put(new T.Group())
+ const body=put(new T.Group(),0,0,0,rig)
+ const walk=buildLegs(rig,body),diagnose=rigDisplay()
  // The same solved assemblies remain visible against the Effects skeleton.
  const hydraulicView=walk.drives.flatMap(d=>[d.barrel,d.sleeve,d.rod]).map(source=>{
   const twin=source.clone()
@@ -155,6 +156,12 @@ export async function build(settings){
  body.traverse(o=>{
   if(o.isMesh&&o.material.metalness>.3){o.material.envMap=scene.environment;o.material.envMapIntensity=.93}
  })
+ // A chain of ground markers in the elevated route camera shows the
+ // planned detour in world space. Keep it out of the inspection passes.
+ const markers=put(new T.InstancedMesh(new T.SphereGeometry(.065,10,6),
+  new T.MeshBasicMaterial({color:0x60efff,toneMapped:false}),32))
+ markers.frustumCulled=false
+ const marker=new T.Matrix4()
  const groundMaterials=new Set()
  floor.traverse(o=>{
   if(!o.isMesh||groundMaterials.has(o.material))return
@@ -168,6 +175,7 @@ export async function build(settings){
  sun.shadow.bias=-.000045;sun.shadow.normalBias=.003;sun.shadow.radius=1.35
  scene.add(new T.HemisphereLight(0xffd4b1,0xffcc9d,.325))
  const sky=skyDome(),target=V(0,.96,0),lens=cameraPass(),optic=V()
+ let distanceAlong=0
  let aperture=4,focus=6,previous=0,offset=0
  return {sky,target,distance:9.18,angle:.26,elev:.106,
   update(t,gain,mode,elapsed){
@@ -175,18 +183,34 @@ export async function build(settings){
    offset+=elapsed*(speeds[previous]-speeds[mode])
    previous=mode
    const travel=elapsed*speeds[mode]+offset
+   distanceAlong=travel
    walk(elapsed,mode,ground.height,travel,settings)
+   const {here}=walk.state
+   rig.rotation.y=fx.rotation.y=here.yaw
+   floor.position.x=-here.x
    ground.update(travel)
    diagnose(walk.joints,walk.state,body.position.y)
    // Average a chassis-sized patch so a single rock cannot kick the camera.
    target.y=.833
    for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){
-    target.y+=ground.height(x*.5,z*.5,travel)/25
+    target.y+=ground.height(here.x+x*.5,z*.5,travel)/25
    }
    this.distance=mode===3?9.85:9.18
    target.x=target.z=0
+   markers.visible=!!settings.overhead
+   if(settings.overhead){
+    this.distance=12.6
+    target.z=.92
+    const first=Math.ceil((travel-4)/.36)
+    for(let i=0;i<markers.count;i++){
+     const z=(first+i)*.36
+     const {x}=ground.height.route(z)
+     markers.setMatrixAt(i,marker.makeTranslation(x-here.x,ground.height(x,z)+.09,z-travel))
+    }
+    markers.instanceMatrix.needsUpdate=true
+   }
    if(settings.inspect){
-    target.copy(close.start).lerp(close.end,.5)
+    target.copy(close.start).lerp(close.end,.5).applyQuaternion(rig.quaternion)
     target.y+=.14
     this.distance=3.65
     settings.readout.textContent=Math.round(close.stroke*1000)+' mm between pins'
@@ -195,6 +219,22 @@ export async function build(settings){
    return walk.state
   },
   before(r,camera){
+   // Lift the eye only when an intervening ridge would hide the rig.
+   if(!settings.inspect){
+    const eye=camera.position
+    let raise=0
+    for(let i=6;i<=16;i++){
+     const t=i/16
+     const x=target.x+(eye.x-target.x)*t-floor.position.x
+     const z=target.z+(eye.z-target.z)*t
+     const ridge=ground.height(x,z,distanceAlong)
+     raise=Math.max(raise,(ridge+.28-target.y)/t+target.y-eye.y)
+    }
+    if(raise>0){
+     eye.y+=raise
+     camera.lookAt(target)
+    }
+   }
    camera.filmGauge=36
    camera.far=450
    camera.setFocalLength(45*Math.min(1,2.06/camera.aspect))

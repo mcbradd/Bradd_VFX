@@ -158,10 +158,10 @@ canvas:not(.live){opacity:0;pointer-events:none}
 .landscape label{display:grid;grid-template-columns:1fr auto;gap:0}
 .landscape label span,#loads{font-variant-numeric:tabular-nums;color:#eee}
 .landscape input{grid-column:1/-1;height:23px;margin:0}
-#loads{grid-column:1/-2;font-size:12px}
+#loads{grid-column:1;font-size:12px}
 .landscape{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:5px 24px;border-block:var(--rule);padding-block:7px}
 .landscape button{justify-self:end;font-size:12px;padding:8px 12px;border:var(--rule);border-radius:18px}
-.landscape button:hover{background:#faf9f7;color:#121212}
+.landscape button:hover,#route[aria-pressed=true]{background:#faf9f7;color:#121212}
 @media(max-width:640px){
  .landscape,.surveyor .sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
  .landscape button{justify-self:end}
@@ -183,4 +183,4 @@ canvas:not(.live){opacity:0;pointer-events:none}
  #hydraulics{padding:7px 9px;font-size:12px}
 }
 
-@media(max-width:760px){.landscape{grid-template-columns:repeat(2,minmax(0,1fr))}#loads{grid-column:1/-1;grid-row:6}.landscape button{grid-area:5/2}}
+@media(max-width:760px){.landscape{grid-template-columns:repeat(2,minmax(0,1fr))}#loads{grid-column:1;grid-row:6}#route{grid-area:6/2}.landscape button:last-child{grid-area:5/2}}

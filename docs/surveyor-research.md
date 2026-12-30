@@ -12,6 +12,14 @@ For a procedural approximation, scatter centres in seeded world cells. Evaluate 
 
 Keep elevation as a vertical scale and frequency as a multiplier on horizontal coordinates. At the original 0.125 m spacing, a 0.25 m wavelength spans only two samples. Use several vertices across a load-bearing feature and reserve finer detail for shading. Confirm that both sides of each seam return the same heights. [Surveyor mesh and interpolation](../studies/lab/surveyor-ground.js)
 
+## Decide when to steer
+
+McCrory and colleagues plan a body path over a height map using terrain and gait constraints. Their humanoid planner combines graph search and path refinement. A body-sized obstacle needs a route decision before a foot reaches it. [Humanoid Path Planning over Rough Terrain using Traversability Assessment](https://arxiv.org/abs/2203.00602)
+
+For the generated Surveyor course we know the large rock footprints in advance. Reserve space around each one for the swept leg span, choose the nearer clear lane, and use the tangent of a smooth lateral curve for heading. The generator spaces the obstacles so the turns can finish independently. This simplification would need a different planner for arbitrary overlapping barriers. The height cutoff and buffer are specific to this rig.
+
+A foothold chosen in a rotating frame will skate if recomputed from the current heading. Evaluate the intended contact in the frame at mid-stance, transform it into world coordinates and bring that point into the current chassis frame. Repeat for the next contact. Rotate the shoe as well as its center. Test drift by undoing translation **and** yaw. Sample the swept tread envelope against the obstacle footprint on both turns. [Route and ground](../studies/lab/surveyor-ground.js) · [Foot placement](../studies/lab/surveyor-support.js)
+
 ## Choosing a step
 
 An alternating tripod gait transfers support between legs 0, 2, 4 and legs 1, 3, 5. A stable pose needs the supporting group to balance the body throughout the other group's swing. Evaluate both ends of stance because the body moves relative to the fixed foot. [Koos, Cully and Mouret, section 4.2](https://arxiv.org/pdf/1302.0386#page=8)

@@ -39,7 +39,15 @@ Two [hydraulic cylinders](../studies/lab/surveyor-drive.js) straddle each knee a
 
 The barrel, sliding sleeve and inner rod keep fixed dimensions. Each sliding stage takes half of the travel. The end caps and rod eyes rotate without scaling. A flexible feed line follows the shoulder and barrel fittings. The leg panels have chamfered openings over recessed spars, and the lower rails and toe hinges remain separate from the moving cylinders.
 
-The regression compares reconstructed pin centres to independent points on the solved links. It also checks that both stages retain overlap and the rod shoulders clear the glands. Across 64,800 leg poses the smallest visible clearance was about 41 mm and minimum engagement was 58 mm. These are sampled axial clearances. The test does not cover every possible collision between hoses and armour.
+The regression compares reconstructed pin centres to independent points on the solved links. It also checks that both stages retain overlap and the rod shoulders clear the glands. Across 64,800 leg poses the smallest visible clearance was about 27 mm and minimum engagement was 58 mm. These are sampled axial clearances. The test does not cover every possible collision between hoses and armour.
+
+## Steering and climbing
+
+Select [Route view](https://mcbradd.github.io/Bradd_VFX/studies/lab/?study=walker&view=route) and Scurry. The cyan dots show the chassis path. Turn Rocks down to zero and the path straightens. Increase it again and watch the vehicle approach a shelf, turn at the large formation and descend the next face. Reset camera returns to the low tracking view.
+
+Each 24 m sector has a seeded site for a tall block. For a generated block taller than 0.72 m, the route solver adds 3.34 m to its radius for leg sweep and chooses the nearer bypass. A cosine curve leaves the original track 9 m before the rock and rejoins it 9 m later. The distance clock measures forward progress along the sector axis. Actual path length grows through a turn. The turning frame is sampled separately at each planned stance. Low ledges and smaller exposed rocks remain underfoot. Broad hills and shelves cap their vertical multiplier at 1.15 to preserve leg travel. Smaller terrain features retain the full slider range.
+
+On seed 42 in Scurry, the browser test samples 48 m every 5 cm. It found opposite turns, a peak heading of 29.8 degrees, 1.57 m of chassis height variation and 55 loaded foot samples on shelves. The nearest pad cleared the large block's bounding square by 20 cm after allowing 33 cm for the foot. Multiple samples may describe one step. This test bounds the feet only. It does not certify all armour clearances or all seeds.
 
 ## Streaming the ground
 

@@ -1,10 +1,10 @@
 import {warmDriver} from '../driver.js?v=1'
-import {entries} from './studies.js?v=stride3'
+import {entries} from './studies.js?v=traverse4'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='walker'?'?v=stride3':key==='smoke'?'?v=pressure7g':key==='water'?'?v=stone1':'?v=foam1'
+const mediaVersion=key=>key==='walker'?'?v=traverse4':key==='smoke'?'?v=pressure7g':key==='water'?'?v=stone1':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -52,7 +52,11 @@ if(walker){
  seed.onclick=()=>{terrain.seed=crypto.getRandomValues(new Uint32Array(1))[0]%1000000;dirty=true}
  const loads=document.createElement('span')
  loads.id='loads'
- controls.append(loads,seed)
+ const route=document.createElement('button')
+ route.id='route'
+ route.textContent='Route view'
+ route.setAttribute('aria-pressed','false')
+ controls.append(loads,route,seed)
  get('passes').before(controls)
 }
 const capture=boiler&&params.has('capture')
@@ -169,7 +173,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=walker?import('./surveyor.js?v=stride3'):boiler?import('./boiler.js?v=pressure7g'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=walker?import('./surveyor.js?v=traverse4'):boiler?import('./boiler.js?v=pressure7g'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id)
@@ -186,7 +190,10 @@ async function run(){
   terrain.readout.id='pinDistance'
   terrain.readout.hidden=true
   get('type').after(inspect,terrain.readout)
+  const route=get('route')
   function selectDrive(enabled){
+   terrain.overhead=false
+   route.setAttribute('aria-pressed','false')
    reset()
    terrain.inspect=enabled
    inspect.setAttribute('aria-pressed',String(enabled))
@@ -194,6 +201,14 @@ async function run(){
    inspect.textContent=enabled?'Full view':'Inspect pistons'
    if(enabled){yaw=.33;pitch=.12}
   }
+  route.onclick=()=>{
+   const overhead=!terrain.overhead
+   selectDrive(false)
+   terrain.overhead=overhead
+   route.setAttribute('aria-pressed',String(overhead))
+   if(overhead){yaw=Math.PI;pitch=.8;zoom=1.52}
+  }
+  if(params.get('view')==='route')route.click()
   inspect.onclick=()=>selectDrive(!terrain.inspect)
   get('reset').onclick=()=>selectDrive(false)
   if(params.get('view')==='pistons')selectDrive(true)

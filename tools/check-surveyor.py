@@ -79,18 +79,20 @@ with sync_playwright() as p:
               }
               pinError=Math.max(pinError,d.barrel.position.distanceTo(rootPin),
                 d.rod.position.distanceTo(shinPin),Math.abs(d.stroke-rootPin.distanceTo(shinPin)))
+              const {here}=walk.state
+              const wx=here.x+here.c*x+here.s*z,wz=here.c*z-here.s*x
               const gap=y-walk.state.poses[i].ground
               // Cross-check the transformed outer pads against the ground.
-              contactError=Math.max(contactError,g.height(x,z,travel)-y)
+              contactError=Math.max(contactError,g.height(wx,wz,travel)-y)
               for(let pad=0;pad<3;pad++){
                 const a=pad*2*Math.PI/3
                 const toe=new T.Vector3(.31*Math.cos(a),0,.31*Math.sin(a)).applyQuaternion(feet[i].quaternion)
-                contactError=Math.max(contactError,g.height(x+toe.x,z+toe.z,travel)-y-toe.y)
+                contactError=Math.max(contactError,g.height(wx+here.c*toe.x+here.s*toe.z,wz+here.c*toe.z-here.s*toe.x,travel)-y-toe.y)
               }
               contactError=Math.max(contactError,-gap)
               if(Math.abs(gap)<1e-9){
                 supports++
-                const anchor=new T.Vector3(x,y,z+travel)
+                const anchor=new T.Vector3(wx,y,wz+travel)
                 if(previous[i] && !walk.state.poses[i].sliding)drift=Math.max(drift,anchor.distanceTo(previous[i]))
                 previous[i]=anchor
               }else previous[i]=null
@@ -128,18 +130,45 @@ with sync_playwright() as p:
           })
         }
       }
+      // Replay two full sectors. Check clearance from the actual rock
+      // footprint, load on elevated shelves and motion in both directions.
+      Object.assign(settings,{seed:42,relief:.45,roughness:.5,rocks:.68,craters:.62,
+        frequency:1,elevation:1,mass:840,grip:.65,bias:0})
+      let margin=Infinity,crest=-Infinity,valley=Infinity,shelf=0,turn=0
+      for(let i=0;i<=960;i++){
+        const z=i/20
+        walk(z/speeds[1],1,g.height,z,settings)
+        const {here,poses}=walk.state
+        const rock=here.rock
+        crest=Math.max(crest,body.position.y)
+        valley=Math.min(valley,body.position.y)
+        turn=Math.max(turn,Math.abs(here.yaw))
+        for(const p of poses){
+          const x=here.x+here.c*p.foot.x+here.s*p.foot.z
+          const d=z+here.c*p.foot.z-here.s*p.foot.x-rock.z
+          margin=Math.min(margin,Math.max(Math.abs(x-rock.x),Math.abs(d))-rock.radius-.33)
+          const shelfZ=d+rock.z-(Math.floor(z/24)+.5)*24
+          if(p.load>0 && Math.abs(Math.abs(shelfZ)-4.2)<.5 &&
+             Math.abs(x+rock.side*(d<0 ? .55:2.75))<.75)shelf++
+        }
+      }
+      if(!(margin>0 && crest-valley>1 && turn>.3 && shelf>0 &&
+           g.height.route(12).x*g.height.route(36).x<0))throw Error('Missing detour or climb')
+      settings.rocks=0
+      if(g.height.route(12).x!==0)throw Error('Detour without obstacle')
+      Object.assign(settings,{seed:101,rocks:1,frequency:2,elevation:1.8,craters:1,relief:1,roughness:1})
       const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
       let surfaceError=0
       for(const d of [0,3.999,4,4.001,99999.9,100000]){
         g.update(d);root.updateMatrixWorld()
         for(let i=0;i<100;i++){
           const x=2.9*Math.sin(i*1.49),z=2.81*Math.cos(i*.78)
-          ray.set(new T.Vector3(x,3,z),down)
+          ray.set(new T.Vector3(x,12,z),down)
           const hit=ray.intersectObject(root,true).find(h=>!h.object.isInstancedMesh)
           surfaceError=Math.max(surfaceError,Math.abs(hit.point.y-g.height(x,z,d)))
         }
       }
-      return {sag:light.y-heavy.y,skid:light.x-slick.x,samples,lengthError,drift,contactError,surfaceError,pinError,exposure,overlap,ranges}
+      return {margin,crest,valley,shelf,turn,sag:light.y-heavy.y,skid:light.x-slick.x,samples,lengthError,drift,contactError,surfaceError,pinError,exposure,overlap,ranges}
     }""")
     print(result,flush=True)
     assert result['samples']==64800
@@ -150,6 +179,11 @@ with sync_playwright() as p:
     def snap():
         page.evaluate('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))')
         return canvas.screenshot()
+    original=snap()
+    page.locator('#route').click()
+    assert snap()!=original
+    page.locator('#reset').click()
+    assert page.locator('#route').get_attribute('aria-pressed')=='false'
     page.locator('#hydraulics').click()
     value=page.locator('#pinDistance')
     value.wait_for(state="visible")
@@ -165,7 +199,7 @@ with sync_playwright() as p:
         el.press('End')
         assert snap()!=a,key
     a=snap()
-    page.locator('.landscape button').click()
+    page.get_by_role('button',name='New terrain').click()
     assert snap()!=a
     page.locator('#time').fill('1792')
     page.locator('#play').click()

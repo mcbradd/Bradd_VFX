@@ -24,7 +24,53 @@ function noise(x,z,seed) {
               lerp(hash(i,j+1,seed),hash(i+1,j+1,seed),a),b)*2-1
 }
 
-// The solver samples these same two triangles, including their diagonal.
+// Plan in world space. Each sector has room for a full turn on either
+// side of its largest block. Smaller rocks stay in the foothold solver.
+const sector=24
+function landmark(z,settings){
+  const id=Math.floor(z/sector)
+  const {seed,rocks,elevation=1}=settings
+  const sample=n=>hash(id,n,seed+1381)
+  const side=(id+(seed%2))%2===0?-1:1
+  const x=side*(1.12+.64*sample(2))
+  const radius=1.04+.43*sample(3)
+  const height=sample(0)<rocks*1.65 ? (1.85+.65*sample(1))*elevation : 0
+  return {x,z:id*sector+sector/2+2.2*(sample(5)-.5),radius,height,side}
+}
+
+function route(z,settings){
+  const rock=landmark(z,settings)
+  const dz=z-rock.z
+  // Inflate by the entire leg sweep, tread and turn allowance. Take the
+  // shorter of the two clear lanes. Low obstacles can be stepped over.
+  const buffer=rock.radius+3.34
+  const left=rock.x-buffer,right=rock.x+buffer
+  const bypass=rock.height>.72 ? (Math.abs(left)<Math.abs(right)?left:right) : 0
+  const angle=Math.max(-Math.PI,Math.min(Math.PI,dz*Math.PI/9))
+  const x=bypass*(1+Math.cos(angle))*.5
+  const yaw=Math.atan(-bypass*Math.PI/18*Math.sin(angle))
+  return {x,z,yaw,c:Math.cos(yaw),s:Math.sin(yaw),rock}
+}
+
+function landforms(x,z,settings){
+  const {seed,elevation=1,frequency=1,rocks}=settings
+  const rock=landmark(z,settings)
+  const u=(x-rock.x)/rock.radius,v=(z-rock.z)/rock.radius
+  const edge=Math.max(Math.abs(u),Math.abs(v),Math.abs(.74*u+.69*v),Math.abs(.6*u-.83*v))
+  const fracture=edge<1 ? .09*noise(3*u,3*v,seed+31)+.045*noise(7*u,7*v,seed+47) : 0
+  const block=rock.height*Math.max(0,Math.min(.87+.19*u-.2*v+fracture,(2.5+3*fracture)*(1-edge)))
+  // Broken bedrock steps in the approach and exit lanes.
+  const dz=z-rock.z
+  const along=Math.abs(z-(Math.floor(z/sector)+.5)*sector)-4.2
+  const across=x+rock.side*(dz<0 ? .55:2.75)
+  const shelf=smooth(0,.55,rocks)*(.46+.1*noise(x,z,seed+8))*
+    (1-smooth(.48,1.32,Math.abs(along+.16*across)))*(1-smooth(.75,1.75,Math.abs(across)))
+  // Broad climbs and descents stay continuous across sector boundaries.
+  const wave=z*Math.PI*2/sector
+  const hill=(1-Math.cos(wave))**2.35*(.25+.065*noise(x*.11,z*.08*frequency,seed+14))
+  return block+Math.min(1.15,elevation)*(hill+shelf)
+}
+
 // A feature belongs to a world cell. Its rim may cross any strip boundary.
 // Use separate streams so density edits add features without moving old ones.
 function reliefFeature(x,z,seed,size,density,crater) {
@@ -59,9 +105,10 @@ function field(x,z,settings) {
   const bowl=reliefFeature(x,z,seed+311,3.6,craters,true)
   const stone=reliefFeature(x,z,seed+557,1.45,rocks,false)
   const y=rolling*(.08+.34*relief)+grit*(.025+.085*roughness)+bowl+stone
-  return .98*Math.tanh(elevation*y/.98)+hills
+  return .98*Math.tanh(elevation*y/.98)+hills+landforms(x,z,settings)
 }
 
+// The solver samples these same two triangles, including their diagonal.
 function groundHeight(x,z,settings,sample=field) {
   const a = Math.floor(x/step)*step, b = Math.floor(z/step)*step
   const u = (x-a)/step, v = (z-b)/step
@@ -90,7 +137,7 @@ function writeVertex(geometry,index,x,z,localZ,y,settings,uvOrigin) {
   attr.position.setXYZ(index,x,y,localZ)
   attr.uv.setXY(index,x/textureScale,uvOrigin-z/textureScale)
   const value = 1 + .26*noise(x*.58,z*.49,settings.seed+17) + .21*noise(x*1.82,z*1.77,settings.seed+3)
-  const albedo=value*(1.105-.19*smooth(7.5,15,Math.max(Math.abs(x),Math.abs(localZ))))
+  const albedo=value*(1.045-.21*smooth(7.5,15,Math.max(Math.abs(x),Math.abs(localZ))))
   attr.color.setXYZ(index,albedo,albedo,albedo)
 }
 function finishGrid(geometry) {
@@ -129,7 +176,7 @@ function scatter(tile,origin,settings) {
     const x = (sample(1)-.5)*width, z = sample(2)*span
     const scale = sample(3)
     const size = i<420 ? .014+.39*Math.pow(scale,8) : .007+.042*scale*scale
-    const corridor = Math.abs(x)<3.3
+    const corridor = Math.abs(x-route(origin+z,settings).x)<3.35
     const patch = noise(x*.88,(origin+z)*.86,seed+31)
     if (sample(4)>rocks*(1.15+patch*.54) || (corridor && size>.042)) continue
     const batch = tile.stones[i%3 + (size>.096 ? 3 : 0)]
@@ -366,5 +413,6 @@ export async function buildGround(parent,settings) {
     if(!cache.has(index))cache.set(index,field(x,z,settings))
     return cache.get(index)
   }
+  height.route=z=>route(z,settings)
   return {height,update}
 }

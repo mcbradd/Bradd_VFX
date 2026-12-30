@@ -1,4 +1,4 @@
-import {support} from './surveyor-support.js'
+import {support} from './surveyor-support.js?v=traverse4'
 import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js'
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
@@ -381,6 +381,15 @@ export function buildLegs(parent,body){
    const [hip,knee,ankle]=leg.joints
    hip.copy(leg.mount).applyMatrix4(body.matrix)
    ankle.copy(pose.foot).addScaledVector(pose.normal,ankleHeight)
+   // Opposite swing legs can straddle a crest. Lift the downhill foot
+   // into reach without disturbing a loaded anchor.
+   if(!pose.load && ankle.y<hip.y){
+    const horizontal2=(ankle.x-hip.x)**2+(ankle.z-hip.z)**2
+    const drop=Math.sqrt(Math.max(0,(upperLength+lowerLength-.005)**2-horizontal2))
+    const lift=Math.max(0,hip.y-drop-ankle.y)
+    pose.foot.y+=lift
+    ankle.y+=lift
+   }
    leg.foot.position.copy(pose.foot)
    // Project the upper link onto hip-to-ankle, then offset toward the
    // upward pole by the other side of the right triangle.
