@@ -33,16 +33,26 @@ const {vertices:v,indices}=assemble()
 const {abs,sin,cos,PI,max,hypot}=Math
 assert(v.every(Number.isFinite)&&indices.every(i=>i*stride<v.length),'Corrupt render mesh')
 
-// Above the sloping engine cover and forward of the wing, both the
-// side profile and the thickness should narrow toward the dorsal tip.
-const fin=[]
-for(let i=0;i<v.length;i+=stride)
-  if(v[i+7]===3&&abs(v[i])<.07&&v[i+2]>-1.84&&v[i+1]>1.01)fin.push(i)
-const tip=fin.filter(i=>v[i+1]>1.16)
-assert(tip.length,'Missing dorsal tip')
-for(const [axis,minimum] of [[0,.04],[2,.5]]){
-  const span=ids=>max(...ids.map(i=>v[i+axis]))-Math.min(...ids.map(i=>v[i+axis]))
-  assert(span(fin)>minimum&&span(tip)<.5*span(fin),'Dorsal fin lost its taper')
+// Measure the fin across the car. Its narrow ridge runs straight from
+// the canopy to the bearing surface under the wing. Dimensions in mm.
+const ridge=new Map(),wing=new Map(),width=new Map()
+for(let i=0;i<v.length;i+=stride){
+  if(v[i+7]!==3)continue
+  const aft=Math.round(-1000*v[i+2]),x=abs(v[i])*1000,h=v[i+1]*1000
+  if(x===0&&v[i+6]===7&&h>1000)wing.set(aft,h)
+  if(x===0||x>=56||aft<600||aft>1968||h<740)continue
+  if(h>1000)ridge.set(aft,max(ridge.get(aft)||0,h))
+  width.set(aft,max(width.get(aft)||0,2*x))
+}
+for(const aft of [1125,1425,1730,1903])
+  assert(width.get(aft)>=100,'Missing flared fin base at '+aft)
+assert(ridge.has(640)&&ridge.has(1903),'Fin must bridge canopy and wing')
+for(const [aft,h] of ridge)if(aft<=1903)
+  assert(abs(h-(1042+.051*(1903-aft)))<.1,'Bent fin ridge at '+aft)
+// Compare with the actual wing skin, including the rise aft of its low point.
+for(const aft of [1903,1947,1968]){
+  const underside=aft===1968?wing.get(1947)+(wing.get(2018)-wing.get(1947))*21/71:wing.get(aft)
+  assert(abs(ridge.get(aft)-underside)<.1,'Fin misses or pierces wing at '+aft)
 }
 
 // Each plane supports the measured spinning tire. Test each steering

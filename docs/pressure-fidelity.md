@@ -149,3 +149,54 @@ The second capture misses the 5% target in every region and at three of the five
 The reel still loses the shadow inside each moving head after the first two frames of the rupture. At frame 338 the reference has a low-luma ridge occupying about 23% of the left roll crop and 20% of the right. In the third capture the figures are about 1% each. The test counts pixels where a 3-pixel Gaussian is more than 16 luma levels below the same image with a 20-pixel Gaussian, at 472 × 268. It estimates a local shadow in a moving cloud and also responds to hard edges.
 
 Project the centres of both rolls in the shader's actual coordinate system. At 340, the edge of the ground sheet trims the left centre by about 28% and the right by about 36%. At 343 it removes both completely, while the light samples still encounter the uncut mass. Apply the near-floor limit to the gas along the view ray and the samples toward the flame. Let the rising head pass over that slower sheet. Compare frames 335–345 for the two dark bands, the changing silhouette and the bright floor reflection, then inspect 348 and 360 for a lingering band of light on the slab. Reject changes that merely move the error to the following frames.
+
+## Fourth capture and playback
+
+Both gas samples now follow the low moving sheet. The curled heads retain cooler cores, the early spill travels farther across the wet floor and the returning light fades as the near cloud thickens. The two currents behind the chimney feed an overhead layer. The camera clears the gauge cluster earlier. An offset pivot and the changing lean of the flue distribute the recoil between the upper and lower fittings. Two deformation targets carry the moving jacket and its normals on the GPU. Check all five motions again after a camera or exhaust change.
+
+Run `python tools/compare-pressure.py REF MOVIE --recoil --strict` for the export or replace `MOVIE` with `--site SITE` for the interactive scene. SITE ends at the project root. Use `--width 375` for a narrow viewport. The browser run removes slider rounding during the test to sample the same 361 times. It reads RGB pixels from the default WebGL canvas with no export settings. Here the viewport was 1360 by 930 and the drawing buffer 1172 by 666. The canvas is area filtered and the movie decoded with BT.709. Differences near thin parts and inside dark gradients can affect both the colour comparison and optical tracking.
+
+Normalized pixel differences in percent, with zero-based frame numbers for the worst export sample. The baseline is the distributed take at `374a681`.
+
+| Region | Original mean | Movie mean | Movie worst | Frame | Player mean | Player worst |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whole take | 9.70 | 7.64 | 12.67 | 335 | 7.45 | 12.39 |
+| First gauge | 9.86 | 4.85 | 5.26 | 34 | 4.51 | 4.97 |
+| Receding gauges | 8.96 | 5.73 | 8.11 | 38 | 5.47 | 8.01 |
+| Focus pull | 11.07 | 8.50 | 10.52 | 76 | 8.48 | 10.59 |
+| Relief stream | 12.72 | 7.90 | 10.30 | 79 | 7.60 | 10.15 |
+| Furnace surges | 10.38 | 7.54 | 11.13 | 106 | 7.46 | 11.07 |
+| Drum and fittings | 7.14 | 6.35 | 6.50 | 172 | 5.97 | 6.24 |
+| Chimney plume | 12.62 | 4.89 | 6.02 | 333 | 4.84 | 5.76 |
+| Ceiling bank | 9.31 | 5.75 | 6.64 | 257 | 5.60 | 6.60 |
+| Rising exhaust | 11.42 | 8.26 | 10.06 | 307 | 8.15 | 9.76 |
+| Jacket and seam | 9.48 | 8.56 | 10.22 | 333 | 8.26 | 10.00 |
+| Lit rear wall | 7.34 | 7.59 | 8.12 | 321 | 7.37 | 7.97 |
+| Base and floor | 9.07 | 6.56 | 6.85 | 333 | 6.32 | 6.78 |
+| Flash and lobes | 14.70 | 10.48 | 13.13 | 335 | 10.24 | 12.69 |
+| Airborne debris | 12.59 | 8.38 | 9.11 | 344 | 8.16 | 8.74 |
+| Cooling rolls | 12.22 | 8.86 | 11.21 | 345 | 8.76 | 10.98 |
+
+The flash begins at 334 and peaks at 340 on both paths. The worst error in the fraction above luma 192 is 3.44 percentage points on the movie and 4.20 on the player. The four regional summary statistics are each under 5% on both paths. The worst-frame pixel test still fails in all 16 movie regions and 15 player regions. The rear wall is farther from the film than the baseline. The first expansion at 335 remains the largest error.
+
+| Moving part | Film, px | Movie, px | Movie error, % | Player, px | Player error, % |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Front wheel | 3.527 | 3.446 | 2.28 | 3.386 | 3.98 |
+| Crown wheel | 3.084 | 3.127 | 1.40 | 3.005 | 2.53 |
+| Flue | 3.898 | 3.919 | 0.54 | 4.008 | 2.83 |
+| Low wheel | 1.564 | 1.569 | 0.32 | 1.619 | 3.48 |
+| Rear wheel | 1.983 | 1.920 | 3.17 | 1.771 | 10.70 |
+
+### Frame cost
+
+Two runs per version in original, revised, revised, original order on an RTX 4090 with Chrome and ANGLE. Each run sought to all 361 frames in shuffled order and read one pixel to synchronize the GPU. Numbers include the readback. Each version also ran two 16-second playback tests with sound. The last two exposure coefficients were adjusted after this timing run.
+
+| Frames | Original median / p95, ms | Revised median / p95, ms |
+| --- | ---: | ---: |
+| 0-83 | 4.50 / 7.97 | 3.70 / 7.23 |
+| 84-192 | 5.00 / 7.72 | 4.30 / 7.32 |
+| 193-333 | 4.65 / 7.79 | 4.40 / 7.70 |
+| 334-360 | 10.30 / 14.32 | 5.95 / 8.53 |
+| All | 4.80 / 9.90 | 4.30 / 7.59 |
+
+Both versions returned a median animation callback interval of 16.7 ms and a p95 of 16.8 ms. No interval exceeded one 24 fps film frame. Time to interaction while the preview plays increased from 3.25 to 4.17 seconds. Profile shader compilation separately from asset preparation. Repeat the five-point check on the normal player when addressing the rear wheel. Keep the same exposure and tracking method when comparing revisions.

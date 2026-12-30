@@ -322,7 +322,7 @@ export function optics(mist){
   v.blast.value=T.MathUtils.smoothstep(blast,0,.065)
   v.flare.value=state.variant===1?0:state.gain*pulse
   const iris=T.MathUtils.smoothstep(blast,.25,.425)*(1-T.MathUtils.smoothstep(blast,.46,1.13))
-  v.exposure.value+=.12*pulse+.058*pulse*state.low-.117*iris
+  v.exposure.value+=.221*pulse+.058*pulse*state.low-.064*iris
   draw(final,null)
  }
 }

@@ -1,4 +1,4 @@
-"""Compare two 361-frame masters. Reads local movies only and writes no images."""
+"""Compare the 361-frame film with a local master or WebGL player. Writes no images."""
 import argparse
 import json
 import subprocess
@@ -32,6 +32,50 @@ def decode(path):
             'scale=472:268:in_color_matrix=bt709:flags=area', '-fps_mode', 'passthrough',
             '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-']
     return np.frombuffer(subprocess.check_output(args), np.uint8).reshape(361, 268, 472, 3)
+
+def interactive(site, width):
+    """Measure the normal player at review times, with no capture-mode render flags."""
+    import base64
+    from playwright.sync_api import sync_playwright
+
+    viewport = dict(width=width, height=812 if width < 600 else 930)
+    samples = np.empty((361, 268, 472, 3), np.uint8)
+    motion = []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel='chrome')
+        page = browser.new_page(viewport=viewport, reduced_motion='reduce', has_touch=width < 600)
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(site.rstrip('/')+'/studies/lab/?study=smoke', wait_until='domcontentloaded')
+        page.wait_for_selector('#status:text("orbit")', timeout=80000)
+        info = page.evaluate("""() => {
+            const el = document.querySelector('#time'), c = document.querySelector('canvas')
+            // Remove slider rounding only. Keep the default canvas, lens, gas
+            // resolution, lighting, material variants, camera and player paths.
+            el.step = 'any'
+            window.reviewFrame = i => new Promise(resolve => {
+                el.value = i*100/24
+                el.dispatchEvent(new Event('input'))
+                requestAnimationFrame(() => resolve(c.toDataURL('image/png').split(',')[1]))
+            })
+            return [c.width, c.height]
+        }""")
+        print('Player viewport', viewport, 'drawing buffer', info, flush=True)
+        for n in range(361):
+            buf = base64.b64decode(page.evaluate('i=>reviewFrame(i)', n))
+            bgr = cv2.imdecode(np.frombuffer(buf, np.uint8), cv2.IMREAD_COLOR)
+            if bgr is None or list(bgr.shape[:2][::-1]) != info:
+                raise RuntimeError(f'Player surface changed on frame {n}')
+            small = cv2.resize(bgr, (472, 268), interpolation=cv2.INTER_AREA)
+            samples[n] = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+            if 318 <= n <= 333:
+                gray = cv2.resize(bgr, (944, 536), interpolation=cv2.INTER_AREA)
+                motion.append(cv2.cvtColor(gray, cv2.COLOR_BGR2GRAY))
+        browser.close()
+        if errors:
+            raise RuntimeError(errors)
+    return samples, motion, dict(viewport=viewport, buffer=info)
+
 
 def features(frames):
     # Rec.709 luma, in RGB code space. Preserve small features at this scale.
@@ -82,6 +126,10 @@ def track_recoil(path, marks):
             gray.append(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY))
     finally:
         video.release()
+    return track_marks(gray, marks)
+
+
+def track_marks(gray, marks):
     pts = np.float32([(x+dx, y+dy) for x, y in marks
                       for dx in (-6, 0, 6) for dy in (-6, 0, 6)])
     seen = np.ones(len(pts), dtype=bool)
@@ -105,9 +153,9 @@ def track_recoil(path, marks):
     return np.ptp(strokes, axis=1)
 
 
-def compare_recoil(reference, candidate):
+def compare_recoil(reference, candidate, frames=None):
     a = track_recoil(reference, FILM_MARKS)
-    b = track_recoil(candidate, RENDER_MARKS)
+    b = track_marks(frames, RENDER_MARKS) if frames is not None else track_recoil(candidate, RENDER_MARKS)
     labels = ['front wheel', 'crown wheel', 'flue', 'low wheel', 'rear wheel']
     return {label: dict(film=float(x), render=float(y), error=float(abs(y-x)*100/x))
             for label, x, y in zip(labels, a, b)}
@@ -116,15 +164,27 @@ def compare_recoil(reference, candidate):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('reference', type=Path)
-    parser.add_argument('candidate', type=Path, nargs='?', default=Path('studies/lab/smoke.mp4'))
+    parser.add_argument('candidate', type=Path, nargs='?')
+    parser.add_argument('--site', help='measure the interactive WebGL player at this site root')
+    parser.add_argument('--width', type=int, default=1360, help='viewport width for --site')
     parser.add_argument('--json', type=Path)
     parser.add_argument('--recoil', action='store_true',
-                        help='also track the current frame 333 landmarks on both masters')
+                        help='also track the current frame 333 landmarks in both sequences')
     parser.add_argument('--strict', action='store_true', help='exit 1 on any image miss or wrong flash frame')
     args = parser.parse_args()
-    summary = compare(decode(args.reference), decode(args.candidate))
+    if args.site and args.candidate:
+        parser.error('Specify either a rendered movie or --site.')
+    reference = decode(args.reference)
+    frames = None
+    if args.site:
+        candidate, frames, info = interactive(args.site, args.width)
+        summary = compare(reference, candidate)
+        summary['player'] = info
+    else:
+        args.candidate = args.candidate or Path('studies/lab/smoke.mp4')
+        summary = compare(reference, decode(args.candidate))
     if args.recoil:
-        summary['rocking'] = compare_recoil(args.reference, args.candidate)
+        summary['rocking'] = compare_recoil(args.reference, args.candidate, frames)
     if args.json:
         args.json.write_text(json.dumps(summary, indent=2)+'\n', encoding='utf8')
     print('Region                 pixel   worst frame   color  contrast    edge  temporal')

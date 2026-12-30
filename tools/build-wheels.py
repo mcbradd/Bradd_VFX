@@ -16,7 +16,7 @@ keep = (tag < 14*256) | (tag%256 == 10)
 x,y,z = verts[:,:3].astype(float).T/10
 ax = abs(x)
 for start,end,material in [(11355,14281,2), (45511,46161,258), (46765,47203,258),
-                           # Flat dorsal panel and its separate red bead.
+                           # Original center fin and its separate red bead.
                            (86656,86896,775), (98381,98458,769)]:
     assert np.all(tag[start:end]==material)
     keep[start:end] = False
@@ -109,50 +109,62 @@ vertices = verts[used].tolist()
 indices = indices.flatten().tolist()
 cache = {}
 
-def dorsal_fin():
-    # Loft from just inside the sloping deck. The two curves give distance
-    # aft and height in mm. Their opposing end tangents round the swept tip.
-    u = np.linspace(0,1,21)[:,None]
-    s = 1-u
-    basis = np.hstack([s**4,4*s**3*u,6*s*s*u*u,4*s*u**3,u**4])
-    front = basis @ [[910,1003],[1140,970],[1350,1160],[1570,1190],[1655,1190]]
-    rear = basis @ [[1895,700],[1480,888],[1520,958],[1765,1190],[1655,1190]]
-    # Elliptical sections taper in thickness as well as chord.
-    angle = np.arange(24)*math.tau/24
-    chord = (1-np.cos(angle))/2
-    aft,height = (front[:,None,:]+chord[:,None]*(rear-front)[:,None,:]).transpose(2,0,1)
-    points = np.stack([s*(34+30*s*s)*np.sin(angle),height,-aft],axis=2)
-    around = np.roll(points,-1,axis=1)-np.roll(points,1,axis=1)
-    normals = np.cross(around,np.gradient(points,axis=0))
-    normals[-1] = [0,1,0]
+def center_fin():
+    # Distance aft and engine cover height in mm. Bury the nose in the
+    # canopy and keep the flared foot inside the vents at +/-57 mm.
+    aft,deck = np.array([
+        (600,1117),(640,1107),(680,1097),(725,1086),(780,1071),(840,1055),
+        (925,1031),(1025,1001),(1125,968),(1225,933),(1325,898),(1425,869),
+        (1525,843),(1575,829),(1625,811),(1660,797),(1690,782),(1704,776),
+        (1730,773),(1770,768),(1810,764),(1850,760),(1880,757),(1903,754),
+        (1947,750),(1968,749)
+    ],dtype=float).T
+    # Straight exposed ridge. From the first contact to the original
+    # trailing edge, match the two facets of the wing's lower skin.
+    top = 1042+.051*(1903-aft)
+    top[aft>=1903] = np.interp(aft[aft>=1903],[1903,1947,2018],[1042,1041,1051])
+    depth = np.maximum(16,top-deck+5)
+    flare = 43*smooth((top-deck)/90)
+    side = [(5.5,0),(8,.4),(10,2),(11,6)]
+    for u in (.12,.3,.5,.65,.78,.88,.95,1):
+        side.append((11+flare*(.32*u+.68*u**5),6+u*(depth-6)))
+    right = np.stack([np.column_stack(np.broadcast_arrays(x,top-drop,-aft))
+                      for x,drop in side],axis=1)
+    along,across = np.gradient(right,axis=(0,1))
+    across[:,0] = [1,0,0]
+    def mirror(a):
+        return np.concatenate([a,a[:,::-1]*[-1,1,1]],axis=1)
+    points = mirror(right)
+    normals = mirror(np.cross(across,along))
     normals /= np.linalg.norm(normals,axis=2,keepdims=True)
+    bottom = np.cross([-1,0,0],along[:,-1])
+    bottom /= np.linalg.norm(bottom,axis=1,keepdims=True)
 
-    def vertex(i,j,finish):
+    def vertex(i,j,finish,base=False):
+        n = bottom[i] if base else normals[i,j]
         key = (*np.rint(points[i,j]*10).astype(int),
-               *np.rint(normals[i,j]*32767).astype(int),3*256+finish)
+               *np.rint(n*32767).astype(int),3*256+finish)
         if key not in cache:
             cache[key] = len(vertices)
             vertices.append(key)
         return cache[key]
 
-    # Share the painted edge with the carbon skin so no trim can float.
-    for j in range(len(angle)):
-        finish = 1 if j in (0,1) else 7
-        a,b = vertex(0,j-1,finish),vertex(0,j,finish)
-        for i in range(1,len(u)):
-            c,d = vertex(i,j-1,finish),vertex(i,j,finish)
-            indices.extend([a,b,c])
-            if c!=d:
-                indices.extend([b,d,c])
-            a,b = c,d
-    # Give the buried cap a flat normal independent of the curved sides.
-    root = points[0]
-    down = np.cross(root[2]-root[0],root[1]-root[0])
-    normals[0] = down/np.linalg.norm(down)
-    for j in range(2,len(angle)):
-        indices.extend([vertex(0,0,7),vertex(0,j,7),vertex(0,j-1,7)])
+    # The painted strip is flush with the crest and ends at the wing.
+    for i in range(1,len(aft)):
+        for j in range(points.shape[1]):
+            finish = 1 if j==0 and aft[i]<=1903 else 7
+            base = j==len(side)
+            a,b = vertex(i-1,j-1,finish,base),vertex(i-1,j,finish,base)
+            c,d = vertex(i,j-1,finish,base),vertex(i,j,finish,base)
+            indices.extend([a,b,c,b,d,c])
+    for i,direction in [(0,1),(-1,-1)]:
+        normals[i] = [0,0,direction]
+        for j in range(1,len(side)):
+            a,b = vertex(i,j-1,7),vertex(i,j,7)
+            c,d = vertex(i,-j,7),vertex(i,-j-1,7)
+            indices.extend([a,c,b,b,c,d] if i==0 else [a,b,c,b,d,c])
 
-dorsal_fin()
+center_fin()
 
 def body_face(points, finish):
     a,b,c,d = np.asarray(points)

@@ -3,7 +3,7 @@ const {min,max,abs}=Math, stride=10
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
 // Rebuild both geometry streams and this digest with tools/build-wheels.py.
-const meshDigest='780ecd93317bdae9a1b55f7040cc6b423fc1dd6825a002835f5c4e3b77a8b15c'
+const meshDigest='7bebe5c9acef00c35dc290d61ca76dad4eb4eb838a3564b1fc5150270af89ad3'
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
     const hash=await crypto.subtle.digest('SHA-256',buffer)
