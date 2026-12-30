@@ -14,6 +14,19 @@
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>
+  // Start the fitted cinema poster before the module graph. Other routes
+  // choose their own poster and never request this one.
+  if(!location.hash&&new URLSearchParams(location.search).get('shot')?.toLowerCase()==='redline'){
+    const still=document.createElement('link')
+    still.rel='preload'
+    still.as='image'
+    still.fetchPriority='high'
+    still.imageSizes=Math.ceil(innerWidth-16)+'px'
+    still.imageSrcset=[450,576,864,1800].map(w=>'redline-pass0'+(w===1800?'':'-'+w)+'.webp?v=35 '+w+'w').join(', ')
+    document.head.append(still)
+  }
+  </script>
   <link rel="preload" href="barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
   <script>
@@ -73,7 +86,7 @@
     }
     function select(id,pass,launch,stillCamera=false,retry=false){
       const base=names[id]+'-pass'+pass
-      const src=base+'.webp?v='+(id===7?1:id===3?34:21)
+      const src=base+'.webp?v='+(id===7?1:id===3?35:21)
       if(!retry&&poster?.dataset.source===src){
         fit(id,launch,stillCamera)
         return
@@ -107,7 +120,7 @@
       previewTimer=setTimeout(()=>report('slow'),12000)
       if(pass===0&&!retry){
         const widths=names[id]==='eclipse'?[450]:id===3?[450,576,864]:[450,576]
-        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=34':'')+' '+w+'w'),src+' 1800w'].join(', ')
+        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=35':'')+' '+w+'w'),src+' 1800w'].join(', ')
       }
       image.src=retry?src+'&retry='+Date.now():src
       previous?.replaceWith(image)
@@ -120,6 +133,7 @@
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
+      if(initial.launch)link.fetchPriority='low'
       link.href=url
       document.head.append(link)
     }
@@ -822,14 +836,14 @@ button.nativeMute {bottom:54px}
         <span class="count"><b id="current">01</b><i>/</i>08</span>
       </div>
       <nav id="strip" aria-label="Select a shot">
-        <button aria-label="01 Redline" aria-current="true"><img alt="" src="redline-sm.webp?v=33"></button>
-        <button aria-label="02 Ashfall"><img alt="" src="ashfall-sm.webp?v=21"></button>
-        <button aria-label="03 Undertow"><img alt="" src="undertow-sm.webp?v=21"></button>
-        <button aria-label="04 Flux"><img alt="" src="flux-sm.webp?v=21"></button>
-        <button aria-label="05 Monolith"><img alt="" src="monolith-sm.webp?v=21"></button>
-        <button aria-label="06 Eclipse"><img alt="" src="eclipse-sm.webp?v=21"></button>
-        <button aria-label="07 Bloom"><img alt="" src="bloom-sm.webp?v=21"></button>
-        <button aria-label="08 Orrery"><img alt="" src="orrery-sm.webp?v=1"></button>
+        <button aria-label="01 Redline" aria-current="true"><img alt="" loading="lazy" fetchpriority="low" src="redline-sm.webp?v=33"></button>
+        <button aria-label="02 Ashfall"><img alt="" loading="lazy" fetchpriority="low" src="ashfall-sm.webp?v=21"></button>
+        <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=21"></button>
+        <button aria-label="04 Flux"><img alt="" loading="lazy" fetchpriority="low" src="flux-sm.webp?v=21"></button>
+        <button aria-label="05 Monolith"><img alt="" loading="lazy" fetchpriority="low" src="monolith-sm.webp?v=21"></button>
+        <button aria-label="06 Eclipse"><img alt="" loading="lazy" fetchpriority="low" src="eclipse-sm.webp?v=21"></button>
+        <button aria-label="07 Bloom"><img alt="" loading="lazy" fetchpriority="low" src="bloom-sm.webp?v=21"></button>
+        <button aria-label="08 Orrery"><img alt="" loading="lazy" fetchpriority="low" src="orrery-sm.webp?v=1"></button>
       </nav>
       <div class="controls">
         <button id="toggle" class="icon" aria-label="Pause motion" title="Pause motion"><svg><use href="#pause"/></svg></button>

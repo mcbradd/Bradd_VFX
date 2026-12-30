@@ -17,7 +17,8 @@ with sync_playwright() as p:
  window.capture=([w,h,t,pass,movie])=>{
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   stage.draw(t,0,0,pass,.65,{shot:movie?t:-1,yaw:0,pitch:0,amount:.65,steering:.5,split:.5})
-  return canvas.toDataURL(movie&&w===768?'image/jpeg':'image/webp',movie&&w===768?.97:.87).split(',')[1]
+  const quality=movie&&w===768 ? .97 : w===864 ? .76 : .87
+  return canvas.toDataURL(movie&&w===768?'image/jpeg':'image/webp',quality).split(',')[1]
  }
 }""")
  def frame(*args):
