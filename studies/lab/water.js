@@ -463,13 +463,35 @@ async function waitForPrograms(renderer,ext){
  }finally{gl.canvas.removeEventListener('webglcontextlost',lost)}
 }
 
+async function mineral(loader){
+ const request=window.tideMineral
+ delete window.tideMineral
+ try{
+  const tile=await request
+  if(tile instanceof Uint8Array&&tile.length===768*768*4){
+   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',tile))
+   if(Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('')==='19651bb95d9163aba28f36d5267379a8370047016b72eac12709042864e102b9'){
+    const map=new T.DataTexture(tile,768,768)
+    map.flipY=true
+    map.generateMipmaps=true
+    map.minFilter=T.LinearMipmapLinearFilter
+    map.magFilter=T.LinearFilter
+    map.unpackAlignment=4
+    map.needsUpdate=true
+    return map
+   }
+  }
+ }catch{}
+ return loader.loadAsync('assets/tide/grain.webp')
+}
+
 export async function prepare(){
  const loader=new T.TextureLoader()
  const foam=loader.loadAsync('spume.webp').catch(()=>loader.loadAsync('spume.png'))
  const assets=await Promise.all([
   coastalLight(),model('tide/blade'),model('tide/shelf'),tide(),
   fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),foam,
-  model('tide/chip'),bottom(loader),loader.loadAsync('assets/tide/grain.webp')
+  model('tide/chip'),bottom(loader),mineral(loader)
  ])
  return {loader,assets}
 }

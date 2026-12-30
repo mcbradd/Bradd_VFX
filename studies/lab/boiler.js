@@ -100,7 +100,8 @@ export async function build(renderer){
    dials.covers(mode)
    const canReuse=boiler.staticShadow&&mode===0&&!inspection
    renderer.shadowMap.autoUpdate=false
-   renderer.shadowMap.needsUpdate=mode!==3&&!(canReuse&&restShadow)
+   const unlitWire=mode===2&&scene.overrideMaterial?.isMeshBasicMaterial&&scene.overrideMaterial.wireframe
+   renderer.shadowMap.needsUpdate=mode!==3&&!unlitWire&&!(canReuse&&restShadow)
    lens.render(renderer,camera,mode)
    restShadow=canReuse
   },
