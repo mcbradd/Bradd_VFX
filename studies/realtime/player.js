@@ -614,19 +614,6 @@ button('retry').onclick = async () => {
   await open()
   if (state.ready) canvas.focus()
 }
-button('full').hidden = !document.fullscreenEnabled
-button('full').onclick = async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-    else await root.requestFullscreen()
-  } catch {
-    label('full', 'Retry fullscreen', false)
-  }
-}
-document.addEventListener('fullscreenchange', () => {
-  const full = document.fullscreenElement === root
-  label('full', full ? 'Exit fullscreen' : 'Fullscreen', full)
-})
 for (const shot of shots) {
   shot.onclick = () => {
     pause()

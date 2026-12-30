@@ -111,8 +111,15 @@ def check(browser, w, h, touch):
     go_home(page,touch)
     print(w, 'video overlay, home')
 
+    # Delay the renderer to catch unresponsive controls during film startup.
+    waiting = []
+    if args.browser == 'chrome' and w == 390:
+        page.route('**/realtime/player.js*', lambda route: waiting.append(route), times=1)
     visit('studies/contour/')
     fullscreen(page,'[data-action=full]')
+    if args.browser == 'chrome' and w == 390:
+        assert len(waiting) == 1
+        waiting[0].continue_()
     go_home(page,touch)
     print(w, 'film, home')
 

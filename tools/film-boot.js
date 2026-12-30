@@ -3,6 +3,28 @@
   const retry = loading.querySelector('button')
   const label = loading.querySelector('[data-status]')
   const root = document.querySelector('[data-film]')
+  // Visitors can expand the film before the renderer has downloaded.
+  const full = root.querySelector('[data-action=full]')
+  full.hidden = !document.fullscreenEnabled
+  function updateFullscreen(retry = false) {
+    const active = document.fullscreenElement === root
+    const text = retry ? 'Retry fullscreen' : active ? 'Exit fullscreen' : 'Fullscreen'
+    full.setAttribute('aria-label', text)
+    full.setAttribute('aria-pressed', active)
+    full.title = text
+    full.querySelector('[data-label]').textContent = text
+    full.querySelector('use').setAttribute('href', active ? '#collapse' : '#expand')
+  }
+  full.onclick = async () => {
+    try {
+      if (document.fullscreenElement === root) await document.exitFullscreen()
+      else await root.requestFullscreen()
+    } catch {
+      updateFullscreen(true)
+    }
+  }
+  document.addEventListener('fullscreenchange', () => updateFullscreen())
+  updateFullscreen()
   const controls = root.querySelector('fieldset')
   const play = controls.querySelector('[data-action=play]')
   const deferred = controls.querySelectorAll('input,button:not([data-action=play],[data-pass])')
@@ -47,7 +69,7 @@
   }
   retry.onclick = () => location.reload()
   loading.startTimer()
-  import('../realtime/player.js?v=22').catch(() => {
+  import('../realtime/player.js?v=23').catch(() => {
     loading.stopTimer()
     loading.finish?.()
     controls.disabled = true
