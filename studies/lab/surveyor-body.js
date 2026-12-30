@@ -36,9 +36,12 @@ function finishes(){
   const fine=random(),scratch=marks[offset]/255
   const chip=Math.min(1,Math.max(0,(grain*.63+fine*.37-.84)*11)+scratch)
   const dust=.8+.25*grain+.14*fine
+  const tooling=Math.sin(y*.49+grain*1.3)
+  const scuff=Math.min(1,chip*.5+scratch*.6)
   heights[index]=grain*1.5+fine*.47-chip*.63
   paint.set([Math.round(206*dust-79*chip),Math.round(135*dust-13*chip),Math.round(46*dust+67*chip),255],offset)
-  alloy.set([dust*220,dust*220,dust*220,255],offset)
+  const silver=Math.min(255,dust*217+tooling*5+scuff*24)
+  alloy.set([silver,silver,silver,255],offset)
   weather.set([255,Math.round(119+grain*45+fine*26-chip*70),Math.round(16+chip*210),255],offset)
  }
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -60,9 +63,13 @@ function finishes(){
  }
  const roughnessMap=tile(weather),normalMap=tile(normal),map=tile(alloy,true)
  const metal=(color,roughness,metalness)=>mat(color,metalness,roughness,{map,normalMap,roughnessMap})
+ const anodized=new T.MeshPhysicalMaterial({
+  color:0x353a3d,roughness:.78,metalness:.76,clearcoat:.24,clearcoatRoughness:.31,
+  map,normalMap,roughnessMap
+ })
  return {
   yellow:mat(0xffffff,1,.9,{map:tile(paint,true),normalMap,roughnessMap,metalnessMap:roughnessMap}),
-  iron:metal(0x43484c,.87,.83),dark:metal(0x202328,.95,.64),
+  iron:anodized,dark:metal(0x202328,.95,.64),
   steel:metal(0xaaa9a4,.66,.91),trim:metal(0x727473,.76,.85),
   rubber:mat(0x101216,.09,.65),gold:metal(0xad8652,.72,.75)
  }
@@ -82,8 +89,8 @@ function print(width,height,draw){
 function markings(){
  const map=print(1024,256,c=>{
   c.fillStyle='#e5e3d9'
-  c.font='italic bold 122px Arial'
-  c.fillText('SURVEYOR',27,138)
+  c.font='italic bold 137px Arial'
+  c.fillText('SURVEYOR',27,144)
   c.font='bold 28px Arial'
   c.fillText('S  /  06     •     LUNAR EXPLORATION SYSTEMS',38,185)
   c.fillStyle='#e4b056'
@@ -145,7 +152,21 @@ function optics(){
  // A reflected grazing strip on the front element follows the camera.
  // The inner aperture and its baffles stay fixed to the optical axis.
  glass.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+  // Reproject the entrance pupil beneath the curved front element.
+  shader.vertexShader='varying vec2 pupilShift;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   vec3 eye=normalize(-mvPosition.xyz);
+   pupilShift=vec2(dot(eye,modelViewMatrix[0].xyz),dot(eye,modelViewMatrix[1].xyz));
+  `)
+  shader.fragmentShader='varying vec2 pupilShift;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   vec2 apertureUV=vMapUv-.5+.105*pupilShift;
+   vec2 coords=apertureUV+.5;
+   vec3 pupil=texture2D(map,coords).rgb;
+   float edge=length(vMapUv-.5);
+   diffuseColor.rgb*=mix(pupil,vec3(.007,.018,.039),smoothstep(.405,.5,edge));
+  `).replace('#include <emissivemap_fragment>',`
+   totalEmissiveRadiance*=pupil*(1.-smoothstep(.38,.49,edge));
+  `).replace('#include <opaque_fragment>',`
    vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
    vec3 sun=normalize(vec3(-.66,.55,.46));
    float cosine=max(0.,dot(ray,sun));
@@ -205,7 +226,23 @@ export function buildBody(parent){
  barrel(.824,.036,.17,iron,V(),up,.024)
  barrel(.84,.115,.163,trim)
  barrel(.802,.161,.181,rubber)
- barrel(.735,.176,.272,yellow,V(),up,.014)
+ barrel(.712,.176,.27,rubber)
+ // Each cover has a rolled upper and lower edge. Leave the dark gasket
+ // exposed between the segments and around each service fastener.
+ const seamCount=8
+ const arc=tau/seamCount
+ for(let i=0;i<seamCount;i++){
+  const span=new T.LatheGeometry([
+   [.71,.178],[.727,.18],[.735,.187],[.735,.261],[.727,.27],[.71,.272]
+  ].map(([r,h])=>new T.Vector2(r,h)),20,i*arc+.004,arc-.008)
+  const uv=span.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setX(j,(uv.getX(j)+i)*.63)
+  add(span,yellow)
+  for(const offset of [-.028,.028]){
+   const a=i*arc+offset
+   bolt(radial(a,.736,.222),radial(a,1,0),.007)
+  }
+ }
  barrel(.725,.266,.287,dark)
  turn([[.716,.278],[.704,.292],[.644,.354],[.522,.488],[.426,.566],[.37,.58],[0,.58]],iron)
  ring(.712,.006,steel,V(0,.281,0))
@@ -218,9 +255,8 @@ export function buildBody(parent){
   bolt(radial(angle,.827,.137),axis,.012)
   if(i%2===0)bolt(radial(angle,.703,-.322),axis,.013)
   if(i%3===0){
-   const seam=new T.BoxGeometry(.009,.079,.013)
-   seam.rotateY(angle)
-   add(seam,rubber,radial(angle,.734,.224))
+   const seam=new T.BoxGeometry(.009,.035,.014).rotateY(angle)
+   add(seam,rubber,radial(angle,.835,.139))
   }
  }
  for(let i=0;i<6;i++){
@@ -230,6 +266,26 @@ export function buildBody(parent){
   barrel(.174,-.05,.054,iron,pivot,axis,.018,36)
   barrel(.148,.052,.08,steel,pivot,axis,.007,36)
   barrel(.132,.078,.087,rubber,pivot,axis,.003,36)
+  ring(.161,.006,trim,pivot.clone().addScaledVector(axis,.047),axis,32)
+  const tangent=radial(angle+pi/2,1,0)
+  for(const sign of [-1,1]){
+   const anchor=pivot.clone().addScaledVector(tangent,sign*.176)
+   const mount=anchor.clone().addScaledVector(axis,.008)
+   add(new T.BoxGeometry(.085,.115,.058).rotateY(angle),iron,mount)
+   for(const y of [-.032,.032]){
+    const port=mount.clone().add(V(0,y,0)).addScaledVector(axis,.029)
+    barrel(.025,0,.013,steel,port,axis,.002,6)
+    barrel(.018,.013,.027,trim,port,axis,.004,16)
+    barrel(.013,.027,.032,rubber,port,axis,.002,16)
+    barrel(.01,.032,.036,sign>0?gold:steel,port,axis,.001,12)
+   }
+   const returnLine=mount.clone().add(V(0,-.052,0))
+   const elbow=returnLine.clone().addScaledVector(tangent,sign*.028).add(V(0,-.049,0))
+   const inlet=elbow.clone().addScaledVector(axis,-.044)
+   const path=new T.CatmullRomCurve3([returnLine,elbow,inlet])
+   add(new T.TubeGeometry(path,8,.012,8,false),rubber)
+   barrel(.018,-.01,.01,steel,inlet,axis,.003,8)
+  }
  }
  // Raised cooling fins, fill ports and rivets around the sloped upper shell.
  for(const angle of [-.81,.78,2.28,-2.32]){
@@ -240,14 +296,18 @@ export function buildBody(parent){
    const offset=V(x,y,z).applyAxisAngle(V(1,0,0),slope).applyAxisAngle(up,angle)
    add(geometry,material,base.clone().add(offset))
   }
+  vent(new T.BoxGeometry(.17,.014,.17),rubber,0,-.009,0)
   vent(new T.BoxGeometry(.152,.039,.152),dark,0,0,0)
   for(let i=0;i<7;i++)vent(new T.BoxGeometry(.132,.018,.011),trim,0,.025,(i-3)*.019)
-  for(const x of [-.074,.074])vent(new T.BoxGeometry(.009,.03,.15),steel,x,.022,0)
+  for(const x of [-.074,.074]){
+   vent(new T.BoxGeometry(.009,.03,.15),steel,x,.022,0)
+   for(const z of [-.08,.08])vent(new T.CylinderGeometry(.006,.006,.008,6),steel,x,.018,z)
+  }
  }
- const label=new T.PlaneGeometry(.4,.1,24,3)
+ const label=new T.PlaneGeometry(.425,.108,28,4)
  const points=label.attributes.position
  for(let i=0;i<points.count;i++){
-  const angle=points.getX(i)/.583
+  const angle=points.getX(i)/.583-.055
   const radius=.583-points.getY(i)*.673
   const y=.354+(.644-radius)*.134/.122
   points.setXYZ(i,...radial(angle,radius+.002,y+.003).toArray())
@@ -272,12 +332,17 @@ export function buildBody(parent){
  }
  for(const sign of [-1,1]){
   const side=V(sign*.42,-.062,.776)
+  const housing=new T.BoxGeometry(.102,.212,.085)
+  add(housing,iron,side.clone().add(V(0,0,-.031)))
+  for(const y of [-.089,.089])bolt(side.clone().add(V(sign*.044,y,.012)),front,.007)
   barrel(.093,-.105,.039,dark,side,front,.018,32)
   for(const y of [-.061,.064]){
    const position=side.clone().add(V(0,y,0))
    barrel(.048,.021,.05,trim,position,front,.004,32)
    barrel(.038,.045,.058,rubber,position,front,.003,32)
    barrel(.021,.054,.061,light,position,front,.002,24)
+   barrel(.015,.06,.064,dark,position,front,.002,24)
+   barrel(.009,.064,.066,light,position,front,.001,16)
   }
  }
  // The objective is layered with stepped baffles, an engraved outer rim
@@ -289,9 +354,24 @@ export function buildBody(parent){
  barrel(.363,.112,.132,steel,lens,front,.007)
  barrel(.336,.126,.147,iron,lens,front,.008)
  ring(.322,.009,steel,lens.clone().add(V(0,0,.149)),front)
+ ring(.354,.003,dark,lens.clone().add(V(0,0,.13)),front)
+ ring(.331,.002,trim,lens.clone().add(V(0,0,.147)),front)
+ for(let i=0;i<64;i++){
+  const a=i*tau/64
+  const groove=new T.BoxGeometry(.005,.018,.012).rotateZ(-a)
+  add(groove,iron,lens.clone().add(V(.367*Math.sin(a),.367*Math.cos(a),.091)))
+ }
+ for(let i=0;i<4;i++){
+  const a=tau*(i+.5)/4
+  const clamp=new T.BoxGeometry(.025,.033,.014).rotateZ(-a)
+  add(clamp,dark,lens.clone().add(V(.327*Math.sin(a),.327*Math.cos(a),.151)))
+  bolt(lens.clone().add(V(.327*Math.sin(a),.327*Math.cos(a),.157)),front,.006)
+ }
  ring(.303,.012,rubber,lens.clone().add(V(0,0,.151)),front)
  ring(.292,.004,light,lens.clone().add(V(0,0,.161)),front)
  ring(.28,.006,trim,lens.clone().add(V(0,0,.159)),front)
+ ring(.274,.004,iron,lens.clone().add(V(0,0,.16)),front)
+ ring(.268,.002,steel,lens.clone().add(V(0,0,.168)),front)
  for(let i=0;i<12;i++){
   const a=tau*i/12
   bolt(lens.clone().add(V(.346*Math.sin(a),.346*Math.cos(a),.131)),front,.01)
@@ -311,6 +391,8 @@ export function buildBody(parent){
  barrel(.087,-.015,.055,dark,mount)
  barrel(.059,.05,.115,trim,mount)
  barrel(.044,.11,.19,iron,mount)
+ barrel(.066,.069,.077,steel,mount,up,.003,24)
+ for(let i=0;i<4;i++)bolt(mount.clone().add(radial(i*tau/4,.07,.055)),up,.009)
  const dish=mount.clone().add(V(0,.215,0))
  const direction=V(-.49,.65,.58).normalize()
  rod(mount.clone().add(V(0,.167,0)),dish,.025,dark)
@@ -339,6 +421,8 @@ export function buildBody(parent){
   barrel(.031,.051,.106,trim,foot)
   barrel(.019,.105,.16,dark,foot)
   barrel(.005,.16,height,steel,foot,up,.001,12)
+  barrel(.013,.152,.177,trim,foot,up,.002,12)
+  barrel(.007,height-.017,height+.003,dark,foot,up,.002,12)
  }
  // The stationary fittings follow one chassis transform. One draw per finish.
  for(const [material,parts] of batches){

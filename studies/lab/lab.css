@@ -167,3 +167,14 @@ canvas:not(.live){opacity:0;pointer-events:none}
  .surveyor #screen{aspect-ratio:1.42}
  .surveyor #preview{object-fit:contain}
 }
+
+.surveyor #desk .line{justify-content:flex-start;gap:12px;flex-wrap:wrap}
+.surveyor #desk .line a{margin-left:auto}
+#hydraulics{border:var(--rule);border-radius:20px;padding:8px 13px;font:650 13px Manrope,sans-serif}
+#hydraulics:hover{background:#faf9f7;color:#121212}
+#pinDistance{font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+ .surveyor #desk .line{gap:6px}
+ #pinDistance{order:4;width:100%}
+ #hydraulics{padding:7px 9px;font-size:12px}
+}

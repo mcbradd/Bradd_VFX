@@ -1,3 +1,4 @@
+import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js'
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 
@@ -131,26 +132,79 @@ function part(materials,draw){
  return group
 }
 
+function armor(add,outline,cutouts,side){
+ // The outer skin is one continuous stamped part with open, chamfered pockets.
+ const path=points=>points.map(point=>new T.Vector2(...point))
+ const shape=new T.Shape(path(outline))
+ for(const opening of cutouts)shape.holes.push(new T.Path(path(opening)))
+ const shell=new T.ExtrudeGeometry(shape,{
+  depth:.021,bevelThickness:.004,bevelSize:.005,bevelSegments:1
+ })
+ const {position,normal,uv}=shell.attributes
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+  const edge=Math.abs(normal.getZ(i))<.5
+  uv.setXY(i,x*1.15,edge?z*1.45+y*1.4:y*1.4+.5)
+ }
+ add(shell,0xffffff,0,0,side*.136-.0105)
+}
+
 function upperLink(materials){
- return part(materials,({add,plate,box,bolt,hinge})=>{
+ return part(materials,({add,plate,box,bolt,hinge,disc})=>{
   hinge(0,.155,.252)
   hinge(upperLength,.171,.265)
-  box(.52,0,0,.94,.18,.23,steel)
-  plate([[.13,-.133],[.83,-.133],[.9,-.08],[.9,.085],[.81,.144],[.22,.144],[.13,.08]],.285,0xffffff)
+  const outline=[[.145,-.117],[.802,-.117],[.885,-.075],[.885,.081],
+   [.812,.131],[.229,.131],[.145,.074]]
+  const pockets=[
+   [[.25,-.071],[.39,-.071],[.476,.084],[.27,.084],[.25,.052]],
+   [[.469,-.071],[.755,-.071],[.78,-.05],[.78,.062],[.746,.084],[.561,.084]]
+  ]
+  // Dark internal spar under a pair of pierced side plates.
+  plate(outline,.226,0x75522f,0,.006)
+  box(.51,0,0,.81,.165,.224,steel)
   for(const side of [-1,1]){
-   const z=side*.15
-   for(const x of [.22,.83])for(const y of [-.085,.087])bolt(x,y,z)
-   for(const points of [[[.265,-.082],[.415,-.082],[.51,.08],[.265,.08]],
-      [[.49,-.082],[.756,-.082],[.756,.08],[.587,.08]]]){
-    plate(points,.012,0x65482b,z,0)
-    plate(points.map(([x,y])=>[x,y*.8]),.008,0xa87334,z+side*.006,0)
+   armor(add,outline,pockets,side)
+   for(const polygon of pockets){
+    plate(polygon,.004,0x96632b,side*.114,0)
    }
-   box(.46,-.145,side*.119,.47,.018,.032,black)
-   for(let j=0;j<3;j++)box(.82+j*.027,-.072,side*.13,.012,.11,.038,alloy)
-   const cable=new T.CatmullRomCurve3([V(.14,-.102,side*.09),V(.24,-.238,side*.11),
-    V(.41,-.31,side*.12),V(.60,-.27,side*.12),V(.713,-.13,side*.105)])
-   add(new T.TubeGeometry(cable,17,.017,7,false),black)
-   for(const x of [.22,.68])box(x,-.156,side*.103,.053,.06,.062,steel)
+   for(const x of [.194,.827])for(const y of [-.065,.063]){
+    bolt(x,y,side*.148,.014)
+    disc(x,y,side*.161,.006,.006,black,6)
+   }
+   for(const y of [-.119,.131])box(.52,y,side*.11,.59,.009,.021,0x876537)
+   for(const x of [.326,.629]){
+    disc(x,-.096,side*.152,.011,.006,0x645447,10)
+    disc(x,-.096,side*.156,.007,.004,alloy,6)
+   }
+   for(let j=0;j<4;j++)box(.796+j*.02,-.016,side*.152,.009,.05,.005,0x4b3f31)
+   for(const x of [.14,.91]){
+    disc(x,0,side*.109,.07,.035,steel)
+    disc(x,0,side*.128,.044,.008,alloy,12)
+   }
+   // Split bearing races and a narrow witness mark on the service cover.
+   for(const x of [0,upperLength]){
+    const r=x ? .171 : .155
+    const face=side*(x ? .201 : .194)
+    for(let j=0;j<3;j++){
+     const a=j*tau/3+.2
+     disc(x+r*.32*Math.cos(a),r*.32*Math.sin(a),face,.008,.008,black,8)
+    }
+    box(x+r*.81,0,side*.153,.025,.016,.009,0xdaa748)
+    // Recessed lock ring with two spanner holes on opposite sides.
+    for(const direction of [-1,1]){
+     const z=side*(x ? .176 : .17)
+     disc(x,direction*r*.64,z,.012,.008,black,10)
+     disc(x,direction*r*.64,z+side*.004,.007,.005,steel,8)
+    }
+   }
+  }
+  for(const y of [-.12,.134]){
+   box(.52,y,0,.614,.012,.231,0xffffff)
+   for(const x of [.264,.745])box(x,y*1.036,0,.015,.011,.219,0x554533)
+  }
+  for(const x of [.207,.805]){
+   box(x,-.11,0,.034,.03,.194,steel)
+   box(x,-.127,0,.021,.014,.198,alloy)
   }
  })
 }
@@ -158,88 +212,117 @@ function upperLink(materials){
 function lowerLink(materials){
  return part(materials,({add,plate,box,bolt,hinge,disc})=>{
   hinge(lowerLength,.117,.174)
+  const outline=[[.216,-.1],[.296,-.131],[1.067,-.11],[1.151,-.06],
+   [1.151,.075],[1.069,.119],[.314,.132],[.216,.085]]
+  const opening=[[.373,-.078],[.614,-.074],[.553,.077],[.394,.084],[.373,.055]]
+  plate(outline,.209,0x81552e,0,.005)
   box(.626,0,0,1.132,.135,.14,steel)
   for(const side of [-1,1]){
-   const z=side*.10
-   box(.688,.009,z,1.145,.067,.055,black)
-   for(const x of [.24,1.12,1.40])box(x,0,z,.062,.138,.074,alloy)
-   add(new T.CylinderGeometry(.032,.032,1.38,16).rotateZ(pi/2),nickel,.79,.046,z)
-   add(new T.CylinderGeometry(.048,.048,.19,16).rotateZ(pi/2),steel,1.29,-.035,z)
-   box(1.29,-.016,z,.22,.056,.038,alloy)
-   box(1.36,.01,z,.044,.13,.072,black)
-   box(.15,0,z,.23,.19,.069,steel)
-   bolt(.15,0,side*.145,.024)
-   box(1.445,0,z,.153,.141,.06,steel)
-   bolt(1.39,0,side*.14)
+   const z=side*.078
+   // An exposed guide and a polished sliding rail meet the ankle fork.
+   add(new T.CylinderGeometry(.034,.034,1.36,20).rotateZ(pi/2),nickel,.782,.04,z)
+   add(new T.CylinderGeometry(.041,.041,.65,20).rotateZ(pi/2),black,.658,-.036,z)
+   for(const x of [.265,1.19,1.415]){
+    box(x,0,z,.056,.188,.088,steel)
+    box(x,0,z,.022,.202,.096,alloy)
+   }
+   for(const x of [1.218,1.436]){
+    add(new T.CylinderGeometry(.049,.049,.034,18).rotateZ(pi/2),black,x,.04,z)
+    add(new T.CylinderGeometry(.045,.045,.011,18).rotateZ(pi/2),alloy,x+.018,.04,z)
+   }
+   for(const x of [1.236,1.248,1.26]){
+    add(new T.CylinderGeometry(.039,.039,.007,16).rotateZ(pi/2),steel,x,.04,z)
+   }
+   const fork=[[1.36,-.093],[1.484,-.097],[1.564,-.059],[1.566,.063],
+    [1.485,.091],[1.36,.083],[1.334,.038]]
+   plate(fork,.049,steel,side*.098,.004)
+   bolt(1.405,.023,side*.122,.017)
+   disc(1.475,-.044,side*.128,.018,.009,black,8)
+   disc(1.475,-.044,side*.134,.011,.007,alloy,6)
+   plate([[.075,-.091],[.227,-.089],[.271,.068],[.157,.115],[.071,.068]],.052,steel,side*.095,.005)
+   bolt(.156,0,side*.121,.023)
+   armor(add,outline,[opening],side)
+   plate(opening,.007,0x926333,side*.116,0)
+   const inset=[[.387,-.065],[.596,-.06],[.544,.061],[.405,.068],[.387,.045]]
+   plate(inset,.004,0xb47c3e,side*.121,0)
+   for(const x of [.411,.505])disc(x,-.042,side*.124,.007,.003,0x694723,8)
+   for(const x of [.306,1.066])for(const y of [-.066,.064])bolt(x,y,side*.148,.014)
+   // Stencilled service warning and three cut slots in the end shield.
+   const warning=[[.896,-.038],[.974,-.04],[.937,.036]]
+   plate(warning,.003,0x352f26,side*.151,0)
+   plate([[.907,-.03],[.963,-.031],[.937,.023]],.003,0xffffff,side*.153,0)
+   box(.937,-.007,side*.155,.007,.023,.002,black)
+   disc(.937,-.022,side*.156,.004,.003,black,6)
+   for(let j=0;j<3;j++)box(.956+j*.028,.061,side*.152,.013,.043,.004,0x473527)
+   for(const x of [.665,.708])disc(x,-.055,side*.152,.009,.004,0x79552c,10)
+   box(1.143,0,side*.127,.064,.176,.044,steel)
+   bolt(1.142,.053,side*.15,.013)
   }
-  plate([[.213,-.116],[.28,-.137],[1.09,-.115],[1.18,-.064],[1.18,.091],[1.06,.125],[.32,.136],[.22,.094]],.263,0xffffff)
-  box(1.17,0,0,.09,.24,.244,steel)
-  box(1.17,.12,0,.07,.018,.242,alloy)
-  box(1.18,-.117,0,.055,.018,.235,alloy)
   for(const s of [-1,1]){
-   box(.83,s*.128,0,.53,.016,.196,0x745126)
-   box(.83,s*.138,0,.48,.01,.175,0xffffff)
-   for(let i=0;i<4;i++)box(.91+i*.041,s*.148,0,.015,.008,.101,black)
-   for(const z of [-.075,.075])box(.322,s*.145,z,.12,.018,.018,alloy)
-   box(.255,s*.14,0,.066,.037,.158,steel)
-   box(.248,s*.16,0,.039,.008,.114,alloy)
+   box(.704,s*.112,0,.813,.026,.254,0xffffff)
+   box(.38,s*.132,0,.097,.012,.206,0x8d673e)
+   box(.81,s*.127,0,.478,.012,.2,0x764f2a)
+   box(.81,s*.135,0,.458,.006,.183,0xffffff)
+   for(let i=0;i<4;i++)box(.894+i*.041,s*.139,0,.014,.004,.102,black)
+   for(const z of [-.075,.075]){
+    box(.34,s*.136,z,.141,.025,.023,alloy)
+    box(.331,s*.15,z,.071,.005,.014,steel)
+   }
+   for(const x of [.56,.778,1.055]){
+    add(new T.CylinderGeometry(.011,.011,.008,8),steel,x,s*.139,.075)
+    add(new T.CylinderGeometry(.006,.006,.006,6),black,x,s*.144,.075)
+   }
+   box(.278,s*.14,0,.062,.035,.158,steel)
+   box(.264,s*.161,0,.036,.008,.108,alloy)
   }
-  for(const side of [-1,1]){
-   const z=side*.14
-   for(const x of [.32,1.08])for(const y of [-.076,.076])bolt(x,y,z)
-   const panel=[[.39,-.097],[.59,-.085],[.50,.095],[.39,.095]]
-   plate(panel,.009,0x704523,z,0)
-   plate(panel.map(([x,y])=>[x+.012,y*.76]),.007,0xb1772f,z+side*.005,0)
-   for(let j=0;j<3;j++)box(0.95+j*.034,.074,z,.019,.064,.012,black)
-   plate([[0.857,-.045],[0.962,-.048],[0.91,.05]],.008,black,z,0)
-   plate([[0.871,-.038],[0.948,-.04],[0.91,.034]],.006,0xffffff,z+side*.005,0)
-   box(0.91,-.006,z+side*.009,.01,.035,.012,black)
-   disc(0.91,-.029,z+side*.009,.006,.013,black,6)
-   box(1.205,0,side*.124,.13,.205,.045,steel)
-   bolt(1.22,.052,side*.15)
-  }
+  box(1.16,0,0,.085,.237,.241,steel)
+  for(const sign of [-1,1])box(1.178,sign*.119,0,.05,.012,.225,alloy)
  })
 }
 
 function footPad(materials){
- return part(materials,({add,box,bolt})=>{
-  function hub(r,h,y,c){add(new T.CylinderGeometry(r,r,h,24),c,0,y,0)}
-  hub(.135,.08,.128,steel)
-  hub(.164,.04,.088,alloy)
-  hub(.181,.051,.05,black)
-  hub(.146,.021,.019,steel)
+ return part(materials,({add})=>{
+  const hubProfile=[[0,.008],[.128,.008],[.155,.019],[.168,.033],[.174,.064],
+   [.166,.078],[.145,.082],[.132,.095],[.127,.121],[.123,.138],[.11,.156],[0,.156]]
+  add(new T.LatheGeometry(hubProfile.map(p=>new T.Vector2(...p)),32),steel)
+  function hub(r,h,y,c){add(new T.CylinderGeometry(r,r,h,32),c,0,y,0)}
+  hub(.176,.03,.055,black)
+  hub(.169,.011,.079,alloy)
+  hub(.134,.013,.107,black)
+  hub(.125,.009,.143,alloy)
   for(let i=0;i<3;i++){
-   const a=i*tau/3, x=Math.cos(a), z=Math.sin(a)
-   function shoe(r,y,w,h,d,colour){
-    add(new T.BoxGeometry(w,h,d).rotateY(-a),colour,x*r,y,z*r)
+   const angle=i*tau/3
+   const x=Math.cos(angle), z=Math.sin(angle)
+   function shoe(g,r,height,lateral,color){
+    add(g.rotateY(-angle),color,x*r-z*lateral,height,z*r+x*lateral)
    }
-   shoe(.215,.023,.203,.042,.132,black)
-   shoe(.208,.058,.181,.037,.125,steel)
-   shoe(.246,.08,.088,.024,.104,alloy)
-   shoe(.148,.101,.109,.08,.09,steel)
-   shoe(.177,.109,.061,.048,.11,black)
-   shoe(.18,.117,.047,.024,.115,alloy)
-   for(let j=0;j<3;j++)shoe(.25+j*.026,.011,.014,.02,.14,steel)
+   // Rubber tread, tapered sole plate and transverse hinge pins.
+   const sole=new T.Shape([[-.103,-.067],[.064,-.074],[.098,-.052],[.098,.052],
+    [.064,.074],[-.103,.067]].map(p=>new T.Vector2(...p)))
+   const pad=new T.ExtrudeGeometry(sole,{depth:.024,bevelEnabled:true,
+    bevelSegments:1,bevelSize:.005,bevelThickness:.004})
+   shoe(pad.rotateX(-pi/2),.221,.014,0,black)
+   const toe=new T.Shape([[-.1,-.06],[.05,-.061],[.096,-.044],[.096,.044],
+    [.05,.061],[-.1,.06]].map(p=>new T.Vector2(...p)))
+   const cap=new T.ExtrudeGeometry(toe,{depth:.026,bevelEnabled:true,
+    bevelSegments:1,bevelSize:.006,bevelThickness:.005})
+   shoe(cap.rotateX(-pi/2),.216,.046,0,steel)
+   for(const side of [-1,1]){
+    shoe(new T.BoxGeometry(.081,.07,.021),.165,.094,side*.046,steel)
+    shoe(new T.CylinderGeometry(.025,.025,.011,14).rotateX(pi/2),.183,.108,side*.063,black)
+    shoe(new T.CylinderGeometry(.017,.017,.009,8).rotateX(pi/2),.183,.108,side*.071,alloy)
+    shoe(new T.CylinderGeometry(.011,.011,.008,6),.271,.082,side*.036,nickel)
+   }
+   shoe(new T.CylinderGeometry(.023,.023,.113,16).rotateX(pi/2),.183,.108,0,alloy)
+   shoe(new T.BoxGeometry(.084,.018,.093),.239,.082,0,0x777573)
+   shoe(new T.BoxGeometry(.069,.011,.066),.246,.096,0,steel)
+   for(const offset of [-.023,0,.023]){
+    shoe(new T.BoxGeometry(.011,.005,.054),.246+offset,.103,0,0x8a8984)
+   }
+   for(let j=0;j<4;j++)shoe(new T.BoxGeometry(.013,.014,.132),.198+j*.03,.007,0,0x404247)
+   shoe(new T.BoxGeometry(.008,.016,.046),.312,.065,0,alloy)
   }
  })
-}
-
-function actuator(materials){
- const sleeve=part(materials,({add})=>{
-  function section(x,r,d,c){
-   add(new T.CylinderGeometry(r,r,d,16).rotateZ(pi/2),c,x,0,0)
-  }
-  section(.155,.049,.31,steel)
-  section(.293,.057,.039,black)
-  section(.319,.052,.019,alloy)
-  section(.024,.063,.048,black)
-  section(.066,.057,.032,alloy)
- })
- const shaft=part(materials,({add})=>{
-  add(new T.CylinderGeometry(.026,.026,.36,12).rotateZ(pi/2),nickel,-.18,0,0)
-  add(new T.CylinderGeometry(.054,.054,.058,16).rotateZ(pi/2),black,-.024,0,0)
- })
- return {sleeve,shaft}
 }
 
 function orient(group,a,b,side){
@@ -252,7 +335,7 @@ function orient(group,a,b,side){
 export function buildLegs(parent,body){
  const materials=[finish(false),finish(true)]
  const upper=upperLink(materials),lower=lowerLink(materials),foot=footPad(materials)
- const {sleeve,shaft}=actuator(materials)
+ const kit=hydraulicKit(materials[0])
  const legs=Array.from({length:6},(_,i)=>{
   const angle=tau*(i+.5)/6
   const spread=[32,113,150,210,243,328][i]*pi/180
@@ -265,8 +348,9 @@ export function buildLegs(parent,body){
    parent.add(instance)
    return instance
   }
-  return {angle:spread,direction,mount,upper:copy(upper,'femur'),lower:copy(lower,'tibia'),
-    foot:copy(foot,'foot'),sleeve:copy(sleeve,'cylinder'),shaft:copy(shaft,'piston'),
+  const femur=copy(upper,'femur'),tibia=copy(lower,'tibia')
+  return {angle:spread,direction,mount,upper:femur,lower:tibia,
+    foot:copy(foot,'foot'),drive:attachDrives(kit,copy,femur,tibia,upperLength),
     joints:[V(),V(),V()]}
  })
  const poses=legs.map(()=>({foot:V(),normal:V(),weight:0}))
@@ -326,22 +410,18 @@ export function buildLegs(parent,body){
    const splay=[-.12,.34,0,0,-.14,.69][i]
    pole.applyAxisAngle(axis,splay)
    side.crossVectors(axis,pole).normalize()
-   const along=(upperLength**2-lowerLength**2+length**2)/(2*length)
+   // Convert requested reach to cylinder stroke, then close the pinned linkage.
+   const stroke=driveLength(length,upperLength,lowerLength)
+   const along=upperLength*(upperLength-lowerLength*kneeCosine(stroke))/length
    const bend=Math.sqrt(Math.max(0,upperLength**2-along**2))
    knee.copy(hip).addScaledVector(axis,along).addScaledVector(pole,bend)
    orient(leg.upper,hip,knee,side)
    orient(leg.lower,knee,ankle,side)
-   const a=V(.57,-.12,0).applyQuaternion(leg.upper.quaternion).add(hip)
-   const b=V(.41,-.125,0).applyQuaternion(leg.lower.quaternion).add(knee)
-   orient(leg.sleeve,a,b,side)
-   leg.shaft.position.copy(b)
-   leg.shaft.quaternion.copy(leg.sleeve.quaternion)
-   const extension=a.distanceTo(b)
-   leg.sleeve.scale.x=Math.min(1,extension/.4)
-   leg.shaft.scale.x=Math.max(.05,extension-.23*leg.sleeve.scale.x)/.36
+   leg.drive.pose(side,stroke)
   }
   return travel
  }
+ update.drives=legs.map(leg=>leg.drive)
  update.joints=legs.map(leg=>leg.joints)
  return update
 }

@@ -40,6 +40,9 @@ with sync_playwright() as p:
       const g=await buildGround(root,settings),walk=buildLegs(rig,body)
       const feet=rig.children.filter(o=>o.name.endsWith(' foot'))
       let samples=0,drift=0,lengthError=0,contactError=0
+      let pinError=0,exposure=Infinity,overlap=Infinity
+      const ranges=Array.from({length:6},()=>[Infinity,0])
+      if(walk.drives.length!==6)throw Error('Missing ram pair')
       for(const s of [0,42,9917]){
         settings.seed=s
         for(let mode=0;mode<4;mode++){
@@ -51,6 +54,18 @@ with sync_playwright() as p:
             feet.forEach(({position:{x,y,z}},i)=>{
               const [a,b,c]=walk.joints[i]
               lengthError=Math.max(lengthError,Math.abs(a.distanceTo(b)-1.04),Math.abs(b.distanceTo(c)-1.58))
+              const d=walk.drives[i],range=ranges[i]
+              range[0]=Math.min(range[0],d.stroke)
+              range[1]=Math.max(range[1],d.stroke)
+              exposure=Math.min(exposure,d.exposed)
+              overlap=Math.min(overlap,d.overlap)
+              const rootPin=a.clone().lerp(b,.32/1.04)
+              const shinPin=b.clone().lerp(c,.82/1.58)
+              for(const group of [d.barrel,d.sleeve,d.rod]){
+                if(!group.scale.equals(new T.Vector3(1,1,1)))throw Error('Stretched hydraulic part')
+              }
+              pinError=Math.max(pinError,d.barrel.position.distanceTo(rootPin),
+                d.rod.position.distanceTo(shinPin),Math.abs(d.stroke-rootPin.distanceTo(shinPin)))
               const gap=y-g.height(x,z,travel)
               contactError=Math.max(contactError,-gap)
               if(Math.abs(gap)<1e-9){
@@ -76,15 +91,25 @@ with sync_playwright() as p:
           surfaceError=Math.max(surfaceError,Math.abs(hit.point.y-g.height(x,z,d)))
         }
       }
-      return {samples,lengthError,drift,contactError,surfaceError}
+      return {samples,lengthError,drift,contactError,surfaceError,pinError,exposure,overlap,ranges}
     }""")
     print(result,flush=True)
     assert result['samples']==64800
+    assert result['pinError']<1e-8 and min(result['exposure'],result['overlap'])>0
+    assert all(hi-lo>.2 for lo,hi in result['ranges'])
     assert max(result[k] for k in ('lengthError','drift','contactError','surfaceError'))<1e-5
     canvas=page.locator('canvas')
     def snap():
         page.evaluate('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))')
         return canvas.screenshot()
+    page.locator('#hydraulics').click()
+    value=page.locator('#pinDistance')
+    value.wait_for(state="visible")
+    start=value.inner_text()
+    page.locator('#time').fill('285')
+    page.wait_for_function("v=>document.querySelector('#pinDistance').innerText!==v",arg=start)
+    page.locator('#reset').click()
+    assert not value.is_visible()
     for key in ('relief','rocks','roughness','gain'):
         el=page.locator('#'+key)
         el.fill('0' if key!='gain' else '30')

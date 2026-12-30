@@ -1,6 +1,6 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,speeds} from './surveyor-legs.js'
-import {buildBody} from './surveyor-body.js'
+import {buildLegs,speeds} from './surveyor-legs.js?v=ram2'
+import {buildBody} from './surveyor-body.js?v=ram2'
 import {buildGround} from './surveyor-ground.js'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
@@ -130,10 +130,17 @@ function rigDisplay(){
 export async function build(settings){
  const body=put(new T.Group()),floor=put(new T.Group())
  const walk=buildLegs(world,body),diagnose=rigDisplay()
+ // The same solved assemblies remain visible against the Effects skeleton.
+ const hydraulicView=walk.drives.flatMap(d=>[d.barrel,d.sleeve,d.rod]).map(source=>{
+  const twin=source.clone()
+  fx.add(twin)
+  return {source,twin}
+ })
+ const close=walk.drives[5]
  const [ground]=await Promise.all([buildGround(floor,settings),buildBody(body),environment('coastal_rocks',.54,1,2.6)])
  scene.background=null
  body.traverse(o=>{
-  if(o.isMesh&&o.material.metalness>.3){o.material.envMap=scene.environment;o.material.envMapIntensity=.82}
+  if(o.isMesh&&o.material.metalness>.3){o.material.envMap=scene.environment;o.material.envMapIntensity=.89}
  })
  const groundMaterials=new Set()
  floor.traverse(o=>{
@@ -160,6 +167,13 @@ export async function build(settings){
    diagnose(walk.joints)
    target.y=.833+.25*(ground.height(0,0,travel)+ground.height(1,0,travel)+ground.height(-1,0,travel)+ground.height(0,1,travel))
    this.distance=mode===3?9.85:9.18
+   target.x=target.z=0
+   if(settings.inspect){
+    target.copy(close.start).lerp(close.end,.5)
+    target.y+=.14
+    this.distance=3.65
+    settings.readout.textContent=Math.round(close.stroke*1000)+' mm between pins'
+   }
    aperture=4*Math.pow(2,(1-gain)*3)
   },
   before(r,camera){
@@ -168,10 +182,15 @@ export async function build(settings){
    camera.setFocalLength(45*Math.min(1,2.06/camera.aspect))
    camera.updateMatrixWorld()
    body.updateMatrixWorld(true)
-   focus=-optic.set(0,-.055,1.12).applyMatrix4(body.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z
+   if(settings.inspect)focus=-optic.copy(target).applyMatrix4(camera.matrixWorldInverse).z-.16
+   else focus=-optic.set(0,-.055,1.12).applyMatrix4(body.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z
   },
   render(r,camera,mode){
    fx.visible=mode===3
+   if(mode===3)for(const {source,twin} of hydraulicView){
+    twin.position.copy(source.position)
+    twin.quaternion.copy(source.quaternion)
+   }
    if(mode===0)lens(r,camera,focus,aperture)
    else r.render(scene,camera)
   }

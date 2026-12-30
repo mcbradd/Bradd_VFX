@@ -10,7 +10,7 @@ The [joint deformation trial](field-craft.md#post-18) motivates separate rigid l
 
 The [solver](../studies/lab/surveyor-legs.js) uses six fixed chassis mounts and two groups half a cycle apart. Each stance lasts 59% of a cycle, so there is an interval with both groups down. For speed v and period T, the local fore-aft displacement during stance is vT times (0.295 minus phase). Its derivative cancels chassis speed. During swing a cubic step restores one full stride and a squared sine clears the surface. Each pose can be evaluated directly after a seek. Gait buttons keep accumulated distance but switch the pose immediately.
 
-A height query interpolates the actual three vertices of the triangle beneath the sole centre. Four additional samples estimate a normal across the shoe. Offset the ankle 18 cm along that normal. Support weights drive chassis height and tilt. For link lengths a and b and hip-to-ankle distance d, the knee projects (a² − b² + d²)/(2d) along the leg axis. The perpendicular component is the remaining side of the right triangle. Rotate the bend direction around that axis to give the knee clearance. The piston follows two transformed attachment points. The solver assumes reachable terrain. It does not simulate torque, slip, collision between toes or weight transfer through deformable soil.
+A height query interpolates the actual three vertices of the triangle beneath the sole centre. Four additional samples estimate a normal across the shoe. Offset the ankle 18 cm along that normal. Support weights drive chassis height and tilt. For link lengths a and b and hip-to-ankle distance d, the knee projects (a² − b² + d²)/(2d) along the leg axis. The perpendicular component is the remaining side of the right triangle. Rotate the bend direction around that axis to give the knee clearance. The pin-to-pin stroke determines the knee angle. The solver assumes reachable terrain. It does not simulate torque, slip, collision between toes or weight transfer through deformable soil.
 
 | Preset | Speed (m/s) | Period (s) | Lift (m) |
 |---|---:|---:|---:|
@@ -18,6 +18,16 @@ A height query interpolates the actual three vertices of the triangle beneath th
 | Scurry | 1.25 | 0.74 | 0.34 |
 | Crouch | 0.36 | 1.65 | 0.16 |
 | Wide stance | 0.48 | 1.45 | 0.22 |
+
+## Inspect the knee drive
+
+[Follow the near piston pair](https://mcbradd.github.io/Bradd_VFX/studies/lab/?study=walker&view=pistons) and scrub from a raised foot into stance. The readout gives the distance between pin centres. Switch to Effects to see the moving hardware against the two colour-coded tripods.
+
+Two [hydraulic cylinders](../studies/lab/surveyor-drive.js) straddle each knee at ±232 mm. Each pair shares a hinge plane and a commanded length. With upper and lower link lengths a and b and requested reach d, compute the included angle cosine (a² + b² − d²) / (2ab). The cylinder mounts lie 0.72 m and 0.82 m from the knee along those links. Apply the same cosine rule to those lever arms to find the pin spacing. Recover the bend from that spacing, orient the two links, and align each barrel with the resulting pins. This is a kinematic model. It does not simulate hydraulic pressure or actuator force.
+
+The barrel, sliding sleeve and inner rod keep fixed dimensions. Each sliding stage takes half of the travel. The end caps and rod eyes rotate without scaling. A flexible feed line follows the shoulder and barrel fittings. The leg panels have chamfered openings over recessed spars, and the lower rails and toe hinges remain separate from the moving cylinders.
+
+The regression compares reconstructed pin centres to independent points on the solved links. It also checks that both stages retain overlap and the rod shoulders clear the glands. Across 64,800 leg poses the smallest visible clearance was about 21 mm and minimum engagement was 111 mm. These are sampled axial clearances. The test does not cover every possible collision between hoses and armour.
 
 ## Streaming the ground
 

@@ -1,10 +1,10 @@
 import {warmDriver} from '../driver.js?v=1'
-import {entries} from './studies.js?v=survey1'
+import {entries} from './studies.js?v=ram2'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='walker'?'?v=survey1':key==='smoke'?'?v=pressure5':key==='water'?'?v=stone1':'?v=foam1'
+const mediaVersion=key=>key==='walker'?'?v=ram2':key==='smoke'?'?v=pressure5':key==='water'?'?v=stone1':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -152,14 +152,35 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=walker?import('./surveyor.js'):boiler?import('./boiler.js?v=pressure5'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=walker?import('./surveyor.js?v=ram2'):boiler?import('./boiler.js?v=pressure5'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id)
  progress.value=3
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
- reset();get('reset').onclick=reset
+ reset()
+ if(walker){
+  const inspect=document.createElement('button')
+  inspect.id='hydraulics'
+  inspect.textContent='Inspect pistons'
+  inspect.setAttribute('aria-pressed','false')
+  terrain.readout=document.createElement('span')
+  terrain.readout.id='pinDistance'
+  terrain.readout.hidden=true
+  get('type').after(inspect,terrain.readout)
+  function selectDrive(enabled){
+   reset()
+   terrain.inspect=enabled
+   inspect.setAttribute('aria-pressed',String(enabled))
+   terrain.readout.hidden=!enabled
+   inspect.textContent=enabled?'Full view':'Inspect pistons'
+   if(enabled){yaw=.33;pitch=.12}
+  }
+  inspect.onclick=()=>selectDrive(!terrain.inspect)
+  get('reset').onclick=()=>selectDrive(false)
+  if(params.get('view')==='pistons')selectDrive(true)
+ }else get('reset').onclick=reset
  const clamp=T.MathUtils.clamp
  const fingers=new Map()
  function orbit(dx,dy){

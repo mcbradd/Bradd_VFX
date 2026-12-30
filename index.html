@@ -88,7 +88,7 @@
 <a href="studies/lab/?study=fire"><img data-loop="11" loading="lazy" src="studies/lab/fire.webp" alt=""><div>Flash point</div></a>
 <a href="studies/lab/?study=engine"><img data-loop="12" loading="lazy" src="studies/lab/engine.webp" alt=""><div>Spool up</div></a>
 <a href="studies/lab/?study=silk"><img data-loop="13" loading="lazy" src="studies/lab/silk.webp" alt=""><div>Mantle</div></a>
-<a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=survey1" alt=""><div>Surveyor</div></a>
+<a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=ram2" alt=""><div>Surveyor</div></a>
 <a href="studies/lab/?study=meadow"><img data-loop="15" loading="lazy" src="studies/lab/meadow.webp" alt=""><div>Long grass</div></a>
 <a href="studies/lab/?study=clock"><img data-loop="16" loading="lazy" src="studies/lab/clock.webp" alt=""><div>Deadbeat</div></a>
 <a href="studies/lab/?study=arc"><img data-loop="17" loading="lazy" src="studies/lab/arc.webp" alt=""><div>Breakdown</div></a>
@@ -177,7 +177,7 @@ function syncScenes(){
     scenes.classList.remove('animated')
     return
   }
-  if(!sheet.src) sheet.src='scene-loops.mp4?v=survey1'
+  if(!sheet.src) sheet.src='scene-loops.mp4?v=ram2'
   sheet.play().catch(()=>scenes.classList.remove('animated'))
 }
 sheet.onplay=()=>{ if(!sheet.paused) frameId=sheet.requestVideoFrameCallback(paintScenes) }
