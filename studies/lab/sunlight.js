@@ -40,7 +40,13 @@ export function sunlight(mobile,field,uniforms){
  lens.uniforms=uniforms
  const surface=new T.Mesh(new T.PlaneGeometry(10,10,segments,segments),lens)
  surface.frustumCulled=false;stage.add(surface)
- return {map:target.texture,draw(renderer){
+ return {map:target.texture,
+ async warm(renderer){
+  renderer.setRenderTarget(target)
+  await renderer.compileAsync(stage,camera)
+  renderer.setRenderTarget(null)
+ },
+ draw(renderer){
   const old=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha()
   renderer.setClearColor(0,0);renderer.setRenderTarget(target)
   renderer.render(stage,camera);renderer.setClearColor(old,alpha)

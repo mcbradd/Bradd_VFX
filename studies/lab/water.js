@@ -1,6 +1,6 @@
 import {surf} from './surf.js'
 import {shower} from './shower.js'
-import {sunlight} from './sunlight.js'
+import {sunlight} from './sunlight.js?v=2'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
 import {entry} from './entry.js?v=4'
 
@@ -24,6 +24,41 @@ async function cache(url){
  const signature=new Uint8Array(await payload.slice(0,2).arrayBuffer())
  return new Uint8Array(await (signature[0]!==31||signature[1]!==139?payload.arrayBuffer():
   new Response(payload.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
+}
+// tools/bake-coastal-light.py prefilters the HDR into the same six roughness
+// levels as Three's PMREMGenerator, avoiding a synchronous GPU bake on entry.
+async function coastalLight(){
+ try{
+  const bytes=await cache('assets/coastal-light.gz')
+  const count=524160 // six faces, 256 down through 8 pixels
+  if(bytes.length!==count*6)throw Error('Invalid coastal lighting')
+  const rgba=new Uint16Array(count*4)
+  let r=0,g=0,b=0
+  for(let i=0,j=0;i<count;i++,j+=4){
+   r+=bytes[i]|bytes[i+count]<<8
+   g+=bytes[i+2*count]|bytes[i+3*count]<<8
+   b+=bytes[i+4*count]|bytes[i+5*count]<<8
+   rgba[j]=(r+g)<<3;rgba[j+1]=g<<3;rgba[j+2]=(b+g)<<3;rgba[j+3]=0x3c00
+  }
+  let start=0
+  const faces=Array.from({length:6},()=>{
+   const mipmaps=[]
+   for(let width=256;width>=8;width>>=1){
+    const end=start+width*width*4
+    mipmaps.push({width,height:width,data:rgba.subarray(start,end)})
+    start=end
+   }
+   return {width:256,height:256,mipmaps}
+  })
+  // The compressed cube loader accepts explicit RGBA half-float mip chains.
+  const light=new T.CompressedCubeTexture(faces,T.RGBAFormat,T.HalfFloatType)
+  light.colorSpace=T.LinearSRGBColorSpace
+  light.isPMREMTexture=true
+  light.needsUpdate=true
+  scene.environment=scene.background=light
+  scene.environmentIntensity=.56;scene.backgroundIntensity=.66
+  scene.backgroundRotation.y=scene.environmentRotation.y=1.25
+ }catch{await environment('coastal_rocks',.56,.66,1.25)}
 }
 async function tide(){
  const [data,drift]=await Promise.all([cache('reef.gz?v=4'),cache('drift.gz')])
@@ -166,11 +201,11 @@ function whitewater(bursts,mobile){
 
 export async function build(renderer){
  const loader=new T.TextureLoader()
- const [,a,b,flow,reef,coast,spume,chip,bed]=await Promise.all([environment('coastal_rocks',.56,.66,1.25),model('tide/blade'),model('tide/shelf'),tide(),fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),loader.loadAsync('spume.png'),model('tide/chip'),bottom(loader)])
+ const [,a,b,flow,reef,coast,spume,chip,bed]=await Promise.all([coastalLight(),model('tide/blade'),model('tide/shelf'),tide(),fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),loader.loadAsync('spume.png'),model('tide/chip'),bottom(loader)])
  coast.flipY=false
  spume.wrapS=spume.wrapT=T.RepeatWrapping
  spume.anisotropy=4
- // Keep the small HDR for lighting. Sample the visible coast directly,
+ // Keep the lighting cube separate. Sample the visible coast directly,
  // avoiding a low-resolution environment cubemap on the skyline.
  const sky=new T.Mesh(new T.SphereGeometry(80,32,16),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
@@ -192,13 +227,65 @@ export async function build(renderer){
  sky.visible=false
  sky.frustumCulled=false
  scene.add(sky)
- const horizon=await loader.loadAsync('assets/coastal-horizon.webp').catch(()=>null)
- if(horizon){
-  horizon.colorSpace=T.SRGBColorSpace
-  horizon.wrapS=T.RepeatWrapping
-  sky.material.uniforms.coastMap.value=horizon
-  scene.background=null
-  sky.visible=true
+ // The camera sees only a fraction of the panorama. Match its angular
+ // sampling to the drawing buffer, after the view settles on the skyline.
+ let requested=0,loaded=0,timer,transfer
+ const coastMap=sky.material.uniforms.coastMap
+ function releaseCoast(){
+  coastMap.value?.image.close?.()
+  coastMap.value?.dispose()
+  coastMap.value=null
+  sky.visible=false
+  loaded=0
+ }
+ function coastDetail(camera,pitch,visible,invalidate){
+  const halfFov=camera.fov*Math.PI/360
+  const pixels=Math.PI*renderer.domElement.height/Math.tan(halfFov)
+  const constrained=navigator.connection?.saveData||navigator.deviceMemory<=2
+  const limit=Math.min(renderer.capabilities.maxTextureSize,constrained?2048:8192)
+  const tier=pixels>6144?8192:pixels>3072?4096:2048
+  const next=visible&&pitch<halfFov+.035?Math.min(tier,limit):0
+  if(requested===next)return
+  requested=next
+  clearTimeout(timer)
+  transfer?.abort()
+  if(next>=2048&&next>loaded)timer=setTimeout(loadCoast,180)
+  // Retain a recent orbit for quick returns, then free the large GPU texture.
+  if(!next&&loaded)timer=setTimeout(()=>{
+   releaseCoast()
+   scene.background=scene.environment
+   previous.identity()
+   invalidate()
+  },20000)
+  async function loadCoast(){
+   const url='assets/coastal-horizon'+(next===8192?'':'-'+next)+'.webp'
+   transfer=new AbortController()
+   const {signal}=transfer
+   try{
+    let map
+    if(globalThis.createImageBitmap){
+     const response=await fetch(url,{signal})
+     if(!response.ok)throw Error('Coast unavailable')
+     const bitmap=await createImageBitmap(await response.blob(),{imageOrientation:'flipY',premultiplyAlpha:'none'})
+     map=new T.Texture(bitmap)
+     map.needsUpdate=true
+    }else map=await loader.loadAsync(url)
+    if(signal.aborted){map.image.close?.();map.dispose();return}
+    map.colorSpace=T.SRGBColorSpace
+    map.wrapS=T.RepeatWrapping
+    map.generateMipmaps=false
+    map.minFilter=T.LinearFilter
+    releaseCoast()
+    coastMap.value=map
+    sky.visible=true
+    loaded=next
+    scene.background=null
+    previous.identity()
+    invalidate()
+   }catch(error){
+    if(!signal.aborted)console.warn('Keeping the current coast',error)
+   }
+  }
  }
  const sun=key(0xffe4be,3.1,[3.4,6,-7],7)
  scene.fog=new T.FogExp2(0xb7cee1,.038)
@@ -502,7 +589,24 @@ export async function build(renderer){
  const size=new T.Vector2(),clipPlane=[new T.Plane(V(0,1,0),.035)]
  let dynamic=false
  const previous=new T.Matrix4()
- return {sky:horizon?sky:null,target:V(0,.08,0),distance:4.48,angle:.13,elev:.46,
+ return {get sky(){return loaded?sky:null},coastDetail,
+ async warm(camera){
+  // Link the screen, refraction and clipped reflection variants behind playback.
+  await caustics.warm(renderer)
+  await renderer.compileAsync(scene,camera)
+  // Upload the largest maps in separate tasks, so the preview remains responsive.
+  for(const map of [spume,bed.material.map,bed.material.normalMap]){
+   if(globalThis.scheduler?.yield)await scheduler.yield()
+   renderer.initTexture(map)
+  }
+  renderer.setRenderTarget(rt)
+  await renderer.compileAsync(world,camera,scene)
+  renderer.clippingPlanes=clipPlane
+  await renderer.compileAsync(world,camera,scene)
+  renderer.clippingPlanes=[]
+  renderer.setRenderTarget(null)
+ },
+ target:V(0,.08,0),distance:4.48,angle:.13,elev:.46,
  update(t,g,k,elapsed=t){
   const shift=s=>{
    const a=Math.max(0,s-18)

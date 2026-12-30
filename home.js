@@ -1,3 +1,4 @@
+import {warmDriver} from './studies/driver.js?v=1'
 const canvas=document.querySelector('#surface'),video=document.querySelector('video')
 const play=document.querySelector('#play'),mode=document.querySelector('#mode')
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
@@ -65,12 +66,14 @@ function sceneTime(){
  return (resumeTime+(resumeStart===null?0:(performance.now()-resumeStart)/1000))%15
 }
 function sync(){
+ if(live&&(yaw||pitch))dirty=true
  if(resumeTime!==null){
   resumeTime=sceneTime()
   resumeStart=playing&&!suspended()?performance.now():null
  }
  const request=++previewRequest
  cancelAnimationFrame(raf);raf=0;last=0;pacer.reset()
+ if(live&&!playing&&dirty&&!suspended())raf=requestAnimationFrame(frame)
  if(playing&&!suspended()){
   if(live)raf=requestAnimationFrame(frame)
   else {
@@ -99,7 +102,7 @@ function draw(){
   const full=fit(1)
   areaLimit=Math.max(.36,Math.min(1,w*h*full*full/budget))
   scale=Math.min(scale,areaLimit)
-  const ratio=orbiting?full:fit(scale)
+  const ratio=orbiting&&!playing?full:fit(scale)
   quality.width=Math.round(w*full);quality.height=Math.round(h*full)
   const width=Math.max(2,Math.round(w*ratio)),height=Math.max(2,Math.round(h*ratio))
   if(canvas.width!==width)canvas.width=width
@@ -139,7 +142,8 @@ function frame(now){
    const stats=pacer.sample(delta)
    if(stats){
     if(played>=15000||stats.upgrade)upgrade=true
-    const next=stats.slow?Math.max(.36,scale*.72):
+    const floor=yaw||pitch?Math.max(.36,areaLimit*.56):.36
+    const next=stats.slow?Math.max(floor,scale*.72):
      stats.recover?Math.min(areaLimit,scale*1.12):scale
     if(next!==scale){scale=next;dirty=true}
    }
@@ -151,27 +155,13 @@ function frame(now){
  }
  if(playing)raf=requestAnimationFrame(frame)
 }
-// Give a cold graphics driver a head start without blocking links or video.
-// The temporary context lives only until the page obtains its own context.
-function warmDriver(){
- if(typeof OffscreenCanvas==='undefined'||typeof Worker==='undefined')return
- try{
-  const worker=new Worker(new URL('./warm.js?v=1',import.meta.url))
-  return new Promise(resolve=>{
-   const done=()=>{clearTimeout(timer);resolve(worker)}
-   const timer=setTimeout(done,900)
-   worker.onmessage=done
-   worker.onerror=e=>{e.preventDefault();done()}
-  })
- }catch{}
-}
 async function boot(){
  progress.removeAttribute('value')
  mode.replaceChildren("3D Scene Loading",progress)
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage,loadScene}=await import('./studies/stage.js?v=66')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=67')
   if(ticket!==attempt)return
   // Overlap module discovery with driver startup. Let Redline request
   // the mesh only after the scene and a working WebGL context exist.

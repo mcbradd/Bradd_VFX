@@ -1,3 +1,4 @@
+import {warmDriver} from '../driver.js?v=1'
 import {entries} from './studies.js?v=7'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -11,7 +12,7 @@ get('type').textContent=type
 get('number').textContent='STUDY '+String(index+1).padStart(2,'0')
 get('lede').textContent=lead;get('try').textContent=action;get('guide').textContent=notes
 get('sources').innerHTML=sources.map(n=>'<a href="guide.html#post-'+String(n).padStart(2,'0')+'">Source '+n+'</a>').join(' &nbsp; ')
-get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img alt="" src="'+key+'.webp'+mediaVersion(key)+'"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
+get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img loading="lazy" fetchpriority="low" alt="" src="'+key+'.webp'+mediaVersion(key)+'"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const boiler=id==='smoke'
@@ -91,14 +92,21 @@ get('gain').oninput=e=>{gain=e.target.value/100;dirty=true}
 const statusLabel=get('status')
 const progress=statusLabel.querySelector('progress')
 async function run(){
- const {T,V,scene,world,fx,mat}=await import('./common.js')
+ const warming=id==='water'?warmDriver():null
+ const {T,V,scene,world,fx,mat}=await import('./common.js').catch(error=>{
+  warming?.then(worker=>worker?.terminate())
+  throw error
+ })
  progress.value=1
- const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ const worker=await warming
+ let renderer
+ try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
+ finally{worker?.terminate()}
  if(boiler)renderer.userData={capture}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=boiler?import('./boiler.js?v=7'):id==='water'?import('./water.js?v=foam2'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=boiler?import('./boiler.js?v=7'):id==='water'?import('./water.js?v=foam3'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
@@ -135,8 +143,9 @@ async function run(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  const inspecting=freeCamera()
  const normalLimit=boiler?1240000:id==='fire'?780000:id==='water'&&matchMedia('(pointer: coarse)').matches?720000:1350000
+ if(inspecting&&active)scaleFactor=Math.max(.72,scaleFactor)
  const limit=inspecting?(matchMedia('(pointer: coarse)').matches?1440000:4200000):normalLimit
- renderer.setPixelRatio(capture?1:(inspecting?1:scaleFactor)*Math.min(boiler?Math.max(devicePixelRatio,1.25):devicePixelRatio,1.7,Math.sqrt(limit/(w*h))))
+ renderer.setPixelRatio(capture?1:(inspecting&&!active?1:scaleFactor)*Math.min(boiler?Math.max(devicePixelRatio,1.25):devicePixelRatio,1.7,Math.sqrt(limit/(w*h))))
  renderer.setSize(w,h,false);camera.aspect=boiler?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
  dirty=true
  }
@@ -144,23 +153,25 @@ async function run(){
  function render(mode){
  scene.overrideMaterial=mode===1?clay:mode===2?wire:null
  if(demo.sky)demo.sky.visible=mode===0
- scene.background=mode===0?bg:black
+ scene.background=mode===0?(demo.sky?null:bg):black
  world.visible=mode!==3
  if(id==='fire'||id==='smoke')fx.visible=mode!==1&&mode!==2
  if(demo.render)demo.render(renderer,camera,mode)
  else renderer.render(scene,camera)
  if(demo.sky)demo.sky.visible=true
- scene.overrideMaterial=null;scene.background=bg;world.visible=fx.visible=true
+ scene.overrideMaterial=null;scene.background=demo.sky?null:bg;world.visible=fx.visible=true
  }
- let last=performance.now(),wasInspecting=false
+ let last=performance.now(),wasInspecting=false,wasActive=active
  function frame(now){
  const dt=Math.min(.075,(now-last)/1000);last=now
  const inspecting=freeCamera()
- if(inspecting!==wasInspecting){wasInspecting=inspecting;resize()}
- if(active && !document.hidden&&!inspecting){
+ if(inspecting!==wasInspecting||inspecting&&active!==wasActive){late=stable=0;resize()}
+ wasInspecting=inspecting;wasActive=active
+ if(active && !document.hidden){
   late=dt>.039?late+1:Math.max(0,late-1)
   stable=dt<.021?stable+1:0
-  if(late>9&&scaleFactor>.57){scaleFactor=Math.max(.56,scaleFactor*.81);late=0;resize()}
+  const floor=inspecting?.72:.56
+  if(late>9&&scaleFactor>floor){scaleFactor=Math.max(floor,scaleFactor*.81);late=0;resize()}
   if(stable>200&&scaleFactor<1){scaleFactor=Math.min(1,scaleFactor+.08);stable=0;resize()}
  }
  if(active){
@@ -170,6 +181,7 @@ async function run(){
  const d=zoom*demo.distance
  camera.position.copy(demo.target).add(V(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch)))
  camera.lookAt(demo.target)
+ demo.coastDetail?.(camera,pitch,inspecting&&(pass===0||pass===4),()=>{dirty=true})
  demo.update(time,gain,variant,time+duration*waterLaps)
  demo.before?.(renderer,camera,yaw,pitch,zoom)
  if(pass===4){
@@ -185,6 +197,8 @@ async function run(){
  // Warm shaders behind the video, then align the first visible draw with playback.
  canvas.hidden=false
  resize()
+ await demo.warm?.(camera)
+ last=performance.now()
  frame(last)
  last=await new Promise(requestAnimationFrame)
  if(active&&preview.readyState>=2)time=(start+preview.currentTime)%duration
@@ -201,6 +215,7 @@ async function run(){
  }
  preview.pause()
  preview.hidden=true
+ if(id==='water'&&preview.networkState===preview.NETWORK_LOADING){preview.removeAttribute('src');preview.load()}
 }
 run().catch(e=>{
  console.error(e)

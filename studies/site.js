@@ -126,13 +126,13 @@ function sizeStage(){
   fullSize.height=Math.round(h*fullScale)
   // Scale from the actual pixel count when DPR caps the render budget.
   areaLimit=Math.max(.32,Math.min(1,w*h*fullScale*fullScale/budget))
-  const key=[index,pass,cinema||opening,fullSize.width,fullSize.height,budget].join('/')
+  const key=[index,pass,cinema||opening,fullSize.width,fullSize.height,budget,orbiting].join('/')
   if(key!==profile){
     resetTiming()
     profile=key
     quality=safeAreas.get(key)??areaLimit
   }
-  const scale=orbiting?fullScale:scaleFor(quality)
+  const scale=orbiting&&!playing?fullScale:scaleFor(quality)
   const width=Math.round(w*scale), height=Math.round(h*scale)
   if(canvas.width!==width||canvas.height!==height){
     canvas.width=width
@@ -197,16 +197,15 @@ function loop(now){
   const windowStats=elapsed>0&&pacer.sample(elapsed)
   if(windowStats){
     if(index===3&&windowStats.upgrade)upgradeDue=true
-    if(!yaw&&!pitch){
-      if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
-      if(windowStats.verified){
-        safeAreas.set(profile,quality)
-        if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
-      }
-      const next=windowStats.slow?Math.max(.32,quality*.70):
-        windowStats.recover?Math.min(areaLimit,quality*1.12):quality
-      if(next!==quality){quality=next;sizeStage()}
+    const floor=yaw||pitch?Math.max(.32,areaLimit*.56):.32
+    if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
+    if(windowStats.verified){
+      safeAreas.set(profile,quality)
+      if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
     }
+    const next=windowStats.slow?Math.max(floor,quality*.70):
+      windowStats.recover?Math.min(areaLimit,quality*1.12):quality
+    if(next!==quality){quality=next;sizeStage()}
   }
   paint()
   if(ready&&playing)raf=requestAnimationFrame(loop)
@@ -215,6 +214,7 @@ function wake(){
   if(!raf&&ready){resetTiming();raf=requestAnimationFrame(loop)}
 }
 function syncPlay(){
+  if(ready&&(yaw||pitch)){pendingSize=true;render()}
   $('#prompt').textContent=fallback?'Compare the available stills or retry 3D for live controls.'
     :playing?details[index].action:'Motion paused. Compare the passes or open Explore scene to edit this frame.'
   if(directing())$('#prompt').textContent=directions[index][1]
@@ -352,16 +352,20 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage}=await import('./stage.js?v=66')
+    const {createStage,warmDriver}=await import('./stage.js?v=67')
     if(ticket!==token)return
     if(!stage){
-      stage=createStage(canvas)
+      const worker=index===3?await warmDriver():null
+      try{
+        if(ticket!==token)return
+        stage=createStage(canvas)
+      }finally{worker?.terminate()}
       redlineMs=0
       upgradeDue=false
     }
     // Don't leave expensive optional driver jobs queued behind a quick visit.
-    // Direct camera links and active inspection still request all programs.
-    const deferUpgrade=index===3&&!opening&&!inspecting()
+    // A direct shot can also combine its two startup passes during playback.
+    const deferUpgrade=index===3&&!inspecting()
     if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
     clearDelay()
     ready=true

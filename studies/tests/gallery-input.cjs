@@ -19,7 +19,7 @@ await p.waitForSelector('#studio.ready')
 const {hints,loaded}=await p.evaluate(()=>({
  hints:[...document.querySelectorAll('link[rel=modulepreload]')].map(link=>link.href),
  loaded:performance.getEntriesByType('resource').map(r=>r.name)
-   .filter(url=>url.includes('.js?')&&!url.includes('/stage.js?'))
+   .filter(url=>url.includes('.js?')&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
 }))
 assert.deepEqual(loaded.sort(),hints.sort())
 assert.equal(new Set(loaded).size,loaded.length)

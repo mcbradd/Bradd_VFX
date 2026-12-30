@@ -1209,7 +1209,11 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
  }
  // Restoration keeps the context object but invalidates its old textures.
  if(!gl.isTexture(field))throw new Error('Redline context changed during startup')
- for(const layer of layers)layer.prepare?.()
+ // Give input and the poster a chance to paint between GPU uploads.
+ for(const layer of layers)if(layer.prepare){
+   if(globalThis.scheduler?.yield)await scheduler.yield()
+   layer.prepare()
+ }
  return (time,x,y,pass,energy,controls={})=>{
    if(pending&&controls.upgrade){
      pending=false

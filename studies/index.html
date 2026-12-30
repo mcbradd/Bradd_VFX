@@ -28,6 +28,7 @@
     document.head.append(still)
   }
   </script>
+  <link rel="modulepreload" href="driver.js?v=1">
   <link rel="preload" href="barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
   <script>
@@ -130,7 +131,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=28","models/finishes.js?v=6","space.js?v=12","models/loader.js?v=11"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=59","redline-light.js?v=1","redline-night.js?v=1","redline-rain.js?v=4","space.js?v=14","redline-motion.js?v=16","redline-car.js?v=33","redline-fx.js?v=25","redline-post.js?v=11"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=28","models/finishes.js?v=6","space.js?v=12","models/loader.js?v=11"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=60","redline-light.js?v=1","redline-night.js?v=1","redline-rain.js?v=4","space.js?v=14","redline-motion.js?v=16","redline-car.js?v=33","redline-fx.js?v=25","redline-post.js?v=11"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -138,7 +139,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=66').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=67').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -1016,7 +1017,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=72">
+  <script type="module" data-source="site.js?v=73">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1189,13 +1190,13 @@ function sizeStage(){
   fullSize.height=Math.round(h*fullScale)
   // Scale from the actual pixel count when DPR caps the render budget.
   areaLimit=Math.max(.32,Math.min(1,w*h*fullScale*fullScale/budget))
-  const key=[index,pass,cinema||opening,fullSize.width,fullSize.height,budget].join('/')
+  const key=[index,pass,cinema||opening,fullSize.width,fullSize.height,budget,orbiting].join('/')
   if(key!==profile){
     resetTiming()
     profile=key
     quality=safeAreas.get(key)??areaLimit
   }
-  const scale=orbiting?fullScale:scaleFor(quality)
+  const scale=orbiting&&!playing?fullScale:scaleFor(quality)
   const width=Math.round(w*scale), height=Math.round(h*scale)
   if(canvas.width!==width||canvas.height!==height){
     canvas.width=width
@@ -1260,16 +1261,15 @@ function loop(now){
   const windowStats=elapsed>0&&pacer.sample(elapsed)
   if(windowStats){
     if(index===3&&windowStats.upgrade)upgradeDue=true
-    if(!yaw&&!pitch){
-      if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
-      if(windowStats.verified){
-        safeAreas.set(profile,quality)
-        if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
-      }
-      const next=windowStats.slow?Math.max(.32,quality*.70):
-        windowStats.recover?Math.min(areaLimit,quality*1.12):quality
-      if(next!==quality){quality=next;sizeStage()}
+    const floor=yaw||pitch?Math.max(.32,areaLimit*.56):.32
+    if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
+    if(windowStats.verified){
+      safeAreas.set(profile,quality)
+      if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
     }
+    const next=windowStats.slow?Math.max(floor,quality*.70):
+      windowStats.recover?Math.min(areaLimit,quality*1.12):quality
+    if(next!==quality){quality=next;sizeStage()}
   }
   paint()
   if(ready&&playing)raf=requestAnimationFrame(loop)
@@ -1278,6 +1278,7 @@ function wake(){
   if(!raf&&ready){resetTiming();raf=requestAnimationFrame(loop)}
 }
 function syncPlay(){
+  if(ready&&(yaw||pitch)){pendingSize=true;render()}
   $('#prompt').textContent=fallback?'Compare the available stills or retry 3D for live controls.'
     :playing?details[index].action:'Motion paused. Compare the passes or open Explore scene to edit this frame.'
   if(directing())$('#prompt').textContent=directions[index][1]
@@ -1415,16 +1416,20 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage}=await import('./stage.js?v=66')
+    const {createStage,warmDriver}=await import('./stage.js?v=67')
     if(ticket!==token)return
     if(!stage){
-      stage=createStage(canvas)
+      const worker=index===3?await warmDriver():null
+      try{
+        if(ticket!==token)return
+        stage=createStage(canvas)
+      }finally{worker?.terminate()}
       redlineMs=0
       upgradeDue=false
     }
     // Don't leave expensive optional driver jobs queued behind a quick visit.
-    // Direct camera links and active inspection still request all programs.
-    const deferUpgrade=index===3&&!opening&&!inspecting()
+    // A direct shot can also combine its two startup passes during playback.
+    const deferUpgrade=index===3&&!inspecting()
     if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
     clearDelay()
     ready=true
