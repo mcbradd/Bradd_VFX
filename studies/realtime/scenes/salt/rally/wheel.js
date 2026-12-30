@@ -1,4 +1,4 @@
-import {workshop} from './workshop.js'
+import {workshop} from './workshop.js?v=2'
 
 /* Revolved carcass, modeled sidewall bands, raised split shoulder lugs and a perforated rim. */
 export function wheel(T,m,external=1,rolling=false) {
@@ -14,12 +14,14 @@ export function wheel(T,m,external=1,rolling=false) {
       w.lathe([[x,r-t],[x+side*.002,r-t],[x+side*.002,r+t],[x,r+t]],m.sidewall)
     }
     w.lathe([[side*.203,.339],[side*.216,.330],[side*.212,.302],[side*.197,.291],[side*.14,.276]],m.bead)
+    // Bright machined lock ring sits outside the rubber lip.
+    w.lathe([[side*.212,.289],[side*.223,.298],[side*.224,.330],[side*.218,.340],[side*.209,.342]],m.bead)
   }
   const at=(x,r,phi)=>[x,r*Math.cos(phi),r*Math.sin(phi)]
   // Swept, tapered tread blocks have their own crown and shoulder faces.
   for(let n=0;n<30;n++)for(const side of [-1,1]){
     const k=(n+(side>0?.3:0))*Math.PI*2/30
-    const outline=[[-.018,-.051,.608],[.066,-.067,.604],[.161,-.008,.578],[.206,.027,.529],[.207,.106,.526],[.157,.079,.581],[.074,.014,.606],[-.018,.038,.610]]
+    const outline=[[-.018,-.060,.608],[.066,-.066,.604],[.161,-.012,.578],[.208,.025,.529],[.209,.100,.526],[.159,.075,.581],[.074,.016,.606],[-.018,.034,.610]]
     const low=outline.map(([x,a,r])=>at(x*side,r-.010,k+a*side))
     const rim=outline.map(([x,a,r])=>at(x*side,r+.032,k+a*side))
     const crown=outline.map(([x,a,r])=>at((.088+(x-.088)*.93)*side,r+.040,k+(a*.86+.003)*side))
@@ -44,15 +46,17 @@ export function wheel(T,m,external=1,rolling=false) {
   const face=new T.ExtrudeGeometry(plate,{depth:.018,bevelEnabled:true,bevelSegments:1,bevelSize:.003,bevelThickness:.002,curveSegments:14})
   face.rotateY(s*Math.PI/2);face.translate(s*.125,0,0);w.append(face,m.rim)
   w.lathe([[s*.133,.110],[s*.173,.095],[s*.198,.065],[s*.198,0]],m.hub,20)
+  w.lathe([[s*.192,.068],[s*.206,.065],[s*.207,.048],[s*.204,.041]],m.chrome,36)
+  w.lathe([[s*.205,.047],[s*.217,.042],[s*.217,0]],m.hub,24)
   for(let n=0;n<6;n++){
     const a=n*Math.PI/3, y=.091*Math.cos(a),z=.091*Math.sin(a)
-    w.rod([s*.155,y,z],[s*.182,y,z],.014,m.chrome,6)
+    w.rod([s*.166,y,z],[s*.202,y,z],.019,m.chrome,6)
   }
   w.lathe([[-s*.195,0],[-s*.194,.083],[-s*.18,.106],[-s*.137,.12]],m.hub,48)
   w.lathe([[-s*.121,.072],[-s*.118,.203],[-s*.11,.217],[-s*.100,.219]],m.frame,48)
   for(let j=0;j<24;j++){
     const a=j*Math.PI/12, y=.310*Math.cos(a),z=.310*Math.sin(a)
-    w.rod([s*.207,y,z],[s*.214,y,z],.0048,m.chrome,6)
+    w.rod([s*.222,y,z],[s*.227,y,z],.0054,m.hub,6)
   }
   for(let j=0;j<5;j++){
     const a=j*Math.PI*2/5, y=.066*Math.cos(a),z=.066*Math.sin(a)

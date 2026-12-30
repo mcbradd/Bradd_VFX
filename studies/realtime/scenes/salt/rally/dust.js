@@ -1,4 +1,4 @@
-import {cloudVolume} from './volume.js'
+import {cloudVolume} from './volume.js?v=2'
 
 const unit=(n)=>{const q=Math.sin(n*127.1+311.7)*43758.5453;return q-Math.floor(q)}
 const scatter=(n)=>unit(n)*2-1
@@ -28,19 +28,19 @@ export function dust(T,scene,far,uniforms,path,W,L,emission,kernel){
         const wx=side*W,wz=axle*L,phase=unit(id+1),vel=unit(id+5)
         const e=(1-Math.exp(-age*1.32)),lifeBlend=Math.max(0,1-age/life)
         const burst=Math.max(0,Math.sin(j*(far?.29:.36)+side*4.1+1.6*Math.sin(j*.081+axle)))
-        const wave=.17+.83*burst**1.3
-        let lateral=wx+side*e*((far?.68:.51)+.31*phase)+scatter(id+6)*e*.25
+        const wave=.10+.90*burst**1.65
+        let lateral=wx+side*e*((far?.68:.49)+.31*phase)+scatter(id+6)*e*.25
         let fore=wz+(far?1:-1)*e*((far?3.6:4.8)+vel*1.8)+scatter(id+11)*e*.36
-        const loft=unit(id+9),veil=loft>(far?.78:.80)
-        let ry=(far?.070:.056)+(far?.165:.091)*age*(.9+.42*vel)
-        let y=(far?.017:.062)+e*(far?.15:.06)+wave*Math.max(0,Math.sin(age*3.2))*(far?.24:.14)
-        if(veil){ry*=2.3;y+=e*(far?.33:.50)+age*(far?.07:.17)}
-        const rs=far?1:1.12
-        const r=[(.088+(.17+phase*.12)*age)*rs,ry*rs,(.11+(.21+vel*.13)*age)*rs]
+        const loft=unit(id+9),veil=loft>(far?.76:.81)
+        let ry=(far?.070:.053)+(far?.165:.088)*age*(.9+.42*vel)
+        let y=(far?.017:.055)+e*(far?.15:.12)+wave*Math.max(0,Math.sin(age*3.2))*(far?.24:.28)
+        if(veil){ry*=2.15;y+=e*(far?.33:.43)+age*(far?.07:.14)}
+        const rs=far?1:1.05
+        const r=[(.088+(.14+phase*.13)*age)*rs,ry*rs,(.11+(.17+vel*.11)*age)*rs]
         if(veil){r[0]*=1.65;r[2]*=1.60}
         let x=pos.x+cs*lateral+sn*fore,z=pos.z-sn*lateral+cs*fore
-        const axleWeight=far?(axle===1?1:.37):(axle===1?1:.75)
-        let opacity=(veil?.31:1.95)*axleWeight*lifeBlend**(far?.93:1.1)*(.17+1.57*wave)*Math.min(1,age*27)
+        const axleWeight=far?1:axle===1?1.10:.86
+        let opacity=(veil?.36:3.1)*axleWeight*lifeBlend**(far?.93:1.06)*(.16+2.25*wave)*Math.min(1,age*27)
         if(far){
           const [power,wind,radius]=history(t-age,side)
           const pulse=Math.max(.03,power*5.6)
@@ -49,9 +49,9 @@ export function dust(T,scene,far,uniforms,path,W,L,emission,kernel){
           x=pos.x+cs*lateral+sn*fore;z=pos.z-sn*lateral+cs*fore
           y=.024+Math.min(1,age*5)*(.083+.055*vel)*Math.min(1.65,pulse)+(veil?.084*age:0)
           r[0]=(.075+radius*1.15*e)*(veil?1.85:1)*(.78+.27*vel)
-          r[1]=(.08+(.085+.064*phase)*e*(.63+Math.min(1.65,pulse)))*(veil?2.2:1)
+          r[1]=(.07+(.065+.047*phase)*e*(.63+Math.min(1.65,pulse)))*(veil?2.35:1)
           r[2]=(.12+(.16+.13*phase)*e)*(veil?1.75:1)
-          opacity=(veil?.22:1.80)*pulse**1.34*(.38+wave*.89)*Math.min(1,age*24)
+          opacity=(veil?.28:2.45)*pulse**1.34*(.21+wave*1.64)*Math.min(1,age*24)
         }
         particles.push({c:[x,y,z],r,info:[phase*32,opacity,age,veil?.87+.12*vel:far?.10+.38*age/life:.035+.34*age/life]})
       }
@@ -63,11 +63,11 @@ export function dust(T,scene,far,uniforms,path,W,L,emission,kernel){
         const speed=2.45+1.25*unit(id),cs=Math.cos(pos.yaw),sn=Math.sin(pos.yaw)
         const lateral=side*(W+.45*e)+Math.sin(j*.61)*.33*age
         const fore=-L-speed*e-age*.28
-        const y=.10+age*(.47+.35*unit(id+2))+.21*Math.sin(age*2.1)
-        const r=[.20+age*.26,.23+age*.32,.28+age*.44]
+        const y=.12+age*(.38+.32*unit(id+2))+.18*Math.sin(age*2.1)
+        const r=[.23+age*.26,.23+age*.30,.31+age*.44]
         const c=[pos.x+cs*lateral+sn*fore,y,pos.z-sn*lateral+cs*fore]
-        const opacity=.18*e*(1-age/4.2)*(.30+.70*(.5+.5*Math.sin(j*.31+side*.54))**2)
-        particles.push({c,r,info:[unit(id)*32,opacity,age,.94]})
+        const opacity=.24*e*(1-age/4.2)*(.30+.70*(.5+.5*Math.sin(j*.31+side*.54))**2)
+        particles.push({c,r,info:[unit(id)*32,opacity,age,.82+.16*unit(id+8)]})
       }
     }
     volume.update(particles,path(t))

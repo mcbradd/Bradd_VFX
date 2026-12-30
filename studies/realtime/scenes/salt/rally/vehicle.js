@@ -1,5 +1,5 @@
-import {workshop} from './workshop.js'
-import {wheel} from './wheel.js'
+import {workshop} from './workshop.js?v=2'
+import {wheel} from './wheel.js?v=2'
 
 function samplePlane(p,u,v,x){
   const [theta,D,side,H,tilt,f]=p
@@ -39,7 +39,22 @@ function desertBody(T,m,group,p) {
   panels(rear,m.enamel)
   panels([[510,408,.81],[563,418,.80],[574,454,.70],[547,454,.68],[524,433,.77]],m.fold)
   bridge(rear.slice(0,8),m.enamel)
-  bridge([[389,317,.74],[465,322,.77],[481,343,.78],[456,350,.59],[399,334,.59]],m.underside)
+  // Fold the outer fender into a dark liner and close the tail around the wing supports.
+  const lip=rear.slice(0,3).map(point)
+  for(const side of [-1,1]){
+    const edge=lip.map(([x,y,z])=>[x*side,y,z])
+    const underside=edge.map(([x,y,z],i)=>[x*.92,y-(i===0?.079:.098),z])
+    for(let i=1;i<edge.length;i++){
+      const a=edge[i-1],b=edge[i],c=underside[i],d=underside[i-1]
+      w.face([a,b,c,d],m.fold)
+      w.face([d,c,[c[0]*.68,c[1],c[2]],[d[0]*.68,d[1],d[2]]],m.arch)
+    }
+    w.rod([side*.53,1.59,-2.39],[side*.53,1.59,-1.40],.038,m.frame)
+    w.rod([side*.53,1.59,-1.40],[side*.59,1.34,-1.17],.045,m.frame)
+    w.box([side*.55,1.55,-2.23],[.19,.13,.44],m.cabin)
+  }
+  w.box([0,1.55,-2.425],[1.28,.135,.18],m.hub)
+  w.box([0,1.58,-1.875],[1.23,.155,.95],m.arch)
   const upperDoor=[[578,307,.79],[705,313,.82],[700,336,.85],[568,328,.86],[558,325,.845]]
   panels(upperDoor,m.edge)
   panels([[558,325,.845],[568,329,.86],[700,337,.85],[695,395,.84],[678,433,.81],[571,408,.82],[558,346,.85]],m.enamel)
@@ -54,21 +69,24 @@ function desertBody(T,m,group,p) {
   panels([[592,302,.808],[598,254,.711],[604,254,.709],[599,305,.815]],m.frame,.002)
   panels([[555,264,.809],[535,267,.810],[523,291,.847],[548,292,.846]],m.frame)
   for(let i=0;i<6;i++)panels([[534-i*1.5,269+i*3,.878],[553-i*1.2,269+i*3,.880],[552-i*1.2,270+i*3,.885],[534-i*1.5,270+i*3,.885]],m.steel,.002)
-  const roof=[[558,242,.63],[578,231,.58],[601,227,.56],[671,228,.55],[689,231,.55],[706,245,.58],[738,302,.65],[723,310,.69],[677,251,.62],[665,244,.62],[591,244,.67]]
+  const roof=[[558,242,.63],[578,231,.58],[601,227,.56],[671,228,.55],[689,231,.55],[697,241,.54],[731,303,.61],[722,310,.72],[677,251,.64],[665,244,.64],[591,244,.67]]
   panels(roof,m.enamel);bridge(roof.slice(0,5),m.enamel)
-  panels([[651,240,.665],[674,234,.61],[689,240,.552],[733,305,.656],[721,314,.750],[707,308,.80],[665,251,.693]],m.enamel)
+  panels([[651,240,.665],[674,234,.61],[689,240,.552],[725,301,.635],[721,314,.750],[707,308,.80],[665,251,.693]],m.enamel)
   panels([[666,251,.704],[672,252,.686],[716,306,.78],[712,309,.802]],m.edge,.008)
   const windshield=[[689,239,.546],[727,307,.649]]
   const screen=[point(windshield[0]),point(windshield[1])]
-  const topInner=point([697,246,.501]),bottomInner=point([732,301,.587])
+  const topInner=point([696,243,.523]),bottomInner=point([730,301,.609])
   w.face([screen[0],mirror(screen[0]),mirror(topInner),topInner],m.frame)
   w.face([screen[1],mirror(screen[1]),mirror(bottomInner),bottomInner],m.frame)
   for(const side of [q=>q,mirror])w.face([screen[0],screen[1],bottomInner,topInner].map(side),m.frame)
-  bridge([[697,246,.501],[732,301,.587]],m.windshield)
+  bridge([[696,243,.523],[730,301,.609]],m.windshield)
   // A dark headliner, dashboard, shaped seat cushions and a six-point cabin cage
   // sit behind both sets of physical windows and remain visible through the rear glass.
   w.box([0,2.123,-.02],[1.11,.054,.99],m.cabin)
   w.box([0,1.633,.69],[1.28,.16,.43],m.cabin,[-.08,0,0])
+  const wiper=point([744,303,.42])
+  w.rod(wiper,[wiper[0]+.24,wiper[1]+.053,wiper[2]-.02],.008,m.frame)
+  w.rod([wiper[0]+.04,wiper[1]+.04,wiper[2]-.005],[wiper[0]+.44,wiper[1]+.058,wiper[2]-.03],.011,m.vent)
   w.box([0,1.16,-.39],[1.24,.13,1.37],m.frame)
   w.slab([[-.57,1.50,-.76],[.57,1.5,-.76],[.50,2.03,-.64],[-.5,2.03,-.64]],[0,0,-.027],m.cabin)
   for(const side of [-1,1]){
@@ -97,10 +115,33 @@ function desertBody(T,m,group,p) {
     const a=point([704,249,.48]),b=point([736,299,.54]); a[0]*=s;b[0]*=s
     w.rod(a,b,.015,m.frame)
   }
-  const cowl=[[696,396,.85],[699,328,.85],[718,309,.78],[784,305,.79],[813,315,.78],[860,325,.76],[882,341,.65],[947,352,.33],[947,398,.33],[888,379,.64],[862,345,.73],[815,336,.75],[754,334,.75],[712,394,.79]]
+  const archLine=[[709,391,.79],[723,361,.78],[739,342,.77],[751,334,.75],[766,332,.75],[798,333,.75],[826,337,.74],[847,341,.73],[861,346,.72],[875,358,.68],[888,379,.64]]
+  const cowl=[[696,396,.85],[699,328,.85],[718,309,.78],[784,305,.79],[813,315,.78],[860,325,.76],[882,341,.65],[947,352,.33],[947,398,.33],...archLine.slice().reverse()]
   panels(cowl,m.enamel)
-  bridge([[719,309,.78],[786,304,.78],[813,312,.77],[862,322,.74],[883,337,.65],[947,350,.33]],m.enamel)
-  bridge([[753,334,.75],[808,337,.74],[852,348,.71],[883,385,.62],[905,400,.49]],m.arch)
+  // The crease breaks over a crowned hood with a curved front lip.
+  const hood=[[719,309,.78],[786,304,.78],[813,312,.77],[862,322,.74],[883,337,.65],[922,344,.46],[947,350,.33]].map(point)
+  const crest=hood.map(([x,y,z])=>[0,y+.018,z+.012])
+  for(let i=1;i<hood.length;i++){
+    w.face([hood[i-1],hood[i],crest[i],crest[i-1]],m.enamel)
+    w.face([mirror(hood[i-1]),mirror(hood[i]),crest[i],crest[i-1]],m.enamel)
+  }
+  // Recessed wheelhouse. The flange meets the cowl at the visible cut line.
+  // The liner is a single inward-facing shell around the wheel, with a separate
+  // rolled outer flange. Close the inner face so the sky cannot show through it.
+  const liner=archLine.map(point)
+  const innerEdge=liner.map(([x,y,z])=>[x*.55,y-.04,z])
+  for(const side of [-1,1]){
+    const sidePoint=([x,y,z])=>[x*side,y,z]
+    const outer=liner.map(sidePoint),inside=innerEdge.map(sidePoint)
+    const rim=outer.map(([x,y,z])=>[x*.97,y-.019,z])
+    for(let k=1;k<outer.length;k++){
+      w.face([outer[k-1],outer[k],rim[k],rim[k-1]],m.fold)
+      w.face([rim[k-1],rim[k],inside[k],inside[k-1]],m.arch)
+    }
+    const back=inside.map(([x,y,z])=>[x,y-.51,z])
+    for(let k=1;k<inside.length;k++)w.face([inside[k-1],inside[k],back[k],back[k-1]],m.cabin)
+  }
+
   panels([[881,344,.656],[945,355,.34],[946,395,.34],[893,379,.625]],m.frame)
   panels([[889,349,.64],[937,358,.38],[937,386,.378],[900,376,.60]],m.hub)
   for(const s of [-1,1]){
@@ -111,6 +152,10 @@ function desertBody(T,m,group,p) {
   for(let i=0;i<14;i++)bridge([[949,354+i*2.75,.327],[949,354.8+i*2.75,.327]],m.frame)
   panels([[889,378,.64],[947,397,.33],[945,428,.32],[914,487,.326],[880,495,.42],[901,460,.47],[911,434,.54],[899,422,.63]],m.fold)
   bridge([[947,397,.33],[944,429,.32],[925,465,.32],[913,488,.326],[881,495,.42]],m.fold)
+  // Close the undertray from the fascia to the crossmember.
+  const pan=point([881,495,.42])
+  w.face([pan,mirror(pan),[.34,.76,1.45],[-.34,.76,1.45]],m.underside)
+  w.box([0,.75,1.49],[.68,.047,.25],m.arch)
   bridge([[964,411,.18],[964,418,.18]],m.vent)
   for(const side of [-1,1]){
     const port=point([956,417,.247]); port[0]*=side
@@ -121,10 +166,13 @@ function desertBody(T,m,group,p) {
   // The two hood crease lines fall into a continuous rolled-over fascia.
   const cath=[[725,309,.695],[778,307,.72],[814,315,.711],[878,329,.667],[935,344,.40]]
   panels([cath[0],cath[1],cath[2],cath[3],cath[4],[937,347,.397],[879,331,.665],[815,317,.70],[779,310,.72]],m.edge,.005)
+  const badge=point([902,329,.24])
+  w.rod(badge,[badge[0],badge[1]+.009,badge[2]],.036,m.steel,12)
+  // Thin smoked reflectors set into the lamp pods catch the direct sun.
   for(const side of [-1,1]){
     const q=point([914,365,.514]);q[0]*=side
     const lamp=new T.SphereGeometry(.044,24,14);lamp.scale(.86,.94,.19);lamp.translate(q[0],q[1],q[2]+.015);w.append(lamp,m.chrome)
-    const dot=new T.SphereGeometry(.026,18,12);dot.scale(.72,.85,.20);dot.translate(q[0],q[1],q[2]+.022);w.append(dot,m.lamp)
+    const dot=new T.SphereGeometry(.034,18,12);dot.scale(.78,.87,.21);dot.translate(q[0],q[1],q[2]+.025);w.append(dot,m.lamp)
   }
   // Roof intake, a proper duct with an inset black throat and intake slots.
   const intake=[[580,229,.41],[599,215,.39],[631,207,.37],[668,204,.35],[663,227,.40]]
@@ -144,7 +192,7 @@ function desertBody(T,m,group,p) {
       const pt2=refl([pt[0]-.010,pt[1],pt[2]])
       w.box(pt2,[.009,.009,radius*.91],m.chrome,[0,0,.04])
     }
-    for(const [u,v,x,rad] of [[568,338,.87,.024],[544,405,.858,.022],[546,433,.77,.015],[720,325,.83,.020],[980,331,.09,.019]]){
+    for(const [u,v,x,rad] of [[568,338,.87,.024],[544,405,.858,.022],[546,433,.77,.015],[720,325,.83,.020]]){
       const a=point([u,v,x]);w.rod(refl(a),refl([a[0]-.009,a[1],a[2]]),rad,m.frame,16)
     }
     w.rod(refl(point([687,316,.80])),refl(point([676,303,.94])),.020,m.frame)
@@ -157,15 +205,23 @@ function desertBody(T,m,group,p) {
       [[-.61,.74,-1.15],[-.65,1.18,-.78]],[[-.70,.71,.93],[-.64,1.13,.71]]
     ])w.rod(refl(tube[0]),refl(tube[1]),.042,m.frame)
   }
+  // Fastened rear wing, with an internal air gap and reinforced lower rail.
   const wing=[[419,264,.70],[450,260,.71],[483,260,.64],[474,278,.64],[418,282,.70]]
   panels(wing,m.hub);bridge(wing,m.frame)
+  const rootLip=point([419,264,.70]),tip=point([483,260,.64])
+  w.face([rootLip,tip,mirror(tip),mirror(rootLip)],m.hub)
+  w.box([0,1.846,-1.891],[1.24,.072,.59],m.cabin)
+  w.box([0,1.895,-2.19],[1.30,.082,.068],m.frame)
   for(const side of [-1,1]){
     w.rod([side*.54,1.60,-2.10],[side*.55,1.92,-2.01],.034,m.frame)
     w.rod([side*.58,1.62,-2.22],[side*.58,1.93,-2.18],.028,m.hub)
     w.rod([side*.58,1.69,-1.55],[side*.49,2.034,-1.35],.031,m.frame)
+    w.rod([side*.51,1.93,-1.72],[side*.47,2.045,-1.39],.040,m.frame)
+    w.rod([side*.47,2.045,-1.39],[side*.51,1.94,-1.21],.040,m.frame)
+    w.rod([side*.51,1.94,-1.21],[side*.53,1.70,-1.06],.036,m.frame)
   }
   w.box([0,1.085,-.14],[1.09,.47,1.63],m.arch)
-  w.box([0,.72,-.04],[1.03,.19,2.85],m.underside)
+  w.box([0,.84,-.04],[1.03,.11,2.65],m.underside)
   w.finish()
 }
 
@@ -295,7 +351,7 @@ export function vehicle(T,m,p,far) {
   else desertBody(T,m,body,p)
   const wheels=[],links=[]
   const arms=workshop(T,body)
-  const L=far?1.32:p[6],W=far?1.04:p[7]-.194
+  const L=far?1.32:p[6],W=far?1.15:p[7]-.164
   // Crossmembers carry the two pivot rows. Boxed side rails overlap the
   // undertray, leaving the tire and spring envelopes outside the frame.
   const pivotY=far?.64:.85
@@ -305,14 +361,14 @@ export function vehicle(T,m,p,far) {
       const z=zSide*(L+.22)+dz
       arms.box([0,pivotY+.105,z],[.80,.265,.125],m.frame)
     }
-    arms.box([0,.62,axle],[.86,.129,.142],m.hub)
+    arms.box([0,far?.62:.80,axle],[.86,.104,.130],m.hub)
     for(const side of [-1,1]){
       const x=side*.4
       arms.box([x,pivotY+.094,zSide*(L-.07)],[.12,.19,1.19],m.frame)
-      arms.box([x,(.62+pivotY)/2,axle],[.14,pivotY-.49,.18],m.hub)
+      arms.box([x,(.62+pivotY)/2,axle],[.11,pivotY-.49,.14],m.hub)
       arms.rod([x,.63,axle],[x,pivotY+.11,axle+zSide*.46],.046,m.steel)
       if(!far){
-        const tower=[side*(zSide>0?.47:.53),zSide>0?1.51:1.43,zSide*(zSide>0?1.89:1.58)]
+        const tower=[side*(zSide>0?.64:.57),1.46,zSide*(zSide>0?1.79:1.61)]
         arms.rod([x,pivotY+.14,axle-.34],tower,.058,m.frame)
         arms.rod([x,pivotY+.14,axle+.34],tower,.058,m.frame)
       }
@@ -320,8 +376,10 @@ export function vehicle(T,m,p,far) {
   }
   for(const xSide of [-1,1])for(const zSide of [-1,1]){
     const steer=new T.Group(),tire=wheel(T,m,xSide,far)
-    steer.position.set(xSide*W,.65,L*zSide);steer.add(tire);root.add(steer)
-    wheels.push({steer,tire,xSide,zSide})
+    const radius=far?.65:zSide<0?.677:.643
+    steer.position.set(xSide*W,radius+(far?0:zSide<0?.025:.013),L*zSide);steer.add(tire);root.add(steer)
+    if(!far)tire.scale.set(1.04,radius/.65,radius/.65)
+    wheels.push({steer,tire,xSide,zSide,radius})
     for(const level of [0,1]){
       const y=.52+level*.21
       for(const dz of [-.25,.23]){
@@ -330,26 +388,30 @@ export function vehicle(T,m,p,far) {
         arms.rod([xSide*.36,baseY,zSide*(L+.22)+dz],[xSide*.45,baseY,zSide*(L+.22)+dz],.058,m.hub)
       }
     }
-    arms.rod([xSide*.40,.62,zSide*L],[xSide*(W-.12),.65,zSide*L],.052,m.frame)
+    arms.rod([xSide*.40,far?.62:.80,zSide*L],[xSide*(W-.12),.65,zSide*L],.042,m.frame)
     if(far)continue
-    const top=new T.Vector3(xSide*(zSide>0?.47:.53),zSide>0?1.51:1.43,zSide*(zSide>0?1.89:1.58))
-    const bottom=new T.Vector3(xSide*(W-.16),.51,zSide*(zSide>0?1.86:1.42))
+    const top=new T.Vector3(xSide*(zSide>0?.64:.57),1.46,zSide*(zSide>0?1.79:1.61))
+    const bottom=new T.Vector3(xSide*(W-.24),zSide>0?.53:.57,zSide*(zSide>0?1.72:1.48))
     const shock=new T.Group();root.add(shock)
     const mount=workshop(T,shock),length=top.distanceTo(bottom)
     mount.rod([0,0,0],[0,length,0],.035,m.chrome)
-    mount.rod([0,length*.36,0],[0,length,0],.053,m.hub)
+    mount.rod([0,length*.36,0],[0,length,0],.048,m.hub)
+    for(const h of [.30,.92]){
+      mount.rod([0,length*h-.015,0],[0,length*h+.015,0],.105,m.steel,24)
+      mount.rod([0,length*h-.006,0],[0,length*h+.006,0],.109,m.chrome,24)
+    }
     const path=[]
     for(let i=0;i<=126;i++){
       const a=i/126*Math.PI*2*9
       path.push(new T.Vector3(.079*Math.cos(a),length*(.32+.60*i/126),.079*Math.sin(a)))
     }
-    mount.append(new T.TubeGeometry(new T.CatmullRomCurve3(path),144,.013,8,false),m.spring)
+    mount.append(new T.TubeGeometry(new T.CatmullRomCurve3(path),144,.015,8,false),m.spring)
     mount.finish();links.push({bottom,top,shock,length})
   }
   arms.finish()
   return {root,body,wheels,links,W,L,update(t,travel,steering,bounce){
     body.position.y=bounce
-    for(const {steer,tire,zSide} of wheels){steer.rotation.y=zSide>0?steering:0;tire.rotation.x=travel/.65}
+    for(const {steer,tire,zSide,radius} of wheels){steer.rotation.y=zSide>0?steering:0;tire.rotation.x=travel/radius}
     for(const {bottom,top,shock,length} of links){
       const delta=top.clone().sub(bottom);delta.y+=bounce
       shock.position.copy(bottom);shock.scale.y=delta.length()/length

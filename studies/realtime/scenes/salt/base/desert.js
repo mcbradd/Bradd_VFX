@@ -40,8 +40,8 @@ export function pilotDesert(stage) {
     if(!mesh)continue
     const m=mesh.material
     m.metalness=name.includes('shell')?.065:.33;m.roughness=name.includes('shell')?.38:.49
-    m.specularIntensity=.42;m.clearcoat=name.includes('shell')?.125:.06;m.clearcoatRoughness=.46
-    m.envMapIntensity=.24;m.needsUpdate=true
+    m.specularIntensity=.23;m.clearcoat=name.includes('shell')?.12:.06;m.clearcoatRoughness=.32
+    m.envMapIntensity=.14;m.needsUpdate=true
   }
   return pose=>{
     scene.environmentRotation.y=pose.light
@@ -66,17 +66,18 @@ function saltBank({T,groups}){
     const t=(x-survey.getX(i))/(survey.getX(i+1)-survey.getX(i))
     return T.MathUtils.lerp(survey.getZ(i),survey.getZ(i+1),t)
   }
-  const pos=[],faces=[],rows=86,steps=440
+  const pos=[],faces=[],shoreDistance=[],rows=86,steps=440
   for(let i=0;i<=steps;i++){
     const u=i/steps*2-1,x=u*(52+174*u*u)
     const edge=shore(x)+.14*Math.sin(1.7*x)+.09*Math.cos(4.2*x)
     for(let j=0;j<=rows;j++){
       const t=j/rows,z=T.MathUtils.lerp(edge,-235,t*(.065+.935*t))
       const relief=.16*Math.sin(.29*x+.09*z)+.07*Math.sin(.47*z-.25*x)
-      const bank=.013+.14*T.MathUtils.smoothstep(edge-z,2,24)
+      const bank=.013+.035*T.MathUtils.smoothstep(edge-z,2,24)
       const end=T.MathUtils.smoothstep(Math.abs(x)+30*relief,145,217)+T.MathUtils.smoothstep(-z,143+60*relief,225)
       const y=bank*(1+relief)*(1-2*end)
       pos.push(x,j===0?-.012:y,z)
+      shoreDistance.push(edge-z)
       if(i&&j){
         const k=pos.length/3-1,b=k-rows-1
         faces.push(b-1,k-1,k,b-1,k,b)
@@ -87,9 +88,15 @@ function saltBank({T,groups}){
   geometry.deleteAttribute('uv');geometry.deleteAttribute('normal')
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geometry.computeVertexNormals()
+  geometry.setAttribute('shoreDistance',new T.Float32BufferAttribute(shoreDistance,1))
   bar.material.map=null
   // Salt efflorescence joins the sand on both sides of the topographic seam.
   for(const material of [bar.material,dunes.material])material.onBeforeCompile=shader=>{
+    if(material===bar.material){
+      shader.vertexShader='attribute float shoreDistance; varying float edgeDistance;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nedgeDistance=shoreDistance;')
+      shader.fragmentShader='varying float edgeDistance;\n'+shader.fragmentShader
+    }
     shader.vertexShader='varying vec3 bankPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nbankPoint=position;')
     shader.fragmentShader=noiseGLSL+'varying vec3 bankPoint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -99,14 +106,21 @@ function saltBank({T,groups}){
       float scale=1.-smoothstep(.05,.55,max(fwidth(p.x),fwidth(p.y)));
       float grain=(noise2(p*14.)-.5)*scale;
       float crust=smoothstep(.48,.74,.56*drift+.44*ridge+grain*.16);
-      vec3 salt=mix(vec3(.705,.463,.266),vec3(.87,.71,.49),.74*crust);
+      vec3 salt=mix(vec3(.67,.46,.297),vec3(.83,.70,.51),.71*crust);
       salt*=.98+.12*(ridge-.5)+.09*grain-.14*(1.-smoothstep(0.,.012,bankPoint.y));
       #ifdef USE_MAP
         float centre=1.-smoothstep(.56,.87,abs(p.x/p.y));
-        float bankBlend=smoothstep(.15,1.45,bankPoint.y)*centre;
+        float bankBlend=smoothstep(.035,.45,bankPoint.y)*centre;
         diffuseColor.rgb=mix(salt,diffuseColor.rgb,bankBlend);
       #else
-        diffuseColor.rgb=salt;
+        float rim=1.-smoothstep(.02,.24,edgeDistance);
+        float wet=1.-smoothstep(.45,1.72,edgeDistance+.35*(drift-.5));
+        float driftline=smoothstep(1.3,4.2,edgeDistance);
+        vec3 wetSand=mix(vec3(.50,.315,.176),vec3(.80,.70,.53),.42*ridge);
+        vec3 mud=mix(wetSand,vec3(.684,.548,.387),driftline);
+        diffuseColor.rgb=mix(mud,salt,.52*smoothstep(2.,9.,edgeDistance));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.81,.66),rim*.9);
+        diffuseColor.rgb*=1.-.095*wet;
       #endif
     `)
   }
@@ -115,16 +129,30 @@ function saltBank({T,groups}){
   const dune=dunes.geometry.attributes.position
   for(let i=0;i<dune.count;i++){
     const x=dune.getX(i),z=dune.getZ(i),y=dune.getY(i)
-    const side=T.MathUtils.smoothstep(Math.abs(x/z),.73,1.10)
-    const edge=Math.max(side,T.MathUtils.smoothstep(-z,165,205),T.MathUtils.smoothstep(z,-41,-36.3))
+    const side=T.MathUtils.smoothstep(Math.abs(x/z),.72,1.08)
+    const edge=Math.max(side,T.MathUtils.smoothstep(-z,194,206),T.MathUtils.smoothstep(z,-38,-36.3))
     dune.setXYZ(i,x*(1+side*.64),T.MathUtils.lerp(y,-.55,edge),z)
   }
   dunes.geometry.computeVertexNormals()
+  return shore
 }
 
 export function stationHorizon(stage) {
   const {T,scene,retain}=stage
-  saltBank(stage)
+  const shoreAt=saltBank(stage)
+  // The exposed pedestal feet extend into the sand under both arrays.
+  // The rectangular plinths support the receiver service platforms.
+  for(const [name,x,z,width,top] of [['west',-31.90,-71.34,2.12,1.69],['near',-3.4,-56.55,2.75,2.49]]){
+    const mat=new T.MeshStandardMaterial({color:0xb4a18c,roughness:.92})
+    const footing=new T.Mesh(new T.BoxGeometry(width,top+.2,1.08),mat)
+    footing.position.set(x,(top-.2)/2,z)
+    footing.name=name+'-receiver-foundation'
+    stage.register(footing,mat)
+    const rim=new T.Mesh(new T.BoxGeometry(width+.13,.21,1.22),mat)
+    rim.position.set(x,top-.16,z)
+    rim.name=name+'-foundation-coping'
+    stage.register(rim,mat)
+  }
   // A low, enclosed ring of receding salt formations surrounds the surveyed set.
   const rows=17,steps=512,pos=[],colors=[],indices=[]
   for(let j=0;j<rows;j++)for(let i=0;i<=steps;i++){
@@ -143,17 +171,14 @@ export function stationHorizon(stage) {
   const ring=new T.Mesh(geom,mat);ring.name='distant-salt-ridges';stage.register(ring,mat)
   // Crystallized salt forms a low lip and small clasts on exposed margins.
   const unit=new T.IcosahedronGeometry(1,0),crust=new T.MeshStandardMaterial({color:0xeeead4,roughness:.96})
-  const count=160,rocks=new T.InstancedMesh(unit,crust,count),tmp=new T.Object3D()
+  const count=260,rocks=new T.InstancedMesh(unit,crust,count),tmp=new T.Object3D()
   const rnd=i=>{const x=Math.sin(i*73.87+15.23)*16237.57;return x-Math.floor(x)}
   for(let i=0;i<count;i++){
-    const x=(rnd(i+13)-.38)*51,z=-16-rnd(i+23)*9
-    // Preserve the measured shore silhouette at the directed viewpoint.
-    const projectedX=640+x/(-z)*1030,py=stage.surface.cy+2060/(-z)
-    const bank=552+Math.max(0,projectedX-175)*.102
-    const visibleShore=py<bank&&py>bank-8
-    const size=visibleShore?.015+.056*rnd(i+41):0
+    const x=(rnd(i+13)-.53)*28,z=shoreAt(x)-.03-rnd(i+23)*.44
+    const size=.01+.035*rnd(i+41)**3
     tmp.position.set(x,.013,z);tmp.scale.set(size*1.6,size*.7,size);tmp.rotation.y=rnd(i+82)*6.28;tmp.updateMatrix()
     rocks.setMatrixAt(i,tmp.matrix)
+    rocks.setColorAt(i,new T.Color(rnd(i+14)<.23?0x637b80:0xf5efdb))
   }
   scene.add(rocks);retain(unit,crust,rocks)
 }

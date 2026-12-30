@@ -216,6 +216,12 @@ function glow(THREE,renderer) {
       fragmentShader:`varying vec2 st;
       uniform sampler2D field,narrow,broad,inputField;
       uniform vec2 stepUV; uniform int mode;
+      // The Gaussian source uses a zero-valued exterior. Reconstruct the
+      // bilinear footprint of the final texel before fading to black.
+      vec4 readField(vec2 uv) {
+        vec2 coverage = clamp(.5 + min(uv,1.-uv)*vec2(320.,180.),0.,1.);
+        return texture2D(inputField,uv)*coverage.x*coverage.y;
+      }
       void main(){${code}}`
     })
   }
@@ -229,7 +235,8 @@ function glow(THREE,renderer) {
       const a = weight(i)
       const b = i===radius ? 0 : weight(i+1)
       const offset = (i+b/(a+b)).toFixed(6)
-      code += 'sum+=(texture2D(inputField,st+stepUV*'+offset+')+texture2D(inputField,st-stepUV*'+offset+'))*'+((a+b)/total).toFixed(8)+';'
+      const pairWeight = ((a+b)/total).toFixed(8)
+      code += `sum+=(readField(st+stepUV*${offset})+readField(st-stepUV*${offset}))*${pairWeight};`
     }
     return shader(code+'gl_FragColor=sum;')
   }
@@ -264,7 +271,7 @@ function glow(THREE,renderer) {
     vec3 rgb=energy.x*vec3(1.,.27,.038)+energy.y*vec3(.05,.54,.9);
     vec3 color=sqrt(1.-exp(-rgb));
     // Match the dark toe of the two encoded passes. Keep isolated spark cores visible.
-    color=max(vec3(0.),color-vec3(.0155));
+    color=max(vec3(0.),color-vec3(.0155)*(1.-smoothstep(.75,1.,color)));
     if(mode==1) color=vec3(sqrt(1.-exp(-sum.x-sum.y)));
     if(mode==2) color=vec3(step(.001,sum.x+sum.y));
     if(mode==3) color=vec3(step(.001,sum.x),step(.001,sum.y),step(.001,sum.y));

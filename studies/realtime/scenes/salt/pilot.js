@@ -1,10 +1,23 @@
 import {loadStage,atmosphere,interpolate} from './base/stage.js?v=2'
 
-import {pilotDesert} from './base/desert.js?v=2'
+import {pilotDesert} from './base/desert.js?v=3'
 
 // Leave the UV split intact, but give both sides the same surface and tangent
 // plane. The exported rear rings stop just short of the crown pole.
 function closeShell(stage) {
+  // The donor's lower lobes overlap the pressure coupling. Roll them up to
+  // the raked neck plane, retaining a soft transition through the chin.
+  const plane=(x,z)=>1.445+.238*(x-.09)+.085*(z+.90)
+  for(const name of ['enamel-pressure-shell','interior-pressure-lining']){
+    const pos=stage.groups.head.getObjectByName(name).geometry.attributes.position
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+      const lip=plane(x,z)
+      const blend=stage.T.MathUtils.smoothstep(y,lip-.035,lip+.04)
+      const taper=stage.T.MathUtils.smoothstep(y,1.475,1.565)
+      pos.setXYZ(i,x+.006*(1-taper),lip+Math.max(0,y-lip)*blend,z)
+    }
+  }
   const {T,groups}=stage
   const seam=new T.Vector3(),other=new T.Vector3()
   function join(attr,start,count,normal=false) {
@@ -36,8 +49,98 @@ function closeShell(stage) {
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 uv=vMapUv;
       float blend=.5*(1.-smoothstep(0.,.024,min(uv.x,1.-uv.x)));
-      diffuseColor.rgb*=mix(texture2D(map,uv).rgb,texture2D(map,vec2(1.-uv.x,uv.y)).rgb,blend);
+      vec3 paint=mix(texture2D(map,uv).rgb,texture2D(map,vec2(1.-uv.x,uv.y)).rgb,blend);
+      // The rear edge of the photographed enamel ends inside the UV chart.
+      // Feather the change in exposure into the continuation of the shell.
+      float back=smoothstep(.055,.13,uv.x)*(1.-smoothstep(.43,.54,uv.x));
+      float band=1.-smoothstep(.018,.15,abs(uv.y-.56));
+      vec3 lit=texture2D(map,vec2(uv.x,.69+.17*(uv.y-.56))).rgb;
+      vec3 shaded=texture2D(map,vec2(uv.x,.425+.12*(uv.y-.56))).rgb;
+      paint=mix(paint,mix(shaded,lit,smoothstep(.42,.70,uv.y)),back*band);
+      diffuseColor.rgb*=paint*vec3(.82,.64,.52);
     `)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      float abrasion=smoothstep(.16,.36,paint.g-.53*paint.r);
+      roughnessFactor=mix(roughnessFactor,.58,abrasion);
+    `)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
+      #include <metalnessmap_fragment>
+      metalnessFactor=mix(metalnessFactor,.5,abrasion);
+    `)
+  }
+  const metal=new T.MeshPhysicalMaterial({color:0x454643,metalness:.62,roughness:.29,envMapIntensity:.94})
+  const gasket=new T.MeshStandardMaterial({color:0x161719,roughness:.78})
+  const add=(name,geometry,material)=>{
+    const mesh=new T.Mesh(geometry,material)
+    mesh.name=name
+    return stage.register(mesh,material,'head')
+  }
+  // The neck retainer and rubber liner follow the same plane as the shell.
+  const lip=[]
+  for(let i=0;i<128;i++){
+    const a=i*Math.PI/64
+    const x=.247+.181*Math.cos(a)+.045*Math.sin(a)
+    const z=-.954+.176*Math.sin(a)-.06*Math.cos(a)
+    lip.push(new T.Vector3(x,plane(x,z),z))
+  }
+  const neck=new T.CatmullRomCurve3(lip,true)
+  add('neck-retaining-ring',new T.TubeGeometry(neck,160,.0062,14,true),metal)
+  const sealRing=add('neck-rubber',new T.TubeGeometry(neck,160,.006,14,true),gasket)
+  sealRing.position.y=-.007
+  // Close the underside of the helmet and leave a stepped opening for
+  // the flexible neck seal. The recessed cap hides the clipped donor edges.
+  const cap=new T.BufferGeometry(),vertices=[],indices=[]
+  const seat=new T.Vector3(.25,1.445,-.975)
+  for(let i=0;i<lip.length;i++){
+    const outer=lip[i].clone().multiplyScalar(1.03).addScaledVector(seat,-.03)
+    const inner=outer.clone().lerp(seat,.51)
+    outer.y-=.009
+    inner.y-=.009
+    vertices.push(...outer.toArray(),...inner.toArray())
+    const a=i*2,b=(a+2)%(lip.length*2)
+    indices.push(a,b,a+1,b,b+1,a+1)
+  }
+  cap.setIndex(indices)
+  cap.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  cap.computeVertexNormals()
+  const base=new T.MeshStandardMaterial({color:0x232526,metalness:.38,roughness:.52,side:T.DoubleSide})
+  add('recessed-neck-plate',cap,base)
+  const ribs=new T.MeshStandardMaterial({color:0x1c1b19,roughness:.8})
+  const bellows=new T.CylinderGeometry(.104,.093,.116,64,16)
+  const verticesOfBellows=bellows.attributes.position
+  for(let i=0;i<verticesOfBellows.count;i++){
+    const y=verticesOfBellows.getY(i),x=verticesOfBellows.getX(i),z=verticesOfBellows.getZ(i)
+    const depth=1+.028*Math.cos(250*y)
+    verticesOfBellows.setXYZ(i,x*depth,y+.21*x+.05*z,z*depth)
+  }
+  bellows.computeVertexNormals()
+  add('pressure-neck-bellows',bellows,ribs).position.set(.255,1.418,-.992)
+  const rimPath=[]
+  for(let i=0;i<192;i++)rimPath.push(new T.Vector3().fromBufferAttribute(ring,i))
+  const visor=new T.CatmullRomCurve3(rimPath,true)
+  add('visor-retainer',new T.TubeGeometry(visor,192,.0041,12,true),metal)
+  // A cylindrical inlet faces out through the chin plate. Each collar is
+  // concentric with the valve bore, including the recessed filter cap.
+  const axis=new T.Vector3(-.74,.11,.67).normalize()
+  const origin=new T.Vector3(.087,1.464,-.87)
+  const valve=(name,r,depth,offset,mat)=>{
+    const m=add(name,new T.CylinderGeometry(r,r,depth,48),mat)
+    m.position.copy(origin).addScaledVector(axis,offset)
+    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis)
+  }
+  valve('inlet-mount',.030,.013,.002,gasket)
+  valve('inlet-collar',.027,.019,.015,metal)
+  valve('inlet-filter',.024,.007,.027,gasket)
+  valve('inlet-cap',.018,.004,.031,metal)
+  const brass=new T.MeshPhysicalMaterial({color:0xa68759,metalness:.64,roughness:.28,envMapIntensity:1.1})
+  valve('inlet-lock',.028,.003,.011,brass)
+  valve('inlet-screen',.014,.002,.034,gasket)
+  const bit=new T.Vector3().crossVectors(axis,new T.Vector3(0,1,0)).normalize()
+  const perpendicular=new T.Vector3().crossVectors(bit,axis)
+  for(let i=0;i<6;i++){
+    const stud=add('inlet-stud',new T.SphereGeometry(.0024,12,8),brass)
+    stud.position.copy(origin).addScaledVector(axis,.034).addScaledVector(bit,.016*Math.sin(i*Math.PI/3)).addScaledVector(perpendicular,.016*Math.cos(i*Math.PI/3))
   }
   groups.head.getObjectByName('far-ear-service-cover').position.set(-.002,0,-.005)
 }
@@ -72,7 +175,7 @@ function skin(stage) {
       vec3 skinColor=mix(texture2D(map,uv).rgb,tone,edge);
       float distanceToLiner=length((uv-vec2(.5,.491))*vec2(1.87,2.4));
       float occlusion=1.-.82*smoothstep(.59,.94,distanceToLiner);
-      diffuseColor.rgb*=skinColor*(1.-.25*edge*edge)*occlusion;
+      diffuseColor.rgb*=skinColor*(1.-.25*edge*edge)*occlusion*vec3(.92,.90,.89);
     `)
   }
 }
@@ -87,7 +190,7 @@ function fitGarment(stage) {
   for(let i=0;i<canvas.count;i++){
     const t=Math.floor(i/118)/120, a=(i%118)*2*Math.PI/117
     const tuck=T.MathUtils.smoothstep(t,0,.065)
-    const z=canvas.getZ(i)-.087*Math.cos(a)*T.MathUtils.smoothstep(t,.01,.24)
+    const z=canvas.getZ(i)-.011*Math.cos(a)*T.MathUtils.smoothstep(t,.01,.24)
     canvas.setXYZ(i,T.MathUtils.lerp(.276,canvas.getX(i),tuck),canvas.getY(i)+.014*(1-tuck),
       T.MathUtils.lerp(-1,z,tuck))
   }
@@ -97,9 +200,12 @@ function fitGarment(stage) {
       vec2 uv=vMapUv;
       vec3 cloth=texture2D(map,vec2(.139+.124*sin(uv.x*12.566),.52+.41*uv.y)).rgb;
       float yoke=smoothstep(.012,.075,uv.y)*(1.-smoothstep(.38,.62,uv.y));
-      float strap=smoothstep(.027,.095,uv.x)*(1.-smoothstep(.49,.574,uv.x));
-      vec2 local=vec2(.449+.841*abs(uv.x-.293),min(uv.y,.28)+.076*(1.-exp(-13.*max(0.,uv.y-.28))));
-      diffuseColor.rgb*=mix(cloth,texture2D(map,local).rgb,yoke*strap);
+      float strap=smoothstep(.20,.24,uv.x)*(1.-smoothstep(.71,.78,uv.x));
+      vec2 local=vec2(uv.x,min(uv.y,.39));
+      vec3 fabric=mix(cloth,texture2D(map,local).rgb,yoke*strap);
+      float weave=sin(uv.x*1650.)*sin(uv.y*1950.);
+      weave*=1.-smoothstep(.25,1.,max(fwidth(uv.x)*1650.,fwidth(uv.y)*1950.));
+      diffuseColor.rgb*=fabric*(.95+.054*weave);
     `)
   }
   // The neckerchief runs continuously around the collar. The pleats descend
@@ -111,38 +217,64 @@ function fitGarment(stage) {
     const knot=Math.exp(-5*(1-c))
     const fold=Math.sin(20*t+2*s+1.5*Math.cos(3*a))*.006+Math.sin(39*t-4*s)*.002
     const radius=.122+.032*Math.sin(t*Math.PI)+fold+.05*t*knot
-    const x=.267-.95*radius*c+.065*s
-    const y=1.516-.155*t-.113*knot*t+.023*s*Math.sin(Math.PI*t)+.004*Math.sin(4*a)
-    const z=-1.01+.056*c+(.153+fold)*s
+    const x=.268-.88*radius*c+.033*s
+    const y=1.475-.127*t-.14*knot*t+.035*s*Math.sin(Math.PI*t)+.004*Math.sin(4*a)
+    const z=-1.014+.062*c+(.137+fold)*s
     const rim=T.MathUtils.smoothstep(t,0,.072)
     wrap.attributes.position.setXYZ(i,T.MathUtils.lerp(.245,x,rim),y,T.MathUtils.lerp(-.99,z,rim))
     wrap.attributes.uv.setXY(i,u,t)
   }
   wrap.computeVertexNormals()
   const tail=part('scarf-tail')
-  tail.position.set(-.091,-.026,.029)
+  tail.position.set(-.061,-.006,.042)
+  const neck=part('knotted-neck-wrap')
+  neck.material.color.setRGB(.73,.67,.63)
+  const knot=new T.Mesh(new T.SphereGeometry(1,30,20),neck.material)
+  knot.name='scarf-knot'
+  knot.position.set(.144,1.352,-.885)
+  knot.scale.set(.021,.023,.019)
+  stage.register(knot,knot.material,'suit')
+  // The folded end hangs from the knot and follows the moving yoke.
+  const fold=new T.CatmullRomCurve3([
+    new T.Vector3(.147,1.361,-.889),new T.Vector3(.131,1.335,-.891),
+    new T.Vector3(.119,1.284,-.875),new T.Vector3(.111,1.228,-.883)])
+  const strip=new T.TubeGeometry(fold,32,.012,20)
+  const border=strip.attributes.position
+  const center=new T.Vector3()
+  for(let i=0;i<border.count;i++){
+    const t=strip.attributes.uv.getX(i)
+    const rel=border.getX(i)-fold.getPointAt(t,center).x
+    border.setX(i,border.getX(i)+rel*(.32+1.48*t))
+  }
+  strip.computeVertexNormals()
+  const scarf=new T.Mesh(strip,neck.material)
+  scarf.name='hanging-neckerchief'
+  stage.register(scarf,scarf.material,'suit')
   // Both hoses follow the harness over the shoulder and end inside the
   // canvas, with crimped metal ferrules along each run.
   const routes=[
-    ['air-return-hose',[[.197,1.201,-.96],[.171,1.247,-.793],[.217,1.35,-.788],[.333,1.423,-.826],[.467,1.405,-.872],[.565,1.309,-.955],[.506,1.249,-1.045]]],
-    ['air-supply-hose',[[.172,1.15,-1.097],[.066,1.217,-1.131],[.084,1.32,-1.168],[.201,1.414,-1.198],[.347,1.425,-1.196],[.497,1.34,-1.192],[.498,1.244,-1.135]]]
+    ['air-return-hose',[[.315,1.146,-.90],[.297,1.221,-.871],[.303,1.30,-.843],[.324,1.35,-.829],[.378,1.39,-.83],[.427,1.408,-.846],[.494,1.399,-.873],[.603,1.348,-.96],[.514,1.245,-1.08],[.36,1.18,-1.063]]],
+    ['air-supply-hose',[[.065,1.13,-1.024],[.019,1.202,-1.03],[.040,1.256,-1.01],[.077,1.318,-1.0],[.119,1.37,-.99],[.159,1.397,-.99],[.231,1.399,-1.029],[.274,1.352,-1.076],[.28,1.229,-1.058]]]
   ]
   for(const [name,path] of routes){
     const hose=part(name)
-    if(name==='air-supply-hose')hose.material.color.setScalar(.41)
+    hose.material.color.setScalar(.83)
+    hose.material.roughness=.61
+    hose.material.metalness=.11
+    hose.material.specularIntensity=.24
     const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)))
-    const tube=new T.TubeGeometry(curve,240,.009,16)
+    const tube=new T.TubeGeometry(curve,480,name==='air-supply-hose'?.011:.009,16)
     const {position,normal,uv}=tube.attributes
     const v=new T.Vector3(),n=new T.Vector3()
     for(let i=0;i<position.count;i++){
-      const t=uv.getX(i),rib=Math.cos(t*120*Math.PI)
+      const t=uv.getX(i),rib=Math.cos(t*264*Math.PI)
       v.fromBufferAttribute(position,i).addScaledVector(n.fromBufferAttribute(normal,i),.0011*rib)
       position.setXYZ(i,v.x,v.y,v.z)
-      uv.setXY(i,.06+.1*uv.getY(i),.15+.56*t)
+      uv.setXY(i,.25+.13*uv.getY(i),.08+.69*t)
     }
     tube.computeVertexNormals()
     hose.geometry=tube;stage.retain(tube)
-    for(const t of [.125,.285,.695,.875]){
+    for(const t of [.12,.88]){
       const metal=new T.MeshStandardMaterial({color:0x655d4f,metalness:.54,roughness:.36})
       const ferrule=new T.Mesh(new T.CylinderGeometry(.012,.012,.021,24),metal)
       ferrule.name=name+'-crimp'
@@ -171,8 +303,8 @@ function pressureGlass(stage,optics) {
     const x=v.dot(across),y=v.dot(up)
     const curvature=5.55*x*x+5*y*y+.25*x*y
     const depth=v.dot(front)
-    const slope=-.185*x+.009*y
-    const sag=.099+slope*r-curvature*r*r+(depth-.099-slope+curvature)*r**3
+    const slope=-.10*x+.009*y
+    const sag=.094+slope*r-curvature*r*r+(depth-.094-slope+curvature)*r**3
     v.multiplyScalar(r).addScaledVector(front,sag-r*depth).add(center)
     position.setXYZ(i,v.x,v.y,v.z)
   }
@@ -192,21 +324,21 @@ function pressureGlass(stage,optics) {
     void main(){
       vec3 v=normalize(cameraPosition-p),N=normalize(n);if(dot(N,v)<0.)N=-N;
       vec3 reflected=reflect(-v,N);
-      float f=.025+.52*pow(1.-abs(dot(v,N)),3.);
+      float f=.041+.42*pow(1.-abs(dot(v,N)),4.);
       vec3 env=mix(vec3(.23,.162,.115),vec3(.15,.36,.45),smoothstep(-.17,.17,reflected.y));
       env+=vec3(.22,.28,.31)*pow(1.-abs(dot(v,N)),8.);
       float glint=pow(max(0.,dot(reflected,lightDir)),240.);
       float broad=pow(max(0.,dot(reflected,lightDir)),35.);
-      vec3 c=env+glint*1.04+vec3(.82,.72,.48)*broad*.16;
+      vec3 c=env*.72+glint*1.24+vec3(.82,.72,.48)*broad*.36;
       if(mode==3.)c=vec3(.02,.45,.73);
-      float alpha=clamp(f+glint*.66+broad*.10,.018,.68);
+      float alpha=clamp(f+glint*.66+broad*.18,.018,.68);
       gl_FragColor=vec4(c,alpha*intensity);
       #include <colorspace_fragment>
     }`})
   const glass=new T.Mesh(geometry,material);glass.name='curved-pressure-visor';glass.renderOrder=10;groups.head.add(glass);retain(material,geometry)
   return pose=>{
     const u=material.uniforms;glass.visible=pose.pass!=='mesh'&&pose.intensity>0;u.intensity.value=pose.intensity;u.mode.value=['final','clay','mesh','ids','effects'].indexOf(pose.pass)
-    u.lightDir.value.set(-.53,.70,.48).normalize().applyAxisAngle(new T.Vector3(0,1,0),pose.light)
+    u.lightDir.value.set(-.62,.59,.51).normalize().applyAxisAngle(new T.Vector3(0,1,0),pose.light)
   }
 }
 

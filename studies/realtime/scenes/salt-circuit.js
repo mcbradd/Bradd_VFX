@@ -1,11 +1,12 @@
 // Shot ownership follows the edit. All resources must be available before the
 // player compiles the six scenes or begins its audio-clocked playback.
-import {createShot as station} from './salt/station.js?v=2'
-import {createShot as pilot} from './salt/pilot.js?v=2'
-import {createShot as studio} from './salt/studio.js?v=2'
-import {createShot as burst} from './salt/burst.js'
-import {createShot as rover} from './salt/rover.js?v=3'
-import {createShot as pursuit} from './salt/pursuit.js?v=3'
+import {trackingLens} from './salt/tracking-lens.js'
+import {createShot as station} from './salt/station.js?v=3'
+import {createShot as pilot} from './salt/pilot.js?v=3'
+import {createShot as studio} from './salt/studio.js?v=3'
+import {createShot as burst} from './salt/burst.js?v=2'
+import {createShot as rover} from './salt/rover.js?v=4'
+import {createShot as pursuit} from './salt/pursuit.js?v=4'
 
 export async function createFilm(context) {
   const {renderer,THREE} = context
@@ -43,6 +44,7 @@ export async function createFilm(context) {
     for (const shot of shots) shot.dispose()
     throw failed.reason
   }
+  const lens = trackingLens(THREE, renderer)
   let current = shots[0]
   return {
     handlesIntensity:true,
@@ -76,7 +78,10 @@ export async function createFilm(context) {
       renderer.getViewport(viewport);renderer.getScissor(scissor);renderer.getClearColor(clear)
       const test=renderer.getScissorTest(),alpha=renderer.getClearAlpha(),auto=renderer.autoClear
       const xr=renderer.xr.enabled,shadows=renderer.shadowMap.autoUpdate
-      try { current.render(pose) }
+      try {
+        current.render(pose)
+        if (current === shots[4] && pose.pass === 'final' && !target) lens.expose(current)
+      }
       finally {
         if(renderer.getRenderTarget()!==target || renderer.getActiveCubeFace()!==face || renderer.getActiveMipmapLevel()!==mip)
           renderer.setRenderTarget(target,face,mip)
@@ -87,6 +92,6 @@ export async function createFilm(context) {
         renderer.autoClear=auto;renderer.xr.enabled=xr;renderer.shadowMap.autoUpdate=shadows
       }
     },
-    dispose() { for (const shot of shots) shot.dispose() }
+    dispose() { lens.dispose(); for (const shot of shots) shot.dispose() }
   }
 }

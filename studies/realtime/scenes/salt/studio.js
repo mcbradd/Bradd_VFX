@@ -1,28 +1,12 @@
 import {shiftedShadows} from './lights.js'
 
-// The four ankle regions are distinct from the two dangling claws. Keep
-// the shoes rigid and blend each measured displacement out along its shin.
-function plantFeet(THREE, position, floor) {
-  const ankles = [[-.314,-.082],[-.148,.162],[.093,-.26],[.245,-.03]]
+// The turntable uses the original rigid pose. Its rear foot is lifted
+// above the floor, with a distinct shadow in the side and rear views.
+function groundContact(position, floor) {
   let ground = Infinity
   for (let i=0; i<position.count; ++i) ground = Math.min(ground,position.getY(i)-.0005)
-  for (const [x,z] of ankles) {
-    const region = []
-    let sole = Infinity
-    for (let i=0; i<position.count; ++i) {
-      const y = position.getY(i)
-      if (y>-.12 || (position.getX(i)-x)**2+(position.getZ(i)-z)**2>.085**2) continue
-      region.push(i)
-      sole = Math.min(sole,y)
-    }
-    for (const i of region) {
-      const y = position.getY(i)
-      const weight = 1-THREE.MathUtils.smoothstep(y,sole+.035,-.12)
-      position.setY(i,y+(ground-sole)*weight)
-    }
-  }
-  // Rebuild the short-range component of floor occlusion from the seated
-  // geometry. Keep the area-light bake for the rest of the housing.
+  // Add the short-range floor contact term near the lowest sole.
+  // The original bake carries the penumbra under the raised shoes.
   const scale = 256/1.7
   for (let i=0; i<position.count; ++i) {
     const h = (position.getY(i)-ground)*scale
@@ -70,7 +54,7 @@ async function robot(THREE, buffer, visibility, floor, signal) {
     signal?.throwIfAborted()
     throw failure?.reason ?? Error('Expected two studio maps')
   }
-  const groundY = plantFeet(THREE,mesh.attributes.position,floor)
+  const groundY = groundContact(mesh.attributes.position,floor)
   mesh.computeVertexNormals()
   mesh.computeBoundingBox()
   const maps = decoded.map(({value}) => {
@@ -121,7 +105,7 @@ float visibilityAt(sampler2D depthMap, mat4 transform, vec3 normal, float radius
   for(int i=0;i<12;i++){
     float a=float(i)*2.4;
     vec2 offset=vec2(cos(a),sin(a))*sqrt((float(i)+.5)/12.)*.035;
-    float sampleDepth=1./(10.-9.9*texture2D(depthMap,uvz.xy+offset).r);
+    float sampleDepth=1./(10.-9.9*textureLod(depthMap,uvz.xy+offset,0.).r);
     if(sampleDepth<receiver-.008){
       distance+=receiver-sampleDepth;
       blocked+=1.;
@@ -132,7 +116,7 @@ float visibilityAt(sampler2D depthMap, mat4 transform, vec3 normal, float radius
   for(int i=0;i<32;i++){
     float a=float(i)*2.4;
     vec2 offset=vec2(cos(a),sin(a))*sqrt((float(i)+.5)/32.)*width;
-    float sampleDepth=1./(10.-9.9*texture2D(depthMap,uvz.xy+offset).r);
+    float sampleDepth=1./(10.-9.9*textureLod(depthMap,uvz.xy+offset,0.).r);
     visible+=step(receiver-.008,sampleDepth);
   }
   return visible/32.;
@@ -156,19 +140,20 @@ vec3 disk(vec3 center, float radius, float power, vec3 tint, vec3 N, vec3 V,
   float specular = spread / (4.*d*d*max(.2,nv)) * lambert;
   vec3 reflected = reflect(-V,N);
   float edge = length(reflected-L);
-  float penumbra = max(.13,a*1.65);
+  float penumbra = max(.09,a*1.22);
   float highlight = 1.-smoothstep(width-penumbra,width+penumbra,edge);
   specular = mix(specular,highlight/(width*width+penumbra*penumbra),.6);
   vec3 fresnel = f0 + (1.-f0)*pow(1.-max(0.,dot(V,H)),5.);
-  return visibility*tint*power*facing/(39.4784*dist*dist) * (diffuse*soft + fresnel*specular*1.65);
+  return visibility*tint*power*facing/(39.4784*dist*dist) * (diffuse*soft + fresnel*specular*1.69);
 }
 
 void main(){
   if(mode==2){gl_FragColor=vec4(vec3(stage==1?.17:.83),1.);return;}
   vec3 V = normalize(cameraPosition-world);
-  vec3 N = stage == 1 ? vec3(0,1,0) : normalize(cross(dFdx(world),dFdy(world)));
+  vec3 N = stage == 1 ? normalize(smoothNormal) : normalize(cross(dFdx(world),dFdy(world)));
   if(dot(N,V)<0.) N = -N;
-  if(stage==0 && dot(N,smoothNormal)>.7) N=normalize(mix(N,normalize(smoothNormal),.55));
+  // Keep hard boundaries on the shell, lens rim and joints.
+  if(stage==0 && dot(N,smoothNormal)>.7) N=normalize(mix(N,normalize(smoothNormal),.70));
   vec3 base = stage == 1 ? vec3(.8) : texture2D(paint,tex).rgb;
   vec2 rm = stage == 1 ? vec2(.5,0.) : texture2D(finish,tex).gb;
   if(mode==1) {base=vec3(.48); rm=vec2(.7,0.);}
@@ -184,26 +169,32 @@ void main(){
   if(intensity!=1.) visible=clamp(1.-(1.-visible)*intensity,0.,1.);
   mat3 r = mat3(cos(turn),0.,-sin(turn), 0.,1.,0., sin(turn),0.,cos(turn));
   vec3 sky = vec3(.32,.34,.37);
-  vec3 bounce = mix(vec3(.79,.83,.88),sky,N.y*.5+.5);
-  vec3 light = (diffuse+f0)*bounce*(.04+.64*visible.w);
-  if(stage==1) light = diffuse*sky*(.09+.55*visible.w)*(1.-smoothstep(2.,7.,length(world)));
-  else {
-    vec3 mirror=reflect(-V,N);
-    float ground=1.-smoothstep(-.55,.08,mirror.y);
-    light+=f0*ground*visible.w*vec3(.52,.59,.67);
-  }
-  light += disk(r*vec3(-1.6,2.8,1.2),1.,175.,vec3(1,.87,.72),N,V,diffuse,f0,rm.x,visible.x);
-  light += disk(r*vec3(1.1,1.65,-.8),.625,180.,vec3(.6,.82,1),N,V,diffuse,f0,rm.x,visible.y);
-  light += disk(r*vec3(.6,.4,1.6),.6,27.,vec3(1,.67,.46),N,V,diffuse,f0,rm.x,visible.z);
-  light *= stage==1 ? 2.75 : 2.1;
+  vec3 direct = disk(r*vec3(-1.6,2.8,1.2),1.,175.,vec3(1,.87,.72),N,V,diffuse,f0,rm.x,visible.x);
+  direct += disk(r*vec3(1.1,1.65,-.8),.625,180.,vec3(.6,.82,1),N,V,diffuse,f0,rm.x,visible.y);
+  direct += disk(r*vec3(.6,.4,1.6),.6,27.,vec3(1,.67,.46),N,V,diffuse,f0,rm.x,visible.z);
+  vec3 light;
   if(stage==1) {
-    light -= diffuse*sky*1.75*(.09+.55*visible.w)*(1.-smoothstep(2.,7.,length(world)));
+    float spill = 1.-smoothstep(1.9,6.7,length(world));
+    // A soft wall wash keeps the cove continuous beyond the lit stage.
+    float wall = smoothstep(3.7,7.55,length(world.xz));
+    vec3 wash = mix(vec3(.16,.165,.17),vec3(.28,.29,.30),smoothstep(0.,5.7,world.y));
+    light = direct*2.75*(1.-wall) + diffuse*sky*(.08+.55*visible.w)*spill + wash*wall;
     light *= mix(vec3(1.17,.95,.82),vec3(1.),smoothstep(.52,.98,visible.w));
   } else {
-    light *= vec3(1.03,.97,.94);
-    float edge=1.-max(dot(N,V),0.);
-    light+=vec3(.65,.72,.85)*pow(edge,3.)*(.02+.58*visible.w)*(.3+.35*rm.x);
-    light *= mix(.36,1.,smoothstep(.03,.6,visible.w));
+    // The three fixed disks and the white floor illuminate different
+    // hemispheres. The floor is most visible at grazing incidence.
+    float down = .5-.5*N.y;
+    vec3 bounce = mix(sky,vec3(.72,.74,.78),down);
+    vec3 mirror = reflect(-V,N);
+    float ground = 1.-smoothstep(-.55,.08,mirror.y);
+    float grazing = pow(1.-max(0.,dot(N,V)),1.5);
+    vec3 indirect = (diffuse*(.82+.30*down)+f0*.24)*bounce;
+    indirect += f0*ground*vec3(.9,1.02,1.16);
+    indirect += f0*bounce*(1.-ground)*visible.w*rm.y*1.47;
+    indirect += vec3(.22,.224,.229)*ground*grazing*(1.-.8*rm.x);
+    light = direct*3.28 + indirect*visible.w;
+    light *= vec3(1.,.99,.98)*(1.-.5*(1.-rm.x)*rm.y);
+    light += diffuse*sky*(.3+.075*down);
   }
   vec3 coord = (clamp((log2(max(light,vec3(.00024414)))+12.)/16.,0.,1.)*47.+.5)/48.;
   vec3 color = texture(display,coord).rgb;
@@ -211,6 +202,21 @@ void main(){
   if(mode==4) color=stage==1?vec3(1.-visible.w,1.-visible.x,1.-visible.y):vec3(.05);
   gl_FragColor=vec4(color,1.);
 }`
+
+// A continuous infinity cove for low inspection angles. The directed lens
+// sees only the flat portion. A quarter circle joins the white stage to
+// the studio wall, with room above the maximum upward inspection tilt.
+function studioFloor(THREE, groundY) {
+  const profile = [new THREE.Vector2(0,groundY)]
+  const radius = 2.4
+  const rim = 5.6
+  for (let i=0; i<=24; ++i) {
+    const a = i*Math.PI/48
+    profile.push(new THREE.Vector2(rim+radius*Math.sin(a),groundY+radius*(1-Math.cos(a))))
+  }
+  profile.push(new THREE.Vector2(rim+radius,groundY+12))
+  return new THREE.LatheGeometry(profile,192)
+}
 
 export async function createShot({THREE, renderer, assetURL, signal}) {
   const load = async name => {
@@ -245,9 +251,7 @@ export async function createShot({THREE, renderer, assetURL, signal}) {
   camera.filmGauge = 36
   camera.setFocalLength(59)
   const orbitTarget = new THREE.Vector3(0,-.025,0)
-  const ground = new THREE.PlaneGeometry(200,200)
-  ground.rotateX(-Math.PI/2)
-  ground.translate(0,groundY,0)
+  const ground = studioFloor(THREE,groundY)
   const moved = shiftedShadows(THREE,renderer,mesh)
   const materials = [mesh,ground].map((geometry, stage) => {
     const uniforms = {

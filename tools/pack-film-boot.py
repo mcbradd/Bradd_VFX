@@ -52,7 +52,12 @@ for film in ('contour', 'forest-delivery', 'last-orders', 'salt-circuit', 'still
     head, marker, body = html.partition('  <script>\n')
     if not marker or '  </script>' not in body:
         raise SystemExit(f'Missing film bootstrap in {path}')
-    result = head + marker + indent(source, '    ') + '  </script>' + body.split('  </script>', 1)[1]
+    # Keep each film's import and preload on the same player revision.
+    player = re.search(r'href="(\.\./realtime/player\.js\?v=\d+)"', head)
+    if player is None:
+        raise SystemExit(f'Missing player preload in {path}')
+    bootstrap = source.replace('__FILM_PLAYER_URL__', player[1])
+    result = head + marker + indent(bootstrap, '    ') + '  </script>' + body.split('  </script>', 1)[1]
     result = preload_modules(result, path.parent)
     if result != html:
         if args.check:

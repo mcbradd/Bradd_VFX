@@ -1,6 +1,6 @@
 import {loadStage,atmosphere} from './base/stage.js?v=2'
-import {walker,dust} from './base/flats.js?v=2'
-import {stationHorizon} from './base/desert.js?v=2'
+import {walker,dust} from './base/flats.js?v=3'
+import {stationHorizon} from './base/desert.js?v=3'
 import {brine} from './base/brine.js?v=2'
 
 export async function createShot(context) {

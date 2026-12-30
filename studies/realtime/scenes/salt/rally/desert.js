@@ -35,26 +35,35 @@ export function terrain(T,scene,far,data,u,strata){
    vec3 crusty=texture2D(crust,g/1.28+vec2(.11,.32)+vec2(fb(g*.49),fb(g*.31+6.))*.37).rgb;
    vec3 crusty2=texture2D(crust,mat2(.86,.51,-.51,.86)*g/2.72).rgb;
    float terrainLuma=mix(crusty.g,crusty2.g,.25);
-   rgb=vec3(.852,.845,.838)+(terrainLuma-.816)*vec3(.83,.91,.99)+fine*.043;
+   rgb=vec3(.861,.854,.846)+(terrainLuma-.816)*vec3(.64,.71,.77)+fine*.034;
    float ore=smoothstep(.086,.45,crusty.r*.53+crusty2.r*.27+cracks*.12);
-   rgb=mix(rgb,vec3(.78,.59,.46)+(terrainLuma-.82)*.8,ore*.64*fade);
+   rgb=mix(rgb,vec3(.82,.65,.56)+(terrainLuma-.82)*.55,ore*.47*fade);
    if(chase<.5){
+     // Rust-rich sediment collects along the raised margins of older tracks.
+     // Keep coverage tied to world coordinates as the camera overtakes the truck.
+     float salt=clamp(terrainLuma-.815,-.30,.22);
+     rgb=vec3(.851,.844,.837)+salt*vec3(.42,.47,.52)+fine*.024;
+     float iron=smoothstep(.39,.73,vein*.58+ore*.35+bl*.15);
+     float seam=g.x+.24*g.y+2.74+.33*(bl-.5);
+     float silt=exp(-seam*seam*5.)*(1.-smoothstep(1.7,3.5,abs(g.y-.35)));
+     rgb+=vec3(.040,-.081,-.144)*silt*smoothstep(.30,.67,vein*.38+bl*.34+crusty.r*.68);
+     rgb+=vec3(.028,-.087,-.142)*iron*fade;
      for(int i=0;i<5;i++){
        float lane=-3.4+float(i)*1.14;
        float off=g.x-lane+.048*sin(g.y*.83+lane);
-       float shoulder=exp(-pow((abs(off)-.17)/.093,2.))*fade;
+       float shoulder=exp(-pow(abs(abs(off)-.17)/.093,2.))*fade;
        float tread=pow(.5+.5*cos(36.*(g.y+abs(off)*.70)),3.);
-       rgb-=shoulder*vec3(.040,.094,.129)*(.5+.5*bl);
-       rgb-=exp(-pow(off/.27,2.))*.034*vec3(.85,.91,1.)*tread*fade;
+       rgb-=shoulder*vec3(.008,.043,.069)*(.3+bl);
+       rgb-=exp(-pow(abs(off)/.27,2.))*.024*vec3(.85,.91,1.)*tread*fade;
      }
    }
    if(chase>.5){
      float brush=fb(vec2(g.x*4.,g.y*.16));float stria=noise2(vec2(g.x*79.,g.y*1.8));
      float path=exp(-pow(abs(g.x)/5.8,2.));
      float bands=fb(vec2(g.x*1.8,g.y*.017));
-     rgb=vec3(.764,.770,.788)+vec3(grain*.028+fine*.030+(brush-.5)*.12*fade+(bands-.5)*.24*fade);
-     rgb+=(terrainLuma-.81)*.46*fade;
-     rgb-=vec3(.065,.057,.037)*smoothstep(-2.,-12.,g.x);
+     rgb=vec3(.784,.785,.792)+vec3(grain*.028+fine*.030+(brush-.5)*.10*fade+(bands-.5)*.19*fade);
+     rgb+=(terrainLuma-.81)*.33*fade;
+     rgb-=vec3(.065,.057,.037)*(1.-smoothstep(-12.,-2.,g.x));
      float many=fb(vec2(g.x*13.,g.y*.036));
      rgb+=(many-.5)*.088*fade;
      rgb-=vec3((1.-path)*.05);
@@ -62,22 +71,29 @@ export function terrain(T,scene,far,data,u,strata){
      for(int j=-1;j<=1;j+=2){float s=float(j);
        float off=g.x-s*(1.15+.04*sin(g.y*.22)+.028*sin(g.y*.34+.6))-.0014*g.y;
        float track=(1.-smoothstep(.13,.23,abs(off)));
-       float flank=exp(-pow((abs(off)-.22)/.07,2.));
+       float flank=exp(-pow(abs(abs(off)-.22)/.07,2.));
        grooves+=track; ridges+=flank;
      }
-     float centerTrack=exp(-pow((g.x-.05)/.24,2.));
+     float centerTrack=exp(-pow(abs(g.x-.05)/.30,2.));
      float tread=.5+.5*cos((g.x*9.+g.y)*51.);
-     float channels=pow(.5+.5*cos(g.x*260.),3.);
+     float channels=pow(.5+.5*cos(g.x*160.),3.);
      rgb-=grooves*vec3(.28,.28,.26)*(.68+.39*channels+.27*tread)*fade;
-     rgb-=centerTrack*vec3(.15,.13,.10)*(.3+channels)*fade;
+     rgb-=centerTrack*vec3(.14,.15,.17)*(.38+channels)*fade;
      rgb+=ridges*vec3(.072,.042,.01)*(brush+.45)*fade;
-     rgb=mix(rgb,vec3(.70,.62,.55)+v*.5,clamp((path*.15+grooves*.13)*fade,0.,1.));
-     rgb+=(stria-.5)*.038*fade;
+     rgb=mix(rgb,vec3(.70,.59,.51)+v*.5,clamp((path*.21+grooves*.13+centerTrack*.28)*fade,0.,1.));
+     rgb+=(stria-.5)*.026*fade;
    }
    vec3 local=(toRig*vec4(P,1)).xyz;
-   float ambient=exp(-pow(local.x/.98,4.)-pow(local.z/1.85,4.));
-   rgb*=1.-.25*ambient;
-   float sh=shadow();rgb=mix(rgb,rgb*vec3(.30,.34,.42),.91*sh);
+   float ambient=exp(-pow(abs(local.x)/.98,4.)-pow(abs(local.z)/1.85,4.));
+   rgb*=1.-mix(.09,.23,chase)*ambient;
+   float sh=shadow();
+   // Skylight reaches the open ground through the suspension. The wheel
+   // contact is denser than the penumbra behind the moving cabin.
+   float openBay=(1.-smoothstep(.55,1.36,abs(local.x)))*(1.-smoothstep(.74,1.73,abs(local.z)));
+   float trailing=1.-smoothstep(-2.,.6,local.z);
+   openBay=max(openBay,trailing*.84);
+   vec3 umbra=mix(vec3(.243,.237,.289)+vec3(.53,.41,.33)*openBay,vec3(.417,.426,.487),chase);
+   rgb=mix(rgb,rgb*umbra,sh);
    rgb+=vec3(.017,.009,-.008)*sin(lightAngle);
    // Integrate the same animated dust field along the incident light.
    // One ground sample per fragment avoids overlapping translucent quads
@@ -91,7 +107,8 @@ export function terrain(T,scene,far,data,u,strata){
        vec3 q=(P+vec3(dir.x*h,h,dir.y*h)-volOrigin)/volSize;
        if(all(greaterThan(q,vec3(0.)))&&all(lessThan(q,vec3(1.))))mass+=textureLod(smokeField,q,0.).r;
      }
-     rgb=mix(vec3(.21,.19,.20),rgb,exp(-.15*intensity*mass));
+     vec3 bounce=mix(vec3(.64,.34,.17),vec3(.24,.149,.12),chase);
+     rgb=mix(bounce,rgb,exp(-.16*intensity*mass));
    }
    if(mode==1)rgb=vec3(.67+v*.32)*(1.-sh*.44);
    if(mode==2){vec2 grid=abs(fract(g*2.)-.5)/max(fwidth(g)*2.,.0001);rgb=mix(vec3(.1,.22,.22),vec3(.32,.65,.60),1.-smoothstep(0.,.75,min(grid.x,grid.y)));}
@@ -121,7 +138,7 @@ export function terrain(T,scene,far,data,u,strata){
  // Volumetric mesa plateaus have near talus, irregular cliff walls and top faces.
  const [theta,D,shift,H,tilt,f]=data.base,cos=Math.cos,sin=Math.sin
  const eye=new T.Vector3(-sin(theta)*D+cos(theta)*shift,H,cos(theta)*D+sin(theta)*shift)
- const verts=[],cols=[],edgeRise=[];const count=2600
+ const verts=[],cols=[];const count=3200
  const levels=Array.from({length:35},(_,i)=>i/34).concat([1.035,1.07])
  function survey(x,h,ch){
    const iy=Math.max(0,Math.min(38,Math.round(h*38))),ix=Math.max(0,Math.min(639,Math.round(x/2)))
@@ -129,19 +146,25 @@ export function terrain(T,scene,far,data,u,strata){
  }
  const wave=(i)=>Math.sin(i*2.288)*.45+Math.sin(i*.76)*.33+Math.sin(i*.17)*.22
  for(let i=0;i<=count;i++){
-   const a=i/count*Math.PI*2-Math.PI,rayX=sin(theta+a),rayZ=-cos(theta+a)
-   const u0=640+f*Math.tan(a), x=Math.max(0,Math.min(1276,u0))
+   // Spend most triangles on the exposed escarpment, including the tracking overscan.
+   const a=i<1000? -Math.PI+i*(Math.PI-.34)/1000 :
+       i<=2200?(i-1600)*.34/600:.34+(i-2200)*(Math.PI-.34)/1000
+   const rayX=sin(theta+a),rayZ=-cos(theta+a)
+   const u0=640+f*Math.tan(a), x=Math.max(0,Math.min(1276,u0<0?-u0:u0>1276?2552-u0:u0))
    const ix=Math.floor(x/4),frac=x/4-ix
    const h=data.mesa[ix][1]*(1-frac)+data.mesa[Math.min(ix+1,data.mesa.length-1)][1]*frac
-   const norm=(360-h)/f
+   // Continue the ridge beyond the central survey through both ends of the dolly.
+   const crest=u0>1276?data.mesa.at(-1)[1]-.066*Math.min(u0-1276,146)+wave(i)*1.55:
+       u0<0?data.mesa[0][1]+.036*Math.max(-160,u0)+wave(i)*1.2:h
+   const norm=(360-crest)/f
    const elevation=(norm*cos(tilt)-sin(tilt))/(norm*sin(tilt)+cos(tilt))*Math.cos(a)
    const distance=835+33*Math.sin(a*9)+wave(i)*1.4
-   const measured=u0>=0&&u0<=1279&&Math.cos(a)>0
+   const measured=Math.abs(a)<.34
    const edge=Math.max(0,Math.abs(a)-Math.atan(640/f))
-   const blend=Math.min(1,edge/.24)
+   const blend=T.MathUtils.smoothstep(edge,.038,.083)
    const distant=9+6*Math.sin(a*13)+3*Math.sin(a*23+2)
-   const height=measured?Math.max(2,eye.y+elevation*distance):distant
-   const extension=measured?0:(Math.max(2,eye.y+elevation*distance)-height)*(1-blend)
+   const height=measured?T.MathUtils.lerp(Math.max(2,eye.y+elevation*distance*.966),distant,blend):distant
+
    const left=1/(1+Math.exp((u0-450)/160))
    for(let j=0;j<levels.length;j++){
      const h=levels[j],erode=measured?survey(x,h,0):.31+.18*wave(i+j*.32)
@@ -150,20 +173,21 @@ export function terrain(T,scene,far,data,u,strata){
      const fluting=erode*(2.1+height*.12)*Math.pow(Math.sin(Math.min(1,h)*Math.PI),.63)
      const r=distance*(.966-talus+top)+wave(i*.64+j*.19)*.99+fluting
      const y=h*height+(j>0&&j<34?.17*wave(i+2*j):0)
-     edgeRise.push(extension*h)
+
      verts.push(eye.x+rayX*r,y,eye.z+rayZ*r)
-     const hue=1-left*.85,light=.44+deposit*.77-.12*erode
-     let r0=light+.106*hue,g=light-.113*hue,b=light-.188*hue
-     if(h<.22){r0+=.045;g+=.037;b+=.033}
-     if(left>.5){r0-=.02;g-=.005;b+=.007}
+     // Deposit stores the mineral brightness above a .29 pedestal. Cool
+     // ambient fill dominates the gullies. Exposed iron-rich faces stay warm.
+     const light=.29+deposit/1.13-.048*erode-.052*Math.exp(-Math.pow((u0-830)/140,2))
+     const sun=T.MathUtils.smoothstep(light,.241,.456)*(1-left*.93)*T.MathUtils.smoothstep(u0,887,957)+.045*left
+     const r0=light+.161*sun-.007*erode,g=light-.036*sun,b=light-.121*sun+.044*erode+.012
      cols.push(r0,g,b)
    }
  }
  const mesa=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:u,
- vertexShader:`attribute float edgeRise;uniform vec3 directed;varying vec3 vcol,wp;void main(){wp=position;wp.y+=edgeRise*smoothstep(.001,.3,length(cameraPosition-directed));vcol=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(wp,1);}`,
+ vertexShader:`varying vec3 vcol,wp;void main(){wp=position;vcol=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(wp,1);}`,
  fragmentShader:`varying vec3 vcol,wp;uniform float lightAngle;uniform int mode;${noiseGLSL}
  void main(){float grit=fb(vec2((wp.x+wp.z)*.88,wp.y*1.3));float band=fb(vec2((wp.x+wp.z)*.045,wp.y*4.2));
- vec3 c=vcol+(grit-.5)*.087+(band-.5)*.08+.04*sin(lightAngle+wp.x*.012);
+ vec3 c=vcol+(grit-.5)*.062+(band-.5)*.033+.04*sin(lightAngle)*cos(wp.x*.012);
  if(mode==1)c=vec3(.57+grit*.1);if(mode==2)c=vec3(.13,.33,.33);if(mode==3)c=vec3(.60,.34,.22);if(mode==4)c=vec3(.012);
  gl_FragColor=vec4(c,1);}`})
  // Keep the full cliff profile. Adjacent strips share the boundary
@@ -174,7 +198,7 @@ export function terrain(T,scene,far,data,u,strata){
    const cliffs=new T.BufferGeometry()
    cliffs.setAttribute('position',new T.Float32BufferAttribute(verts.slice(start*3,end*3),3))
    cliffs.setAttribute('color',new T.Float32BufferAttribute(cols.slice(start*3,end*3),3))
-   cliffs.setAttribute('edgeRise',new T.Float32BufferAttribute(edgeRise.slice(start,end),1))
+
    const indices=new Uint16Array((last-first)*(rows-1)*6)
    let k=0
    for(let i=1;i<=last-first;i++)for(let j=1;j<rows;j++){
@@ -197,7 +221,7 @@ export function sky(T,scene,u){
     // Cross-sections of a distant rain bank in metric world coordinates.
     vec2 uv=vec2(.5+q.x/2730.,1.-q.y/773.);
     vec2 ext=max(-uv,uv-1.);
-    float blend=smoothstep(-.045,.095,max(ext.x,-uv.y));
+    float blend=smoothstep(-.003,.095,max(ext.x,-uv.y));
     blend=max(blend,smoothstep(.005,.15,uv.y-1.));
     return mix(texture2D(cloudDepth,clamp(uv,vec2(.001),vec2(.999))).rg,vec2(.38+.24*fb(q.xy*.006),.02),blend);
  }
@@ -206,7 +230,7 @@ export function sky(T,scene,u){
   vec3 r=normalize(transpose(mat3(viewMatrix))*(inverseLens*vec4(ndc,1.,1.)).xyz);vec3 color;
   if(chase<.5){
     float elevation=clamp(r.y/.134,0.,1.85);
-    color=vec3(.688,.732,.758)-vec3(.382,.227,.192)*pow(elevation,.89);
+    color=vec3(.651,.703,.741)-vec3(.385,.226,.192)*pow(elevation,.89);
     color+=vec3(.024)*(fb(r.xz*75.+r.xy*60.)-.5);
     color=max(color,vec3(.17,.37,.46));
   }else{
@@ -228,10 +252,10 @@ export function sky(T,scene,u){
      vec3 rd=vec3(dot(r,right),r.y,fd);
      // The density hangs between irregular near and far surfaces. Integrate along
      // the ray. The reconstructed radial thickness varies with local extinction.
-     float frontZ=2133.;
+     float frontZ=2119.;
      vec3 center=cam+rd*((frontZ-cam.z)/fd);
      vec2 field=weather(center);
-     float thick=3.+field.x*26.;float noise=fb(center.xy*.006);
+     float thick=2.+field.x*15.;float noise=fb(center.xy*.006);
      vec3 surface=cam+rd*((frontZ-cam.z-(noise-.5)*5.)/fd);
      for(int k=0;k<5;k++){
        float h=(float(k)+.5)/5.-.5;
@@ -244,11 +268,15 @@ export function sky(T,scene,u){
    }
    tau=mix(.19+surrounding*.6,tau,coverage);
    rim=mix(.025,rim,coverage);
-   vec3 rimColor=vec3(1.,.77,.55)*(.83+.17*cos(lightAngle));
+   // Cooler upper bank and a warm, thin aerosol layer at low elevation.
+   float high=smoothstep(.09,.31,v);
+   shade+=vec3(-.018,.006,.038)*high;
+   color+=vec3(.027,-.014,-.028)*(1.-high)*coverage;
+   vec3 rimColor=vec3(1.09,.88,.72)*(.83+.17*cos(lightAngle));
    color=color*(1.-tau-rim)+shade*tau+rimColor*rim;
-   float solar=exp(-dot(sd/vec2(.042,.016),sd/vec2(.042,.016)));
+   float solar=exp(-dot(sd/vec2(.033,.010),sd/vec2(.033,.010)));
    float corona=pow(abs(sin(atan(sd.y,sd.x)*8.+.4)),4.)*.055*exp(-d*28.);
-   color=mix(color,vec3(1.,.975,.902),clamp(solar*1.27,0.,1.))+vec3(corona,corona*.73,corona*.4)*.33;
+   color=mix(color,vec3(1.,.975,.902),clamp(solar*1.27,0.,1.))+vec3(corona,corona*.73,corona*.4)*.78;
   }
   if(mode==1)color=vec3(.68);if(mode==2||mode==4)color=vec3(.012);if(mode==3)color=vec3(.07,.15,.24);
   gl_FragColor=vec4(clamp(color,0.,1.),1);

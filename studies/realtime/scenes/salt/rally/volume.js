@@ -38,6 +38,7 @@ export function cloudVolume(T,scene,u,far,pending){
  fragmentShader:`varying vec3 wp;uniform highp sampler3D smokeField,flowField;
  uniform sampler2D viewDepth;uniform vec2 viewSize,clipRange;
  uniform vec3 volOrigin,volSize,cameraDir;uniform float phase,chase,lightAngle,intensity;uniform int mode;
+ uniform mat4 toRig;
  float noise3(vec3 q){return textureLod(flowField,q/48.,0.).r;}
  float curl(vec3 p){
    vec3 warp=vec3(noise3(p*.91),noise3(p*.91+17.),noise3(p*.91-9.));
@@ -65,22 +66,36 @@ export function cloudVolume(T,scene,u,far,pending){
        vec3 q=(P-advection)*7.7;
        float n=curl(q);
        float base=field.r*2.8;
-       float den=max(0.,base*(.31+1.66*smoothstep(.31,.72,n))-(.79-n)*1.01);
+       float den=max(0.,base*(.19+1.98*smoothstep(.27,.69,n))-(.75-n)*1.12);
        if(den>.008){
          float aerial=clamp(field.g,0.,1.);
          float shadow=textureLod(smokeField,uv+sun*.18/volSize,0.).r*.66+
             textureLod(smokeField,uv+sun*.43/volSize,0.).r*.63+
             textureLod(smokeField,uv+sun*.85/volSize,0.).r*.53;
-         float direct=exp(-shadow*intensity*(chase>.5?2.12:2.0));
-         float lit=clamp(.18+direct*(.38+.68*n)+(n-curl(q+sun*.61))*.95,0.,1.);
-         vec3 low=chase>.5?vec3(.48,.15,.026):vec3(.67,.13,.009);
-         vec3 high=chase>.5?vec3(1.,.60,.265):vec3(1.,.59,.25);
-         vec3 code=mix(low,high,pow(lit,.70));
-         code=mix(code,chase>.5?vec3(.87,.81,.77):vec3(.87,.82,.79),aerial);
+         float direct=exp(-shadow*intensity*(chase>.5?3.08:3.50));
+         float lit=clamp(.06+direct*(.41+.64*n)+(n-curl(q+sun*.61))*1.34,0.,1.);
+         vec3 low=chase>.5?vec3(.195,.060,.020):vec3(.46,.022,.004);
+         vec3 high=chase>.5?vec3(.99,.66,.39):vec3(1.,.51,.14);
+         vec3 code=mix(low,high,pow(lit,.93));
+         float branch=smoothstep(.09,.52,P.y);
+         float airy=clamp(aerial*(chase>.5?.56:1.)+branch*(chase>.5?.07:.17),0.,1.);
+         if(chase<.5){
+           vec3 local=(toRig*vec4(P,1.)).xyz;
+           // Ferric grit stays low. A broad veil of pale salt rises above it.
+           float oxide=(1.-smoothstep(.13,.70,P.y))*smoothstep(.36,1.48,-local.x);
+           float lee=smoothstep(.22,.88,local.x)*(1.-smoothstep(.08,.48,P.y));
+           float warm=oxide*(.55+.45*n);
+           code=mix(code,vec3(1.,.34,.045),warm*.63);
+           code*=mix(vec3(1.),vec3(.46,.23,.13),lee*.80);
+           airy*=1.-.65*oxide;
+           float band=1.-smoothstep(.44,1.50,P.y);
+           code+=vec3(.105,.021,.008)*band*(.35+.65*n);
+         }
+         code=mix(code,chase>.5?vec3(.89,.82,.77):vec3(.91,.81,.76),airy);
          if(mode==1)code=vec3(.34+.43*lit);
          if(mode==2)code=vec3(.60,.39,.18);
          if(mode==3)code=vec3(.85,.57,.14);
-         float alpha=1.-exp(-den*intensity*stride*(4.15-aerial*1.35));
+         float alpha=1.-exp(-den*intensity*stride*(6.5-aerial*2.2));
          outputColor+=code*carry*alpha;carry*=1.-alpha;
        }
      }

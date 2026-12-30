@@ -488,7 +488,7 @@ async function startScene(signal) {
     renderer = new THREE.WebGLRenderer({canvas, context, antialias: true})
     renderer.setSize(edit.width, edit.height, false)
     layers = compositor(renderer, slug, edit)
-    const revision = ['forest-delivery', 'salt-circuit'].includes(slug) ? 5 : ['still-water', 'last-orders', 'contour'].includes(slug) ? 4 : 3
+    const revision = slug === 'salt-circuit' ? 6 : slug === 'forest-delivery' ? 5 : ['still-water', 'last-orders', 'contour'].includes(slug) ? 4 : 3
     const module = await import('./scenes/' + slug + '.js?v=' + revision).catch(error => {
       failedImport = true
       throw error
