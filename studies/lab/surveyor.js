@@ -1,5 +1,6 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,gaitClock} from './surveyor-legs.js?v=lunar1'
+import {buildLegs,gaitClock} from './surveyor-legs.js?v=rig1'
+import {buildRigView} from './surveyor-rig.js?v=rig1'
 import {buildBody} from './surveyor-body.js?v=lunar1'
 import {lunarSurface} from './surveyor-dust.js?v=lunar1'
 import {buildGround} from './surveyor-ground.js?v=perf2'
@@ -174,6 +175,7 @@ export async function build(settings){
   o.material.envMapIntensity=.19
   o.material.color.multiply(new T.Color(.75,.72,.68))
  })
+ const skeleton=buildRigView(walk,body)
  const debris=lunarSurface(rig,floor,ground.height,walk,settings)
  const sun=key(0xfff2e2,5.0,[-8,6.4,-1.2],6)
  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches?1536:3072)
@@ -246,13 +248,28 @@ export async function build(settings){
    else focus=-optic.set(0,-.055,1.12).applyMatrix4(body.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z
   },
   render(r,camera,mode){
+   rig.visible=mode!==5
+   skeleton.visible=false
    debris.visible=mode===0
    fx.visible=mode===3
    if(mode===3)for(const {source,twin} of hydraulicView){
     twin.position.copy(source.position)
     twin.quaternion.copy(source.quaternion)
    }
-   if(mode===0)lens(r,camera,focus,aperture)
+   if(mode===5){
+    // Clear the terrain depth so ridges cannot hide landing targets.
+    const exposure=r.toneMappingExposure,clear=r.autoClear
+    r.toneMappingExposure=exposure*.22
+    r.render(scene,camera)
+    r.toneMappingExposure=exposure
+    skeleton.rotation.y=rig.rotation.y
+    skeleton.update()
+    skeleton.visible=true
+    r.autoClear=false
+    r.clearDepth()
+    r.render(skeleton,camera)
+    r.autoClear=clear
+   }else if(mode===0)lens(r,camera,focus,aperture)
    else r.render(scene,camera)
   }
  }

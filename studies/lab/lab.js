@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=lunar1'):boiler?import('./boiler.js?v=pressure8r'):id==='water'?import('./water.js?v=stone4'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+const load=walker?import('./surveyor.js?v=rig1'):boiler?import('./boiler.js?v=pressure8r'):id==='water'?import('./water.js?v=stone4'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure8r')).soundtrack(
  preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
@@ -151,11 +151,22 @@ buttons('variants',options,i=>{
   track?.seek(time)
  }
 })
-buttons('passes',['Final','Clay','Mesh','Effects','Split'],i=>{
+const passes=['Final','Clay','Mesh','Effects','Split']
+if(walker){
+ passes.push('Rig')
+ terrain.key=document.createElement('div')
+ terrain.key.id='rigKey'
+ terrain.key.hidden=true
+ terrain.key.innerHTML='<b>Two-bone IK</b><span style="color:#80deff">Bones</span><span style="color:#ff97df">Knee poles</span><span style="color:#c6a2ff">Piston pins</span><span style="color:#ffd269">IK handles &amp; landing targets</span><span style="color:#7bffd0">Loaded feet</span><span style="color:#ff8274">Slip</span><small>Gold dashes trace each IK chain from hip to ankle and connect each swinging foot to its target. Dots sample the tread. White bars show foot load. The white ball marks the center of mass.</small>'
+ get('desk').prepend(terrain.key)
+}
+buttons('passes',passes,i=>{
+ if(walker)terrain.key.hidden=i!==5
  pass=i
  get('wipe').hidden=i!==4
  get('screen').classList.toggle('split',i===4)
 })
+if(walker&&params.get('view')==='rig')get('passes').lastElementChild.click()
 get('wipe').oninput=()=>{invalidate();get('screen').style.setProperty('--wipe',get('wipe').value+'%')}
 function play(state){
  active=state;wake();get('play').classList.toggle('paused',!active);get('play').setAttribute('aria-label',active?'Pause':'Play')

@@ -1,5 +1,5 @@
 import {hipAngle,hipRadius} from './surveyor-mounts.js'
-import {support} from './surveyor-support.js?v=hoses2'
+import {support} from './surveyor-support.js?v=rig1'
 import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js?v=hoses2'
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
@@ -385,6 +385,8 @@ export function buildLegs(parent,body){
    // Fixed knee poles keep the front hinges clear of the middle links.
    const splay=[-.69,.34,0,0,-.14,.69][i]
    pole.applyAxisAngle(axis,splay)
+   pose.pole=pole
+   pose.orientation=leg.foot.quaternion
    side.crossVectors(axis,pole).normalize()
    // Convert requested reach to cylinder stroke, then close the pinned linkage.
    const stroke=driveLength(length,upperLength,lowerLength)

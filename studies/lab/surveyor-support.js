@@ -1,7 +1,7 @@
 import {V,pi,tau} from './common.js'
 
 const up=V(0,1,0),offset=V()
-const tread=[]
+export const tread=[]
 for(let i=0;i<3;i++){
  const x=Math.cos(i*tau/3),z=Math.sin(i*tau/3)
  for(const r of [.125,.22,.31])for(const w of [-.055,0,.055]){
@@ -139,10 +139,13 @@ export function support(legs,poses,body,terrain,gait,settings){
   const scale=slip/Math.max(.0001,p.slope)
   let px=p.x-p.dx*scale,pz=p.z-p.dz*scale
   const swing=clamp((t-stance)/(1-stance),0,1)
+  pose.target=p
+  pose.swing=swing
   const arc=Math.sin(Math.PI*swing)**2
   let y=height(px,pz)
   if(swing>0){
    const q=anchor(next)
+   pose.target=q
    const ease=smooth(swing)
    let rise=lift
    for(let k=1;k<8;k++){
