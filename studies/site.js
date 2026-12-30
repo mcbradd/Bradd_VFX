@@ -307,7 +307,6 @@ async function show(i,update=true,launch=false,initialPass=0){
   opening=launch&&!!shot.frames&&!fallback
   if(opening){
     studio.classList.add('cinema','immersive')
-    $('#loadingShot span').textContent='Loading '+shot.name+'…'
     $('#exit').hidden=false
   }else if(studio.classList.contains('cinema')){
     studio.classList.remove('cinema','immersive')
@@ -386,7 +385,7 @@ function updateNotes(){
   const status=galleryEntry.poster.dataset.state
   const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
   $('#credit').textContent=fallback?still:!ready
-    ?(pass>2?'Loading '+selected+'…':'Loading 3D…')
+    ?'3D Scene Loading'
     :directing()?directions[index][0]:'Procedural 3D · WebGL 2'
 }
 function resetControls(){

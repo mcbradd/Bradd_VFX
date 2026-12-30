@@ -638,9 +638,10 @@ dialog p + p {margin-top:14px}
 #sequence:hover,#transport button:not(#sound):hover {color:var(--fire)}
 #sequence:disabled {color:#ffb493;cursor:wait}
 #sequence:disabled svg {display:none}
-#studio:not(.ready,.inactive) #hero:not(:has(#sequence:disabled:not([hidden]))) #technique::after {
-  content:'  /  Loading 3D…';color:#ffb493;font-size:12px;white-space:pre
-}
+.sceneWait,#loadingShot span {display:inline-block;color:#ffb493;font:700 12px Manrope,sans-serif}
+#studio:is(.ready,.inactive) :is(.sceneWait,#credit + progress),
+#studio:not(.ready,.inactive) :is(#technique,#sequence) {display:none}
+#credit + progress {max-width:155px}
 #studio.cinema {
   --margin:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));
   --top:calc(74px + env(safe-area-inset-top));
@@ -753,7 +754,7 @@ button.nativeMute {bottom:54px}
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Bradd McBrearty","jobTitle":"Technical Art Director","url":"https://mcbradd.github.io/Bradd_VFX/studies/","sameAs":["https://bradd.artstation.com/resume","https://www.linkedin.com/in/braddmcbrearty/"]}}
   </script>
-<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=32"></head>
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=33"></head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -821,6 +822,7 @@ button.nativeMute {bottom:54px}
       <div id="intro" aria-live="polite" aria-atomic="true">
         <p class="tag">Real-time VFX <button id="sequence" hidden><svg><use href="#start"/></svg>Play shot</button><button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button></p>
         <h1 id="title">Redline</h1>
+        <span class="sceneWait" role="status">3D Scene Loading<progress class="sceneBar" aria-label="3D Scene Loading"></progress></span>
         <p id="technique">Drift smoke &amp; wet reflections</p>
       </div>
       <div class="actions">
@@ -915,7 +917,7 @@ button.nativeMute {bottom:54px}
           </div>
         </div>
         <div class="notes">
-          <h3 id="credit" aria-live="polite"></h3>
+          <h3 id="credit" aria-live="polite"></h3><progress class="sceneBar" aria-label="3D Scene Loading"></progress>
           <p id="description"></p>
           <p id="prompt"></p>
           <div class="labLinks">
@@ -937,7 +939,7 @@ button.nativeMute {bottom:54px}
         <button id="again">Replay</button>
       </div>
     </div>
-    <p id="loadingShot"><span role="status">Loading 3D…</span> <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button></p>
+    <p id="loadingShot"><span role="status">3D Scene Loading<progress class="sceneBar" aria-label="3D Scene Loading"></progress></span> <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button></p>
     <button hidden id="exit" class="circle" aria-label="Leave immersive view"><svg><use href="#close"/></svg></button>
 
     <noscript>
@@ -1368,7 +1370,6 @@ async function show(i,update=true,launch=false,initialPass=0){
   opening=launch&&!!shot.frames&&!fallback
   if(opening){
     studio.classList.add('cinema','immersive')
-    $('#loadingShot span').textContent='Loading '+shot.name+'…'
     $('#exit').hidden=false
   }else if(studio.classList.contains('cinema')){
     studio.classList.remove('cinema','immersive')
@@ -1447,7 +1448,7 @@ function updateNotes(){
   const status=galleryEntry.poster.dataset.state
   const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
   $('#credit').textContent=fallback?still:!ready
-    ?(pass>2?'Loading '+selected+'…':'Loading 3D…')
+    ?'3D Scene Loading'
     :directing()?directions[index][0]:'Procedural 3D · WebGL 2'
 }
 function resetControls(){

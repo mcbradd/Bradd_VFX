@@ -78,15 +78,29 @@ get('play').onclick=()=>{play(!active);previewPlayback()}
 previewPlayback()
 get('time').oninput=e=>{play(false);time=e.target.value/100;dirty=true}
 get('gain').oninput=e=>{gain=e.target.value/100;dirty=true}
+const statusLabel=get('status')
+const progress=statusLabel.querySelector('progress')
+let enter
+const requested=new Promise(resolve=>{enter=resolve})
 async function run(){
  const {T,V,scene,world,fx,mat}=await import('./common.js')
+ progress.value=1
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
  if(boiler)renderer.userData={capture}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
  const load=boiler?import('./boiler.js?v=7'):id==='water'?import('./water.js?v=foam1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
- const demo=await (await load).build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
+ const module=await load
+ progress.value=2
+ const demo=await module.build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
+ progress.value=3
+ // Keep the film playing until the viewer asks to enter the scene.
+ if(!launched){
+  progress.value=4
+  statusLabel.textContent='3D Ready'
+  await requested
+ }
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
  reset();get('reset').onclick=reset
@@ -165,17 +179,18 @@ async function run(){
  get('launch').hidden=true
  get('reset').hidden=false
  resize()
- get('status').textContent='3D · Drag to orbit'
  frame(last)
+ statusLabel.textContent='3D · Drag to orbit'
 }
 function launch(){
- if(launched)return
+ if(launched||get('launch').hidden)return
  launched=true
  if(active&&preview.hasAttribute('src'))time=(start+preview.currentTime)%duration
  preview.pause()
- get('status').textContent='Loading 3D'
  get('launch').textContent='Loading…'
- run().catch(e=>{
+ enter()
+}
+run().catch(e=>{
    console.error(e)
    get('status').textContent='3D unavailable · Preview only'
    get('launch').hidden=true
@@ -183,8 +198,7 @@ function launch(){
    canvas.hidden=true
    launched=false
    previewPlayback()
- })
-}
+})
 preview.onclick=get('launch').onclick=launch
 get('desk').addEventListener('click',e=>{if(e.target.closest('button'))launch()})
 get('desk').addEventListener('input',launch)

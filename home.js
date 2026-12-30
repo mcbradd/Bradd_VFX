@@ -54,10 +54,11 @@ function pacePreview(){
 }
 video.addEventListener('playing',pacePreview)
 video.addEventListener('timeupdate',pacePreview)
+const progress=mode.querySelector('progress')
 function label(){
  play.setAttribute('aria-label',playing?'Pause animation':'Play animation')
  play.querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
- mode.textContent=live?(playing?'Live 3D':'Paused · 3D'):failed?(playing?'Film preview':'Preview'):playing?'Loading 3D':'Preview'
+ if(live||failed)mode.textContent=live?(playing?'Live 3D':'Paused · 3D'):(playing?'Film preview':'Preview')
 }
 function sceneTime(){
  if(resumeTime===null)return (1.5+video.currentTime)%15
@@ -164,6 +165,8 @@ function warmDriver(){
  }catch{}
 }
 async function boot(){
+ progress.removeAttribute('value')
+ mode.replaceChildren("3D Scene Loading",progress)
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
@@ -184,10 +187,13 @@ async function boot(){
   }
   const worker=await warming
   if(ticket!==attempt)return
+  progress.value=1
   const renderer=createStage(canvas)
+  progress.value=2
   worker?.terminate();warming=null
   await renderer.select(3,{deferUpgrade:true})
   if(ticket!==attempt)return
+  progress.value=3
   played=0;upgrade=false
   stage=renderer
   time=sceneTime()
@@ -198,6 +204,7 @@ async function boot(){
   draw()
   if(blocked&&!reduce.matches)playing=true
   blocked=false
+  progress.value=4
   video.pause();resumeTime=null;live=true;canvas.classList.add('active')
   // Pause alone lets an unseen video finish downloading. Keep complete
   // buffers for instant fallback, and reopen partial ones only on loss.

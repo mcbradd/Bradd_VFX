@@ -424,9 +424,10 @@ dialog p + p {margin-top:14px}
 #sequence:hover,#transport button:not(#sound):hover {color:var(--fire)}
 #sequence:disabled {color:#ffb493;cursor:wait}
 #sequence:disabled svg {display:none}
-#studio:not(.ready,.inactive) #hero:not(:has(#sequence:disabled:not([hidden]))) #technique::after {
-  content:'  /  Loading 3D…';color:#ffb493;font-size:12px;white-space:pre
-}
+.sceneWait,#loadingShot span {display:inline-block;color:#ffb493;font:700 12px Manrope,sans-serif}
+#studio:is(.ready,.inactive) :is(.sceneWait,#credit + progress),
+#studio:not(.ready,.inactive) :is(#technique,#sequence) {display:none}
+#credit + progress {max-width:155px}
 #studio.cinema {
   --margin:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));
   --top:calc(74px + env(safe-area-inset-top));

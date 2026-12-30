@@ -133,3 +133,11 @@
  [data-suite=portfolio] .gallery-open{position:static;display:block;margin-left:auto;border:0;background:transparent;color:var(--rust);padding-inline:14px}
  [data-suite=portfolio] :is(.craft-card,.project-card):is(:hover,:focus-within) :is(.craft-img,.project-image){outline:2px solid var(--rust);outline-offset:3px}
 }
+
+.sceneBar{display:block;width:100%;min-width:0;height:4px;margin-top:4px;border:none;border-radius:4px;overflow:hidden;accent-color:#ff5043;background:#ffffff38}
+.sceneBar::-webkit-progress-bar{background:transparent}
+.sceneBar::-webkit-progress-value{background:#ff5043}
+.sceneBar::-moz-progress-bar{background:#ff5043}
+.sceneBar:indeterminate{background:linear-gradient(#ff5043 0 0) left center/36% 100% no-repeat #ffffff38;animation:sceneSweep 1s ease-in-out infinite alternate}
+@keyframes sceneSweep{to{background-position:right center}}
+@media(prefers-reduced-motion:reduce){.sceneBar:indeterminate{animation:none;background-position:center}}
