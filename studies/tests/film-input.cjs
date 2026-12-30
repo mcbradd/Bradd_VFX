@@ -6,7 +6,8 @@ const site=process.env.SITE||'http://127.0.0.1:8241/'
  try{
  for(const name of ['contour','forest-delivery','salt-circuit','still-water','last-orders']){
   const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'})
-  const errors=[]
+  const errors=[],workers=[]
+  page.on('worker',worker=>workers.push(worker.url()))
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/realtime/player.js*',async route=>{
     const response=await route.fetch()
@@ -16,6 +17,16 @@ const site=process.env.SITE||'http://127.0.0.1:8241/'
   await page.addInitScript(()=>window.filmDraws=0)
   await page.goto(site+name+'/')
   await page.waitForFunction(()=>window.atelierPlayer?.state.ready,null,{timeout:60000})
+  // Worker startup has its own resource entries, even on a cache hit.
+  // Account for them separately from the page's static preload list.
+  const modules=await page.evaluate(()=>({
+    hints:[...document.querySelectorAll('link[rel=modulepreload]')].map(link=>link.href).sort(),
+    loaded:performance.getEntriesByType('resource')
+      .filter(r=>/\.m?js$/.test(new URL(r.name).pathname))
+      .map(r=>r.name).sort()
+  }))
+  assert.deepEqual(modules.loaded,[...modules.hints,...workers].sort())
+  assert.equal(new Set(modules.hints).size,modules.hints.length)
   const results=await page.evaluate(async()=>{
     const player=atelierPlayer, canvas=player.canvas
     const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
