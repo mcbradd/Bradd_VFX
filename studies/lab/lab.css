@@ -72,10 +72,9 @@ aside{border-left:var(--rule);padding:0 2vw;display:grid;grid-template-rows:60px
 @media(min-width:901px) and (max-width:1080px){#variants button{padding:9px 10px}}
 @media(max-width:380px){.caption h2{font-size:33px}.controls button{width:38px;height:38px}}
 
-#preview{position:absolute;width:100%;height:100%;object-fit:cover;cursor:pointer}
-.controls #launch{background:#faf9f7;color:#111;font-size:14px;font-weight:800;width:auto;padding:0 20px;border-radius:28px}
-#screen:has(#launch:not([hidden])) #play{background:#08090aa3;color:white;order:-1}
-@media(max-width:680px){.caption:has(#launch:not([hidden])){flex-direction:column;align-items:start;gap:14px}.caption:has(#launch:not([hidden])) h2{font-size:48px}}
+#preview{position:absolute;width:100%;height:100%;object-fit:cover}
+#reset:disabled{visibility:hidden}
+canvas:not(.live){opacity:0;pointer-events:none}
 #variants,#passes{min-height:42px}
 .project{min-width:0}
 #desk .line{min-height:25px}
@@ -99,8 +98,6 @@ aside{border-left:var(--rule);padding:0 2vw;display:grid;grid-template-rows:60px
 .pressure #status{position:static;border:0;padding:0;letter-spacing:.065em;color:#c8c8ca;background:none}
 .pressure .controls{margin-left:auto}
 .pressure .controls button{height:42px;width:42px}
-.pressure .controls #launch{width:auto}
-.pressure .caption:has(#launch:not([hidden])) #play{background:#101012;color:white;order:-1}
 .pressure #desk{padding-block:12px}
 .pressure #desk .line{margin-bottom:-3px}
 .pressure.capture #screen{width:1888px;height:1072px}
@@ -111,10 +108,8 @@ aside{border-left:var(--rule);padding:0 2vw;display:grid;grid-template-rows:60px
 }
 @media(max-width:590px),(min-width:901px) and (max-width:975px){
  .pressure .caption{display:grid;grid-template-columns:1fr auto;gap:4px 6px}
- .pressure .caption h2,.pressure .caption:has(#launch:not([hidden])) h2{font-size:30px}
+ .pressure .caption h2{font-size:30px}
  .pressure .controls{grid-area:1 / 2 / 3 / 3}
- .pressure .caption:has(#launch:not([hidden])){gap:4px 6px}
- .pressure .controls #launch{padding:0 14px;font-size:13px}
  .pressure #status{font-size:9px;letter-spacing:0}
  .pressure #status:before{width:5px;height:5px;margin-right:5px}
 }

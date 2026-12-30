@@ -4,7 +4,7 @@
 
 ![Rendered relief jets and firebox](../studies/lab/smoke-stage.webp)
 
-Pause at 6.5 seconds, choose **Explore 3D** and drag around the two vents. Switch between Steam and Firebox to trace each source. For the failure, compare the intact drum at 13.8 seconds and the exposed core at 14.2 in Split. Reset the camera to return to the directed shot.
+Pause at 6.5 seconds and drag around the two vents. Switch between Steam and Firebox to trace each source. For the failure, compare the intact drum at 13.8 seconds and the exposed core at 14.2 in Split. Reset the camera to return to the directed shot.
 
 | Build notes | What to inspect |
 | --- | --- |

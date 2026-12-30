@@ -4,7 +4,6 @@ with sync_playwright() as api:
  b=api.chromium.launch(channel='chrome')
  t=b.new_page(viewport=dict(width=1280,height=855),reduced_motion='reduce')
  t.goto(sys.argv[1]+'/studies/lab/?study=water')
- t.locator('#launch').click()
  t.wait_for_selector('#status:text("orbit")')
  print(t.evaluate("""()=>{const r=performance.getEntriesByType('resource');return [r.reduce((n,e)=>n+e.encodedBodySize,0),r.filter(e=>e.name.includes('/assets/tide/')).length,r.filter(e=>e.name.includes('rock_0')).length]}"""))
  def snap(cs):

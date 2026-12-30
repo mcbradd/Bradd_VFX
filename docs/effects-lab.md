@@ -14,7 +14,7 @@ Use the source IDs in field-sources.txt to trace a claim. Each numbered section 
 
 ## Update and verify
 
-The gallery is in studies/lab. Each page loads just the selected preview. The full renderer starts on Explore 3D, a variant, a comparison mode or a slider change. For an added study use repeatable state derived from the scene clock. Keep the labels, source IDs and production instructions together in studies.js. The viewport reduces pixel count after sustained slow frames, then recovers gradually. Orbit a paused frame, return to the same view, and compare the pixels. Check active motion on at least one physical target before publishing device-specific frame-rate claims.
+The gallery is in studies/lab. Each page loads the selected preview and its renderer together. The scene takes over automatically after the first draw, preserving playback time and pause state. For an added study use repeatable state derived from the scene clock. Keep the labels, source IDs and production instructions together in studies.js. The viewport reduces pixel count after sustained slow frames, then recovers gradually. Orbit a paused frame, return to the same view, and compare the pixels. Check active motion on at least one physical target before publishing device-specific frame-rate claims.
 
 From the Pages root, use Python with Markdown and Playwright, Chrome and FFmpeg. Start a loopback HTTP server. To regenerate only a subset, pass space-separated scene IDs to render-lab.py. Keep the 288 px menu crops in sync with the full-size previews.
 

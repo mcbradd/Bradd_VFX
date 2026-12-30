@@ -10,7 +10,6 @@ with sync_playwright() as api:
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('console',lambda m:errors.append(m.text[:500]) if m.type=='error' else None)
         page.goto(sys.argv[1].rstrip('/')+'/studies/lab/?study=water')
-        page.locator('#launch').click()
         page.wait_for_selector('#status:text("orbit")')
         def frame(mode,cs):
             data=page.evaluate("""([mode,cs])=>new Promise(done=>{

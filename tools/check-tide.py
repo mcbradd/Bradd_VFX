@@ -15,7 +15,6 @@ with sync_playwright() as p:
   assert t.evaluate("Math.abs(document.querySelector('video').duration-18)<.05")
   assert ('water-small.mp4' in t.locator('video').evaluate('v=>v.currentSrc'))==(w<640)
   t.locator('#play').click()
-  t.locator('#launch').click()
   t.wait_for_selector('#status:text("orbit")')
   print(w,t.evaluate("()=>{let gl=document.querySelector('canvas').getContext('webgl2');return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"),flush=True)
   assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')

@@ -18,7 +18,6 @@ with sync_playwright() as p:
   t.locator('input').fill('')
   for id in ('water','smoke','fire','engine','walker','silk','meadow','clock','arc'):
    t.goto(base+'?study='+id,wait_until='domcontentloaded')
-   t.locator('#launch').click()
    t.wait_for_selector('#status:text("orbit")',timeout=25000)
    t.wait_for_function('document.querySelectorAll(".project img").length===10 && [...document.querySelectorAll(".project img")].every(i=>i.naturalWidth)')
    assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,id)

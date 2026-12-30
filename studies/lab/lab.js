@@ -34,7 +34,7 @@ preview.poster=id+'-stage.webp'+mediaVersion(id)
 preview.muted=true
 let launched=false
 preview.ontimeupdate=()=>{
- if(!launched&&preview.currentTime){
+ if(!launched&&active&&preview.currentTime){
   time=(start+preview.currentTime)%duration
   get('time').value=Math.round(time*100)
  }
@@ -74,14 +74,22 @@ function play(state){
  active=state;get('play').textContent=active?'Ⅱ':'▶';get('play').setAttribute('aria-label',active?'Pause':'Play')
 }
 play(active)
-get('play').onclick=()=>{play(!active);previewPlayback()}
+get('play').onclick=()=>{
+ if(!launched&&active&&preview.readyState>=2)time=(start+preview.currentTime)%duration
+ get('time').value=Math.round(time*100)
+ play(!active);previewPlayback()
+}
 previewPlayback()
-get('time').oninput=e=>{play(false);time=e.target.value/100;dirty=true}
+get('time').oninput=e=>{
+ play(false);time=e.target.value/100;dirty=true
+ if(!launched){
+  preview.pause()
+  if(preview.hasAttribute('src'))preview.currentTime=(time-start+duration)%duration
+ }
+}
 get('gain').oninput=e=>{gain=e.target.value/100;dirty=true}
 const statusLabel=get('status')
 const progress=statusLabel.querySelector('progress')
-let enter
-const requested=new Promise(resolve=>{enter=resolve})
 async function run(){
  const {T,V,scene,world,fx,mat}=await import('./common.js')
  progress.value=1
@@ -95,12 +103,6 @@ async function run(){
  progress.value=2
  const demo=await module.build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
  progress.value=3
- // Keep the film playing until the viewer asks to enter the scene.
- if(!launched){
-  progress.value=4
-  statusLabel.textContent='3D Ready'
-  await requested
- }
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
  reset();get('reset').onclick=reset
@@ -171,34 +173,33 @@ async function run(){
  }else render(pass)
  dirty=false
  }
- requestAnimationFrame(frame)
+ if(launched)requestAnimationFrame(frame)
+ }
+ // Warm shaders behind the video, then align the first visible draw with playback.
+ canvas.hidden=false
+ resize()
+ frame(last)
+ last=await new Promise(requestAnimationFrame)
+ if(active&&preview.readyState>=2)time=(start+preview.currentTime)%duration
+ dirty=true
+ launched=true
+ frame(last)
+ progress.value=4
+ canvas.classList.add('live')
+ get('reset').disabled=false
+ statusLabel.textContent='3D · Drag to orbit'
+ if(active&&!capture&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const fade=canvas.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})
+  await fade.finished.catch(()=>{})
  }
  preview.pause()
  preview.hidden=true
- canvas.hidden=false
- get('launch').hidden=true
- get('reset').hidden=false
- resize()
- frame(last)
- statusLabel.textContent='3D · Drag to orbit'
-}
-function launch(){
- if(launched||get('launch').hidden)return
- launched=true
- if(active&&preview.hasAttribute('src'))time=(start+preview.currentTime)%duration
- preview.pause()
- get('launch').textContent='Loading…'
- enter()
 }
 run().catch(e=>{
-   console.error(e)
-   get('status').textContent='3D unavailable · Preview only'
-   get('launch').hidden=true
-   preview.hidden=false
-   canvas.hidden=true
-   launched=false
-   previewPlayback()
+ console.error(e)
+ statusLabel.textContent='3D unavailable · Preview only'
+ preview.hidden=false
+ canvas.hidden=true
+ launched=false
+ previewPlayback()
 })
-preview.onclick=get('launch').onclick=launch
-get('desk').addEventListener('click',e=>{if(e.target.closest('button'))launch()})
-get('desk').addEventListener('input',launch)

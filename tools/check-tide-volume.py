@@ -9,7 +9,6 @@ with sync_playwright() as api:
         t.on('pageerror',lambda e:errors.append(str(e)))
         t.on('console',lambda m:errors.append(m.text[:400]) if m.type=='error' and 'favicon' not in m.text else None)
         t.goto(sys.argv[1].rstrip('/')+'/studies/lab/?study=water')
-        t.locator('#launch').click()
         t.wait_for_selector('#status:text("orbit")')
         report=t.evaluate("""async ()=>{
           const {world,fx,T}=await import('./common.js')

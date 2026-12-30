@@ -10,7 +10,6 @@ with sync_playwright() as p:
   boiler=shot=='smoke'
   t.set_viewport_size(dict(width=1888,height=1450) if boiler else dict(width=1250,height=900))
   t.goto(sys.argv[1].rstrip('/')+'/studies/lab/?study='+shot+('&capture' if boiler else ''))
-  if t.locator('#launch').count():t.locator('#launch').click()
   t.wait_for_selector('#status:text("orbit")')
   water=shot=="water"
   if boiler:

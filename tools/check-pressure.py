@@ -10,14 +10,18 @@ with sync_playwright() as pw:
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
-        page.goto(url)
+        # Hold scene preparation so even a warm load exercises preview controls.
+        pending = []
+        page.route('**/common.js', lambda route: pending.append(route))
+        page.goto(url, wait_until='domcontentloaded')
         page.wait_for_function("document.querySelector('video').currentTime > .1")
         assert abs(page.locator('video').evaluate('v=>v.duration') - 361/24) < .01
         page.locator('#play').click()
         page.wait_for_function("document.querySelector('video').paused")
         paused = page.locator('video').evaluate('v=>Math.round(v.currentTime*100)')
         page.wait_for_function("n=>Number(document.querySelector('#time').value)===n", arg=paused)
-        page.locator('#launch').click()
+        assert page.locator('progress').is_visible()
+        pending.pop().continue_()
         page.wait_for_selector('#status:text("orbit")')
         assert page.locator('#time').input_value() == str(paused)
         assert page.locator('#variants button').all_text_contents() == ['Sequence','Steam','Firebox','Rupture']
