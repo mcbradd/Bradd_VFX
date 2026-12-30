@@ -1,6 +1,6 @@
 import {surf} from './surf.js?v=stone1'
-import {shower} from './shower.js?v=stone2'
-import {shoreline,wetness} from './wetness.js?v=2'
+import {shower} from './shower.js?v=stone3'
+import {shoreline,wetness} from './wetness.js?v=3'
 import {stoneMaterial,stonePalette} from './stone.js?v=1'
 import {sunlight} from './sunlight.js?v=2'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
@@ -19,21 +19,43 @@ async function bottom(loader){
  return mesh(bed,mat(0xffffff,0,1,{map:maps[0],normalMap:maps[1],aoMap:maps[2],roughnessMap:maps[2]}),0,-.8,0)
 }
 
-async function cache(url){
+async function cache(url,length){
  const response=await fetch(url)
  if(!response.ok)throw Error('Missing tide cache')
- const payload=await response.blob()
- const signature=new Uint8Array(await payload.slice(0,2).arrayBuffer())
- return new Uint8Array(await (signature[0]!==31||signature[1]!==139?payload.arrayBuffer():
-  new Response(payload.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
+ // A host may already have unpacked a gzip response. Inspect only the
+ // first chunk and stream directly into the final allocation.
+ const [probe,body]=response.body.tee()
+ const header=probe.getReader()
+ const signature=new Uint8Array(2)
+ let count=0
+ while(count<2){
+  const {value,done}=await header.read()
+  if(done)throw Error('Empty tide cache')
+  const bytes=value.subarray(0,2-count)
+  signature.set(bytes,count)
+  count+=bytes.length
+ }
+ header.cancel()
+ const packed=signature[0]===31&&signature[1]===139
+ const stream=packed?body.pipeThrough(new DecompressionStream('gzip')):body
+ const reader=stream.getReader()
+ const data=new Uint8Array(length)
+ let offset=0
+ while(true){
+  const {value,done}=await reader.read()
+  if(done)break
+  data.set(value,offset)
+  offset+=value.length
+ }
+ if(offset!==length)throw Error('Invalid tide cache')
+ return data
 }
 // tools/bake-coastal-light.py prefilters the HDR into the same six roughness
 // levels as Three's PMREMGenerator, avoiding a synchronous GPU bake on entry.
 async function coastalLight(){
  try{
-  const bytes=await cache('assets/coastal-light.gz')
   const count=524160 // six faces, 256 down through 8 pixels
-  if(bytes.length!==count*6)throw Error('Invalid coastal lighting')
+  const bytes=await cache('assets/coastal-light.gz',count*6)
   const rgba=new Uint16Array(count*4)
   let r=0,g=0,b=0
   for(let i=0,j=0;i<count;i++,j+=4){
@@ -62,14 +84,28 @@ async function coastalLight(){
   scene.backgroundRotation.y=scene.environmentRotation.y=1.25
  }catch{await environment('coastal_rocks',.56,.66,1.25)}
 }
+// Restore modulo-256 differences in place. The first sample of each
+// sequence is absolute. Impulses are stored verbatim between the fields.
+function restoreFrames(bytes,stride){
+ for(let i=stride;i<216*stride;i++)bytes[i]+=bytes[i-stride]
+}
 async function tide(){
- const [data,drift]=await Promise.all([cache('reef.gz?v=4'),cache('drift.gz')])
- if(drift.length!==216*16384)throw Error('Invalid column cache')
+ const stride=128*128*2
+ const uvStart=216*stride+125*stride/2
+ const [data,drift]=await Promise.all([
+  cache('reef-delta.gz',uvStart+432*8192),cache('drift-delta.gz',216*16384)
+ ])
+ restoreFrames(data,stride)
+ restoreFrames(drift,16384)
+ // Each UV map stores its first row followed by differences from the row above.
+ for(let base=uvStart;base<data.length;base+=8192){
+  for(let i=base+128;i<base+8192;i++)data[i]+=data[i-128]
+ }
  const liquid=new Uint8Array(16384),column=new T.DataTexture(liquid,64,64,T.RGBAFormat)
  column.minFilter=column.magFilter=T.LinearFilter
- const stride=128*128*2,frame=new Float32Array(stride)
+ const frame=new Float32Array(stride)
  const pulses=new Int8Array(data.buffer,216*stride,125*stride/2)
- const uv=new Int8Array(data.buffer,216*stride+pulses.length)
+ const uv=new Int8Array(data.buffer,uvStart)
  const tracks=new Uint8Array(64*64*4)
  const current=new T.DataTexture(tracks,64,64,T.RGBAFormat)
  current.minFilter=current.magFilter=T.LinearFilter

@@ -61,3 +61,60 @@ The 214-frame fidelity sweep matched 196 frames exactly against the first baseli
 A lossless codec trial separated the channels of the 216-frame height and foam cache, then differenced adjacent times and columns modulo 256. The 125 impulse frames compressed best in their original order. The two advected UV channels compressed best with vertical deltas. The four-channel drift field compressed best using only temporal deltas. Gzip level 5 trials on the separate sections totaled about 2.85 MB against 4.27 MB of existing payloads. Compare a single interleaved temporal transform as a simpler alternative. [Gzip format](https://www.rfc-editor.org/rfc/rfc1952) · [DecompressionStream](https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream)
 
 Require a deterministic inverse and byte equality for all 16,203,776 reconstructed bytes. Compare the initial duration of network, decompression and scene build separately. Decode into an existing buffer using integer additions and byte wrap. Restrict scratch space to a single frame or row. Test transfer of the owned buffer from a worker if the decode becomes a long task. Forbid duplicate full-size buffers, main-thread stalls, stale files and changed state on reverse seeks. Report the actual heap and process memory peaks. Keep the old representation if the new path increases peak memory or slows the handoff. [Worker transfers](https://developer.mozilla.org/en-US/docs/Web/API/Worker/postMessage)
+
+## Cycle two results
+
+The 54-state shadow verification compared the cached result with a fresh draw from the same light. A test shader sampled the 1536 × 1536 PCF shadow texture at every texel center, recovering depth with 24 binary comparisons. All 54 maps matched the forced draw, including 34 distinct depth fields. Eighteen frames reused the cached map. The test covered camera motion, falling stones with a stationary viewer, reverse seeks, intensity changes and split passes.
+
+The selected interleaved codec preserves the original layout. The 216 height and foam frames use byte differences from the preceding frame. The 125 impulse records remain verbatim. Each of 432 UV maps starts with an absolute 128-byte row. Following rows encode differences from the preceding row. The drift field also uses frame differences. Gzip wraps each file. Decode additions wrap modulo 256. A fixed-size allocation receives each inflated chunk directly. The first two bytes identify gzip even if split across chunks. An already unpacked response follows the same bounded copy path. [Readable streams](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream/getReader) · [Stream branching](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream/tee)
+
+| File | Original payload | Delta payload | Restored |
+| --- | ---: | ---: | ---: |
+| Reef | 2,970,731 B | 2,309,779 B | 12,664,832 B |
+| Drift | 1,301,201 B | 708,387 B | 3,538,944 B |
+| Total | 4,271,932 B | 3,018,166 B | 16,203,776 B |
+
+Both reconstructed buffers matched the original byte for byte in Chrome. The in-place inverse took 9.3 ms median over 13 warm runs. The separate channel layout saved a further 170 KB in a trial and would require rearranging the data. The interleaved layout preserves all existing field addresses and avoids a second full-sized scratch allocation. The original caches remain available to the bake tools.
+
+In five paired cold local navigations the initial prototype reduced median readiness from 1,951 to 1,918 ms, with renderer task time rising from 661 to 709 ms. Direct streaming in a second six-pair run changed readiness from 2,059 to 1,962 ms and task time from 721 to 704 ms. Sampled process private memory varied from 950 to 990 MB in this run. The direct decoder retains only the output arrays and the temporary stream chunks. Process memory includes unrelated browser and graphics allocations. Whole-scene memory remains above target.
+
+The revised fidelity harness sets camera inputs before the free-camera check and waits for the loaded panorama. Fixed delays can compare two different skies. At 1080p, 35 of 38 frames matched exactly against the release, compared with 34 of 38 in a repeated release run. The 90% target remains open.
+
+### Rebuilding the packed caches
+
+After running the existing bake, execute this Python snippet from studies/lab. Array slices are unsigned bytes. NumPy handles overlap by reading the original values before writing the differences.
+
+    import gzip
+    from pathlib import Path
+    import numpy as np
+
+    for name, stride in [('reef', 32768), ('drift', 16384)]:
+        source = gzip.decompress(Path(name + '.gz').read_bytes())
+        data = np.frombuffer(source, dtype=np.uint8).copy()
+        data[stride:216*stride] -= data[:215*stride]
+        if name == 'reef':
+            uv = data[216*stride+125*16384:].reshape(432, 64, 128)
+            uv[:, 1:] -= uv[:, :-1]
+        Path(name + '-delta.gz').write_bytes(gzip.compress(data.tobytes(), mtime=0))
+
+### Final decoder comparison
+
+Eight fresh browser launches per version on local HTTP, alternating order with the release at 7901ee3. Both versions used the same renderer on the same RTX 4090. The final implementation handles a split gzip header and uses a reader for the output stream. CDP reports renderer task time through the live canvas marker. Private memory is the peak of samples at 20 ms intervals for the renderer and GPU processes. Heap at readiness is a separate snapshot and varies with garbage collection.
+
+| Median | Release | Candidate |
+| --- | ---: | ---: |
+| Reef and drift transfer including headers | 4,272,532 B | 3,018,766 B |
+| First interactive frame | 2,142 ms | 2,092 ms |
+| Renderer tasks | 754 ms | 730 ms |
+| Sampled private memory peak | 990.8 MB | 988.6 MB |
+| JavaScript heap at readiness | 14.7 MB | 22.0 MB |
+
+The transfer change is 29.35% for these two files. The local startup difference is small relative to run-to-run variation. Browser comparisons confirmed exact reconstruction of the two simulation caches and the 3,144,960-byte lighting cache. The strict seek test showed intermittent hash changes in both versions. A second full pass on the candidate matched 19 timestamps both ways on desktop and touch layouts. Treat repeated GPU hashes as observations and check the underlying raster values before attributing a visual change.
+
+## Cycle three
+
+A rain history rebuild visits the preceding 124 ticks. The original code evaluated the moving water surface and traced a ray even for drops crossing empty space. The new test uses the exact inclusive XZ rectangle of the existing ray traversal. Both endpoints use the original fall calculation. The wetness grid is 48 × 48 across the same eight meters, with each triangle recorded in all cells touched by its bounds. A rectangle with no occupied cells cannot contribute any hit. Every remaining ray follows the original path, including the height and triangle tests. This argument applies at all camera positions and gains because the footprint is independent of height and view.
+
+A controlled run compared hit coordinates, times, radii, amounts, order and complete wetness texture bytes at 30 states. The cases included three gains, irregular seeks, the loop seam and later cycles through 75.4 seconds. All records, the 192 × 192 × 32 spray texture and the 128 × 128 × 31 history texture matched. Across the sequence, the number of contact evaluations fell from 1,296,876 to 330,654.
+
+A separate paired benchmark alternated the optimization on and off in one Chrome session, 20 samples per condition. Each sample rebuilt the history at 8.5 seconds and alternated gain between 0.7 and 1.1. Median surface evaluations fell from 60,407 to 15,434, a 74.4% reduction. Median contact time fell from 13.55 to 8.70 ms. Full update time fell from 54.4 to 51.1 ms. The median full-update improvement is 6.1%. This experiment measures rain history rebuilds, which occur on entering Rain and after changes of gain. Ordinary playback reuses most history records.

@@ -60,3 +60,24 @@ Rebuild media with python tools/pack-preview.py when the source masters change. 
 The stable5 terrain builds twenty grids of 188 × 32 cells. Each has the same triangle indices. Use one immutable Uint16 index attribute for all twenty, preserving winding, barycentrics, normals and every material. This removes 19 × 36,096 × 2 = 1,371,648 bytes of duplicate index data per copy, including the corresponding WebGL uploads. The skyline uses another topology. [Three.js geometry index](https://threejs.org/docs/#api/en/core/BufferGeometry)
 
 The terrain generator samples a 3 × 3 neighborhood twice per point. Cache the immutable sample data per cell in a bounded table, retaining double precision, hash inputs, iteration order, support and clipping. Cache the most recent sector landmark and return a copy to route callers. Reuse each strip's exact double precision center heights during rock placement. Review flagged negative coordinates, density thresholds, seed collisions, object aliasing and changes to arithmetic order. Check every position, normal, color, UV, triangle and instance transform across seeds, terrain extremes and reverse travel, plus existing pose tests. Reject a cache that slows construction or increases overall storage. Retain unchanged world-space controls and camera.
+
+The first terrain trial compared 170,806,440 bytes including repeated visits, negative coordinates and changed terrain. It preserved the data but five paired fresh launches put the median live transition at 1,778 versus 1,640 ms. A second attempt starting the rig while the driver initialized also lost time, 2,265 versus 2,090 ms. Both experiments were dropped. The release shares the immutable index only. Seven alternating pairs measured 1,691 to 1,675 ms for readiness, 1,651 to 1,632 ms for task time and 898 to 892 MB sampled private process memory. The small timing difference is inconclusive. The 95% reduction in duplicate grid index allocation is exact. The 32-pose sweep on the new glide1 animation initially differed by one level at 11 pixels in Route view. All 32 matched on repeat. The current geometry comparison matched across 170,806,440 bytes. Gait, contacts and motion limits passed the 64,800-pose test. The first comparison across mismatched animation revisions was discarded.
+
+## First live retest and second release review
+
+The first live release, 7901ee3, passed both Pages and camera workflows. All 69 changed runtime files matched production byte for byte. The homepage preview, recovery, reduced motion and Redline navigation passed on the public site. The second Lighthouse pass measured the following.
+
+| Entry | Score | LCP ms | Blocking ms | Transfer bytes | Main thread ms |
+|---|---:|---:|---:|---:|---:|
+| Home |100|348|0|2,466,837|238|
+| Redline |100|524|81|1,243,628|388|
+| Tide pools |98|506|124|13,465,633|1,266|
+| Pressure |95|441|178|17,888,203|789|
+| Ashfall |99|410|109|2,454,062|427|
+| Surveyor |71|914|847|4,596,568|2,391|
+
+Concurrent load affected the first retest. One Pressure launch missed the 20 s transition deadline. The other two took 4.55 and 9.10 s. Median readiness was 5.03 s for Home, 5.44 for Redline, 2.85 for Tide pools, 1.80 for Ashfall and 2.53 for Surveyor. None passed the 90% time budget. The audit window captured different amounts of rendering and used different network conditions. Keep these data points and repeat after integration. [Lighthouse score variability](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring)
+
+For both Redline entries, independent local traces show a delay of about 4–5.5 s between WebGL program link and observed completion. The car fetch completed before linking finished. The renderer already [links programs in batches](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) and uses [nonblocking completion queries](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) where supported. An early depth mask cannot simply discard backdrop samples behind the car because translucent mud writes depth, and screen derivatives cross outlines. With the road and street taking 28–41% of measured draw cost, even perfectly removing 30% of their samples would save about 8–12% before overhead. Keep full sampling. Review rejected a conditional plume shortcut on Ashfall after median GPU time rose from 4.16 to 4.69 ms. The [gallery](perf-gallery.md), [Pressure](perf-lab.md) and [Tide pools](perf-tide.md) notes cover measured alternatives and verification.
+
+The proof standard applies to each optimization independently. No code removes a geometric feature based on camera coverage. No time or resource target is satisfied by switching to the still image, muting the soundtrack, reducing camera freedom, shortening playback or lowering the drawing buffer.

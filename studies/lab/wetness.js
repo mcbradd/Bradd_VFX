@@ -31,6 +31,16 @@ export function shoreline(){
   }
  }
  const ray=new T.Ray(),p=V()
+ // Use the same inclusive footprint as strike. An empty set of bins
+ // cannot contain a contact at any elevation, gain or camera position.
+ function covered(x0,z0,x1,z1){
+  const left=Math.max(0,grid(Math.min(x0,x1))),right=Math.min(n-1,grid(Math.max(x0,x1)))
+  const top=Math.max(0,grid(Math.min(z0,z1))),bottom=Math.min(n-1,grid(Math.max(z0,z1)))
+  for(let z=top;z<=bottom;z++)for(let x=left;x<=right;x++){
+   if(bins[z*n+x].length)return true
+  }
+  return false
+ }
  function strike(start,end){
   const left=Math.max(0,grid(Math.min(start.x,end.x))),right=Math.min(n-1,grid(Math.max(start.x,end.x)))
   const top=Math.max(0,grid(Math.min(start.z,end.z))),bottom=Math.min(n-1,grid(Math.max(start.z,end.z)))
@@ -47,7 +57,7 @@ export function shoreline(){
   }
   return hit
  }
- return {add,strike}
+ return {add,strike,covered}
 }
 
 // Store coverage in 3D so spray striking a ledge cannot paint an entire

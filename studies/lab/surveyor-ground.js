@@ -37,20 +37,15 @@ function noise(x,z,seed) {
 // Plan in world space. Each sector has room for a full turn on either
 // side of its largest block. Smaller rocks stay in the foothold solver.
 const sector=24
-let sectorCache
 function landmark(z,settings){
   const id=Math.floor(z/sector)
   const {seed,rocks,elevation=1}=settings
-  const old=sectorCache
-  if(old&&old.id===id&&old.seed===seed&&old.rocks===rocks&&old.elevation===elevation)return old.rock
   const sample=n=>hash(id,n,seed+1381)
   const side=(id+(seed%2))%2===0?-1:1
   const x=side*(1.12+.64*sample(2))
   const radius=1.04+.43*sample(3)
   const height=sample(0)<rocks*1.65 ? (1.85+.65*sample(1))*elevation : 0
-  const rock={x,z:id*sector+sector/2+2.2*(sample(5)-.5),radius,height,side}
-  sectorCache={id,seed,rocks,elevation,rock}
-  return rock
+  return {x,z:id*sector+sector/2+2.2*(sample(5)-.5),radius,height,side}
 }
 
 function route(z,settings){
@@ -64,7 +59,7 @@ function route(z,settings){
   const angle=Math.max(-Math.PI,Math.min(Math.PI,dz*Math.PI/9))
   const x=bypass*(1+Math.cos(angle))*.5
   const yaw=Math.atan(-bypass*Math.PI/18*Math.sin(angle))
-  return {x,z,yaw,c:Math.cos(yaw),s:Math.sin(yaw),rock:{...rock}}
+  return {x,z,yaw,c:Math.cos(yaw),s:Math.sin(yaw),rock}
 }
 
 function landforms(x,z,settings){
@@ -182,7 +177,7 @@ function makeRock(seed,detail) {
   return geo
 }
 
-function scatter(tile,origin,settings,sampleHeight) {
+function scatter(tile,origin,settings) {
   const {seed,rocks} = settings
   const pivot = new T.Object3D()
   const color = new T.Color()
@@ -199,7 +194,7 @@ function scatter(tile,origin,settings,sampleHeight) {
     if (batch.count>=batch.instanceMatrix.count) continue
     const radius = size*(.75+sample(5)*.45)
     const burial = .14+.22*sample(8)
-    pivot.position.set(x,groundHeight(x,origin+z,settings,sampleHeight)-radius*burial,z)
+    pivot.position.set(x,groundHeight(x,origin+z,settings)-radius*burial,z)
     pivot.rotation.set(.25*sample(6),sample(7)*Math.PI*2,.35*sample(8))
     pivot.scale.set(radius*(.7+.5*sample(9)),radius*(.48+.64*sample(10)),radius)
     pivot.updateMatrix()
@@ -240,6 +235,7 @@ export async function buildGround(parent,settings) {
   const rock = mat(0xd8d4cc,0,.89,{map,normalMap,vertexColors:true})
   rock.normalScale.setScalar(1.27)
   const shapes = [12,37,51,12,37,51].map((seed,i)=>makeRock(seed,i<3?1:3))
+  // All strips share one immutable index buffer. Vertex data stays independent.
   let topology
   const tiles = Array.from({length:stripCount},()=>{
     const group = new T.Group()
@@ -321,7 +317,6 @@ export async function buildGround(parent,settings) {
     outcrops.computeBoundingSphere()
   }
 
-  const heights=new Float64Array((cols+1)*(rows+1))
   function buildStrip(tile,origin) {
     const geometry=tile.ground.geometry
     const {color,normal}=geometry.attributes
@@ -329,12 +324,8 @@ export async function buildGround(parent,settings) {
     for(let j=0;j<=rows;j++)for(let k=0;k<=columns;k++){
       const x=gridX[k],z=j*step,worldZ=origin+z
       const index=j*(columns+1)+k
-      const y=terrainY(x,worldZ)
-      writeVertex(geometry,index,x,worldZ,z,y,settings,uvOrigin)
-      if(Math.abs(x)<=center){
-        heights[j*(cols+1)+k-flank]=y
-        continue
-      }
+      writeVertex(geometry,index,x,worldZ,z,terrainY(x,worldZ),settings,uvOrigin)
+      if(Math.abs(x)<=center)continue
       const distance=smooth(8,16,Math.abs(x))
       const shade=Math.max(.045,.49+1.28*noise(x*.17,worldZ*.17,settings.seed+1)
         +.72*noise(x*.75,worldZ*.75,settings.seed+13)+.68*noise(x*.26,worldZ*.25,settings.seed+23))
@@ -350,8 +341,7 @@ export async function buildGround(parent,settings) {
         terrainY(x,z-step)-terrainY(x,z+step)).normalize()
       normal.setXYZ(j*(columns+1)+k,n.x,n.y,n.z)
     }
-    // Placement is bounded by the center grid, including its far edge.
-    scatter(tile,origin,settings,(x,z)=>heights[(z-origin)/step*(cols+1)+(x+center)/step])
+    scatter(tile,origin,settings)
     flankRocks(tile,origin)
     tile.origin=origin
   }

@@ -83,10 +83,13 @@ export function shower(mobile,field,uniforms){
    const until=(at-t+18)%18
    if(until>.32&&until<18-1/12)continue
    const h=(until>.32?until-18:until)*(5+3*b)
-   const y=level*flow.contact(t,x,z)
    const prev=h+(5+3*b)/12
-   start.set(x-.12*prev,y+prev,z+.035*prev)
-   end.set(x-.12*Math.max(h,0),y+Math.max(h,0),z+.035*Math.max(h,0))
+   const fall=Math.max(h,0)
+   const x0=x-.12*prev,z0=z+.035*prev,x1=x-.12*fall,z1=z+.035*fall
+   if(!shore.covered(x0,z0,x1,z1))continue
+   const y=level*flow.contact(t,x,z)
+   start.set(x0,y+prev,z0)
+   end.set(x1,y+fall,z1)
    const p=shore.strike(start,end)
    if(p)hits.push({p,r:.043+.035*b,amount:.38+.46*b,time})
   }
