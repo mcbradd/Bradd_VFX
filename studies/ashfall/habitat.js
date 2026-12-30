@@ -16,14 +16,6 @@ void main(){
  point=part.xyz;
  material=int(part.w);
  trim=bevel;
- // Spring-loaded grip draws back into its receiver as the hand clears.
- // The hydraulic slide seats on the near rail, clear of the glazing.
- if(trim.y<0.){
-   float release=smoothstep(21.,34.,frame);
-   point.x-=.232*smoothstep(17.,22.,frame);
-   point.z=mix(point.z,.012+.24*point.z,release);
-   trim.y=-trim.y;
- }
  corners=vec3(0.);
  corners[gl_VertexID%3]=1.;
  position=labPoint(point);
@@ -125,12 +117,45 @@ void main(){
    c+=vec3(.55,.263,.121)*exp(-abs(point.x-rim)*539.)*ao;
    c+=vec3(.11,.096,.092)*spec+vec3(.37,.214,.119)*ledge*(.14+.89*sun);
    c+=vec3(.055,.064,.085)*grazing;
+   // Inner land polished by the sliding carriage. The outside edge
+   // is shaded beneath the stop, with a narrow warm reflection.
+   if(point.x<0.){
+     float land=smoothstep(-.469,-.46,point.x);
+     c*=vec3(.88,.78,.64)+vec3(.11,.14,.18)*line;
+     c+=vec3(.29,.174,.09)*land*(.86+.24*weather);
+     c+=vec3(.044,.027,.017)*exp(-abs(point.x+.519)*181.);
+   }
  }else if(material==13){
-   c*=.58+.36*smoothstep(1.1,2.16,point.y);
-   float glimmer=exp(-abs(point.y-2.156+.07*point.x)*86.);
+   c*=.61+.39*smoothstep(1.1,2.16,point.y);
+   if(point.y>2.){
+     float lip=1.-smoothstep(-.153,-.026,point.x);
+     c*=.41+.59*lip;
+     c+=vec3(.17,.146,.096)*lip*ao;
+   }
+   float glimmer=exp(-abs(point.y-2.156+.07*point.x)*111.);
    c+=vec3(.27,.154,.079)*glimmer;
    c+=vec3(.39,.272,.147)*ledge*(.51+.49*sun);
    c+=vec3(.12,.072,.034)*spec;
+ }
+ // Recess the black roof seal and add the thin exposed copper run
+ // across the lower stiffener where the casement bears on the frame.
+ if(point.y>2.12&&point.z>-.16&&point.x>-.6){
+   if(material==0&&point.z>0.){
+     float brass=1.-smoothstep(-.32,-.11,point.x);
+     c+=vec3(.46,.289,.115)*brass*ao;
+   }
+   if(material==1&&point.z<-.08)c*=.4;
+ }
+ if(material==13&&point.y<1.1&&point.x<.2){
+   float nick=exp(-abs(point.y-.996-.068*point.x)*143.);
+   c+=vec3(.215,.098,.031)*(.35+.65*nick);
+ }
+ // The cast shoes sit beneath the flange, shielded from direct sun.
+ bool saddle=point.x>.22||point.y>2.16||point.y<1.;
+ if(material==1&&saddle&&point.z>0.&&point.y>.82&&point.x>-.59){
+   c*=.59+.38*ledge;
+   c+=vec3(.43,.238,.099)*smoothstep(.36,.397,point.x)*sun;
+   c+=vec3(.29,.154,.072)*exp(-abs(point.x-.338)*131.)*ao;
  }
  // The backstop and its fasteners only receive bounced light.
  if(material==14)
@@ -326,15 +351,12 @@ export function fabrication(){
  for(let i=0;i<3;i++)plate(-.86,1.57-i*.036,.11-i*.023,.011,-.095,-.092,i?1:6)
  for(let j=0;j<3;j++)for(let i=0;i<3;i++)
    plate(-.90+.045*i,1.404-.037*j,.033,.024,-.116,-.101,i===2&&j===2?5:0,.004)
- // U-channel around the retracting grip. Keep the barrel pocket
- // open between the two stops, including room for the lower shoe.
- for(const [y,h] of [[1.833,.762],[1.074,.294]]){
-   plate(-.482,y,.073,h,-.047,.047,12,.005,.002)
- }
+ // Continuous upright behind the near window reveal.
+ plate(-.482,1.5705,.073,1.287,-.047,.047,12,.005,.002)
  for(const x of [-.522,-.442]){
    plate(x,1.578,.012,1.282,-.044,.043,12,.005,.002)
  }
- // Steel wear strip on the inner cheek of the receiver.
+ // Steel wear strip on the inner cheek of the frame.
  plate(-.436,1.577,.009,1.269,-.013,.041,1,.002,.001)
  for(const y of [.913,2.219]){
    plate(-.482,y,.108,.068,-.046,.065,1,.01,.004)
@@ -367,16 +389,6 @@ export function fabrication(){
    round(-.122,y,.017,-.081,-.069,14,12,.003)
    round(-.122,y,.008,-.07,-.065,14,6)
  }
- // Hinged latch. Stop the post below the thumb web. Dimensions
- // match operator/fit.py and are fixed in the laboratory frame.
- const handle=vertices.length
- plate(-.250,1.265,.062,.056,.006,.066,0,.009,.004)
- plate(-.250,1.265,.043,.034,.061,.13,1,.006,.003)
- bolt(-.250,1.265,.130,.006)
- transform=(x,y,z)=>[x,z,y]
- round(-.250,.129,.0212,1.265,1.438,4,32,.001)
- round(-.250,.129,.024,1.280,1.288,3,32,.001)
- for(let i=handle+5;i<vertices.length;i+=6)vertices[i]*=-1
  // Back wall: insulated pressure panels and external cable trunk.
  transform=(x,y,z)=>[-1.13-x,y,-2.2-z]
  for(const x of [-1.485,-.755,.755,1.485])rail(x,1.223,.102,1.92,-.006)

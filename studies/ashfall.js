@@ -1,9 +1,9 @@
-import {beginMeshes} from './ashfall/mesh-jobs.js?v=64283'
-import {stageSpace} from './ashfall/stage-space.js?v=6408'
+import {beginMeshes} from './ashfall/mesh-jobs.js?v=64301'
+import {stageSpace} from './ashfall/stage-space.js?v=64301'
 import {runtime} from './ashfall/runtime.js?v=6408'
-import {createPerformer} from './ashfall/performer.js?v=64283'
+import {createPerformer} from './ashfall/performer.js?v=64301'
 import {createValley} from './ashfall/valley.js?v=64283'
-import {createHatch} from './ashfall/hatch.js?v=64283'
+import {createHatch} from './ashfall/hatch.js?v=64301'
 import {createVent} from './ashfall/vent.js?v=64283'
 import {createMeteor} from './ashfall/meteor.js?v=64283'
 
@@ -36,7 +36,7 @@ export async function createAshfall(gl,field){
    valley(s)
    vent(s)
    performer(s)
-   hatch(s,true)
+   hatch(s,true,performer)
    meteor(s)
    hatch.spray(s)
    gl.bindVertexArray(null)

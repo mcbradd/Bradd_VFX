@@ -18,6 +18,27 @@ export function blocking(f){
   const reach=smooth(24,101,f)
   return {l,r,root:[mix(-.666,-.23,reach),-1.02,mix(-1.07,0,reach)]}
 }
+// Lens track for the window installation and the walk back. Offsets
+// are metres in the lab frame, then yaw and pitch in radians. The last
+// key rejoins the trajectory before the first eruption.
+const approachKeys=[
+  [0,.114,-.008,-.034,-.016,.001],[14,.084,-.012,-.025,-.016,.001],
+  [23,.066,-.004,-.019,-.012,0],[34,.087,.013,-.024,-.009,0],
+  [50,.144,-.006,.022,-.003,.004],[67,.165,-.029,.081,-.002,.007],
+  [83,.235,-.037,.153,-.013,.013],[91,.206,-.025,.195,-.017,.007],
+  [101,.09,-.01,.072,-.005,.003],[108,0,0,0,0,0]]
+function approachOffset(f){
+  const i=Math.max(1,approachKeys.findIndex(row=>row[0]>=f))
+  const a=approachKeys[i-1],b=approachKeys[i],dt=b[0]-a[0]
+  const u=(f-a[0])/dt
+  const pre=approachKeys[Math.max(0,i-2)]
+  const post=approachKeys[Math.min(i+1,approachKeys.length-1)]
+  return [1,2,3,4,5].map(k=>{
+    const v0=(b[k]-pre[k])/(b[0]-pre[0])
+    const v1=post===b?0:(post[k]-a[k])/(post[0]-a[0])
+    return mix(a[k],b[k],u*u*(3-2*u))+dt*u*(1-u)*((1-u)*v0-u*v1)
+  })
+}
 export function stageSpace(s,p){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
@@ -53,6 +74,8 @@ export function stageSpace(s,p){
       s.anchor[i-1]=mix(a[i],b[i],u*u*(3-2*u))+(b[0]-a[0])*u*(1-u)*((1-u)*v0-u*v1)
     }
   }
+  const correction=s.frame<108?approachOffset(s.frame):null
+  if(correction)for(let i=0;i<3;i++)s.anchor[i]+=correction[i]
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))
@@ -84,6 +107,10 @@ export function stageSpace(s,p){
   // as the lens crosses the valley, leaving the tracked camera untouched.
   const bank=smooth(1.28,1.98,Math.abs(yaw))
   s.pitch=Math.max(s.pitch,mix(-.207,-.015,bank))
+  if(correction){
+    s.yaw+=(1-k)*correction[3]
+    s.pitch+=(1-k)*correction[4]
+  }
   s.focus=focus
   s.distance=distance
   return s

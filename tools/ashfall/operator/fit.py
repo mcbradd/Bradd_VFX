@@ -1,4 +1,4 @@
-"""Measure moving contact against intact hatch triangles and the mounted rail."""
+"""Check both hands against the sealed window and its raised perimeter."""
 from movement import *
 
 
@@ -31,7 +31,13 @@ def run():
     gloves=[p for p in model.parts if p['name'].startswith('Glove_')]
     model.joints.clear();skeleton();register(arm)
     def field(k):return np.concatenate([p[k] for p in gloves])
-    h=hatch();bar=section(BAR)
+    pads={}
+    offset=0
+    for part in gloves:
+        end=offset+len(part['verts'])
+        if part['name'].endswith('Pad'):pads[part['name'][6:]]=slice(offset,end)
+        offset=end
+    h=hatch()
     results=[]
     for f in range(35):
         t,w=evaluate(f,arm)
@@ -42,22 +48,22 @@ def run():
             p=dict(verts=field('verts')@m.T+socket(s),bones=field('bones')+list(model.joints).index(prefix+'clavicle'),weights=field('weights'))
             v=section(model.skin(p,maps))
             d,zone=clearance(h,v)
-            # Signed distance to the finite barrel, including its end faces.
-            # Follow the hydraulic slide in habitat.js. The barrel contracts
-            # along the pane normal as it draws back into its receiver.
-            release=smooth(21,34,f)
-            center=bar+np.array([-232.*smooth(17,22,f),0.,release*(12.-.76*bar[2])])
-            radius=21.2
-            depth=radius*(1-.76*release)
-            delta=(v-center)[:,[0,2]]
-            r=np.linalg.norm(delta/[radius,depth],axis=1)*depth-depth
-            y=np.abs(v[:,1]-1351.5)-86.5
-            gap=np.minimum(0,np.maximum(r,y))+np.hypot(np.maximum(r,0),np.maximum(y,0))
-            assert d.min()>=0 and gap.min()>=0,(prefix,f,d.min(),gap.min())
-            if prefix=='R' and f<=11:assert 0<d.min()<2
-            if prefix=='L' and f<=15:assert 0<gap.min()<2
+            # The pane seats over the first ten exposures. Its edge stays
+            # below the gasket, so the frontmost surface stays the same.
+            d[zone==1]-=seat(f)
+            assert d.min()>=0,(prefix,f,d.min(),v[d.argmin()])
+            if f<=(16 if s>0 else 11):
+                assert 0<d.min()<2,(prefix,f,d.min())
+                # A single point of contact can hide three floating fingers.
+                for digit in ('Index','Middle','Ring','Little'):
+                    pad=pads[digit+'Pad']
+                    gap=d[pad].min()
+                    surface=zone[pad][d[pad].argmin()]
+                    assert 0<gap<2 and surface==(0 if s>0 else 1),(prefix,digit,f,gap,surface)
+                if f==0:
+                    print(prefix,'pad gaps (mm)',{k:round(float(d[pad].min()),2) for k,pad in pads.items()})
             j=np.argmin(d)
-            line.append([round(float(d[j]),2),int(zone[j]),v[j].round().tolist(),round(float(gap.min()),2)])
+            line.append([round(float(d[j]),2),int(zone[j]),v[j].round().tolist()])
         results.append(line)
         if f in (0,10,11,12) or f>=15:print(f,*line)
     return results

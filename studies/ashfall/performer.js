@@ -1,4 +1,4 @@
-import {names,skinBuffer,boneCount,weightCount,tableBytes} from './operator-buffer.js?v=64283'
+import {names,skinBuffer,boneCount,weightCount,tableBytes} from './operator-buffer.js?v=64301'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -236,9 +236,9 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='a7b3c1e5919a0353f2cf942083bc6c5f3f9a01d0fb0bf35828ae6434aff993f7',takePackedSHA='a58cb2e540a61a55dec54e6d3d8c3a9089d472363016861ef4683ad16398644e'
-const takeBytes=3534912,takePayload=1733234,takeWire=861309
-const takeRows=350,takeColumns=1234
+const takeSHA='d19e53b7f07c14b071cb32ee130af42b8931df2dd65aefb689162e1433439e2a',takePackedSHA='b61ae6168533fa2ed298f444a969b33358d932b5d9161800d1e0c2048ad9c60c'
+const takeBytes=3534912,takePayload=1786274,takeWire=903731
+const takeRows=359,takeColumns=1240
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
 function restoreTake(data){
@@ -414,7 +414,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
    caster=program(castVertex,'void main(){}')
    return {program:shader,compact:false}
  }:null
- const geometry=studio?fetch(new URL('./operator.loops?v=64283',import.meta.url),{signal})
+ const geometry=studio?fetch(new URL('./operator.loops?v=64301',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
     .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m),select)}):skinBuffer(gl,shader,names,current,null,select)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,

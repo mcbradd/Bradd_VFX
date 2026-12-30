@@ -1,9 +1,13 @@
 # Ashfall fountain
 
-Run `python tools/ashfall/heat.py PATH_TO_EVIDENCE` from the Pages checkout after generating the camera track. It needs NumPy, OpenCV, the original 1280 by 704 source decoded into `frames/000.png` through `frames/360.png`, the vent marks from `dolly.json` and the clast positions from `flight.js`. Two consecutive local builds produced identical WebP bytes.
+The [fountain renderer](../studies/ashfall/vent.js) builds both eruptions from the world-space mouth of the crater in [flight-world.js](../studies/ashfall/flight-world.js). Scrub to frames 111 and 331. The first pulse throws the rock. The second rises behind the astronaut after the bow. A manual launch uses the first pulse with a new time origin.
 
-The generator measures the first burst on exposures 110 through 161 and the second on exposures 331 through 360. Each chart is 224 by 184 texels around the tracked opening. A moving mask follows the lip, two hot jets, radiating flecks and the cloud illuminated above the vent. It excludes the separately rendered clast. The red and green channels carry luminous power and a temperature proxy measured in the shot. Blue carries estimated optical density. The renderer reconstructs the blue light of the white core from temperature.
+## Construction
 
-Three overlapping ellipsoids carry the measured field in world space. The off-axis view transitions to independently moving jets, scattering volumes and seeded ballistic cinders. The strength of the measured contribution falls after frame 161 and reaches zero by 170. Wind and flow displace the heated material, with the largest offset near the top. The tracked aperture and hidden depth are estimates. The renderer drops simulated cinders below the lip.
+The two sets of timing keys drive separate envelopes for column height, fan width, heat and decay. The renderer forms the jets from overlapping ellipsoids oriented along the flow. It samples noise in their local coordinates and calculates the path from the viewer through each volume. Dense ejecta mix with incandescent spray at the outlet. The same world positions and simulated ages apply throughout an orbit.
 
-A local Chrome check sampled all 82 active exposures at 1280 by 704 using the project comparator's eruption rectangle and luma loss on the cropped regions. Mean full-scale RGB error was 2.53% and structural loss was 8.98%. The latter is above the requested 8%. Structural losses at frames 120, 145, 345 and 360 were 8.87%, 10.99%, 8.72% and 7.65%. These regions include the plume, rock, adjacent sky and the rim. The measurement applies to the integrated scene during development.
+The larger pulse samples 2,040 potential trajectories, and the late pulse samples 520. Each particle has a repeatable launch time, velocity, depth, size and cooling history. Cull before launch and after return. A seek therefore recreates the spray without integrating through the previous frames. The [stone and wake](ashfall-flight.md) have separate motion and timing checks.
+
+## Verification
+
+Render all 361 frames with [capture.py](../tools/ashfall/capture.py) and include `--views` for orbit, manual launch, isolated passes and repeated frames. Check hot-core timing using [landmarks.py](../tools/ashfall/landmarks.py). The [current comparison](ashfall-take.md#regional-comparison) reports the eruption region and hot pixels separately. The first region contains part of the sky and crater. The hot-pixel statistic includes the rest of the lava field. Both require inspection alongside the images.

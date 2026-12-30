@@ -184,21 +184,23 @@ def _upper(mesh):
     # to the pin over the bicep, exposing the gusset all the way to the yoke.
     def brow(a):
         if a < -35:
-            return np.interp(-a, [35, 46, 78], [14, 25, 45])
+            return np.interp(-a, [35, 46, 70], [14, 25, 45])
         return np.interp(abs(a), [0, 19, 35, 46], [0, 0, 14, 36])
 
     def hem(a):
-        if a < -35:
-            return np.interp(-a, [35, 46, 78], [145, 128, 86])
+        if a < -19:
+            # Carry the outer fold down the arm, then taper back to the
+            # shortened front corner. Keep the pivot and crown unchanged.
+            return np.interp(-a, [19, 26, 35, 46, 70], [202, 200, 186, 160, 103])
         return np.interp(abs(a), [0, 19, 26, 35, 46], [202, 202, 191, 145, 103])
 
-    _panel(mesh, 'Shell_DeltoidBacking', 'graphite', _shoulder, (-78, 46),
+    _panel(mesh, 'Shell_DeltoidBacking', 'graphite', _shoulder, (-70, 46),
            (brow, hem), (-3, 1), (32, 12))
-    # The short trapezoid ends high on the deltoid. Its lower diagonal
+    # The inset cheek narrows toward the front of the deltoid. Its lower diagonal
     # follows the main pressing, exposing the folded cloth below the pin.
-    _panel(mesh, 'Shell_FrontCheek', 'ceramic', _shoulder, (-77.5, -46.5),
+    _panel(mesh, 'Shell_FrontCheek', 'ceramic', _shoulder, (-69.5, -46.5),
            (lambda x: brow(x)+2, lambda x: hem(x)-5), (1, 5), (7, 7), 1.6)
-    _panel(mesh, 'Shell_FrontLip', 'edge', _shoulder, (-77.5, -46.5),
+    _panel(mesh, 'Shell_FrontLip', 'edge', _shoulder, (-69.5, -46.5),
            (lambda x: hem(x)-9, lambda x: hem(x)-2), (1, 5.3), (7, 1), .7)
     for side in [-1, 1]:
         def span(a, b):

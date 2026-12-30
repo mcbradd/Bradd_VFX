@@ -4,6 +4,10 @@
 
 ### Current production findings
 
+* The opening action is a window installation. Separate what moves from what carries load. The far fingers follow the pane into the fixed surround while the near fingers press the raised seal. [Check all eight fingertip pads](../tools/ashfall/operator/fit.py) against the appropriate triangles at each held exposure. Measure the thumb, heel and palm too. A low minimum for a whole glove can conceal a floating finger. Test the thumb web for self-intersection after changing opposition.
+* [The pressure suit](ashfall-take.md) shares the animation palette with the window shading. Use distance to a segment across each contact area to soften the shadow as the fingers lift. Check side, overhead and low angles through the release. Compare the first clear exposure separately from overall silhouette overlap.
+* Compare the front edge of each shoulder against both the frontal view and a true profile. A steeper diagonal with a narrower angular span can preserve the mounting point and outside width. Inspect clearance to the strap during the release and check the UV bake for overlap after any contour change.
+
 * [Suit and test evidence](ashfall-take.md) covers the arm panels, the folded pressure hood and the chest carrier. Test the lower breastplate against the upper pockets and the upper pockets against the hip bags over the whole clip. In this pass the rest fit missed 61 exposures with chest contact and 77 with overlapping bags. Shifting the bend to the hip joints and keeping the two belt rows aligned cleared the measured pairs without scaling rigid parts. Preserve the wrist targets and solve the legs again after adjusting pelvic support.
 * [The valley](ashfall-ground.md) uses two channel curves shared across the terrain, surface emission and camera test. Inspect the shallow saddle from a rear orbit as well as the film camera. Verify that the camera can clear the ridge before adding clinker fragments.
 * [Projectile](../studies/ashfall/meteor.js) and [eruption](../studies/ashfall/vent.js) checks use the native frame clock. Check the area and center of the hot tip separately from the projectile window. A small average color difference can still accompany a displaced tip at the pane.
@@ -14,7 +18,7 @@ Start with [Field craft, beat matching](field-craft.md#post-10) and the [gallery
 
 ### B. An articulated operator in a moving camera
 
-Follow the [astronaut rebuild plan](ashfall-operator.md). Use the film for the silhouette, scale relationships, timing and contact targets. Keep a second camera on the inside of the elbow and the palm during the opening repair. Calibrate the pane and jamb separately. Monocular depth can suggest occlusion order but cannot provide a metric distance through a hidden wrist or a reliable back surface.
+Follow the [astronaut rebuild plan](ashfall-operator.md). Use the film for the silhouette, scale relationships, timing and contact targets. Keep a second camera on the inside of the elbow and the palm during the window installation. Calibrate the pane and jamb separately. Monocular depth can suggest occlusion order but cannot provide a metric distance through a hidden wrist or a reliable back surface.
 
 Build a body and test the shoulder, sleeve, solid plates, cuff and glove together before detailing the full suit. Use [organized deformation loops and separate mount frames](human-performance.md). Apply [part-specific bakes](humanoid-rendering.md) in object UVs. The actor has the same geometry and material assignments at every viewing angle. Use the reflective pane to show the environment without revealing the lab interior. Keep the supplied film offline.
 

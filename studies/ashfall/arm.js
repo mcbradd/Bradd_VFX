@@ -165,7 +165,7 @@ function seek(t){
  actor.updateMatrixWorld(true)
  mesh.skeleton.update()
  const angle=Math.round(2*Math.acos(Math.min(1,Math.abs(mesh.skeleton.getBoneByName('fore').quaternion.w)))*180/Math.PI)
- $('#angles').textContent=(frame<=15?'Grip':frame<34?'Release':frame<56?'Extension':frame<119?'Flexion':frame<152?'Twist':frame<=186?'Reach':'Return')+'  ·  Elbow '+angle+'°'
+ $('#angles').textContent=(frame<=15?'Curl':frame<34?'Release':frame<56?'Extension':frame<119?'Flexion':frame<152?'Twist':frame<=186?'Reach':'Return')+'  ·  Elbow '+angle+'°'
  render()
 }
 function stop(){
@@ -236,7 +236,7 @@ const resize=()=>{boxKey='';renderer.setSize(canvas.clientWidth,canvas.clientHei
 new ResizeObserver(resize).observe(canvas)
 resize()
 try{
- const g=await new GLTFLoader().loadAsync('./arm.glb?v=64283')
+ const g=await new GLTFLoader().loadAsync('./arm.glb?v=64301')
  state=g.parser.json.extras
  state.mask=atob(state.edges)
  actor=g.scene
@@ -252,8 +252,8 @@ try{
  actor.updateMatrixWorld(true)
  setMaterial();boxKey='';seek(0)
  const palm=mesh.skeleton.getBoneByName('hand')
- // Stationary test fixture in the measured opening grip. Its axis runs
- // from -49 through +79 mm in the initial hand's transverse direction.
+ // Fixed cylinder for the standalone finger curl calibration only.
+ // Its axis spans -49 to +79 mm across the initial hand pose.
  jamb.position.copy(palm.localToWorld(new T.Vector3(.015,-.067,-.054)))
  jamb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(1,0,0).transformDirection(palm.matrixWorld))
  $('#status').hidden=true
