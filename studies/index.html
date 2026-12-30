@@ -858,7 +858,7 @@ button.nativeMute {bottom:54px}
       <div id="transport" role="group" aria-label="Camera playback">
         <button id="roll" aria-label="Pause shot"><svg><use href="#pause"/></svg></button>
         <input type="range" id="seek" min="0" max="240" step="1" value="0" aria-label="Shot frame">
-        <output id="counter" for="seek">0.00 s</output>
+        <output id="counter" for="seek" aria-live="off">0.00 s</output>
         <button id="sound" aria-pressed="true" hidden>Sound on</button>
         <button id="again">Replay</button>
       </div>

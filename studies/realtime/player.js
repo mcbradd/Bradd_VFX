@@ -624,7 +624,12 @@ document.addEventListener('visibilitychange', () => {
     startPlayback()
   }
 })
-motion.addEventListener('change', () => { if (motion.matches) pause() })
+motion.addEventListener('change', () => {
+  if (!motion.matches) return
+  // A failed start can leave a queued play choice for in-place retry.
+  if (!state.ready) loading.autoplay = false
+  pause()
+})
 window.addEventListener('pagehide', release)
 window.addEventListener('pageshow', event => { if (event.persisted) open() })
 

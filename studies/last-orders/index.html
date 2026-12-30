@@ -22,7 +22,7 @@
   <link rel="preload" href="../realtime/data/last-orders/palette.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/foam.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/tile.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=13">
+  <link rel="modulepreload" href="../realtime/player.js?v=14">
 </head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -168,7 +168,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=13').catch(() => {
+      import('../realtime/player.js?v=14').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true
