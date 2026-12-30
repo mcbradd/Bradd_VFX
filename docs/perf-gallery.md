@@ -84,3 +84,17 @@ All 615 1920 × 1080 comparisons matched on the initial backdrop. The upgraded b
 Using alternating order, five fresh pairs per route at 65 ms latency and 5 MB/s gave a car request of 806,393 → 672,692 bytes locally. Redline median live time was 4.054 → 4.044 s. Homepage median was 4.276 → 4.292 s. Browser task time increased from 494 to 526 ms on Redline and 539 to 569 ms on the homepage. The median blocking sample fell from 77 to 71 ms and 76 to 69 ms respectively. This is a bandwidth saving with added CPU work. Do not claim a startup speedup.
 
 Four alternating pairs of paused Redline loads measured browser heap separately from backing storage. At 750 ms after handoff, median JS heap rose from 6.71 to 8.44 MB and backing storage fell from 24.63 to 22.09 MB. After two forced collections the changes were +34,338 and +5,578 bytes respectively. These are browser samples, not total GPU allocation or peak process memory.
+
+## Redline and homepage · vertex and lighting trials
+
+The current Redline geometry alone occupies 672,387 bytes. The Redline and homepage cold transfer targets are 124,375 and 468,526 bytes respectively. Ashfall's four geometry streams total 1,660,532 bytes against a page allowance of 245,413. Packing GPU buffers can reduce resident memory without bringing the original downloads any closer to those budgets.
+
+### Compact car records
+
+The first prototype stores a 16-byte vertex with signed coordinates, normals, material and six rounding corrections. It preserves 212,280 vertices and 630,204 indices. Vertex upload drops from 5,943,840 to 3,396,480 bytes and wire data from 17,645,712 to 10,083,264. The positions, normals and material values all matched the original CPU records when decoded by GPU transform feedback. CPU proof also matched the 512 roof contacts. All 17 spot checks per rendering path matched.
+
+Reject this implementation. The complete 615-pose comparison revealed the same 56 nonidentical renders on both the split and combined backdrops. Fifty were film frames and six were orbit samples. The untouched controls had no differences. The feedback comparison stops before applying the complete vertex transform and interpolating the varyings. Verify the actual clip coordinates and varyings before reopening this trial. The geometry savings above apply only to the rejected experiment.
+
+### Mirrored lights
+
+A separate trial evaluates the 24 mirrored car light positions in a 6 × 4 floating-point target per shutter sample for the road. It preserves the fragment arithmetic for the rays. Independent full-HD stage runs matched all 615 poses on both paths, including repeated references. Actual homepage autoplay produced one different hash in each of two 17-pose sets. Reversing launch order with repeated poses showed variation on an unchanged reference and between consecutive redraws. Establish deterministic asset and draw state on the home path before interpreting the difference. The extra pass and texture fetches also need separate GPU measurements. Do not ship either gallery experiment in the texture release.

@@ -32,7 +32,7 @@ function instrument(src,lab){
  const ratio=src.match(/renderer\.(?:setPixelRatio\(|setDrawingBufferSize\(w,h,)capture\?[^\r\n]+/)?.[0]
  assert.ok(ratio)
  src=src.replace(ratio,src.includes('renderer.setDrawingBufferSize(w,h,')?'renderer.setDrawingBufferSize(w,h,1)':'renderer.setPixelRatio(1)')
- return inject(src,"canvas.classList.add('live')",`
+ return inject(src,"get('reset').disabled=false",`
   const h=window.__restore12,gl=renderer.getContext()
   h.counts=()=>({flow:h.flow,history:h.history,light:h.light,sky:!!demo.sky})
   const raf=()=>new Promise(requestAnimationFrame)

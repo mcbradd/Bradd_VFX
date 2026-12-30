@@ -191,3 +191,32 @@ With both changes, the 320 paused callbacks had medians of 3.0 and 1.9 ms. The 3
 Local trial only. The 12 full-resolution 4:4:4 JPEG maps total 3,055,568 bytes. Optimizing Huffman coding alone saved 101,643 bytes. Reorganizing the quantized coefficients into progressive scans saved 231,852 bytes, or 7.59% of these assets and about 2% of scene transfer. Both preserved all 21,823,488 decoded RGB bytes in Pillow. The actual Chrome 159 D3D11 loader uploaded identical sampler settings and all 38,797,296 RGBA bytes across 123 levels in each case. GPU allocation is unchanged.
 
 Test fresh launches in alternating order before adoption. Check decode work and live readiness as progressive scans may cost more CPU. Preserve full resolution, channel meanings, color conversion, sampler settings and restoration. Compare against a repeated reference over the complete film and camera extremes. Reject repeatable image differences or a consistent startup penalty.
+
+## Tide Pools delivery checks
+
+The previous JPEG experiment suggested switching only the coding of the twelve RGB maps. Reorganize their existing quantized coefficients with `jpegtran -copy all -optimize -progressive`. Preserve original URLs because the decoded textures and their meanings are unchanged. An existing browser cache entry is still usable. Only new transfers benefit. Revert the twelve files together to roll back. The offline baker enables progressive and optimized scans for future exports. The original and updated baker functions produced matching decoded RGB, sampling and quantization on twelve test inputs. The shipped images come from coefficient recoding, without a lossy rebake.
+
+### Review and verification
+
+The independent review required network proof that the correct maps actually loaded. Eight reversed-order pairs in fresh Chrome processes used a local server, 65 ms simulated delay and 5 MB/s download. Each launch made 67 resource entries at measurement, with all twelve distinct map names. Encoded JPEG bytes fell from 3,055,568 to 2,823,716 in every pair. Resource entry transfer totals fell from 12,662,704 to 12,430,852 bytes at the median. This excludes the document and unfinished requests. The result is a 231,852-byte transport reduction. The same textures occupy the same GPU memory.
+
+Live 3D median was 4,232 vs 4,206 ms. Six pairs improved. The native playing event median was 512 vs 513 ms. Renderer task medians were 1,067 vs 1,003 ms but only four pairs improved. The network saving is consistent. Neither CPU nor startup merits a strong speedup claim. The task counter cannot isolate worker decode cost.
+
+Use the scripts in `tools/performance` with local reference and candidate checkout paths.
+
+* `tide-mips.mjs` captures the textures actually bound by Three.js. All 123 levels and 38,797,296 RGBA bytes matched, including all sampler settings, color spaces and orientation.
+* At 1920 × 1080 the 450 directed frames plus the first wrap had 67 differing pixels between two unmodified references, and 17 between the reference and candidate. No difference exceeded one channel level.
+* `tide-restore.mjs` passed the 20 state checks, including actual WebGL loss, recovery in mesh and beauty, the time wrap, partial updates and horizon loading. `tide-start.mjs` passed reduced motion, a small viewport, desktop and disabled workers. The reset control now identifies the initial ready state in the restoration and orbit fixtures. A second addition of the live CSS class during recovery made the old selector ambiguous.
+* `tide-orbit.mjs` assumes both builds cache paused simulation. Use `--uncached-reference` only when comparing to a checkout predating paused reuse.
+
+### Camera and recovery evidence
+
+The full orbit test exercised 120 paired simulation blocks. Its 732 camera comparisons included all four modes, three intensities, time boundaries, lens changes and split inspection. All 708 measured light maps matched. The candidate differed at 251 pixel positions by at most one level. The unmodified repeat differed at 17,056 positions with a peak of 99. Nineteen poses in mode 3 accounted for the larger deviations. The repeat iframe did not participate in the preceding timing blocks, so its history was different. The cause of the large variation is unconfirmed.
+
+In a fresh browser with `long --pixels-only`, both controls and the candidate started with equal histories. Again all 708 light maps matched. The reference repeat differed at 285 pixels and the candidate at 244, all by a single level. A further 180 draws revisited the six poses with recurring same-location discrepancies and their predecessors. The repeat showed 919 pixel differences and the candidate 873. Each flagged location varied on unchanged controls too. No new systematic deviation was identified. The 18 software lab desktop and mobile cases passed. These checks apply to the sampled camera range and tested drivers.
+
+## Scheduling the simulation fields
+
+An offline prototype reconstructs all 16,203,776 original bytes while keeping every height field and impulse available. A 1,034,076-byte core and two 18-tick blocks bring the modeled first 2.4 seconds of field data to 1,358,672 bytes, down from 3,018,166. The entire loop still costs 2,996,760 bytes. Deferral accounts for almost the entire apparent improvement.
+
+Do not deploy this layout on those numbers. A seek outside the fetched window can stall. Test random access, near-boundary timing, stalled networks, history resets and device recovery before reconsidering. A preview with incomplete controls cannot count as interactive. Keep the full loop in the transfer comparison.

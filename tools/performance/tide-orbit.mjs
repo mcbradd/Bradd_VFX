@@ -4,8 +4,8 @@ import express from 'express'
 import {chromium} from 'playwright'
 
 const [base,candidate,profile='quick']=process.argv.slice(2)
-assert(base&&candidate&&['quick','long'].includes(profile),'node tide-orbit.mjs <reference> <candidate> [quick|long]')
-const long=profile==='long', frames=long?100:20, pairs=long?5:2
+assert(base&&candidate&&['quick','long'].includes(profile),'node tide-orbit.mjs <reference> <candidate> [quick|long] [--uncached-reference] [--pixels-only]')
+const long=profile==='long', frames=long?100:20, pairs=process.argv.includes('--pixels-only')?0:(long?5:2)
 const app=express()
 const pages=['old','repeat','candidate']
 app.get('/',(_,res)=>res.send('<!doctype html><style>iframe{width:1920px;height:1200px;transform-origin:0 0;transform:scale(.3);position:absolute;top:0;border:0}</style>'+pages.map((name,i)=>'<iframe style="left:'+i*600+'px" src="/'+name+'/studies/lab/?study=water"></iframe>').join('')))
@@ -13,7 +13,7 @@ for(const name of pages)app.use('/'+name,express.static(name==='candidate'?candi
 app.use('/Bradd_VFX',express.static(base))
 const server=app.listen(0,'127.0.0.1')
 const report={profile,frames,pairs,blocks:[],pixels:[]}
-const save=()=>writeFileSync('tide-orbit-'+profile+'.json',JSON.stringify(report,null,2))
+const save=()=>writeFileSync('tide-orbit-'+profile+(pairs?'':'-pixels')+'.json',JSON.stringify(report,null,2))
 const errors=[]
 let browser
 
@@ -37,7 +37,7 @@ function instrument(src,isLab){
  const resize=src.match(/renderer\.(?:setPixelRatio\(|setDrawingBufferSize\(w,h,)capture\?[^\r\n]+/)?.[0]
  assert.ok(resize)
  src=replace(src,resize,src.includes('renderer.setDrawingBufferSize(w,h,')?'renderer.setDrawingBufferSize(w,h,1)':'renderer.setPixelRatio(1)')
- const anchor="canvas.classList.add('live')"
+ const anchor="get('reset').disabled=false"
  return replace(src,anchor,anchor+`
   const h=window.__orbit12
   const gl=renderer.getContext()
@@ -129,7 +129,10 @@ try{
    },{side,poses})
    assert.ok(rows.every(r=>!r.sky),'Unexpected horizon transition')
    blocks[side]={stats:stats(rows),rows}
-   const expected=side==='candidate'&&spec.sequence==='paused'?0:frames
+   // Both current builds reuse the paused simulation. Older checkouts
+   // predating that optimization require --uncached-reference.
+   const cached=side==='candidate'||!process.argv.includes('--uncached-reference')
+   const expected=cached&&spec.sequence==='paused'?0:frames
    for(const key of ['flow','history','light'])assert.equal(blocks[side].stats[key],expected,side+' '+key)
   }
   report.blocks.push({pair,spec,...blocks})

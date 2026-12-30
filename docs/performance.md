@@ -254,3 +254,7 @@ The [lab results](perf-lab.md#twelfth-iteration--measurement-and-review) compare
 ## Iteration seventeen
 
 See [Pressure startup and reference variability](perf-lab.md#pressure-rupture-timing-and-fidelity) and [Tide Pools delivery experiment](perf-tide.md#jpeg-coefficient-recoding). Only Pressure changes rendering code in this iteration.
+
+## Iteration eighteen
+
+The [Pressure live result](perf-measurements.md#pressure-on-pages--7b55463) includes the slower preview events as well as the interactive improvement. [Tide Pools](perf-tide.md#tide-pools-delivery-checks) covers texture delivery and the remaining simulation budget. The [Redline experiments](perf-gallery.md#redline-and-homepage--vertex-and-lighting-trials) explain why the gallery retains its existing rendering code.

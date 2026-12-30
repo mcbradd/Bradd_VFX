@@ -82,7 +82,8 @@ def jpeg(file,image):
     # Images are RGB throughout sampling and BGR only at the OpenCV boundary.
     pixels=np.rint(np.clip(image,0,1)*255).astype('B')
     assert cv2.imwrite(str(out/file),pixels[:,:,::-1],[cv2.IMWRITE_JPEG_QUALITY,94,
-        cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+        cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444,
+        cv2.IMWRITE_JPEG_PROGRESSIVE,1,cv2.IMWRITE_JPEG_OPTIMIZE,1])
 
 def interpolate(samples,indices,weights):
     return np.einsum('ij,ij...->i...',weights,samples[indices])

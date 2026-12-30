@@ -140,3 +140,22 @@ The adaptive runs used different pixel counts, so a second test fixed both sides
 ## Pressure release follow-up
 
 The earlier hold on the first fragment grouping was resolved by [paired timing and pixel tests](perf-lab.md#pressure-rupture-timing-and-fidelity). The startup benefit survived reversed launch order. The high-quality volume passed the same threshold sweep as normal quality. Keep the strict final-frame hash failures in the record alongside the unchanged-reference measurements.
+
+## Pressure on Pages · 7b55463
+
+The grouped fragment ramps reached the public site. All ten files matched the production Git commit. The live camera, homepage, Redline handoff, gallery, Pressure desktop and mobile, pause, Surveyor and field checks passed. Three fresh hardware Chrome probes reached live 3D at 6.832, 6.877 and 7.055 seconds.
+
+| Measurement | Original | Iteration 12 | Iteration 17 |
+|---|---:|---:|---:|
+| Desktop Lighthouse | 97 | 72 | 72 |
+| Largest contentful paint, ms | 577 | 642 | 434 |
+| Total blocking time, ms | 152 | 818 | 866 |
+| Lighthouse transfer, MB | 18.02 | 11.57 | 11.29 |
+| Interactive, s | 5.294 | 8.191 | 6.877 |
+| Playing event, s | 0.599 | 1.034 | 2.125 |
+| Startup renderer tasks, ms | 985 | 2,164 | 2,321 |
+| Next four seconds of renderer tasks, ms | 642 | 955 | 638 |
+| JS heap after four seconds, MB | 22.77 | 22.00 | 21.59 |
+| Median GPU interval, ms | 4.50 | 6.34 | 6.24 |
+
+Relative to iteration twelve, interactive startup improved 16.0%. Relative to the original it remains 29.9% slower. The playing event regressed on two public samples and startup task time rose. The local paired trial showed similar playing times. The original GPU run was local. The two later samples were live, with 1,118 queries each, at 1477 × 839. GPU variation and changing preview segment counts preclude attributing small GPU or transfer differences to the shader. Keep all of these budgets open.
