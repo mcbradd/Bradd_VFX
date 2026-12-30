@@ -306,6 +306,42 @@ vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water,float footprint,bool clos
  vec3 perturb=carBasis()*slope;
  return normalize(N+wet*(perturb-N*dot(perturb,N)));
 }
+// Thin laminated canopy. The two glass interfaces are locally parallel,
+// so the emerging ray is parallel to the incident ray with a small offset.
+// All landmarks below are in Rosso body space and survive orbit and replay.
+vec3 cockpit(vec3 p,vec3 ray){
+ vec3 c=vec3(.00085,.0015,.0024);
+ if(ray.y<-.002){
+   float dist=(.615-p.y)/ray.y;
+   vec3 q=p+ray*dist;
+   if(dist>0.&&q.z>.34&&q.z<1.29){
+     float edge=exp(-sq((q.z-.72+.19*q.x*q.x)*39.));
+     float binnacle=(1.-smoothstep(.12,.21,abs(q.x)))*exp(-sq((q.z-.65)*11.));
+     c+=vec3(.003,.005,.007)+vec3(.009,.015,.019)*edge;
+     c+=vec3(.002,.012,.019)*binnacle;
+   }
+ }
+ if(ray.z<-.02){
+   float t=(-.07-p.z)/ray.z;
+   vec2 q=p.xy+t*ray.xy;
+   float hoop=abs(length((q-vec2(0.,.72))*vec2(1.,1.14))-.39);
+   if(t>0.)c+=vec3(.012,.018,.024)*exp(-sq(hoop*69.));
+ }
+ // The curved visor and fireproof shell sit behind the windshield.
+ vec3 r=(p-vec3(.0,.893,.205))/vec3(.145,.165,.178);
+ vec3 d=ray/vec3(.145,.165,.178);
+ float b=dot(r,d),h=b*b-dot(d,d)*(dot(r,r)-1.);
+ if(h>0.&&b<0.){
+   vec3 nrm=normalize(r+d*((-b-sqrt(h))/dot(d,d)));
+   float stripe=smoothstep(.018,.061,abs(nrm.x));
+   float visor=smoothstep(-.18,-.12,nrm.y)*(1.-smoothstep(.36,.41,nrm.y))*smoothstep(.05,.28,nrm.z);
+   float edge=pow(1.-sat(-dot(normalize(d),nrm)),3.);
+   c=mix(vec3(.029,.004,.002),vec3(.027,.032,.036),stripe)*(.23+.77*sat(nrm.y));
+   c=mix(c,vec3(.001,.002,.003)+vec3(.038,.041,.045)*exp(-sq((nrm.y-.22)*32.)),visor);
+   c+=vec3(.033,.018,.016)*edge;
+ }
+ return c;
+}
 // GGX NDF with correlated Smith visibility and Schlick Fresnel.
 // The broad service lamps have a finite angular radius.
 float softbox(vec3 N,vec3 V,vec3 L,float alpha){
@@ -388,10 +424,18 @@ void main(){
    }
  }else if(glass){
    vec3 cabinRay=refract(-V,N,.667)*carBasis();
+   bool windshield=autoRaw.y>.57&&abs(autoRaw.x)<.61;
    float pillar=exp(-sq(18.*(abs(autoRaw.x+.35*cabinRay.x)-.33)));
    float dash=smoothstep(-.64,-.35,cabinRay.y);
    c=vec3(.003,.007,.011)*(.16+.84*dash)*(1.-.85*pillar)
       +(.055+.53*rim)*env+(.068+.24*rim)*sky+.21*strips;
+   if(windshield&&mirrored==0){
+     vec3 inside=cockpit(autoRaw+.006*cabinRay,-V*carBasis());
+     c+=inside*(1.-rim)*(.81-.29*water);
+     // A fainter second reflection is displaced by the inner laminate.
+     vec3 ghost=normalize(R+carBasis()*vec3(.003,.008,-.006));
+     if(closeUp)c+=.018*panels(autoWorld,ghost);
+   }
  }else if(m==5){
    c=vec3(.68,.87,1.)*(1.6+lamp*5.);
  }else if(m==8){
