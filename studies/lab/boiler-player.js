@@ -1,4 +1,4 @@
-import {pressureMedia} from './boiler-media.js?v=1'
+import {pressureMedia} from './boiler-media.js?v=2'
 import {isMuted,rememberMute} from '../../sound.js'
 
 // Keep the very same media element across the handoff. Its audio never needs
@@ -23,7 +23,11 @@ export function soundtrack(video,playButton,position,playing,live,pause){
    video.pause()
    return
   }
-  if(!video.hasAttribute('src'))media=pressureMedia(video,live,()=>play(true))
+  if(!video.hasAttribute('src')){
+   // A reduced-motion user may scrub before the first media request.
+   if(!live()&&position()>.002)video.src='smoke.mp4?v=pressure7g'
+   else media=pressureMedia(video,live,()=>play(true))
+  }
   if(media?.starved)return
   if(!resuming&&video.paused&&Math.abs(video.currentTime-position())>.002)video.currentTime=position()
   video.play().catch(err=>{

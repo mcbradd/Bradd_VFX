@@ -17,7 +17,7 @@ new MutationObserver(()=>{if(!window.first&&document.querySelector('#surface.act
 document.addEventListener('playing',()=>window.motion??=performance.now(),true)
 })
 await p.goto(root+path,{waitUntil:'domcontentloaded'})
-await p.waitForFunction(()=>window.first,null,{timeout:20000}).catch(()=>{})
+await p.waitForFunction(()=>window.first,null,{timeout:20000}).catch(()=>{errors.push('No interactive frame within 20 seconds');process.exitCode=1})
 const metrics=async()=>Object.fromEntries((await c.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]))
 const m=await metrics(),firstBytes=bytes
 const data=await p.evaluate(()=>{const gl=document.querySelector('canvas.live,#surface.active,#film')?.getContext('webgl2');return {ready:window.first,motion:window.motion,renderer:gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL),title:document.title,ttfb:performance.getEntriesByType('navigation')[0].responseStart}})
@@ -26,5 +26,5 @@ const end=await metrics()
 let row={name,i,...data,firstBytes,bytes,taskMs:m.TaskDuration*1000,heap:end.JSHeapUsedSize,runMs:(end.TaskDuration-m.TaskDuration)*1000,errors}
 console.log(JSON.stringify(row));fs.appendFileSync(dir+'/probe.jsonl',JSON.stringify(row)+'\n')
 await p.screenshot({path:dir+'/'+name+i+'.png',timeout:6000})
-} catch(e){console.error(e)}finally{await b.close()}
+} catch(e){console.error(e);process.exitCode=1}finally{await b.close()}
 }

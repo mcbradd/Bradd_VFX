@@ -75,17 +75,20 @@
    }
    async function pump(){
      if(signal.aborted||busy||!source||source.updating||media.readyState!=='open')return
+     let deadline
      try{
        if(index===count)return media.endOfStream()
        if(index&&(video.paused||video.buffered.length&&video.buffered.end(0)-video.currentTime>1.1))return
        busy=true
+       // A hung segment must not strand visitors when WebGL is unavailable.
+       deadline=setTimeout(native,12000)
        const response=await fetch(folder+'/'+index+'.m4s',{signal})
        if(!response.ok)throw Error('Preview unavailable')
        const bytes=await response.arrayBuffer()
        if(signal.aborted)return
        index++
        source.appendBuffer(bytes)
-     }catch{native()}finally{busy=false}
+     }catch{native()}finally{clearTimeout(deadline);busy=false}
    }
    media.addEventListener('sourceopen',()=>{
      try{

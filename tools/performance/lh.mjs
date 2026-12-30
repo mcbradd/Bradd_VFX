@@ -9,6 +9,7 @@ const c=await launch({chromeFlags:['--headless=new','--no-first-run','--mute-aud
 try{
 const {lhr,report}=await lighthouse(root+path,{port:c.port,output:'html',onlyCategories:['performance'],logLevel:'error',preset:'desktop'},(await import('lighthouse/core/config/desktop-config.js')).default);
 fs.writeFileSync(dir+'/'+name+'.html',report);fs.writeFileSync(dir+'/'+name+'.json',JSON.stringify(lhr));
+if(lhr.runtimeError)process.exitCode=1;
 console.log(name,lhr.finalDisplayedUrl,lhr.runtimeError,lhr.categories.performance.score,...['largest-contentful-paint','total-blocking-time','total-byte-weight','mainthread-work-breakdown'].map(a=>Math.round(lhr.audits[a]?.numericValue)));
-}catch(e){console.error(e)}finally{await c.kill()}
+}catch(e){console.error(e);process.exitCode=1}finally{await c.kill()}
 }

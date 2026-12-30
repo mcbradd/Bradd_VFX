@@ -1,4 +1,4 @@
-import {streamPreview} from './preview.js?v=1'
+import {streamPreview} from './preview.js?v=2'
 import {warmDriver} from '../driver.js?v=1'
 import {entries} from './studies.js?v=traverse4'
 const get=id=>document.getElementById(id)
@@ -88,7 +88,7 @@ let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 const warming=id==='water'?warmDriver():null
 const load=walker?import('./surveyor.js?v=lunar1'):boiler?import('./boiler.js?v=pressure7g'):id==='water'?import('./water.js?v=stone4'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
-const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure8')).soundtrack(
+const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure9')).soundtrack(
  preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
 const readout=document.createElement('span')
 if(boiler){
@@ -103,24 +103,35 @@ function showTime(){
   get('time').setAttribute('aria-valuetext',time.toFixed(2)+' seconds')
  }
 }
+let previewRequest=0,pendingSeek=null
+// A short teaser may not contain the selected frame. Preserve the 3D
+// seek rather than replacing it with a clip-end clamp or loop restart.
+function previewTime(){
+ if(pendingSeek!==null&&!(pendingSeek<preview.duration))return time
+ return (start+preview.currentTime)%duration
+}
 preview.ontimeupdate=()=>{
  if(!launched&&active&&preview.currentTime){
-  time=(start+preview.currentTime)%duration
+  time=previewTime()
   showTime()
  }
 }
 function previewPlayback(){
  if(track)return track.play()
  if(launched)return
+ const ticket=++previewRequest
  if(active){
    if(!preview.hasAttribute('src')){
     const small=id==='water'&&matchMedia('(max-width: 640px)').matches
     const master=(small?'water-small':id)+'.mp4'+mediaVersion(id)
-    if(id==='water'&&!small)streamPreview(preview,master,'../../assets/water-525223b3',18,'1f',25,18,previewPlayback)
+    if(id==='water'&&!small&&pendingSeek===null)streamPreview(preview,master,'../../assets/water-525223b3',18,'1f',25,18,previewPlayback)
     else preview.src=master
    }
+   if(pendingSeek!==null&&!preview.readyState)preview.currentTime=pendingSeek
    const src=preview.src
-   preview.play().catch(()=>{if(!launched&&preview.src===src)play(false)})
+   preview.play().catch(error=>{
+    if(ticket===previewRequest&&!launched&&preview.src===src&&error.name!=='AbortError')play(false)
+   })
  }else preview.pause()
 }
 showTime()
@@ -152,7 +163,7 @@ function play(state){
 play(active)
 get('play').onclick=()=>{
  if(active&&(!launched||track&&!preview.muted)&&preview.readyState>=2){
-  time=(start+preview.currentTime)%duration;invalidate()
+  time=previewTime();invalidate()
  }
  showTime()
  play(!active);previewPlayback()
@@ -163,9 +174,12 @@ get('time').oninput=e=>{
  if(track){
   track.play();track.seek(time);showTime()
  }else if(!launched){
+  previewRequest++
   preview.pause()
   preview.nativePreview?.()
-  if(preview.hasAttribute('src'))preview.currentTime=(time-start+duration)%duration
+  const offset=(time-start+duration)%duration
+  pendingSeek=offset
+  if(preview.hasAttribute('src'))preview.currentTime=offset
  }
 }
 function apertureLabel(){
@@ -342,7 +356,7 @@ async function run(){
  last=performance.now()
  frame(last)
  last=await new Promise(requestAnimationFrame)
- if(active&&preview.readyState>=2)time=(start+preview.currentTime)%duration
+ if(active&&preview.readyState>=2)time=previewTime()
  invalidate()
  launched=true
  frame(last)

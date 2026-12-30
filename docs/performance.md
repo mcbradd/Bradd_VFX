@@ -81,3 +81,39 @@ Concurrent load affected the first retest. One Pressure launch missed the 20 s t
 For both Redline entries, independent local traces show a delay of about 4–5.5 s between WebGL program link and observed completion. The car fetch completed before linking finished. The renderer already [links programs in batches](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) and uses [nonblocking completion queries](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) where supported. An early depth mask cannot simply discard backdrop samples behind the car because translucent mud writes depth, and screen derivatives cross outlines. With the road and street taking 28–41% of measured draw cost, even perfectly removing 30% of their samples would save about 8–12% before overhead. Keep full sampling. Review rejected a conditional plume shortcut on Ashfall after median GPU time rose from 4.16 to 4.69 ms. The [gallery](perf-gallery.md), [Pressure](perf-lab.md) and [Tide pools](perf-tide.md) notes cover measured alternatives and verification.
 
 The proof standard applies to each optimization independently. No code removes a geometric feature based on camera coverage. No time or resource target is satisfied by switching to the still image, muting the soundtrack, reducing camera freedom, shortening playback or lowering the drawing buffer.
+
+## Live audit of 7e2642d
+
+The second release passed both GitHub workflows. All 123 changed runtime files in scope matched local bytes on GitHub Pages. Browser tests confirmed the homepage transition, orbit controls, forced WebGL recovery, reduced motion and Redline navigation. The corrected Surveyor comparison used the concurrent hoses2 revision on both sides. All 32 poses matched at least once over two runs. One inspection pose in each run showed up to 17 pixels varying by one level. Terrain motion, lighting, shading, animation and camera parameters are unchanged by the performance patch.
+
+The following is the single desktop Lighthouse retest of each live URL. The table compares transfer with the initial run. Every scene misses its 10% transfer budget. The lab scores regressed, particularly in blocking time. Neither CPU nor wall-clock savings follow automatically from sending fewer bytes.
+
+| Entry | Score | LCP ms | Blocking ms | Bytes | Reduction | Main thread ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Home |100|594|47|2,467,295|47.3%|385|
+| Redline |100|514|30|1,243,797|~0%|343|
+| Tide pools |84|596|345|11,752,247|44.5%|1,840|
+| Pressure |81|643|430|11,279,816|37.4%|1,470|
+| Ashfall |100|363|79|2,037,915|17.0%|356|
+| Surveyor |77|602|534|4,527,979|4.9%|1,778|
+
+All 18 fresh live Chrome launches completed the ready transition. These medians measure the live CSS signal after drawing, without compositor confirmation. Tests ran sequentially on a shared workstation. Treat the one percent change for Tide pools as inconclusive. Peak native allocations are not included. The transfer column includes four seconds of active playback following the transition.
+
+| Entry | Base ready ms | New ready ms | Target ms | Body bytes | Startup task ms | Task ms next 4 s | JS heap MB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Home |4,897|3,776|490|2,453,051|295|434|8.66|
+| Redline |3,649|3,350|365|3,135,115|269|567|8.09|
+| Tide pools |2,400|2,379|240|11,735,910|488|941|21.44|
+| Pressure |5,294|4,605|529|10,595,851|952|562|12.81|
+| Ashfall |1,869|1,680|187|2,002,218|439|246|4.06|
+| Surveyor |2,214|2,130|221|4,517,390|1,225|739|14.04|
+
+The live Redline car alone is around 805 KB, against a 124 KB total Lighthouse budget. Tide pools still needs about 3.02 MB of lossless simulation caches, against 2.12 MB total. Ashfall still needs a 1.66 MB suit, against 245 KB total. These are measured costs of the tested representations. They do not establish a mathematical lower bound for all representations. Pressure's video is only one part of its cost. Removing the entire original preview still leaves multiple times its budget. The Surveyor timing profile in Chrome concentrated in WebGL context creation and the first uses of Three.js programs. Keep the tests for texture upload, actual scene draws, presentation and controls separate when evaluating a renderer redesign.
+
+A third Redline experiment tested dynamic bounds for the city, traffic and 4 × 6 wet-light loops. Each retained all samples and matched ten test poses. Stage startup measured 2.77 s for the original and 2.84, 2.87 and 3.12 s for the variants. The combined version took 4.75 s on a reverse-order retest. Retain static loops. [Three.js renderer compilation](https://threejs.org/docs/pages/WebGLRenderer.html) and [GPU timers](https://developer.mozilla.org/en-US/docs/Web/API/EXT_disjoint_timer_query) are useful for separating link delay and draw duration. Never treat a disjoint result as a valid timing.
+
+## Recovery review after the audit
+
+A rejected media request already triggered native fallback. A stalled request could leave playback frozen if scene initialization also failed. Add a 12-second per-fragment deadline and clear it on completion. Handoff cancellation must not restart hidden video. A second issue concerned reduced motion, where a scrub could occur before any media URL existed. Retain the selected timeline position across the first play, including selections outside Surveyor’s four-second preview. Ignore superseded play promises. Tests exercise rapid pause and resume, native time offsets, playback at 3.4 and 14.7 seconds, and all three stalled media routes with the test timer shortened. The post-audit patch leaves rendering and the encoded media unchanged.
+
+Run node preview-recovery.mjs against a local mount with the same trailing slash as check-home.mjs. The full.mjs tool accepts an output directory and two root URLs. It measures submitted draws, vertex or index references and time between animation callbacks for 19.5 seconds after startup. It does not measure actual GPU time or prove identical frame contents. Check dimensions before comparing results. The probe now exits unsuccessfully on a readiness timeout and preserves the failed attempt in its JSON lines.

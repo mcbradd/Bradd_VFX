@@ -51,10 +51,13 @@ export function pressureMedia(video,live,retry){
   retry()
  }
  async function append(buffer,file,request){
-  const response=await fetch(folder+file,{signal:request})
-  if(!response.ok)throw Error('Pressure preview unavailable')
-  const bytes=await response.arrayBuffer()
-  if(!request.aborted)buffer.appendBuffer(bytes)
+  const deadline=setTimeout(()=>{if(!request.aborted)fallback()},12000)
+  try{
+   const response=await fetch(folder+file,{signal:request})
+   if(!response.ok)throw Error('Pressure preview unavailable')
+   const bytes=await response.arrayBuffer()
+   if(!request.aborted)buffer.appendBuffer(bytes)
+  }finally{clearTimeout(deadline)}
  }
  function finish(){
   if(signal.aborted||!audioReady||audio.updating||images?.updating)return
