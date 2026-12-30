@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. Ashfall uses the hash route. Keep those links in the audit, including that hash. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iterations 24 and 25
+
+The [Pressure and Redline trials](perf-trials.md) explain why a faster compiler trace and fewer vertex submissions did not justify a renderer change. The [transfer budgets](perf-trials.md#what-the-current-transfer-budgets-require) quantify the minimum scope of delivery changes on each route.
+
 ## Latest results
 
 See the [live Surveyor retest](perf-measurements.md#fourteenth-release--surveyor-on-pages), [Pressure precision tests](perf-measurements.md#pressure--moving-time-calculations-out-of-the-ray-loop) and [Ashfall geometry tradeoffs](perf-measurements.md#ashfall--index-storage-and-submission-cost).
