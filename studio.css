@@ -211,6 +211,7 @@
   [data-suite=atelier] header#top .brand {margin-left:0}
   [data-suite=atelier] :is(.entry,.take,.resources) a {text-underline-offset:4px}
   [data-suite=atelier] :is(.inspect-film,.resources a,.link,nav a,nav button):hover {color:#ff8279}
+  [data-suite=portfolio] :is(.essay-toc,.about-portrait) {top:calc(var(--headroom) + 24px)}
   [data-suite=portfolio] .menu-toggle {font:700 15px Studio,sans-serif}
   [data-suite=portfolio] .site-header nav.is-open {
     top:100%;max-height:calc(100dvh - var(--headroom));overflow:auto;
@@ -238,7 +239,11 @@
 @media (prefers-reduced-motion:no-preference) {
   a.bm-home {transition:background-color .16s ease-out}
 }
+@media (min-width:760px) and (max-width:1179px) {
+  :root[data-suite=atelier] {--atelier-edge:4vw}
+}
 @media (max-width:759px) {
+  :root[data-suite=atelier] {--atelier-edge:5vw}
   [data-suite=atelier] body#top > header {padding-bottom:0;gap:0}
   [data-suite=atelier] body#top .brand {min-height:var(--mast)}
   [data-suite=atelier]:has(body#top) {scroll-padding-top:calc(var(--headroom) + 56px)}
@@ -265,17 +270,22 @@
   width:21px;height:21px;fill:none;stroke:currentColor;
   stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round
 }
-.media-frame:fullscreen {background:#000;display:grid;place-items:center;padding:0}
-.media-frame:fullscreen .resources {display:none}
-.media-frame:fullscreen > button.media-expand {
+.media-frame:is(:fullscreen,:popover-open) {background:#000;display:grid;place-items:center;padding:0}
+:root:has(.media-frame:popover-open) {overflow:hidden}
+:root .media-frame:popover-open {
+  position:fixed;inset:0;border:0;margin:0;width:100%;height:100dvh;
+  max-width:none;max-height:none;overflow:hidden;aspect-ratio:auto
+}
+.media-frame:is(:fullscreen,:popover-open) .resources {display:none}
+.media-frame:is(:fullscreen,:popover-open) > button.media-expand {
   top:var(--bm-y);right:max(12px,env(safe-area-inset-right))
 }
-:root .media-frame:fullscreen > video[controls] {
+:is(:root,#reel,#originalReel) .media-frame:is(:fullscreen,:popover-open) > video[controls] {
   width:100%;height:100%;max-height:none;object-fit:contain;position:absolute;inset:0
 }
 @media (orientation:landscape) and (max-height:560px) {
   #reel .media-expand {right:68px}
-  #reel .media-frame:fullscreen .media-expand {right:max(12px,env(safe-area-inset-right))}
+  #reel .media-frame:is(:fullscreen,:popover-open) .media-expand {right:max(12px,env(safe-area-inset-right))}
 }
 @media (prefers-reduced-motion:reduce) {
   :root:root {scroll-behavior:auto}

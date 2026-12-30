@@ -1,11 +1,12 @@
 """Check the persistent home link. Pass a served /Bradd_VFX/ root (local or Pages)."""
 import argparse
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('url')
+parser.add_argument('--executable', help='Optional local Playwright browser executable')
 parser.add_argument('--browser', choices=('chrome','webkit','firefox'), default='chrome')
 args = parser.parse_args()
 base = args.url.rstrip('/') + '/'
@@ -37,7 +38,7 @@ def go_home(page, touch):
     else:
         link.focus()
         page.keyboard.press('Enter')
-    page.wait_for_url(base, wait_until='domcontentloaded')
+    expect(page).to_have_url(base, timeout=20000)
     page.wait_for_selector('#projects a', state='visible')
     assert page.locator('#projects a').count() == 5
     assert not page.locator('dialog[open]').count()
@@ -74,6 +75,15 @@ def check(browser, w, h, touch):
     page.wait_for_selector('#originalReel[open]')
     check_home(page)
     fullscreen(page, '#originalReel .media-expand')
+    if args.browser == 'chrome' and w == 1366:
+        # Back closes the collection and its nested player in one step.
+        page.go_back(wait_until='domcontentloaded')
+        expect(page).to_have_url(base)
+        page.wait_for_function('!document.fullscreenElement && !document.querySelector("dialog[open]")')
+        check_home(page)
+        page.click('#projects a[href="#scenes"]')
+        page.click('#watchReel')
+        fullscreen(page, '#originalReel .media-expand')
     go_home(page,touch)
     print(w, 'scene index, reel, home')
 
@@ -136,7 +146,13 @@ def check(browser, w, h, touch):
     assert not errors, errors
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel='chrome') if args.browser == 'chrome' else getattr(pw,args.browser).launch()
+    if args.browser == 'chrome':
+        browser = pw.chromium.launch(channel='chrome')
+    elif args.browser == 'firefox':
+        # Exercise the still-preview navigation path without hardware WebGL.
+        browser = pw.firefox.launch(executable_path=args.executable, firefox_user_prefs={'webgl.disabled':True})
+    else:
+        browser = pw.webkit.launch(executable_path=args.executable)
     for size in [(1366,768,False),(390,844,True),(844,390,True)]:
         check(browser,*size)
     browser.close()
