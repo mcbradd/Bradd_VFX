@@ -1,3 +1,4 @@
+import {stageSpace} from './ashfall/stage-space.js?v=1'
 import {runtime} from './ashfall/runtime.js?v=27p1'
 import {createPerformer} from './ashfall/performer.js?v=1'
 import {createValley} from './ashfall/valley.js?v=2'
@@ -9,8 +10,9 @@ import {createMeteor} from './ashfall/meteor.js?v=2'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
+ const poses=await fetch(new URL('./ashfall/pose.json?v=1',import.meta.url)).then(r=>r.json())
  const [valley,vent,performer,hatch,meteor,wake,chips]=await Promise.all([
-   createValley(api,field),createVent(api),createPerformer(api),createHatch(api),createMeteor(api),createWake(api,field),createChips(api)
+   createValley(api,field),createVent(api),createPerformer(api,poses),createHatch(api),createMeteor(api),createWake(api,field),createChips(api)
  ])
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
  return function render(t,x,y,pass,energy,controls){
@@ -26,6 +28,7 @@ export async function createAshfall(gl,field){
    const pivot=1.59+2.32*dolly*dolly*(3-2*dolly)
    const s={frame,pass,energy,tapAge,flow:amount,wind:steering,split,pivot,
      yaw:yaw+(shot<0?x*.031:0),pitch:Math.min(1.12,Math.max(-.86,pitch+(shot<0?y*.022:0)))}
+   stageSpace(s,poses[frame])
    api.begin(s)
    valley(s)
    vent(s)

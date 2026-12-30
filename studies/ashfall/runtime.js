@@ -6,6 +6,11 @@ precision highp int;
 precision highp sampler3D;
 uniform float frame,energy,wind,flow,tapAge,yaw,pitch,pivot,split;
 uniform int pass;
+uniform vec3 anchor, focus;
+uniform vec4 boots;
+uniform float inspect, distanceToTarget;
+float inspection(){return inspect;}
+vec3 anchored(vec3 asset){return asset+anchor;}
 uniform vec2 resolution;
 vec3 lift(vec2 px, float d){return vec3((px-vec2(640,352))*(d/1152.),d);}
 vec3 turnCamera(vec3 v){
@@ -15,8 +20,7 @@ vec3 turnCamera(vec3 v){
  return v;
 }
 vec3 cameraPoint(vec3 p){
- vec3 center=vec3(0,0,pivot);
- return turnCamera(p-center)+center;
+ return turnCamera(p-focus)+vec3(0.,0.,distanceToTarget);
 }
 vec4 project(vec3 point){
  vec3 p=cameraPoint(point);
@@ -110,12 +114,17 @@ export function runtime(gl,field){
    if(!u){
      if(!gl.getProgramParameter(p,gl.LINK_STATUS))
        throw new Error(gl.getProgramInfoLog(p)+' '+gl.getAttachedShaders(p).map(v=>gl.getShaderInfoLog(v)).join(' '))
-     u=Object.fromEntries(['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split','pass','resolution'].map(k=>[k,gl.getUniformLocation(p,k)]))
+     u=Object.fromEntries(['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split','pass','resolution','focus','anchor','boots','distanceToTarget','inspect'].map(k=>[k,gl.getUniformLocation(p,k)]))
      locations.set(p,u)
    }
    gl.useProgram(p)
    gl.uniform2f(u.resolution,gl.drawingBufferWidth,gl.drawingBufferHeight)
    gl.uniform1i(u.pass,s.pass)
+   gl.uniform3fv(u.focus,s.focus)
+   gl.uniform3fv(u.anchor,s.anchor)
+   gl.uniform4fv(u.boots,s.boots)
+   gl.uniform1f(u.distanceToTarget,s.distance)
+   gl.uniform1f(u.inspect,s.inspect)
    for(const k of ['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split'])
      if(u[k]!==null)gl.uniform1f(u[k],s[k])
  }

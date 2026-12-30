@@ -1,0 +1,9 @@
+# Ashfall laboratory exterior
+
+The supplied shot shows the operator side of the instrument. The rest of the building is an inferred, sealed exterior. It includes a twin-leaf pressure door, insulated panels, control terminal, filter banks, end intake, roof service covers, lifting points and jack feet. There is no playable interior. The etched glass is opaque and reflective. After impact, its cut edge reveals a dark backstop.
+
+The laboratory is modelled in metres along the hatch wall, up from the ground and out from the wall. At full inspection the window centre is (−1.28, −1.43, −0.94) relative to the performer’s floor origin. The wall tangent in XZ is (0.31, 0.951) and the outward normal is (0.951, −0.31). Including hardware, extents along the wall are −2.908 to 0.676 m, extents outward are −2.289 to 0.068 m, and elevation runs from −0.155 to 2.536 m.
+
+The original close shot uses the measured hatch track and a lateral offset of the rigid shell so that the far post stays clear. The offset reaches zero halfway through the inspection blend. During the blend the tracked housing straightens into its fixed mounting and the lower struts meet the bolted shoes. Projection for the finish stays in the measured lens. Neither the instrument nor its housing uses an opacity fade. Only airborne debris uses alpha blending in this module. This replaces the reverse-view behavior recorded in the earlier hatch notes.
+
+The exterior adds one opaque draw and 36,888 triangles stored in a 2,655,936-byte static vertex buffer. Surface wear, metal grain and highlights are procedural. Local Chrome checks used `python tools/ashfall/capture.py ../AshEvidence/habitat --frames 0 181 280 --views` and additional intermediate orbit angles. The inspection camera and its collision handling live in the shared stage code.

@@ -1,12 +1,13 @@
+import {createHabitat,habitatSpace} from './habitat.js?v=1'
 import {mapping} from './hatch-uv.js?v=1'
 import {track} from './hatch-track.js?v=1'
 
 // The same latch coordinates drive the cast housing, glazing and the
 // point of origin for the spray. All measurements use top-left image Y.
-const calibration=`
+const calibration=habitatSpace+`
 uniform vec4 columns, latches, ends;
 uniform float since, slope, nearZ;
-vec3 surface(vec2 uv,float depth){
+vec3 capturePoint(vec2 uv,float depth){
  float q=uv.x,y=uv.y;
  float leftY=latches.z+(y-414.)*(y<414.?(latches.z-latches.y)/119.:(latches.w-latches.z)/193.);
  float rightY=mix(ends.x,ends.y,(y-267.)/337.);
@@ -27,11 +28,24 @@ vec3 surface(vec2 uv,float depth){
  // The near close-up has a stronger perspective gradient at the latch
  // than at the far stanchion. Keep the rail within the housing length.
  float z=nearZ/(1.-slope*along+max(along-56.,0.)*max(slope-.0021,0.)*.88);
+ // Seat the face at the depth of the fingertips, including the close
+ // foreshortened casing at the left edge of the opening.
+ z+=.183*(1.-smoothstep(22.,56.,frame));
  return lift(vec2(u,v),z+depth-.038);
+}
+// Undo the dolly foreshortening for the rigid inspection mount. All
+// points then share the laboratory's axes, including the impact source.
+vec3 mountPoint(vec2 uv,float depth){
+ float q=uv.x-178.;
+ float h=1.43-(uv.y-414.-.20*q)*(.00230+.0000034*q);
+ return labPoint(vec3(.00355*q,h,.038-depth));
+}
+vec3 surface(vec2 uv,float depth){
+ return mix(capturePoint(uv,depth),mountPoint(uv,depth),inspection());
 }
 `
 const inputs=`
-in vec3 world, corners;
+in vec3 world, registered, corners;
 in vec2 uv;
 flat in int part;
 `
@@ -43,12 +57,20 @@ void main(){
  uv=point.xy*.0625;
  corners=vec3(0.);
  corners[gl_VertexID%3]=1.;
- world=surface(uv,point.z*.001);
+ registered=capturePoint(uv,point.z*.001);
+ world=mix(registered,mountPoint(uv,point.z*.001),inspection());
  if(part>=9&&part<=12){
    // Two telescoping uprights and their tie bars share the sill anchors.
    float top=mix(715.,661.,clamp((uv.x-54.)/207.,0.,1.));
-   world=surface(vec2(uv.x,top),point.z*.001);
-   world.y+=.00225*(uv.y-661.);
+   registered=capturePoint(vec2(uv.x,top),point.z*.001);
+   registered.y+=.00225*(uv.y-661.);
+   float mountY=.97-(uv.y-648.)*.00064;
+   vec3 strut=labPoint(vec3((uv.x-178.)*.00355,mountY,.038-point.z*.001));
+   // Capture geometry reaches out of frame under the sill. Seat the
+   // bottom of each upright in its socket before the floor enters view.
+   float shoe=smoothstep(760.,1440.,uv.y);
+   float lock=mix(inspection(),smoothstep(0.,.52,inspection()),shoe);
+   world=mix(registered,strut,lock);
  }
  gl_Position=project(world);
  if((part==1||part==6)&&since>=0. || (part==2||part==5)&&since<0.)gl_Position=vec4(2.,2.,2.,1.);
@@ -61,7 +83,7 @@ uniform vec2 station;
 vec4 projectFinish(){
  // Invert the calibrated capture lens on this particular point in world
  // space. The user's orbit changes the visible faces, never the UVs.
- vec2 measured=vec2(639.5,351.5)+1152.*world.xy/world.z;
+ vec2 measured=vec2(639.5,351.5)+1152.*registered.xy/registered.z;
  vec2 g=clamp(measured*vec2(40./576.,44./704.),vec2(0),vec2(40,44));
  vec2 cell=(station*vec2(41.,45.)+g+.5)/vec2(779.,1305.);
  vec2 d=(textureLod(registration,cell,0.).rg*255.-128.)*.20;
@@ -149,12 +171,6 @@ vec3 finish(){
 void main(){
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
  float light=abs(dot(n,normalize(vec3(.78,-.54,-.23))));
- // The reverse crosses the camera-to-performer line as the viewer
- // orbits. Fade it from the center out, keeping the side rails legible.
- float reverse=smoothstep(.25,.52,-sin(yaw))*smoothstep(-.44,.23,cos(yaw));
- float dist=abs(gl_FragCoord.x/resolution.x-.5);
- float outer=smoothstep(.22,.46,dist);
- float visibility=mix(1.,.019+outer*.29,reverse);
  float edge=min(min(corners.x,corners.y),corners.z);
  float line=1.-smoothstep(0.,max(fwidth(edge)*.84,.0001),edge);
  int mode=view();
@@ -179,6 +195,10 @@ void main(){
  }
  if(part==1||part==2){
    float fres=pow(max(0.,1.-abs(dot(turnCamera(n),normalize(cameraPoint(world))))),3.);
+   vec3 r=reflect(normalize(cameraPoint(world)),turnCamera(n));
+   float reflectionBand=pow(1.-abs(r.y),6.);
+   float streak=pow(max(0.,1.-abs(.35*r.x+r.y-.37)),31.);
+   rgb+=inspection()*(vec3(.10,.048,.015)*reflectionBand+vec3(.13,.127,.116)*streak);
    float dust=sin(uv.x*.31+wind)*sin(uv.y*.041);
    vec2 gap=(uv-vec2(171.,328.))/vec2(30.,24.);
    rgb*=1.-.62*(1.-smoothstep(12.,21.,frame))*exp(-dot(gap,gap));
@@ -191,7 +211,7 @@ void main(){
  }
  if(mode==2)rgb=rgb*(part==2||part==5?.84:.085)+reflection;
  if(mode==4)rgb=mix(vec3(.03,.044,.055),vec3(.49,.83,.89),line);
- pixel=vec4(rgb,visibility);
+ pixel=vec4(rgb,1.);
 }
 `
 
@@ -273,6 +293,7 @@ void main(){
 `
 export async function createHatch(api){
  const {gl,program,bind,texture}=api
+ const habitat=createHabitat(api)
  const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
  const [atlas,registration,buffer]=await Promise.all([texture('hatch-front.webp?v=1'),texture('hatch-uv.png?v=1'),
    fetch(new URL('./hatch.bin?v=1',import.meta.url)).then(r=>{
@@ -312,6 +333,7 @@ export async function createHatch(api){
    const unit=gl.getParameter(gl.ACTIVE_TEXTURE)
    gl.activeTexture(gl.TEXTURE0)
    const map=gl.getParameter(gl.TEXTURE_BINDING_2D)
+   habitat(s,pose[1])
    calibrate(casing)
    gl.bindTexture(gl.TEXTURE_2D,atlas)
    const u=slots.get(casing)
@@ -332,17 +354,7 @@ export async function createHatch(api){
    }
    gl.uniform2f(u.station,i%19,Math.floor(i/19))
    gl.bindVertexArray(vao)
-   if(-Math.sin(s.yaw)>.25&&Math.cos(s.yaw)>-.44){
-     const opaque=!gl.isEnabled(gl.BLEND),write=gl.getParameter(gl.DEPTH_WRITEMASK)
-     const prev=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(k=>gl.getParameter(k))
-     gl.enable(gl.BLEND)
-     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
-     if(-Math.sin(s.yaw)>.46&&Math.cos(s.yaw)>.0)gl.depthMask(false)
-     gl.drawArrays(gl.TRIANGLES,0,buffer.byteLength/8)
-     gl.blendFuncSeparate(...prev)
-     gl.depthMask(write)
-     if(opaque)gl.disable(gl.BLEND)
-   }else gl.drawArrays(gl.TRIANGLES,0,buffer.byteLength/8)
+   gl.drawArrays(gl.TRIANGLES,0,buffer.byteLength/8)
    gl.bindTexture(gl.TEXTURE_2D,previousRegistration)
    gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,map)

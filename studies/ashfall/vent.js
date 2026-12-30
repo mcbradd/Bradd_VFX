@@ -1,7 +1,7 @@
 // The rim moves with the tracked camera. All distances here are source pixels.
 const vertex = `
 layout(location=0) in vec3 p;
-layout(location=1) in vec4 anchor;
+layout(location=1) in vec4 ventAnchor;
 layout(location=2) in vec4 shape;
 layout(location=3) in vec4 emission;
 out vec3 local;
@@ -15,7 +15,7 @@ void main(){
   float a=shape.w;
   vec3 point=p*shape.xyz;
   point.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*point.xy;
-  location=anchor.xyz+point;
+  location=ventAnchor.xyz+point;
   gl_Position=project(location);
 }
 `;

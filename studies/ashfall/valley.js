@@ -1,3 +1,5 @@
+import {createGround} from './ground.js?v=1'
+
 // Each angular strip runs from a measured skyline to the valley floor.
 // The camera path changes where the banks and molten channels are visible.
 // Reconstruct distance from inverse depth, add sharp clinker ridges, and
@@ -47,7 +49,7 @@ void main(){
  d+=.054*sin(q*197.+sin(y*85.))*cos(y*106.+q*57.)*(1.-heat);
  float radius=d*length(vec2((q-.5)*1280./1152.,1.));
  float up=(mix(h,704.,min(y,1.))-352.)*d/1152.;
- float orbit=smoothstep(.05,.48,length(vec2(sin(yaw*.5)*2.,pitch)));
+ float orbit=inspection();
  up+=.27*orbit*(1.-smoothstep(.0,.19,y))*crag(vec3(unit*90.,3.));
  float apron=smoothstep(1.,1.18,y);
  if(y>1.){
@@ -68,6 +70,10 @@ void main(){
    p=41.*vec3(unit.x*cos(el),sin(el),unit.y*cos(el));
    extension=max(w,max(smoothstep(0.,.40,-y),smoothstep(h-5.,h+70.,k)));
    extension=max(extension,(1.-smoothstep(.06,.26,q))*smoothstep(.03,.37,abs(yaw)));
+   float latitude=mix(-1.5707963,1.5707963,(y+2.88)/5.68);
+   vec3 spherical=vec3(unit.x*cos(latitude),sin(latitude),unit.y*cos(latitude));
+   p=mix(p,anchored(44.*spherical),inspection());
+   extension=max(extension,inspection());
  }else if(extension>0.){
    float radial=y<1.?mix(13.6,5.4,y):max(0.,5.4*(1.-(y-1.)/2.16));
    p.xz=mix(p.xz,unit*radial,w);
@@ -77,6 +83,22 @@ void main(){
      -smoothstep(1.,7.,radial)*(.83*ravine+.19*rough);
    p.y=mix(p.y,elev,extension);
    if(y>1.)coords.y=1.-min(.2,(y-1.)*.83);
+ }
+ if(!sky){
+   // The source strip becomes the front wall of one continuous basin.
+   // Sweep the far wall past the apron without folding the radial rows.
+   float radius=mix(18.,8.5,min(y,1.));
+   float horizon=(h-352.)/1152.*radius-anchor.y;
+   float rough=crag(vec3(unit*8.,1.));
+   float ridge=mix(horizon,-3.1+rough*2.3,w);
+   ridge=min(ridge,-.57+rough*.18);
+   float up=mix(ridge,.42,min(y,1.));
+   if(y>1.){radius-=(y-1.)*3.8; up+=(y-1.)*2.;}
+   up+=.37*crag(vec3(unit*radius,2.))*sin(3.14159*min(y,1.));
+   vec3 basin=anchored(vec3(unit.x*radius,up,unit.y*radius));
+   p=mix(p,basin,inspection());
+   extension=max(extension,w);
+   extension=max(extension,inspection()*(1.-smoothstep(.045,.18,y)));
  }
  world=p;
  chart=coords;
@@ -209,6 +231,7 @@ void main(){
      extra+=vec3(.155,.067,.037)*smoothstep(.31,.82,billow(v));
      if(mode==2)extra*=.29;
    }else{
+     p=mix(p,p-anchor,inspection());
      float grain=billow(p*36.);
      float chips=billow(p*9.+grain*.7);
      float fissure=abs(billow(vec3(p.xz*1.2,3.))-.5);
@@ -251,6 +274,7 @@ export async function createValley(api,field){
    gl.bindVertexArray(null)
    return {vao,count:indices.length}
  }
+ const ground=createGround(api,field,rock)
  const land=grid(256,96,0,109),dome=grid(128,42,-16,52)
  const banks=grid(48,96,0,109),outer=grid(32,42,-16,52)
  const u=Object.fromEntries(['perimeter','farBank','rim','sky','blendKey','paint','relief','mouth','noiseField','advection'].map(k=>[k,gl.getUniformLocation(pipeline,k)]))
@@ -290,6 +314,7 @@ export async function createValley(api,field){
        gl.drawElementsInstanced(gl.TRIANGLES,border.count,gl.UNSIGNED_SHORT,0,6)
      }
    }
+   if(s.inspect>0||s.yaw||s.pitch||gl.drawingBufferWidth/gl.drawingBufferHeight>1.82)ground(s)
    gl.bindVertexArray(null)
    gl.bindTexture(gl.TEXTURE_2D,null)
  }
