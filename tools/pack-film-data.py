@@ -1,5 +1,6 @@
 """Rebuild the lossless film transport copies using Python and NumPy.
 
+Install zopfli==0.4.3 for release builds. Use --fast for development.
 Run with --check to validate all headers and payloads without writing.
 The unchanged .bin sources are also the browser compatibility path.
 """
@@ -33,8 +34,15 @@ def pack(raw, stride):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true")
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--check", action="store_true")
+    options.add_argument("--fast", action="store_true")
     args = parser.parse_args()
+    if not args.check and not args.fast:
+        try:
+            from zopfli.gzip import compress
+        except ImportError:
+            parser.error("Install zopfli==0.4.3 for release builds or use --fast")
     jobs = [(p, stride) for pattern, stride in INPUTS.items() for p in sorted(ROOT.glob(pattern))]
     if len(jobs) != 8:
         raise ValueError("Expected eight film buffers")
@@ -46,7 +54,11 @@ def main():
             if buf[:44] != header or gzip.decompress(buf[44:]) != planes:
                 raise ValueError(f"Stale transport copy {target}")
         else:
-            target.write_bytes(header + gzip.compress(planes, compresslevel=6, mtime=0))
+            payload = (gzip.compress(planes, compresslevel=6, mtime=0)
+                       if args.fast else compress(planes, numiterations=12))
+            if gzip.decompress(payload) != planes:
+                raise ValueError(f"Compression mismatch for {path}")
+            target.write_bytes(header + payload)
         print(target.relative_to(ROOT), target.stat().st_size)
 
 
