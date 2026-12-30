@@ -12,11 +12,13 @@ summary{padding:20px 0;display:flex;align-items:center;gap:16px;cursor:pointer;f
 summary span{font-size:12px;color:#aaa;margin-left:auto}summary:after{content:'+'}details[open] summary:after{content:'−'}summary::-webkit-details-marker{display:none}
 summary small{font:14px monospace}
 strong{color:white}pre{white-space:pre-wrap}code{font-size:.92em}table{display:block;overflow:auto;font-size:14px}td,th{padding:8px;text-align:left;border-bottom:var(--rule)}
-</style><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=32"></head><body>
+</style><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"></head><body>
+<a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a class="word" href="../../"><i></i>Bradd McBrearty</a><h1>Technical Art Direction</h1><nav><a href="../">VFX scenes</a><a href="./">Effect studies ↗</a></nav></header>
 <div class="guide"><h2>Field guide</h2>
 <p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search for a tool or a problem, or <a href="./">open the interactive gallery</a>.</p>
-<div class="filters"><input type="search" placeholder="Search techniques" aria-label="Search techniques"><select aria-label="Topic"><option>All</option><option>Tools</option><option>Worlds</option><option>Craft</option></select><output id="count"></output></div>
+<div class="filters"><input type="search" placeholder="Search guide" aria-label="Search techniques"><select aria-label="Topic"><option>All</option><option>Tools</option><option>Worlds</option><option>Craft</option></select><output id="count" aria-live="polite"></output></div>
+<p id="empty" hidden>No techniques match these filters. <button type="button">Clear filters</button></p>
 <details id="post-01" data-kind="Craft"><summary><small>01</small><b>Restore detail from another frame</b><span>Craft</span></summary>
     <div><a href="https://x.com/aimikoda/status/2135566217515549159">@aimikoda ↗</a> · <a href="https://github.com/mcbradd/Bradd_VFX/blob/main/docs/temporal-repair.md">Run the experiment ↗</a><ol>
 <li>Keep the source and timestamp map immutable. Mark suspect regions before processing. Here each Salt Circuit pilot frame 12–43 (zero based) is independently damaged in memory. The donor is always the clean frame five samples earlier. This models isolated faults. For consecutive damage restrict candidates to verified intact frames. The known mask avoids testing a detector.</li>
@@ -284,11 +286,18 @@ function filter(){
  d.hidden=(topic.value!=='All'&&topic.value!==d.dataset.kind)||!search.value.trim().toLowerCase().split(/\s+/).every(term=>d.textContent.toLowerCase().includes(term))
  if(!d.hidden)n++
  }
- document.querySelector('output').textContent=n+' / 39'
+ document.querySelector('output').textContent=n+' / '+all.length
+ document.querySelector('#empty').hidden=n>0
 }
 function jump(){
  const d=document.getElementById(location.hash.slice(1))
  if(d?.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}
+}
+document.querySelector('#empty button').onclick=()=>{
+ search.value=''
+ topic.value='All'
+ filter()
+ search.focus()
 }
 search.oninput=topic.onchange=filter
 window.onhashchange=jump;filter();jump()

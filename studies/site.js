@@ -328,7 +328,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   resetTiming()
   studio.classList.remove('ready')
   studio.style.setProperty('--focus',shot.focus+'%')
-  $('#title').textContent=$('#breakTitle').textContent=shot.name
+  $('#shotName').textContent=$('#title').textContent=$('#breakTitle').textContent=shot.name
   $('#technique').textContent=shot.technique
   $('#current').textContent=String(order.indexOf(index)+1).padStart(2,'0')
   $('#description').textContent=details[index].detail
@@ -441,8 +441,23 @@ function immersive(on,request=true,focus=true){
   if(on)studio.requestFullscreen?.().catch(()=>{})
   else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
 }
+// Browser fullscreen is independent of camera playback. Leaving it must
+// preserve the frame, orbit, selected pass and transport.
+const shotFull=$('#shotFull')
+shotFull.hidden=!document.fullscreenEnabled
+shotFull.onclick=async()=>{
+  try{
+    if(document.fullscreenElement===studio)await document.exitFullscreen()
+    else await studio.requestFullscreen()
+  }catch{
+    shotFull.setAttribute('aria-label',shotFull.title='Retry fullscreen')
+  }
+}
 document.addEventListener('fullscreenchange',()=>{
-  if(!document.fullscreenElement)immersive(false,false)
+  const full=document.fullscreenElement===studio
+  shotFull.setAttribute('aria-label',shotFull.title=full?'Exit fullscreen':'Fullscreen')
+  shotFull.querySelector('use').setAttribute('href',full?'#collapse':'#expand')
+  if(!document.fullscreenElement&&!cinema&&!opening&&studio.classList.contains('immersive'))immersive(false,false)
 })
 function updateShot(){
   const frame=Math.floor(time*fps+1e-8)
@@ -705,7 +720,10 @@ seek.oninput=()=>{
   render()
 }
 $('#full').onclick=()=>immersive(true)
-$('#exit').onclick=()=>immersive(false)
+$('#exit').onclick=()=>{
+  if((cinema||opening)&&document.fullscreenElement===studio)document.exitFullscreen().catch(()=>{})
+  immersive(false)
+}
 $('#toggle').onclick=()=>{playing=!playing;syncPlay()}
 motion.addEventListener('change',e=>{
   if(cinema){if(e.matches)pauseShot();return}
@@ -869,7 +887,7 @@ document.addEventListener('keydown',e=>{
   orbitKey(e)
   if(e.key==='Escape'){
     if(inspecting())inspect(false)
-    else if(!$('#exit').hidden)immersive(false)
+    else if(!$('#exit').hidden&&!document.fullscreenElement)immersive(false)
   }
   if(e.target===comparison||e.target===intensity)return
   if(cinema&&e.key.startsWith('Arrow')){

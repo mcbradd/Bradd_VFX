@@ -8,10 +8,12 @@
 <link rel="modulepreload" href="home.js?v=48">
 <link rel="modulepreload" href="studies/stage.js?v=68">
 <link rel="modulepreload" href="studies/redline.js?v=61">
-<link rel="stylesheet" href="folio.css?v=46">
-<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=33"></head><body>
+<link rel="stylesheet" href="folio.css?v=47">
+<link rel="stylesheet" href="sound.css">
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"><script defer src="/Bradd_VFX/navigation.js"></script></head><body>
+<a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a class="word" href="./">Bradd McBrearty</a><h1>Technical Art Direction</h1>
-<nav><a href="portfolio/work/">Credits</a><a href="portfolio/about/">About</a><a class="contact" href="portfolio/contact/">Contact <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a></nav></header>
+<nav aria-label="About Bradd"><a href="portfolio/work/">Credits</a><a href="portfolio/about/">About</a><a class="contact" href="portfolio/contact/">Contact <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a></nav></header>
 <main>
 <section class="show" aria-label="Featured 3D scene">
 <div class="screen">
@@ -65,7 +67,7 @@
 <a href="#direction"><span class="portraits"><img src="portfolio/media/evidence/portrait-alba-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-2-thumb.webp" alt=""></span><div><h2>Art direction</h2><small>Production art & case studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="#tools"><img src="p6.webp" alt=""><div><h2>Tools & pipelines</h2><small>Effects, terrain & AI workflows</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 </nav></main>
-<dialog id="scenes" aria-labelledby="scenes-title"><div class="top"><h2 id="scenes-title">VFX scenes</h2><button id="loopToggle" hidden aria-label="Pause previews"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path class="pause" d="M4 3h6v18H4zM14 3h6v18h-6z"/><path class="resume" d="M5 2 22 12 5 22Z"/></svg></button><button aria-label="Close VFX scenes" autofocus>×</button></div>
+<dialog id="scenes" aria-labelledby="scenes-title"><div class="top"><h2 id="scenes-title">VFX scenes</h2><button id="loopToggle" hidden aria-label="Pause previews"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path class="pause" d="M4 3h6v18H4zM14 3h6v18h-6z"/><path class="resume" d="M5 2 22 12 5 22Z"/></svg></button><button aria-label="Close VFX scenes" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
 <a href="studies/?shot=redline"><img loading="lazy" src="studies/redline-sm.webp?v=48" alt=""><div>Redline</div></a>
 <a href="studies/lab/?study=water"><img loading="lazy" src="studies/lab/water.webp" alt=""><div>Tide pools</div></a>
@@ -85,29 +87,45 @@
 <a href="studies/lab/?study=meadow"><img loading="lazy" src="studies/lab/meadow.webp" alt=""><div>Long grass</div></a>
 <a href="studies/lab/?study=clock"><img loading="lazy" src="studies/lab/clock.webp" alt=""><div>Deadbeat</div></a>
 <a href="studies/lab/?study=arc"><img loading="lazy" src="studies/lab/arc.webp" alt=""><div>Breakdown</div></a>
-</div><div class="extra"><a href="studies/lab/">Effects lab ↗</a><a href="studies/reel.mp4">Original reel ↗</a></div></dialog>
-<dialog id="interactive" aria-labelledby="interactive-title"><div class="top"><h2 id="interactive-title">Games & 3D</h2><button aria-label="Close Games & 3D" autofocus>×</button></div>
+</div><div class="extra"><a href="studies/lab/">Effects lab <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a><button type="button" id="watchReel" aria-haspopup="dialog">Original reel <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3 21 12 6 21Z"/></svg></button></div></dialog>
+<dialog id="interactive" aria-labelledby="interactive-title"><div class="top"><h2 id="interactive-title">Games & 3D</h2><button aria-label="Close Games & 3D" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
 <a href="game/"><img loading="lazy" src="p2.webp" alt=""><div>Overlords &amp; Outlaws<small>Strategy game</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="eskate/"><img loading="lazy" src="eskate/circuit.webp" alt=""><div>BnB Eskate<small>3D board configurator</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="classroom/"><img loading="lazy" src="p5.webp" alt=""><div>Room to Wonder<small>First-person classroom</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="terrain/"><img loading="lazy" src="p3.webp" alt=""><div>Terrain workbench<small>Interactive maps & assets</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 </div></dialog>
-<dialog id="direction" aria-labelledby="direction-title"><div class="top"><h2 id="direction-title">Art direction</h2><button aria-label="Close Art direction" autofocus>×</button></div>
+<dialog id="direction" aria-labelledby="direction-title"><div class="top"><h2 id="direction-title">Art direction</h2><button aria-label="Close Art direction" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
-<a href="portfolio/"><div>Art direction & AI</div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-<a href="portfolio/work/"><div>Production credits</div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-<a href="portfolio/projects/"><div>All five case studies</div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-<a href="portfolio/judging-ai-output/"><div>How I judge AI output</div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="portfolio/"><img loading="lazy" src="portfolio/media/evidence/portrait-alba-0-thumb.webp" alt=""><div>Art direction & AI</div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="portfolio/work/"><img loading="lazy" src="portfolio/media/evidence/falling-fantasy-thumb.webp" alt=""><div>Production credits</div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="portfolio/projects/"><img loading="lazy" src="p2.webp" alt=""><div>All five case studies</div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="portfolio/judging-ai-output/"><img loading="lazy" src="portfolio/media/evidence/portrait-tudor-0-thumb.webp" alt=""><div>How I judge AI output</div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 </div></dialog>
-<dialog id="tools" aria-labelledby="tools-title"><div class="top"><h2 id="tools-title">Tools & pipelines</h2><button aria-label="Close Tools & pipelines" autofocus>×</button></div>
+<dialog id="tools" aria-labelledby="tools-title"><div class="top"><h2 id="tools-title">Tools & pipelines</h2><button aria-label="Close Tools & pipelines" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
-<a href="atelier/"><div>Local Atelier<small>ComfyUI workflows</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-<a href="studies/lab/"><div>Effects lab<small>Interactive VFX & field guide</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-<a href="studies/field/"><div>Donor frames<small>Video repair breakdown</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-<a href="terrain/"><div>Terrain workbench<small>Maps & 3D asset library</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="atelier/"><img loading="lazy" src="p6.webp" alt=""><div>Local Atelier<small>ComfyUI workflows</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="studies/lab/"><img loading="lazy" src="studies/lab/water.webp" alt=""><div>Effects lab<small>Interactive VFX & field guide</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="studies/field/"><img loading="lazy" src="studies/lab/pilot.webp" alt=""><div>Donor frames<small>Video repair breakdown</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="terrain/"><img loading="lazy" src="p3.webp" alt=""><div>Terrain workbench<small>Maps & 3D asset library</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 </div></dialog>
+<dialog id="originalReel" aria-labelledby="reel-title">
+  <div class="top"><h2 id="reel-title">Original reel</h2><button aria-label="Close original reel" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div class="reelMedia"><video controls playsinline preload="none" poster="studies/ashfall.webp" src="studies/reel.mp4" aria-label="Bradd McBrearty VFX reel"></video></div>
+</dialog>
+<script type="module">
+import {bindVideo} from './sound.js'
+bindVideo(document.querySelector('#originalReel video'))
+</script>
 <script>
+const reel = document.querySelector('#originalReel')
+const clip = reel.querySelector('video')
+document.querySelector('#watchReel').onclick = () => {
+  reel.showModal()
+  syncScenes()
+  clip.play().catch(()=>{}) // Leave the native play control available.
+}
+reel.onclose = () => { clip.pause(); syncScenes() }
 const panels = [...document.querySelectorAll('dialog')]
 for(const link of document.querySelectorAll('#projects a[href^="#"]')){
   link.setAttribute('aria-haspopup','dialog')
@@ -140,14 +158,14 @@ toggleLoops.onclick = () => {
   syncScenes()
 }
 function paintScenes(){
-  if(sheet.paused || !scenes.open || motion.matches || document.hidden) return
+  if(sheet.paused || !scenes.open || reel.open || motion.matches || document.hidden) return
   tiles.forEach((ctx,i) => ctx.drawImage(sheet,i%6*256,Math.floor(i/6)*144,256,144,0,0,256,144))
   scenes.classList.add('animated')
   frameId=sheet.requestVideoFrameCallback(paintScenes)
 }
 function syncScenes(){
   toggleLoops.hidden = motion.matches || !sheet.requestVideoFrameCallback || !!sheet.error
-  if(!scenes.open || toggleLoops.hidden || document.hidden || stopped){
+  if(!scenes.open || reel.open || toggleLoops.hidden || document.hidden || stopped){
     if(frameId != null) sheet.cancelVideoFrameCallback(frameId)
     sheet.pause()
     scenes.classList.remove('animated')
@@ -164,8 +182,8 @@ scenes.addEventListener('close',syncScenes)
 function showCollection(){
   const selected = panels.find(panel => '#'+panel.id === location.hash)
   for(const panel of panels){
-    if(panel === selected) panel.showModal()
-    else if(panel.open) panel.close()
+    if(panel === selected && !panel.open) panel.showModal()
+    else if(panel !== selected && panel.open) panel.close()
   }
   syncScenes()
 }
@@ -177,6 +195,7 @@ for(const panel of panels){
     if(event.clientX < box.left || event.clientX > box.right ||
        event.clientY < box.top || event.clientY > box.bottom) panel.close()
   }
+  if(panel === reel) continue
   panel.onclose = () => {
     if(location.hash === '#'+panel.id){
       if(history.state?.collection) history.back()

@@ -33,51 +33,69 @@ h2{font:400 clamp(24px,min(3vw,5.3dvh),78px)/1.12 Poster,Impact,sans-serif;text-
 #projects a{position:relative;gap:1.6vw;padding-block:6px}
 #projects a+a,.links a{border-top:var(--rule)}
 #projects a{--thumb:31%}
-#projects a>img,.portraits{position:absolute;width:var(--thumb);height:82%;object-fit:contain}
+#projects a>img,.portraits{position:absolute;width:var(--thumb);height:82%;object-fit:contain;object-position:left center}
 .portraits{display:flex;align-items:center;justify-content:center;gap:1%}
 .portraits img{width:32%;height:100%;object-fit:contain}
 #projects a div{margin-left:36%}
-small{display:block;font:550 clamp(12px,1vw,20px)/1.3 Studio,sans-serif;color:#c6c6ca;margin-top:.55em}
+small{display:block;font:550 clamp(14px,1.08vw,20px)/1.4 Studio,sans-serif;color:var(--secondary);margin-top:.38em}
 #projects svg,.links svg{margin-left:auto;flex:none;width:1.35em;height:1.35em}
 #projects a[href^="#"] svg{transform:rotate(45deg)}
-dialog{background:#111215;color:inherit;border:var(--rule);padding:clamp(16px,3vw,40px);width:min(94vw,640px);max-height:92dvh}
+dialog{
+  --inset:clamp(16px,2.4vw,36px);
+  background:#111215;color:inherit;border:1px solid var(--hair);
+  padding:0 var(--inset);width:min(94vw,640px);max-width:none;
+  scroll-padding-block:90px 16px
+}
+dialog[open]{display:flex;flex-direction:column}
+dialog .links{overflow:auto;overscroll-behavior:contain;padding:4px;margin:0 -4px var(--inset)}
+dialog:not(#scenes) .links a:last-child{padding-bottom:4px}
+dialog .links a:focus-visible{outline-offset:-1px}
+dialog .links img{flex:none}
+#originalReel{width:min(96vw,1200px);padding-bottom:var(--inset)}
+#originalReel video{display:block;width:100%;max-height:calc(100dvh - var(--headroom) - 148px);aspect-ratio:16/9;background:#000}
 dialog::backdrop{background:#000c}
 body:has(dialog[open]){overflow:hidden}
 .top,.extra{justify-content:space-between}
-.top{margin-bottom:20px}
-#loopToggle{margin-left:auto;margin-right:10px;background:#faf9f6;color:#090a0b;border:0;padding:0}
+.top{flex:none;padding:clamp(12px,2dvh,26px) 0;gap:8px}
+#loopToggle{margin-left:auto;margin-right:0;background:#faf9f6;color:#090a0b;border:0;padding:0}
 #loopToggle svg{display:block;margin:auto}
 #loopToggle:not(.paused) .resume,#loopToggle.paused .pause{display:none}
 .top h2{font-size:clamp(30px,6vw,52px)}
-.top button{font:32px/1 Arial;border:var(--rule);border-radius:50%;height:44px;width:44px}
+.top button{font:32px/1 Arial;border:var(--rule);border-radius:50%;height:44px;width:44px;flex:none}
+.top svg{display:block;margin:auto}
 .links a{padding:16px 0;gap:16px;font-size:clamp(16px,2vw,21px)}
 .links img{width:27%;aspect-ratio:1.8;object-fit:contain}
 #scenes[open]{display:flex;flex-direction:column;width:min(96vw,1320px)}
 #scenes .links{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 14px;overflow:auto;overscroll-behavior:contain;padding:4px;margin:-4px}
 #scenes .links a{display:block;border:none;padding:0;font-size:15px}
-#scenes canvas,#scenes img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px}
-#scenes canvas,#scenes.animated img{display:none}
+#scenes canvas,#scenes .links img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px}
+#scenes canvas,#scenes.animated .links img{display:none}
 #scenes.animated canvas{display:block;position:static;height:auto}
 @media(max-width:1050px){#scenes .links{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){#scenes .links{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){#scenes .links{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.extra{margin-top:18px;border-top:var(--rule);padding-top:14px;font-size:14px}
+.extra{flex:none;margin-top:14px;border-top:var(--rule);padding:6px 0;font-size:14px}
+.extra :is(button,a){display:inline-flex;align-items:center;min-height:44px;gap:8px;padding:0}
+header nav a:not(.contact){display:inline-flex;min-height:44px;align-items:center}
+#projects a:is(:hover,:focus-visible) h2,.links a:is(:hover,:focus-visible){color:#ff776f}
+#projects a:is(:hover,:focus-visible) svg{translate:3px}
+#projects a:not([href^="#"]):is(:hover,:focus-visible) svg{translate:2px -2px}
 @media(hover:hover){
  a:hover,button:hover{color:var(--signal)}
  .open:hover,#play:hover,#loopToggle:hover{background:var(--signal);color:#090a0b}
 }
 @media(prefers-reduced-motion:no-preference){
- a,button,img,.portraits{transition:color .18s,background .18s,transform .24s}
+ a,button,img,.portraits,#projects svg,#projects h2{transition:color .16s,background .16s,transform .24s,translate .2s}
  #projects a:hover>img,#projects a:hover .portraits{transform:scale(1.05)}
 }
 @media(max-width:1000px),(max-height:560px){
  header nav{font-size:13px}
  .controls{gap:6px}
- .open,#play{height:42px}
- #play{width:42px}
+ .open,#play{height:44px}
+ #play{width:44px}
  .open{padding-inline:14px;gap:8px;font-size:13px}
- .status{font-size:11px;margin-top:5px}
- #projects small{font-size:11px}
+ .status{font-size:12px;margin-top:5px}
+ #projects small{font-size:12px}
 }
 @media(max-width:820px){
  h1{display:none}
@@ -88,17 +106,17 @@ body:has(dialog[open]){overflow:hidden}
  #projects a{--thumb:28%}
  #projects a div{margin-left:32%}
  h2{font-size:clamp(21px,min(6.8vw,3.7dvh),48px)}
- #projects small{font-size:clamp(11px,2.8vw,16px);margin-top:4px}
+ #projects small{font-size:clamp(12px,3.2vw,16px);margin-top:4px}
  .caption h2{font-size:min(12vw,8dvh)}
 }
 @media(max-width:560px){
  header{min-height:54px;gap:0}
- header nav{gap:12px;font-size:12px}
+ header nav{gap:14px;font-size:13px}
  .contact{border:0;padding:12px 0}
  .contact svg,.open svg{display:none}
  header a.word{font-size:14px;gap:7px}
- header a.word:before{width:1.85em}
- .status .orbit{display:none!important}
+ .status .orbit{padding-left:7px}
+ .status{gap:6px;font-size:11px}
  .open{padding-inline:12px}
 }
 @media(max-height:615px){
@@ -117,7 +135,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:365px),(max-width:560px) and (orientation:landscape){
  body{--edge:10px}
- header nav{gap:9px;font-size:11px}
+ header nav{gap:12px;font-size:12px}
  header a.word{font-size:13px}
  .open{font-size:11px;padding-inline:9px}
 }
@@ -131,4 +149,19 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:320px){
  #projects svg{width:14px}
  #projects small{display:none}
+}
+
+@media(max-width:385px){
+  header nav{gap:10px;font-size:12px}
+  .status .orbit{display:none}
+}
+@media(max-width:355px){
+  header .word{display:none}
+  header nav{gap:18px;font-size:13px}
+}
+@media(max-height:520px) {
+  .top{padding-block:6px}
+  .top h2{font-size:28px}
+  .extra{padding:0;margin-top:6px}
+  .links a{padding-block:10px}
 }

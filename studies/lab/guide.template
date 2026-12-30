@@ -12,11 +12,13 @@ summary{padding:20px 0;display:flex;align-items:center;gap:16px;cursor:pointer;f
 summary span{font-size:12px;color:#aaa;margin-left:auto}summary:after{content:'+'}details[open] summary:after{content:'−'}summary::-webkit-details-marker{display:none}
 summary small{font:14px monospace}
 strong{color:white}pre{white-space:pre-wrap}code{font-size:.92em}table{display:block;overflow:auto;font-size:14px}td,th{padding:8px;text-align:left;border-bottom:var(--rule)}
-</style><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=32"></head><body>
+</style><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"></head><body>
+<a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a class="word" href="../../"><i></i>Bradd McBrearty</a><h1>Technical Art Direction</h1><nav><a href="../">VFX scenes</a><a href="./">Effect studies ↗</a></nav></header>
 <div class="guide"><h2>Field guide</h2>
 <p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search for a tool or a problem, or <a href="./">open the interactive gallery</a>.</p>
-<div class="filters"><input type="search" placeholder="Search techniques" aria-label="Search techniques"><select aria-label="Topic"><option>All</option><option>Tools</option><option>Worlds</option><option>Craft</option></select><output id="count"></output></div>
+<div class="filters"><input type="search" placeholder="Search guide" aria-label="Search techniques"><select aria-label="Topic"><option>All</option><option>Tools</option><option>Worlds</option><option>Craft</option></select><output id="count" aria-live="polite"></output></div>
+<p id="empty" hidden>No techniques match these filters. <button type="button">Clear filters</button></p>
 <!-- studies -->
 <p>Study assets include <a href="https://polyhaven.com/license">CC0 scans and HDRIs from Poly Haven</a>. See the <a href="credits.md">asset inventory</a> and <a href="https://github.com/mcbradd/Bradd_VFX/tree/main/tools">experiment scripts</a>.</p></div>
 <script>
@@ -27,11 +29,18 @@ function filter(){
  d.hidden=(topic.value!=='All'&&topic.value!==d.dataset.kind)||!search.value.trim().toLowerCase().split(/\s+/).every(term=>d.textContent.toLowerCase().includes(term))
  if(!d.hidden)n++
  }
- document.querySelector('output').textContent=n+' / 39'
+ document.querySelector('output').textContent=n+' / '+all.length
+ document.querySelector('#empty').hidden=n>0
 }
 function jump(){
  const d=document.getElementById(location.hash.slice(1))
  if(d?.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}
+}
+document.querySelector('#empty button').onclick=()=>{
+ search.value=''
+ topic.value='All'
+ filter()
+ search.focus()
 }
 search.oninput=topic.onchange=filter
 window.onhashchange=jump;filter();jump()

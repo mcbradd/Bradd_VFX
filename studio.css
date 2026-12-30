@@ -9,18 +9,14 @@
   color-scheme:dark;--paper:var(--coal);--white:var(--panel-bg);--ink:var(--chalk);--line:var(--hair);--red:var(--signal);--rust:#ff756b;--accent:var(--signal);--muted:var(--secondary);--text:var(--chalk);--bg:var(--coal);--panel:var(--panel-bg);--sans:Studio,sans-serif;--serif:var(--sans);
   background:var(--coal);color:var(--chalk)
  }
- .word,header .brand[href="/Bradd_VFX/"],.site-header .wordmark{
+ .word,header .brand[href="/Bradd_VFX/"],[data-suite=portfolio] .site-header .wordmark{
   display:inline-flex;gap:13px;align-items:center;font:800 clamp(16px,1.35vw,26px)/1.2 Studio,sans-serif;letter-spacing:-.035em;text-transform:none;transform:none;white-space:nowrap
  }
- header .brand[href="/Bradd_VFX/"] i,.word :is(i,em),.brand-dot,.wordmark-role{display:none}
- .word:before,.site-header .wordmark:before,header .brand[href="/Bradd_VFX/"]:before{
-  content:"";display:block;width:2.35em;height:1.3em;background:url(bm.svg) center/contain no-repeat;flex:none
- }
- .identity .monogram{color:var(--signal)}
- [data-suite=portfolio] .site-header{padding-inline:5vw;height:clamp(74px,6vw,102px)}
- .site-header nav a{font:650 14px Studio,sans-serif}
- .site-header nav a:hover,.wordmark:hover{color:var(--rust)}
- .site-header .nav-contact{border-radius:40px;border-color:#ffffff55;padding-inline:20px}
+ header .brand[href="/Bradd_VFX/"] i,.word :is(i,em),[data-suite=portfolio] .brand-dot,.wordmark-role{display:none}
+ [data-suite=portfolio] .site-header{padding-inline:5vw}
+ [data-suite=portfolio] .site-header nav a{font:650 14px Studio,sans-serif}
+ [data-suite=portfolio] .site-header nav a:hover,[data-suite=portfolio] .wordmark:hover{color:var(--rust)}
+ [data-suite=portfolio] .site-header .nav-contact{border-radius:40px;border-color:#ffffff55;padding-inline:20px}
  [data-suite=portfolio] :is(h1,h2,.serif){letter-spacing:normal;line-height:1.1;text-transform:uppercase;font-family:Poster,sans-serif;font-weight:400;text-wrap:balance}
  [data-suite=portfolio] em{font:inherit;color:var(--rust)}
  [data-suite=portfolio] .hero-copy h1{font-size:clamp(38px,5.15vw,88px);white-space:normal}
@@ -46,28 +42,18 @@
  [data-suite=report] a:not([aria-label]),[data-suite=missing] a{color:#ff847b}
  :is([data-suite=missing],[data-suite=report]) h1{font:400 clamp(38px,5vw,80px)/1.1 Poster;text-transform:uppercase}
  [data-suite=missing] main{padding:26px}
- a[aria-label="Back to portfolio"]{
-  position:fixed;left:0;top:42%;z-index:9999;font:750 12px Studio,sans-serif!important;color:var(--chalk)!important;background:#090a0bf5!important;text-decoration:none;padding:12px 7px!important;writing-mode:vertical-rl;transform:rotate(180deg);border-radius:7px 0 0 7px;letter-spacing:.03em
- }
- a[aria-label="Back to portfolio"]:hover{color:var(--signal)!important}
- a[aria-label="Back to portfolio"]:before{content:"";display:inline-block;background:url(bm.svg) center/contain no-repeat;vertical-align:middle;width:18px;height:24px;transform:rotate(-90deg);margin-bottom:4px}
 }
 @media screen and (max-width:1100px){
- .site-header nav{gap:16px}
- .site-header nav a{font-size:12px}
+ [data-suite=portfolio] .site-header nav{gap:16px}
+ [data-suite=portfolio] .site-header nav a{font-size:13px}
 }
 @media screen and (max-width:740px){
- .site-header nav a{font-size:18px}
+ [data-suite=portfolio] .site-header nav a{font-size:18px}
  [data-suite=portfolio] h1{font-size:clamp(34px,9vw,60px);overflow-wrap:anywhere}
  [data-suite=portfolio] .hero-copy h1{font-size:9.3vw}
  [data-suite=portfolio] h2{font-size:clamp(29px,7.5vw,52px)}
  [data-suite=portfolio] h3{font-size:22px}
- [data-suite=portfolio] .site-header{height:68px}
- .word,header .brand[href="/Bradd_VFX/"],.site-header .wordmark{font-size:15px;gap:8px}
- [data-suite=report] main{padding-left:35px}
-}
-@media screen and (max-width:520px){
- [data-suite=studies] header .word:before,[data-suite=atelier] header .brand[href="/Bradd_VFX/"]:before{width:1.8em}
+ .word,header .brand[href="/Bradd_VFX/"],[data-suite=portfolio] .site-header .wordmark{font-size:15px;gap:8px}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
 @media screen{
@@ -76,8 +62,6 @@
  [data-suite=report] .card{border-color:var(--hair)}
  [data-suite=report] .card img{background:var(--panel-bg)}
  [data-suite=studies] :is(.collection h1,.films h2){font-weight:400;letter-spacing:0;line-height:1.12}
- [data-suite=eskate] footer a[href="../"]{display:inline-flex;align-items:center;gap:10px}
- [data-suite=eskate] footer a[href="../"]:before{content:"";width:34px;height:20px;background:url(bm.svg) center/contain no-repeat}
 }
 [data-suite=atelier] .reel i{color:var(--coal)}
 @media(max-width:380px){.hero-actions{flex-wrap:wrap}}
@@ -141,3 +125,282 @@
 .sceneBar:indeterminate{background:linear-gradient(#ff5043 0 0) left center/36% 100% no-repeat #ffffff38;animation:sceneSweep 1s ease-in-out infinite alternate}
 @keyframes sceneSweep{to{background-position:right center}}
 @media(prefers-reduced-motion:reduce){.sceneBar:indeterminate{animation:none;background-position:center}}
+
+/* One home target, including inside a player or a top-layer dialog. */
+:root {
+  --mast:clamp(68px,8.5dvh,84px);
+  --bm-w:60px;
+  --bm-x:max(env(safe-area-inset-left),clamp(8px,3vw - 10px,42px));
+  --bm-y:calc(env(safe-area-inset-top) + (var(--mast) - 44px) / 2);
+  --after-bm:calc(var(--bm-x) + var(--bm-w) + 4px);
+  --headroom:calc(var(--mast) + env(safe-area-inset-top));
+}
+@media (max-width:740px) {
+  :root {--mast:60px;--bm-w:50px}
+}
+@media (max-height:520px) {
+  :root {--mast:52px;--bm-w:50px}
+}
+@media screen {
+  a.bm-home {
+    display:grid;place-items:center;box-sizing:border-box;position:fixed;
+    top:var(--bm-y);left:var(--bm-x);z-index:10000;isolation:isolate;
+    width:var(--bm-w);height:44px;margin:0;padding:0;
+    background:#090a0bf2;border:0;border-radius:9px;
+    cursor:pointer;touch-action:manipulation;pointer-events:auto;
+  }
+  a.bm-home > img {
+    display:block;width:68%;height:auto;aspect-ratio:75/40;
+    margin:0;padding:0;background:none;pointer-events:none;
+  }
+  a.bm-home:focus-visible {outline:3px solid #ff8178;outline-offset:1px}
+  a.bm-home:is(:focus-visible,:active) {background:#292a2e}
+  .skip:focus {left:var(--after-bm);top:env(safe-area-inset-top);z-index:10001}
+  :root:has(body > header :is(.word,.wordmark),.brand[href="/Bradd_VFX/"]) {
+    scroll-padding-top:calc(var(--headroom) + 12px)
+  }
+  /* Keep the accessible target in the dialog with its other controls. */
+  dialog:modal:not([data-drawer]) {
+    box-sizing:border-box;top:var(--headroom);bottom:max(12px,env(safe-area-inset-bottom));
+    max-height:calc(100dvh - var(--headroom) - max(12px,env(safe-area-inset-bottom)));
+    margin-block:auto;overscroll-behavior:contain;animation:none
+  }
+  dialog:modal:focus {outline:none}
+  :root[data-suite=portfolio] .site-header,
+  [data-suite=studies] body > header:has(.word),
+  [data-suite=atelier] body > header,
+  [data-suite=reel] body > header,
+  [data-suite=studies] .collection > header {
+    position:sticky;top:0;z-index:24;box-sizing:border-box;
+    min-height:var(--headroom);height:auto;background:var(--coal);
+    padding-top:env(safe-area-inset-top)
+  }
+  :root[data-suite=portfolio] .site-header,
+  [data-suite=studies] body > header:has(.word),
+  [data-suite=reel] body > header {padding-left:var(--after-bm)}
+  [data-suite=reel] body {padding-top:0}
+  [data-suite=studies] body:has(#desk) {--bar:var(--headroom)}
+  [data-suite=studies] body > header:has(.word) a,
+  [data-suite=atelier] header nav > :is(a,button) {display:inline-flex;align-items:center;min-height:44px}
+  [data-suite=studies]:has(.monitor) {
+    --field-edge:max(5vw,(100vw - 1220px)/2);
+    --bm-x:max(env(safe-area-inset-left),min(48px,var(--field-edge) - 8px))
+  }
+  [data-suite=studies] body:has(.monitor) > header {
+    padding-left:max(0px,var(--after-bm) - var(--field-edge))
+  }
+  [data-suite=studies]:has(.collection) {--bm-x:max(env(safe-area-inset-left),clamp(8px,4vw - 10px,52px))}
+  [data-suite=studies] .collection {
+    padding-top:0;scroll-padding-top:calc(var(--headroom) + 8px)
+  }
+  [data-suite=studies] .collection > header {
+    padding-left:max(0px,var(--after-bm) - max(4vw,env(safe-area-inset-left),14px))
+  }
+  [data-suite=studies] .collection :is(.identity,.return) {min-height:44px}
+  [data-suite=studies] .collection .return {font-size:14px}
+  .collection .films a {scroll-margin-block:6px}
+  .collection .films a:is(:focus-visible,:hover) h2 {color:#ff786d}
+  :root[data-suite=atelier] {
+    --atelier-edge:max(5.5vw,(100vw - 1690px)/2);
+    --bm-x:max(env(safe-area-inset-left),min(48px,var(--atelier-edge) - 9px))
+  }
+  [data-suite=atelier] header .brand[href="/Bradd_VFX/"] {
+    margin-left:max(0px,var(--after-bm) - var(--atelier-edge))
+  }
+  [data-suite=atelier] header#top {padding-left:var(--after-bm)}
+  [data-suite=atelier] header#top .brand {margin-left:0}
+  [data-suite=atelier] :is(.entry,.take,.resources) a {text-underline-offset:4px}
+  [data-suite=atelier] :is(.inspect-film,.resources a,.link,nav a,nav button):hover {color:#ff8279}
+  [data-suite=portfolio] .menu-toggle {font:700 15px Studio,sans-serif}
+  [data-suite=portfolio] .site-header nav.is-open {
+    top:100%;max-height:calc(100dvh - var(--headroom));overflow:auto;
+    padding:8px 5vw max(20px,env(safe-area-inset-bottom));box-shadow:none
+  }
+  [data-suite=portfolio] .site-header nav.is-open a:not(.nav-contact) {border-bottom:1px solid var(--hair)}
+  [data-suite=portfolio] .site-header nav.is-open .nav-contact {justify-content:space-between}
+  [data-suite=portfolio] .site-header nav a:is(:hover,:focus-visible) {color:var(--rust)}
+  [data-suite=portfolio] :is(.case-prose p,.about-copy p,.essay-criterion p,.work-description) {max-width:70ch;line-height:1.7}
+  [data-suite=portfolio] :is(.gallery-close,.filter-bar button,.gallery-open) {min-height:44px}
+  [data-suite=portfolio] .gallery-dialog .gallery-close {
+    position:sticky;top:0;z-index:1;border-radius:24px;background:var(--coal);padding-inline:18px
+  }
+  [data-suite=portfolio] .gallery-dialog .gallery-close:hover {background:var(--chalk);color:var(--coal)}
+  [data-suite=portfolio] .gallery-dialog img {max-height:calc(100dvh - var(--headroom) - 150px)}
+  [data-suite=report] main {padding-top:max(4vw,var(--headroom));font-size:15px;line-height:1.55}
+  [data-suite=report] :is(th,td) {overflow-wrap:normal;min-width:5em}
+  [data-suite=report] table {font-size:14px;max-width:100%;overscroll-behavior-x:contain}
+  [data-suite=report] :is(h2,caption) {font-size:18px}
+  [data-suite=report] a:not([aria-label]) {text-underline-offset:3px}
+}
+@media (hover:hover) {
+  a.bm-home:hover {background:#28292c}
+}
+@media (prefers-reduced-motion:no-preference) {
+  a.bm-home {transition:background-color .16s ease-out}
+}
+@media (max-width:759px) {
+  [data-suite=atelier] body#top > header {padding-bottom:0;gap:0}
+  [data-suite=atelier] body#top .brand {min-height:var(--mast)}
+  [data-suite=atelier]:has(body#top) {scroll-padding-top:calc(var(--headroom) + 56px)}
+  [data-suite=atelier] header nav {gap:clamp(8px,2vw,18px);font-size:clamp(12px,3.5vw,15px)}
+}
+@media (max-width:380px) {
+  [data-suite=studies] .collection .return {font-size:13px}
+  [data-suite=atelier] header#top {padding-right:12px}
+  [data-suite=atelier] header#top .brand {font-size:13px}
+}
+@media print {.bm-home {display:none}}
+
+/* Leave the video controls in their usual position, even in the top layer. */
+.media-frame {position:relative}
+.media-frame > video[controlslist~=nofullscreen]::-webkit-media-controls-fullscreen-button {display:none}
+.media-frame:has(.cover:not([hidden])) > .media-expand {display:none}
+.media-frame > button.media-expand {
+  position:absolute;top:10px;right:10px;display:grid;place-items:center;
+  width:44px;height:44px;padding:0;background:#090a0be8;color:var(--chalk);
+  border:0;border-radius:50%;cursor:pointer;z-index:3
+}
+.media-frame > button.media-expand:hover {background:var(--panel-bg);color:#ff847b}
+.media-frame > .media-expand svg {
+  width:21px;height:21px;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round
+}
+.media-frame:fullscreen {background:#000;display:grid;place-items:center;padding:0}
+.media-frame:fullscreen .resources {display:none}
+.media-frame:fullscreen > button.media-expand {
+  top:var(--bm-y);right:max(12px,env(safe-area-inset-right))
+}
+:root .media-frame:fullscreen > video[controls] {
+  width:100%;height:100%;max-height:none;object-fit:contain;position:absolute;inset:0
+}
+@media (orientation:landscape) and (max-height:560px) {
+  #reel .media-expand {right:68px}
+  #reel .media-frame:fullscreen .media-expand {right:max(12px,env(safe-area-inset-right))}
+}
+@media (prefers-reduced-motion:reduce) {
+  :root:root {scroll-behavior:auto}
+  .bm-home,.media-expand,.site-header *,#projects * {transition:none}
+}
+
+/* Camera playback, the styles index and the effects desk. */
+@media screen {
+  [data-film] .return {margin-left:max(0px,var(--after-bm) - max(var(--pad),env(safe-area-inset-left)))}
+  [data-film] header {min-height:var(--mast);gap:8px}
+  [data-film] header h1 {text-align:center}
+  [data-film] summary {line-height:44px;font-size:14px}
+  [data-film] :is([data-action=sound][aria-pressed=true],.shots [aria-current=true]) {color:#ff8178}
+  [data-film] .counter {font:650 13px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+  [data-film][data-capture] > .bm-home {display:none}
+  [data-suite=studies] #desk :is(#variants,#passes) button {min-height:42px}
+  [data-suite=studies] #desk #passes {
+    padding:3px;border:1px solid #ffffff50;border-radius:30px;gap:0;width:min(100%,480px)
+  }
+  [data-suite=studies] #desk #passes button {flex:1;color:#e2e2e3;min-width:0}
+  [data-suite=studies] #desk #passes button[aria-pressed=true] {color:var(--coal);background:var(--chalk)}
+  [data-suite=studies] #desk #passes button[aria-pressed=false]:hover {background:#2b2c30;color:white}
+  [data-suite=studies] #desk .line a {color:#d4d4da;font-size:14px;text-decoration:underline}
+  [data-suite=studies] #desk .line a:hover {color:#ff8178}
+  [data-suite=studies] #desk .sliders label {font-weight:650;font-size:13px;color:#dedee0}
+  [data-suite=studies] #desk input {min-height:36px}
+  [data-suite=studies] .show #status {color:#fff;letter-spacing:.07em}
+  [data-suite=studies] #list .project[aria-current] {color:#ff8178}
+  [data-suite=studies] #list .project:hover img {outline:2px solid #ff8178}
+  [data-suite=studies] #list .project span {color:var(--secondary)}
+  [data-suite=studies] .guide .filters {top:var(--headroom);z-index:1;border-bottom:1px solid #ffffff30}
+  [data-suite=studies] .guide .filters input::placeholder {color:var(--secondary)}
+  [data-suite=studies] .guide .filters input {flex:1;min-width:0}
+  [data-suite=studies] .guide :is(small,a) {color:#ff8178}
+  [data-suite=studies] .guide summary {line-height:1.36;letter-spacing:normal}
+  [data-suite=studies] .guide details[open] summary {color:#ff8178}
+  .guide #empty button {color:#ff8178;min-height:44px;padding:0 6px;text-decoration:underline}
+}
+@media (max-width:640px) {
+  [data-film] header {grid-template-columns:auto minmax(0,1fr) 44px}
+  [data-film] header h1 {font-size:clamp(21px,5.8vw,34px)}
+  [data-film] header .return {font-size:14px}
+  [data-suite=studies] .guide .filters {gap:8px;padding-block:10px}
+  [data-suite=studies] .guide .filters :is(input,select) {font-size:16px;padding-inline:6px}
+  [data-suite=studies] .guide summary {gap:10px}
+  [data-suite=studies] .guide details > div {padding-inline:0}
+}
+@media (max-width:405px) {
+  [data-film] header .return {width:44px;justify-content:center}
+  [data-film] header .return span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  [data-suite=studies] #desk #passes button {padding-inline:3px;font-size:12px}
+  [data-suite=studies] .guide summary span {display:none}
+  [data-suite=studies] .guide summary::after {margin-left:auto}
+}
+@media (orientation:landscape) and (max-height:560px) {
+  [data-film] summary {line-height:30px;font-size:12px}
+  [data-film] header {min-height:46px}
+}
+
+/* Make room in the demos' own toolbars without changing their canvases. */
+@media screen {
+  [data-suite=game] .site-header {
+    margin-left:var(--after-bm);gap:16px;min-height:var(--headroom)
+  }
+  [data-suite=game] .wordmark {padding-left:0}
+  [data-suite=game] .battle-top {padding-left:var(--after-bm)}
+  [data-suite=game]:has(.battle-top) {--bm-y:env(safe-area-inset-top);--bm-w:48px;--bm-x:max(4px,env(safe-area-inset-left))}
+  [data-suite=game] .header-right button {width:44px;height:44px}
+  [data-suite=classroom] .immersive .room-header {padding-left:calc(var(--after-bm) + 6px)}
+  [data-suite=classroom] {--mast:90px}
+  [data-suite=eskate] body > header {padding-left:calc(var(--after-bm) + 10px)}
+  [data-suite=eskate] {--mast:var(--header)}
+  [data-suite=eskate] dialog[open] {animation:none}
+  [data-suite=terrain] {--mast:56px;--bm-x:max(6px,env(safe-area-inset-left));--bm-w:52px}
+  [data-suite=terrain] .wb-shell .wb-context {
+    padding-inline-start:calc(var(--after-bm) + 4px);min-height:var(--headroom)
+  }
+  [data-suite=terrain] .wb-context .wb-context-mark {display:none}
+  [data-suite=terrain] .wb-shell[data-layout=phone] .wb-context {
+    grid-template-columns:auto minmax(0,1fr);gap:4px;padding-right:8px
+  }
+  [data-suite=terrain] .wb-context :is(.wb-guide-entry,.wb-select) {padding-inline:6px}
+  [data-suite=terrain] .wb-shell[data-layout=phone] .wb-context .wb-guide-entry {max-width:64px}
+  [data-suite=terrain] .wb-shell[data-layout=phone] .wb-context .wb-place-select {min-width:0}
+}
+@media (max-width:1100px) {
+  [data-suite=terrain] .wb-context .wb-brand-wide {display:none}
+  [data-suite=terrain] .wb-context .wb-brand-compact {display:inline}
+  [data-suite=game] .site-header {gap:10px}
+}
+@media (max-width:900px) {
+  [data-suite=studies] body > header:has(.word) nav a:first-child {display:none}
+  [data-suite=studies] body > header:has(.word) nav a {white-space:nowrap}
+  [data-suite=studies] body > header:has(.word) nav {gap:14px}
+  [data-suite=classroom] {--mast:72px}
+  [data-suite=game] .header-right {gap:6px}
+  [data-suite=eskate] header .brand {gap:10px}
+}
+@media (max-width:740px) {
+  [data-suite=eskate] {--mast:56px}
+  [data-suite=eskate] header .brand {margin-top:8px}
+  [data-suite=eskate] dialog .bar {padding-left:var(--after-bm)}
+}
+@media (max-width:520px) {
+  [data-suite=game] .site-header {margin-right:8px}
+  [data-suite=game] .site-header .wordmark {gap:6px;letter-spacing:.05em;font-size:clamp(12px,3.4vw,16px)}
+  [data-suite=game] .site-header .wordmark small {letter-spacing:.18em}
+  [data-suite=game] .site-header .wordmark > span {font-size:30px}
+  [data-suite=game] .header-right > span {display:none}
+  [data-suite=atelier] header#top .brand[href] {display:none}
+  [data-suite=atelier] header#top nav {flex:1;justify-content:space-between}
+  [data-suite=atelier] header#top {padding-right:16px}
+  [data-suite=terrain] .wb-shell .wb-context .wb-brand-wide {display:none!important}
+  [data-suite=terrain] .wb-context-brand {font-size:14px}
+}
+@media (max-width:390px) {
+  [data-suite=terrain] .wb-shell .wb-context .wb-brand-compact {display:none}
+  [data-suite=terrain] .wb-context-brand:has(.wb-presenter-exit:not([hidden])) .wb-brand-compact {display:none}
+  [data-suite=classroom] .room-brand {font-size:18px;gap:6px}
+}
+@media (max-width:350px) {
+  [data-suite=eskate] header .brand span {display:none}
+  [data-suite=classroom] .brand-symbol {display:none}
+}
+@media (orientation:landscape) and (max-height:520px) {
+  [data-suite=terrain] {--mast:48px}
+  [data-suite=classroom] {--mast:58px}
+}

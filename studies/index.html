@@ -740,6 +740,73 @@ dialog p + p {margin-top:14px}
 #studio:not(.cinema.redline) #stage .muteBadge {display:none}
 .reelMedia {position:relative}
 @media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}
+
+/* Home stays outside the disappearing masthead and inside #studio. */
+#studio .bar {left:var(--after-bm);top:var(--bm-y);min-height:44px}
+#studio .bar .identity {min-height:44px}
+#studio .bar .identity small {font-size:11px;letter-spacing:.12em}
+#studio #exit {top:var(--bm-y);right:max(16px,env(safe-area-inset-right));width:44px;height:44px}
+#studio .labHead {padding-left:max(0px,var(--after-bm) - max(var(--edge),env(safe-area-inset-left)))}
+#studio.inspecting {--safe-top:var(--bm-y)}
+#shotHeader {display:none}
+#studio.cinema {--top:var(--headroom)}
+.cinema #shotHeader {
+  position:absolute;top:var(--bm-y);inset-inline:0;pointer-events:none;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;
+}
+#shotHeader a,#shotHeader button {pointer-events:auto;min-height:44px}
+#shotHeader a {
+  margin-left:var(--after-bm);justify-self:start;display:flex;align-items:center;gap:7px;
+  font-size:14px;color:#dadadd
+}
+#shotHeader a svg {transform:rotate(180deg)}
+#shotHeader button {justify-self:end;margin-right:calc(max(16px,env(safe-area-inset-right)) + 54px)}
+#shotHeader h2 {font:400 clamp(26px,3.8dvh,44px)/1 Poster,sans-serif;letter-spacing:.01em}
+#shotHeader :is(a,button):hover {color:#ff8379}
+#studio #transport [aria-pressed=true],#studio #sequence:hover {color:#ff8178}
+#studio #transport output {font:650 13px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+#studio #transport :is(#sound,#again) {min-width:44px}
+@media (max-width:990px) and (min-width:771px) {
+  .bar nav {gap:14px}
+  .bar nav :is(a,button) {font-size:13px}
+  .bar .contact {padding-inline:12px}
+  .bar .identity {font-size:16px}
+}
+@media (max-width:660px) {
+  #shotHeader a {font-size:13px;gap:4px}
+  #shotHeader h2 {font-size:24px}
+}
+@media (max-width:558px) and (orientation:portrait) {
+  .cinema #shotHeader {grid-template-columns:1fr auto}
+  /* Keep the title and transport next to a letterboxed shot on tall phones. */
+  #studio.cinema {
+    --top:calc(var(--headroom) + 58px);
+    --frame-height:calc(100vw - 2 * var(--margin));
+    --inset:max(0px,(100dvh - var(--top) - var(--dock) - var(--frame-height)) / 2 - 16px)
+  }
+  #studio.cinema.redline {--frame-height:calc((100vw - 2 * var(--margin)) * 11 / 25)}
+  #studio.cinema.orrery {--frame-height:calc((100vw - 2 * var(--margin)) * 9 / 16)}
+  #shotHeader h2 {position:absolute;top:calc(100% + 12px + var(--inset));inset-inline:0;text-align:center;font-size:32px}
+  .cinema #player {bottom:calc(var(--foot) + var(--inset))}
+}
+@media (max-width:440px) {
+  #studio .labTitle .icon {width:36px}
+  #studio .labTitle h2 {font-size:clamp(20px,6vw,26px)}
+  #studio.inspecting #deck {right:calc(var(--edge) + 46px)}
+}
+@media (max-width:355px) {
+  #studio .labTitle h2 {font-size:18px}
+  #studio .labTitle .icon {width:30px}
+  #studio .labHead {padding-left:calc(var(--after-bm) - var(--edge))}
+  #studio .labHead .circle,#studio.inspecting #deck .icon {width:36px}
+  #studio.inspecting #deck {right:calc(var(--edge) + 36px)}
+}
+@media (orientation:landscape) and (max-height:560px) {
+  #studio.cinema {--top:env(safe-area-inset-top)}
+  #shotHeader a,#shotHeader h2 {display:none}
+  .cinema #shotHeader {display:flex;justify-content:flex-end}
+  #shotHeader button {background:#090a0bd9;border-radius:50%}
+}
 button.muteBadge {
   position:absolute;right:8px;bottom:8px;z-index:5;pointer-events:auto;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
@@ -755,7 +822,7 @@ button.nativeMute {bottom:54px}
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Bradd McBrearty","jobTitle":"Technical Art Director","url":"https://mcbradd.github.io/Bradd_VFX/studies/","sameAs":["https://bradd.artstation.com/resume","https://www.linkedin.com/in/braddmcbrearty/"]}}
   </script>
-<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=33"></head>
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"><script defer src="/Bradd_VFX/navigation.js"></script></head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -766,6 +833,7 @@ button.nativeMute {bottom:54px}
     <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
     <symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.7A1.5 1.5 0 0 1 7.3 3.4l13 7.3a1.5 1.5 0 0 1 0 2.6l-13 7.3A1.5 1.5 0 0 1 5 19.3Z"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
+    <symbol id="collapse" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M9 20v-5H4M15 20v-5h5"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M15 20h5v-5"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h10"/></symbol>
     <symbol id="menu" viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></symbol>
@@ -773,6 +841,7 @@ button.nativeMute {bottom:54px}
   </svg>
 
   <main id="studio" aria-label="Interactive VFX portfolio">
+<a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
     <div id="stage">
       <script>
         {
@@ -804,10 +873,6 @@ button.nativeMute {bottom:54px}
 
     <header class="bar">
       <a class="identity" href="/Bradd_VFX/" aria-label="Bradd McBrearty Technical Art Director, Home">
-        <svg class="monogram" viewBox="0 0 75 40" aria-hidden="true" fill="currentColor">
-          <path d="M0 39 11 1h20c10 0 12 11 3 18 6 6 0 20-11 20H0Zm13-8h10c5 0 6-8 2-8h-10Zm4-15h10c4 0 6-7 2-7H19Z" fill-rule="evenodd"/>
-          <path d="M34 39 45 1h9l2 17L67 1h8L64 39H54l5-17-9 12-2-12-5 17Z"/>
-        </svg>
         <span>Bradd McBrearty <small>Technical Art Director</small></span>
       </a>
       <nav aria-label="Main">
@@ -931,6 +996,13 @@ button.nativeMute {bottom:54px}
         </div>
       </div>
     </section>
+    <div id="shotHeader">
+      <a href="../#scenes"><svg aria-hidden="true"><use href="#arrow"/></svg>VFX scenes</a>
+      <h2 id="shotName"></h2>
+      <button id="shotFull" class="icon" hidden aria-label="Fullscreen" title="Fullscreen">
+        <svg aria-hidden="true"><use href="#expand"/></svg>
+      </button>
+    </div>
     <div id="player" hidden>
       <div id="transport" role="group" aria-label="Camera playback">
         <button id="roll" aria-label="Pause shot"><svg><use href="#pause"/></svg></button>
@@ -1017,7 +1089,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=74">
+  <script type="module" data-source="site.js?v=75">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1392,7 +1464,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   resetTiming()
   studio.classList.remove('ready')
   studio.style.setProperty('--focus',shot.focus+'%')
-  $('#title').textContent=$('#breakTitle').textContent=shot.name
+  $('#shotName').textContent=$('#title').textContent=$('#breakTitle').textContent=shot.name
   $('#technique').textContent=shot.technique
   $('#current').textContent=String(order.indexOf(index)+1).padStart(2,'0')
   $('#description').textContent=details[index].detail
@@ -1505,8 +1577,23 @@ function immersive(on,request=true,focus=true){
   if(on)studio.requestFullscreen?.().catch(()=>{})
   else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
 }
+// Browser fullscreen is independent of camera playback. Leaving it must
+// preserve the frame, orbit, selected pass and transport.
+const shotFull=$('#shotFull')
+shotFull.hidden=!document.fullscreenEnabled
+shotFull.onclick=async()=>{
+  try{
+    if(document.fullscreenElement===studio)await document.exitFullscreen()
+    else await studio.requestFullscreen()
+  }catch{
+    shotFull.setAttribute('aria-label',shotFull.title='Retry fullscreen')
+  }
+}
 document.addEventListener('fullscreenchange',()=>{
-  if(!document.fullscreenElement)immersive(false,false)
+  const full=document.fullscreenElement===studio
+  shotFull.setAttribute('aria-label',shotFull.title=full?'Exit fullscreen':'Fullscreen')
+  shotFull.querySelector('use').setAttribute('href',full?'#collapse':'#expand')
+  if(!document.fullscreenElement&&!cinema&&!opening&&studio.classList.contains('immersive'))immersive(false,false)
 })
 function updateShot(){
   const frame=Math.floor(time*fps+1e-8)
@@ -1769,7 +1856,10 @@ seek.oninput=()=>{
   render()
 }
 $('#full').onclick=()=>immersive(true)
-$('#exit').onclick=()=>immersive(false)
+$('#exit').onclick=()=>{
+  if((cinema||opening)&&document.fullscreenElement===studio)document.exitFullscreen().catch(()=>{})
+  immersive(false)
+}
 $('#toggle').onclick=()=>{playing=!playing;syncPlay()}
 motion.addEventListener('change',e=>{
   if(cinema){if(e.matches)pauseShot();return}
@@ -1933,7 +2023,7 @@ document.addEventListener('keydown',e=>{
   orbitKey(e)
   if(e.key==='Escape'){
     if(inspecting())inspect(false)
-    else if(!$('#exit').hidden)immersive(false)
+    else if(!$('#exit').hidden&&!document.fullscreenElement)immersive(false)
   }
   if(e.target===comparison||e.target===intensity)return
   if(cinema&&e.key.startsWith('Arrow')){

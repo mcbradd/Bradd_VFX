@@ -525,3 +525,70 @@ dialog p + p {margin-top:14px}
 #studio:not(.cinema.redline) #stage .muteBadge {display:none}
 .reelMedia {position:relative}
 @media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}
+
+/* Home stays outside the disappearing masthead and inside #studio. */
+#studio .bar {left:var(--after-bm);top:var(--bm-y);min-height:44px}
+#studio .bar .identity {min-height:44px}
+#studio .bar .identity small {font-size:11px;letter-spacing:.12em}
+#studio #exit {top:var(--bm-y);right:max(16px,env(safe-area-inset-right));width:44px;height:44px}
+#studio .labHead {padding-left:max(0px,var(--after-bm) - max(var(--edge),env(safe-area-inset-left)))}
+#studio.inspecting {--safe-top:var(--bm-y)}
+#shotHeader {display:none}
+#studio.cinema {--top:var(--headroom)}
+.cinema #shotHeader {
+  position:absolute;top:var(--bm-y);inset-inline:0;pointer-events:none;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;
+}
+#shotHeader a,#shotHeader button {pointer-events:auto;min-height:44px}
+#shotHeader a {
+  margin-left:var(--after-bm);justify-self:start;display:flex;align-items:center;gap:7px;
+  font-size:14px;color:#dadadd
+}
+#shotHeader a svg {transform:rotate(180deg)}
+#shotHeader button {justify-self:end;margin-right:calc(max(16px,env(safe-area-inset-right)) + 54px)}
+#shotHeader h2 {font:400 clamp(26px,3.8dvh,44px)/1 Poster,sans-serif;letter-spacing:.01em}
+#shotHeader :is(a,button):hover {color:#ff8379}
+#studio #transport [aria-pressed=true],#studio #sequence:hover {color:#ff8178}
+#studio #transport output {font:650 13px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+#studio #transport :is(#sound,#again) {min-width:44px}
+@media (max-width:990px) and (min-width:771px) {
+  .bar nav {gap:14px}
+  .bar nav :is(a,button) {font-size:13px}
+  .bar .contact {padding-inline:12px}
+  .bar .identity {font-size:16px}
+}
+@media (max-width:660px) {
+  #shotHeader a {font-size:13px;gap:4px}
+  #shotHeader h2 {font-size:24px}
+}
+@media (max-width:558px) and (orientation:portrait) {
+  .cinema #shotHeader {grid-template-columns:1fr auto}
+  /* Keep the title and transport next to a letterboxed shot on tall phones. */
+  #studio.cinema {
+    --top:calc(var(--headroom) + 58px);
+    --frame-height:calc(100vw - 2 * var(--margin));
+    --inset:max(0px,(100dvh - var(--top) - var(--dock) - var(--frame-height)) / 2 - 16px)
+  }
+  #studio.cinema.redline {--frame-height:calc((100vw - 2 * var(--margin)) * 11 / 25)}
+  #studio.cinema.orrery {--frame-height:calc((100vw - 2 * var(--margin)) * 9 / 16)}
+  #shotHeader h2 {position:absolute;top:calc(100% + 12px + var(--inset));inset-inline:0;text-align:center;font-size:32px}
+  .cinema #player {bottom:calc(var(--foot) + var(--inset))}
+}
+@media (max-width:440px) {
+  #studio .labTitle .icon {width:36px}
+  #studio .labTitle h2 {font-size:clamp(20px,6vw,26px)}
+  #studio.inspecting #deck {right:calc(var(--edge) + 46px)}
+}
+@media (max-width:355px) {
+  #studio .labTitle h2 {font-size:18px}
+  #studio .labTitle .icon {width:30px}
+  #studio .labHead {padding-left:calc(var(--after-bm) - var(--edge))}
+  #studio .labHead .circle,#studio.inspecting #deck .icon {width:36px}
+  #studio.inspecting #deck {right:calc(var(--edge) + 36px)}
+}
+@media (orientation:landscape) and (max-height:560px) {
+  #studio.cinema {--top:env(safe-area-inset-top)}
+  #shotHeader a,#shotHeader h2 {display:none}
+  .cinema #shotHeader {display:flex;justify-content:flex-end}
+  #shotHeader button {background:#090a0bd9;border-radius:50%}
+}
