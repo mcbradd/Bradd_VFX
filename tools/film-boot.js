@@ -69,7 +69,7 @@
   }
   retry.onclick = () => location.reload()
   loading.startTimer()
-  import('../realtime/player.js?v=23').catch(() => {
+  import('../realtime/player.js?v=24').catch(() => {
     loading.stopTimer()
     loading.finish?.()
     controls.disabled = true

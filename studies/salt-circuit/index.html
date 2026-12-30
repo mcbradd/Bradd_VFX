@@ -17,20 +17,20 @@
   </script>
   <link rel="modulepreload" href="../realtime/vendor/three.core.js">
   <link rel="modulepreload" href="../realtime/vendor/three.module.js">
-  <link rel="modulepreload" href="../realtime/scenes/salt-circuit.js?v=4">
+  <link rel="modulepreload" href="../realtime/scenes/salt-circuit.js?v=5">
   <link rel="preload" href="../realtime/data/salt-circuit/sim/pixal-webp.glb" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/salt-circuit/station/flats/surface.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/salt-circuit/station/pilot/surface.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/salt-circuit/station/pilot/optics.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=23">
+  <link rel="modulepreload" href="../realtime/player.js?v=24">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34">
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/scenes/salt/station.js?v=2">
   <link rel="modulepreload" href="../realtime/scenes/salt/pilot.js?v=2">
   <link rel="modulepreload" href="../realtime/scenes/salt/studio.js?v=2">
   <link rel="modulepreload" href="../realtime/scenes/salt/burst.js">
-  <link rel="modulepreload" href="../realtime/scenes/salt/rover.js?v=2">
-  <link rel="modulepreload" href="../realtime/scenes/salt/pursuit.js?v=2">
+  <link rel="modulepreload" href="../realtime/scenes/salt/rover.js?v=3">
+  <link rel="modulepreload" href="../realtime/scenes/salt/pursuit.js?v=3">
   <link rel="modulepreload" href="../../sound.js">
   <link rel="modulepreload" href="../realtime/clock.mjs">
   <link rel="modulepreload" href="../realtime/inspection.mjs">
@@ -40,7 +40,7 @@
   <link rel="modulepreload" href="../realtime/scenes/salt/base/desert.js?v=2">
   <link rel="modulepreload" href="../realtime/scenes/salt/base/brine.js?v=2">
   <link rel="modulepreload" href="../realtime/scenes/salt/lights.js">
-  <link rel="modulepreload" href="../realtime/scenes/salt/rally/index.js?v=2">
+  <link rel="modulepreload" href="../realtime/scenes/salt/rally/index.js?v=3">
   <link rel="modulepreload" href="../realtime/packed.js">
   <link rel="modulepreload" href="../realtime/scenes/salt/rally/desert.js?v=2">
   <link rel="modulepreload" href="../realtime/vendor/addons/objects/Reflector.js">
@@ -85,7 +85,7 @@
       Drag to orbit
     </div>
         <div class="loading">
-          <img class="cover" src="../films/salt-circuit.webp" fetchpriority="high" alt="">
+          <img class="cover" src="../films/salt-circuit.webp?v=2" fetchpriority="high" alt="">
           <p data-status role="status">Loading 3D film…</p>
           <button type="button" data-action="retry" hidden>Retry</button>
         </div>
@@ -223,7 +223,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=23').catch(() => {
+      import('../realtime/player.js?v=24').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

@@ -4,8 +4,8 @@ import {createShot as station} from './salt/station.js?v=2'
 import {createShot as pilot} from './salt/pilot.js?v=2'
 import {createShot as studio} from './salt/studio.js?v=2'
 import {createShot as burst} from './salt/burst.js'
-import {createShot as rover} from './salt/rover.js?v=2'
-import {createShot as pursuit} from './salt/pursuit.js?v=2'
+import {createShot as rover} from './salt/rover.js?v=3'
+import {createShot as pursuit} from './salt/pursuit.js?v=3'
 
 export async function createFilm(context) {
   const {renderer,THREE} = context

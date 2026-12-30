@@ -91,10 +91,11 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
  uniforms.coatCorrection={value:pigment}
  const m=finishes(T);coat(T,m,uniforms,far)
  const rig=vehicle(T,m,data.base,far);scene.add(rig.root)
+ const tireScale=far?.71:1
  if(far){
    rig.body.scale.y=.90
    for(const {tire,steer,xSide} of rig.wheels){
-     tire.scale.set(1,.71,.71);steer.position.y=.437;steer.position.x=xSide*1.15
+     tire.scale.set(1,tireScale,tireScale);steer.position.y=.437;steer.position.x=xSide*1.15
    }
  }
  const items=[]
@@ -134,9 +135,10 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
    // stage and wheel integrators follow their own uninterrupted 24 Hz time.
    const i=!continuous&&n%3===1?n-1:n,t=i/24,edit=cut+i,pos=track(t)
    const moving=edit!==lastFrame
-   rig.root.position.set(pos.x,0,pos.z);rig.root.rotation.y=pos.yaw;rig.root.updateMatrixWorld(true);uniforms.toRig.value.copy(rig.root.matrixWorld).invert()
+   rig.root.position.set(pos.x,0,pos.z);rig.root.rotation.y=pos.yaw+(far?Math.PI:0);rig.root.updateMatrixWorld(true);uniforms.toRig.value.copy(rig.root.matrixWorld).invert()
    const bounce=.007*Math.sin(t*12.8+.5)+.005*Math.sin(t*20.4)
-   rig.update(t,pos.z,far?.018*Math.sin(t*2):.035*Math.sin(t*1.6),bounce)
+   // The pursuit track and dust use world -Z, while the chassis nose is local +Z.
+   rig.update(t,far?-pos.z/tireScale:pos.z,far?.018*Math.sin(t*2):.035*Math.sin(t*1.6),bounce)
    orbitTarget.set(pos.x,far?.92:1.1,pos.z)
    if(far){
      const [x,top,w]=sample(data.pursuit,edit)
