@@ -4,6 +4,8 @@ The public entry points come from the homepage links. Ashfall uses the hash rout
 
 ## Latest results
 
+The [Surveyor startup experiment](perf-lab.md#fourteenth-iteration--surveyor-first-draw) records six paired launches, driver recovery tests, 433 rendered comparisons and the measured heap tradeoff.
+
 See the [live launch and GPU measurements](perf-measurements.md) for a54942a and the [follow-up Pressure compiler traces](perf-measurements.md#thirteenth-iteration--isolate-the-startup-bottleneck). The requested 90% reductions remain open.
 
 ## Initial live desktop Lighthouse run

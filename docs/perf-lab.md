@@ -239,3 +239,45 @@ Reject both. Shortening the main context call did not shorten the whole handoff.
 The local Three implementation calls setSize with the previous dimensions whenever setPixelRatio changes the ratio. The caller then sets the new size. Pass both dimensions and the identical ratio to [setDrawingBufferSize](https://threejs.org/docs/pages/WebGLRenderer.html#method-setDrawingBufferSize) together. Preserve CSS sizing, display budgets, adaptive controller, projection and the final viewport reset. Review rejected eliding the viewport reset entirely because inspection and Split also manipulate scissor state. Capture tests support both implementations and check that the substitution matches.
 
 For Tide Pools, Pressure and Surveyor, the original and candidate matched physical buffer dimensions, CSS dimensions, projection, viewport and scissor rectangles on five Split layouts at both device pixel ratios. At DPR 2 the 12-resize sequence issued 12 viewport resets instead of 24 in every scene. Median synchronous times across four measured sequences fell from 27.2 to 15.65 ms, 32.15 to 16.1 ms and 25.85 to 16 ms respectively. At DPR 1 they rose from 11.8 to 15.7 ms, 21.6 to 22.6 ms and 17.85 to 18.35 ms. Water and Surveyor already had one viewport reset per size at DPR 1. This small trial measures synchronous resize calls alone. An initial run overlapped a shader trial and was discarded.
+
+## Fourteenth iteration · Surveyor first draw
+
+### Research, implementation specification and review
+
+During the first visible draw, Three can wait for a program before it submits the next one. Queue the rig, floor and sky through [WebGLRenderer.compile](https://threejs.org/docs/pages/WebGLRenderer.html#method-compile) once the camera, scene lights, environment and linear lens target are ready. Use the actual lens target and the original scene as the lighting source. Submit only on an unscissored beauty draw with float color buffers and parallel shader compilation. Preserve the normal draw, shadows, multisampling, environment processing, lens, video, camera, rig and diagnostic paths. Never change resolution or sample count to satisfy timing.
+
+Independent review identified two hazards in the [previous trial](perf-measurements.md). A timeout around compileAsync did not stop its internal polling. A lost context could advance the handoff before a successful draw. Remove the polling and the temporary target. Hold the preview on loss through lens setup, shader submission and the fade. Exercise a real exception inside material compilation. A failed compile leaves internal renderer state uncertain, so keep the existing preview fallback. Test the actual linked programs and shadow work. Three's program cache keys can differ even when source strings are identical. The results below do not isolate the cost of redundant links.
+
+### Measurements
+
+Ten alternating pairs served identical files on one origin with a runtime switch at the previous trial's shader submission point. Median live marker time was 2,961 versus 2,032 ms. The earlier preview timing regression did not reproduce. A callback may first observe an already advancing video. Check [presentedFrames](https://web.dev/articles/requestvideoframecallback-rvfc) before interpreting presentationTime as frame one. In the earlier test four candidate callbacks saw frames 4, 4, 10 and 9. The new release leaves the video request and playback logic intact.
+
+Six more alternating pairs compared the real lens implementation with the prior release in fresh Chrome processes at 1920 × 1080, 65 ms latency and 5 MB/s. Each requested one video range starting at byte zero. All six interactive markers improved by 833–992 ms. Only two pairs recorded video frame one on both sides. Those observations were 258 and 1 ms earlier. There is insufficient evidence for a general first-video-frame improvement.
+
+| Median local measurement | Before | Candidate |
+|---|---:|---:|
+| Interactive class, ms | 2,970 | 2,033 |
+| Renderer task time, ms | 2,171 | 1,298 |
+| Long task time over 50 ms, ms | 1,809 | 947 |
+| Sampled JS heap, MB | 14.18 | 15.20 |
+| Buffer data, bytes | 11,743,544 | 11,743,544 |
+| Program links | 26 | 23 |
+
+The heap sample increased and varied in direction. These are startup measurements. Neither a change in link count nor an earlier live class demonstrates lower steady GPU cost or 90% savings.
+
+### Fidelity and recovery checks
+
+Run the following from the release checkout with the preceding checkout as the first path.
+
+    node tools/performance/surveyor-startup.mjs ../reference . startup.json
+    node tools/performance/surveyor-pixels.mjs ../reference . pixels.json
+
+The program checks found the same unique source fingerprints, all first-use link statuses successful and 453 shadow draws in each desktop run. Removing parallel compilation restored the original 26 links. The suite tested missing float buffers, no four-sample support, mobile emulation, Rig entry and injected context loss in three startup phases. The injected material exception intentionally remained in preview.
+
+At 1920 × 1080, compare 361 time samples including loop closure and 72 additional samples across all six passes. Vary gait, aperture, split position, orbit, pitch, zoom, overhead and piston inspection. The candidate changed 753 pixels versus 774 for an unchanged reference repeat. The largest absolute difference was one channel level in both. This samples the camera envelope and does not prove equivalence at every continuous position.
+
+Four 19.5-second local GPU trials ran in reference, candidate, candidate, reference order. Median intervals were 5.26, 3.47, 4.85 and 3.45 ms, with p95 values of 7.49, 4.98, 7.15 and 4.83 ms. All used 849,325 pixels and averaged about 391 draws per sample. Neither build won both orderings. These results do not support a steady-state GPU improvement.
+
+Four additional alternating pairs recorded Chrome compositor frames at up to 576 by 324 and observed the central image region. The first detailed image (green channel standard deviation over 25) moved from 800 to 809 ms at the median. The next changing image (mean absolute green difference over 4) moved from 891 to 861 ms. Each request returned HTTP 206 for the same range. Recording can skip frames and affect timings. The measurements do not establish a consistent preview delay. The interactive marker improved in every pair.
+
+The full lab software suite passed all 18 desktop and mobile emulation cases. The independent Surveyor test passed 64,800 contact samples. A final recovery adjustment reuses an already scheduled playback frame after a driver reset. The recovery suite checked for duplicate animation callbacks after that adjustment.

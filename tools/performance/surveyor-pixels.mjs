@@ -44,13 +44,30 @@ try{
  }
  await p.waitForTimeout(300)
  const data=[]
- for(let i=0;i<=360;i++){
+ for(let i=0;i<=432;i++){
   const result=await p.evaluate(async i=>{
    const snaps=await Promise.all([...document.querySelectorAll('iframe')].map(f=>new Promise((resolve,reject)=>{
     const w=f.contentWindow,t=w.document.getElementById('time')
     const timeout=setTimeout(()=>reject(Error('no readback')),5000)
     w.send=a=>{clearTimeout(timeout);resolve(a)}
-    t.value=100*(i%360)/20;t.dispatchEvent(new w.Event('input'))
+    if(i>360){
+     const j=i-361,view=Math.floor(j/6),d=w.document
+     d.querySelector('#reset').click()
+     d.querySelectorAll('#passes button')[j%6].click()
+     d.querySelectorAll('#variants button')[view%d.querySelectorAll('#variants button').length].click()
+     const wipe=d.getElementById('wipe')
+     wipe.value=[5,50,95][view%3];wipe.dispatchEvent(new w.Event('input'))
+     const power=d.querySelector('#power input')
+     if(power){power.value=view%2?power.max:power.min;power.dispatchEvent(new w.Event('input'))}
+     if(view===0)d.getElementById('hydraulics').click()
+     else if(view===1)d.getElementById('route').click()
+     else{
+      const c=d.querySelector('canvas')
+      for(const [key,n] of [['ArrowRight',Math.round((view-2)*8.73)],[view%2?'ArrowDown':'ArrowUp',25],[view%4<2?'+':'-',10]])
+       for(let k=0;k<n;k++)c.dispatchEvent(new w.KeyboardEvent('keydown',{key}))
+     }
+    }
+    t.value=i<=360?100*(i%360)/20:((i*109)%1800);t.dispatchEvent(new w.Event('input'))
    })))
    function diff(a,b){
     let peak=0,count=0
@@ -66,7 +83,7 @@ try{
   data.push(result)
   if(i%60===0)console.log(result)
  }
- fs.writeFileSync('surveyor-pixels.json',JSON.stringify(data))
+ fs.writeFileSync(process.argv[4]||'surveyor-pixels.json',JSON.stringify(data))
  for(const k of ['repeat','candidate'])console.log(k,data.reduce((n,r)=>n+r[k].count,0),Math.max(...data.map(r=>r[k].peak)))
  // A single level of MSAA variance still needs comparison with the repeat.
  assert.deepEqual(errors,[])

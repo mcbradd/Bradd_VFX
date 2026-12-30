@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=rig10'):boiler?import('./boiler.js?v=pressure10n'):id==='water'?import('./water.js?v=orbit12'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+const load=walker?import('./surveyor.js?v=launch14'):boiler?import('./boiler.js?v=pressure10n'):id==='water'?import('./water.js?v=orbit12'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
@@ -327,6 +327,18 @@ async function run(){
   if(!document.hidden)wake()
  })
  canvas.addEventListener('webglcontextrestored',invalidate)
+ // Keep the preview visible if the driver resets during Surveyor startup.
+ const lost=()=>walker&&renderer.getContext().isContextLost()
+ async function recover(){
+  while(lost()){
+   await new Promise(resolve=>canvas.addEventListener('webglcontextrestored',resolve,{once:true}))
+   last=performance.now()
+   dirty=true
+   // Restoration may already have queued the next playback frame.
+   if(pending)await new Promise(requestAnimationFrame)
+   else frame(last)
+  }
+ }
  function frame(now){
  const dt=last===null||!wasActive?0:Math.min(.075,(now-last)/1000)
  last=now
@@ -372,13 +384,16 @@ async function run(){
  canvas.hidden=false
  resize()
  await demo.warm?.(camera)
+ if(lost())await recover()
  last=performance.now()
  frame(last)
  last=await new Promise(requestAnimationFrame)
+ if(lost())await recover()
  if(active&&preview.readyState>=2)time=previewTime()
  invalidate()
  launched=true
  frame(last)
+ if(lost())await recover()
  progress.value=4
  canvas.classList.add('live')
  get('reset').disabled=false
@@ -386,6 +401,11 @@ async function run(){
  if(active&&!capture&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const fade=canvas.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})
   await fade.finished.catch(()=>{})
+ }
+ if(lost()){
+  canvas.classList.remove('live')
+  await recover()
+  canvas.classList.add('live')
  }
  if(track)track.handoff()
  else preview.pause()

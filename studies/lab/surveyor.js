@@ -41,7 +41,7 @@ function skyDome(){
 
 // Radius in sensor pixels from the thin lens equation. Reject sharp silhouette
 // samples when gathering a defocused background behind an in-focus limb.
-function cameraPass(){
+function cameraPass(roots){
  const target=new T.WebGLRenderTarget(1,1,{
   type:T.HalfFloatType,samples:matchMedia('(pointer: coarse)').matches?0:4,
   depthTexture:new T.DepthTexture(1,1)
@@ -90,11 +90,14 @@ function cameraPass(){
   {plate:target.texture,depth:target.depthTexture,px:new T.Vector2(),lens:new T.Vector4()})
  quad.add(new T.Mesh(new T.PlaneGeometry(2,2),m))
  const size=new T.Vector2()
+ let first=true
  return (r,cam,focus,N)=>{
   if(!r.extensions.has('EXT_color_buffer_float'))return r.render(scene,cam)
   if(target.width===1){
    const gl=r.getContext()
-   if(!gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES).includes(4))target.samples=0
+   const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)
+   if(gl.isContextLost())return
+   if(!samples?.includes(4))target.samples=0
   }
   const {x:w,y:h}=r.getDrawingBufferSize(size)
   target.setSize(w,h)
@@ -102,7 +105,19 @@ function cameraPass(){
   m.uniforms.lens.value.set(near*far/(far-near),far/(far-near),focus,
    f*f*w/(2*N*(focus-f)*.036))
   m.uniforms.px.value.set(1/w,1/h)
-  r.setRenderTarget(target);r.render(scene,cam)
+  r.setRenderTarget(target)
+  // Queue independent beauty programs before the first draw waits for them.
+  // Use the real linear lens target. Compiling the entire scene would also
+  // traverse hidden diagnostic meshes and build unused shader variants.
+  if(first&&r.extensions.has('KHR_parallel_shader_compile')&&!r.getScissorTest()){
+   first=false
+   try{
+    for(const root of roots)r.compile(root,cam,scene)
+   }finally{
+    r.setRenderTarget(target)
+   }
+  }
+  r.render(scene,cam)
   r.setRenderTarget(null);r.render(quad,ortho)
  }
 }
@@ -181,7 +196,7 @@ export async function build(settings){
  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches?1536:3072)
  sun.shadow.bias=-.000045;sun.shadow.normalBias=.003;sun.shadow.radius=1.35
  scene.add(new T.HemisphereLight(0xffd4b1,0xffcc9d,.325))
- const sky=skyDome(),target=V(0,.96,0),lens=cameraPass(),optic=V()
+ const sky=skyDome(),target=V(0,.96,0),lens=cameraPass([rig,floor,sky]),optic=V()
  let distanceAlong=0
  const clock=gaitClock()
  let aperture=4,focus=6
