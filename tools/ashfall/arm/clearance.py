@@ -1,0 +1,62 @@
+"""Blender background review of exported source triangles through the test sweep."""
+import bpy, numpy as np, json, sys
+from mathutils.bvhtree import BVHTree
+from mathutils import Quaternion
+from pathlib import Path
+from collections import Counter
+work=Path(sys.argv[sys.argv.index('--')+1])
+data=json.loads((work/'assembly.json').read_text())
+parts={p['name']:p for p in data['parts']}
+order=list(data['joints'])
+def surface(p):
+    points=np.asarray(p['verts'])*1000
+    f=[]
+    for a in p['faces']:
+        if len(a)==4 and np.linalg.norm(points[a[1]]-points[a[3]])<np.linalg.norm(points[a[0]]-points[a[2]]):
+            a=a[1:]+a[:1]
+        f.extend((a[0],a[i],a[i+1]) for i in range(1,len(a)-1))
+    return points,np.array(f),np.array(p['weights']),np.array(p['bones'])
+def pose(frame):
+    mats={};palette=[]
+    for key,(pos,q) in data['tracks'][frame].items():
+        m=np.eye(4)
+        m[:3,3]=np.array(pos)*1000
+        m[:3,:3]=np.array(Quaternion([q[3],*q[:3]]).to_matrix())
+        j=data['joints'][key]
+        a=mats[key]=mats.get(j['parent'],np.eye(4))@m
+        out=a.copy();out[:3,3]-=a[:3,:3]@j['origin'];palette.append(out)
+    return np.array(palette)
+geometry={key:surface(p) for key,p in parts.items()}
+def tree(name,matrix):
+    v,t,w,b=geometry[name]
+    if parts[name]['rigid']:
+        a=matrix[order.index(parts[name]['rigid'])]
+        x=v@a[:3,:3].T+a[:3,3]
+    else:
+        a=np.einsum('ij,ijkl->ikl',w,matrix[b])
+        x=np.einsum('ijk,ik->ij',a[:,:3,:3],v)+a[:,:3,3]
+    return BVHTree.FromPolygons(x.tolist(),t.tolist(),all_triangles=True)
+failures=[]
+summary=Counter()
+groups=['Pressure_Sleeve','Glove_Liner']
+opposing=['Cup_Shell','Cup_Bezel','Cup_Impact']+[n for n in parts if n.startswith(('Shell_UpperArmPlate','Bracer_Plate','Bracer_Cheek','Bracer_OuterCheek','Bracer_Channel','Bracer_Splint','Bracer_WristSleeve','Shell_UpperArmLiner','Glove_Shell'))]
+for frame in range(len(data['tracks'])):
+    m=pose(frame)
+    trees={k:tree(k,m) for k in groups+opposing}
+    for k in groups:
+        t=geometry[k][1]
+        hits=[(a,b) for a,b in trees[k].overlap(trees[k]) if a<b and not set(t[a]).intersection(t[b])]
+        if hits:
+            failures.append((frame,k,len(hits),hits[0]));summary[k]+=1
+    for k in ['Bracer_Cheek','Bracer_OuterCheek','Bracer_Channel','Bracer_Splint','Bracer_Plate6']:
+        for other in ['Cup_Shell','Cup_Bezel','Cup_Impact']:
+            hit=trees[k].overlap(trees[other])
+            if hit:
+                failures.append((frame,k,other,len(hit)));summary[k+' vs '+other]+=1
+    for k in opposing:
+        count=len(trees[k].overlap(trees[groups[0]]))
+        if count:
+            failures.append((frame,k,count));summary[k]+=1
+print('Checked',len(trees),'pieces at',len(data['tracks']),'exposures. Penetrations',summary,'first',failures[:6])
+(work/'clearance.json').write_text(json.dumps(dict(parts=groups+opposing,frames=len(data['tracks']),summary=summary,failures=failures),indent=2))
+if failures:raise RuntimeError('Pose collisions, see clearance.json')

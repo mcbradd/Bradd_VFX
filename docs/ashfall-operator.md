@@ -1,6 +1,6 @@
 # Ashfall astronaut rebuild
 
-**Status — design and test plan.** The published suit failed character review. Keep it as a comparison baseline. The first production task is one moving shoulder-to-glove assembly in isolation. The rest of the character and the scene integration follow a successful test of that assembly.
+**Status — isolated arm review.** [Inspect the near arm](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/arm.html) or see [source files, checks and limits](ashfall-arm.md). The published full suit failed character review and remains the comparison baseline. The shoulder-to-glove study is separate from the shot. The body fit and scene integration remain open.
 
 [Character construction](human-performance.md) · [Baking and delivery](humanoid-rendering.md) · [Indexed posts](character-posts.md) · [Shot timing](ashfall.md) · [Source calibration](ashfall-flight.md)
 

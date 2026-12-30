@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ashfall · Left arm study</title>
+<link rel="icon" href="../favicon.svg">
+<style>
+@font-face{font-family:Manrope;src:url(../manrope.woff2);font-weight:200 800}
+@font-face{font-family:Barlow;src:url(../barlow.woff2);font-weight:600}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f5f2ed;--accent:#ff9b60;--sub:#bbbcbf;--rule:#ffffff26;--pad:clamp(18px,4vw,76px)}
+body{margin:0;display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) var(--pad) env(safe-area-inset-bottom);background:radial-gradient(ellipse at 54% 46%,#414246 0%,#232529 48%,#101113 92%);color:var(--paper);font:600 14px Manrope,system-ui}
+button,a,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;gap:10px;padding:0}
+button:hover,a:hover,select:hover{color:var(--accent)}
+header,footer,.row,nav{display:flex;align-items:center;gap:18px}
+header,footer{border-bottom:1px solid var(--rule);justify-content:space-between;min-height:70px}
+header strong,a span{color:var(--accent);font-size:20px}
+main{position:relative;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px}
+canvas:active{cursor:grabbing}
+#status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+section,aside,#angles,#meta{position:absolute}
+section{left:0;top:6%}
+h1{font:600 clamp(36px,4.3vw,82px)/1.02 Barlow,sans-serif;margin:10px 0 18px;letter-spacing:-.042em}
+small,.micro{font:700 11px Manrope,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--sub)}
+small{color:var(--accent)}
+nav{gap:0;align-items:stretch;flex-direction:column}
+nav button{justify-content:flex-start;font-size:14px;color:var(--sub);min-height:36px}
+nav button:before{content:"";width:16px;height:1px;background:currentColor}
+nav button[aria-pressed=true]{color:var(--accent)}
+nav button[aria-pressed=true]:before{width:32px}
+aside{right:0;top:6%;display:grid;gap:16px;width:204px}
+select{border-bottom:1px solid var(--rule);background:#212326cc;padding:0 9px;border-radius:4px;width:100%}
+select option{background:#191b1d}
+label{display:flex;justify-content:space-between;align-items:center}
+aside input{margin:0}
+input{width:100%;height:24px;accent-color:var(--accent);cursor:pointer}
+#angles,#meta{bottom:5%;pointer-events:none}
+#angles{left:0;font:600 23px Barlow;letter-spacing:-.01em}
+#meta{right:0;text-align:right;line-height:1.8}
+footer{min-height:84px;border-bottom:0;border-top:1px solid var(--rule)}
+#play{width:36px;flex-shrink:0;font-size:18px;color:var(--accent)}
+#read{font-variant-numeric:tabular-nums;white-space:nowrap}
+#timeline{min-width:42px;flex:auto}
+#reset{color:var(--accent)}
+header .row{gap:24px}
+@media(max-width:960px){aside{width:150px}nav button{font-size:13px}#meta{font-size:10px}#angles{font-size:18px}header,footer{min-height:60px}}
+@media(max-width:730px) and (orientation:portrait){
+header,footer{font-size:12px;gap:8px;min-height:56px}
+header .row{gap:14px}header .micro,#meta,aside label,aside input,small{display:none}
+main{display:grid;grid-template-rows:auto 1fr auto}
+section,aside{position:static}section{display:flex;flex-direction:column}
+h1{margin:14px 0 5px;font-size:32px}
+nav{flex-direction:row;gap:0;justify-content:space-between}
+nav button:before{display:none}nav button{font-size:12px}
+canvas{position:absolute;top:0;left:0;height:100%;width:100%;z-index:0}
+section,aside,#angles{z-index:1}
+aside{width:100%;grid-template-columns:1fr 1fr;gap:12px;grid-row:3;padding-bottom:12px}
+select{font-size:12px}#angles{bottom:70px;font-size:17px}
+}
+@media(max-width:375px){header .row{gap:9px}header a{gap:4px;font-size:11px}}
+@media(max-height:520px){
+header,footer{min-height:42px;font-size:12px}section,aside{top:4%}aside{width:136px;gap:8px}nav button{min-height:27px;font-size:12px}
+select{min-height:34px;font-size:12px}small,#meta,header .micro{display:none}
+h1{font-size:25px;margin:0 0 5px}#angles{font-size:15px;bottom:2%}
+}
+</style>
+</head>
+<body>
+<header><a href="suit.html"><strong>←</strong> Pressure suit</a><div class="row"><span class="micro">Ashfall &nbsp; / &nbsp; Rig study</span><a href="arm.blend" download>Blender <span>↓</span></a><a href="arm.glb" download>GLB <span>↓</span></a></div></header>
+<main>
+<canvas tabindex="0" aria-label="Three-dimensional arm study. Drag or use arrow keys to orbit. Pinch or scroll to zoom."></canvas>
+<div id="status" role="status">Loading arm…</div>
+<section><small>Work in progress &nbsp; / &nbsp; 01</small><h1>Left arm</h1>
+<nav aria-label="Inspection mode">
+<button data-mode="final" aria-pressed="true">Final</button><button data-mode="clay">Clay</button><button data-mode="loops">Edge loops</button><button data-mode="tris">Triangles</button><button data-mode="skin">Weights</button>
+</nav></section>
+<aside>
+<select id="layer" aria-label="Parts"><option value="full">Full assembly</option><option value="jamb">Jamb test</option><option value="soft">Soft layers</option><option value="hard">Rigid parts</option><option value="sleeve">Sleeve only</option><option value="hand">Glove only</option></select>
+<select id="view" aria-label="Camera"><option value="whole">Full arm</option><option value="elbow">Elbow</option><option value="hand">Glove</option><option value="cap">Shoulder</option><option value="back">Reverse</option></select>
+<label class="micro" for="light">Key light <output id="degrees">0°</output></label>
+<input id="light" type="range" min="-180" max="180" value="0">
+<label class="micro" for="zoom">Zoom <output id="ratio">100%</output></label>
+<input id="zoom" type="range" min="55" max="360" value="100">
+</aside>
+<div id="angles"></div><div id="meta" class="micro"></div>
+</main>
+<footer><button title="Play" id="play" aria-label="Play">▶</button><output id="read">000 / 200</output>
+<input id="timeline" type="range" aria-label="Test frame" min="0" max="200" value="0">
+<button id="bend">120°</button><button id="reset">Reset</button>
+</footer>
+<script type="module" src="./arm.js?v=1"></script>
+</body>
+</html>
