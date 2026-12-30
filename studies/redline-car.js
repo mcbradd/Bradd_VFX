@@ -287,42 +287,6 @@ vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water,float footprint,bool clos
  vec3 perturb=carBasis()*slope;
  return normalize(N+wet*(glass?1.:.46)*(perturb-N*dot(perturb,N)));
 }
-// Thin laminated canopy. The two glass interfaces are locally parallel,
-// so the emerging ray is parallel to the incident ray with a small offset.
-// All landmarks below are in Rosso body space and survive orbit and replay.
-vec3 cockpit(vec3 p,vec3 ray){
- vec3 c=vec3(.00085,.0015,.0024);
- if(ray.y<-.002){
-   float dist=(.615-p.y)/ray.y;
-   vec3 q=p+ray*dist;
-   if(dist>0.&&q.z>.34&&q.z<1.29){
-     float edge=exp(-sq((q.z-.72+.19*q.x*q.x)*39.));
-     float binnacle=(1.-smoothstep(.12,.21,abs(q.x)))*exp(-sq((q.z-.65)*11.));
-     c+=vec3(.003,.005,.007)+vec3(.009,.015,.019)*edge;
-     c+=vec3(.002,.012,.019)*binnacle;
-   }
- }
- if(ray.z<-.02){
-   float t=(-.07-p.z)/ray.z;
-   vec2 q=p.xy+t*ray.xy;
-   float hoop=abs(length((q-vec2(0.,.72))*vec2(1.,1.14))-.39);
-   if(t>0.)c+=vec3(.012,.018,.024)*exp(-sq(hoop*69.));
- }
- // The curved visor and fireproof shell sit behind the windshield.
- vec3 r=(p-vec3(.0,.893,.205))/vec3(.145,.165,.178);
- vec3 d=ray/vec3(.145,.165,.178);
- float b=dot(r,d),h=b*b-dot(d,d)*(dot(r,r)-1.);
- if(h>0.&&b<0.){
-   vec3 nrm=normalize(r+d*((-b-sqrt(h))/dot(d,d)));
-   float stripe=smoothstep(.018,.061,abs(nrm.x));
-   float visor=smoothstep(-.18,-.12,nrm.y)*(1.-smoothstep(.36,.41,nrm.y))*smoothstep(.05,.28,nrm.z);
-   float edge=pow(1.-sat(-dot(normalize(d),nrm)),3.);
-   c=mix(vec3(.029,.004,.002),vec3(.027,.032,.036),stripe)*(.23+.77*sat(nrm.y));
-   c=mix(c,vec3(.001,.002,.003)+vec3(.038,.041,.045)*exp(-sq((nrm.y-.22)*32.)),visor);
-   c+=vec3(.033,.018,.016)*edge;
- }
- return c;
-}
 // Analytic normal map in body metres. Differentiate a rounded valley
 // across each joint, with a wider, shallower response below pixel size.
 vec3 jointNormal(vec3 normal,vec3 gradient,float d,float width,inout float shadow){
@@ -351,6 +315,95 @@ vec3 coachwork(vec3 normal,inout float shadow){
    if(x>.48)normal=jointNormal(normal,vec3(sign(autoRaw.x)*df,0.,1.),front,wf,shadow);
  }
  return normal;
+}
+uniform sampler2D livery;
+vec3 printAt(vec2 p,vec2 center,vec2 size,vec2 tile,float rows){
+ vec2 uv=(p-center)/size*vec2(1.,-1.)+.5;
+ vec2 scale=vec2(.5,rows*.125);
+ vec2 coord=tile*vec2(.5,.125)+uv*scale;
+ vec2 dx=dFdx(coord),dy=dFdy(coord);
+ if(any(greaterThan(abs(uv-.5),vec2(.5))))return vec3(0.);
+ return textureGrad(livery,coord,dx,dy).rgb;
+}
+vec3 markings(vec3 paint,vec3 N,vec3 V,float water){
+ vec3 p=autoRaw;
+ float x=abs(p.x),s=sign(p.x);
+ vec2 side=vec2(-s*p.z,p.y);
+ vec3 ink=vec3(0.);
+ bool badge=false;
+ // Only print the outside of each panel. The thin intake returns are
+ // visible from the other side through the opening.
+ float outside=s*dot(V,carBasis()[0]);
+ if(autoPart==2){
+   if(x<.36&&p.z>1.32&&p.y>.27){
+     // Project along the slope of the bonnet, above the low splitter.
+     vec2 hood=vec2(p.x,.51*p.y-.86*p.z);
+     ink=printAt(hood,vec2(0.,-1.393),vec2(.475),vec2(0.,0.),4.);
+     ink+=printAt(hood,vec2(0.,-1.721),vec2(.414,.126),vec2(1.,4.),1.);
+     if(p.z>2.27){
+       badge=true;
+       ink=printAt(hood,vec2(0.,-1.878),vec2(.122,.134),vec2(1.,0.),4.);
+     }
+   }else if(x>.86&&outside>0.){
+     ink=printAt(side,vec2(-s*.674,.541),vec2(.325),vec2(0.,0.),4.);
+     ink+=printAt(side,vec2(-s*.062,.592),vec2(.527,.117),vec2(0.,4.),1.);
+     ink+=printAt(side,vec2(s*.617,.642),vec2(.405,.099),vec2(0.,5.),1.);
+     ink+=printAt(side,vec2(-s*2.002,.308),vec2(.292,.074),vec2(1.,5.),1.);
+     if(p.z< -1.78){
+       badge=true;
+       ink=printAt(side,vec2(s*1.955,.482),vec2(.241,.064),vec2(0.,7.),1.);
+     }
+     if(p.z>1.76&&p.y>.42){
+       badge=true;
+       ink=printAt(side,vec2(-s*1.963,.535),vec2(.102,.114),vec2(1.,0.),4.);
+     }
+   }
+ }else if(autoPart==3){
+   if(x>.98&&p.y>.77&&outside>0.){
+     ink=printAt(side,vec2(s*2.094,.935),vec2(.145),vec2(1.,0.),4.);
+   }else if(p.y>1.02&&p.z< -1.83){
+     ink=printAt(vec2(-p.x,p.z),vec2(0.,-2.044),vec2(1.56,.234),vec2(1.,4.),1.);
+   }else if(p.z< -2.08&&p.y>.39&&x<.49){
+     badge=true;
+     ink=printAt(vec2(-p.x,p.y),vec2(0.,.696),vec2(.531,.081),vec2(0.,6.),1.);
+   }
+ }
+ // Taper the paired pinstripes at both ends of the bonnet.
+ float lineX=x-.266-.024*(2.-p.z);
+ float aa=clamp(fwidth(lineX),.0006,.025);
+ if(autoPart==2&&p.y>.38&&p.z>1.36&&p.z<2.31){
+   float width=smoothstep(1.36,1.55,p.z)*(1.-smoothstep(2.05,2.31,p.z));
+   ink.b+=clamp(.5+(.016*width-abs(lineX))/aa,0.,1.)*min(1.,.032*width/aa);
+   ink.r+=clamp(.5+(.004*width-abs(lineX-.032))/aa,0.,1.)*min(1.,.008*width/aa);
+ }
+ float coverage=min(1.,dot(ink,vec3(1.)));
+ float relief=ink.b+.5*ink.r;
+ vec3 tx=dFdx(autoWorld),ty=dFdy(autoWorld);
+ vec3 slope=dFdx(relief)*cross(ty,N)+dFdy(relief)*cross(N,tx);
+ if(coverage<.002)return paint;
+ ink/=coverage;
+ if(badge)N=normalize(N-.0016*slope/max(.000001,abs(dot(tx,cross(ty,N)))));
+ float rough=badge?.175:.49-.14*water;
+ vec3 pigment=ink.r*vec3(.79,.765,.68)+ink.g*vec3(.009,.012,.021)+ink.b*vec3(.94,.46,.045);
+ vec3 f0=vec3(.028);
+ if(badge){
+   f0=ink.b*vec3(.94,.56,.17)+ink.r*vec3(.74,.78,.85)+ink.g*.048;
+   pigment=ink.g*vec3(.012,.019,.036);
+ }
+ vec3 R=reflect(-V,N);
+ vec3 spec=envBRDF(f0,rough,sat(dot(N,V)));
+ vec3 c=pigment*skyIrradiance(N)*(1.-spec)+spec*(skyRadiance(R,rough)+panels(autoWorld,R)*.5);
+ c+=serviceLight(pigment,f0,rough,N,V,normalize(vec3(.48,.85,.36)));
+ c+=serviceLight(pigment,f0,rough,N,V,normalize(vec3(-.62,.65,.49)));
+ c+=serviceLight(pigment,f0,rough,N,V,normalize(vec3(s,.26,-.32)));
+ if(badge)c+=spec*(.32+2.6*exp(-sq((R.y-.43)*10.))+.75*sat(R.x));
+ else{
+   // Diffuse the reflected strips across the satin film. Preserve the
+   // panel falloff and the wet road bounce along the lower skirts.
+   c+=spec*vec3(.65,.74,.9)*exp(-sq((R.y-.33)/.24));
+   c*=.58+.42*smoothstep(.09,.56,autoWorld.y);
+ }
+ return mix(paint,c,coverage);
 }
 void main(){
  if(pass==5){pixel=vec4(1.,float(autoFinish),float(autoPart),255.)/255.;return;}
@@ -425,8 +478,10 @@ void main(){
    base=vec3(.245,.0007,.0021)*(.32+.68*face);
    rough=.105+.035*dirt+.19*spray;
  }else if(glass){
-   base=vec3(0.);
-   rough=.12;
+   // Opaque black backing. Only the exterior and its water film reflect.
+   base=vec3(.002,.004,.007);
+   f0=vec3(.048,.057,.069);
+   rough=.105;
  }else if(powder||yellow){
    // Dielectric thermoset and clear enamel. Filter sub-pixel orange peel.
    float grain=(n(autoRaw*286.)-.5)*(1.-smoothstep(.001,.005,footprint));
@@ -554,19 +609,6 @@ void main(){
  }
  if(m==5)c=vec3(.68,.87,1.)*(1.6+lamp*5.);
  if(m==8)c=vec3(1.,.008,.023)*(.82+4.5*brake);
- if(glass){
-   vec3 cabinRay=refract(-V,N,.667)*carBasis();
-   float pillar=exp(-sq(18.*(abs(autoRaw.x+.35*cabinRay.x)-.33)));
-   float dash=smoothstep(-.64,-.35,cabinRay.y);
-   c+=vec3(.003,.007,.011)*(.16+.84*dash)*(1.-.85*pillar);
-   if(autoRaw.y>.57&&abs(autoRaw.x)<.61&&mirrored==0){
-     vec3 inside=cockpit(autoRaw+.006*cabinRay,-V*carBasis());
-     c+=inside*(1.-spec)*(.81-.29*water);
-     // A fainter second reflection is displaced by the inner laminate.
-     vec3 ghost=normalize(R+carBasis()*vec3(.003,.008,-.006));
-     if(closeUp)c+=.018*panels(autoWorld,ghost);
-   }
- }
  if(m==1||glass){
    float filmNoise=n(autoRaw*vec3(7.,21.,9.))-.5;
    c*=1.+(glass?.16:.035)*filmNoise;
@@ -602,6 +644,7 @@ void main(){
      fw*surface+.04*under*(1.-fw)+vec3(.76,.88,1.)*wetSpec*1.8;
    c=mix(c,wetColor,sat(water));
  }
+ if((m==1&&autoPart==2)||((m==1||m==2)&&autoPart==3))c=markings(c,N,V,water);
  c*=jointShade;
  if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*(powder?.24:2.3);
  if(pass==2&&autoPart>=14){
@@ -612,8 +655,99 @@ void main(){
  pixel=vec4(film(c),1.);
 }`
 
+// A single mipmapped set of coverage masks. Red = ivory, green = graphite,
+// blue = gold. The fragment shader lights these inks and metals separately.
+function liveryAtlas(gl){
+  const sheet=document.createElement('canvas')
+  sheet.width=sheet.height=1024
+  const c=sheet.getContext('2d',{alpha:false})
+  const ivory='#f00',dark='#0f0',gold='#00f'
+  function path(color,d){
+    c.fillStyle=color
+    c.fill(new Path2D(d))
+  }
+  function disc(x,y,r,color){
+    c.beginPath()
+    c.arc(x,y,r,0,2*Math.PI)
+    c.fillStyle=color
+    c.fill()
+  }
+  function word(label,x,y,w,h,color,italic=true){
+    c.save()
+    c.font='900 120px "Arial Black",Arial,sans-serif'
+    const m=c.measureText(label)
+    c.translate(x,y+h)
+    c.scale(w/m.width,h/m.actualBoundingBoxAscent)
+    if(italic)c.transform(1,0,-.165,1,0,0)
+    c.fillStyle=color
+    c.fillText(label,0,0)
+    c.restore()
+  }
+  // No. 27, a cut stencil in an ivory roundel with a double keyline.
+  disc(256,256,246,gold)
+  disc(256,256,237,dark)
+  disc(256,256,221,ivory)
+  c.save()
+  c.translate(20,21)
+  c.scale(.91,.91)
+  path(dark,'M103 219 L117 158 151 129 H263 L288 158 266 248 238 272 166 298 160 321 H251 L237 381 H73 L96 276 125 249 201 222 208 189 H173 L165 219Z')
+  path(dark,'M308 129 H457 L443 190 326 381 H248 L375 190 H294Z')
+  c.restore()
+  // Voltara: a split V in a shield, inset enamel and stepped metal lip.
+  c.save()
+  c.translate(512,0)
+  const shield='M36 66 Q256 -4 476 66 L443 274 Q424 391 256 494 Q88 391 69 274Z'
+  for(const [k,col] of [[1,dark],[.962,gold],[.862,dark]]){
+    c.save()
+    c.translate(256,240)
+    c.scale(k,k)
+    c.translate(-256,-240)
+    path(col,shield)
+    c.restore()
+  }
+  path(gold,'M101 139 L180 148 256 280 336 148 414 139 256 393Z')
+  path(ivory,'M195 113 H317 L256 222Z')
+  c.restore()
+  // Sponsor lockups. Each uses a distinct silhouette at racing distance.
+  c.save()
+  c.translate(0,512)
+  path(gold,'M14 104 L61 22 H109 L63 104Z M78 104 L125 22 H166 L120 104Z')
+  word('KYNEX',168,21,321,84,ivory)
+  c.translate(0,128)
+  disc(72,64,55,ivory)
+  disc(72,64,32,'#000')
+  path(gold,'M3 101 L146 11 121 52 27 112Z')
+  word('ORVEX',152,26,342,76,ivory,false)
+  c.translate(0,128)
+  path(ivory,'M12 25 H63 L85 61 111 25 H158 L85 111Z')
+  word('VOLTARA',171,31,320,65,ivory,false)
+  c.translate(0,128)
+  word('V12',25,18,228,91,ivory)
+  path(gold,'M265 107 L303 20 H492 L454 107Z')
+  word('R',322,35,98,57,dark)
+  c.restore()
+  c.save()
+  c.translate(512,512)
+  word('VOLTARA',13,29,486,71,ivory,false)
+  c.translate(0,128)
+  path(gold,'M12 62 L45 10 H112 L146 62 112 116 H45Z')
+  path(dark,'M46 62 L63 39 H97 L112 62 97 86 H63Z')
+  word('HEXAFLUX',162,32,326,64,ivory)
+  c.restore()
+  const texture=gl.createTexture()
+  gl.activeTexture(gl.TEXTURE6)
+  gl.bindTexture(gl.TEXTURE_2D,texture)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  const ext=gl.getExtension('EXT_texture_filter_anisotropic')
+  if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  gl.activeTexture(gl.TEXTURE1)
+  return texture
+}
+
 export function carLayer(gl,scene,lighting,probe){
-  let geometry,main,wire
+  let geometry,main,wire,atlas
 
   function upload(buffer){
     const vao=gl.createVertexArray()
@@ -628,6 +762,7 @@ export function carLayer(gl,scene,lighting,probe){
   }
   function prepare(){
     if(main)return
+    atlas=liveryAtlas(gl)
     geometry=assemble()
     main=upload(geometry.vertices)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
@@ -645,6 +780,12 @@ export function carLayer(gl,scene,lighting,probe){
         }
       }
       if(!main)prepare()
+      if(u.livery){
+        gl.activeTexture(gl.TEXTURE6)
+        gl.bindTexture(gl.TEXTURE_2D,atlas)
+        gl.uniform1i(u.livery,6)
+        gl.activeTexture(gl.TEXTURE1)
+      }
       if(u.bodyDepth){
         gl.activeTexture(gl.TEXTURE4)
         gl.bindTexture(gl.TEXTURE_2D,m.opaqueDepth||probe)

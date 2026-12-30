@@ -67,6 +67,26 @@ async function run(){
       gl.bindTexture=(target,tex)=>bind(target,tex===atlas?black:tex)
       const skyOff=read(0,1.14)
       gl.bindTexture=bind
+      // Remove the livery in isolation. Both sides should expose bright
+      // satin graphics and warm gold over the underlying red body.
+      gl.activeTexture(gl.TEXTURE6)
+      const decals=gl.getParameter(gl.TEXTURE_BINDING_2D)
+      if(!decals||decals===atlas)throw Error('Missing livery masks')
+      const markings=[]
+      for(const yaw of [1.14,-2.12]){
+        const parts=read(5,yaw),marked=read(0,yaw)
+        gl.bindTexture=(target,tex)=>bind(target,tex===decals?black:tex)
+        const bare=read(0,yaw)
+        gl.bindTexture=bind
+        let ivory=0,gold=0
+        for(let i=0;i<parts.length;i+=4){
+          if(parts[i+1]!==1||parts[i+2]!==2||marked[i+1]-bare[i+1]<45)continue
+          if(marked[i+2]>120)ivory++
+          if(marked[i]-marked[i+2]>80&&marked[i+1]>105)gold++
+        }
+        if(ivory<500||gold<50)throw Error('Missing livery at '+yaw)
+        markings.push({yaw,ivory,gold})
+      }
       gl.deleteTexture(black)
       const materials={}
       for(const m of [1,4,10,13,14,15]){
@@ -127,7 +147,7 @@ async function run(){
         for(let d=1;d<=8;d++)if(finish(y+d)!==1)throw Error('Grille intersects paint at '+x)
         last=y
       }
-      return {body,wheels,yellow,materials,scarlet,glints,wetChange,sidewalls,largestStep}
+      return {body,wheels,yellow,markings,materials,scarlet,glints,wetChange,sidewalls,largestStep}
     })
     console.log(report)
     assert(report.largestStep<=3,'Stepped intake edge')

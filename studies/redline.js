@@ -2,7 +2,7 @@ import {nightMap,nightGLSL} from './redline-light.js?v=1'
 import {rainSurface} from './redline-rain.js?v=4'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlineMotion, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=15'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=30'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=31'
 import {fxLayers} from './redline-fx.js?v=24'
 import {createExposure} from './redline-post.js?v=9'
 
