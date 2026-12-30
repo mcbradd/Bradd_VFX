@@ -29,7 +29,7 @@ function sync(){
  if(playing&&!document.hidden){
   if(live)raf=requestAnimationFrame(frame)
   else {
-   if(!video.hasAttribute('src')) video.src='start.mp4?v=2'
+   if(!video.hasAttribute('src')) video.src='start.mp4?v=3'
    if(video.error)video.load()
    if(resumeTime!==null)video.currentTime=(resumeTime+13.5)%15
    video.play().catch(()=>{
@@ -59,7 +59,7 @@ function fallback(){
   if(previewReleased){
    previewReleased=false
    video.preload='auto'
-   video.src='start.mp4?v=2'
+   video.src='start.mp4?v=3'
   }
   if(video.hasAttribute('src')&&!video.error)video.currentTime=(time+13.5)%15
  }
@@ -105,12 +105,12 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage,loadScene}=await import('./studies/stage.js?v=43')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=44')
   if(ticket!==attempt)return
   // Fetch dependencies during driver warmup. The actual selection below
   // handles errors and reuses the same modules and car preparation.
   loadScene?.(3).catch(()=>{})
-  import('./studies/redline-car.js?v=18').then(m=>m.prepareCar()).catch(()=>{})
+  import('./studies/redline-car.js?v=19').then(m=>m.prepareCar()).catch(()=>{})
   // Let the decoder submit the first frame before synchronous scene setup.
   // A stalled or unavailable preview should never delay the scene indefinitely.
   if(playing&&!failed&&video.readyState<2&&resumeTime===null){

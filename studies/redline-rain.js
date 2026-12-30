@@ -1,7 +1,20 @@
-// One strike per 22 cm cell on the apron. The parked study uses the same
-// seed and absolute impact time in the rain pass and the reflected road.
-// The calibrated shot retains its original spray, shutter and exposure.
+// Both the road and the airborne effects use the same lamp locations.
+// Coordinates are in metres in the sprung frame at rest.
 export const rainField=`
+vec3 headGuide(float side,float u){
+ float x=mix(.467,1.02,u);
+ float curve=u*(1.-u);
+ return vec3(side*x,mix(.349,.434,u)+.026*curve,mix(2.41,2.126,u)+.083*curve);
+}
+vec3 tailGuide(float side,float u){
+ return vec3(side*mix(.533,.9635,u),.6655,mix(-2.145,-2.1275,u));
+}
+vec3 tailStripe(float side,float u,float row){
+ vec3 guide=tailGuide(side,u);
+ return guide+row*vec3(side*mix(-.021,.0015,u),.0255,mix(-.010,-.0155,u));
+}
+vec3 centerGuide(float u){return vec3(0.,mix(.1885,.3255,u),-2.22);}
+// One strike per 22 cm cell on the apron.
 const float cellSize=.22;
 vec3 groundStrike(vec2 cell){
  float id=cell.x+64.+128.*(cell.y+64.);
@@ -16,9 +29,10 @@ vec3 groundStrike(vec2 cell){
 }
 float inBeam(vec3 p){
  vec3 q=worldToCar(p);
- float d=max(0.,q.z-2.28);
- float x=abs(q.x)-.74-.06*d;
- float y=q.y-.34+.055*d;
+ vec3 source=headGuide(1.,.5);
+ float d=max(0.,q.z-source.z);
+ float x=abs(q.x)-source.x-.06*d;
+ float y=q.y-source.y+.055*d;
  return smoothstep(.015,.22,d)*exp(-.19*d-sq(x/(.32+.22*d))-sq(y/(.082+.087*d)));
 }
 `
@@ -33,7 +47,7 @@ vec3 rainWave(vec3 p,float range){
  float age=strikeData.z;
  if(age<0.||age>.224)return vec3(0.);
  vec3 local=worldToCar(vec3(strikeData.x,0.,strikeData.y));
- if(abs(local.x)<1.14&&abs(local.z)<2.55)return vec3(0.);
+ if(abs(local.x)<1.118&&local.z> -2.259&&local.z<2.533)return vec3(0.);
  vec2 v=p.xz-strikeData.xy;
  float dist=length(v);
  float width=.004+.58*range/(resolution.y*lens());

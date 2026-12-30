@@ -18,7 +18,21 @@ uniform highp sampler2D carDepth;
 uniform mat3 basisNow,basisA,basisB;
 uniform vec3 originNow,originA,originB;
 uniform vec4 filmNow,filmA,filmB,rotation;
-uniform vec2 steering;
+uniform vec2 steering,steerDelta;
+uniform vec3 hubSize,bodyNow,bodyA,bodyB;
+uniform float rearHalfTrack;
+mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 sprung(vec3 p,vec3 pose){
+ p.yz=turn(-pose.x)*p.yz;
+ p.xy=turn(pose.y)*p.xy;
+ p.y+=hubSize.y+pose.z;
+ return p;
+}
+vec3 wheelPoint(vec3 hub,vec3 p,float phase,float angle){
+ p.yz=turn(phase)*p.yz;
+ p.zx=turn(angle)*p.zx;
+ return hub+p;
+}
 vec2 locate(vec3 p,vec3 eye,mat3 view,vec4 film){
  vec3 q=(p-eye)*view;
  return film.xy-film.zw*q.xy/q.z;
@@ -40,17 +54,28 @@ vec3 integrate(vec3 c){
  vec3 p=originNow+ray*(.06/(1.000125-d));
  // Approximate each wheel by its steered cylinder. Add the tangential
  // velocity from its measured phase change, independent of chassis travel.
- vec3 hub=vec3(sign(p.x)*.982,.348,sign(p.z)*1.64);
+ vec3 hub=vec3(sign(p.x),1.,sign(p.z))*hubSize;
  int wheel=(p.z<0.?2:0)+(p.x<0.?1:0);
+ if(wheel>=2)hub.x=sign(p.x)*rearHalfTrack;
  float a=wheel<2?steering[wheel]:0.;
- vec3 axle=vec3(cos(a),0.,-sin(a));
  vec3 v=p-hub;
- float lateral=dot(v,axle);
- vec3 r=v-lateral*axle;
- vec3 delta=vec3(0.);
- if(abs(lateral)<.157&&dot(r,r)<.349*.349)
-   delta=.5*rotation[wheel]*cross(axle,r);
- vec2 drift=locate(p+delta,originB,basisB,filmB)-locate(p-delta,originA,basisA,filmA);
+ v.zx=turn(-a)*v.zx;
+ vec3 start,end;
+ if(abs(v.x)<.166&&length(v.yz)<hubSize.y+.001){
+   float change=wheel<2?.5*steerDelta[wheel]:0.;
+   float spin=.5*rotation[wheel];
+   start=wheelPoint(hub,v,-spin,a-change);
+   end=wheelPoint(hub,v,spin,a+change);
+ }else{
+   // Remove the instantaneous sprung pose before evaluating the two
+   // endpoints. Pitch and roll move the light guides against the wheels.
+   p.y-=hubSize.y+bodyNow.z;
+   p.xy=turn(-bodyNow.y)*p.xy;
+   p.yz=turn(bodyNow.x)*p.yz;
+   start=sprung(p,bodyA);
+   end=sprung(p,bodyB);
+ }
+ vec2 drift=locate(end,originB,basisB,filmB)-locate(start,originA,basisA,filmA);
  float pixels=length(drift*size);
  if(pixels<1.)return c;
  float taps=clamp(ceil(pixels*.5),1.,9.);
@@ -118,7 +143,7 @@ function transition(from,to,t,grid){
  return samples
 }
 
-export function createExposure(gl,batch,pose){
+export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,halfBase:1.64}){
  const {p:pipeline,u}=batch.add(vertex,fragment)
  const source=gl.createTexture(),sum=gl.createTexture(),buffer=gl.createFramebuffer()
  const extension=gl.getExtension('WEBGL_debug_renderer_info')
@@ -241,6 +266,12 @@ export function createExposure(gl,batch,pose){
        camera(b,u.originB,u.basisB,u.filmB,controls)
        gl.uniform4fv(u.rotation,b.wheelSpin.map((spin,j)=>spin-a.wheelSpin[j]))
        gl.uniform2fv(u.steering,m.wheelSteer)
+       gl.uniform2fv(u.steerDelta,b.wheelSteer.map((angle,j)=>angle-a.wheelSteer[j]))
+       gl.uniform3f(u.hubSize,rig.halfTrack,rig.radius,rig.halfBase)
+       gl.uniform1f(u.rearHalfTrack,rig.rearHalfTrack??rig.halfTrack)
+       gl.uniform3fv(u.bodyNow,m.suspension||[0,0,0])
+       gl.uniform3fv(u.bodyA,a.suspension||[0,0,0])
+       gl.uniform3fv(u.bodyB,b.suspension||[0,0,0])
        gl.activeTexture(gl.TEXTURE4)
        gl.bindTexture(gl.TEXTURE_2D,m.opaqueDepth)
        gl.uniform1i(u.carDepth,4)

@@ -273,7 +273,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage}=await import('./stage.js?v=43')
+    const {createStage}=await import('./stage.js?v=44')
     if(ticket!==token)return
     if(!stage){
       stage=createStage(canvas)
@@ -425,7 +425,7 @@ function setSound(on){
   sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
 }
 async function loadMix(){
-  const response=await fetch('./redline.wav?v=1')
+  const response=await fetch('./redline.wav?v=2')
   if(!response.ok)throw new Error('Audio unavailable')
   const buffer=await audio.decodeAudioData(await response.arrayBuffer())
   // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
@@ -498,7 +498,7 @@ async function startSound(hold=false,automatic=false){
     }else{
       // Safari needs audible play() in the tap itself. Unmuting later can
       // lose the gesture and cause the browser to pause the element.
-      media??=new Audio('./redline.wav?v=1')
+      media??=new Audio('./redline.wav?v=2')
       media.loop=true
       media.muted=false
       if(media.readyState||elapsed)media.currentTime=elapsed

@@ -1,9 +1,9 @@
-import {rainSurface} from './redline-rain.js?v=1'
+import {rainSurface} from './redline-rain.js?v=2'
 import {createSpace,createProgramBatch} from './space.js?v=14'
-import {redlineMotion, motionGLSL, installMotion} from './redline-motion.js?v=13'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=18'
-import {fxLayers} from './redline-fx.js?v=16'
-import {createExposure} from './redline-post.js?v=6'
+import {redlineMotion, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=14'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=19'
+import {fxLayers} from './redline-fx.js?v=17'
+import {createExposure} from './redline-post.js?v=7'
 
 // World coordinates are metres. The garage and the motorway are deliberately
 // oblique to each other. All cameras, including the one below the road, use
@@ -384,257 +384,29 @@ vec3 unfilm(vec3 rgb){
 // supplements a sub-pixel emitter even when a half-size mirror misses it.
 vec3 wetLamps(vec3 eyePos,vec3 dir,float grain,vec2 facets){
  vec3 r=vec3(0.);
- vec3 inCar=worldToCar(eyePos);
- float carRange=max(length(inCar.xz),.001);
- float lateralRatio=inCar.x/carRange;
- float sideView=smoothstep(.18,.59,abs(lateralRatio));
- float low=1.-smoothstep(.41,.85,eyePos.y);
- float pool=smoothstep(.17,.31,eyePos.y)*(1.-smoothstep(.48,.61,eyePos.y));
- float distant=smoothstep(8.,11.,carRange);
- // The dipped beam and running strip share a housing. At a grazing
- // view the lower louver clips the corner closest to the centerline.
- float profile=smoothstep(.54,.8,abs(lateralRatio));
- float approach=pool*(1.-profile)*(1.-smoothstep(6.5,7.15,carRange));
- float running=approach*(1.-sat(lamp));
- float headOn=1.-smoothstep(.09,.4,abs(lateralRatio));
- float elevated=smoothstep(.76,.98,eyePos.y);
- float high=elevated*(1.-distant);
- float lowFar=distant*(1.-elevated);
- float highFar=distant*elevated;
- vec2 along=normalize(dir.xz+vec2(1e-6)),crossDir=vec2(along.y,-along.x);
- float slope=dir.y/max(.001,length(dir.xz));
+ vec3 view=normalize(worldToCar(eyePos));
+ vec2 along=normalize(dir.xz+vec2(.000001)),across=vec2(along.y,-along.x);
+ // Integrate short sections of each guide in the mirrored view.
+ // Surface slope broadens the image along the direction of drainage.
  for(int i=0;i<4;i++){
    float side=i%2==0?-1.:1.;
    bool front=i<2;
-   float nz=front?1.:-1.;
-   float facing=smoothstep(1.66,3.25,nz*inCar.z);
-   float corner=smoothstep(.73,.93,side*lateralRatio)*(1.-smoothstep(.21,.52,nz*inCar.z/carRange));
-   if(front)facing=max(facing,corner*smoothstep(-.07,.18,inCar.z/carRange));
-   // The outer prism wraps around the front shoulder. It can reflect in
-   // the water while the recessed line still faces away from the eye.
-   float axial=nz*inCar.z/carRange;
-   float flankGuide=front?smoothstep(.74,.96,side*lateralRatio):0.;
-   // A low ray sees more of the diffuser below the lip. At a steep
-   // angle the slotted housing limits the outgoing vertical spread.
-   float underLip=1.-smoothstep(.53,.69,eyePos.y);
-   float roll=flankGuide*(1.-smoothstep(.015,.286,axial));
-   if(roll>.001){
-     vec3 shoulder=carToWorld(vec3(1.003*side,.31,2.407))-eyePos;
-     float d=max(.1,dot(shoulder.xz,along));
-     float height=2.*eyePos.y+shoulder.y;
-     float depth=max(.1,length(shoulder.xz));
-     float exitSlope=height/depth;
-     float incidence=dot(-shoulder.xz,axleBasis()[2].xz)/depth;
-     float aperture=smoothstep(-.80-.13*underLip,-.39,incidence);
-     float angle=smoothstep(-.52,.03,incidence);
-     float width=mix(.003,.0048,angle)+underLip*mix(.0002,.0031,angle);
-     float breadth=.019-.0095*smoothstep(.115,.185,exitSlope)+underLip*.003;
-     float x=dot(crossDir,shoulder.xz)/d;
-     float y=slope+height/d;
-     float scatter=exp(-sq(x/width)-sq((y-.002)/breadth));
-     // Both lobes share the corner. Remove the portion already covered
-     // by the front aperture as the guide turns toward the viewer.
-     float overlap=mix(facing*(1.+.52*(1.-facing)),.18*facing,underLip);
-     float prism=aperture*mix(1.65,2.3,underLip)*(1.-overlap);
-     r+=vec3(.83,.84,.975)*roll*scatter*prism*(.68+.45*grain);
+   float facing=smoothstep(-.04,.38,front?view.z+.24*view.x*side:-view.z);
+   if(facing==0.)continue;
+   float light=0.;
+   for(int j=0;j<6;j++){
+     float u=(float(j)+.5)/6.;
+     vec3 q=carToWorld(front?headGuide(side,u):tailGuide(side,u));
+     q.y=-q.y;
+     vec3 delta=q-eyePos;
+     float depth=dot(delta.xz,along);
+     if(depth<=0.)continue;
+     float lateral=dot(delta.xz,across)+facets.x*.024;
+     float height=delta.y-depth*dir.y/max(.001,length(dir.xz))+facets.y*.16;
+     float width=.054+.004*depth;
+     light+=exp(-sq(lateral/width)-sq(height/(.17+.036*depth)))*.06/width;
    }
-   if(facing<.01)continue;
-   // The louver hides the return at each end from the road surface.
-   float nearSide=smoothstep(-.7,1.4,side*inCar.x);
-   vec3 p=carToWorld(front?vec3((.482-(.034+.073*distant)*nearSide)*side,.311,2.534):vec3(.313*side,.7225,-2.513));
-   vec3 b=carToWorld(front?vec3((.988+.079*sideView*(1.-nearSide))*side,.365,2.305):vec3(0.972*side,0.706,-2.368));
-   float rake=sideView*(1.-nearSide);
-   float skim=pool*smoothstep(.44,.75,abs(lateralRatio))*nearSide;
-   float grazing=pool*nearSide*sideView*(1.-approach);
-   // The curved inboard lip is exposed below the projector bank.
-   // It narrows toward the return and partly closes at grazing angles.
-   float lipView=low*nearSide*(1.-profile);
-   float upperView=high*(1.-headOn);
-   // Lateral slope and reflector cutoff change how the guide is
-   // exposed on the far and near sides of the brushed pavement.
-   float face=pool*headOn;
-   float obliqueFar=(1.-nearSide)*approach;
-   float crossFall=highFar*profile;
-   float upperCenter=high*headOn;
-   // Angular visibility of the two surfaces behind the diffuser.
-   // A foreshortened lens exposes its curled rim at a shallower angle.
-   float nearLip=lowFar*sideView*nearSide;
-   float direct=highFar*headOn;
-   float overhang=sideView*(1.-pool)*(1.-distant)*(1.-high)*smoothstep(.50,.75,-lateralRatio);
-   float curl=grazing*nearSide;
-   float sideWet=smoothstep(.48,.66,lateralRatio)*(1.-distant)*nearSide;
-   float returnView=pool*profile*nearSide;
-   float edge=nearSide*smoothstep(.66,.80,abs(lateralRatio))*(1.-distant)*(1.-high);
-   float bent=edge*smoothstep(.10,.39,axial);
-   float dipped=obliqueFar*sat(lamp);
-   if(front){
-     // The black housing clips the luminous aperture differently at
-     // the two ends. Offsets here are metres along the vehicle axle.
-     float inner=.04-.041*approach-.01*running+.008*headOn+.032*skim+.007*pool+.059*distant-.015*rake;
-     float outer=-.048+.011*running+.056*pool-.038*sideView+.006*distant-.012*approach;
-     inner+=grazing*mix(.103,.032,profile)-.034*high-.019*lowFar+(.032-.038*profile)*highFar;
-     outer+=grazing*mix(.077,.21,profile)+high*mix(-.04,.04,headOn)+highFar*mix(.045,-.109,profile);
-     inner-=.074*lipView+.022*pool*headOn+.070*upperView+.037*crossFall;
-     outer+=.005*lipView-.002*upperView;
-     inner+=.029*sideWet+.036*returnView-.008*approach;
-     outer+=.044*sideWet-.024*crossFall;
-     inner-=.00158*obliqueFar+.0901*crossFall+.0024*upperCenter;
-     inner+=.0033*direct-.0553*nearLip+.019*overhang-.010*curl;
-     outer-=.0011*obliqueFar+.0924*crossFall-.0015*upperCenter;
-     outer+=.00465*direct+.00288*nearLip+.025*overhang+.037*curl;
-     p.xz+=axleBasis()[0].xz*side*inner;
-     b.xz+=axleBasis()[0].xz*side*outer;
-     // At a glancing angle the lit end curls back toward the tire.
-     b.xz-=axleBasis()[2].xz*.062*bent;
-     p.xz+=axleBasis()[2].xz*.01*bent;
-   }
-   // Grazing light sees a short, glossy painted lip just outboard
-   // of the white guide. Its wider red return tracks the front corner.
-   if(front){
-     vec3 lip=carToWorld(vec3(1.076*side,.165,2.34))-eyePos;
-     vec3 edge=carToWorld(vec3(.397*side,.246,2.586))-eyePos;
-     vec2 angular=vec2(dot(crossDir,lip.xz),dot(lip.xz,along)*slope+eyePos.y+.165);
-     vec2 inner=vec2(dot(crossDir,edge.xz),dot(edge.xz,along)*slope+eyePos.y+.246);
-     float lobe=exp(-sq(angular.x/.122)-sq(angular.y/.149));
-     float bevel=exp(-sq(inner.x/.065)-sq(inner.y/.142));
-     float red=.20*nearSide*(.06+.94*pool)*lobe+.11*(1.-nearSide)*approach*bevel;
-     float recess=exp(-sq(inner.x/.028)-sq(inner.y/.099));
-     red+=obliqueFar*.36*recess;
-     red+=.026*nearSide*sideView*low*exp(-sq(inner.x/.316)-sq(inner.y/.264));
-     // At shallow views the sill and its curled trailing edge pick
-     // up a red return just below the reflected white aperture.
-     float oblique=nearSide*sideView;
-     float heel=exp(-sq((inner.x+.103*side+.15*inner.y)/.119)-sq((inner.y+.203)/.162));
-     float spill=.075*oblique*(.12+.88*profile)*low;
-     red+=heel*spill;
-     float sill=exp(-sq((inner.x-.043*side-.25*inner.y)/.184)-sq((inner.y+.206)/.173));
-     red+=.44*sill*oblique*profile*pool;
-     r+=vec3(1.,.015,.036)*grain*facing*red;
-   }
-   float u=dot(crossDir,p.xz-eyePos.xz),v=dot(crossDir,b.xz-eyePos.xz);
-   float h=sat(u/(u-v+.00001));
-   if(front)h=max(h,.65*corner);
-   p=mix(p,b,h);
-   float lengthToLight=dot(p.xz-eyePos.xz,along);
-   if(lengthToLight<.15)continue;
-   // Fine facets scatter the edges of the light pool. Keep the broad
-   // lobe centered on the projected guide and vary the narrower return.
-   float sideError=mix(u,v,h)/lengthToLight;
-   sideError+=.0014*(grain-.7)*(.2+low);
-   float dy=slope+(eyePos.y+p.y)/lengthToLight;
-   float blur=.0044+.0168/(.76+eyePos.y);
-   if(front){
-     // Beam tilt, shift and angular width in radians. Fit the response
-     // over camera elevation, range and angle to the car.
-     float tilt=-.003+.0064*pool+.0082*rake+.004*approach+.0082*grazing;
-     tilt+=.0064*lowFar+high*(.0006+.004*sideView);
-     float centerShift=-.00955+pool*(.0081*approach-.0155*rake-.0077*headOn);
-     centerShift+=nearSide*(.007*lateralRatio-.0033*profile-.0038*sideView);
-     dy+=centerShift-.0098*running+.0122*distant+.0053*high-.003*elevated+.005*lipView;
-     blur=.01774+.01248*pool-.00485*running-.0023*headOn;
-     blur+=.00569*highFar*sideView+high*(.00367*sideView-.00843);
-     blur+=approach*(.00371*nearSide+.00417*lateralRatio)-.00507*distant*lateralRatio-.00084*lowFar;
-     dy+=.0047*returnView-.0015*sideWet-.00022*approach;
-     // A low eye catches the underside of the lamp nearest the viewer.
-     // The lowered exit moves that lobe closer to the tire shadow.
-     float underside=nearSide*running*sideView;
-     dy-=.030*underside;
-     blur*=1.+.051*crossFall-.014*returnView-.016*pool*headOn-.020*sideWet-.004*approach;
-     float lightStrip=obliqueFar*running;
-     dy+=-.00014*lightStrip-.0013*obliqueFar+.0002*face;
-     blur*=1.+.0052*lightStrip-.006*face;
-     blur*=1.+.106*direct+.016*overhang+.082*crossFall-.090*obliqueFar+.100*nearLip;
-     dy+=.0038*crossFall-.00536*direct-.00359*nearLip+.0152*overhang+.0008*obliqueFar+.0025*curl;
-     dy-=.001*upperCenter;
-     dy+=mix(.003,-.002,smoothstep(.37,.6,axial))*bent-.002*dipped+.004*flankGuide*corner*underLip;
-     blur*=1.+.085*bent-.01*dipped;
-     tilt+=.00244*face-.00125*crossFall+.0012*upperCenter+.00031*obliqueFar;
-     tilt+=.0012*direct-.000685*nearLip+.00405*curl;
-     tilt-=(.00191*running+.00015)*obliqueFar+.00178*face;
-     dy-=(2.*h-1.)*tilt;
-     sideError-=(.00045+.00065*approach)*side*clamp(dy/blur,-2.,2.);
-   }else{
-     // The rear guide is wider and higher than the running lights.
-     dy+=.003285-.00546*lateralRatio;
-     sideError+=.00059+.00238*lateralRatio;
-     blur*=.973;
-   }
-   // The beam sees slightly different normals across the shallow film.
-   // Roll off from the flat aperture to the rounded end of the guide.
-   float ends=smoothstep(0.,.16,min(h,1.-h));
-   float integrated=0.;
-   if(front){
-     // The bright center samples many small slopes. Fold their remaining
-     // variance into its angular width and keep the broken outer return.
-     float fill=exp(-sq(sideError*305.)-sq(dy/blur));
-     integrated=smoothstep(.16,.73,fill)*sat(.814-.414*pool-.26*approach-.594*highFar+.55*dipped);
-     blur*=sqrt(1.+.0392*integrated)*(1.+.014*high);
-     // The rounded end directs a wider skirt toward the foreground.
-     float tip=lowFar*nearSide*smoothstep(.62,.94,h)*smoothstep(.65,1.5,-dy/blur);
-     dy+=blur*(.72*tip-.077*running-.016*high);
-     float scatter=.54+.22*pool+.46*approach+.045*sideWet-.152*distant;
-     dy+=blur*(1.-integrated)*(facets.x*(.454-.0592*crossFall+.0475*obliqueFar)*scatter-(.475*face+.336*nearLip)*facets.y);
-     // Lateral deflection slides along a nearby finite guide. Its ends
-     // still fall away to the full cross-slope of the pavement.
-     sideError+=(1.-integrated)*.0043*facets.y*scatter*(1.-.706*ends*approach);
-     blur*=.76+.24*ends;
-   }
-   float spot=exp(-sq(sideError*(front?340.:358.))-sq(dy/blur));
-   float wing=front?1.-.73*obliqueFar:1.;
-   spot+=.021*wing*exp(-sq(sideError*61.)-sq(dy*.39/blur));
-   float relief=grain;
-   float power=front?.76+.18*lamp:1.42+1.34*brake;
-   if(front){
-     power*=mix(1.,.346+.53*lamp,low);
-     // The light housing masks the opposite beam at oblique angles.
-     // The brushed wet lanes return the two directions differently.
-     float across=smoothstep(.53,.64,lateralRatio)*(1.-pool);
-     float downLane=1.-smoothstep(-.72,-.11,lateralRatio);
-     float gain=.97+.17*grazing*(1.-profile)+pool*(.456*rake+.976*downLane-.184)-.484*skim;
-     gain-=.736*high+1.009*distant+1.256*across+.264*smoothstep(.45,.68,-lateralRatio);
-     gain+=profile*(.613*distant-.811*highFar)-approach*(1.135*lateralRatio+.31*rake);
-     gain+=(2.*h-1.)*(.434*sideView+.509*approach+.185*lowFar+.42*high+.061*returnView);
-     gain+=.096*lipView-.230*pool*headOn-.282*upperView;
-     gain+=.063*upperCenter-.017*face-.36*nearSide*running*sideView;
-     gain+=(2.*h-1.)*(.18*obliqueFar+.314*face-.076*crossFall+.365*direct+.70*nearLip);
-     gain+=.17*bent+.15*dipped+.24*flankGuide*corner*underLip;
-     power*=exp(clamp(gain,-2.,1.97))*(1.+1.42*corner)*(1.-.96*rake*profile);
-     // Smooth water returns a broken image of the aperture. Between
-     // the specular grains the same footprint receives diffuse light.
-     float diffuse=.368+.241*pool-.429*running+.26*grazing*profile;
-     diffuse+=high*mix(-.43,-.10,headOn)+.38*lowFar+highFar*mix(.135,-.33,profile);
-     float glint=.023+2.51*smoothstep(-.27,.21,facets.y+.35*facets.x);
-     float spread=clamp(.59+.45*approach-.04*profile+.14*lowFar-.10*high+.11*pool*headOn,.28,1.);
-     diffuse+=.363*pool*headOn-.13*distant;
-     diffuse+=.04*face-.167*obliqueFar-.012*crossFall;
-     glint*=max(.2,1.+facets.x*(.868*obliqueFar-.368*face-.783*crossFall+.364*upperCenter));
-     glint=pow(glint,1.+.097*obliqueFar-.064*face-.124*crossFall-.043*upperCenter);
-     float textured=mix(grain,.76,sat(diffuse))*mix(1.,glint,spread);
-     relief=mix(textured,.64-.02*high,integrated)*(.68+.32*ends);
-     spot*=mix(1.,smoothstep(.03,.5,spot),running+.36*profile*highFar);
-     // The projector is recessed behind the running strip. At a grazing
-     // viewing angle the lip clips its broad skirt and reveals the core.
-     float focus=1.71*crossFall+.341*curl+.173*direct+.12*upperCenter+.268*nearLip;
-     float width=1.95+.72*crossFall+.25*curl;
-     float aim=.39-.327*crossFall-.096*curl-.022*direct;
-     float beam=exp(-sq(sideError*325.)-sq((dy-aim*blur)*width/blur));
-     spot=spot*(1.-.43*focus)+beam*focus*2.27;
-     spot*=1.+(.41*crossFall+.101*obliqueFar+.21*curl)*(2.*h-1.);
-     power*=1.+.112*curl+.019*face-.046*nearLip;
-     spot*=1.+(2.*h-1.)*((.059*running+.024)*obliqueFar+.234*face);
-     spot*=max(.06,1.+facets.x*((.051-.441*running)*obliqueFar-.483*face-.39*nearLip));
-     // The projecting lip shades the light reflected just under
-     // the outer tip. Keep it on the guide as the camera swings past.
-     spot*=1.-.44*nearLip*smoothstep(.70,1.,h);
-   }else{
-     // The broad pink return on the pavement comes from light scattered
-     // by the water mist. The narrower core stays coupled to the brake.
-     power*=exp(.058-.085*lateralRatio);
-     relief=mix(relief,.79,.984);
-     float spill=exp(-sq(sideError*18.)-sq(dy*16.)-.296+1.315*lateralRatio);
-     r+=vec3(.086,.045,.059)*facing*spill;
-   }
-   r+=facing*spot*power*relief*(front?vec3(.83,.84,.975):vec3(1.,.00365,.0163));
+   r+=light*grain*facing*(front?vec3(.68,.84,1.)*(.14+.61*lamp):vec3(1.,.008,.027)*(.19+.62*brake));
  }
  return r;
 }
@@ -772,11 +544,11 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  vec3 local=worldToAxle(p);
  // The long undertray blocks most of the sky. Soften its shadow around
  // the ends, then resolve the four narrower contact patches separately.
- vec2 end=abs(local.xz)-vec2(.84,2.17);
+ vec2 end=abs(local.xz-vec2(0.,.13))-vec2(.81,2.08);
  float tray=length(max(end,vec2(0.)) * vec2(1.,.75))+min(max(end.x,end.y),0.)-.283;
  float contact=smoothstep(-.02,.38,tray);
  float shadow=smoothstep(-.14,1.3,max(0.,tray));
- vec2 offset=local.xz-(2.*step(vec2(0.),local.xz)-1.)*vec2(.982,1.64);
+ vec2 offset=local.xz-(2.*step(vec2(0.),local.xz)-1.)*vec2(local.z>0.?wheelStation.x:rearHalfTrack,wheelStation.y);
  if(local.z>0.)offset=turn(local.x>0.?wheelSteer.x:wheelSteer.y)*offset;
  float tire=length(offset*vec2(1.,.61));
  float mask=mix(.008,1.,contact)*(.11+.89*shadow)*smoothstep(.085,.326,tire);
@@ -1084,7 +856,7 @@ vec2 contactPoint(float t,vec2 axle){
 void main(){
  int wheel=gl_InstanceID;
  float side=wheel%2==0?1.:-1.;
- vec2 axle=vec2(side*.982,wheel<2?1.64:-1.64);
+ vec2 axle=wheelHub(wheel).xz;
  int row=gl_VertexID/2;
  float edge=gl_VertexID%2==0?-1.:1.;
  float t=max(0.,shotTime-(floor(shotTime*24.)+1.-float(row))/24.);
@@ -1093,7 +865,7 @@ void main(){
  vec2 n=contactPoint(max(t-.011,0.),axle)-contactPoint(t+.011,axle);
  float speed=length(n);
  vec2 right=vec2(n.y,-n.x)/max(.00001,speed);
- p+=edge*right*(wheel<2?.117:.139);
+ p+=edge*right*(wheel<2?.149:.165);
  mark=vec2(edge,pose.x+pose.y);
  fade=pose.w*smoothstep(.001,.013,speed)*(1.-smoothstep(1.4,6.1,t))*(wheel<2?.128:.27);
  fade*=1.-smoothstep(12.3,14.84,shotTime);
@@ -1133,29 +905,26 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
      else gl.drawArrays(gl.TRIANGLES,0,3)
    }
  })
- const body=parallel?car.layers:[car]
+ const body=[car]
  const full={fragment:backdrop(),reflect:true}
  const startup=parallel&&gl.getExtension('EXT_color_buffer_float')&&splitBackdrop(gl)
  const base=[...(startup?startup.layers:[full]),rubber]
  const layers=[...base,...body,...effects].map(withMotion)
  const batch=createProgramBatch(gl)
  const render=createSpace(gl,field,layers,batch)
- const expose=createExposure(gl,batch,redlineMotion)
+ const expose=createExposure(gl,batch,redlineMotion,redlineRig)
  // Submit every required link before waiting for car geometry.
  // With KHR_parallel_shader_compile the driver can work during preparation.
  const linked=batch.finish()
- // Retire each pair independently as its combined program completes.
+ // Consolidate the road and background after startup.
  // A failed optional link leaves the corresponding startup layers intact.
  function combine(){
-   const upgrade=parallel&&render.replace(base.length,body.length,withMotion(car),linked).catch(error=>{
-     if(!gl.isContextLost())console.warn('Keeping separate Redline materials',error)
-   })
    const environment=startup&&render.replace(0,2,withMotion(full),linked).then(swapped=>{
      if(swapped)startup.dispose()
    }).catch(error=>{
      if(!gl.isContextLost())console.warn('Keeping separate road and street',error)
    })
-   return Promise.all([upgrade,environment])
+   return environment
  }
  let pending=parallel&&deferUpgrade
  const upgrades=pending?null:combine()
