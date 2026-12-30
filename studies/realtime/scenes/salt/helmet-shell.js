@@ -1,36 +1,52 @@
 // One datum for the shell, trim, porthole and independently drawn visor.
 // The sketch is a section through the wearer, +Z facing forward, in metres.
-export const centerX=.009, neckZ=.045, neckY=-.037, tilt=.228
-export const rimY=.139, up=.139, down=.139, width=.154
-export const baseY=-.079, topY=.361, equator=.149, rise=.054
+export const centerX=.009, neckZ=.045, neckY=-.018, tilt=.27
+export const rimY=.134, up=.124, down=.124, width=.160
+export const baseY=-.080, topY=.379, equator=.149, rise=.042
+const centreZ=.051
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 const {sin,cos,PI,sqrt}=Math
 
-// The dome is an ellipsoid, tangent to the barrel at the ear bearings.
-// The jaw narrows to a circular seat without pinching the occipital curve.
+// The sagittal curve is broad through the back of the head, then
+// rolls in to meet a sloping neck seat. Keep its transverse sections round.
 function profile(y){
   const t=Math.max(0,(y-equator)/(topY-equator))
-  const arc=sqrt(Math.max(0,1-t*t)),jaw=smooth((equator-y)/(equator-baseY))
-  const lip=smooth((-.016-y)/(-.016-baseY))
-  return [(.198-.012*jaw)*arc,(.218+.005*jaw-.022*lip)*arc,(.193-.007*jaw)*arc]
+  const arc=sqrt(Math.max(0,1-t*t))
+  const jaw=smooth((equator-y)/(equator-baseY))
+  const chin=smooth((.052-y)/(.052-baseY))
+  // Extend the brow and lower reveal into the shield. The perimeter
+  // curls back at the temples, leaving space for the side bearings.
+  const peak=.021*smooth((y-.148)/.112)*smooth((topY-y)/.105)
+  const crest=.011*smooth((y-.251)/.073)*smooth((topY-y)/.059)
+  const lip=.009*smooth((.10-y)/.095)*smooth((y-baseY)/.071)
+  return [(.201-.018*jaw)*arc,(.236-.031*chin)*arc+peak+crest+lip,(.217-.024*jaw)*arc]
+}
+// The seat clears the jaw, then curls down to wrap the nape.
+function seat(a,z){
+  return neckY-tilt*(z-neckZ)+.011*sin(a)**2-.014*smooth(-cos(a))
 }
 export function section(y,a){
   const [rx,front,back]=profile(y),c=cos(a)
-  const z=.068+(c>=0?front:back)*c
-  const shoulder=smooth((.54-c)/1.07)
-  const transition=smooth((y-baseY)/(.069+shoulder*.116))
-  const dy=(neckY-tilt*(z-neckZ)-baseY)*(1-transition)
+  const z=centreZ+(c>=0?front:back)*c
+  // Raise the rear in a smooth sweep. The full aperture stays above
+  // the transition on the front, where it shares stations with the lens.
+  const footZ=centreZ+(c>=0?.205:.193)*c
+  const lift=seat(a,footZ)-baseY
+  const run=.087+.139*smooth((.622-c)/.765)
+  const t=Math.max(0,1-(y-baseY)/run)
+  const dy=lift*t**1.42
   return [centerX+rx*sin(a),y+dy,z]
 }
 export function collar(a,r=.186,depth=0){
-  const z=.068+(r+.015*Math.max(0,cos(a)))*cos(a)
-  return [centerX+r*sin(a),neckY-tilt*(z-neckZ)+depth,z]
+  const z=centreZ+r*(cos(a)>=0?1.12:1.055)*cos(a)
+  return [centerX+r*sin(a),seat(a,z)+depth,z]
 }
+export const aperture=v=>width*(1+.172*v*v)
 export function cut(u,v){
   const y=rimY+up*v
   const [rx,front]=profile(y)
-  const x=width*u
-  return [centerX+x,y,.068+front*sqrt(Math.max(0,1-x*x/(rx*rx)))]
+  const x=aperture(v)*u
+  return [centerX+x,y,centreZ+front*sqrt(Math.max(0,1-x*x/(rx*rx)))]
 }
 export function point(t){return cut(cos(t),sin(t))}
 export function visorDepth(u,v){
@@ -61,12 +77,12 @@ export function skin(T){
     const t=(j/64-.5)*PI
     const y=rimY+up*sin(t)
     const [rx]=profile(y)
-    ring(y,Math.asin(width*cos(t)/rx))
+    ring(y,Math.asin(aperture(sin(t))*cos(t)/rx))
   }
   const a0=Math.asin((rimY+up-equator)/(topY-equator))
   for(let j=1;j<21;j++)ring(equator+(topY-equator)*sin(a0+(PI*.5-a0)*j/21))
   const tip=pos.length/3
-  pos.push(centerX,topY,.068)
+  pos.push(centerX,topY,centreZ)
   for(let i=0;i<span;i++)idx.push(tip-span-1+i,tip-span+i,tip)
   const mesh=surface(T,pos,idx)
   const n=mesh.attributes.normal

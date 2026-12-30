@@ -15,6 +15,8 @@ Use the midpoint of the two eyeball centres for lateral alignment. Pupil positio
 
 Build the rim, inner gasket and lens edge from the same curve. Check the left and right hardpoints against a reflected copy of their vertices in local coordinates. Test the union of shell and visor for clearance. A ray through the nose can pass above the chin guard and exit through the visor. The chin guard alone gives a misleading depth reading. For padded interior details, inspect the cheek, brow and nape in section and at low elevation. Axis projections only measure separation along the sampled directions.
 
+Fit the crown, chin, port centres and ear covers against a trace of the reference after matching the camera. A round port seen obliquely should project as an ellipse. Keep the section circular in the plane of its axis. Give the brow and the nape separate controls so that raising the rear edge leaves the visor seal intact. Inspect the shell from above for twist after adding trim.
+
 In a turntable review, use fixed exposure, fixed lighting, constant camera radius and the same elevation on both sides. Then repeat the turn with the actual player camera. Look for changing proportions, detached hose clamps, shadows that pivot with the camera and facial features that drift inside the opening. A moving light reveals baked highlights. The [Salt Circuit pilot checks](salt-portrait.md#orbit-review) include repeatable camera and geometry tests.
 
 ## Skeleton, skinning and corrective shapes
@@ -32,6 +34,15 @@ In a turntable review, use fixed exposure, fixed lighting, constant camera radiu
 * Keep facial color, fine relief, oil distribution, scattering and surface reflection independently adjustable. [NVIDIA's diffusion model](https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-14-advanced-techniques-realistic-real-time-skin) and [Epic's eye and hair shading models](https://dev.epicgames.com/documentation/en-us/unreal-engine/shading-models-in-unreal-engine) provide implementation references. Test under broad neutral light, a moving hard key, backlight and the actual set. Verify the catchlight follows the source and the brow casts a shadow. Separate visor reflection from skin and tear-film reflection. Use tangent-aligned hair highlights and tapered coverage.
 * Check cost in milliseconds, number of submissions, texture residency and visible seams during LOD changes. Preserve eye aperture and jaw silhouette before allocating detail to freckles. For a film close-up, report the full-frame RGB error, facial and eye crop errors, peak frame, lens and reference decode. Keep the comparison master outside the playback path.
 
+
+### Directing a quiet reaction inside a visor
+
+For the [Salt Circuit close-up](salt-portrait.md), the pilot picks up a point on the course, catches a small smile, glances down and returns her gaze to the road. The sample anchors the track and blink apex. The smile is an interpretation. Review these beats at playback speed first, then pause the same frame in front, three-quarter and profile views.
+
+* Let the gaze lead the head. Preserve a point of light in the iris as the head turns and check that the light disappears under the lid. Move the lash roots and tear margin with the aperture. Check the moment when the iris first clears the upper lid on reopening.
+* Pull each mouth corner slightly back, up and outward. Lift the cheeks and follow with a smaller change in the lower lids. Stagger the brow and mouth peaks. Test a neutral hold against the peak pose to catch the appearance of a rigid smile. Pin the eye beds and attenuate the cheek influence before it reaches them.
+* Rebuild each pose from the rest mesh and absolute frame time. In the [expression code](../studies/realtime/scenes/salt/expression.js), changed triangles supply an area-weighted normal delta so the surrounding authored shading survives. Check a mouth corner, the cheek, the brow, a deformed normal and the collar on forward and reverse seeks.
+* Move the shoulders about the neck socket with a small axial displacement. Pin the first section of each hair lock under the liner and allow the free end to travel along a fitted cheek curve. Inspect the roots from the temple side with the glass hidden.
 
 ## A close-up from blockout to skin
 

@@ -2,7 +2,7 @@ import {fitEquipment} from '../studies/realtime/scenes/salt/performance.js'
 import {fitHead} from '../studies/realtime/scenes/salt/head-fit.js'
 import * as T from '../studies/realtime/vendor/three.module.js'
 import {helmet} from '../studies/realtime/scenes/salt/helmet.js'
-import {rimY,up,down,width,centerX,visorDepth} from '../studies/realtime/scenes/salt/helmet-shell.js'
+import {rimY,up,down,aperture,centerX,visorDepth} from '../studies/realtime/scenes/salt/helmet-shell.js'
 import {readFile} from 'node:fs/promises'
 const scene=new T.Scene(),head=new T.Group()
 scene.add(head)
@@ -33,7 +33,7 @@ const temp=new T.Vector3()
 let min=1,violations=0,limited=0
 for(let i=0;i<data.length;i+=3){
   const [x,y,z]=data.subarray(i,i+3)
-  const u=(x-centerX)/width,q=(y-rimY)/(y>=rimY?up:down)
+  const q=(y-rimY)/(y>=rimY?up:down),u=(x-centerX)/aperture(q)
   const r2=u*u+q*q
   if(r2>1)continue
   const depth=visorDepth(u,q)
@@ -75,7 +75,8 @@ function clearance(g,axis,sign){
       if(ray.origin.y<.025)continue
     }else{
       const {x,y}=ray.origin
-      if(((x-centerX)/width)**2+((y-rimY)/(y>=rimY?up:down))**2>1)continue
+      const q=(y-rimY)/(y>=rimY?up:down)
+      if(((x-centerX)/aperture(q))**2+q*q>1)continue
     }
     const depth=ray.origin.getComponent(axis)
     ray.origin.setComponent(axis,-sign)
@@ -102,10 +103,12 @@ const lens=model.visor.getObjectByName('Clear pressure visor')
 // The skirt alone is an open surface. Test both pieces on every axis,
 // including the ring just inside the polygonal approximation of the seal.
 const envelope=new T.BufferGeometry()
-const g=housing.geometry,b=lens.geometry
+// Include the flexible seal where the high back of the helmet ends above the neck.
+const g=housing.geometry,b=lens.geometry,r=model.shell.getObjectByName('Pressure seal').geometry
 envelope.setAttribute('position',new T.Float32BufferAttribute([
-  ...g.attributes.position.array,...b.attributes.position.array],3))
-envelope.setIndex([...g.index.array,...Array.from(b.index.array,i=>i+g.attributes.position.count)])
+  ...g.attributes.position.array,...b.attributes.position.array,...r.attributes.position.array],3))
+envelope.setIndex([...g.index.array,...Array.from(b.index.array,i=>i+g.attributes.position.count),
+  ...Array.from(r.index.array,i=>i+g.attributes.position.count+b.attributes.position.count)])
 const lensGap=clearance(envelope,2,1)
 const shellGaps=[[0,-1],[0,1],[1,1],[2,-1]].map(([axis,sign])=>clearance(envelope,axis,sign))
 // Every vertex of the formed parts and hardpoints must have its

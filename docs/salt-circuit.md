@@ -6,7 +6,7 @@
 
 [Portrait construction and measured results](salt-portrait.md) · [Human modeling and motion guide](human-performance.md) · [Character tools](character-projects.md) / [Research index](character-posts.md)
 
-The current Pilot uses a centred head mount, symmetric helmet, independent visor and a fitted torso with a complete pack and harness. Check the [orbit review](salt-portrait.md#orbit-review) for reproducible mesh, motion and framing checks. The original single-view 4% result belongs to the earlier rig. The current 72 pilot frames averaged 7.1861% RGB error and peaked at 7.2703%. All 447 frames remained under 8% in the full-film comparison. Earlier comparisons below document prior revisions.
+The current Pilot uses a centred head mount, a rounded helmet with a raised neck seat, an independent visor and a fitted torso with a complete pack and harness. A glance leads a small smile, with cheek, brow, jaw and shoulder motion keyed to the shot. Check the [orbit review](salt-portrait.md#orbit-review) for reproducible mesh, motion and framing checks. The original single-view 4% result belongs to the earlier rig. The current 72 pilot frames averaged 5.7795% RGB error and peaked at 5.8946%. All 447 frames remained under 8% in the full-film comparison. Earlier comparisons below document prior revisions.
 
 ## Asset list
 

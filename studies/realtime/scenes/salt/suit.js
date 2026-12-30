@@ -117,9 +117,8 @@ export function tailor(stage,bust){
       g.setIndex(idx)
       const piece=new T.Mesh(g,mat)
       piece.name=mat.name
-      piece.position.copy(bust.position)
-      piece.scale.copy(bust.scale)
       stage.register(piece,mat)
+      bust.add(piece)
       if(mat===silk)loose=g
     }
     bins.clear()

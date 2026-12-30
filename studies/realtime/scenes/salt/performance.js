@@ -93,13 +93,18 @@ export function bindPortrait(stage,skull,gear){
   const wearer=groups.head
   wearer.name='Pilot and flight equipment'
   fitEquipment(T,skull,gear)
-  const bind=new T.Quaternion().setFromEuler(new T.Euler(.012,-1.065,-.018,'YXZ'))
+  const bind=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ')
   const forward=new T.Vector3(0,0,1),offset=new T.Vector3()
   return ({frame,yaw=0,pitch=0})=>{
     const [,dx,dy,zoom,angle]=interpolate(keys,frame)
-    // One rigid transform drives the complete character. Dolly along the
-    // optical axis for the small handheld motion, preserving proportions.
-    wearer.position.set(.249+dx/1140,.061-dy/1140,-.965/zoom)
+    // The eyes settle first. The small turn follows the sight line and
+    // a nod leads the blink. Keep the handheld roll on the optical axis.
+    const follow=1-T.MathUtils.smoothstep(frame,81,98)
+    const dip=Math.exp(-(((frame-123)/7)**2))
+    const release=T.MathUtils.smoothstep(frame,115,136)
+    bind.setFromEuler(angles.set(.035+.013*follow+.022*dip,
+      -1.168-.023*follow+.016*release,.005-.014*follow+.012*release))
+    wearer.position.set(.264+dx/1140,.052-dy/1140,-.957/zoom)
       .applyQuaternion(camera.quaternion).add(camera.position)
     wearer.quaternion.setFromAxisAngle(forward,angle).multiply(bind).premultiply(camera.quaternion)
     wearer.scale.setScalar(.967)
@@ -107,7 +112,7 @@ export function bindPortrait(stage,skull,gear){
     // The periodic weight makes a complete turn return to the exact shot.
     const inspect=T.MathUtils.smoothstep(Math.hypot(2*Math.sin(yaw/2),pitch),0,.92)
     orbitTarget.copy(wearer.position)
-    offset.set(.249*inspect,.031*inspect,.133*inspect).applyQuaternion(camera.quaternion)
+    offset.set(.264*inspect,.028*inspect,.148*inspect).applyQuaternion(camera.quaternion)
     camera.position.add(offset)
     camera.updateMatrixWorld()
   }

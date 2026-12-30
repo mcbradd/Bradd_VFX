@@ -24,6 +24,8 @@ CHECK = r"""async () => {
   const shell=obj('Independent pressure helmet')
   const head=obj('Pilot anatomical head and neck')
   const locks=pos('Loose locks under pressure seal')
+  const stride=locks.count/31,tip=stride-2
+  if(stride!==66)throw Error('Unexpected hair topology')
   const pose=frame=>{
     shot.update({frame,time:frame/24,intensity:1,light:0,pass:'final'})
     shot.scene.updateMatrixWorld(true)
@@ -33,6 +35,23 @@ CHECK = r"""async () => {
   const bind=relative().toArray(), roots=locks.array.slice()
   let lockDelta=0, maxSlip=0
   const records=new Map()
+  const suit=obj('Suit mount')
+  const face=head.geometry.attributes.position,normals=head.geometry.attributes.normal
+  const start=face.array.slice()
+  function landmark(x,y,z){
+    let index=-1,best=Infinity
+    for(let i=0;i<face.count;i++){
+      const d=(face.getX(i)-x)**2+(face.getY(i)-y)**2+(face.getZ(i)-z)**2
+      if(d<best){best=d;index=i}
+    }
+    if(best>.00012)throw Error('Missing facial landmark')
+    return index
+  }
+  const corner=landmark(.052,.057,.222),cheek=landmark(.066,.1,.21)
+  const brow=landmark(.059,.167,.212)
+  const socket=new T.Vector3(.009,-.087,.045), collar=new T.Vector3()
+  const acting=new Map()
+  let faceLift=0
   function measure(f){
     pose(f)
     if(!visor.matrixWorld.equals(shell.matrixWorld))throw Error('Visor lost its mount at '+f)
@@ -42,7 +61,8 @@ CHECK = r"""async () => {
     for(let j=0;j<locks.count;j++){
       const d=Math.abs(locks.getX(j)-roots[j*3])
       if(!(d>=0)||!Number.isFinite(locks.getY(j)+locks.getZ(j)))throw Error('Invalid strand')
-      if(j%50<2&&d>1e-6)throw Error('Root moved at '+f)
+      if(j%stride<18&&Math.max(d,Math.abs(locks.getY(j)-roots[j*3+1]),
+        Math.abs(locks.getZ(j)-roots[j*3+2]))>1e-6)throw Error('Root moved at '+f)
       lockDelta=Math.max(lockDelta,d)
     }
     const rim=pos('Clear pressure visor')
@@ -50,8 +70,23 @@ CHECK = r"""async () => {
     const centre=new T.Vector3(eyeMid,0,0).applyMatrix4(relative())
     if(Math.abs(centre.x-rim.getX(0))>1e-6)throw Error('Off-centre eye rig at '+f)
     for(const name of ['Pilot pressure suit','Pack and pressure circuit','Brushed harness fittings','Scarf tail']){
-      if(!obj(name).matrixWorld.equals(shell.matrixWorld))throw Error('Detached '+name+' at '+f)
+      if(!obj(name).matrixWorld.equals(suit.matrixWorld))throw Error('Detached '+name+' at '+f)
     }
+    // The neck bellows flex with the shoulders. Check alignment in
+    // the shell frame while allowing the designed axial travel.
+    collar.copy(socket).applyMatrix4(suit.matrixWorld).applyMatrix4(shell.matrixWorld.clone().invert())
+    if(Math.hypot(collar.x-.009,collar.z-.045)>1e-6||collar.y<-.064||collar.y>-.057)
+      throw Error('Shoulders outside the boot at '+f)
+    for(let i=0;i<face.count;i++){
+      const j=3*i,x=face.getX(i),y=face.getY(i),z=face.getZ(i)
+      if(!Number.isFinite(x+y+z+normals.getX(i)+normals.getY(i)+normals.getZ(i)))
+        throw Error('Non-finite face at '+f)
+      if(start[j+1]>.130&&start[j+1]<.155&&
+        (start[j]!==x||start[j+1]!==y||start[j+2]!==z))throw Error('Moving eye socket at '+f)
+    }
+    const landmarks=[face.getY(corner),face.getY(cheek),face.getY(brow),collar.y,normals.getZ(corner)]
+    if(!acting.has(f))acting.set(f,landmarks)
+    else if(landmarks.some((v,i)=>Math.abs(v-acting.get(f)[i])>1e-8))throw Error('Expression seek drift at '+f)
     const values=[]
     for(const side of ['Right ','Left ']){
       const white=pos(side+'sclera'), iris=pos(side+'iris and recessed pupil')
@@ -69,7 +104,7 @@ CHECK = r"""async () => {
       }
       values.push(height(white,32),iris.getX(32),iris.getY(32))
     }
-    return [...values,locks.getX(48),locks.getZ(48),...head.matrixWorld.toArray()]
+    return [...values,locks.getX(tip),locks.getZ(tip),...head.matrixWorld.toArray()]
   }
   for(let f=66;f<=137;f++)records.set(f,measure(f))
   for(let f=137;f>=66;f--){
@@ -83,6 +118,13 @@ CHECK = r"""async () => {
   }
   if(!(lockDelta>.01&&Math.abs(records.get(117)[0]-records.get(117)[3])>.0001))
     throw Error('Missing strand sweep or paired asymmetric blink')
+  const travel=i=>{
+    const range=Array.from(acting.values(),a=>a[i])
+    return Math.max(...range)-Math.min(...range)
+  }
+  faceLift=acting.get(100)[0]-acting.get(66)[0]
+  if(!(faceLift>.003&&travel(1)>.001&&travel(2)>.001&&travel(3)>.004))
+    throw Error('Insufficient smile, cheek, brow or breath travel '+[faceLift,travel(1),travel(2),travel(3)])
   // Replicate the player's orbit after the shot has updated its framing.
   // Check the actual projected vertices, including the protruding fittings.
   const camera=shot.camera, point=new T.Vector3(), mvp=new T.Matrix4()
@@ -118,7 +160,7 @@ CHECK = r"""async () => {
   if(maxExtent>=1)throw Error('Clipped helmet '+maxExtent+' at '+worstView)
   shot.dispose()
   renderer.dispose()
-  return {poses:records.size,reverse:records.size,lockDelta,maxSlip,views,maxExtent,worstView}
+  return {poses:records.size,reverse:records.size,lockDelta,maxSlip,faceLift,cheek:travel(1),brow:travel(2),breathing:travel(3),views,maxExtent,worstView}
 }"""
 
 def check_glass(page):

@@ -1,5 +1,5 @@
-import {skin,bubble,point,collar,section,centerX,rimY,baseY,neckZ,cut,up} from './helmet-shell.js?v=4'
-import {enamel,metal,visorMaterial} from './helmet-finish.js?v=4'
+import {skin,bubble,point,collar,section,centerX,rimY,baseY,neckZ,cut,up,aperture} from './helmet-shell.js?v=5'
+import {enamel,metal,visorMaterial} from './helmet-finish.js?v=5'
 
 const {sin,cos,PI}=Math
 const loop=(n,fn)=>Array.from({length:n},(_,i)=>fn(i*2*PI/n,i))
@@ -57,20 +57,21 @@ function trim(T,w,m){
     const [x,y,z]=point(a)
     // Maintain depth at the brow, with a recessed chin pad below the lip.
     const bottom=T.MathUtils.smoothstep(-sin(a),.18,.95)
-    return [x+dr*cos(a),y+dr*sin(a)*(dr<0?1-.74*bottom:1),z+dz]
+    const depth=T.MathUtils.smoothstep(-dz,.009,.04)*cos(a)**6
+    return [x+dr*cos(a)*.78,y+dr*sin(a)*(dr<0?1-.65*bottom:1),z+dz-.017*depth]
   })
   function sweep(mat,...rings){w.strip(rings.map(([r,z])=>rim(r,z)),mat)}
-  sweep(m.rubber,[.013,-.019],[.016,-.012],[.016,-.006],[.012,-.003])
+  sweep(m.rubber,[.011,-.011],[.014,-.007],[.014,-.004],[.012,-.003])
   sweep(m.rim,[.012,-.011],[.013,-.005],[.011,.003],[.007,.007])
   sweep(m.steel,[.007,.007],[.004,.0085],[-.004,.0085],[-.007,.006])
   sweep(m.alloy,[-.007,.006],[-.009,.004],[-.009,.001])
   sweep(m.rubber,[-.009,.001],[-.010,-.008],[-.013,-.014])
-  sweep(m.gasket,[-.013,-.014],[-.018,-.016],[-.022,-.022],[-.022,-.030],[-.017,-.036])
-  sweep(m.coif,[-.017,-.036],[-.009,-.054],[.001,-.073],[.008,-.096])
+  sweep(m.gasket,[-.013,-.014],[-.019,-.016],[-.024,-.022],[-.024,-.030],[-.017,-.036])
+  sweep(m.coif,[-.017,-.036],[-.014,-.048],[-.006,-.064],[.008,-.096])
   const forward=new T.Vector3(0,0,1)
   for(const p of loop(20,a=>rimPoint(a,.001,.008))){
-    w.stud(p,forward,.0023,.0019,m.alloy)
-    w.stud([p[0],p[1],p[2]+.00189],forward,.00096,.00025,m.graphite,6)
+    w.stud(p,forward,.0027,.0022,m.alloy)
+    w.stud([p[0],p[1],p[2]+.00219],forward,.00096,.00025,m.graphite,6)
   }
   function rimPoint(a,dr,dz){
     const [x,y,z]=point(a)
@@ -96,8 +97,9 @@ function trim(T,w,m){
   })
   w.strip(folds,m.rubber)
   w.strip([folds.at(-1),loop(88,a=>[centerX+.09*sin(a),-.144,neckZ+.09*cos(a)])],m.coif)
+  // Soft contact across the forehead, clear of the eyebrows.
   const pad=new T.SphereGeometry(1,32,14)
-  pad.scale(.119,.034,.054);pad.translate(centerX,.241,.173)
+  pad.scale(.130,.034,.066);pad.translate(centerX,.218,.162)
   w.append(pad,m.coif)
   for(const side of [-1,1]){
     const pad=new T.SphereGeometry(1,24,14)
@@ -112,9 +114,12 @@ function cartridge(T,w,m,origin,axis,kind){
   const n=new T.Vector3(...axis).normalize()
   const u=new T.Vector3(0,1,0).cross(n).normalize(),v=n.clone().cross(u)
   const p=new T.Vector3(...origin),ear=kind==='ear',air=kind==='air'
-  const point=(z,r=0,a=0)=>p.clone().addScaledVector(n,z).addScaledVector(u,r*cos(a)).addScaledVector(v,r*sin(a)).toArray()
+  const point=(z,r=0,a=0)=>{
+    const radius=ear ? r*.94 : r
+    return p.clone().addScaledVector(n,z).addScaledVector(u,radius*cos(a)).addScaledVector(v,radius*sin(a)).toArray()
+  }
   const ring=(mat,...profile)=>w.strip(profile.map(([r,z])=>loop(ear?60:36,a=>point(z,r,a))),mat)
-  const disc=(r,z,mat)=>w.stud(point(z-.002),n,r/.87,.002,mat,ear?60:36)
+  const disc=(r,z,mat)=>w.stud(point(z-.002),n,(ear ? .94 : 1)*r/.87,.002,mat,ear?60:36)
   const screws=(count,r,z,radius)=>{
     for(let i=0;i<count;i++){
       const a=i*PI*2/count
@@ -123,17 +128,16 @@ function cartridge(T,w,m,origin,axis,kind){
     }
   }
   if(ear){
-    ring(m.rubber,[.064,-.019],[.065,-.003],[.063,.0004],[.060,.001])
-    ring(m.steel,[.060,.001],[.060,.005],[.058,.008],[.054,.009])
-    ring(m.rim,[.054,.009],[.049,.009],[.047,.007])
-    ring(m.graphite,[.047,.007],[.046,.007],[.045,.010],[.042,.0115],[.014,.0115])
-    ring(m.rim,[.014,.0115],[.012,.012],[.011,.011])
-    disc(.011,.011,m.graphite)
-    screws(8,.052,.009,.00205)
-    screws(2,.0072,.011,.00185)
+    ring(m.rubber,[.057,-.022],[.058,-.003],[.057,.0004],[.056,.001])
+    ring(m.rim,[.056,.001],[.056,.005],[.055,.008],[.052,.009])
+    ring(m.rim,[.052,.009],[.046,.009],[.045,.008])
+    ring(m.graphite,[.045,.008],[.044,.008],[.043,.009],[.042,.0097],[.035,.0102],[.015,.0108],[.003,.011])
+    disc(.003,.011,m.graphite)
+    screws(6,.050,.009,.0021)
+    screws(2,.008,.011,.00245)
     return
   }
-  const r=air?.025:.034
+  const r=air ? .025 : .035
   ring(m.rubber,[r+.002,-.015],[r+.002,.002],[r,.005])
   ring(m.steel,[r,.005],[r-.002,.008],[r-.004,.008])
   ring(m.graphite,[r-.004,.008],[r-.004,.013],[r-.005,.015],[r-.008,.015])
@@ -142,8 +146,9 @@ function cartridge(T,w,m,origin,axis,kind){
   ring(m.rubber,[r-.012,.028],[r-.013,.022],[r-.013,.018])
   disc(r-.013,.018,m.graphite)
   if(air){
-    w.stud(point(.018),n,.006,.003,m.rim)
-    screws(6,.009,.018,.00145)
+    ring(m.graphite,[.014,.023],[.015,.025],[.015,.043],[.014,.045],[.012,.045],[.011,.041])
+    disc(.011,.040,m.coif)
+    ring(m.alloy,[.016,.028],[.016,.029],[.015,.030])
   }else{
     ring(m.steel,[.015,.018],[.016,.023],[.014,.024],[.012,.023],[.011,.018])
     screws(6,.009,.018,.0022)
@@ -155,7 +160,8 @@ function cartridge(T,w,m,origin,axis,kind){
 // Each surround follows the shell, including the lower shoulder fillet.
 function filter(T,w,m){
   function seat(x,y,d){
-    let lo=baseY,hi=.15,z
+    y+=.014
+    let lo=baseY,hi=.19,z
     for(let i=0;i<15;i++){
       const t=(hi+lo)*.5,rx=section(t,PI*.5)[0]-centerX
       const p=section(t,PI-Math.asin(x/rx))
@@ -216,30 +222,47 @@ function filter(T,w,m){
 
 function equipment(T,w,m){
   for(const side of [-1,1]){
-    cartridge(T,w,m,[centerX+side*.197,.145,.084],[side,0,.064],'ear')
-    const a=side*1.04
-    cartridge(T,w,m,section(.022,a),[side*.855,-.135,.5],'air')
-    for(const t of [.35,.74,1.16,1.57,2.01,2.45,2.86]){
+    cartridge(T,w,m,[centerX+side*.195,.138,.112],[side,-.04,.185],'ear')
+    const a=side*1.064
+    cartridge(T,w,m,section(.017,a),[side*.966,-.211,.15],'air')
+    for(const t of [1.28,1.73,2.16,2.58,2.94]){
       const q=section(baseY+.014,side*t)
       const axis=new T.Vector3(side*sin(t),0,cos(t)).normalize()
       w.stud(q,axis,.0032,.002,m.steel)
     }
   }
-  cartridge(T,w,m,section(-.042,0),[0,-.255,1],'chin')
+  for(const side of [-1,1])for(const phi of [.36,.66,.95]){
+    const q=section(baseY+.021,phi*side)
+    const axis=new T.Vector3(side*sin(phi),-.12,cos(phi)).normalize()
+    w.stud(q,axis,.0039,.003,m.steel,12)
+    w.stud(new T.Vector3(...q).addScaledVector(axis,.00298).toArray(),axis,.00145,.00021,m.graphite,6)
+  }
+  cartridge(T,w,m,section(-.040,0),[0,-.23,1],'chin')
   // Form a short brow rail on the crown. Follow both curvatures so the
   // rail lands on the shell over its full width, including at the ends.
   const row=(t,height,half)=>Array.from({length:17},(_,i)=>{
-    const x=(i/8-1)*half,y=.284+.046*t
-    const p=cut(x/.154,(y-rimY)/up)
-    return [p[0],y+height*.71,p[2]+height*.71]
+    const fade=T.MathUtils.smoothstep(t,.62,1)
+    const x=(i/8-1)*half*(1-.13*fade),y=rimY+up+.008+.085*t
+    const d=height*(1-.85*fade)*.71
+    const v=(y-rimY)/up,p=cut(x/aperture(v),v)
+    return [p[0],y+d,p[2]+d]
   })
   const layer=(z,x)=>Array.from({length:10},(_,i)=>row(i/9,z,x))
-  const inner=layer(-.002,.036),outer=layer(.008,.031)
+  const inner=layer(-.003,.041),outer=layer(.012,.038)
   w.strip(outer,m.graphite,false)
+  w.strip([row(.0,.013,.038),row(.12,.014,.038),row(.3,.014,.038),row(.35,.013,.038)],m.rim,false)
+  for(const side of [-1,1]){
+    const edge=[0,1,2,3].map(i=>side>0?16-i:i)
+    w.strip(edge.map(i=>outer.map(r=>[r[i][0],r[i][1]+.0005,r[i][2]+.0005])),m.rim,false)
+  }
   for(const k of [0,16])w.strip([inner.map(r=>r[k]),outer.map(r=>r[k])],m.rim,false)
   for(const k of [0,9])w.strip([inner[k],outer[k]],m.rim,false)
-  w.strip([row(.055,.0082,.031),row(.12,.009,.031),row(.28,.0082,.031)],m.steel,false)
-  for(const t of [.43,.61,.79])w.strip([row(t,.0083,.023),row(t+.048,.0089,.023)],m.rim,false)
+  w.strip([row(.065,.0145,.037),row(.16,.016,.037),row(.225,.0145,.037)],m.steel,false)
+  for(const side of [-1,1]){
+    const tip=row(.16,.016,.037)[8+6*side],axis=new T.Vector3(.09*side,.61,.79).normalize()
+    w.stud(tip,axis,.004,.0025,m.alloy,12)
+  }
+  for(const t of [.43,.61,.79])w.strip([row(t,.0124,.023),row(t+.048,.0132,.023)],m.rim,false)
 }
 
 export function helmet(stage){
@@ -250,10 +273,10 @@ export function helmet(stage){
   groups.head.add(shell,visor)
   const mat=(name,color,metallic,roughness)=>metal(T,name,color,metallic,roughness)
   const m={
-    rim:mat('Brushed nickel flange',0x575751,.71,.36),
+    rim:mat('Brushed nickel flange',0x665e50,.71,.36),
     alloy:mat('Machined alloy',0xc2bfb1,.76,.26),
-    graphite:mat('Gunmetal faceplate',0x393c3d,.58,.38),
-    steel:mat('Brushed steel',0xa8a495,.69,.31),
+    graphite:mat('Gunmetal faceplate',0x353838,.58,.38),
+    steel:mat('Brushed steel',0x99987e,.69,.31),
     rubber:mat('Pressure seal',0x201d1a,.02,.68),
     gasket:mat('Braided gasket',0x725341,.07,.78),
     coif:mat('Dark padded liner',0x171417,.02,.91)

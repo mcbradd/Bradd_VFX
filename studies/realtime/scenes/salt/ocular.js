@@ -8,15 +8,15 @@ export function eyes(stage,texture){
   const depth=(x,y)=>.184+Math.sqrt(Math.max(.00001,sq(.032)-x*x-y*y))-.18*x
   const limb=t=>Math.max(0,1-t*t)**.79
   function bounds(t,blink){
-    const arch=limb(t),slope=.00106*t-.0021
+    const arch=limb(t),slope=.00164*t-.00194
     // The highest point of the upper lid sits nasal to the pupil. The
     // lowest point of the lower lid sits slightly toward the temple.
     const seam=slope-.0034*arch*(1+.16*t)
-    return [T.MathUtils.lerp(slope-.00475*arch*(1+.24*t),seam,blink),
-      T.MathUtils.lerp(slope+.00630*arch*(1-.28*t),seam,blink)]
+    return [T.MathUtils.lerp(slope-.00399*arch*(1-.24*t),seam,blink),
+      T.MathUtils.lerp(slope+.00608*arch*(1-.25*t),seam,blink)]
   }
-  const wet=new T.MeshStandardMaterial({color:0x925a48,roughness:.39,side:T.DoubleSide})
-  const lash=new T.MeshStandardMaterial({color:0x311916,roughness:.92,side:T.DoubleSide})
+  const wet=new T.MeshStandardMaterial({color:0x925a48,roughness:.29,side:T.DoubleSide})
+  const lash=new T.MeshStandardMaterial({color:0x3a241a,roughness:.92,side:T.DoubleSide})
   const lid=new T.MeshStandardMaterial({roughness:.54,side:T.DoubleSide,vertexColors:true,map:texture,transparent:true,depthWrite:true})
   lid.forceSinglePass=true
   lid.onBeforeCompile=s=>{
@@ -25,29 +25,40 @@ export function eyes(stage,texture){
       // Average out lash shadows from the scan before stretching the
       // upper lid. The individual moving lashes are geometry.
       vec3 base=texture2D(map,vMapUv,vMapUv.y<.5?2.1:0.).rgb;
-      vec3 lidTint=vec3(.40,.166,.097);
+      vec3 lidTint=vec3(.41,.184,.11);
       diffuseColor.rgb*=mix(base,lidTint,vMapUv.y<.5?.52:.15);
       float toward=abs(vMapUv.y-.5)*2.;
       diffuseColor.a*=1.-smoothstep(.10+.27*shut,.66+.24*shut,toward);
       diffuseColor.a*=smoothstep(.0,.055,min(fract(vMapUv.x*2.),1.-fract(vMapUv.x*2.)));
     `)
   }
-  const ball=new T.MeshStandardMaterial({color:0xebe0da,roughness:.52,side:T.DoubleSide,vertexColors:true})
+  const ball=new T.MeshStandardMaterial({color:0xf1e8df,roughness:.52,side:T.DoubleSide,vertexColors:true})
   const iris=new T.MeshStandardMaterial({roughness:.74,side:T.DoubleSide,vertexColors:true})
   iris.onBeforeCompile=s=>{
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
       vec2 uvI=vEye;
       float r=length(uvI),a=atan(uvI.y,uvI.x);
-      float streak=.5+.5*sin(93.*a+3.*sin(21.*a)+2.*sin(r*9.+a));
-      float ray=.5+.5*sin(189.*a+sin(12.*a+14.*r));
-      float col=.59+.21*streak+.17*ray+.13*cos(38.*a+r*6.);
-      vec3 pigment=mix(vec3(.138,.086,.037),vec3(.067,.113,.107),smoothstep(.23,.60+.086*sin(17.*a),r));
-      pigment*=col*(1.-.84*smoothstep(.67,.88,r))*(.83-.68*uvI.y);
-      diffuseColor.rgb=mix(vec3(.001,.001,.002),pigment,smoothstep(.29,.34,r));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.21,.19),smoothstep(.87,1.,r));
+      float streak=.5+.5*sin(76.*a+2.*sin(21.*a)+2.*sin(r*9.+a));
+      float ray=.5+.5*sin(126.*a+sin(12.*a+14.*r));
+      float col=.66+.21*streak+.17*ray+.15*cos(38.*a+r*6.);
+      vec3 pigment=mix(vec3(.184,.112,.043),vec3(.087,.121,.104),smoothstep(.32,.57+.079*sin(17.*a),r));
+      pigment*=col*(1.-.93*smoothstep(.69,.9,r))*(.84-.66*uvI.y);
+      diffuseColor.rgb=mix(vec3(.001,.001,.002),pigment,smoothstep(.403,.445,r));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.15,.13),smoothstep(.96,1.,r));
     `)
-    s.vertexShader='varying vec2 vEye;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vEye=uv;')
-    s.fragmentShader='varying vec2 vEye;\n'+s.fragmentShader
+    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+      // Small reflection of the luminous opening in the visor. Both
+      // corneas see the same strip of sky above the horizon.
+      #if NUM_DIR_LIGHTS > 0
+        vec2 glint=directionalLights[0].direction.xy*.28+vec2(-.061,-.002);
+        vec2 q=vec2(vSide*uvI.x,uvI.y)-glint;
+        float sparkle=exp(-90.*dot(q,q))+.27*exp(-27.*dot(q,q));
+        vec2 b=q-vec2(.31,-.093);
+        outgoingLight+=vec3(.94,.943,.81)*(1.08*sparkle+.31*exp(-144.*dot(b,b)));
+      #endif
+      #include <opaque_fragment>`)
+    s.vertexShader='varying vec2 vEye; varying float vSide;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vEye=uv; vSide=sign(position.x-.010);')
+    s.fragmentShader='varying vec2 vEye; varying float vSide;\n'+s.fragmentShader
   }
   const cornea=new T.MeshStandardMaterial({color:0x141f28,transparent:true,opacity:.055,
     roughness:.11,depthWrite:false,side:T.DoubleSide})
@@ -67,11 +78,13 @@ export function eyes(stage,texture){
         vec3 local=vec3(abs(dot(reflection,eyeAxis.xyz)),dot(reflection,eyeUp),
                          dot(reflection,cross(eyeAxis.xyz,eyeUp)));
         float rim=pow(max(0.,dot(local,normalize(vec3(.94,.21,.41)))),114.);
-        float sparkle=pow(key,124.)+.86*pow(max(dot(reflection,card),0.),142.)+.91*rim;
+        float fill=max(dot(reflection,card),0.);
+        float sparkle=pow(key,122.)+pow(fill,98.)+.68*rim;
+        float bloom=pow(fill,28.)+.75*pow(key,32.);
         float sky=smoothstep(.095,.22,reflection.y);
         float horizon=sky*(1.-smoothstep(.22,.42,reflection.y));
-        outgoingLight=vec3(.56,.78,.96)*(.26+sky*.48)+vec3(sparkle);
-        diffuseColor.a=clamp(.006+.061*fres+.93*sparkle+.025*sky+.054*horizon,0.,.96);
+        outgoingLight=vec3(.56,.78,.96)*(.10+sky*.33)+vec3(1.,.98,.91)*(1.45*sparkle+.14*bloom);
+        diffuseColor.a=clamp(.005+.038*fres+1.08*sparkle+.10*bloom+.018*sky+.028*horizon,0.,.96);
       #endif
       #include <opaque_fragment>`)
     const basis='varying vec4 eyeAxis; varying vec3 eyeUp;\n'
@@ -153,18 +166,18 @@ export function eyes(stage,texture){
     }
     surface('sclera',ball,64,8,(i,j)=>{
       const [x,y,z]=opening(i,j)
-      const edge=(.42-.41*j*j-.20*(1-j)**4)*(1-.91*(2*i-1)**2)*(1-.85*aperture())
+      const edge=(.59-.57*j**3-.24*(1-j)**4)*(1-.82*(2*i-1)**2)*(1-.85*aperture())
       const pink=1-T.MathUtils.smoothstep(i,.078,.209)
-      return [x,y,z,[edge+.085*pink,edge*(.83-.56*pink),edge*(.78-.58*pink)]]
+      return [x,y,z,[edge+.14*pink,edge*(.89-.54*pink),edge*(.84-.57*pink)]]
     })
     surface('iris and recessed pupil',iris,64,10,(i,j)=>{
-      const u=i*2-1,h=Math.sqrt(Math.max(0,1-u*u)),radius=.00986
+      const u=i*2-1,h=Math.sqrt(Math.max(0,1-u*u)),radius=.01042
       const x=u*radius+side*gaze.x-.00134
       const [lo,hi]=bounds(x/width,aperture())
       const a=T.MathUtils.clamp(gaze.y-h*radius,lo,hi)
       const b=T.MathUtils.clamp(gaze.y+h*radius,lo,hi)
       const y=a+(b-a)*j,v=(y-gaze.y)/radius
-      const k=(1-.75*aperture())*(1-.83*((y-lo)/Math.max(.00001,hi-lo))**2)
+      const k=(1-.75*aperture())*(1-.86*((y-lo)/Math.max(.00001,hi-lo))**2)
       return [x,y,depth(x,y)+.00013+.00009*(u*u+v*v),[k,k,k],u,v]
     })
     const clear=surface('corneal dome',cornea,64,12,(i,j)=>{
@@ -195,7 +208,7 @@ export function eyes(stage,texture){
       flap.renderOrder=5
       surface(upper?'lash root':'tear meniscus',upper?lash:wet,64,3,(i,j)=>{
         const t=i*2-1, [x,y,z]=lip(t,0)
-        const span=upper?.00192+.00064*t:.00051
+        const span=upper?.00189+.00097*t:.00048
         // Roll the wet margin inward to meet the globe in profile.
         const v=upper?1-j:j
         return [x,y+(j-.48)*span*limb(t),z+.00014+.0002*Math.sin(j*Math.PI)-.00135*v**5]
@@ -211,11 +224,11 @@ export function eyes(stage,texture){
       for(let k=0;k<count;k++){
         const t=-.74+1.69*(k+.26*Math.sin(k*5))/count
         const x=t*width,y=bounds(t,aperture())[1],z=depth(x,y)+.00172-.00082*t*t
-        const length=(.0029+.0046*limb(t)+.0017*t)*(.94+.17*Math.sin(43*k))
+        const length=(.0034+.0042*limb(t)+.0035*t)*(.97+.15*Math.sin(43*k))
         for(let j=0;j<5;j++){
-          const v=j/4,r=.00021*(1-v*.86)
-          const q=side*(x+v*length*(.31+.62*t+.12*Math.cos(k*2.1)))
-          const h=y+v*length*(.62*v-.74*aperture()-.15+.12*Math.cos(k*5.7))
+          const v=j/4,r=.00025*(1-v*.91)
+          const q=side*(x+v*length*(.26+.78*t+.08*Math.cos(k*2.1)))
+          const h=y+v*length*(.87*v-1.04*aperture()-.17+.07*Math.cos(k*5.7))
           const d=z+v*length*(1-.37*v)
           points.setXYZ(10*k+j*2,cx+q-r,cy+h,d)
           points.setXYZ(10*k+j*2+1,cx+q+r,cy+h,d)
@@ -224,16 +237,26 @@ export function eyes(stage,texture){
       points.needsUpdate=true;g.computeVertexNormals()
     }
     g.setIndex(indices);g.setAttribute('position',points);groom()
-    const lashes=new T.Mesh(g,lash)
+    const fibers=lash.clone()
+    fibers.transparent=true;fibers.opacity=.77;fibers.depthWrite=false;fibers.forceSinglePass=true
+    const lashes=new T.Mesh(g,fibers)
+    lashes.renderOrder=6
     lashes.name='Lashes';lashes.frustumCulled=false
-    stage.register(lashes,lash);cacheBlink(g,groom)
+    stage.register(lashes,fibers);cacheBlink(g,groom)
   }
   return (pose,blink)=>{
     const t=(pose.frame-66)/24
-    const x=-.00085+.00080*T.MathUtils.smoothstep(t,.53,.61)-.00071*T.MathUtils.smoothstep(t,1.45,1.52)
-    const y=-.00145-.0012*T.MathUtils.smoothstep(t,1.91,2.25)
-    if(closure.value===blink&&gaze.x===x&&gaze.y===y)return
-    closure.value=blink
+    // Short corrections to a distant point on the course, then a glance
+    // down at the instrument panel during the blink.
+    const step=(start,end)=>T.MathUtils.smoothstep(t,start,end)
+    const x=.00018+.00202*step(.53,.61)-.00104*step(1.45,1.52)+.00125*step(2.44,2.63)
+    const y=-.00068+.00049*step(.53,.67)-.00033*step(1.45,1.58)-.0021*step(2.15,2.34)+.0024*step(2.48,2.64)
+    // A slight cheek lift precedes the blink. Preserve the full closure
+    // and the last part of the reopening as the cheek relaxes.
+    const lift=.025*step(.64,1.16)+.04*step(1.6,2.1)
+    const shut=blink+(1-blink)*lift*(1-step(2.4,2.93))
+    if(closure.value===shut&&gaze.x===x&&gaze.y===y)return
+    closure.value=shut
     gaze.set(x,y)
     for(const fn of draw)fn()
   }

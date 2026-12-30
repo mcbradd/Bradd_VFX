@@ -1,6 +1,6 @@
 import {portraitGeometry} from './portrait.js?v=4'
 import {fetchData} from './base/stage.js?v=2'
-import {eyes} from './ocular.js?v=3'
+import {eyes} from './ocular.js?v=4'
 
 const noise=`
   vec3 hash33(vec3 p){
@@ -61,13 +61,17 @@ export function skinMaterial(T,maps){
       float chalk=1.-smoothstep(.18,.37,diffuseColor.r-diffuseColor.b);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.183,.076,.040),browBand*chalk*smoothstep(.075,.19,diffuseColor.r));
       float face=smoothstep(.12,.20,p.z);
+      // Retain individual freckles but soften the deep shadows of the captured pigment.
+      vec3 softened=texture2D(map,vMapUv,1.8).rgb;
+      diffuseColor.rgb=mix(diffuseColor.rgb,softened,.34*face);
       float skin=smoothstep(.042,.19,diffuseColor.r)*smoothstep(.01,.15,diffuseColor.r-diffuseColor.b);
-      float lip=face*radial(vec2(p.x/.034,(p.y+.085)/.010));
+      float lip=face*radial(vec2(p.x/.038,(p.y+.091-.006*smoothstep(.01,.043,p.x))/.011));
+      diffuseColor.rgb*=1.+lip*vec3(.16,-.11,-.038);
       float nasal=face*radial(vec2(p.x/.021,(p.y+.042)/.034));
       // Deep recesses under the alae receive little skylight. Gate on
       // depth so this falloff cannot travel across the tip in profile.
-      float nostril=radial((p.xy-vec2(.012,-.053))/vec2(.007,.0046))*
-        smoothstep(.229,.244,p.z)*(1.-smoothstep(.251,.265,p.z));
+      float nostril=radial((p.xy-vec2(.013,-.054))/vec2(.009,.0067))*
+        smoothstep(.218,.236,p.z)*(1.-smoothstep(.253,.265,p.z));
       float cheek=face*radial((p.xy-vec2(.065,-.041))/vec2(.042,.026));
       float orbit=face*radial((p.xy-vec2(.047,.001))/vec2(.031,.017));
       float temple=face*radial((p.xy-vec2(.0,.042))/vec2(.068,.029));
@@ -78,18 +82,25 @@ export function skinMaterial(T,maps){
       vec3 grain=(tissue(micro)-.5)*fine;
       float pore=grain.x;
       float blush=(tissue(tissuePoint*119.).x-.5)*.115;
-      diffuseColor.rgb*=mix(vec3(1.),vec3(1.02,1.03,.94)+vec3(.08,-.014,-.022)*cheek+
+      diffuseColor.rgb*=mix(vec3(1.),vec3(1.02,1.03,.94)+vec3(.112,-.041,-.022)*cheek+
                          vec3(.72,-.48,-.31)*blush+.10*pore,skin);
       float shade=max(smoothstep(.028,.063,p.y),smoothstep(.075,.136,p.x));
       shade=max(shade,1.-smoothstep(-.131,-.067,p.y));
-      diffuseColor.rgb*=1.-.81*shade*hood;
-      diffuseColor.rgb*=1.-.19*orbit-.10*canthus*face;
-      diffuseColor.rgb*=1.-.13*tail*face;
-      diffuseColor.rgb*=1.-.86*nostril;
-      diffuseColor.rgb*=1.-.32*(1.-smoothstep(-.148,-.092,p.y));
+      diffuseColor.rgb*=1.-.62*shade*hood;
+      // Contact with the elliptical cushion above the brows. Its
+      // centre is in the helmet frame, one millimetre left of the scan.
+      float padGap=length((p-vec3(0.,.073,.162))/vec3(.130,.034,.066))-1.;
+      float contact=hood*(1.-smoothstep(.0,.31,padGap));
+      diffuseColor.rgb*=1.-.07*orbit-.04*canthus*face;
+      diffuseColor.rgb*=1.-.07*tail*face;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.166,.082),.32*orbit*face);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.153,.082),.39*brow*face);
+      diffuseColor.rgb*=1.-.87*nostril;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.028,.007,.003),.87*smoothstep(.35,.93,nostril));
+      diffuseColor.rgb*=1.-.22*(1.-smoothstep(-.148,-.092,p.y));
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=mix(roughnessFactor,clamp(.51-.12*nasal-.13*lip-.074*temple+
+      roughnessFactor=mix(roughnessFactor,clamp(.49-.11*nasal-.19*lip-.064*temple+
                 .04*orbit+.022*cheek+.16*pore+.36*blush,.28,.66),skin);`)
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
@@ -116,10 +127,21 @@ export function skinMaterial(T,maps){
       // shallow layer and the sebum distribution across the T-zone.
       #if NUM_DIR_LIGHTS > 0
         vec3 hSkin=normalize(geometryViewDir+directionalLights[0].direction);
-        reflectedLight.directSpecular+=directionalLights[0].color*skin*sebum*(.006+.009*nasal+.006*lip)*
+        reflectedLight.directSpecular+=directionalLights[0].color*skin*sebum*(.006+.009*nasal+.011*lip)*
           pow(max(0.,dot(normalize(shallowN),hSkin)),24.)*s1;
-        reflectedLight.directSpecular*=1.-.95*nostril;
+        float browHair=radial((eye-vec2(.005,.021))/vec2(.035,.011));
+        reflectedLight.directSpecular*=(1.-.97*nostril)*(1.-.8*browHair);
+        reflectedLight.indirectSpecular*=(1.-.97*nostril)*(1.-.8*browHair);
+        // Low, warm return from the salt fills the cheek under the brow.
+        reflectedLight.indirectDiffuse+=skin*face*diffuseColor.rgb*
+          vec3(.21,.202,.177)*(.53+.50*cheek+1.08*orbit+.24*lip);
+        reflectedLight.directSpecular+=skin*cheek*vec3(.06,.048,.033)*pow(max(0.,dot(normalize(shallowN),hSkin)),8.);
+
       #endif
+      reflectedLight.directDiffuse*=1.-.79*contact;
+      reflectedLight.indirectDiffuse*=1.-.57*contact;
+      reflectedLight.directSpecular*=1.-.94*contact;
+      reflectedLight.indirectSpecular*=1.-.83*contact;
     `)
   }
   return mat

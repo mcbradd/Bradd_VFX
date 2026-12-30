@@ -17,18 +17,18 @@
   </script>
   <link rel="modulepreload" href="../realtime/vendor/three.core.js">
   <link rel="modulepreload" href="../realtime/vendor/three.module.js">
-  <link rel="modulepreload" href="../realtime/scenes/salt-circuit.js?v=12">
+  <link rel="modulepreload" href="../realtime/scenes/salt-circuit.js?v=13">
   <link rel="preload" href="../realtime/data/salt-circuit/sim/pixal-webp.glb" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/salt-circuit/station/flats/surface.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/salt-circuit/station/pilot/head.glb" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/salt-circuit/station/pilot/motion.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=31">
+  <link rel="modulepreload" href="../realtime/player.js?v=32">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/scenes/salt/foley.js?v=1">
   <link rel="modulepreload" href="../realtime/scenes/salt/tracking-lens.js">
   <link rel="modulepreload" href="../realtime/scenes/salt/station.js?v=5">
-  <link rel="modulepreload" href="../realtime/scenes/salt/pilot.js?v=9">
+  <link rel="modulepreload" href="../realtime/scenes/salt/pilot.js?v=10">
   <link rel="modulepreload" href="../realtime/scenes/salt/studio.js?v=3">
   <link rel="modulepreload" href="../realtime/scenes/salt/burst.js?v=2">
   <link rel="modulepreload" href="../realtime/scenes/salt/rover.js?v=7">
@@ -43,12 +43,13 @@
   <link rel="modulepreload" href="../realtime/scenes/salt/base/desert.js?v=3">
   <link rel="modulepreload" href="../realtime/scenes/salt/base/deposits.js">
   <link rel="modulepreload" href="../realtime/scenes/salt/base/brine.js?v=3">
-  <link rel="modulepreload" href="../realtime/scenes/salt/garment.js?v=2">
+  <link rel="modulepreload" href="../realtime/scenes/salt/expression.js?v=1">
+  <link rel="modulepreload" href="../realtime/scenes/salt/garment.js?v=3">
   <link rel="modulepreload" href="../realtime/scenes/salt/pilot-air.js?v=2">
-  <link rel="modulepreload" href="../realtime/scenes/salt/performance.js?v=2">
+  <link rel="modulepreload" href="../realtime/scenes/salt/performance.js?v=3">
   <link rel="modulepreload" href="../realtime/scenes/salt/head-fit.js?v=2">
-  <link rel="modulepreload" href="../realtime/scenes/salt/head.js?v=3">
-  <link rel="modulepreload" href="../realtime/scenes/salt/helmet.js?v=4">
+  <link rel="modulepreload" href="../realtime/scenes/salt/head.js?v=4">
+  <link rel="modulepreload" href="../realtime/scenes/salt/helmet.js?v=5">
   <link rel="modulepreload" href="../realtime/scenes/salt/portrait.js?v=4">
   <link rel="modulepreload" href="../realtime/scenes/salt/lights.js">
   <link rel="modulepreload" href="../realtime/scenes/salt/rally/index.js?v=7">
@@ -57,10 +58,10 @@
   <link rel="modulepreload" href="../realtime/scenes/salt/rally/desert.js?v=2">
   <link rel="modulepreload" href="../realtime/vendor/addons/objects/Reflector.js">
   <link rel="modulepreload" href="../realtime/scenes/salt/rally/desert.js?v=5">
-  <link rel="modulepreload" href="../realtime/scenes/salt/suit.js?v=2">
-  <link rel="modulepreload" href="../realtime/scenes/salt/ocular.js?v=3">
-  <link rel="modulepreload" href="../realtime/scenes/salt/helmet-shell.js?v=4">
-  <link rel="modulepreload" href="../realtime/scenes/salt/helmet-finish.js?v=4">
+  <link rel="modulepreload" href="../realtime/scenes/salt/suit.js?v=3">
+  <link rel="modulepreload" href="../realtime/scenes/salt/ocular.js?v=4">
+  <link rel="modulepreload" href="../realtime/scenes/salt/helmet-shell.js?v=5">
+  <link rel="modulepreload" href="../realtime/scenes/salt/helmet-finish.js?v=5">
   <link rel="modulepreload" href="../realtime/scenes/salt/rally/workshop.js?v=3">
   <link rel="modulepreload" href="../realtime/scenes/salt/rally/grain.js?v=1">
   <link rel="modulepreload" href="../realtime/scenes/salt/rally/finish.js?v=6">
@@ -252,7 +253,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=31').catch(() => {
+      import('../realtime/player.js?v=32').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

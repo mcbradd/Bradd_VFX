@@ -1,4 +1,4 @@
-import {cx,cz,tailor,jacket} from './suit.js?v=2'
+import {cx,cz,tailor,jacket} from './suit.js?v=3'
 
 const {sin,cos,PI}=Math
 
