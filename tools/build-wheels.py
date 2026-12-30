@@ -16,8 +16,8 @@ keep = (tag < 14*256) | (tag%256 == 10)
 x,y,z = verts[:,:3].astype(float).T/10
 ax = abs(x)
 for start,end,material in [(11355,14281,2), (45511,46161,258), (46765,47203,258),
-                           # Original center fin and its separate red bead.
-                           (86656,86896,775), (98381,98458,769)]:
+                           # Original center fin, middle stay and red bead.
+                           (86656,86896,775), (97473,97943,775), (98381,98458,769)]:
     assert np.all(tag[start:end]==material)
     keep[start:end] = False
 
@@ -110,58 +110,74 @@ indices = indices.flatten().tolist()
 cache = {}
 
 def center_fin():
-    # Distance aft and engine cover height in mm. Bury the nose in the
-    # canopy and keep the flared foot inside the vents at +/-57 mm.
+    # One shell from the canopy through the center stay. The exposed
+    # ridge stays straight and the foot clears the vents at +/-57 mm.
+    # Each pair is distance aft and engine cover height in mm.
     aft,deck = np.array([
         (600,1117),(640,1107),(680,1097),(725,1086),(780,1071),(840,1055),
         (925,1031),(1025,1001),(1125,968),(1225,933),(1325,898),(1425,869),
         (1525,843),(1575,829),(1625,811),(1660,797),(1690,782),(1704,776),
         (1730,773),(1770,768),(1810,764),(1850,760),(1880,757),(1903,754),
-        (1947,750),(1968,749)
+        (1947,750),(1968,749),(2018,748),(2056,748),(2094,747),(2120,747),
+        (2137,746),(2141,746),(2143.4,746)
     ],dtype=float).T
-    # Straight exposed ridge. From the first contact to the original
-    # trailing edge, match the two facets of the wing's lower skin.
     top = 1042+.051*(1903-aft)
-    top[aft>=1903] = np.interp(aft[aft>=1903],[1903,1947,2018],[1042,1041,1051])
+    seat = aft>=1903
+    # Round toward the wing to avoid a gap after packing in 0.1 mm units.
+    underside = np.interp(aft[seat],[1903,1947,2018,2094,2154],[1042,1041,1051,1068,1085])
+    top[seat] = np.ceil(10*underside)/10
     depth = np.maximum(16,top-deck+5)
     flare = 43*smooth((top-deck)/90)
     side = [(5.5,0),(8,.4),(10,2),(11,6)]
     for u in (.12,.3,.5,.65,.78,.88,.95,1):
         side.append((11+flare*(.32*u+.68*u**5),6+u*(depth-6)))
+    side.append((10+flare,depth+1))  # roll the buried edge into the floor
     right = np.stack([np.column_stack(np.broadcast_arrays(x,top-drop,-aft))
                       for x,drop in side],axis=1)
+
+    # Sweep the last sections into the old stay's trailing contour. Keep
+    # its 34 mm web and rounded rear edge, blending into the wide foot.
+    tail = aft>1968
+    width,height = right[tail,:,:2].transpose(2,0,1)
+    edge = np.interp(height,
+        [739.2,752,767.9,786.7,809.9,839,879.4,928.6,976.5,1013,1046.3,1053.1],
+        [2000.1,2009,2019.6,2029.8,2040.9,2054,2071.4,2091.7,2111.2,2126,2140.9,2143.4])
+    t = (aft[tail,None]-1968)/(edge[:,:1]-1968)
+    station = 1968+t*(edge-1968)
+    web = 17+37*((top[tail,None]-height)/depth[tail,None])**6
+    web[:,:3] -= [5.1,2.8,1]
+    web[:,-1] = web[:,-2]-1
+    rounded = np.clip((edge-station)/5.1,0,1)
+    right[tail,:,0] = width+smooth(t)*(web-width)-5.1*(1-np.sqrt(rounded*(2-rounded)))
+    right[tail,:,2] = -station
+
     along,across = np.gradient(right,axis=(0,1))
     across[:,0] = [1,0,0]
+    across[:,-1] = [-1,0,0]
+    normals = np.cross(across,along)
+    normals[0] = [0,0,1]
+    normals[-1] = np.cross(np.gradient(right[-1],axis=0),[-1,0,0])
+    normals /= np.linalg.norm(normals,axis=2,keepdims=True)
     def mirror(a):
         return np.concatenate([a,a[:,::-1]*[-1,1,1]],axis=1)
-    points = mirror(right)
-    normals = mirror(np.cross(across,along))
-    normals /= np.linalg.norm(normals,axis=2,keepdims=True)
-    bottom = np.cross([-1,0,0],along[:,-1])
-    bottom /= np.linalg.norm(bottom,axis=1,keepdims=True)
 
-    def vertex(i,j,finish,base=False):
-        n = bottom[i] if base else normals[i,j]
-        key = (*np.rint(points[i,j]*10).astype(int),
-               *np.rint(n*32767).astype(int),3*256+finish)
-        if key not in cache:
-            cache[key] = len(vertices)
-            vertices.append(key)
-        return cache[key]
-
-    # The painted strip is flush with the crest and ends at the wing.
-    for i in range(1,len(aft)):
-        for j in range(points.shape[1]):
-            finish = 1 if j==0 and aft[i]<=1903 else 7
-            base = j==len(side)
-            a,b = vertex(i-1,j-1,finish,base),vertex(i-1,j,finish,base)
-            c,d = vertex(i,j-1,finish,base),vertex(i,j,finish,base)
+    # Share the ring indices through both caps. The shader paints the
+    # narrow strip on part 5 without a second set of boundary vertices.
+    rings = []
+    for section,normal in zip(mirror(right),mirror(normals)):
+        ring = []
+        for point,n in zip(section,normal):
+            ring.append(len(vertices))
+            vertices.append((*np.rint(point*10).astype(int),*np.rint(n*32767).astype(int),5*256+7))
+        rings.append(ring)
+    for front,back in zip(rings,rings[1:]):
+        for j in range(len(front)):
+            a,b,c,d = front[j-1],front[j],back[j-1],back[j]
             indices.extend([a,b,c,b,d,c])
-    for i,direction in [(0,1),(-1,-1)]:
-        normals[i] = [0,0,direction]
+    for i in (0,-1):
+        ring = rings[i]
         for j in range(1,len(side)):
-            a,b = vertex(i,j-1,7),vertex(i,j,7)
-            c,d = vertex(i,-j,7),vertex(i,-j-1,7)
+            a,b,c,d = ring[j-1],ring[j],ring[-j],ring[-j-1]
             indices.extend([a,c,b,b,c,d] if i==0 else [a,b,c,b,d,c])
 
 center_fin()
