@@ -4,10 +4,10 @@
 <title>Bradd McBrearty — Technical Art Direction</title>
 <meta name="description" content="Play eight real-time VFX scenes, inspect five films and explore technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
-<link rel="preload" href="start.webp?v=3" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=19">
-<link rel="modulepreload" href="studies/stage.js?v=47">
-<link rel="modulepreload" href="studies/redline.js?v=42">
+<link rel="preload" href="start.webp?v=4" as="image" fetchpriority="high">
+<link rel="modulepreload" href="home.js?v=20">
+<link rel="modulepreload" href="studies/stage.js?v=48">
+<link rel="modulepreload" href="studies/redline.js?v=43">
 <style>
 @font-face{font-family:Manrope;src:url(studies/manrope.woff2);font-display:swap}@font-face{font-family:Barlow;src:url(studies/barlow.woff2);font-display:swap}
 *{box-sizing:border-box}body{margin:0;background:#0c0d0e;color:#faf9f7;font:15px Manrope,Arial,sans-serif;--pad:clamp(20px,2.8vw,76px);--bar:clamp(62px,9svh,96px);--rule:1px solid #ffffff20}a,button{color:inherit;text-decoration:none}button{cursor:pointer;border:0;font:inherit}h1,h2,h3{margin:0}a:focus-visible,button:focus-visible{outline:2px solid #ff6258;outline-offset:-2px}header,.word,header nav,.line,.caption,.controls,.open,.status,.project{display:flex;align-items:center}
@@ -49,7 +49,7 @@ canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{
 <main>
 <section class="show" aria-label="Featured 3D scene">
 <div class="screen">
-<video muted playsinline loop poster="start.webp?v=3" preload="none" aria-hidden="true"></video>
+<video muted playsinline loop poster="start.webp?v=4" preload="none" aria-hidden="true"></video>
 <canvas id="surface" aria-label="Redline, a moving 3D race car. Drag to orbit."></canvas>
 <div class="status"><b></b><span id="mode">Redline</span></div>
 <div class="caption"><h2>Redline</h2>
@@ -72,7 +72,7 @@ canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{
    play.querySelector('path').setAttribute('d',on?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
    if(!on||document.hidden)return video.pause()
    video.muted=true
-   if(!video.hasAttribute('src'))video.src='start.mp4?v=3'
+   if(!video.hasAttribute('src'))video.src='start.mp4?v=4'
    video.play().catch(()=>{
      if(id!==request)return
      preview(false)
@@ -109,4 +109,4 @@ canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{
 <a class="project" href="classroom/"><img src="p5.webp" alt=""><div><h3>Room to Wonder</h3><small>First-person classroom</small></div><span aria-hidden="true">↗</span></a>
 <a class="project" href="atelier/"><img src="p6.webp" alt=""><div><h3>Local Atelier</h3><small>ComfyUI workflows</small></div><span aria-hidden="true">↗</span></a>
 <a class="project" href="portfolio/"><img src="p7.webp" alt=""><div><h3>Art direction &amp; AI</h3><small>Case studies & production art</small></div><span aria-hidden="true">↗</span></a>
-</div></section></main><script type="module" src="home.js?v=19"></script></body></html>
+</div></section></main><script type="module" src="home.js?v=20"></script></body></html>

@@ -80,6 +80,15 @@ export function prepareCar(){
           vertices[j+k]=packed[i+k]/10000
           vertices[j+k+3]=packed[i+k+3]/32767
         }
+        // Recess the graphite intake vanes behind the painted nose.
+        // Move each end as a unit so both 2 mm bevels keep their normals.
+        if(packed[i+6]===3&&packed[i+2]>=19955&&packed[i+2]<=20485){
+          const inset=packed[i+2]>20220?650:215
+          vertices[j+2]=(packed[i+2]-inset)/10000
+        }
+        // The outer pair of central grille ribs crosses the same return.
+        if(packed[i+6]===2&&abs(packed[i])>=5350&&abs(packed[i])<=5430&&
+           packed[i+2]>=20270&&packed[i+2]<=20530&&packed[i+1]>2400)vertices[j+1]-=.065
         vertices[j+6]=packed[i+6]&255
         vertices[j+7]=packed[i+6]>>8
         vertices[j+8]=1

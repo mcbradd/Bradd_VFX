@@ -70,9 +70,25 @@ async function run(){
         throw Error('Empty diagnostic pass')
       const reset=read(5)
       if(!reset.every((v,i)=>v===parked[i]))throw Error('Projection leaked into diagnostic view')
-      return {body,wheels,scarlet,glints,wetChange,sidewalls}
+      // At the homepage opening pose the painted lower lip is continuous.
+      // Sample material IDs so headlight glare cannot hide a protruding vane.
+      canvas.width=1536
+      canvas.height=768
+      const nose=read(5,0,0,.65,1.5)
+      let last,largestStep=0
+      for(let x=860;x<=990;x++){
+        let y=450
+        const finish=y=>nose[((767-y)*1536+x)*4+1]
+        while(y<560&&finish(y)!==1)y++
+        if(y>=560)throw Error('Missing painted lip at '+x)
+        if(last!==undefined)largestStep=Math.max(largestStep,Math.abs(y-last))
+        for(let d=1;d<=8;d++)if(finish(y+d)!==1)throw Error('Grille intersects paint at '+x)
+        last=y
+      }
+      return {body,wheels,scarlet,glints,wetChange,sidewalls,largestStep}
     })
     console.log(report)
+    assert(report.largestStep<=3,'Stepped intake edge')
     for(const id of [1,2,3,4,5,7,8])assert(report.body[id]>0,'Missing body finish '+id)
     for(const id of [1,2,3,9,10,11])assert(report.wheels[id]>0,'Missing wheel finish '+id)
     assert(report.scarlet>1000&&report.glints>50,'Paint lost its pigment or neutral highlights')
