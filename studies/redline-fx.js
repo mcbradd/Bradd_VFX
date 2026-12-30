@@ -1,6 +1,6 @@
 // All clocks are absolute. Instance IDs address regular birth times in the
 // chassis history, so scrubbing neither moves deposits nor advances an RNG.
-import {rainField} from './redline-rain.js?v=2'
+import {rainField} from './redline-rain.js?v=3'
 import {redlineDynamics,redlineMotion} from './redline-motion.js?v=15'
 
 // The motion spline already supplies total rear heat. Split that source

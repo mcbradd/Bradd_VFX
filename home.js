@@ -167,7 +167,7 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage,loadScene}=await import('./studies/stage.js?v=58')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=59')
   if(ticket!==attempt)return
   // Overlap module discovery with driver startup. Let Redline request
   // the mesh only after the scene and a working WebGL context exist.
