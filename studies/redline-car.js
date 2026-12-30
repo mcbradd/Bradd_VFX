@@ -197,31 +197,13 @@ void main(){
  autoNormal=(autoPart>=14?axleBasis():carBasis())*nm;
  gl_Position=project(autoWorld);
 }`
-// Solid-angle averages from Blender 5.2 world/night.exr. Six linear
-// RGBA16F levels supplied explicitly, including on WebGL without float FBOs.
-function nightMap(gl){
- const values=new Uint16Array(Uint8Array.from(atob('BCtFKx8sADwQK1wrKCwAPCMrXSsxLAA8DismK+ErADwvKzMrCywAPBwrSysNLAA8GStEKwAsADzyKlArBCwAPCErWisULAA8KyteKw4sADwjLDstGi8APDYrdCsuLAA8QStHKw8sADxDK2UrESwAPDcriCtKLAA8+ipPKx4sADzmKjcrBCwAPMgqIysVLAA8AitIKy0sADwKKy8rGiwAPPcqEysYLAA86Cr5Ku0rADzmKhMr5SsAPJwq6irCKwA8uCr8KssrADzJKuUqyysAPMIq6irPKwA8yioSK9grADzmKjArKSwAPMUq5SrFKwA83CoGK/UrADzBKgIrySsAPForlSsnLAA8ZSutK0QsADxtK9QrTywAPJAr6CtBLAA8oSvwK1csADyjK/8rWywAPKIrAyxZLAA8zCv/K1ssADzPK/UrYywAPNorBSyBLAA8qCsKLG0sADybKxQscSwAPAMsLyymLAA8wysHLI4sADx1K/MriiwAPI8r/yuRLAA8aivBK2csADwvK7ArZywAPDArhCtALAA8EytuKzQsADz/Kn0rMiwAPA8rQSslLAA8+ipDKyYsADyzKgMr+SsAPKwq+irSKwA84SrsKs0rADyoKvIqzysAPNgqBSvjKwA87ioxK+grADwUKzgrAiwAPBcraSseLAA8CSuAKxMsADxhLF4sxSwAPIYsgizNLAA8hiyZLOosADyyLLssAy0APKwsqyz2LAA8rSy2LP0sADzELLwsAS0APNwsxCwaLQA85CzmLDktADzELNUsNi0APLUszyxELQA8uyzXLFctADyqLNcsdy0APLos/CzOLQA8gCzOLIAtADxyLLosdC0APFUsoyxZLQA8Oyx9LB4tADwQLGAs9iwAPAcsPCzXLAA8tysVLK4sADx4K9grbCwAPGYriStDLAA8OStyKzgsADw2Kz8r+SsAPEcrXCv9KwA8aStuKw8sADyPK44rESwAPKcrtysjLAA8/SvvKzosADwWLCEsZiwAPDQsOCyQLAA87i2tLd8tADwjLugtEi4APFouHy5jLgA8hy5BLoQuADx0LkkujS4APIkuRi6GLgA8oy5SLoYuADzeLncuni4APNcuei7DLgA8si7ILl4vADxsLlEu8S4APEYuYS4pLwA8Ji50LmQvADw0LnIugi8APEkukC7GLwA8IS5jLn4vADzfLRgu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0x8APOkiiyCLHwA8TSPZIA4gADxgI9kgACAAPPIiuiBCHwA80yK6IGQfADwPI8Agvh8APCsjxyDkHwA8FiPZIKQfADwVJFYh6x8APBskeSGsHwA8vyKpIE4fADwmIk0g/x4APCMiPCCcHwA8FCIKIIwfADx2IuwfdB8APIci1x/YHwA8MyJlH4QfADxIIlwfbB8APJIi6x+iHwA8cSKwH5sfADzXIgQgrB8APOIiQCCUHwA84iIPIMQfADyGItcftx8APHMiECBoHwA8QSKCH3cfADyeIvYf4x8APOciESARIAA8tiK7H+wfADxbIjkfwx8APE0iSR/wHwA8liK8H/UfADy1ItAf1x8APPoiJyAuIAA8myIHIAQgADz9IWYfbB8APBIixh9eHwA81yGBH1UfADxwIgAgfB8APGEiHyBzHwA89SItIPMfADw2I44gBSAAPD8joCDLHwA80SJjIGUfADzAInoglh8APF8iFSCHHwA8dCLgH0IfADwIIlkfBx8APDAigR8pHwA8DSL5HhsfADw7IjEfHx8APMUheB4XHwA8FSL8HvYeADwbIhgf1x4APLwhlR7gHgA8nSGDHo0eADwIIkUf8R4APOgh3x65HgA8zSGhHtMeADz4If0eCB8APLshtR7wHgA87SHEHi0fADy3IX0eEh8APOUhqx4SHwA8HiIEH1wfADzaIfUeVR8APOghHR8lHwA84CEqH/8eADxTIZkeix4APFAhtR6WHgA8syERH7seADyyIdse5x4APNghvx7cHgA8sCL+H0UfADx7IjIg5h4APIciHCDbHgA8RCLmH9ceADyYIh4g+x4APF8iASCRHwA8siIEIKofADxPIvcfeB8APDkiSR9zHwA8mCK1H68fADxnInofjB8APCQi8B5zHwA81CGbHm4fADwXIq0erB8APKshZx5PHwA8TyJHH40fADz+IeMemB8APDMi4B51HwA88yGAHlAfADzGIUkeRR8APIAhCB44HwA8lyEzHlEfADyWIUse+x4APM0hoB4uHwA89iHTHkQfADwHIjsfFh8APLUhpR4CHwA8iiGVHvIeADyIIdseCx8APGMhnR4hHwA8liG2Hv4eADztITYfQB8APGoi4B9DHwA81CENH/seADwGIiofUx8APOwhDx8wHwA8ZiKoH28fADztIREgBR4APOEh0B8QHgA8lCHGH/wdADyOIV4fGB4APHIhZR/6HQA8tCG1H8odADzXIcAfCx4APLUh/B5qHgA8miGbHvYeADwFIf4d9R4APEYhIR73HgA8gSELHiEfADypIRweXB8APJshQh6qHwA8wCE8HlgfADxXITwe+R4APFwhKB6uHgA8liEOHkgfADy+IRcegB8APJghRx5ZHwA8eiEsHgsfADykITkeNh8APIwhah73HgA81iEeH/8eADyOIcMe3R4APHQhnx7WHgA8aiEGH3keADwyISof4R0APPQgCx+lHQA8RCHzHvEdADzdIVwfCB4APA0iDyAnHgA8tiDjHpscADz2IDsfyBwAPAohYx9kHQA89yCnHg8dADzhIKIeJB0APJkgOh7oHAA8/CDvHjIdADz6II0eVx0APHkg6R3SHAA8UCBHHbMcADxaIIQd+BwAPB0gWR3zHAA8ACDpHMkcADweIDMdQx0APA4gjR1BHQA8CCBPHScdADxrIJsdFB0API4gvx31HAA8tiD0HRMdADzdIBYeMB0APIcgah35HAA8ZCC+Hc8cADxAIH0dAB0APDUgZh3MHAA86R9ZHYIcADwSIJYdlxwAPDMg6x29HAA8VyDWHakcADyAICceqRwAPHIgah6WHAA8zSD5HsccADy1IPQevBwAPEorjSsxLAA8ZCu2KzosADyDK8krRiwAPIor1CtELAA8qCvWK1ksADypKyosvSwAPLwr/St3LAA8ZyvVK3csADwvK5UrUCwAPBorais1LAA8AStIKyIsADzRKhorBywAPMUq8irOKwA8wSr8KtcrADz2Kior+ysAPP8qWCsOLAA8XC03LXctADypLYot0S0APLgtmi3fLQA87S2xLewtADzxLeEtRy4APKctsy1OLgA8jC3LLa0uADx4Lb8tty4APB8tWi0+LgA8pyzfLJAtADwsLFIs7CwAPPErASxwLAA8Diz5K0UsADw+LB0sViwAPHssWSyHLAA84yy+LPgsADy8MtwxUTEAPKAz0jJxMgA8nTMAM8AyADyzM8UyejIAPCwzZjIzMgA8WDJIMrMyADydMuEy7TMAPPUyJDM1NAA8bTI8MhAzADwIMcAwJTEAPNwufy74LgA8ry4VLiYuADycL68uXy4APHAwoy8aLwA8qDASMHAvADxbMaEwNTAAPO84LTfMNAA8TD66QMY+ADyYOIU3wDUAPG01UjRXMwA8AETZP3o6ADwqPIM7WjUAPAsyEzKhMgA8uTK2MrkzADyfMeQwIjEAPDAwJC8XLwA8vTFMMEUvADxNMOAupi0APFI0hjLKMAA8fjd1NU8zADyyNDUzezEAPDszlTEuMAA8iy4+LUooADyUJIAjJyAAPBQlbSMDIAA8sST7IhEfADzVJQ8kFR8APO0kUCOIHgA86SN8IUwfADx7IqggqB4APAYiHyDSHgA8CiRJIVMfADzhO6I4UTMAPAYk9SFEHwA8iyW1I0QgADy2JBEjUh8API4l/iN3HgA86ToMPFIxADxsIhUgph8APFQivB+5HwA8xiImINUfADwSI0kgsR8APEcjcSDEHwA8yiI3IIAfADzkIgsgBiAAPKki1x+/HwA8yiIhIPcfADz7ImIg9B8APMEiWyCtHwA8eyJPIHcfADzLInYgoR8APKwj6yDkHwA8uCJ+IFsfADxSIjQgkh8APF4iyR9YHwA8LiJnH0YfADw2IigfUx8APAwi7R4hHwA8wyGLHgsfADwMIhMfJh8APPchwh4fHwA8vyF9HiMfADy2IXAeGx8APPEh4B5LHwA84iEOHw8fADxpIa4evx4APJsh1R7sHgA8OSJxHyUfADxCIssf/x4APFEiwx8VHwA8oiG+H7QdADxsIW4f1R0APF0hRR+rHQA8kyE2H/wdADwUIR8eaB4APBkh7B2FHgA8PSHmHeIeADwrIQgeqh4APDoh/x18HgA8ciEkHtgeADxIIQoekB4APFMhbh50HgA8ISFiHkUeADwLIckezh0APPMg0R5/HQA8pyGLH8EdADwILfgsRS0APEktMi15LQA8SS1VLdYtADwPLUwtHi4APIsswix6LQA80isELIYsADzmK84rMywAPGAsTiyPLAA8kTnQOv04ADy2Ncg0ETQAPNg9AjtvNgA8kTKtMqIzADxIMc8wJjEAPEUwEi+BLgA8JDRcMtIwADzLMnUxbzAAPOQomieHIwA8OyTVIaUfADyGJCkiMB8APAAjkiBmHwA8+iJ/IHsfADxtND4xTCwAPG8kJiLaHwA82jOCNGgqADwUIpgf6B4APPUhGB/dHgA8sSGbHu4eADyvIXQeCR8APLMhgR4PHwA8jiG0Hs0eADyzIf4exh4APAginx+sHgA8VTbiNlw1ADznOIY2EDQAPP4vLy9oLwA88THHMNMvADzWJUIkBSEAPFcjwCA0HwA8xi4HLD8nADwpLsgutyUAPC806TLYMAA8GjDjLp4sADw8Mi0xJy8APA=='),x=>x.charCodeAt(0)).buffer)
- const map=gl.createTexture(),target=gl.TEXTURE_2D
- gl.activeTexture(gl.TEXTURE5)
- gl.bindTexture(target,map)
- for(let level=0,start=0;level<6;level++){
-   const w=32>>level,h=Math.max(1,w>>1)
-   gl.texImage2D(target,level,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,values,start)
-   start+=w*h*4
- }
- gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
- gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
- gl.activeTexture(gl.TEXTURE1)
- return map
-}
-
 const carFragment=`
 in vec3 autoWorld,autoNormal,autoRaw,autoEdge;
 in vec2 autoMask;
 flat in int autoFinish,autoPart;
 out vec4 pixel;
 
-uniform highp sampler2D nightProbe,bodyDepth;
+uniform highp sampler2D bodyDepth;
 // Opposing depth taps cancel the first derivative on a sloped panel.
 // Reject discontinuities wider than a wheel recess, including the sky.
 float eyeDistance(vec2 p){return .06/(1.000125-textureLod(bodyDepth,clamp(p,vec2(.0001),vec2(.9999)),0.).r);}
@@ -231,11 +213,6 @@ float cavity(vec2 uv,vec2 delta,float z){
  return close*smoothstep(.004,.075,a+b);
 }
 
-vec3 night(vec3 ray,float lod){
- vec2 uv=vec2(.5+atan(ray.z,ray.x+.000001)/6.2831853,acos(clamp(ray.y,-1.,1.))/3.141593);
- vec3 radiance=textureLod(nightProbe,uv,lod).rgb;
- return radiance*vec3(.61,.89,1.29)/(1.+.43*radiance);
-}
 // One diffuse bounce from a wet patch facing the shaded point.
 // Evaluate the nearest bay, the headlamp footprint and the brake spill
 // on the same moving chassis and stationary apron as the road shader.
@@ -346,16 +323,6 @@ vec3 cockpit(vec3 p,vec3 ray){
  }
  return c;
 }
-// GGX NDF with correlated Smith visibility and Schlick Fresnel.
-// The broad service lamps have a finite angular radius.
-float softbox(vec3 N,vec3 V,vec3 L,float alpha){
- vec3 H=normalize(V+L);
- float nv=max(dot(N,V),.001),nl=sat(dot(N,L)),nh=sat(dot(N,H));
- float a2=alpha*alpha;
- float d=a2/(3.14159*sq(1.+nh*nh*(a2-1.)));
- float smith=.5/max(.001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
- return nl*d*smith*(.04+.96*pow(1.-sat(dot(V,H)),5.));
-}
 void main(){
  if(pass==5){pixel=vec4(1.,float(autoFinish),float(autoPart),255.)/255.;return;}
  if(pass==6){pixel=vec4(0.,0.,0.,1.);return;}
@@ -393,107 +360,127 @@ void main(){
  }
  N=enamel;
  if(m==1||glass)N=rainCoat(autoRaw,N,glass,water,footprint,closeUp);
- vec3 R=reflect(-V,N);
- // Dark road spray collects above the rocker and behind each wheel.
+ // Unlit sources, pigments and conductors share the same world-space probe.
+ // autoRaw remains attached to the rotor even when the carrier steers.
+ bool rolling=autoPart>=14&&autoPart<18;
+ bool fixedBrake=autoPart>=18;
+ int wheel=max(0,autoPart-14)%4;
+ vec2 q=autoRaw.yz-wheelHub(wheel).yz;
+ float r=length(q);
+ bool powder=rolling&&(m==14||m==3||(m==9&&r>.086));
+ bool ceramic=m==15;
+ bool yellow=m==13;
+ bool rubber=m==10;
+ float up=sat(N.y*.5+.5);
+ float fill=.16+.84*smoothstep(.015,.47,autoWorld.y);
  float dirt=n(autoRaw*vec3(9.,28.,8.));
  float spray=(1.-smoothstep(.075,.38,autoRaw.y+.064*dirt))*smoothstep(.66,.99,abs(autoRaw.x));
- float rough=sat(.19+.33*(dirt-.5)+.43*spray-.21*water);
- vec3 env=panels(autoWorld,R);
- vec3 probe=night(R,rough*3.1);
- env=env*(1.-.48*rough)+probe*(.33+.35*sat(R.y));
- float rim=pow(1.-sat(dot(N,V)),4.);
- float up=sat(N.y*.5+.5);
- float fill=.15+.85*smoothstep(.02,.55,autoWorld.y);
- // Long strips in the ceiling and cool sky between the elevated roads.
- float spread=1.+1.8*rough*rough;
- float bandLight=(exp(-sq((R.y-.36)*17./spread))+.52*exp(-sq((R.y-.73)*28./spread)))/spread;
- float cyan=smoothstep(-.3,.86,R.x)*smoothstep(-.12,.54,R.y);
- vec3 sky=vec3(.14,.36,.59)*cyan*(1.-.54*rough);
- vec3 strips=vec3(1.,.83,.73)*bandLight*(.14+.86*sq(R.z));
- vec3 c;
+ vec3 base=vec3(.012,.013,.016),f0=vec3(.04);
+ float rough=.52;
  if(m==1){
-   float nv=sat(dot(N,V));
-   float fres=.04+.96*pow(1.-nv,5.);
-   float baseKey=sat(dot(enamel,normalize(vec3(.45,.79,.41))));
-   float diffuse=.009+.128*baseKey+.026*up+.066*smoothstep(.61,.85,up)+.17*night(enamel,2.6).r;
-   vec3 base=vec3(.84,.0026,.005)*diffuse*(1.+.29*(flakes-.5)*resolved);
-   vec3 coat=env+sky*.92+strips*2.45;
-   c=base*(1.-fres)+coat*(.038+.46*fres);
-   // Pigmented layer below the colorless dielectric clear coat.
-   c+=vec3(.22,.002,.004)*(.61*rim+.48*bandLight+.12*baseKey);
-   if(closeUp){
-     float spec=softbox(N,V,normalize(vec3(-.63,.53,.56)),.092+.22*rough);
-     float edge=softbox(N,V,normalize(vec3(.21,.72,-.66)),.062+.18*rough);
-     c+=vec3(.31,.43,.51)*spec+vec3(.61,.42,.37)*edge;
-   }
+   base=vec3(.34,.0018,.004)*(1.+.29*(flakes-.5)*resolved);
+   rough=clamp(.23+.25*(dirt-.5)+.31*spray,.14,.64);
  }else if(glass){
+   base=vec3(0.);
+   rough=.12;
+ }else if(powder||yellow){
+   // Dielectric thermoset and clear enamel. Filter sub-pixel orange peel.
+   float grain=(n(autoRaw*286.)-.5)*(1.-smoothstep(.001,.005,footprint));
+   base=yellow?vec3(.95,.68,.003):vec3(.023,.025,.028);
+   rough=(yellow?.235:.46)+.14*grain;
+   water=sat(amount)*(.34+.52*n(autoRaw*29.))*(yellow?.16:1.);
+   rough=mix(rough,.14,water);
+   f0=mix(f0,vec3(.02037),water);
+ }else if(ceramic){
+   // Carbon-ceramic matrix with a polished annular pad sweep. The broad
+   // mottling survives at distance, the fine scoring fades before aliasing.
+   float sweep=smoothstep(.157,.18,r)*(1.-smoothstep(.245,.253,r));
+   float matrix=n(autoRaw*96.)-.5;
+   float score=sin(r*1870.)*resolved;
+   base=vec3(.078,.075,.07)*(1.+.48*matrix+.13*score);
+   rough=.68-.28*sweep+.16*matrix+.06*score;
+ }else if(rubber){
+   base=vec3(.014,.015,.019);
+   rough=.73-.16*sat(amount);
+ }else if(m==9||m==16||m==19||m==6||m==11){
+   base=vec3(0.);
+   f0=m==9?vec3(.54,.55,.57):m==16||m==19?vec3(.11,.12,.14):vec3(.63,.27,.08);
+   rough=m==9?.29:.42;
+ }else if(m==3||m==12){
+   float weave=sin(580.*autoRaw.x+410.*autoRaw.z)*sin(556.*autoRaw.y-410.*autoRaw.z);
+   base=vec3(.034,.036,.043)*(1.+.27*weave*resolved);
+   rough=.35+.13*dirt;
+ }
+ vec3 R=reflect(-V,N);
+ float nv=sat(dot(N,V));
+ vec3 spec=envBRDF(f0,rough,nv);
+ vec3 env=skyRadiance(R,rough)+panels(autoWorld,R)*(1.-.64*rough);
+ float stripWidth=.035+.34*rough*rough;
+ vec3 strips=vec3(1.,.83,.73)*(.14+.86*sq(R.z))*
+   (exp(-sq((R.y-.36)/stripWidth))+.52*exp(-sq((R.y-.73)/stripWidth)))*(.09/stripWidth);
+ vec3 c=(1.-spec)*base*skyIrradiance(N)+spec*(env+strips);
+ vec3 keyDir=normalize(vec3(.45,.79,.41));
+ vec3 edgeDir=normalize(vec3(-.63,.53,.56));
+ c+=vec3(1.48,1.37,1.29)*serviceLight(base,f0,rough,N,V,keyDir);
+ c+=vec3(.82,1.02,1.32)*serviceLight(base,f0,rough,N,V,edgeDir);
+ c+=vec3(.68,.78,.94)*serviceLight(base,f0,rough,N,V,normalize(vec3(.21,.72,-.66)));
+ c+=apronBounce(autoWorld,N)*(base*(1.-spec)+spec);
+ // Low service lights on both sides of the lane graze the wheel bevels.
+ // The body shadow and the barrel restrict their reach into each wheel.
+ vec3 sideDir=normalize(vec3(1.,.31,-.27));
+ vec3 low=serviceLight(base,f0,rough,N,V,sideDir)
+         +serviceLight(base,f0,rough,N,V,sideDir*vec3(-1.,1.,1.));
+ float lowReach=1.-smoothstep(.58,1.08,autoWorld.y);
+ // The inboard friction surface sits behind the carrier and spokes.
+ float sideAccess=ceramic?.36:rolling||fixedBrake?1.:.32;
+ c+=vec3(1.33,1.41,1.57)*low*lowReach*sideAccess;
+ if(rolling||fixedBrake){
+   // Hemisphere visible through the barrel mouth. Close down near its
+   // wall, under the fender and inside the hat. Keep the outer lip exposed.
+   float depth=(wheel<2?1.078:1.0805)-abs(autoRaw.x);
+   float inset=smoothstep(.028,.146,depth);
+   float opening=.291-max(0.,r-.023);
+   float aperture=sq(max(.012,opening))/(sq(max(.012,opening))+sq(max(.001,depth)));
+   float visibility=mix(1.,.14+.59*aperture,inset);
+   visibility*=1.-.47*inset*smoothstep(.43,.69,autoWorld.y);
+   if(m==3)visibility*=.48;
+   if(m==16||m==19)visibility*=.66;
+   if(ceramic||yellow||m==16){
+     // Soft shadows from five bifurcated spokes. Transform the stationary
+     // caliper into wheel space so the shadows travel over its paint.
+     vec2 local=rolling?q:turn(-wheelSpin[wheel])*q;
+     float angle=mod(atan(local.y,local.x+.000001)+.628319,1.256637)-.628319;
+     float fork=max(0.,.46*(r-.124));
+     float gap=abs(abs(sin(angle))*r-fork);
+     float blur=.014+.29*depth+footprint;
+     visibility*=mix(.57,1.,smoothstep(.004,blur,gap));
+   }
+   c*=visibility;
+   if(ceramic){
+     float row=round((r-.156)/.021);
+     float a=atan(q.y,q.x)+row*.044;
+     float hole=length(vec2(r-(.156+.021*row),r*(mod(a+.1122,.2244)-.1122)));
+     float aa=clamp(.35*footprint,.0004,.008);
+     float pit=(1.-smoothstep(.004-aa,.004+aa,hole))*step(0.,row)*step(row,4.);
+     c*=1.-.91*pit*(1.-smoothstep(.008,.023,footprint));
+     // Only very hot material emits visibly. Effects retains the full heat map.
+     float hot=smoothstep(.62,1.,discHeat[wheel]);
+     c+=vec3(.13,.012,.001)*hot*hot*smoothstep(.169,.19,r)*(1.-smoothstep(.24,.253,r));
+   }
+ }
+ if(m==5)c=vec3(.68,.87,1.)*(1.6+lamp*5.);
+ if(m==8)c=vec3(1.,.008,.023)*(.82+4.5*brake);
+ if(glass){
    vec3 cabinRay=refract(-V,N,.667)*carBasis();
-   bool windshield=autoRaw.y>.57&&abs(autoRaw.x)<.61;
    float pillar=exp(-sq(18.*(abs(autoRaw.x+.35*cabinRay.x)-.33)));
    float dash=smoothstep(-.64,-.35,cabinRay.y);
-   c=vec3(.003,.007,.011)*(.16+.84*dash)*(1.-.85*pillar)
-      +(.055+.53*rim)*env+(.068+.24*rim)*sky+.21*strips;
-   if(windshield&&mirrored==0){
+   c+=vec3(.003,.007,.011)*(.16+.84*dash)*(1.-.85*pillar);
+   if(autoRaw.y>.57&&abs(autoRaw.x)<.61&&mirrored==0){
      vec3 inside=cockpit(autoRaw+.006*cabinRay,-V*carBasis());
-     c+=inside*(1.-rim)*(.81-.29*water);
+     c+=inside*(1.-spec)*(.81-.29*water);
      // A fainter second reflection is displaced by the inner laminate.
      vec3 ghost=normalize(R+carBasis()*vec3(.003,.008,-.006));
      if(closeUp)c+=.018*panels(autoWorld,ghost);
-   }
- }else if(m==5){
-   c=vec3(.68,.87,1.)*(1.6+lamp*5.);
- }else if(m==8){
-   c=vec3(1.,.008,.023)*(.82+4.5*brake);
- }else{
-   vec3 base=vec3(.006,.006,.009);
-   float gloss=.012;
-   if(m==3||m==12){base=vec3(.035,.036,.043);gloss=.07;}
-   if(m==7){base*=1.6;gloss=.038;}
-   if(m==9){base=vec3(.22,.21,.24);gloss=.32;}
-   if(m==10){base=vec3(.014,.015,.021);gloss=.017;}
-   if(m==11||m==6){base=vec3(.62,.214,.051);gloss=.25;}
-   if(m==14){base=vec3(.55,.59,.64);gloss=.52;}
-   if(m==16||m==19){base=vec3(.047,.052,.063);gloss=.13;}
-   if(m==13){base=vec3(1.,.64,.002);gloss=.08;}
-   if(m==15){base=vec3(.19,.18,.17);gloss=.16;}
-   if(m==2&&autoPart>=14){
-     // Tooling rings follow the undeformed wheel coordinates.
-     vec2 yz=autoRaw.yz-wheelHub((autoPart-14)%4).yz;
-     float radial=length(yz);
-     float molded=sin(radial*648.)*(1.-smoothstep(.002,.006,footprint));
-     float grit=n(autoRaw*131.);
-     base*=.78+grit*.44+molded*.094;
-     gloss+=.022*rim+.009*grit;
-   }
-   if(m==3||m==12){
-     float weave=sin(580.*autoRaw.x+410.*autoRaw.z)*sin(556.*autoRaw.y-410.*autoRaw.z);
-     base*=1.+.27*weave*resolved;
-     gloss*=.72+.34*dirt;
-   }
-   c=base*(.19+.55*key+.15*up)+gloss*(env+strips+sky+rim*vec3(.24,.27,.34));
-   if(autoPart>=14&&m>=13){
-     int wheel=(autoPart-14)%4;
-     vec2 q=autoRaw.yz-wheelHub(wheel).yz;
-     float r=length(q);
-     float temp=discHeat[wheel];
-     if(m==13){
-       // Saturated enamel under the overhead strips and a warm reflected edge.
-       c+=base*(.49+.45*key+.12*temp)+.08*strips;
-       fill=max(fill,.87);
-     }
-     if(m==14)c+=base*(.065+.11*sat(dot(N,V)))+.16*strips;
-     if(m==15){
-       // Staggered drill recesses in rotating disc space. Filter them at distance.
-       float row=round((r-.156)/.021);
-       float a=atan(q.y,q.x)+row*.044;
-       float hole=length(vec2(r-(.156+.021*row),r*(mod(a+.1122,.2244)-.1122)));
-       float aa=clamp(.35*footprint,.0004,.008);
-       float pit=(1.-smoothstep(.004-aa,.004+aa,hole))*step(0.,row)*step(row,4.);
-       c*=1.-.91*pit*(1.-smoothstep(.008,.023,footprint));
-       c*=1.+resolved*.13*sin(r*1900.);
-       float trackBand=smoothstep(.166,.186,r)*(1.-smoothstep(.242,.253,r));
-       c+=vec3(.54,.074,.009)*trackBand*temp*(.38+energy);
-     }
    }
  }
  if(m==1||glass){
@@ -503,7 +490,6 @@ void main(){
    c+=vec3(.007,.009,.014)*(1.-up)*ao;
    c=mix(c,vec3(.041,.032,.027),spray*sq(dirt)*.38);
  }
- if(m!=5&&m!=8)c+=apronBounce(autoWorld,N);
  // Apply before transparent spray, so the depth field cannot draw
  // body details over a dense plume. Skip the virtual mirror camera.
  if(mirrored==0&&pass==0&&m!=5&&m!=8){
@@ -522,17 +508,17 @@ void main(){
    float fw=.02037+.97963*pow(1.-sat(dot(V,N)),5.);
    vec3 transmitted=refract(-V,N,.75019);
    vec3 returned=refract(reflect(transmitted,enamel),-N,1.333);
-   vec3 under=night(returned,rough*2.+.45);
+   vec3 under=skyRadiance(returned,rough);
    if(closeUp&&dot(returned,returned)>.01){
      under+=panels(autoWorld+.002*transmitted,returned);
    }
-   vec3 surface=env+strips*2.+sky;
-   float hot=pow(sat(dot(R,normalize(vec3(-.45,.74,.5)))),95.);
+   vec3 surface=skyRadiance(R,.12)+panels(autoWorld,R)+strips;
+   vec3 wetSpec=serviceLight(vec3(0.),vec3(.02037),.11,N,V,normalize(vec3(-.45,.74,.5)));
    vec3 wetColor=c*(.67+.17*sat(dot(enamel,-transmitted)))+
-     fw*surface+.14*under*(1.-fw)+vec3(.76,.88,1.)*hot*1.8;
-   c=mix(c,wetColor,water);
+     fw*surface+.04*under*(1.-fw)+vec3(.76,.88,1.)*wetSpec*1.8;
+   c=mix(c,wetColor,sat(water));
  }
- if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*2.3;
+ if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*(powder?.24:2.3);
  if(pass==2&&autoPart>=14){
    int wheel=(autoPart-14)%4;
    if(m==13||m==17||m==18)c+=vec3(1.,.75,.005)*padLoad[wheel]*energy;
@@ -541,8 +527,8 @@ void main(){
  pixel=vec4(film(c),1.);
 }`
 
-export function carLayer(gl,scene,lighting){
-  let geometry,main,wire,probe
+export function carLayer(gl,scene,lighting,probe){
+  let geometry,main,wire
 
   function upload(buffer){
     const vao=gl.createVertexArray()
@@ -559,7 +545,6 @@ export function carLayer(gl,scene,lighting){
     if(main)return
     geometry=assemble()
     main=upload(geometry.vertices)
-    probe=nightMap(gl)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
     const {indices,vertices}=geometry
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
@@ -575,10 +560,7 @@ export function carLayer(gl,scene,lighting){
         }
       }
       if(!main)prepare()
-      if(u.nightProbe){
-        gl.activeTexture(gl.TEXTURE5)
-        gl.bindTexture(gl.TEXTURE_2D,probe)
-        gl.uniform1i(u.nightProbe,5)
+      if(u.bodyDepth){
         gl.activeTexture(gl.TEXTURE4)
         gl.bindTexture(gl.TEXTURE_2D,m.opaqueDepth||probe)
         gl.uniform1i(u.bodyDepth,4)

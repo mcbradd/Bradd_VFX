@@ -1,8 +1,9 @@
+import {nightMap,nightGLSL} from './redline-light.js?v=1'
 import {rainSurface} from './redline-rain.js?v=2'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlineMotion, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=15'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=26'
-import {fxLayers} from './redline-fx.js?v=20'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=27'
+import {fxLayers} from './redline-fx.js?v=21'
 import {createExposure} from './redline-post.js?v=9'
 
 // World coordinates are metres. The garage and the motorway are deliberately
@@ -37,8 +38,7 @@ vec2 tube(vec3 p){
 vec3 panels(vec3 pos,vec3 ray){
  // Keep these radiances linear. Paint, glass and metal each apply their own
  // surface response. A reflected emitter remains on the original rail.
- vec3 sky=vec3(.036,.039,.047)*smoothstep(-.15,.91,ray.y);
- vec3 c=vec3(.0025,.0022,.003)+sky;
+ vec3 c=vec3(0.);
  float t=toFacade(pos,ray);
  vec3 hit=pos+t*ray;
  if(t>0.&&hit.x> -32.85&&hit.x<26.&&hit.y>0.&&hit.y<9.){
@@ -66,7 +66,7 @@ vec3 city(vec3 eye,vec3 ray){
  vec3 sunless=vec3(.006,.006,.009);
  float elevation=ray.y/max(.003,length(ray.xz));
  float mist=cloud(ray*vec3(10.,5.,10.)+vec3(time*.008,21.,5.));
- vec3 c=sunless*(.28+.71*mist);
+ vec3 c=mix(skyRadiance(ray,.44),sunless,.83+.13*mist);
  c+=vec3(.069,.071,.083)*sq(mist)*exp(-sq((elevation-.081)*12.));
  // Buildings on three cylindrical streets. Each street has its own radius
  // and footprint width so a dolly reveals previously hidden windows.
@@ -85,7 +85,9 @@ vec3 city(vec3 eye,vec3 ray){
      float glow=smoothstep(.93,.999,windows)*smoothstep(12.,33.,cell.y);
      float line=1.-smoothstep(.13,.45,abs(fract(cell.y)-.46));
      float pane=1.-smoothstep(.12,.47,abs(fract(cell.x)-.5));
-     c=vec3(.0054,.0054,.0063)*(1.18-level*.34+.28*hash(id+33.));
+     vec3 facade=normalize(vec3(-at.x,0.,-at.y));
+     c=skySurface(vec3(.15,.14,.14),vec3(.04),mix(.73,.32,pane*line),facade,-ray)
+       *(1.18-level*.34+.28*hash(id+33.));
      c+=vec3(.32,.34,.39)*glow*line*pane*mix(.3,1.,hash(floorID+id));
      c+=vec3(.074,.005,.006)*exp(-sq((cell.y-top*382.+.92)*3.3)-sq((abs(cell.x)-3.3)*3.7));
      c+=vec3(.017,.017,.021)*sq(mist)*smoothstep(.03,.19,elevation);
@@ -137,7 +139,8 @@ vec3 streetView(vec3 eye,vec3 dir,vec3 back){
      float top=5.71-.012*p.x;
      float gap=top-p.y;
      if(gap>0.&&gap<1.75){
-       c=vec3(.0035,.0033,.0041)*(.62+.49*hash(floor(p.x*5.)));
+       vec2 crossN=normalize(freeway+vec2(freeway.y,-freeway.x));
+       c=skySurface(vec3(.12,.115,.11),vec3(.04),.8,vec3(crossN.x,0.,crossN.y),-dir)*(.62+.49*hash(floor(p.x*5.)));
        c+=vec3(.014,.014,.016)*exp(-sq((gap-.05)*28.));
        c+=vec3(.0025,.0024,.0027)*slit(band(p.x,1.48),.015,.033);
        c*=.64+.58*cloud(vec3(p.x*.86,gap*7.,.2));
@@ -225,7 +228,8 @@ vec3 roadside(vec3 ro,vec3 ray,float end,vec3 background){
    if(y<.16||abs(y-.43)<.068||abs(y-.81)<.09||band(z,1.32)<.069){
    float sweep=exp(-sq((z+94.-shotTime*5.5)*.051));
      float rail=slit(y-.87,.022,.019)+.56*slit(y-.48,.019,.014);
-     vec3 metal=vec3(.0036,.003,.0038)+vec3(.089+.91*sweep)*exp(-sq(band(y-.88,.38)*22.));
+     vec3 railN=normalize(vec3(freeway.y,.12*rail,-freeway.x));
+     vec3 metal=skySurface(vec3(0.),vec3(.31,.32,.34),.48,railN,-ray)+vec3(.089+.91*sweep)*exp(-sq(band(y-.88,.38)*22.));
      metal+=vec3(.58,.57,.54)*rail*(.08+.92*sweep);
      metal*=1.-.58*slit(band(z,1.32),.045,.021);
      return mix(metal+(.119*sweep+.004*smoothstep(8.,63.,t)),background,smoothstep(46.,122.,t));
@@ -276,7 +280,8 @@ vec3 traffic(vec3 eye,vec3 dir,bool wet,float ripple,inout float cover){
       float wheel=slit(width-.84,.145,.06)*slit(q.y-.14,.14,.05);
       float shadow=exp(-sq(width*.79)-sq(q.y*8.));
       cover=max(cover,max(panel*.86,max(wheel,.7*shadow)));
-      vec3 body=vec3(.005,.006,.009)*(.7+.48*glass-.46*grille);
+      vec3 hood=normalize(vec3(freeway.x,.14+.65*glass,freeway.y));
+      vec3 body=skySurface(vec3(.10,.12,.14),vec3(.04),.37,hood,-dir)*(.7+.48*glass-.46*grille);
       body+=vec3(.046,.057,.068)*gloss*(.48+.52*shoulder);
       body+=vec3(.024,.028,.034)*slit(q.y-.74,.016,.032)*slit(width,.69,.06);
       body+=vec3(.037,.045,.051)*(arch+post);
@@ -341,7 +346,7 @@ vec3 garageColor(vec3 p,vec3 dir){
  float d=length(rel);
  float gain=bayLight(p.x)*(.35+energy);
  vec3 red=vec3(1.,.00018,.00057);
- vec3 c=vec3(.0057,.0045,.0053)*(.6+grime);
+ vec3 c=skySurface(vec3(.06,.05,.06),vec3(.04),.71,normalize(apronNormal),-dir)*(.6+grime);
  if(col<.536||p.x< -31.99){
    c+=vec3(.013,.011,.014)*sq(grime);
    c+=vec3(.043,.002,.004)*step(.046,mod(p.x+7.57,14.4));
@@ -571,8 +576,11 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  if(local.z>0.)offset=turn(local.x>0.?wheelSteer.x:wheelSteer.y)*offset;
  float tire=length(offset*vec2(1.,.61));
  float mask=mix(.008,1.,contact)*(.11+.89*shadow)*smoothstep(.085,.326,tire);
- float coat=(.035+.241*rim*rim)*(.24+.93*damp);
- vec3 c=vec3(.0022,.00192,.00262)*(.23+damp+.46*grit);
+ float coat=envBRDF(vec3(.02037),.24,sat(-dir.y)).r*(.24+.76*damp);
+ // The planar pass supplies local occluders. Only open rays see the HDR sky.
+ vec3 roadN=normalize(vec3(bump.x,1.,bump.y));
+ vec3 c=vec3(.024,.021,.022)*skyIrradiance(roadN)*(.23+damp+.46*grit);
+ c+=coat*(1.-sat(shadowRay))*skyRadiance(reflect(dir,roadN),clamp(.48-.29*damp+.12*grain,.17,.64));
  float surface=cloud(p*vec3(1.99,1.,3.54));
  float pool=clamp(.44+2.21*(damp-.37)+1.96*(surface-.51)+.62*wetSpot,.025,1.);
  {
@@ -762,7 +770,7 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
      c*=1.-.51*coverage*exp(-dot(offset,offset)/sq(size*1.32));
      if(disc>0.&&b+sqrt(disc)>0.){
        vec3 normal=(v-dir*(b+sqrt(disc)))/size;
-       vec3 stone=vec3(.042,.035,.033)*(.28+.72*sat(normal.y))+vec3(.085,.065,.059)*pow(sat(reflect(dir,normal).y),12.);
+       vec3 stone=skySurface(vec3(.19,.16,.14),vec3(.04),.58,normal,-dir);
        c=mix(c,stone,coverage);
      }
    }
@@ -829,7 +837,7 @@ void main(){
    if(t>0.&&t<ground&&hit.x> -31.99&&hit.x<26.&&gap-t*toward>=0.){
      float seam=smoothstep(.002,.013,band(hit.x,1.58));
      float grit=n(hit*vec3(71.,62.,59.));
-     color=vec3(.029,.026,.025)*(.38+.62*seam)*(.5+grit)*(.43+.57*normal.y);
+     color=skySurface(vec3(.19,.17,.16),vec3(.04),.67,normal,-dir)*(.38+.62*seam)*(.5+grit);
      color+=panels(hit,reflect(dir,normal))*(.023+.064*grit);
      color*=smoothstep(-.018,.055,hit.y);
    }
@@ -928,6 +936,7 @@ function splitBackdrop(gl){
 // Contact ribbons are anchored at fixed instants rather than at offsets
 // from a moving clock. No per-pixel walk through the pose history is needed.
 const rubberVertex=motionGLSL+`
+out vec3 markView;
 out vec2 mark;
 out float fade;
 vec2 contactPoint(float t,vec2 axle){
@@ -950,17 +959,20 @@ void main(){
  mark=vec2(edge,pose.x+pose.y);
  fade=pose.w*smoothstep(.001,.013,speed)*(1.-smoothstep(1.4,6.1,t))*(wheel<2?.128:.27);
  fade*=1.-smoothstep(12.3,14.84,shotTime);
+ markView=camera()-vec3(p.x,.001,p.y);
  gl_Position=project(vec3(p.x,.001,p.y));
 }
 `
 const rubberFragment=`
+in vec3 markView;
 in vec2 mark;
 in float fade;
 out vec4 pixel;
 void main(){
  if(before())discard;
  float track=(1.-smoothstep(.72,1.,abs(mark.x)))*(.82+.12*cos(mark.x*27.));
- pixel=vec4(.008,.007,.011,track*fade*mix(.47,1.,n(vec3(mark*vec2(9.,8.),1.))));
+ vec3 residue=skySurface(vec3(.014,.013,.016),vec3(.04),.78,vec3(0.,1.,0.),normalize(markView));
+ pixel=vec4(film(residue),track*fade*mix(.47,1.,n(vec3(mark*vec2(9.,8.),1.))));
 }
 `
 const rubber={vertex:rubberVertex,fragment:rubberFragment,draw(gl,small,pass,u,motion){
@@ -975,12 +987,20 @@ const rubber={vertex:rubberVertex,fragment:rubberFragment,draw(gl,small,pass,u,m
 }}
 
 export async function createRedline(gl,field,{deferUpgrade=false}={}){
- const car=carLayer(gl,motionGLSL,fixtures)
+ const probe=nightMap(gl)
+ const car=carLayer(gl,motionGLSL,fixtures,probe)
  const [occluder,...effects]=fxLayers(gl,motionGLSL,fixtures,()=>roofContacts(512),car)
  let motion
  const parallel=gl.getExtension('KHR_parallel_shader_compile')
  const withMotion=layer=>({
-   ...layer,draw(gl,small,pass,u,mirrored){
+   ...layer,fragment:nightGLSL+layer.fragment,
+   draw(gl,small,pass,u,mirrored){
+     if(u.nightProbe){
+       gl.activeTexture(gl.TEXTURE5)
+       gl.bindTexture(gl.TEXTURE_2D,probe)
+       gl.uniform1i(u.nightProbe,5)
+       gl.activeTexture(gl.TEXTURE1)
+     }
      installMotion(gl,u,motion)
      if(layer.draw)layer.draw(gl,small,pass,u,motion,mirrored)
      else gl.drawArrays(gl.TRIANGLES,0,3)

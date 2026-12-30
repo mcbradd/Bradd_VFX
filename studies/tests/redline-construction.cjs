@@ -53,6 +53,38 @@ async function run(){
         }
       }
       if(yellow.some(count=>count<250))throw Error('Caliper visibility '+yellow)
+      // Isolate the world probe in a matched exposure, leaving service
+      // lights, reflections, local emitters and material parameters intact.
+      const ids=read(5,1.14),skyOn=read(0,1.14)
+      gl.activeTexture(gl.TEXTURE5)
+      const atlas=gl.getParameter(gl.TEXTURE_BINDING_2D)
+      if(!atlas)throw Error('Night HDRI not bound')
+      const black=gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D,black)
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+      const bind=gl.bindTexture.bind(gl)
+      gl.bindTexture=(target,tex)=>bind(target,tex===atlas?black:tex)
+      const skyOff=read(0,1.14)
+      gl.bindTexture=bind
+      gl.deleteTexture(black)
+      const materials={}
+      for(const m of [1,4,10,13,14,15]){
+        const levels=[]
+        let changed=0
+        for(let i=0;i<ids.length;i+=4){
+          if(ids[i]!==1||ids[i+1]!==m)continue
+          levels.push(skyOn[i+1])
+          if([0,1,2].some(k=>skyOn[i+k]!==skyOff[i+k]))changed++
+        }
+        levels.sort((a,b)=>a-b)
+        const [low,median,high]=[.1,.5,.95].map(q=>levels[Math.floor(q*levels.length)])
+        if(changed<50)throw Error('No HDRI response for '+m)
+        materials[m]={low,median,high,changed}
+      }
+      if(materials[14].median>55||materials[15].median>60)throw Error('Overlit wheel')
+      if(materials[13].median<150||materials[13].high-materials[13].low<25)
+        throw Error('Lost yellow paint shading')
       // The long nose masks the treads head-on. Orbit both sides at
       // two points in the turn and isolate rubber from the wheel covers.
       const sidewalls={}
@@ -95,7 +127,7 @@ async function run(){
         for(let d=1;d<=8;d++)if(finish(y+d)!==1)throw Error('Grille intersects paint at '+x)
         last=y
       }
-      return {body,wheels,yellow,scarlet,glints,wetChange,sidewalls,largestStep}
+      return {body,wheels,yellow,materials,scarlet,glints,wetChange,sidewalls,largestStep}
     })
     console.log(report)
     assert(report.largestStep<=3,'Stepped intake edge')

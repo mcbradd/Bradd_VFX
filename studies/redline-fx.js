@@ -854,7 +854,10 @@ void main(){
  float hot=smoothstep(.089,.28,dye.r-dye.g)*smoothstep(6.91,7.45,shotTime)*(1.-smoothstep(8.57,8.98,shotTime));
  shade=mix(shade,.842,hot*.74);
  shade*=1.+hemisphere*mid.y;
- pixel=vec4(pass==6?vec3(1.):dye*shade,alpha);
+ // Isotropic sky fill complements the directed lamp scattering. Attenuate
+ // it by the same Beer-Lambert transmittance as the plume.
+ vec3 ambient=skyIrradiance(normalize(vec3(-mid.x,.7-mid.y,-mid.z)));
+ pixel=vec4(pass==6?vec3(1.):(dye+ambient*.23*(1.-.5*alpha))*shade,alpha);
 }
 `
 
@@ -1123,7 +1126,7 @@ layout(location=0) in vec3 hit;
 layout(location=1) in vec3 hitNormal;
 uniform int source;
 out vec2 uv;
-flat out vec3 tint;
+flat out vec3 tint,dropView,dropAxis;
 void main(){
  gl_Position=vec4(2.,2.,2.,1.);
  int id=gl_InstanceID;
@@ -1259,6 +1262,8 @@ void main(){
    }
    light*=rain*(.37+.94*e)*(carHit?1.12:1.);
  }
+ dropView=normalize(camera()-p);
+ dropAxis=normalize(cross(dropView,v)+vec3(.00001));
  vec4 start=project(p),end=project(p-v*exposure);
  if(min(start.w,end.w)<.38)return;
  vec2 delta=(end.xy/end.w-start.xy/start.w)*resolution*.5;
@@ -1276,11 +1281,16 @@ void main(){
 `
 const waterFragment=`
 in vec2 uv;
-flat in vec3 tint;
+flat in vec3 tint,dropView,dropAxis;
 out vec4 pixel;
 void main(){
  if(before())discard;
- pixel=vec4(tint*exp(-sq(uv.x*1.63))*(1.-uv.y*uv.y),1.);
+ // Water/air interface, IOR 1.333. Approximate the cylindrical streak
+ // with the hemisphere visible along this camera ray.
+ vec3 view=normalize(dropView);
+ vec3 normal=normalize(view*sqrt(max(0.,1.-uv.x*uv.x))+dropAxis*uv.x);
+ vec3 sky=envBRDF(vec3(.02037),.23,sat(dot(view,normal)))*skyRadiance(reflect(-view,normal),.23);
+ pixel=vec4(tint*(1.+sky)*exp(-sq(uv.x*1.63))*(1.-uv.y*uv.y),1.);
 }
 `
 

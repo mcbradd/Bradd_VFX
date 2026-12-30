@@ -1,0 +1,57 @@
+import atlas from './redline-night.js?v=1'
+
+// Six GGX roughness slices and a cosine convolution, packed into one half-float
+// texture. Clamp inside each latitude strip, wrap across the longitude seam.
+export function nightMap(gl){
+ const map=gl.createTexture(),target=gl.TEXTURE_2D
+ const values=new Uint16Array(Uint8Array.from(atob(atlas),c=>c.charCodeAt(0)).buffer)
+ gl.activeTexture(gl.TEXTURE5)
+ gl.bindTexture(target,map)
+ gl.texImage2D(target,0,gl.RGBA16F,64,224,0,gl.RGBA,gl.HALF_FLOAT,values)
+ gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ gl.activeTexture(gl.TEXTURE1)
+ return map
+}
+
+export const nightGLSL=`
+uniform highp sampler2D nightProbe;
+vec2 nightUV(vec3 ray){
+ return vec2(.5+atan(ray.z,ray.x+.000001)/6.2831853,
+             clamp(acos(clamp(ray.y,-1.,1.))/3.141593,.015625,.984375));
+}
+vec3 radianceAt(vec2 uv,float layer){
+ // Camera white balance and exposure. Tone mapping happens after lighting.
+ return textureLod(nightProbe,vec2(uv.x,(uv.y+layer)/7.),0.).rgb*vec3(.39,.57,.82);
+}
+vec3 skyIrradiance(vec3 N){
+ return radianceAt(nightUV(N),6.); // cosine integral divided by pi
+}
+vec3 skyRadiance(vec3 R,float rough){
+ vec2 uv=nightUV(R);
+ float k=clamp((rough-.12)/.16,0.,5.);
+ return mix(radianceAt(uv,floor(k)),radianceAt(uv,ceil(k)),fract(k));
+}
+// Analytic split-sum approximation for the GGX environment BRDF.
+vec3 envBRDF(vec3 f0,float rough,float nv){
+ vec4 v=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);
+ float a=min(v.x*v.x,exp2(-9.28*nv))*v.x+v.y;
+ vec2 ab=vec2(-1.04,1.04)*a+v.zw;
+ return max(vec3(0.),f0*ab.x+ab.y);
+}
+vec3 skySurface(vec3 albedo,vec3 f0,float rough,vec3 N,vec3 V){
+ vec3 f=envBRDF(f0,rough,sat(dot(N,V)));
+ return (1.-f)*albedo*skyIrradiance(N)+f*skyRadiance(reflect(-V,N),rough);
+}
+// A finite service lamp. GGX normal distribution, height-correlated Smith
+// masking, Schlick reflectance and energy-conserving Lambertian substrate.
+vec3 serviceLight(vec3 albedo,vec3 f0,float rough,vec3 N,vec3 V,vec3 L){
+ vec3 H=normalize(V+L);
+ float nv=max(.001,dot(N,V)),nl=sat(dot(N,L)),nh=sat(dot(N,H));
+ float a2=min(1.,sq(sq(rough))+.015);
+ float d=a2/(3.141593*sq(1.+nh*nh*(a2-1.)));
+ float vis=.5/max(.001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
+ vec3 f=f0+(1.-f0)*pow(1.-sat(dot(V,H)),5.);
+ return nl*((1.-f)*albedo/3.141593+f*d*vis);
+}
+`
