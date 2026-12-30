@@ -1,0 +1,21 @@
+#!/bin/sh
+# Git supplies one proposed ref update per line. Check the outgoing commit,
+# even when publishing a detached worktree or a commit other than HEAD.
+set -eu
+while read -r local_ref candidate remote_ref previous
+do
+    [ "$remote_ref" = refs/heads/main ] || continue
+    case "$candidate" in
+        0000000000000000000000000000000000000000) continue ;;
+    esac
+    if git cat-file -e "$previous^{commit}" 2>/dev/null &&
+       git diff --quiet "$previous" "$candidate" -- studies/lab/index.html studies/lab/lab.css studies/lab/lab.js studies/lab/boiler-player.js studies/lab/studies.js studio.css tools/check-camera-controls.py .github/workflows/camera-controls.yml
+    then
+        continue
+    fi
+    if ! git cat-file -e "$candidate:tools/check-camera-controls.py" 2>/dev/null; then
+        echo "Missing camera regression check. Integrate current main before publishing." >&2
+        exit 1
+    fi
+    git show "$candidate:tools/check-camera-controls.py" | python - "$candidate" || exit 1
+done

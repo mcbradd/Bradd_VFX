@@ -30,7 +30,7 @@ h2{font:700 clamp(55px,min(7vw,10vh),155px)/.85 Barlow,Impact,sans-serif;letter-
 #play{background:#faf9f6;color:#090a0b}
 #play:not(.paused) .resume,#play.paused .pause{display:none}
 .controls button:focus-visible{outline-offset:3px}
-@media(hover:hover){.controls #reset:hover,.controls #play:hover{background:#ff493d;color:#090a0b}}
+@media(hover:hover){.controls #reset:enabled:hover,.controls #play:hover{background:#ff493d;color:#090a0b}}
 #desk{padding:20px var(--pad);display:grid;gap:12px}
 .line{justify-content:space-between;font-size:17px;letter-spacing:-.035em}
 .line a,.line span,.project span{font-size:12px;color:#aaa;letter-spacing:0}
@@ -83,7 +83,7 @@ aside{border-left:var(--rule);padding:0 2vw;display:grid;grid-template-rows:60px
  #reset svg{width:21px}
  #reset span{white-space:normal;width:4em;text-align:left}
 }
-#reset:disabled{visibility:hidden}
+#reset:disabled{background:#27282c;color:#bcbcc2;cursor:default}
 canvas:not(.live){opacity:0;pointer-events:none}
 #variants,#passes{min-height:42px}
 .project{min-width:0}
@@ -138,7 +138,10 @@ canvas:not(.live){opacity:0;pointer-events:none}
  .pressure .sliders label{min-height:32px}
  .pressure .caption{padding-inline:14px}
 }
+/* Keep the camera action readable beside Pressure's extra audio control. */
 @media(max-width:369px){
- .pressure #reset span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
- .pressure #reset{padding:0;width:42px;justify-content:center}
+ .pressure .caption{grid-template-columns:1fr auto;row-gap:8px}
+ .pressure .controls{grid-area:2 / 1 / 3 / 3;margin:0;justify-content:flex-end}
+ .pressure #reset{margin-right:auto}
+ .pressure #reset span{width:auto;white-space:nowrap}
 }
