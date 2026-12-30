@@ -226,7 +226,7 @@ def evaluate(f,arm,drivers=()):
                     p,q=native[key]
                     d=arm[key]['degrees']*amt
                     native[key]=(p,R.from_matrix(spin(rx(d),R.from_quat(q).as_matrix(),u)).as_quat())
-            for i,r in enumerate([rz(32)@ry(12.985),rz(8),rx(1)]):
+            for i,r in enumerate([rz(22)@ry(12.985),rz(8),rx(1)]):
                 key='thumb'+str(i+1)
                 p,q=native[key]
                 native[key]=(p,R.from_matrix(spin(r,R.from_quat(q).as_matrix(),u)).as_quat())

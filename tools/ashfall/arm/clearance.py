@@ -38,8 +38,15 @@ def tree(name,matrix):
     return BVHTree.FromPolygons(x.tolist(),t.tolist(),all_triangles=True)
 failures=[]
 summary=Counter()
+full='hips' in order
 groups=['Pressure_Sleeve','Glove_Liner']
 opposing=['Cup_Shell','Cup_Bezel','Cup_Impact']+[n for n in parts if n.startswith(('Shell_UpperArmPlate','Bracer_Plate','Bracer_Cheek','Bracer_OuterCheek','Bracer_Channel','Bracer_Splint','Bracer_WristSleeve','Shell_UpperArmLiner','Glove_Shell'))]
+if full:
+    # Include both sides of the full take. This pass is a self-intersection
+    # test. The isolated arm sweep below adds selected cross-part checks.
+    groups=['L_Pressure_Sleeve','R_Pressure_Sleeve','L_Glove_Liner','R_Glove_Liner',
+            'LegPressureL','LegPressureR','Helmet_Bellows','Helmet_BreathingHose_L','Helmet_BreathingHose_R']
+    opposing=[]
 for frame in range(len(data['tracks'])):
     m=pose(frame)
     trees={k:tree(k,m) for k in groups+opposing}
@@ -48,6 +55,7 @@ for frame in range(len(data['tracks'])):
         hits=[(a,b) for a,b in trees[k].overlap(trees[k]) if a<b and not set(t[a]).intersection(t[b])]
         if hits:
             failures.append((frame,k,len(hits),hits[0]));summary[k]+=1
+    if full:continue
     for k in ['Bracer_Cheek','Bracer_OuterCheek','Bracer_Channel','Bracer_Splint','Bracer_Plate6']:
         for other in ['Cup_Shell','Cup_Bezel','Cup_Impact']:
             hit=trees[k].overlap(trees[other])

@@ -1,6 +1,6 @@
 """Render the active WebGL2 draw path at source timestamps. No reference supplied to web code."""
 from pathlib import Path
-import argparse, base64, time, json, sys
+import argparse, base64, time, json, sys, re
 from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('folder',type=Path)
@@ -23,8 +23,9 @@ with sync_playwright() as p:
  page.route('**/favicon.ico', lambda route: route.fulfill(status=204))
  page.goto(base+'site.css')
  began=time.monotonic()
- info=page.evaluate("""async()=>{
-   const {createStage}=await import('./stage.js?v=828129234')
+ version=re.search(r"import\('\./stage\.js\?v=(\d+)'\)",(Path(__file__).resolve().parents[2]/'studies/site.js').read_text(encoding='utf8')).group(1)
+ info=page.evaluate("""async version=>{
+   const {createStage}=await import('./stage.js?v='+version)
    const c=document.createElement('canvas')
    c.width=1280;c.height=704
    const stage=createStage(c)
@@ -50,7 +51,7 @@ with sync_playwright() as p:
    }
    capture(0,0,0,0,.65,{},false)
    return {renderer:gl.getParameter(dev.UNMASKED_RENDERER_WEBGL),webgl:gl.getParameter(gl.VERSION),browser:navigator.userAgent}
- }""")
+ }""",version)
  info['startup']=time.monotonic()-began
  print(info,flush=True)
  def draw(name,*arg):

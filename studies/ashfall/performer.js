@@ -1,4 +1,4 @@
-import {names,skinBuffer} from './operator-buffer.js?v=4'
+import {names,skinBuffer} from './operator-buffer.js?v=5'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -186,7 +186,7 @@ export async function createPerformer(api,tracking,studio=false){
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
     .then(m=>skinBuffer(gl,shader,names,null,new Uint8Array(m))):skinBuffer(gl,shader,names)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1'),geometry,
-    fetch(new URL('./take.bin?v=1',import.meta.url)).then(r=>{if(!r.ok)throw Error('Missing suit animation');return r.arrayBuffer()})])
+    fetch(new URL('./take.bin?v=5',import.meta.url)).then(r=>{if(!r.ok)throw Error('Missing suit animation');return r.arrayBuffer()})])
  const u=Object.fromEntries(['detail','studio','lightAngle'].map(k=>[k,gl.getUniformLocation(shader,k)]))
  const stride=16*names.length
  const take=new Float32Array(data)
