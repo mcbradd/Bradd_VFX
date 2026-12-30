@@ -250,3 +250,7 @@ The [six-route comparison and experimental decisions](perf-results.md) cover tra
 ## Twelfth iteration
 
 The [lab results](perf-lab.md#twelfth-iteration--measurement-and-review) compare three Pressure startup schedules, two shader submission orders and lab resize behavior. The [Tide Pools results](perf-tide.md#twelfth-iteration--paused-inspection) document why the first, fastest cache failed the pixel review. The revised implementation retains dynamic geometry. The measured savings apply to particular operations. The full time and resource targets remain open.
+
+## Iteration seventeen
+
+See [Pressure startup and reference variability](perf-lab.md#pressure-rupture-timing-and-fidelity) and [Tide Pools delivery experiment](perf-tide.md#jpeg-coefficient-recoding). Only Pressure changes rendering code in this iteration.

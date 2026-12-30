@@ -136,3 +136,7 @@ The CPU proof compared every corner and all 19,130,904 expanded wireframe bytes.
 Both browser trials reduced indexed geometry uploads from 10,797,972 to 7,609,488 bytes. Each compared 495 full-HD frames including orbit and inspection views. The first comparison differed in 41 frames. Repeating those 41 on the reference changed the same 48 channels by one level each. Both experimental paths matched one of the unchanged outputs on every frame.
 
 The adaptive runs used different pixel counts, so a second test fixed both sides at 1920 × 1080. In reference, fused, fused, reference order, 11-second median GPU intervals were 8.22, 8.52, 9.08 and 8.32 ms. The p95 values were 9.63, 10.36, 10.29 and 16.60 ms. Mean draws rose from about 7.45 to 18.46 per sample. Both candidate startup renderer task samples exceeded both controls. A 29.5% geometry saving alone cannot justify the extra submission cost. Retain the existing production path. No transfer saving was observed or expected.
+
+## Pressure release follow-up
+
+The earlier hold on the first fragment grouping was resolved by [paired timing and pixel tests](perf-lab.md#pressure-rupture-timing-and-fidelity). The startup benefit survived reversed launch order. The high-quality volume passed the same threshold sweep as normal quality. Keep the strict final-frame hash failures in the record alongside the unchanged-reference measurements.

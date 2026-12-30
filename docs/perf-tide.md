@@ -185,3 +185,9 @@ Move the six drainage coefficients and wrapped frame offsets out of the 16,384-c
 All 796,262,400 bytes matched over 2,700 states. The isolated Node trial won ten alternating pairs, with median field time moving from 1.752 to 1.568 ms. In Chrome, 12 paired runs of 128 updates each including sea state took 1.719 versus 1.482 ms per update at the median. The revised code was faster in all 12 pairs.
 
 With both changes, the 320 paused callbacks had medians of 3.0 and 1.9 ms. The 320 advancing callbacks had medians of 3.6 and 3.7 ms, with 95th percentiles of 7.6 and 7.0 ms. This establishes a benefit for inspection and the individual field calculation. Whole playback speed remains unproven. The earlier cache-only repeat measured 4.1 and 4.8 ms advancing, which prompted this additional experiment. In the combined 232-view sweep, 126 pixels differed by a single channel step against 128 between unchanged references. All sampled light maps matched and all 20 restoration steps passed again.
+
+## JPEG coefficient recoding
+
+Local trial only. The 12 full-resolution 4:4:4 JPEG maps total 3,055,568 bytes. Optimizing Huffman coding alone saved 101,643 bytes. Reorganizing the quantized coefficients into progressive scans saved 231,852 bytes, or 7.59% of these assets and about 2% of scene transfer. Both preserved all 21,823,488 decoded RGB bytes in Pillow. The actual Chrome 159 D3D11 loader uploaded identical sampler settings and all 38,797,296 RGBA bytes across 123 levels in each case. GPU allocation is unchanged.
+
+Test fresh launches in alternating order before adoption. Check decode work and live readiness as progressive scans may cost more CPU. Preserve full resolution, channel meanings, color conversion, sampler settings and restoration. Compare against a repeated reference over the complete film and camera extremes. Reject repeatable image differences or a consistent startup penalty.
