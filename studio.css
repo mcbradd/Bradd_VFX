@@ -1,12 +1,12 @@
 @font-face{font-family:Studio;src:url(studies/manrope.woff2);font-weight:200 800;font-display:swap}
-@font-face{font-family:Poster;src:url(atelier/salt-circuit/fonts/anton.woff2);font-display:swap}
+@font-face{font-family:Poster;src:url(studies/barlow.woff2);font-display:swap}
 :root{--signal:#ff493d;--chalk:#faf9f6;--coal:#090a0b;--panel-bg:#17181b;--hair:#35363a;--secondary:#bcbcc2;--fire:var(--signal);scrollbar-color:#75757b var(--coal)}
 ::selection{background:var(--signal);color:#090a0b}
 :is(button,a,input,summary):focus-visible{outline:3px solid #ff776f;outline-offset:3px}
 :where(a,button){text-underline-offset:.22em}
 @media screen{
  :root:is([data-suite=portfolio],[data-suite=atelier],[data-suite=report],[data-suite=missing]){
-  color-scheme:dark;--paper:var(--coal);--white:var(--panel-bg);--ink:var(--chalk);--line:var(--hair);--red:var(--signal);--rust:#ff756b;--accent:var(--signal);--muted:var(--secondary);--text:var(--chalk);--bg:var(--coal);--panel:var(--panel-bg);--sans:Studio,sans-serif;--serif:Poster,sans-serif;
+  color-scheme:dark;--paper:var(--coal);--white:var(--panel-bg);--ink:var(--chalk);--line:var(--hair);--red:var(--signal);--rust:#ff756b;--accent:var(--signal);--muted:var(--secondary);--text:var(--chalk);--bg:var(--coal);--panel:var(--panel-bg);--sans:Studio,sans-serif;--serif:var(--sans);
   background:var(--coal);color:var(--chalk)
  }
  .word,header .brand[href="/Bradd_VFX/"],.site-header .wordmark{
@@ -21,12 +21,12 @@
  .site-header nav a{font:650 14px Studio,sans-serif}
  .site-header nav a:hover,.wordmark:hover{color:var(--rust)}
  .site-header .nav-contact{border-radius:40px;border-color:#ffffff55;padding-inline:20px}
- [data-suite=portfolio] :is(h1,h2,.serif){letter-spacing:-.012em;line-height:1.09;text-transform:uppercase;font-weight:400;text-wrap:balance}
- [data-suite=portfolio] em{font-style:normal;color:var(--rust)}
+ [data-suite=portfolio] :is(h1,h2,.serif){letter-spacing:normal;line-height:1.1;text-transform:uppercase;font-family:Poster,sans-serif;font-weight:400;text-wrap:balance}
+ [data-suite=portfolio] em{font:inherit;color:var(--rust)}
  [data-suite=portfolio] .hero-copy h1{font-size:clamp(38px,5.15vw,88px);white-space:normal}
  .page-intro h1,.contact-intro h1{font-size:clamp(40px,6vw,94px);max-width:1200px}
  [data-suite=portfolio] h2{font-size:clamp(32px,4vw,66px)}
- [data-suite=portfolio] h3{font-weight:700;line-height:1.2}
+ [data-suite=portfolio] h3{font-weight:760;letter-spacing:normal;line-height:1.22;text-wrap:balance}
  [data-suite=portfolio] :is(.button,.filter-bar button,.revision-controls button){border-radius:40px;font-weight:700}
  [data-suite=portfolio] .button:hover,.button.orange{background:var(--signal);color:var(--coal)}
  .hero-art{background:radial-gradient(ellipse at 52% 42%,#504039,#17181b 73%)}
@@ -59,7 +59,7 @@
 @media screen and (max-width:740px){
  .site-header nav a{font-size:18px}
  [data-suite=portfolio] h1{font-size:clamp(34px,9vw,60px);overflow-wrap:anywhere}
- [data-suite=portfolio] .hero-copy h1{font-size:10vw}
+ [data-suite=portfolio] .hero-copy h1{font-size:9.3vw}
  [data-suite=portfolio] h2{font-size:clamp(29px,7.5vw,52px)}
  [data-suite=portfolio] h3{font-size:22px}
  [data-suite=portfolio] .site-header{height:68px}
@@ -84,3 +84,44 @@
 [data-suite=portfolio] h1:has(+.discipline){margin-top:0}
 .discipline{font:600 clamp(14px,1.16vw,19px)/1.55 Studio,sans-serif;color:var(--secondary);margin-top:1.35em}
 .discipline .status-dot{display:none}
+
+/* Keep compact display type for navigation and use mixed case for reading. */
+@media screen {
+ [data-suite=atelier]{--poster:Poster,sans-serif}
+ [data-suite=atelier] :is(h1,h2,h3,.entry strong,.next strong,.cover-copy>span),
+ [data-suite=studies] :is(.screen~.caption h2,.bar~section h1){letter-spacing:normal;font-weight:400}
+ [data-suite=reel] #projects h2{font-size:clamp(20px,min(2.8vw,5.3dvh),76px)}
+ [data-suite=reel] #projects a:focus-visible{outline-offset:-2px}
+ [data-suite=portfolio] :is(h1,h2,h3,.footer-cta,.next-case strong){overflow-wrap:anywhere}
+ [data-suite=portfolio] :is(.craft-card h3,.work-tile h2,.gallery-dialog h2,.project-card h3,.case-prose h2){
+   font-family:var(--sans);font-weight:760;text-transform:none;line-height:1.22;letter-spacing:normal;text-wrap:balance
+ }
+ [data-suite=portfolio] :is(.craft-card h3,.project-card h3){font-size:clamp(22px,1.85vw,34px)}
+ [data-suite=portfolio] :is(.work-tile h2,.gallery-dialog h2){font-size:clamp(25px,2.4vw,40px)}
+ [data-suite=portfolio] .case-prose h2{font-size:clamp(23px,2vw,32px)}
+ [data-suite=portfolio] :is(.craft-card,.work-tile) .eyebrow{font-size:12px;letter-spacing:.1em;margin:18px 0 7px}
+ [data-suite=portfolio] :is(.craft-card>p:last-child,.project-card>p,.work-role,.work-description,.gallery-dialog p){
+   font-size:clamp(15px,1vw,18px);line-height:1.6
+ }
+ [data-suite=portfolio] .craft-card>p:last-child{margin-top:8px}
+ [data-suite=portfolio] :is(.button,.text-link,.back-link,.evidence-links>a,.portrait-copy summary,.annotation-row p,.prompt-text,.paired-grid p,.filter-status,.credits){font-size:14px}
+ [data-suite=portfolio] :is(.footer-bottom,.hero-baseline,.craft-band,.project-meta){flex-wrap:wrap;row-gap:12px}
+ [data-suite=portfolio] :is(.art-caption,.art-caption strong,.art-coordinate,.hero-baseline,.craft-band>p,.craft-band>a,.art-disclosure,.sheet-label,.portrait-label,.footer-bottom,.case-facts dt,.next-case span,.credit,.project-meta){font-size:12px;line-height:1.55}
+ [data-suite=portfolio] :is(.filter-bar button,.gallery-open,.gallery-close,.work-tile .text-link){font-size:14px}
+ [data-suite=portfolio] .filter-bar{gap:8px;margin-bottom:32px}
+ [data-suite=portfolio] .filter-bar button{padding-inline:16px;border-color:#717177}
+ [data-suite=portfolio] .gallery-open{border:1px solid #ffffff65;border-radius:24px;font-weight:700}
+ [data-suite=portfolio] :is(.filter-bar button,.gallery-open):hover{border-color:var(--rust);background:var(--rust);color:var(--coal)}
+ [data-suite=portfolio] :is(.craft-card,.project-card):is(:hover,:focus-visible) h3{color:var(--rust)}
+ [data-suite=portfolio] .footer-cta{font-size:clamp(28px,7.5vw,100px);line-height:1.13;font-weight:750}
+ [data-suite=portfolio] .footer-cta>span{font-size:1em}
+ [data-suite=portfolio] :is(.next-case strong,.case-summary,.craft-band span,.revision-pair figcaption){font-weight:650;line-height:1.32}
+ [data-suite=portfolio] .case-summary{font-size:clamp(21px,2vw,32px)}
+ [data-suite=portfolio] .next-case strong{font-size:clamp(22px,2vw,34px)}
+}
+@media screen and (max-aspect-ratio:1/1),screen and (max-width:700px) and (min-height:481px){
+ [data-suite=reel] #projects h2{font-size:clamp(20px,min(6.4vw,3.7dvh),48px)}
+}
+@media screen and (max-height:480px) and (orientation:landscape){
+ [data-suite=reel] #projects h2{font-size:clamp(16px,3.1vw,6.9dvh)}
+}

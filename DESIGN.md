@@ -51,7 +51,7 @@ components:
 
 ## Portfolio index
 
-Keep all five project headings visible on arrival. The first view pairs a live Redline shot with a photographic directory. Each row uses a distinct project still, a condensed uppercase Anton heading and a short Manrope caption. Use thin dividers and the same flat coal ground throughout. Reserve red for the BM mark, status, focus and interaction feedback.
+Keep all five project headings visible on arrival. The first view pairs a live Redline shot with a photographic directory. Each row uses a distinct project still, a uppercase Barlow Condensed heading and a short Manrope caption. Use thin dividers and the same flat coal ground throughout. Reserve red for the BM mark, status, focus and interaction feedback.
 
 ## Responsive layout
 
@@ -64,3 +64,7 @@ Use a right arrow for collections opening in place and a diagonal arrow for the 
 ## Motion
 
 Keep preview playback available during the WebGL handoff. Keep the caption above the scrim and preserve orbit input through the caption. Respect reduced motion for both preview and navigation.
+
+## Reading hierarchy
+
+Use Barlow Condensed SemiBold at its native weight for display headings with normal spacing. Use variable Manrope for mixed-case project titles and reading text. Keep card labels, titles and roles visually grouped. Avoid synthetic bold on single-weight faces.
