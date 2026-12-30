@@ -1,5 +1,6 @@
 """Refresh the gallery's inline styles and controls from their editable sources."""
 import argparse
+import hashlib
 import json
 import posixpath
 import re
@@ -11,6 +12,14 @@ page = gallery / 'index.html'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--check', action='store_true')
 args = parser.parse_args()
+
+# Require the animation packet and fallback from the same export.
+suit = gallery / 'ashfall'
+performer = (suit / 'performer.js').read_text(encoding='utf8')
+for filename, key in [('take.bin', 'takeSHA'), ('take.atk', 'takePackedSHA')]:
+    digest = hashlib.sha256((suit / filename).read_bytes()).hexdigest()
+    if f"{key}='{digest}'" not in performer:
+        raise SystemExit('Refresh animation with python tools/ashfall/pack_take.py and bump the performer imports')
 
 def source(path):
     return path.read_text(encoding='utf8').rstrip()

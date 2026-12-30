@@ -82,14 +82,17 @@ export function runtime(gl){
    for(const k of ['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split'])
      if(u[k]!==null)gl.uniform1f(u[k],s[k])
  }
- async function texture(url){
-   const response=await fetch(new URL(url,import.meta.url))
+ async function texture(url,check,signal){
+   const response=await fetch(new URL(url,import.meta.url),{signal})
    if(!response.ok)throw Error('Missing surface '+url)
    const image=await createImageBitmap(await response.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
-   const map=gl.createTexture()
-   gl.bindTexture(gl.TEXTURE_2D,map)
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
-   image.close()
+   let map
+   try{
+     check?.()
+     map=gl.createTexture()
+     gl.bindTexture(gl.TEXTURE_2D,map)
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+   }finally{image.close()}
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
    gl.generateMipmap(gl.TEXTURE_2D)
    gl.bindTexture(gl.TEXTURE_2D,null)

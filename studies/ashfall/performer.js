@@ -178,15 +178,155 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
+const takeSHA='f38a8ef84549f3ce47228620c550e1f49450306c93c2b473fb27e035b209b7dd',takePackedSHA='4b4799d1d6ed96f224af53ec45695db7fa115c85331fe7409f0693214e53c554'
+const takeBytes=3534912,takePayload=1724834,takeWire=777457
+const takeRows=350,takeColumns=1228
+const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
+
+function restoreTake(data){
+ const frames=361,stride=2448,rows=takeRows,cols=takeColumns,block=64
+ const header=new DataView(data.buffer,data.byteOffset,data.byteLength)
+ if(data.length!==takePayload||header.getUint32(0,true)!==0x314b5441||
+    [frames,stride,rows,cols,block,4].some((v,i)=>header.getUint16(4+2*i,true)!==v))
+  throw Error('Invalid Ashfall matrix header')
+ const frameIds=new Uint16Array(data.buffer,data.byteOffset+16,frames)
+ const columns=new Uint16Array(data.buffer,data.byteOffset+16+frames*2,stride)
+ const first=new Int16Array(rows).fill(-1)
+ for(let i=0;i<frames;i++){
+  const id=frameIds[i]
+  if(id>=rows)throw Error('Invalid Ashfall frame')
+  if(first[id]===-1)first[id]=i
+ }
+ if(first.includes(-1)||columns.some(id=>id>=cols))throw Error('Invalid Ashfall dictionary')
+ const output=new Uint32Array(frames*stride)
+ const a=new Uint32Array(cols),b=new Uint32Array(cols)
+ const c=new Uint32Array(cols),d=new Uint32Array(cols)
+ let offset=16+2*(frames+stride)
+ for(let start=0;start<rows;start+=block){
+  const width=Math.min(block,rows-start),plane=width*cols
+  for(let t=0;t<width;t++){
+   for(let j=0,k=offset+t;j<cols;j++,k+=width){
+    const z=data[k]|data[k+plane]<<8|data[k+2*plane]<<16|data[k+3*plane]<<24
+    a[j]+=(z>>>1)^-(z&1)
+    b[j]+=a[j]
+    c[j]+=b[j]
+    d[j]+=c[j]
+   }
+   const index=first[start+t]*stride
+   for(let j=0;j<stride;j++)output[index+j]=d[columns[j]]
+  }
+  offset+=plane*4
+ }
+ if(offset!==data.length)throw Error('Unexpected Ashfall matrix length')
+ for(let i=0;i<frames;i++){
+  const other=first[frameIds[i]]
+  if(other!==i)output.copyWithin(i*stride,other*stride,(other+1)*stride)
+ }
+ return output.buffer
+}
+
+async function verifyTake(data,expected){
+ if(globalThis.crypto?.subtle){
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
+  const actual=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+  if(actual!==expected)throw Error('Ashfall animation digest mismatch')
+ }
+ return data
+}
+
+async function readTake(stream,size,progress=()=>{}){
+ const reader=stream.getReader(),data=new Uint8Array(size)
+ let offset=0
+ try{
+  for(;;){
+   const {value,done}=await reader.read()
+   if(done)break
+   if(value.length)progress()
+   if(offset+value.length>size)throw Error('Oversized Ashfall animation')
+   data.set(value,offset)
+   offset+=value.length
+  }
+  if(offset!==size)throw Error('Truncated Ashfall animation')
+  return data
+ }catch(error){
+  reader.cancel().catch(()=>{})
+  throw error
+ }
+}
+
+async function downloadTake(url,size,signal){
+  const controller=new AbortController()
+  const stop=()=>controller.abort()
+  let timeout
+  const progress=()=>{
+   clearTimeout(timeout)
+   timeout=setTimeout(stop,12000)
+  }
+  progress()
+  signal.addEventListener('abort',stop,{once:true})
+  try{
+   if(signal.aborted)stop()
+   const r=await fetch(url,{signal:controller.signal})
+   if(!r.ok||!r.body)throw Error('Missing Ashfall animation')
+   return await readTake(r.body,size,progress)
+  }finally{
+   clearTimeout(timeout)
+   signal.removeEventListener('abort',stop)
+   controller.abort()
+  }
+}
+
+async function loadTake(base,signal,check){
+ check()
+ if(globalThis.crypto?.subtle&&globalThis.DecompressionStream){
+  try{
+   const packed=await downloadTake(new URL(takeURL,base),takeWire,signal)
+   await verifyTake(packed,takePackedSHA)
+   check()
+   const input=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))
+   const payload=await readTake(input,takePayload)
+   const result=await verifyTake(restoreTake(payload),takeSHA)
+   check()
+   return result
+  }catch{
+   check()
+  }
+ }
+ const bytes=await downloadTake(new URL(takeMasterURL,base),takeBytes,signal)
+ const result=await verifyTake(bytes.buffer,takeSHA)
+ check()
+ return result
+}
+
 export async function createPerformer(api,tracking,studio=false){
+ const {gl}=api
+ const controller=new AbortController()
+ let invalid=false
+ const lost=()=>{invalid=true;controller.abort()}
+ const current=()=>!invalid
+ const check=()=>{
+   if(controller.signal.aborted||gl.isContextLost())throw Error('Context changed during Ashfall load')
+ }
+ gl.canvas?.addEventListener('webglcontextlost',lost)
+ try{
+   check()
+   return await preparePerformer(api,tracking,studio,controller.signal,check,current)
+ }finally{
+   gl.canvas?.removeEventListener('webglcontextlost',lost)
+   controller.abort()
+ }
+}
+
+async function preparePerformer(api,tracking,studio,signal,check,current){
  const {gl,bind,program,texture}=api
  const shader=program(vertex,fragment)
  const caster=program(castVertex,'void main(){}')
- const geometry=studio?fetch(new URL('./operator.loops?v=1',import.meta.url))
+ const geometry=studio?fetch(new URL('./operator.loops?v=1',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
-    .then(m=>skinBuffer(gl,shader,names,null,new Uint8Array(m))):skinBuffer(gl,shader,names)
- const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1'),geometry,
-    fetch(new URL('./take.bin?v=5',import.meta.url)).then(r=>{if(!r.ok)throw Error('Missing suit animation');return r.arrayBuffer()})])
+    .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m))}):skinBuffer(gl,shader,names,current)
+ const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,
+    loadTake(import.meta.url,signal,check)])
+ check()
  const u=Object.fromEntries(['detail','studio','lightAngle'].map(k=>[k,gl.getUniformLocation(shader,k)]))
  const stride=16*names.length
  const take=new Float32Array(data)
