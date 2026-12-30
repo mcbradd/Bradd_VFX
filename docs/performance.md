@@ -196,3 +196,20 @@ The horizon is loaded asynchronously during orbit. Uncontrolled sequences someti
 ### Rejected Redline experiment
 
 In three cold Chrome processes per condition, the existing split backdrop reached interactive readiness in 4.35, 3.95 and 3.84 seconds. Linking the combined backdrop immediately took 7.41, 7.53 and 7.19 seconds. Retain the split startup and later upgrade. The 90% overall goals remain unmet.
+
+## Ninth iteration · where the budgets go
+
+Before the ninth release, 48 desktop Lighthouse reports across ten site revisions yielded the following bounds. Each row uses the original largest contentful paint and live canvas median times divided by ten. First byte uses Lighthouse's metrics.timeToFirstByte in the same simulated navigation as its paint measurement. The live canvas marker comes from separate browser runs and should only be compared with other live runs.
+
+| Page | Reports | Paint target ms | Best first byte ms | Median first byte ms | Live 3D target ms | Transfer target B | Best transfer B |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Homepage | 8 | 65.7 | 165 | 206.5 | 489.7 | 468,526 | 2,466,837 |
+| Redline | 7 | 49.5 | 172 | 189 | 364.9 | 124,375 | 1,243,628 |
+| Tide Pools | 8 | 60.8 | 202 | 277.5 | 240.0 | 2,116,143 | 11,752,247 |
+| Pressure | 10 | 57.7 | 177 | 243 | 529.4 | 1,801,618 | 10,070,491 |
+| Ashfall | 7 | 37.3 | 207 | 252 | 186.9 | 245,413 | 2,037,557 |
+| Surveyor | 8 | 42.5 | 177 | 213.5 | 221.4 | 476,180 | 4,299,032 |
+
+Even the quickest document response exceeded each paint allowance before any HTML could paint. This is an observed constraint under the current cold Pages profile. It does not establish a fundamental limit on other delivery architectures. No reduction in shader work can recover time already spent awaiting HTML. Report changes to hosting, cache state, browser or throttle as separate experiments. A warm cache, a preloaded tab and a poster alone cannot qualify as a cold interactive scene.
+
+The [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) notes document the component budgets and regressions. Results for one buffer or one request do not transfer to the entire page.

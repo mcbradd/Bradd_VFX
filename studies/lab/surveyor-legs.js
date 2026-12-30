@@ -1,6 +1,6 @@
 import {hipAngle,hipRadius} from './surveyor-mounts.js'
 import {support} from './surveyor-support.js?v=rig1'
-import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js?v=hoses2'
+import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js?v=hoses9'
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 
@@ -74,7 +74,7 @@ function finish(painted){
 function part(materials,draw){
  const batches=[[],[]]
  function add(g,color,x=0,y=0,z=0){
-  if(g.index)g=g.toNonIndexed()
+  if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
   g.translate(x,y,z)
   const c=new T.Color(color), colors=new Float32Array(g.attributes.position.count*3)
   for(let i=0;i<colors.length;i+=3)c.toArray(colors,i)

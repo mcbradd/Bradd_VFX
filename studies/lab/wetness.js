@@ -101,6 +101,20 @@ export function wetness(shore,flow,rollers,impact,spray,rain){
  const levels=new T.DataArrayTexture(bytes,128,128,layers)
  levels.magFilter=levels.minFilter=T.LinearFilter
  const mist=splashes()
+ let restoringHistory=false
+ levels.onUpdate=()=>{restoringHistory=false}
+ function resetUpload(){
+  mist.map.needsUpdate=true
+  restoringHistory=true
+ }
+ function flush(){
+  // Three may allocate a fresh array and still upload only the queued
+  // layers. Restore all history after any intervening ticks or diagnostics.
+  if(restoringHistory){
+   levels.clearLayerUpdates()
+   levels.needsUpdate=true
+  }
+ }
  const history=Array.from({length:layers*4},()=>({hits:[]}))
  const offshore=new Float32Array(layers*2)
  const uniforms={
@@ -159,7 +173,7 @@ export function wetness(shore,flow,rollers,impact,spray,rain){
   uniforms.historyHead.value=wrap(Math.floor(tick/4),layers)
   uniforms.historyAge.value=elapsed*12-Math.floor(tick/4)*4
  }
- return {uniforms,update}
+ return {uniforms,update,flush,resetUpload}
 }
 
 export const contactHistory=`

@@ -42,3 +42,21 @@ The 495-frame 1080p sweep returned identical hashes. Twenty-seven loader checks 
 Use separate local reference and candidate servers with identical compression, fresh contexts and the same hardware. Record at least five paired runs with alternating order, noting browser, driver, cache, resolution, request timing, errors and background activity. Compare median and spread for LCP, navigation to rendered and controllable frame, request bytes through readiness and through a full loop, CPU time, peak memory and GPU work per matched frame. The 90% criterion applies independently to each measurement. Track hidden and paused work separately. A delayed resource still counts when the scene needs it.
 
 Compare SHA-256 of full RGBA readback for every 24 Hz directed frame, all five inspection passes, yaw around the full circle, pitch beyond both limits, pointer motion, tap, steering, intensity, split and still views. Test 1920 × 1080, portrait, narrow and panoramic crops, fast shutter transitions, and both startup and upgraded Redline paths. Run the gallery input, pacing, startup, fidelity and fallback checks. Verify exact equality for lossless data changes. Sampled views cannot prove a continuous camera bound. Any geometric removal requires a conservative projection bound across the complete orbit, poses, reflections, shadows and inspection views. Repack inline controls and check packer consistency before deployment.
+
+## Ninth iteration · lossless light transport and the suit mesh
+
+### Homepage and Redline
+
+Keep the night map at 64 × 224 and preserve all seven roughness and diffuse slices. The offline packer verifies that every alpha word is 0x3c00. It predicts each RGB word from the left, above and diagonal neighbors within one slice. Separating the residual byte planes gives HTTP compression more repeated values. The importer reconstructs half-float words in integer arithmetic, verifies the length and checksum and makes the same RGBA16F upload as before. Rebuild and verify with python tools/pack_night.py --check and node tools/performance/night-atlas.mjs. The original atlas remains available for comparison and older pages.
+
+The two light modules fell from 90,392 to 35,967 transfer bytes on the local compressed server. Five alternating pairs per entry point at 65 ms latency and 5 MB/s produced the same uploaded light bytes on all 20 launches. The entire upload hashed to 2ae620f265af9ad8ad119abd2fd83bc79fdb9ee65a1f23e1bd01343304745aeb. This saves transfer only. Live canvas medians were 4.108 → 4.144 s for the scene and 4.377 → 4.432 s for the homepage. The local startup differences were small and unfavorable. Geometry, lighting, shutter, render resolution and inspection controls are unchanged.
+
+### Ashfall
+
+The isolated four-stream Brotli trial reduced the predicted suit mesh from 1,660,532 to 1,527,258 bytes. Rebalancing lowered the largest part from 577,954 to 387,751 bytes. The reconstructed index split and geometry hash matched through ten CPU tests, including damaged inputs and fallback. However Chrome 159.0.8154.113 on the audit machine threw TypeError for new DecompressionStream('brotli'). Retain the existing four gzip inputs. An unsupported decoder would add code and fallback risk while saving no requests on this browser. Revisit only after testing the actual [compression format support](https://compression.spec.whatwg.org/#supported-formats) and end-to-end decode costs.
+
+### Redline frame controls
+
+The initial shared-browser startup test flagged 67 of 615 frames. Repeating it flagged 65 at different positions. Reversing the order put the 68 mismatches on the original build. First-to-first comparison gave 615 identical hashes, and running each build in a fresh process again gave 615 identical hashes. The upgraded backdrop also matched 615 of 615. The cause inside Chrome remains unproven. The order control shows the issue can occur on the untouched reference with exactly the same GPU texture data.
+
+Run node tools/performance/redline-frames.mjs with startup or settled and two site roots. The harness compares all 360 directed frames, 240 orbit samples and 15 pass and interaction cases at 1920 × 1080. It selects the same backdrop state in both runs. Treat timing from a readback loop as diagnostic only.

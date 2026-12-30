@@ -166,3 +166,23 @@ Paired local traces of 8820212 and c807df3 show a longer wait after room constru
 The earlier 98.7 ms emulated phone clock outlier remains unresolved. A slider write and the next clock read can straddle a long draw. Instrument the frame callback, write, seek and decoder timestamps together before attributing it to a missed update. Preserve the 1/24 s limit and the same timestamp for the image and controls.
 
 In a separate stress test during concurrent software rendering, the phone layout showed a 325.586 ms discrepancy. A frame sampled 14.432707 s and set the slider to 14.43 s. That animation callback took 322.8 ms. The next observer sampled 14.755586 s. All 48 writes agreed with their own frame samples within 4.956 ms. The original check also failed under contention at 434.378 ms. This establishes a long callback in the instrumented run, without identifying the cause of the earlier live outlier. Keep the failure visible and run timing tests serially.
+
+## Ninth iteration · geometry and volume compilation
+
+### Surveyor
+
+Keep each original indexed leg primitive indexed during merging. Give unindexed extrusions sequential indices. Preserve transformed attributes and triangle order. Compare expanded position, normal and UV data, bounds, wireframe edges and instance reuse before accepting any frame test. A smaller file or a lower vertex count alone cannot establish fidelity.
+
+Run node tools/performance/surveyor-buffers.mjs with reference and candidate checkout paths. Eleven shared geometries serving 72 drawables fell from 3,456,288 to 1,936,992 bytes. The other 61 geometries stayed unchanged. Across seven alternating cold pairs, recorded startup bufferData submissions fell from 13,262,840 to 11,743,544 bytes. The median live marker was 2,978 → 2,986 ms, with 65 ms latency and 5 MB/s throughput. No startup win was measured. One 19.5 s run per version at equal buffer area gave 5.24 → 4.89 ms median GPU time and 6.97 → 7.35 ms p95. The tail moved in the wrong direction. This change targets storage.
+
+At 1920 × 1080, 360 directed frames and the wrap showed 877 pixel differences against 896 on a second reference rendering. Each difference was at most one channel level. Another 35 inspection views showed 33 pixels changing by at most one level. These are nonzero differences. Agreement of the geometry and the repeat control, together with inspection of the body, feet, terrain and joints, supports no visible loss at the sampled positions.
+
+### Pressure
+
+Keep the existing shader schedule. A uniform 76-step release loop gave a median 8.62 s live marker against 8.72 s for the reference. Sharing the steam and rupture program removed one link but took 21.46 s. A separate uniform jet loop took 8.72 and 8.98 s against matched controls of 8.78 and 8.34 s. Reject all three for production. Link counts cannot predict driver compilation cost. Keep both effects ready before handing off control. Do not delay a missing effect until the user triggers the rupture.
+
+The [parallel compilation extension](https://registry.khronos.org/webgl/extensions/KHR_parallel_shader_compile/) provides a completion query. Applications cannot rely on a particular link order or number of driver threads.
+
+### Paused preview clock
+
+The held-preview regression timed out waiting for the slider to equal a paused video. A 64-pause reproduction found two cases where the old slider lagged the stopped clock by 0.01 s. Capture eligibility before toggling state and sample the stopped video after invoking pause. This preserves the pending seek guard, live muted scene clock and resume path. The [HTML pause algorithm](https://html.spec.whatwg.org/multipage/media.html#internal-pause-steps) can update the official playback position. Both 64-pause comparisons on the fix had zero mismatches. Run node tools/performance/pressure-pause.mjs followed by the site root. The earlier playback stress case is a separate issue.

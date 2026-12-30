@@ -29,6 +29,10 @@ with sync_playwright() as api:
         page.locator('canvas').press('ArrowLeft')
         assert frame(3,247)!=first[3,247]
         page.locator('#reset').click()
+        # The coast is retained for 20 seconds after inspecting a low
+        # horizon. Compare the same background residency as the first draw.
+        if page.evaluate("performance.getEntriesByType('resource').some(e=>e.name.includes('coastal-horizon'))"):
+            page.wait_for_timeout(20200)
         for pair in reversed(samples):
             assert frame(*pair)==first[pair],('seek',width,pair)
         assert not errors,errors

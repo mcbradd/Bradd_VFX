@@ -1,6 +1,6 @@
 import {surf} from './surf.js?v=stone1'
 import {shower} from './shower.js?v=pass6'
-import {shoreline,wetness} from './wetness.js?v=3'
+import {shoreline,wetness} from './wetness.js?v=restore9'
 import {stoneMaterial,stonePalette} from './stone.js?v=1'
 import {sunlight} from './sunlight.js?v=2'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
@@ -645,7 +645,10 @@ export async function build(renderer,prepared){
  const water=mesh(plane,m,0,0,0,fx);water.castShadow=false
  const size=new T.Vector2(),clipPlane=[new T.Plane(V(0,1,0),.035)]
  let shadowDirty=true,refreshBeauty=false
- renderer.domElement.addEventListener('webglcontextrestored',()=>{shadowDirty=true})
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  shadowDirty=true
+  wet.resetUpload()
+ })
  return {get sky(){return loaded?sky:null},coastDetail,
  async warm(camera){
   // Link the screen, refraction and clipped reflection variants behind playback.
@@ -697,6 +700,7 @@ export async function build(renderer,prepared){
    }
    return
   }
+  wet.flush()
   camera.updateMatrixWorld()
   inv.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   const resized=rt.width!==size.x||rt.height!==size.y

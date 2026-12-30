@@ -118,3 +118,37 @@ A rain history rebuild visits the preceding 124 ticks. The original code evaluat
 A controlled run compared hit coordinates, times, radii, amounts, order and complete wetness texture bytes at 30 states. The cases included three gains, irregular seeks, the loop seam and later cycles through 75.4 seconds. All records, the 192 × 192 × 32 spray texture and the 128 × 128 × 31 history texture matched. Across the sequence, the number of contact evaluations fell from 1,296,876 to 330,654.
 
 A separate paired benchmark alternated the optimization on and off in one Chrome session, 20 samples per condition. Each sample rebuilt the history at 8.5 seconds and alternated gain between 0.7 and 1.1. Median surface evaluations fell from 60,407 to 15,434, a 74.4% reduction. Median contact time fell from 13.55 to 8.70 ms. Full update time fell from 54.4 to 51.1 ms. The median full-update improvement is 6.1%. This experiment measures rain history rebuilds, which occur on entering Rain and after changes of gain. Ordinary playback reuses most history records.
+
+## Ninth iteration · spray uploads and history restoration
+
+**Decision.** Keep full spray uploads. Ship only the independent restoration fix. The partial transfer results below describe a rejected experiment.
+
+### Scope
+
+Each 12 Hz update formerly submitted a 192 × 192 × 32 RG8 texture. Retain its storage, precision, filters, simulation, timing, camera and wetting shader. Track the occupied 16 × 16 × 8 regions while writing the same bytes. Upload the union of the current footprint and the last acknowledged GPU footprint so dry areas are cleared. Combine adjacent regions into boxes. A CPU-side Data3DTexture descriptor points to the existing volume and never binds as a sampler. The [Three renderer copy API](https://threejs.org/docs/#WebGLRenderer.copyTextureToTexture) submits the subregions. This depends on the pinned renderer handling an unbound source. Recheck the submitted calls after any engine change.
+
+### Rejection cases
+
+A simulated tick does not imply the renderer consumed it. Clay and Mesh may skip the shader. Preserve pending updates over those passes. Reset to a complete upload after a mode or gain change, on restoration, for dense maps, or if partial copying fails. During context restoration, clear queued layer ranges on the 31-layer history array just before sampling until Three acknowledges a complete upload. Recreating only three pending layers left 1,835,008 incorrect history bytes in the reference. The revised path restored every byte. This is a separate correctness fix.
+
+### Measurements
+
+Run node tools/performance/tide-uploads.mjs with reference root, candidate root and an output JSON path. Across 864 sequential ticks the recorded GL payload fell from 2,038,431,744 to 260,239,360 bytes (87.2%). The four variants retained 6.09%, 9.23%, 26.97% and 8.76% of their full uploads in UI order. Commands increased from 864 to 16,415. Neither GPU storage nor the download shrinks. Hashes matched through the full sweep, 72 seeks, gain changes, diagnostic passes and drying. Each build also passed 124 complete spray volume readbacks.
+
+At 1920 × 1080, 450 samples and the wrap differed from the reference at 52 pixels by at most one channel level, compared with 48 pixels on a repeated reference. All 84 horizon-loaded inspection views matched exactly. With the horizon absent, one Split view changed 16 pixels by one level. Treat these as sampled comparisons.
+
+At equal 1,010,975-pixel area and 20 submissions per frame, one 19.5 s playback per build gave 3.80 → 3.38 ms median and 5.33 → 5.12 ms p95 scene GPU time. Driver timing varies. This sample alone cannot establish a general speed advantage.
+
+The isolated Split repeat produced both an exact match and a 16-pixel, one-level difference on the candidate. The unchanged reference reproduced the same size and amplitude of difference six times in 36 draws.
+
+### Cost of the extra calls
+
+The isolated median upload timer rose from 0.77 to 2.23 ms, while CPU flush fell from 0.30 to 0.20 ms. A draw-only GPU query can miss work before the first draw. To include that cost, begin the query at the first draw or texture volume submission, whichever comes first. Separate the 12 Hz update frames. Time ten seconds per run, with two runs per build in candidate, reference, reference, candidate order. Each sample below contains 240 upload frames per build.
+
+Rain upload-frame median was 3.48 → 3.05 ms, p95 6.48 → 6.77 ms. For all frames the median was 2.66 → 2.63 ms and p95 5.34 → 5.32 ms. The upload-frame tail remains a cost to watch. The main gain is reduced data traffic.
+
+Swell upload-frame median rose 3.96 → 4.87 ms, p95 5.76 → 6.75 ms. All-frame median rose 3.65 → 3.96 ms and p95 5.27 → 5.90 ms. Retain full uploads. A subsequent design should first reduce copy count and check whether the renderer transfers strided source data efficiently. The isolated measurement and playback evidence take precedence over estimated savings in bytes.
+
+### Release verification
+
+The full-upload version reproduced the expected 2,038,431,744 bytes, fixed the missing history and passed the complete hash and layer checks. Across another 451 readbacks it differed by at most one level in 94 pixels, versus 60 on a reference repeat. A native phone seek hash failed at 12.63 s. An instrumented retry on both builds matched all 19 seeks on both layouts. Software rendering exposed an orbit-dependent mismatch on the phone at 17.99 s. That orbit fetched the temporary horizon. After waiting for the 20-second retention window as in check-lab.py, all 19 phone seeks matched on the software renderer. Use the same retention control in check-tide-seek.py and keep the exact hash assertion.

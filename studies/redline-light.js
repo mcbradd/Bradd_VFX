@@ -1,10 +1,36 @@
-import atlas from './redline-night.js?v=1'
+import {nightDelta,nightCheck} from './redline-night-delta.js?v=1'
+
+// Recover the original half-float bits without a floating-point conversion.
+// The six planes hold the low bytes of RGB followed by the high bytes.
+export function decodeNight(encoded,check){
+ const data=atob(encoded)
+ const pixels=64*224
+ if(data.length!==pixels*6)throw Error('Invalid night atlas length')
+ const values=new Uint16Array(pixels*4)
+ let hash=2166136261
+ for(let p=0;p<pixels;p++){
+   const x=p%64,y=Math.floor(p/64)%32
+   for(let c=0;c<3;c++){
+     const i=p*4+c
+     const left=x?values[i-4]:0
+     const above=y?values[i-256]:0
+     const corner=x&&y?values[i-260]:0
+     const code=data.charCodeAt(c*pixels+p)|(data.charCodeAt((c+3)*pixels+p)<<8)
+     const delta=(code>>>1)^-(code&1)
+     values[i]=left+above-corner+delta
+     hash=Math.imul(hash^values[i],16777619)
+   }
+   values[p*4+3]=0x3c00
+ }
+ if((hash>>>0)!==check)throw Error('Invalid night atlas checksum')
+ return values
+}
 
 // Six GGX roughness slices and a cosine convolution, packed into one half-float
 // texture. Clamp inside each latitude strip, wrap across the longitude seam.
 export function nightMap(gl){
+ const values=decodeNight(nightDelta,nightCheck)
  const map=gl.createTexture(),target=gl.TEXTURE_2D
- const values=new Uint16Array(Uint8Array.from(atob(atlas),c=>c.charCodeAt(0)).buffer)
  gl.activeTexture(gl.TEXTURE5)
  gl.bindTexture(target,map)
  gl.texImage2D(target,0,gl.RGBA16F,64,224,0,gl.RGBA,gl.HALF_FLOAT,values)

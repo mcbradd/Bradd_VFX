@@ -22,7 +22,7 @@ export function hydraulicKit(material){
  function stage(draw){
   const parts=[[],[]]
   function add(g,c,x=0,y=0,z=0){
-   if(g.index)g=g.toNonIndexed()
+   if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
    g.translate(x,y,z)
    const rgb=new T.Color(c??0xffffff),colors=new Float32Array(g.attributes.position.count*3)
    for(let j=0;j<colors.length;j+=3)rgb.toArray(colors,j)
