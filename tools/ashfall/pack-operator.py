@@ -78,6 +78,46 @@ def compress(parts):
 
 # Reorder only the encoded mantissas. Stable LSD radix sort in the browser
 # restores the same prefix order, including ties and signed zeros.
+def reflected(source,k):
+    value=source.copy()
+    sign=np.uint32(0x80000000)
+    if k==0:
+        value[:,0]^=sign
+    else:
+        value[:,0]^=np.where(value[:,0]==0,np.uint32(0),sign)
+    if k==2:value[:,3]^=sign
+    return value
+
+def arm_pair():
+    extras=doc.get('extras')
+    if not isinstance(extras,dict):return None
+    parts=extras.get('parts')
+    if not isinstance(parts,list) or not all(
+        isinstance(part,list) and len(part)==7 and isinstance(part[0],str)
+        and all(type(part[k]) is int for k in (2,3,4,5)) for part in parts
+    ):return None
+    left=[part for part in parts if part[0].startswith('L_')]
+    right=[part for part in parts if part[0].startswith('R_')]
+    if not left or len(left)!=len(right) or parts[-2*len(left):]!=left+right:return None
+    a,b=left[0][4],right[0][4]
+    c,d=left[0][2],right[0][2]
+    if not (0<=a<b<n and 0<=c<d<count and c%3==d%3==0):return None
+    if n-b!=b-a or count-d!=d-c:return None
+    for la,ra in zip(left,right):
+        if la[0][2:]!=ra[0][2:] or la[3]!=ra[3] or la[5]!=ra[5]:return None
+        if ra[4]-la[4]!=b-a or ra[2]-la[2]!=d-c:return None
+    if ids[:d].max()>=b or ids[c:d].min()<a:return None
+    for k in range(3):
+        words=arrays[k].view('<u4')
+        if not np.array_equal(reflected(words[a:b],k),words[b:]):return None
+    tri=ids[c:d].reshape(-1,3)
+    if not np.array_equal((tri[:,::-1]+(b-a)).ravel(),ids[d:]):return None
+    return [a,b,c,d]
+
+mirror=arm_pair()
+points=mirror[1] if mirror else n
+corners=mirror[3] if mirror else count
+
 def vector(arr,k):
     w=arr.view('<u4')
     xyz=w[:,:3].copy()
@@ -85,18 +125,18 @@ def vector(arr,k):
     order=np.lexsort(top.T)
     low=xyz[order]&0x7fffff
     yield lanes(top.astype('<u2'))
-    yield low.view('u1').reshape(n,3,4)[:,:,:3].transpose(1,2,0).tobytes()
+    yield low.view('u1').reshape(len(arr),3,4)[:,:,:3].transpose(1,2,0).tobytes()
     if k==2:
         assert np.all((w[:,3]&0x7fffffff)==0x3f800000)
         yield np.packbits(w[:,3]>>31,bitorder='little').tobytes()
 
 def elements():
-    tri=ids.reshape(-1,3)
+    tri=ids[:corners].reshape(-1,3)
     prev=np.roll(tri,1,axis=0)
     matches=tri[:,:,None]==prev[:,None,:]
     flags=np.where(matches.any(axis=2),np.argmax(matches,axis=2)+1,0)
     flags[0]=0
-    d=ids-np.r_[np.uint32(0),ids[:-1]]
+    d=ids[:corners]-np.r_[np.uint32(0),ids[:corners-1]]
     compact=d[flags.ravel()==0]
     code=(flags[:,0]+flags[:,1]*4+flags[:,2]*16).astype('u1')
     return code.tobytes(),lanes((compact<<1)^(0-(compact>>31))),len(compact)
@@ -104,9 +144,10 @@ def elements():
 blocks=[]
 counts=[]
 for k,arr in enumerate(arrays):
+    if k<3:arr=arr[:points]
     if k in (0,3,4,5):
         table,dist=distinct(arr)
-        if len(table)<n:
+        if len(table)<len(arr):
             blocks.append(lanes(dist))
             arr=table
     if k in (1,2):
@@ -117,7 +158,7 @@ for k,arr in enumerate(arrays):
 code,delta,num=elements()
 blocks.extend([code,delta])
 counts.append(num)
-header=struct.pack('<4sII7I',b'S37A',n,count,*counts)
+header=struct.pack('<4sII7I',b'S40A' if mirror else b'S37A',n,count,*counts)
 encoded=compress([header,*blocks])
 decoded=gzip.decompress(encoded)
 assert decoded[:40]==header
@@ -131,6 +172,7 @@ def read(size):
     return value
 
 def restore_vector(k):
+    n=points
     prefix=np.frombuffer(read(n*6),'u1').reshape(6,n).T.copy().view('<u2').astype('<u4')
     assert np.all(prefix<=511)
     low=np.frombuffer(read(n*9),'u1').reshape(3,3,n).astype('<u4')
@@ -147,11 +189,12 @@ def restore_vector(k):
     return vec
 
 for k,(rows,width) in enumerate(zip(counts,[3,3,4,2,1,4])):
+    length=points if k<3 else n
     if k in (1,2):
         values=restore_vector(k)
     else:
-        if rows!=n:
-            codes=np.frombuffer(read(n*2),dtype='u1').reshape(2,n).T.copy().view('<u2').ravel()
+        if rows!=length:
+            codes=np.frombuffer(read(length*2),dtype='u1').reshape(2,length).T.copy().view('<u2').ravel()
             seen=np.cumsum(codes==0,dtype=np.int64)
             indices=seen-(codes==0)-codes
             assert seen[-1]==rows and np.all(indices>=0)
@@ -159,10 +202,11 @@ for k,(rows,width) in enumerate(zip(counts,[3,3,4,2,1,4])):
         if k in (0,3):
             delta=(values>>1)^(0-(values&1))
             values=np.cumsum(delta,axis=0,dtype='<u4')
-        if rows!=n:values=values[indices]
+        if rows!=length:values=values[indices]
+    if mirror and k<3:values=np.concatenate((values,reflected(values[mirror[0]:points],k)))
     assert values.tobytes()==raw[k],k
 
-flags=np.frombuffer(read(count//3),'u1')
+flags=np.frombuffer(read(corners//3),'u1')
 assert flags[0]==0 and np.all(flags<64)
 selectors=np.stack([(flags>>s)&3 for s in (0,2,4)],axis=1).ravel()
 assert np.count_nonzero(selectors==0)==num
@@ -178,6 +222,8 @@ for i,ref in enumerate(selectors.tolist()):
         cursor+=1
     assert last<n
     output[i]=last
+if mirror:
+    output[corners:]=(output[mirror[2]:corners].reshape(-1,3)[:,::-1]+(points-mirror[0])).ravel()
 assert output.tobytes()==raw[-1] and offset==len(decoded)
 photos=b''.join(images)
 def sha(data):
@@ -195,11 +241,12 @@ for name,material,first,length,start,size,owner in doc['extras']['parts']:
         helmet.append([first,length])
 assert helmet and all(0<=first<first+length<=count for first,length in helmet)
 meta['helmet']=helmet
+if mirror:meta['mirror']=mirror
 runtime=target/'operator-buffer.js'
 script=runtime.read_text(encoding='utf-8')
 assert script.startswith('const layout=')
 assert "const widths=[3,3,4,2,4,4]" in script and "const types=[5126,5126,5126,5126,5121,5126]" in script
-assert "download('./operator.geo?v=6381'" in script and "download('./operator.maps?v=6381'" in script
+assert "download('./operator.geo?v=6401'" in script and "download('./operator.maps?v=6381'" in script
 line='const layout='+json.dumps(meta,separators=(',',':'))
 outputs=[('operator.geo',encoded),('operator.maps',photos)]
 if 'edges' in doc.get('extras',{}):
