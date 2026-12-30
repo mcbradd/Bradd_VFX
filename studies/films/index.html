@@ -10,7 +10,69 @@
   <link rel="preload" href="../barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../shared.css?v=1">
-  <link rel="stylesheet" href="../realtime/film.css">
+  <style>
+    .collection {
+      --gap:clamp(12px,1.7vw,36px);
+      height:100dvh;overflow:auto;display:grid;grid-template-rows:auto 1fr;
+      padding:env(safe-area-inset-top) max(4vw,env(safe-area-inset-right),14px)
+        max(3dvh,env(safe-area-inset-bottom),12px) max(4vw,env(safe-area-inset-left),14px);
+    }
+    header,.intro,.return {display:flex;align-items:center;justify-content:space-between}
+    header {min-height:clamp(58px,8.5dvh,104px);border-bottom:1px solid #ffffff2e}
+    .return {gap:6px;min-height:44px}
+    .return svg {transform:rotate(180deg)}
+    section {display:grid;grid-template-rows:auto minmax(0,1fr);min-height:340px}
+    .intro {gap:16px;padding:2.2dvh 0}
+    h1 {font-size:clamp(38px,min(7vw,9dvh),116px);margin:0}
+    p {color:#c3c3c5;font-size:clamp(12px,1.05vw,18px);line-height:1.45;text-wrap:balance;text-align:right}
+    .films {
+      display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));
+      gap:var(--gap);
+    }
+    .films a {
+      display:grid;grid-template-columns:1fr auto;grid-template-rows:minmax(0,1fr) auto;
+      min-width:0;min-height:0;align-items:center;gap:clamp(6px,1.2dvh,16px) 4px;
+    }
+    .films a:first-child {grid-row:span 2}
+    img {display:block;grid-column:1/-1;width:100%;height:100%;object-fit:cover;min-height:0}
+    h2 {font-size:clamp(14px,2.35vw,56px)}
+    .films a:first-child h2 {font-size:clamp(32px,3.8vw,96px)}
+    #still-water img {object-position:60% 42%}
+    .films span {color:#c9c9ca;font-size:clamp(12px,1.1vw,18px);font-variant-numeric:tabular-nums}
+    .films a:is(:focus-visible,:hover) h2,.return:hover {color:var(--fire)}
+    @media (max-aspect-ratio:11/10) and (min-height:521px), (max-width:510px) {
+      .films {grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1.55fr) repeat(2,minmax(0,1fr))}
+      .films a:first-child {grid-column:1/-1;grid-row:auto}
+      section {min-height:430px}
+      .intro {padding:1.7dvh 0}
+      p {max-width:56%;font-size:clamp(11px,2.5vw,16px)}
+      h2 {font-size:clamp(16px,4.5vw,36px)}
+      .films a:first-child h2 {font-size:clamp(24px,7vw,52px)}
+    }
+    @media (min-aspect-ratio:2/3) and (max-aspect-ratio:11/10) and (min-height:521px) {
+      .films {grid-template-rows:minmax(0,1.76fr) repeat(2,minmax(0,1fr))}
+      #still-water img {object-position:50% 50%}
+    }
+    @media (aspect-ratio > 11/10) and (max-aspect-ratio:3/2) and (min-width:511px) {
+      .films {grid-template-columns:2.4fr 1fr 1fr}
+      h2 {font-size:max(14px,2.18vw)}
+    }
+    @media (max-width:650px),(max-height:520px) {
+      .identity small {display:none}
+      .identity {font-size:14px;gap:8px}
+      .monogram {width:36px}
+      .return,.films span {font-size:11px}
+      header {min-height:48px}
+    }
+    @media (max-height:520px) and (min-width:511px) {
+      section {min-height:238px}
+      .intro {padding:1dvh 0}
+      h1 {font-size:30px}
+      p {font-size:11px}
+      h2 {font-size:clamp(14px,2.5vw,20px)}
+      .films a:first-child h2 {font-size:24px}
+    }
+  </style>
 </head>
 <body>
   <main class="collection">
@@ -28,85 +90,43 @@
       </a>
     </header>
     <section aria-labelledby="heading">
-      <h1 id="heading">Films</h1>
+      <div class="intro">
+        <h1 id="heading">Films</h1>
+        <p>Pause any frame, orbit the camera and compare render passes.</p>
+      </div>
       <div class="films">
         <a href="../still-water/" id="still-water">
-          <img src="still-water.webp" alt="" width="960" height="544"
+          <img src="still-water.webp" alt="" width="960" height="544" fetchpriority="high"
             srcset="still-water-384.webp 384w, still-water-480.webp 480w, still-water.webp 960w"
-            sizes="(max-height:560px) and (orientation:landscape) and (max-width:830px) 92vw,
-                   (max-width:380px) 90vw,
-                   (max-width:770px) 88vw,
-                   (orientation:portrait) and (max-width:868px) 88vw,
-                   (max-width:837px) 91.2vw,
-                   (max-width:1050px) calc(46vw - 22px),
-                   (min-width:2201px) calc((100vw - 2 * min(5.1vw, 140px) - 176px) / 5),
-                   (min-width:1751px) calc((89.8vw - 132px) / 4),
-                   (min-width:1301px) calc((89.8vw - 88px) / 3),
-                   calc((89.8vw - 44px) / 2)">
+            sizes="(max-aspect-ratio:11/10) max(92vw, 56vh), max(45vw, 110vh)">
           <h2>Still Water</h2>
           <span>0:15</span>
         </a>
         <a href="../last-orders/" id="last-orders">
-          <img src="last-orders.webp" alt="" width="912" height="608" fetchpriority="high"
+          <img src="last-orders.webp" alt="" width="912" height="608"
             srcset="last-orders-366.webp 366w, last-orders.webp 912w"
-            sizes="(max-height:560px) and (orientation:landscape) and (max-width:830px) 92vw,
-                   (max-width:380px) 90vw,
-                   (max-width:770px) 88vw,
-                   (orientation:portrait) and (max-width:868px) 88vw,
-                   (max-width:837px) 91.2vw,
-                   (max-width:1050px) calc(46vw - 22px),
-                   (min-width:2201px) calc((100vw - 2 * min(5.1vw, 140px) - 176px) / 5),
-                   (min-width:1751px) calc((89.8vw - 132px) / 4),
-                   (min-width:1301px) calc((89.8vw - 88px) / 3),
-                   calc((89.8vw - 44px) / 2)">
+            sizes="(max-aspect-ratio:11/10) max(45vw, 35vh), max(23vw, 49vh)">
           <h2>Last Orders</h2>
           <span>0:15</span>
         </a>
         <a href="../contour/" id="contour">
-          <img src="contour.webp" alt="" width="912" height="608" fetchpriority="high"
+          <img src="contour.webp" alt="" width="912" height="608"
             srcset="contour-366.webp 366w, contour.webp 912w"
-            sizes="(max-height:560px) and (orientation:landscape) and (max-width:830px) 92vw,
-                   (max-width:380px) 90vw,
-                   (max-width:770px) 88vw,
-                   (orientation:portrait) and (max-width:868px) 88vw,
-                   (max-width:837px) 91.2vw,
-                   (max-width:1050px) calc(46vw - 22px),
-                   (min-width:2201px) calc((100vw - 2 * min(5.1vw, 140px) - 176px) / 5),
-                   (min-width:1751px) calc((89.8vw - 132px) / 4),
-                   (min-width:1301px) calc((89.8vw - 88px) / 3),
-                   calc((89.8vw - 44px) / 2)">
+            sizes="(max-aspect-ratio:11/10) max(45vw, 35vh), max(23vw, 49vh)">
           <h2>Contour</h2>
           <span>0:15</span>
         </a>
         <a href="../forest-delivery/" id="forest-delivery">
           <img src="forest-delivery.webp" alt="" width="912" height="608"
             srcset="forest-delivery-366.webp 366w, forest-delivery.webp 912w"
-            sizes="(max-height:560px) and (orientation:landscape) and (max-width:830px) 92vw,
-                   (max-width:380px) 90vw,
-                   (max-width:770px) 88vw,
-                   (orientation:portrait) and (max-width:868px) 88vw,
-                   (max-width:837px) 91.2vw,
-                   (max-width:1050px) calc(46vw - 22px),
-                   (min-width:2201px) calc((100vw - 2 * min(5.1vw, 140px) - 176px) / 5),
-                   (min-width:1751px) calc((89.8vw - 132px) / 4),
-                   (min-width:1301px) calc((89.8vw - 88px) / 3),
-                   calc((89.8vw - 44px) / 2)">
+            sizes="(max-aspect-ratio:11/10) max(45vw, 35vh), max(23vw, 49vh)">
           <h2>Forest Delivery</h2>
           <span>0:15</span>
         </a>
         <a href="../salt-circuit/" id="salt-circuit">
           <img src="salt-circuit.webp" alt="" width="1280" height="720"
             srcset="salt-circuit-384.webp 384w, salt-circuit.webp 1280w"
-            sizes="(max-height:560px) and (orientation:landscape) and (max-width:830px) 92vw,
-                   (max-width:380px) 90vw,
-                   (max-width:770px) 88vw,
-                   (orientation:portrait) and (max-width:868px) 88vw,
-                   (max-width:837px) 91.2vw,
-                   (max-width:1050px) calc(46vw - 22px),
-                   (min-width:2201px) calc((100vw - 2 * min(5.1vw, 140px) - 176px) / 5),
-                   (min-width:1751px) calc((89.8vw - 132px) / 4),
-                   (min-width:1301px) calc((89.8vw - 88px) / 3),
-                   calc((89.8vw - 44px) / 2)">
+            sizes="(max-aspect-ratio:11/10) max(45vw, 41vh), max(23vw, 58vh)">
           <h2>Salt Circuit</h2>
           <span>0:19</span>
         </a>
@@ -115,16 +135,24 @@
   </main>
   <script>
     for (const card of document.querySelectorAll('.films a')) {
-      card.addEventListener('click', () => {
+      card.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
         history.replaceState({ ...history.state, film: card.id }, '')
       })
     }
-    window.addEventListener('pageshow', event => {
-      const back = event.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
-      const id = back ? history.state?.film : location.hash.slice(1)
+    function restoreCard(id) {
       const card = document.getElementById(id)
-      if (card?.matches('.films a')) card.focus()
+      if (!card?.matches('.films a')) return
+      card.focus({preventScroll:true})
+      const rect = card.getBoundingClientRect()
+      if (rect.top < 0 || rect.bottom > innerHeight) card.scrollIntoView({block:'nearest'})
+    }
+    window.addEventListener('pageshow', event => {
+      if (document.activeElement !== document.body) return
+      const back = event.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
+      restoreCard((back && history.state?.film) || location.hash.slice(1))
     })
+    window.addEventListener('hashchange', () => restoreCard(location.hash.slice(1)))
   </script>
 </body>
 </html>
