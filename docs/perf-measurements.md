@@ -239,3 +239,24 @@ The current 1,110 GPU intervals had no discarded or pending queries. The origina
 ### Unpublished reflection trial
 
 The water renderer hides the bed, gravel and suspended particles from every clipped reflection. The compiler traverses hidden children, so the candidate submits the other world roots individually with the same target, lights, camera and material identities. The fallback submits the original hierarchy if the roots or lighting change. A diagnostic sweep of playback and inspection modes found 30 startup links on the current build and 27 on the candidate. Totals including interaction were 39 and 36. The actual source sets used for drawing matched. This result establishes which programs were used in the sweep. It cannot prove equal images, less total CPU time or identical behavior on other devices.
+
+## Tide Pools reflection on Pages · b17851a
+
+All six deployed files matched. Three cold hardware launches reached 3D at 1.677, 1.611 and 1.692 seconds. The median improved 1.3% from 1.699 s in iteration twenty-one. This is small relative to run variation. The [controlled results](perf-tide.md#tide-pools-reflection-programs) establish three fewer program links and give weaker evidence for a timing effect.
+
+Lighthouse scored 89 after 90. Largest paint rose from 486 to 1,059 ms and blocking time fell from 260 to 245 ms. The median playing event moved from 515 to 462 ms. Median startup task duration fell from 977 to 829 ms and the following four seconds increased from 1,319 to 1,399 ms. Transfer at four seconds remained 10,948,312 bytes. The 1,106 GPU intervals at the same adaptive size had no discards or pending samples.
+
+The public heap sample rose from 15.73 to 27.87 MB. A local follow-up used four alternating pairs of fresh Chrome launches at reduced motion, five identical seeks, a pause and two garbage collections. Median retained JS heap went from 8,045,480 to 8,036,878 bytes. Backing storage went from 33,892,841 to 33,893,335 bytes. This is a separate test of retained allocations. It does not erase the larger public sample or measure the peak driver footprint.
+
+### Latest six routes
+
+Only Tide Pools changed after the six-route run. The other five rows retain that run's measurements. Changes use the original production audit. The 90% reduction target remains unmet.
+
+| Page | Iteration | Lighthouse | Live 3D s | Change | Lighthouse MB | Change | Startup tasks ms | Next 4 s tasks ms | Heap MB | GPU median ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Homepage | 20 | 100 | 4.417 | -9.8% | 2.48 | -47.1% | 531 | 700 | 8.02 | 6.17 |
+| Redline | 20 | 100 | 4.105 | +12.5% | 1.05 | -15.3% | 477 | 909 | 6.98 | 6.65 |
+| Tide Pools | 23 | 89 | 1.677 | -30.1% | 10.96 | -48.2% | 829 | 1399 | 27.87 | 3.74 |
+| Pressure | 20 | 72 | 6.761 | +27.7% | 10.72 | -40.5% | 2046 | 563 | 22.50 | 6.25 |
+| Ashfall | 20 | 88 | 2.283 | +22.2% | 2.04 | -17.0% | 734 | 415 | 3.10 | 8.58 |
+| Surveyor | 20 | 71 | 1.947 | -12.0% | 4.30 | -9.7% | 1467 | 605 | 18.24 | 4.59 |
