@@ -8,12 +8,12 @@ const motion=await readFile(new URL('../redline-motion.js',import.meta.url))
 const {redlineMotion,carToWorld,redlineRig}=await import('data:text/javascript;base64,'+motion.toString('base64'))
 const {radius:rollingRadius,halfBase,halfTrack,rearHalfTrack}=redlineRig
 const packed=await readFile(new URL('../rosso.mesh',import.meta.url))
-const compressed=await readFile(new URL('../rosso.bfx',import.meta.url))
+const compressed=await readFile(new URL('../rosso.r10',import.meta.url))
 const requests=[]
 const fetch=async url=>{
   const path=url.pathname.split('/').pop()
   requests.push(path)
-  return new Response(path==='rosso.bfx'?compressed:packed)
+  return new Response(path==='rosso.r10'?compressed:packed)
 }
 
 // A data URL has no directory for the car's relative dynamics import.
@@ -24,12 +24,15 @@ const original=globalThis.fetch
 try{
   globalThis.fetch=fetch
   assert.deepEqual(Buffer.from(await loadGeometry()),packed,'Decoded Rosso geometry differs')
-  assert.deepEqual(requests,['rosso.bfx'],'Expected compressed geometry without raw fallback')
+  assert.deepEqual(requests,['rosso.r10'],'Expected compressed geometry without raw fallback')
   requests.length=0
   await Promise.all([prepareCar(),prepareCar()])
-  assert.deepEqual(requests,['rosso.bfx'],'Duplicate car preparation')
+  assert.deepEqual(requests,['rosso.r10'],'Duplicate car preparation')
 }finally{globalThis.fetch=original}
 const {vertices:v,indices}=assemble()
+// Six float components precede the four unsigned detail bytes. i is a float offset.
+const detail=new Uint8Array(v.buffer,v.byteOffset,v.byteLength)
+const finish=i=>detail[i*4+24],part=i=>detail[i*4+25]
 const {abs,sin,cos,PI,max,hypot}=Math
 assert(v.every(Number.isFinite)&&indices.every(i=>i*stride<v.length),'Corrupt render mesh')
 
@@ -38,8 +41,8 @@ assert(v.every(Number.isFinite)&&indices.every(i=>i*stride<v.length),'Corrupt re
 const fin=new Map(),ridge=new Map(),wing=new Map(),width=new Map()
 for(let i=0;i<v.length;i+=stride){
   const aft=Math.round(-10000*v[i+2])/10,x=abs(v[i])*1000,h=v[i+1]*1000
-  if(v[i+7]===3&&v[i+6]===7&&x===0&&h>1000)wing.set(aft,h)
-  if(v[i+7]!==5)continue
+  if(part(i)===3&&finish(i)===7&&x===0&&h>1000)wing.set(aft,h)
+  if(part(i)!==5)continue
   fin.set(i/stride,new Set())
   ridge.set(aft,max(ridge.get(aft)||0,h))
   width.set(aft,max(width.get(aft)||0,2*x))
@@ -81,7 +84,7 @@ for(const aft of [1903,1947,1968,2018,2056,2094,2120,2137,2141,2143.4]){
 function envelope(id){
   const sign=id%2?-1:1,front=id<16,track=front?halfTrack:rearHalfTrack
   const profile=new Map()
-  for(let i=0;i<v.length;i+=stride)if(v[i+7]===id){
+  for(let i=0;i<v.length;i+=stride)if(part(i)===id){
     const x=v[i]*sign-track,r=hypot(v[i+1]-rollingRadius,v[i+2]-(front?halfBase:-halfBase))
     profile.set(x,max(profile.get(x)||0,r))
   }
@@ -130,11 +133,11 @@ function overlaps(planes,poly){
 const poses=Array.from({length:15*120+1},(_,i)=>redlineMotion(i/120))
 let roadGap=Infinity
 for(let i=0;i<v.length;i+=stride){
-  if(v[i+7]>=14||v[i+1]>.12)continue
+  if(part(i)>=14||v[i+1]>.12)continue
   for(const m of poses){
     const y=carToWorld(m,[v[i],v[i+1],v[i+2]])[1]
     // The skirt follows the road in the production vertex shader.
-    if(v[i+7]===10&&v[i+1]<.01){
+    if(part(i)===10&&v[i+1]<.01){
       assert(abs(y-.008)<.02,'Exceeded skirt follower travel')
       continue
     }
@@ -152,7 +155,7 @@ for(let id=14;id<=17;id++){
   const points=new Map()
   for(let j=0;j<indices.length;j+=3){
     const ids=[indices[j],indices[j+1],indices[j+2]].map(i=>i*stride)
-    if(v[ids[0]+7]>=14)continue
+    if(part(ids[0])>=14)continue
     // The tire fits in a .45 m sphere. Allow another .05 m for
     // the measured suspension motion, including the pitched nose.
     if([0,1,2].some(k=>[1,-1].some(s=>ids.every(i=>s*(v[i+k]-[x,rollingRadius,z][k])>.5))))continue
@@ -171,7 +174,7 @@ for(let id=14;id<=17;id++){
       const h=v[i+1]-rollingRadius,up=h*c+v[i+2]*s
       const dx=v[i]*r-up*t-x,dz=v[i+2]*c-h*s-z
       p[0]=sign*(dx*cs-dz*sn)
-      p[1]=v[i+7]===10&&v[i+1]<.01?.008-rollingRadius:heave+v[i]*t+up*r
+      p[1]=part(i)===10&&v[i+1]<.01?.008-rollingRadius:heave+v[i]*t+up*r
       p[2]=dx*sn+dz*cs
     }
     for(const {id:triangle,tri} of triangles){

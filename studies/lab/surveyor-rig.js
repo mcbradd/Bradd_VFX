@@ -1,5 +1,5 @@
 import {T,V,put} from './common.js'
-import {tread} from './surveyor-support.js?v=rig1'
+import {tread} from './surveyor-support.js?v=rig10'
 
 // All positions are in the same yaw-local frame as the solved walker.
 export function buildRigView(walk,body){

@@ -24,6 +24,9 @@ function sole(leg,pose,height){
 // Quasi-static tripod controller. All distances in metres, reactions in N.
 // Reconstruct contacts from phase so scrubbing doesn't depend on frame history.
 const stance=.59
+// A gait plan exists only while its clock retains that step. The saved
+// patch is in the planned route's frame, never the moving chassis frame.
+const selections=new WeakMap()
 const smooth=t=>t*t*(3-2*t)
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const probes=[[0,0],[.19,0],[-.19,0],[0,.19],[0,-.19],
@@ -96,6 +99,7 @@ export function support(legs,poses,body,terrain,gait,settings){
  }
  const height=(x,z)=>sample(here,x,z)
  const {grip=.65,mass=840,bias=0}=settings
+ const revision=terrain.footholdRevision?.()
  const weight=mass*1.62
  const phase=cycle%1
  const transfer=smooth(Math.min(1,(phase%.5)/(stance-.5)))
@@ -115,7 +119,8 @@ export function support(legs,poses,body,terrain,gait,settings){
  for(let i=0;i<6;i++){
   const {direction,mount}=legs[i],pose=poses[i]
   const {t,current,next}=plans[i%2]
-  function anchor({mid,radius,ends}){
+  function anchor(step){
+   const {mid,radius,ends}=step
    const reach=radius*((i===1||i===4)?1.04:1)
    const x=direction.x*reach,z=direction.z*reach
    const f=frame(mid)
@@ -124,7 +129,24 @@ export function support(legs,poses,body,terrain,gait,settings){
     const dz=end.z-mid+end.c*mount.z-end.s*mount.x
     return {x:f.c*dx-f.s*dz,z:f.s*dx+f.c*dz,y:end.base+1.18}
    })
-   const p=plant((u,v)=>sample(f,u,v),x,z,hips,grip)
+   let entries,cached
+   if(revision!==undefined){
+    let group=selections.get(step)
+    if(!group||group.terrain!==terrain||group.revision!==revision||group.grip!==grip){
+     group={terrain,revision,grip,entries:new WeakMap()}
+     selections.set(step,group)
+    }
+    entries=group.entries
+    cached=entries.get(mount)
+   }
+   let p
+   if(cached&&cached.mid===mid&&cached.x===x&&cached.z===z&&
+      cached.mountX===mount.x&&cached.mountZ===mount.z){
+    p=cached.patch
+   }else{
+    p=plant((u,v)=>sample(f,u,v),x,z,hips,grip)
+    entries?.set(mount,{mid,x,z,mountX:mount.x,mountZ:mount.z,patch:p})
+   }
    const dx=f.x-here.x+f.c*p.x+f.s*p.z
    const dz=mid-travel+f.c*p.z-f.s*p.x
    const c=here.c*f.c+here.s*f.s,s=here.c*f.s-here.s*f.c

@@ -60,3 +60,27 @@ The isolated four-stream Brotli trial reduced the predicted suit mesh from 1,660
 The initial shared-browser startup test flagged 67 of 615 frames. Repeating it flagged 65 at different positions. Reversing the order put the 68 mismatches on the original build. First-to-first comparison gave 615 identical hashes, and running each build in a fresh process again gave 615 identical hashes. The upgraded backdrop also matched 615 of 615. The cause inside Chrome remains unproven. The order control shows the issue can occur on the untouched reference with exactly the same GPU texture data.
 
 Run node tools/performance/redline-frames.mjs with startup or settled and two site roots. The harness compares all 360 directed frames, 240 orbit samples and 15 pass and interaction cases at 1920 × 1080. It selects the same backdrop state in both runs. Treat timing from a readback loop as diagnostic only.
+
+## Tenth iteration · homepage and Redline car data
+
+### Hypothesis and review
+
+The car by itself exceeded the original full-page transfer budget on both routes. Recombine existing repeated and mirrored body records, delta-code local triangle offsets and derive rear wheel data from front wheel data plus signed residuals. Preserve every original record, index, normal, material assignment and roof sample. This changes the wire format only. Do not simplify the mesh or alter the renderer.
+
+The review found that the homepage hint still requested the previous Redline revision and two tests still expected the former stream. Update the hint, packed dependency list and module imports together. Confirm one Redline module and one car request in a supported browser. The clearance test previously interpreted adjacent packed data as a part identifier. Read the GPU layout directly, with finish at byte 24 and part at byte 25 of a 28-byte vertex.
+
+### Recovery and acceptance
+
+Keep both older transports available. Limit decompression length, validate spans and references, then verify the reconstructed mesh against the existing SHA-256 before exposing it to the renderer. Check with python tools/pack-rosso.py --check, node tools/performance/rosso-streams.mjs and node studies/tests/redline-clearance.mjs. Compare the actual decompressed payload across zlib versions, since equivalent streams can use different gzip bytes.
+
+The candidate gzip is 672,387 bytes against 814,723. The 5,492,744 decoded bytes, including all 512 sampled roof contacts, matched in the CPU tests. The fallback suite covers damaged, unsupported and absent streams. Brotli compressed the same payload to 604,275 bytes in a separate trial, but remained unavailable through the browser decoder used for testing.
+
+### Fidelity observations
+
+All 615 1920 × 1080 comparisons matched on the initial backdrop. The upgraded backdrop matched all 615 separately. Both versions used their first WebGL context in a fresh browser. The sample covers 360 directed frames, 240 orbit poses and 15 inspection and interaction combinations. Wheel clearance and all recovery tests passed. These results apply to the tested driver and camera samples.
+
+### Local transport and launch costs
+
+Using alternating order, five fresh pairs per route at 65 ms latency and 5 MB/s gave a car request of 806,393 → 672,692 bytes locally. Redline median live time was 4.054 → 4.044 s. Homepage median was 4.276 → 4.292 s. Browser task time increased from 494 to 526 ms on Redline and 539 to 569 ms on the homepage. The median blocking sample fell from 77 to 71 ms and 76 to 69 ms respectively. This is a bandwidth saving with added CPU work. Do not claim a startup speedup.
+
+Four alternating pairs of paused Redline loads measured browser heap separately from backing storage. At 750 ms after handoff, median JS heap rose from 6.71 to 8.44 MB and backing storage fell from 24.63 to 22.09 MB. After two forced collections the changes were +34,338 and +5,578 bytes respectively. These are browser samples, not total GPU allocation or peak process memory.

@@ -152,3 +152,7 @@ Swell upload-frame median rose 3.96 → 4.87 ms, p95 5.76 → 6.75 ms. All-frame
 ### Release verification
 
 The full-upload version reproduced the expected 2,038,431,744 bytes, fixed the missing history and passed the complete hash and layer checks. Across another 451 readbacks it differed by at most one level in 94 pixels, versus 60 on a reference repeat. A native phone seek hash failed at 12.63 s. An instrumented retry on both builds matched all 19 seeks on both layouts. Software rendering exposed an orbit-dependent mismatch on the phone at 17.99 s. That orbit fetched the temporary horizon. After waiting for the 20-second retention window as in check-lab.py, all 19 phone seeks matched on the software renderer. Use the same retention control in check-tide-seek.py and keep the exact hash assertion.
+
+### Repeatability at 12.63 seconds
+
+The live 743f962 hash check flagged Impact at 12.63 s on desktop even after matching the horizon state. In a series of 24 redraws of that same paused frame, one differed in 11 pixels by one channel level. The phone recorded another 12-pixel, one-level difference in Breakers at 2.40 s. The original failed comparison retained only hashes, so its pixel count is unknown. This is independent evidence that the native driver varies on identical paused inputs. Preserve the strict native check and add --software for the same deterministic backend used by check-lab.py. Keep all hash, uniqueness and reset assertions.

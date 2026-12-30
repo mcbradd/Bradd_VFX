@@ -186,3 +186,32 @@ The [parallel compilation extension](https://registry.khronos.org/webgl/extensio
 ### Paused preview clock
 
 The held-preview regression timed out waiting for the slider to equal a paused video. A 64-pause reproduction found two cases where the old slider lagged the stopped clock by 0.01 s. Capture eligibility before toggling state and sample the stopped video after invoking pause. This preserves the pending seek guard, live muted scene clock and resume path. The [HTML pause algorithm](https://html.spec.whatwg.org/multipage/media.html#internal-pause-steps) can update the official playback position. Both 64-pause comparisons on the fix had zero mismatches. Run node tools/performance/pressure-pause.mjs followed by the site root. The earlier playback stress case is a separate issue.
+
+## Tenth iteration · Surveyor foot placement
+
+### Hypothesis and review
+
+The step planner repeatedly searches the same patches between landings. Save only the selected patch in its planned route frame, with weak keys for the retained gait step and mount. The planned midpoint, reach coordinates, mount, terrain identity, seven terrain settings and grip must agree. Anonymous terrain callbacks without a revision bypass the cache. Recompute the live projection, slip, swing, loads, chassis, actuators, hoses and particles. Do not extend the gait planner lifetime. Retaining additional historical paths can change numerical results when returning to an earlier pose.
+
+The review identified two limits. A caller retaining a gait step can also retain the corresponding terrain reference. Measure post-collection memory during repeated mode changes. Scurry frequently evicts historical steps, so Walk results do not generalize to every gait. The CPU-only prototype reduced selected patch searches by 91% in Walk. Scurry height queries fell just 7%. Compare all modes and include historical dust contacts.
+
+### Reproduction
+
+Use node tools/performance/surveyor-footholds.mjs with the 743f962 checkout, candidate checkout and one of --verify, --count and --bench. The benchmark keeps rendering and image loading outside the solver timing. The browser counterpart tools/performance/surveyor-update.mjs takes two served roots and a new JSONL path. It runs the production update function for each gait, isolating simulation from draw calls. Neither timer measures the time to present a frame.
+
+### Fidelity observations
+
+All 1,563 solver comparisons and 223 historical contact comparisons matched, including actuator transforms and hose geometry. The 360 directed 1080p frames and wrap differed from their reference at 827 pixels, with 760 on the reference repeat. A further 35 views differed in 42 pixels altogether. No channel changed by more than one level. The strict image check flags this difference. Side-by-side inspection showed no visible change to the legs, rig, chassis or terrain at the sampled poses.
+
+### Browser simulation
+
+Over four paired 360-update batches per mode in the real browser scene after a warmup, all recorded live outputs matched. The harness calls update synchronously without drawing. Medians in milliseconds per 360 updates follow.
+
+| Gait | Prior | Cache | Reduction |
+|---|---:|---:|---:|
+| Walk | 296.4 | 186.9 | 36.9% |
+| Scurry | 1,971.2 | 1,754.3 | 11.0% |
+| Crouch | 228.2 | 156.3 | 31.5% |
+| Wide stance | 260.4 | 164.1 | 37.0% |
+
+After forced collection the additional median JS heap ranged from 105 to 109 kB. The retained backing storage difference was 1,046 bytes. This small working set buys less computation. The startup heap sample was noisier and larger, 14.87 → 17.82 MB before collection. Median time to live across seven cold pairs at 65 ms latency and 5 MB/s was 2.945 → 2.966 s. No startup improvement was measured.

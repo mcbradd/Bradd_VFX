@@ -2,7 +2,7 @@
 const {min,max,abs}=Math, stride=7
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
-// Rebuild both geometry streams and this digest with tools/build-wheels.py.
+// Rebuild geometry with tools/build-wheels.py, then pack Rosso with tools/pack-rosso.py.
 const meshDigest='df3221d2cda08d8c651fcb08498d2fd3952d584dff1e140ede1dd005d7b8d5ed'
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
@@ -14,7 +14,7 @@ async function verifyMesh(buffer){
 }
 
 // Reset the deadline as bytes arrive so a slow connection can still finish.
-async function readMesh(path,compressed){
+async function readMesh(path,compressed,limit=0){
   const controller=new AbortController()
   let timer
   function progress(){
@@ -29,12 +29,175 @@ async function readMesh(path,compressed){
     const stream=response.body.pipeThrough(new TransformStream({
       transform(chunk,out){progress();out.enqueue(chunk)}
     }))
-    return await new Response(compressed?stream.pipeThrough(new DecompressionStream('gzip')):stream).arrayBuffer()
+    const decoded=compressed?stream.pipeThrough(new DecompressionStream('gzip')):stream
+    if(!limit)return await new Response(decoded).arrayBuffer()
+    const reader=decoded.getReader(),data=new Uint8Array(limit)
+    let offset=0
+    while(true){
+      const {value,done}=await reader.read()
+      if(done)break
+      if(offset+value.length>limit){
+        controller.abort()
+        throw Error('Oversized Rosso stream')
+      }
+      data.set(value,offset)
+      offset+=value.length
+    }
+    if(offset!==limit)throw Error('Incomplete Rosso stream')
+    return data.buffer
   }finally{clearTimeout(timer)}
+}
+
+// R10A stores the body and four wheels as disjoint pairs of spans in
+// the original vertex and triangle orders. Restore those exact orders
+// before checking the existing digest or applying the car corrections.
+const rossoLength=4295458
+function restoreRosso(bytes){
+  const invalid=()=>{throw Error('Invalid Rosso R10A stream')}
+  if(bytes.byteLength!==rossoLength)invalid()
+  const header=new DataView(bytes.buffer,bytes.byteOffset,176)
+  const word=i=>header.getUint32(i*4,true)
+  const count=word(1),n=word(2),literals=word(3)
+  if(word(0)!==0x41303152||count!==212280||n!==630204||literals!==60499)invalid()
+
+  function spans(field,total){
+    const ranges=[]
+    const groups=Array.from({length:5},(_,i)=>{
+      const j=4+8*i+field
+      const a=word(j),b=word(j+1),c=word(j+2),d=word(j+3)
+      if(!(a<b&&b<=c&&c<d&&d<=total))invalid()
+      ranges.push([a,b],[c,d])
+      return {size:b-a+d-c,at:k=>k<b-a?a+k:c+(k-(b-a))}
+    })
+    let cursor=0
+    for(const [start,end] of ranges.sort((a,b)=>a[0]-b[0])){
+      if(start!==cursor)invalid()
+      cursor=end
+    }
+    if(cursor!==total)invalid()
+    return groups
+  }
+  const v=spans(0,count),f=spans(4,n/3)
+  if(v[0].size!==106844||f[0].size!==127052||
+     v[1].size!==26370||v[2].size!==26348||
+     v[3].size!==v[1].size||v[4].size!==v[2].size||
+     f.slice(1).some(group=>group.size!==20754))invalid()
+
+  const buffer=new ArrayBuffer(8+4*n+14*count)
+  new Uint32Array(buffer,0,2).set([count,n])
+  const indices=new Uint32Array(buffer,8,n)
+  const packed=new Int16Array(buffer,8+4*n)
+  let offset=176
+  function block(length){
+    const start=offset
+    offset+=length
+    if(offset>bytes.length)invalid()
+    return start
+  }
+  function value16(start,size,i){
+    const code=bytes[start+i]|bytes[start+size+i]<<8
+    return (code>>>1)^-(code&1)
+  }
+  function value32(start,size,i){
+    const code=bytes[start+i]|bytes[start+size+i]<<8|bytes[start+size*2+i]<<16|bytes[start+size*3+i]<<24
+    return (code>>>1)^-(code&1)
+  }
+
+  // A zero reference introduces a new row. The low bit on a back
+  // reference mirrors the original x position and x normal together.
+  const body=v[0],refs=block(2*body.size),rows=block(14*literals)
+  const last=new Int16Array(7)
+  let literal=0
+  for(let i=0;i<body.size;i++){
+    const ref=bytes[refs+i]|bytes[refs+body.size+i]<<8
+    const dst=body.at(i)*7
+    if(ref===0){
+      if(literal>=literals)invalid()
+      for(let k=0;k<7;k++){
+        last[k]+=value16(rows+2*k*literals,literals,literal)
+        packed[dst+k]=last[k]
+      }
+      literal++
+    }else{
+      const distance=ref>>>1
+      if(!distance||distance>i)invalid()
+      const src=body.at(i-distance)*7
+      for(let k=0;k<7;k++)packed[dst+k]=packed[src+k]
+      if(ref&1){
+        packed[dst]*=-1
+        packed[dst+3]*=-1
+      }
+    }
+  }
+  if(literal!==literals)invalid()
+
+  const faces=f[0],tri=block(6*faces.size)
+  let first=0
+  for(let i=0;i<faces.size;i++){
+    first+=value16(tri,faces.size,i)
+    const second=first+value16(tri+2*faces.size,faces.size,i)
+    const third=first+value16(tri+4*faces.size,faces.size,i)
+    if(first<0||first>=body.size||second<0||second>=body.size||third<0||third>=body.size)invalid()
+    const dst=faces.at(i)*3
+    indices[dst]=body.at(first)
+    indices[dst+1]=body.at(second)
+    indices[dst+2]=body.at(third)
+  }
+
+  // The rear wheels store exact integer differences from the two front
+  // wheels. The packed positions and normals stay signed 16-bit words.
+  const wheels=v[1].size+v[2].size,corners=3*(f[1].size+f[2].size)
+  const front=block(14*wheels),frontIndices=block(4*corners)
+  const rear=block(14*wheels),rearIndices=block(4*corners)
+  if(offset!==bytes.length)invalid()
+  for(let k=0;k<7;k++){
+    let current=0
+    for(let i=0;i<wheels;i++){
+      const side=i<v[1].size?1:2
+      const row=side===1?i:i-v[1].size
+      current+=value16(front+2*k*wheels,wheels,i)
+      const other=current+value16(rear+2*k*wheels,wheels,i)
+      packed[7*v[side].at(row)+k]=current
+      packed[7*v[side+2].at(row)+k]=other
+    }
+  }
+  for(let k=0;k<4;k++){
+    const wheel=v[k+1]
+    for(let i=0;i<wheel.size;i++){
+      const dst=7*wheel.at(i)
+      if(k>=2){
+        packed[dst]+=25
+        packed[dst+2]-=26700
+      }
+      if(k&1){
+        packed[dst]*=-1
+        packed[dst+3]*=-1
+      }
+      packed[dst+6]+=256*k
+    }
+  }
+  let current=0
+  for(let i=0;i<corners;i++){
+    const side=i<3*f[1].size?1:2
+    const row=side===1?i:i-3*f[1].size
+    current+=value32(frontIndices,corners,i)
+    const other=current+value32(rearIndices,corners,i)
+    if(current<0||current>=v[side].size||other<0||other>=v[side+2].size)invalid()
+    const face=Math.floor(row/3),corner=row%3
+    indices[3*f[side].at(face)+corner]=v[side].at(current)
+    indices[3*f[side+2].at(face)+corner]=v[side+2].at(other)
+  }
+  return buffer
 }
 
 async function loadGeometry(){
   if(typeof DecompressionStream!=='undefined'&&typeof TransformStream!=='undefined'&&globalThis.crypto?.subtle){
+    try{
+      const data=await readMesh('./rosso.r10?v='+meshDigest.slice(0,12),true,rossoLength)
+      return await verifyMesh(restoreRosso(new Uint8Array(data)))
+    }catch(error){
+      console.warn('Loading the previous compressed Rosso mesh',error)
+    }
     try{
       const bytes=new Uint8Array(await readMesh('./rosso.bfx?v='+meshDigest.slice(0,12),true))
       const [count,n]=new Uint32Array(bytes.buffer,0,2)

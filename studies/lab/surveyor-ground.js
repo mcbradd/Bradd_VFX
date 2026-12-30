@@ -358,9 +358,10 @@ export async function buildGround(parent,settings,prepare=false) {
   }
 
   let oldSettings=''
+  const terrainRevision=()=>[settings.seed,settings.relief,settings.roughness,settings.rocks,settings.craters,settings.frequency,settings.elevation].join(',')
   function update(travel) {
     const base=Math.floor(travel/span)
-    const key=[settings.seed,settings.relief,settings.roughness,settings.rocks,settings.craters,settings.frequency,settings.elevation].join(',')
+    const key=terrainRevision()
     const changed=key!==oldSettings
     if(changed){
       sand.normalScale.setScalar(.92+settings.roughness*1.15)
@@ -398,6 +399,9 @@ export async function buildGround(parent,settings,prepare=false) {
     return cache.get(index)
   }
   height.route=z=>route(z,settings)
+  // The solver can run before update, including on a seek after an edit.
+  // Read live values instead of the last rendered strip's settings.
+  height.footholdRevision=terrainRevision
   if(prepare)update(0)
   const [map,normalMap]=await maps
   map.colorSpace=T.SRGBColorSpace

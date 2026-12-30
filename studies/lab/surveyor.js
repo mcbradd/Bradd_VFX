@@ -1,9 +1,9 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,gaitClock} from './surveyor-legs.js?v=rig9'
-import {buildRigView} from './surveyor-rig.js?v=rig1'
+import {buildLegs,gaitClock} from './surveyor-legs.js?v=rig10'
+import {buildRigView} from './surveyor-rig.js?v=rig10'
 import {buildBody} from './surveyor-body.js?v=lunar1'
 import {lunarSurface} from './surveyor-dust.js?v=lunar1'
-import {buildGround} from './surveyor-ground.js?v=perf8'
+import {buildGround} from './surveyor-ground.js?v=perf10'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
 function skyDome(){

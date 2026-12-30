@@ -213,3 +213,24 @@ Before the ninth release, 48 desktop Lighthouse reports across ten site revision
 Even the quickest document response exceeded each paint allowance before any HTML could paint. This is an observed constraint under the current cold Pages profile. It does not establish a fundamental limit on other delivery architectures. No reduction in shader work can recover time already spent awaiting HTML. Report changes to hosting, cache state, browser or throttle as separate experiments. A warm cache, a preloaded tab and a poster alone cannot qualify as a cold interactive scene.
 
 The [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) notes document the component budgets and regressions. Results for one buffer or one request do not transfer to the entire page.
+
+## Live checkpoint after 743f962
+
+All 27 published files matched their local bytes. A desktop Lighthouse run per route measured initial transfer. All 18 separate cold launches reached the live marker with no reported page errors. The final four columns use medians over successful cold launches. CPU columns measure browser task duration through readiness and during the following four seconds. The heap sample excludes GPU memory. Desktop emulation cannot establish phone hardware cost.
+
+| Route | Score | Transfer MB | Live seconds | Startup tasks ms | Playback tasks ms | JS heap MB |
+|---|---:|---:|---:|---:|---:|---:|
+| Homepage | 100 → 100 | 4.69 → 2.62 | 4.90 → 4.50 | 268 → 494 | 368 → 723 | 7.72 → 7.08 |
+| Redline | 96 → 99 | 1.24 → 1.19 | 3.65 → 4.14 | 298 → 512 | 533 → 898 | 8.70 → 7.12 |
+| Tide Pools | 100 → 94 | 21.16 → 12.21 | 2.40 → 2.65 | 544 → 861 | 973 → 1440 | 17.43 → 16.55 |
+| Pressure | 97 → 72 | 18.02 → 11.57 | 5.29 → 8.35 | 984 → 1932 | 642 → 712 | 22.77 → 12.40 |
+| Ashfall | 100 → 100 | 2.45 → 2.04 | 1.87 → 2.41 | 520 → 772 | 287 → 395 | 4.33 → 3.07 |
+| Surveyor | 80 → 69 | 4.76 → 4.30 | 2.21 → 2.87 | 1488 → 2213 | 787 → 943 | 13.88 → 15.90 |
+
+Every row compares the original deployment with 743f962. Independent changes to artwork, lighting and media also landed between these builds. Use matched local pairs for causal claims. Every route transferred fewer bytes, and only the homepage reached live 3D sooner. The original budgets remain unmet.
+
+The live checks included 615 Redline images, the homepage handoff, all 18 lab cases, 64 Pressure pauses and full playback with a stall, wrap and rupture. The [Tide Pools log](perf-tide.md) records the native seek mismatch and the separate software test.
+
+## Tenth iteration decisions
+
+The [Redline study](perf-gallery.md) focuses on lossless geometry transport. The [Surveyor study](perf-lab.md) measures repeated CPU searches for the same planted feet. Measure both setup and continued use. A reduced subset of searches, fewer network bytes and a higher Lighthouse score cannot substitute for the whole-page targets.

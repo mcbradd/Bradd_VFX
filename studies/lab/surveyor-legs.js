@@ -1,5 +1,5 @@
 import {hipAngle,hipRadius} from './surveyor-mounts.js'
-import {support} from './surveyor-support.js?v=rig1'
+import {support} from './surveyor-support.js?v=rig10'
 import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js?v=hoses9'
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'

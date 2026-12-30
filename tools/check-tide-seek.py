@@ -2,7 +2,10 @@
 from playwright.sync_api import sync_playwright
 import sys, hashlib
 with sync_playwright() as api:
-    browser=api.chromium.launch(channel='chrome')
+    # Use the same deterministic backend as check-lab.py when the
+    # native driver produces varying multisample resolves on paused frames.
+    args=['--use-angle=swiftshader'] if '--software' in sys.argv[2:] else []
+    browser=api.chromium.launch(channel='chrome',args=args)
     for width,height in [(1340,870),(390,844)]:
         page=browser.new_page(viewport=dict(width=width,height=height),has_touch=width<500,
                               is_mobile=width<500,reduced_motion='reduce')
