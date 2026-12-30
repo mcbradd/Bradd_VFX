@@ -16,7 +16,9 @@ const fetch=async url=>{
   return new Response(path==='rosso.bfx'?compressed:packed)
 }
 
-const source=Buffer.from(file.replaceAll('import.meta.url',JSON.stringify(import.meta.url))+'\nexport {assemble,stride,loadGeometry}').toString('base64')
+// A data URL has no directory for the car's relative dynamics import.
+const linked=file.replace(/['"]\.\/redline-motion\.js[^'"]*['"]/,JSON.stringify('data:text/javascript;base64,'+motion.toString('base64')))
+const source=Buffer.from(linked.replaceAll('import.meta.url',JSON.stringify(import.meta.url))+'\nexport {assemble,stride,loadGeometry}').toString('base64')
 const {prepareCar,assemble,stride,loadGeometry}=await import('data:text/javascript;base64,'+source)
 const original=globalThis.fetch
 try{
