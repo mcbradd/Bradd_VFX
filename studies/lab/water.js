@@ -1,10 +1,10 @@
 import {surf} from './surf.js?v=stone1'
-import {shower} from './shower.js?v=stone1'
-import {shoreline,wetness} from './wetness.js?v=1'
+import {shower} from './shower.js?v=stone2'
+import {shoreline,wetness} from './wetness.js?v=2'
 import {stoneMaterial,stonePalette} from './stone.js?v=1'
 import {sunlight} from './sunlight.js?v=2'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
-import {entry} from './entry.js?v=5'
+import {entry} from './entry.js?v=6'
 
 async function bottom(loader){
  const maps=await Promise.all(['base','normal','orm'].map(async tag=>{
@@ -274,7 +274,12 @@ function seaState(elapsed,g,k,reef,flow){
 
 export async function build(renderer){
  const loader=new T.TextureLoader()
- const [,a,b,flow,reef,coast,spume,chip,bed,grain]=await Promise.all([coastalLight(),model('tide/blade'),model('tide/shelf'),tide(),fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),loader.loadAsync('spume.png'),model('tide/chip'),bottom(loader),loader.loadAsync('assets/tide/grain.webp')])
+ const foam=loader.loadAsync('spume.webp').catch(()=>loader.loadAsync('spume.png'))
+ const [,a,b,flow,reef,coast,spume,chip,bed,grain]=await Promise.all([
+  coastalLight(),model('tide/blade'),model('tide/shelf'),tide(),
+  fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),foam,
+  model('tide/chip'),bottom(loader),loader.loadAsync('assets/tide/grain.webp')
+ ])
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.anisotropy=4
  coast.flipY=false
@@ -329,7 +334,6 @@ export async function build(renderer){
   if(!next&&loaded)timer=setTimeout(()=>{
    releaseCoast()
    scene.background=scene.environment
-   previous.identity()
    invalidate()
   },20000)
   async function loadCoast(){
@@ -355,7 +359,6 @@ export async function build(renderer){
     sky.visible=true
     loaded=next
     scene.background=null
-    previous.identity()
     invalidate()
    }catch(error){
     if(!signal.aborted)console.warn('Keeping the current coast',error)
@@ -599,8 +602,8 @@ export async function build(renderer){
  m.uniforms.focused.value=caustics.map
  const water=mesh(plane,m,0,0,0,fx);water.castShadow=false
  const size=new T.Vector2(),clipPlane=[new T.Plane(V(0,1,0),.035)]
- let dynamic=false
- const previous=new T.Matrix4()
+ let shadowDirty=true
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{shadowDirty=true})
  return {get sky(){return loaded?sky:null},coastDetail,
  async warm(camera){
   // Link the screen, refraction and clipped reflection variants behind playback.
@@ -632,26 +635,24 @@ export async function build(renderer){
   const event=events.filter(e=>e.age>=0).pop()
   u.strike.value.set(event?.x||0,event?.z||0,event?.age??-1,event?.r||0)
   u.heading.value=(event?.seed||0)*Math.PI*2
-  // Once the stones settle, their shadow maps can stay cached.
-  const moving=events.some(e=>e.age>=-1.15&&e.age<.62)
-  const settled=events.filter(e=>e.age>=.62).length
-  dynamic=moving||settled!==this.lastSettled
-  this.lastSettled=settled
+  // Only the falling stones change the directional light's caster set.
+  // Its projection is fixed in world space, independent of the viewer.
+  shadowDirty=impact.shadowChanged()||shadowDirty
  },
  before(renderer,camera){
   renderer.getDrawingBufferSize(size)
   rollers.size(size.y)
   camera.updateMatrixWorld()
   inv.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
-  const changed=!previous.equals(inv)||rt.width!==size.x||rt.height!==size.y
-  previous.copy(inv)
+  const resized=rt.width!==size.x||rt.height!==size.y
   rt.setSize(size.x,size.y)
   fx.visible=false
   renderer.shadowMap.autoUpdate=false
   rain.draw(renderer,m.uniforms.clock.value,m.uniforms.kind.value===2)
   caustics.draw(renderer)
-  renderer.shadowMap.needsUpdate=changed||dynamic||this.wasDynamic
+  renderer.shadowMap.needsUpdate=shadowDirty||resized
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
+  shadowDirty=false
   {
    const scale=mobile?.36:.5
    mirror.setSize(Math.ceil(size.x*scale),Math.ceil(size.y*scale))
@@ -668,7 +669,6 @@ export async function build(renderer){
    gravel.visible=bed.visible=true
    renderer.clippingPlanes=[]
   }
-  this.wasDynamic=dynamic
   renderer.setRenderTarget(null);fx.visible=true
  }}
 }

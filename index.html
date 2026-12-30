@@ -28,11 +28,6 @@
 </div>
 <script>
 {
- if(window.DecompressionStream&&window.TransformStream&&globalThis.crypto?.subtle){
-   const mesh=document.createElement('link')
-   Object.assign(mesh,{rel:'preload',as:'fetch',crossOrigin:'anonymous',fetchPriority:'low',href:'studies/rosso.bfx?v=df3221d2cda0'})
-   document.head.append(mesh)
- }
  // Keep the preview controllable even while the renderer downloads.
  const video=document.querySelector('video'),play=document.querySelector('#play')
  const reduce=matchMedia('(prefers-reduced-motion:reduce)')
@@ -46,9 +41,17 @@
  function attachPreview(){
    const hd=video.dataset.preview.startsWith('start-hd')
    const [folder,count,level]=hd?['start-hd-6daffe9d',18,'1f']:['start-ce50cbb9',16,'1e']
+   streamPreview(video,video.dataset.preview,'assets/'+folder,count,level,24,15,resume=>{
+     if(video.retryPreview)video.retryPreview()
+     else if(resume)preview(true)
+   })
+ }
+ // Shared preview player, mirrored in studies/lab/preview.js
+ function streamPreview(video,master,folder,count,level,fps,duration,retry){
+   const link=navigator.connection
    const codec='video/mp4; codecs="avc1.6400'+level+'"'
    if(link?.saveData||link?.effectiveType&&link.effectiveType!=='4g'||!window.MediaSource?.isTypeSupported(codec)){
-     video.src=video.dataset.preview
+     video.src=master
      return
    }
    const media=new MediaSource(),url=URL.createObjectURL(media)
@@ -58,15 +61,17 @@
      controller.abort()
      URL.revokeObjectURL(url)
      delete video.releaseStream
+     delete video.nativePreview
    }
    function native(){
      if(signal.aborted)return
      const t=video.currentTime,resume=!video.paused
      release()
-     video.src=video.dataset.preview
+     video.preload='auto'
+     video.src=master
+     video.load()
      if(t)video.currentTime=t
-     if(video.retryPreview)video.retryPreview()
-     else if(resume)preview(true)
+     retry(resume)
    }
    async function pump(){
      if(signal.aborted||busy||!source||source.updating||media.readyState!=='open')return
@@ -74,7 +79,7 @@
        if(index===count)return media.endOfStream()
        if(index&&(video.paused||video.buffered.length&&video.buffered.end(0)-video.currentTime>1.1))return
        busy=true
-       const response=await fetch('assets/'+folder+'/'+index+'.m4s',{signal})
+       const response=await fetch(folder+'/'+index+'.m4s',{signal})
        if(!response.ok)throw Error('Preview unavailable')
        const bytes=await response.arrayBuffer()
        if(signal.aborted)return
@@ -85,9 +90,9 @@
    media.addEventListener('sourceopen',()=>{
      try{
        source=media.addSourceBuffer(codec)
-       // Both masters contain two frames of H.264 reordering at 24 fps.
-       source.timestampOffset=-2/24
-       media.duration=15
+       // The H.264 masters have two frames of reordering.
+       source.timestampOffset=-2/fps
+       media.duration=duration
        source.addEventListener('updateend',pump,{signal})
        source.addEventListener('error',native,{signal})
        pump()
@@ -96,6 +101,7 @@
    video.addEventListener('error',native,{signal})
    for(const event of ['timeupdate','play','waiting'])video.addEventListener(event,pump,{signal})
    video.releaseStream=release
+   video.nativePreview=native
    video.src=url
  }
  video.attachPreview=attachPreview

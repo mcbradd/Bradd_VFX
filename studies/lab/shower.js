@@ -9,17 +9,23 @@ export function shower(mobile,field,uniforms){
  const capacity=2600
  const events=new T.InstancedBufferAttribute(new Float32Array(4*capacity),4)
  events.setUsage(T.DynamicDrawUsage)
- let seed=31
- const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
- const births=[]
- for(let i=0;i<28600;i++){
-  const x=(random()-.5)*10,z=(random()-.5)*10,t=random()*18
-  const rate=.76+.23*Math.sin(1.8*x+.73*z-t*2*Math.PI/3)
-  if(random()<rate)births.push([t,x,z,.17+.83*random()**2])
+ const impacts=new T.InstancedBufferAttribute(new Float32Array(4*capacity),4)
+ impacts.setUsage(T.DynamicDrawUsage)
+ let bins
+ function schedule(){
+  if(bins)return
+  let seed=31
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  const births=[]
+  for(let i=0;i<28600;i++){
+   const x=(random()-.5)*10,z=(random()-.5)*10,t=random()*18
+   const rate=.76+.23*Math.sin(1.8*x+.73*z-t*2*Math.PI/3)
+   if(random()<rate)births.push([t,x,z,.17+.83*random()**2])
+  }
+  births.sort((a,b)=>a[0]-b[0])
+  bins=Array.from({length:90},()=>[])
+  for(const drop of births)bins[Math.floor(drop[0]*5)].push(drop)
  }
- births.sort((a,b)=>a[0]-b[0])
- const bins=Array.from({length:90},()=>[])
- for(const drop of births)bins[Math.floor(drop[0]*5)].push(drop)
  function plane(vertex,fragment,options){
   const g=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1))
   g.setAttribute('eventData',events)
@@ -48,6 +54,7 @@ export function shower(mobile,field,uniforms){
    vec2 slope=.41*weight*decay*packet*q/(d+.004);
    gl_FragColor=vec4(max(slope,vec2(0.)),max(-slope,vec2(0.)));
   }`,{transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation})
+ circles.geometry.setAttribute('eventData',impacts)
  rain.add(circles)
  const streaks=plane(field+`
   attribute vec4 eventData;
@@ -70,6 +77,7 @@ export function shower(mobile,field,uniforms){
  fx.add(streaks)
  const start=new T.Vector3(),end=new T.Vector3()
  function contacts(time,t,level,flow,hits,shore){
+  schedule()
   const bin=Math.floor(t*5)
   for(let k=-1;k<=2;k++)for(const [at,x,z,b] of bins[(90+bin+k)%90]){
    const until=(at-t+18)%18
@@ -86,8 +94,9 @@ export function shower(mobile,field,uniforms){
  return {map:buffer.texture,contacts,draw(renderer,t,enabled){
   streaks.visible=enabled
   if(!enabled)return
-  let amount=0
-  // Falling drops occupy a prefix. They have zero slope until entry.
+  schedule()
+  let amount=0,falling=0
+  // Falling drops contribute zero slope. Only rasterize the impacts.
   for(let pass=0;pass<2;pass++){
    const bin=Math.floor(t*5)
    for(let k=pass?-4:0;k<=(pass?0:2);k++)for(const [time,x,z,b] of bins[(90+bin+k)%90]){
@@ -95,12 +104,18 @@ export function shower(mobile,field,uniforms){
     if(age>9)age-=18
     if(age< -9)age+=18
     if(age<-.37||age>.69||(age<0)!==(pass===0)||amount>=capacity)continue
-    events.setXYZW(amount++,x,z,age,b)
+    if(pass)impacts.setXYZW(amount-falling,x,z,age,b)
+    else events.setXYZW(amount,x,z,age,b)
+    amount++
    }
-   if(!pass)streaks.geometry.instanceCount=amount
+   if(!pass)falling=amount
   }
-  circles.geometry.instanceCount=amount
-  events.clearUpdateRanges();events.addUpdateRange(0,amount*4);events.needsUpdate=true
+  streaks.geometry.instanceCount=falling
+  circles.geometry.instanceCount=amount-falling
+  for(const [attribute,count] of [[events,falling],[impacts,amount-falling]]){
+   if(!count)continue
+   attribute.clearUpdateRanges();attribute.addUpdateRange(0,count*4);attribute.needsUpdate=true
+  }
   const old=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha()
   renderer.setRenderTarget(buffer);renderer.setClearColor(0,0)
   renderer.render(rain,camera);renderer.setClearColor(old,alpha)

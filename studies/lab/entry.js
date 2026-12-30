@@ -194,5 +194,21 @@ export function entry(a,b,events=[]){
   spray.instanceMatrix.needsUpdate=true
  }
  update.droplets=(events,gain,visit)=>update(0,events,gain,visit)
+ update.shadowChanged=()=>{
+  let changed=false
+  for(const rock of rocks.values()){
+   const {pivot}=rock
+   if(pivot.visible!==rock.wasVisible)changed=true
+   rock.wasVisible=pivot.visible
+   if(!pivot.visible)continue
+   pivot.updateMatrix()
+   if(!rock.previous?.equals(pivot.matrix)){
+    rock.previous??=new T.Matrix4()
+    rock.previous.copy(pivot.matrix)
+    changed=true
+   }
+  }
+  return changed
+ }
  return update
 }

@@ -1,3 +1,4 @@
+import {streamPreview} from './preview.js?v=1'
 import {warmDriver} from '../driver.js?v=1'
 import {entries} from './studies.js?v=traverse4'
 const get=id=>document.getElementById(id)
@@ -15,6 +16,11 @@ get('sources').innerHTML=sources.map(n=>'<a href="guide.html#post-'+String(n).pa
 get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img loading="lazy" fetchpriority="low" alt="" src="'+key+'.webp'+mediaVersion(key)+'"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
+let wake=()=>{}
+function invalidate(){
+ dirty=true
+ wake()
+}
 const boiler=id==='smoke'
 const walker=id==='walker'
 const terrain={relief:.45,rocks:.68,roughness:.5,craters:.62,elevation:1,frequency:1,mass:840,grip:.65,bias:0,seed:42}
@@ -42,14 +48,14 @@ if(walker){
    terrain[key]=slider.value/scale
    value.textContent=(unit==='×'||key==='grip'?terrain[key].toFixed(2):slider.value)+unit
    slider.setAttribute('aria-valuetext',value.textContent)
-   dirty=true
+   invalidate()
   }
   slider.oninput()
   label.append(name,value,slider);controls.append(label)
  }
  const seed=document.createElement('button')
  seed.textContent='New terrain'
- seed.onclick=()=>{terrain.seed=crypto.getRandomValues(new Uint32Array(1))[0]%1000000;dirty=true}
+ seed.onclick=()=>{terrain.seed=crypto.getRandomValues(new Uint32Array(1))[0]%1000000;invalidate()}
  const loads=document.createElement('span')
  loads.id='loads'
  const route=document.createElement('button')
@@ -78,6 +84,10 @@ preview.poster=id+'-stage.webp'+mediaVersion(id)
 preview.muted=true
 let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
+// Discover the selected scene and renderer while the soundtrack loads.
+const warming=id==='water'?warmDriver():null
+const load=walker?import('./surveyor.js?v=labperf1'):boiler?import('./boiler.js?v=pressure7g'):id==='water'?import('./water.js?v=stone2'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure7g')).soundtrack(
  preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
 const readout=document.createElement('span')
@@ -103,8 +113,14 @@ function previewPlayback(){
  if(track)return track.play()
  if(launched)return
  if(active){
-   if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4'+mediaVersion(id)
-   preview.play().catch(()=>{if(!launched)play(false)})
+   if(!preview.hasAttribute('src')){
+    const small=id==='water'&&matchMedia('(max-width: 640px)').matches
+    const master=(small?'water-small':id)+'.mp4'+mediaVersion(id)
+    if(id==='water'&&!small)streamPreview(preview,master,'../../assets/water-525223b3',18,'1f',25,18,previewPlayback)
+    else preview.src=master
+   }
+   const src=preview.src
+   preview.play().catch(()=>{if(!launched&&preview.src===src)play(false)})
  }else preview.pause()
 }
 showTime()
@@ -112,7 +128,7 @@ function buttons(group,names,change){
  const el=get(group)
  for(const [i,name] of names.entries()){
   const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(i===0))
-  b.onclick=()=>{change(i);dirty=true;for(const child of el.children)child.setAttribute('aria-pressed',String(child===b))}
+  b.onclick=()=>{change(i);invalidate();for(const child of el.children)child.setAttribute('aria-pressed',String(child===b))}
   el.append(b)
  }
 }
@@ -129,25 +145,26 @@ buttons('passes',['Final','Clay','Mesh','Effects','Split'],i=>{
  get('wipe').hidden=i!==4
  get('screen').classList.toggle('split',i===4)
 })
-get('wipe').oninput=()=>{dirty=true;get('screen').style.setProperty('--wipe',get('wipe').value+'%')}
+get('wipe').oninput=()=>{invalidate();get('screen').style.setProperty('--wipe',get('wipe').value+'%')}
 function play(state){
- active=state;get('play').classList.toggle('paused',!active);get('play').setAttribute('aria-label',active?'Pause':'Play')
+ active=state;wake();get('play').classList.toggle('paused',!active);get('play').setAttribute('aria-label',active?'Pause':'Play')
 }
 play(active)
 get('play').onclick=()=>{
  if(active&&(!launched||track&&!preview.muted)&&preview.readyState>=2){
-  time=(start+preview.currentTime)%duration;dirty=true
+  time=(start+preview.currentTime)%duration;invalidate()
  }
  showTime()
  play(!active);previewPlayback()
 }
 previewPlayback()
 get('time').oninput=e=>{
- play(false);time=e.target.value/100;dirty=true
+ play(false);time=e.target.value/100;invalidate()
  if(track){
   track.play();track.seek(time);showTime()
  }else if(!launched){
   preview.pause()
+  preview.nativePreview?.()
   if(preview.hasAttribute('src'))preview.currentTime=(time-start+duration)%duration
  }
 }
@@ -155,17 +172,18 @@ function apertureLabel(){
  if(walker)get('gain').setAttribute('aria-valuetext','f/'+(4*Math.pow(2,(1-gain)*3)).toFixed(1))
 }
 apertureLabel()
-get('gain').oninput=e=>{gain=e.target.value/100;dirty=true;apertureLabel()}
+get('gain').oninput=e=>{gain=e.target.value/100;invalidate();apertureLabel()}
 const statusLabel=get('status')
 const progress=statusLabel.querySelector('progress')
 async function run(){
- const warming=id==='water'?warmDriver():null
- const {T,V,scene,world,fx,mat}=await import('./common.js').catch(error=>{
-  warming?.then(worker=>worker?.terminate())
-  throw error
- })
- progress.value=1
+ const {value,error}=await startup
  const worker=await warming
+ if(error){
+  worker?.terminate()
+  throw error
+ }
+ const [{T,V,scene,world,fx,mat},module]=value
+ progress.value=1
  let renderer
  try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
  finally{worker?.terminate()}
@@ -173,13 +191,11 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=walker?import('./surveyor.js?v=stable5'):boiler?import('./boiler.js?v=pressure7g'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
- const module=await load
  progress.value=2
  const demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id)
  progress.value=3
  let yaw,pitch,zoom
- function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
+ function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;invalidate()}
  reset()
  if(walker){
   const inspect=document.createElement('button')
@@ -216,9 +232,9 @@ async function run(){
  const clamp=T.MathUtils.clamp
  const fingers=new Map()
  function orbit(dx,dy){
-  yaw-=dx*.006;pitch=clamp(pitch+dy*.005,boiler?-.95:.035,1.34);dirty=true
+  yaw-=dx*.006;pitch=clamp(pitch+dy*.005,boiler?-.95:.035,1.34);invalidate()
  }
- function scale(f){zoom=clamp(zoom*f,.64,1.7);dirty=true}
+ function scale(f){zoom=clamp(zoom*f,.64,1.7);invalidate()}
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,new T.Vector2(e.clientX,e.clientY))}
  canvas.onpointermove=e=>{
  const p=fingers.get(e.pointerId);if(!p)return
@@ -252,7 +268,7 @@ async function run(){
  const requested=Math.max(Math.min(ratio,1.7),detail)
  renderer.setPixelRatio(capture?1:(inspecting&&!active?1:scaleFactor)*Math.min(requested,Math.sqrt(limit/(w*h))))
  renderer.setSize(w,h,false);camera.aspect=boiler?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
- dirty=true
+ invalidate()
  }
  new ResizeObserver(resize).observe(canvas)
  function render(mode){
@@ -267,8 +283,20 @@ async function run(){
  scene.overrideMaterial=null;scene.background=demo.sky?null:bg;world.visible=fx.visible=true
  }
  let last=performance.now(),wasInspecting=false,wasActive=active
+ let pending=false
+ wake=()=>{
+  if(!launched||pending||document.hidden)return
+  pending=true
+  requestAnimationFrame(frame)
+ }
+ document.addEventListener('visibilitychange',()=>{
+  last=null
+  if(!document.hidden)wake()
+ })
+ canvas.addEventListener('webglcontextrestored',invalidate)
  function frame(now){
- const dt=Math.min(.075,(now-last)/1000);last=now
+ const dt=last===null||!wasActive?0:Math.min(.075,(now-last)/1000)
+ last=now
  const inspecting=freeCamera()
  if(inspecting!==wasInspecting||inspecting&&active!==wasActive){late=stable=0;resize()}
  wasInspecting=inspecting;wasActive=active
@@ -293,7 +321,7 @@ async function run(){
  const d=zoom*demo.distance
  camera.position.copy(demo.target).add(V(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch)))
  camera.lookAt(demo.target)
- demo.coastDetail?.(camera,pitch,inspecting&&(pass===0||pass===4),()=>{dirty=true})
+ demo.coastDetail?.(camera,pitch,inspecting&&(pass===0||pass===4),invalidate)
  if(!walker)demo.update(time,gain,variant,time+duration*laps)
  demo.before?.(renderer,camera,yaw,pitch,zoom)
  if(pass===4){
@@ -304,7 +332,8 @@ async function run(){
  }else render(pass)
  dirty=false
  }
- if(launched)requestAnimationFrame(frame)
+ pending=false
+ if(active||dirty)wake()
  }
  // Warm shaders behind the video, then align the first visible draw with playback.
  canvas.hidden=false
@@ -314,7 +343,7 @@ async function run(){
  frame(last)
  last=await new Promise(requestAnimationFrame)
  if(active&&preview.readyState>=2)time=(start+preview.currentTime)%duration
- dirty=true
+ invalidate()
  launched=true
  frame(last)
  progress.value=4
@@ -328,7 +357,11 @@ async function run(){
  if(track)track.handoff()
  else preview.pause()
  preview.hidden=true
- if(id==='water'&&preview.networkState===preview.NETWORK_LOADING){preview.removeAttribute('src');preview.load()}
+ if(preview.releaseStream||(walker&&preview.hasAttribute('src'))||(id==='water'&&preview.networkState===preview.NETWORK_LOADING)){
+  preview.releaseStream?.()
+  preview.removeAttribute('src')
+  preview.load()
+ }
 }
 run().catch(e=>{
  console.error(e)

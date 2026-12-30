@@ -137,7 +137,11 @@ export function wetness(shore,flow,rollers,impact,spray,rain){
   }
   if(lastTick!==tick){
    let changed=false
-   for(let i=tick-history.length+1;i<=tick;i++)if(record(i,g,k,state))changed=true
+   // A forward step retains the overlapping portion of the ring. A seek
+   // backwards can reuse any slots that still hold the requested ticks.
+   const oldest=tick-history.length+1
+   const first=lastTick<tick?Math.max(oldest,lastTick+1):oldest
+   for(let i=first;i<=tick;i++)if(record(i,g,k,state))changed=true
    if(changed)levels.needsUpdate=true
    mist.draw(history,tick/12)
    lastTick=tick;lastGain=g;lastMode=k

@@ -75,3 +75,18 @@ if result != original:
     if args.check:
         raise SystemExit('Refresh home.js with tools/pack-gallery.py')
     home.write_bytes(result)
+
+# The homepage player runs before modules arrive. Keep one editable implementation.
+landing = root / 'index.html'
+original = landing.read_bytes()
+preview = source(gallery / 'lab/preview.js').removeprefix('export')
+if '</script' in preview.lower():
+    raise ValueError('Invalid inline preview player')
+newline = b'\r\n' if b'\r\n' in original else b'\n'
+start = original.index(b' function streamPreview(')
+end = original.index(b' video.attachPreview=', start)
+result = original[:start] + (preview+'\n').encode().replace(b'\n', newline) + original[end:]
+if original != result:
+    if args.check:
+        raise SystemExit('Refresh homepage preview with tools/pack-gallery.py')
+    landing.write_bytes(result)

@@ -1,5 +1,4 @@
 import * as T from '../realtime/vendor/three.module.js'
-import { GLTFLoader } from './vendor/GLTFLoader.js'
 import { HDRLoader } from './vendor/HDRLoader.js'
 export {T}
 export const V=(...a)=>new T.Vector3(...a), pi=Math.PI, tau=2*pi
@@ -24,7 +23,8 @@ export function key(color,intensity,position,area=7){
  sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.008;sun.shadow.bias=-.00015
  return sun
 }
-const loader=new GLTFLoader(),textures=new T.TextureLoader()
+const textures=new T.TextureLoader()
+let loader
 export async function environment(name,intensity=1,brightness=1,rotation=0){
  const tex=await new HDRLoader().loadAsync('assets/'+name+'.hdr')
  tex.mapping=T.EquirectangularReflectionMapping
@@ -34,7 +34,8 @@ export async function environment(name,intensity=1,brightness=1,rotation=0){
  return tex
 }
 export async function model(name){
- const {scene:g}=await loader.loadAsync('assets/'+name+'.gltf')
+ loader??=import('./vendor/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader())
+ const {scene:g}=await (await loader).loadAsync('assets/'+name+'.gltf')
  g.traverse(o=>{if(o.isMesh)o.receiveShadow=o.castShadow=true})
  return g
 }

@@ -143,6 +143,9 @@ function rigDisplay(){
 export async function build(settings){
  const rig=put(new T.Group()),floor=put(new T.Group())
  const body=put(new T.Group(),0,0,0,rig)
+ // Start the map and HDR requests before the synchronous rig construction.
+ const groundRequest=buildGround(floor,settings)
+ const lightRequest=environment('coastal_rocks',.54,1,2.6)
  const walk=buildLegs(rig,body),diagnose=rigDisplay()
  // The same solved assemblies remain visible against the Effects skeleton.
  const hydraulicView=walk.drives.flatMap(d=>[d.barrel,d.sleeve,d.rod]).map(source=>{
@@ -151,7 +154,7 @@ export async function build(settings){
   return {source,twin}
  })
  const close=walk.drives[5]
- const [ground]=await Promise.all([buildGround(floor,settings),buildBody(body),environment('coastal_rocks',.54,1,2.6)])
+ const [ground]=await Promise.all([groundRequest,buildBody(body),lightRequest])
  scene.background=null
  body.traverse(o=>{
   if(o.isMesh&&o.material.metalness>.3){o.material.envMap=scene.environment;o.material.envMapIntensity=.93}

@@ -1,5 +1,5 @@
 // Rosso LOD0, metres, +Z forward. See tools/pack-rosso.py.
-const {min,max,abs}=Math, stride=10
+const {min,max,abs}=Math, stride=7
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
 // Rebuild both geometry streams and this digest with tools/build-wheels.py.
@@ -74,7 +74,9 @@ export function prepareCar(){
       if(buffer.byteLength!==8+n*4+count*14)throw Error('Invalid Rosso mesh')
       const indices=new Uint32Array(buffer,8,n)
       const packed=new Int16Array(buffer,8+n*4)
+      // Keep six floats and the original four detail values in one byte each.
       const vertices=new Float32Array(count*stride)
+      const materials=new Uint32Array(vertices.buffer)
       for(let i=0,j=0;i<packed.length;i+=7,j+=stride){
         for(let k=0;k<3;k++){
           vertices[j+k]=packed[i+k]/10000
@@ -89,9 +91,7 @@ export function prepareCar(){
         // The outer pair of central grille ribs crosses the same return.
         if(packed[i+6]===2&&abs(packed[i])>=5350&&abs(packed[i])<=5430&&
            packed[i+2]>=20270&&packed[i+2]<=20530&&packed[i+1]>2400)vertices[j+1]-=.065
-        vertices[j+6]=packed[i+6]&255
-        vertices[j+7]=packed[i+6]>>8
-        vertices[j+8]=1
+        materials[j+6]=(packed[i+6]&0xffff)|0x10000
       }
       geometry={vertices,indices}
     }).catch(e=>{pending=null;throw e})
@@ -888,9 +888,9 @@ export function carLayer(gl,scene,lighting,probe){
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
     gl.bufferData(gl.ARRAY_BUFFER,buffer,gl.STATIC_DRAW)
-    for(const [i,size,start] of [[0,3,0],[1,3,3],[2,4,6]]){
+    for(const [i,size,type,start] of [[0,3,gl.FLOAT,0],[1,3,gl.FLOAT,12],[2,4,gl.UNSIGNED_BYTE,24]]){
       gl.enableVertexAttribArray(i)
-      gl.vertexAttribPointer(i,size,gl.FLOAT,false,stride*4,start*4)
+      gl.vertexAttribPointer(i,size,type,false,stride*4,start)
     }
     return vao
   }
@@ -934,9 +934,10 @@ export function carLayer(gl,scene,lighting,probe){
       if(pass===4){
         // Barycentric edges need three distinct vertices per triangle.
         if(!wire){
-          const expanded=new Float32Array(indices.length*stride)
+          const expanded=new Uint32Array(indices.length*stride)
+          const words=new Uint32Array(vertices.buffer)
           for(let i=0;i<indices.length;i++)
-            for(let k=0;k<stride;k++)expanded[i*stride+k]=vertices[indices[i]*stride+k]
+            for(let k=0;k<stride;k++)expanded[i*stride+k]=words[indices[i]*stride+k]
           wire=upload(expanded)
           gl.bindBuffer(gl.ARRAY_BUFFER,null)
         }
