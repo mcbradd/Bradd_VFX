@@ -442,15 +442,17 @@ async function startScene(signal) {
     canvas.style.visibility = 'hidden'
     await warmShots(context, signal)
     if (signal.aborted) return
-    const autoplay = loading.finish ? loading.autoplay : !motion.matches
-    if (loading.finish && loading.pass) state = updateView(state, {pass: loading.pass})
+    const autoplay = loading.autoplay ?? !motion.matches
+    if (loading.pass) state = updateView(state, {pass: loading.pass})
     loading.finish?.()
     state.ready = true
-    seek(!autoplay && motion.matches ? 8 : 0)
+    seek(autoplay ? 0 : 8)
     if (signal.aborted) return
     canvas.style.visibility = ''
+    delete loading.autoplay
+    delete loading.pass
     status()
-    preview = !autoplay && motion.matches
+    preview = !autoplay
     refresh()
     if (autoplay) {
       if (document.hidden) resumeWhenVisible = true
