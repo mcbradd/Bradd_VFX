@@ -3,7 +3,7 @@ const {min,max,abs}=Math, stride=10
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
 // Rebuild with tools/compress_rosso.py after packing the original mesh.
-const meshDigest='4bb8264967668dd4f1a512eebe269654838599b07b2405aaf8971e21bd5a833c'
+const meshDigest='008fa9171ba29763e3b40ac7709bc6d4f70be99a3b75c486895f83b3abcd680e'
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
     const hash=await crypto.subtle.digest('SHA-256',buffer)

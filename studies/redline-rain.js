@@ -2,14 +2,9 @@
 // Coordinates are in metres in the sprung frame at rest.
 export const rainField=`
 vec3 headGuide(float side,float u){
- // Sample the actual recessed LED centerline at six intervals.
- const vec3 guide[7]=vec3[7](
-   vec3(.4647,.33575,2.368),vec3(.5578,.35895,2.3334),
-   vec3(.6621,.4022,2.2879),vec3(.7775,.4264,2.2299),
-   vec3(.8871,.4293,2.1674),vec3(.9709,.4536,2.1149),
-   vec3(1.0172,.46565,2.084));
- int i=min(5,int(u*6.));
- return vec3(side,1.,1.)*mix(guide[i],guide[i+1],u*6.-float(i));
+ // Same shallow arc as the recessed channel in build-wheels.py.
+ float x=mix(.467,1.020,u),d=x-.467;
+ return vec3(side*x,.349+.085*u+.026*u*(1.-u),2.374-.34*d-.225*d*d);
 }
 vec3 tailGuide(float side,float u){
  return vec3(side*mix(.533,.9635,u),.6655,mix(-2.145,-2.1275,u));

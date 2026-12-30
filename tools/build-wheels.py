@@ -28,6 +28,80 @@ verts[liner,1] -= np.rint(10*32*np.clip((y[liner]-700)/150,0,1)).astype(int)
 keep[(tag==4)|(tag==5)] = False
 stay = (tag==1031)&(z>1850)&(ax>900)&(y>200)
 verts[stay,1] -= np.rint(420*np.clip((y[stay]-200)/175,0,1)).astype(int)
+# Fair the nose into the original gently rising LED arc. Anchor the
+# lower bonnet boundary, then blend back into the crown and outer cheek.
+def smooth(t):
+    u = np.clip(t,0,1)
+    return u*u*(3-2*u)
+
+def brow(a):
+    u = (a-467)/553
+    return 369+85*u+26*u*(1-u)
+
+def nose(a):
+    d = a-467
+    return 2378-.34*d-.000225*d*d-.005*np.maximum(a-1018,0)**2
+
+# Original lower edge of the main skin, from the centerline to the cheek.
+edge = verts[49823:49841,:3].astype(float)/10
+assert edge[-1,0]==1062.1
+old = np.interp(ax,edge[:,0],edge[:,1])
+height = y-old
+weight = smooth((ax-335)/145)*smooth((z-1890)/155)*smooth((y-265)/75)
+weight *= 1-smooth(np.maximum(height,0)/190)
+skin = (tag==513)&(weight>0)
+trim = (tag==2)&(z>2050)&(y>300)&(ax>390)
+# Flatten the reverse curvature at the leading edge. Keep the outboard
+# cheek behind its rounded lip and the lower splitter in its original seat.
+rise = (brow(ax)-old)*weight
+depth = (nose(ax)-.12*height-.0011*height**2-z)*weight
+bonnet = np.arange(len(tag))<68000
+front = skin & bonnet & (height>-5)
+# Blend the two shells through a common displacement across their seam.
+rim = smooth((ax-1020)/42)
+sweep = smooth((y-250)/215)*(1-smooth((y-470)/75))*smooth((z-1930)/115)
+offset = (nose(1062)-2060)*sweep
+depth = depth*(1-rim)+rim*offset
+side = skin & ~bonnet & (ax>1030)
+depth[side] = offset[side]
+front |= side
+verts[front,1] += np.rint(10*rise[front]).astype(int)
+verts[front,2] += np.rint(10*depth[front]).astype(int)
+# Tangents of the new surface in the transverse and vertical directions.
+slope = .12+.0022*height
+lateral = .34+.00045*(ax-467)-slope*(111-52*(ax-467)/553)/553
+normal = np.column_stack([np.sign(x)*lateral,slope,np.ones(len(x))])
+normal /= np.linalg.norm(normal,axis=1)[:,None]
+# Ease the normals around the corner into the sidewall, removing the
+# reversed normals on the two previously overlapping return surfaces.
+corner = smooth((ax-974)/110)
+wall = np.column_stack([np.sign(x),.08*np.ones(len(x)),.16*np.ones(len(x))])
+normal += corner[:,None]*(wall-normal)
+mix = np.maximum(weight,rim*smooth((z-1960)/100)*(1-smooth((y-520)/80))*smooth((y-270)/130))
+blend = normal*mix[:,None]+verts[:,3:6]/32767*(1-mix[:,None])
+verts[front,3:6] = np.rint(32767*blend[front]/np.linalg.norm(blend[front],axis=1)[:,None])
+# Smooth the reflection across both patch boundaries in physical space.
+# Use a shared local tangent field, including the unmodified crown as a
+# boundary condition. Work on one half at a time to preserve symmetry.
+for sign in (-1,1):
+    pool = np.where((tag==513)&(sign*x>180)&(z>1730)&(y>200))[0]
+    pos = verts[pool,:3].astype(float)/10
+    normals = verts[pool,3:6].astype(float)/32767
+    for i in np.where(front & (sign*x>0))[0]:
+        delta = (pos-verts[i,:3]/10)/[52,37,43]
+        d2 = np.sum(delta*delta,axis=1)
+        nearby = d2<9
+        mean = np.exp(-.5*d2[nearby])@normals[nearby]
+        strength = smooth((ax[i]-310)/180)*smooth((z[i]-1910)/125)*smooth((y[i]-290)/100)
+        strength *= 1-smooth((height[i]-80)/110)
+        n = strength*mean/np.linalg.norm(mean)+(1-strength)*verts[i,3:6]/32767
+        verts[i,3:6] = np.rint(n/np.linalg.norm(n)*32767)
+# Move all three vertices of each intake return section together.
+for a in np.unique(ax[trim]):
+    section = trim & (ax==a)
+    w = smooth((a-335)/145)
+    verts[section,1] += round(10*w*(brow(a)-y[section].max()))
+    verts[section,2] += round(10*w*(nose(a)-z[section].max()))
 used, indices = np.unique(faces[keep[faces].all(axis=1)],return_inverse=True)
 vertices = verts[used].tolist()
 indices = indices.flatten().tolist()
@@ -50,18 +124,15 @@ def extrusion(rings, finish):
         for j in range(1,len(ring)-2,2):
             body_face([ring[0],ring[j],ring[j+1],ring[j+2]],finish)
 
-# Trace the intake return stations in the pinned LOD0. Its underside
-# starts 7 mm below and 2 mm behind the leading edge. Use that same
-# edge for the lamp flange, with a recessed luminous face between bevels.
-trim = set(map(tuple,verts[(tag==2)&(x>435)&(x<1030)&(z>2050)&(y>310),:3]))
-rail = sorted((a,b,c) for a,b,c in trim if (a,b-70,c-20) in trim)
-assert len(rail)>17
+# The light and its chamfered graphite channel share each edge.
+rail = np.r_[450,467,475,np.linspace(492,995,30),1012,1020,1037]
 for side in (-1,1):
     rings = []
-    for a,b,c in np.array(rail)/10:
-        size = np.clip(min((a-450)/145,(1040-a)/85),.32,1.)
-        profile = [(7,2),(10,1),(13,4),(13+16*size,4),
-                   (16+16*size,1),(20+16*size,5),(20+16*size,36),(15,35)]
+    for a in rail:
+        b,c = brow(a),nose(a)
+        bevel = 2 if a<=467 or a>=1020 else 0
+        profile = [(7,2),(9,1),(11+bevel,4),(29-bevel,4),
+                   (31,1),(35,5),(35,36),(15,35)]
         rings.append([np.array([side*a,b-h,c-d]) for h,d in profile])
     for i,(a,b) in enumerate(zip(rings,rings[1:])):
         for j in range(len(a)):
