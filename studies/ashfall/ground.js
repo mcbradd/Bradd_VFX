@@ -2,16 +2,17 @@
 // The secondary spill winds through the clinker on the east bank. Both beds
 // are part of the same relief from every viewpoint, including under the lab.
 const beds=[
- [0,2.82,.26,3.48,.13],[1.20,2.52,.33,2.98,.14],[1.6,1.88,.53,2.81,.11],
- [1.96,2.15,.51,2.79,.11],[2.25,2.22,.55,2.87,.11],[2.64,1.96,.52,2.59,.09],
- [3.,1.73,.41,2.28,.11],[3.30,1.46,.37,1.95,.13],[3.58,.99,.32,1.63,.16],
- [3.98,.66,.204,1.41,.18],[4.36,.62,.157,1.51,.13],[4.74,.789,.151,1.92,.18],
- [5.04,.946,.139,2.36,.19],[5.32,.903,.143,2.64,.18],[5.83,.69,.17,2.79,.24],
- [6.12,.785,.14,2.63,.19],[6.65,1.23,.15,2.27,.15],[7.,1.369,.18,2.13,.16],
- [7.45,1.31,.19,2.34,.135],[8.,1.61,.18,2.70,.19],[8.54,1.89,.22,3.35,.19],
- [8.98,1.63,.19,3.75,.155],[9.53,1.24,.18,3.62,.13],[10.35,1.56,.218,3.91,.22],
- [11.27,2.03,.29,4.45,.23],[12.57,1.7,.29,4.31,.28],[14.9,2.9,.28,4.94,.31],
- [17.,3.62,.22,4.73,.10],[20.,3.36,.08,4.57,.09]
+ [0,2.82,.26,3.48,.13],[1.2,2.1,.35,2.95,.17],[1.65,1.66,.39,2.32,.15],
+ [2.02,1.88,.44,2.57,.16],[2.36,2.08,.49,2.37,.22],[2.62,1.79,.43,2.12,.17],
+ [2.96,1.714,.352,2.28,.144],[3.21,1.576,.274,1.99,.14],[3.46,1.285,.227,1.649,.155],
+ [3.73,.812,.237,1.43,.154],[3.98,.562,.175,1.508,.154],[4.32,.512,.133,1.587,.141],
+ [4.65,.689,.13,1.839,.179],[4.97,.904,.108,2.361,.179],[5.21,.866,.106,2.51,.21],
+ [5.62,.655,.114,2.62,.223],[5.82,.612,.122,2.51,.204],[6.13,.82,.132,2.32,.214],
+ [6.59,1.13,.137,2.084,.185],[7.,1.28,.149,2.1,.186],[7.49,1.32,.17,2.33,.19],
+ [7.93,1.51,.16,2.76,.205],[8.62,1.82,.158,3.11,.213],[9.19,1.864,.17,3.56,.26],
+ [9.75,1.72,.185,3.75,.26],[10.5,1.605,.21,4.055,.27],[11.12,1.82,.202,4.29,.24],
+ [12.24,1.61,.18,4.45,.26],[12.91,1.935,.226,4.53,.26],[14.,2.89,.326,5.42,.27],
+ [15.23,3.42,.26,5.12,.23],[17.,3.62,.22,4.73,.10],[20.,3.36,.08,4.57,.09]
 ]
 const width=1024
 function makeBeds(){
@@ -113,7 +114,9 @@ float height(vec2 q) {
  wall+=smoothstep(1.55,3.3,q.x)*smoothstep(4.,7.6,radius)*(.062+.28*rough);
  wall-=.21*smoothstep(1.35,3.15,-q.x)*smoothstep(3.6,8.,radius);
  // A lower saddle exposes the talus at the foot of the cone.
- wall-=.265*smoothstep(1.74,3.61,q.x)*smoothstep(4.9,7.31,q.y);
+ wall-=.304*smoothstep(1.74,3.61,q.x)*smoothstep(4.9,7.31,q.y);
+ float rib=smoothstep(1.48,3.95,q.x)*smoothstep(2.94,4.52,q.y)*(1.-smoothstep(5.43,8.,q.y));
+ wall+=rib*(.023+.044*crag+.051*rough+.056*sin(5.7*q.x+q.y*1.66));
  float apron=1.-smoothstep(15.,21.,radius);
  y=mix(y,basin-wall*(1.-bed),nearBank*apron);
  y-=.05*shelf*nearBank*apron;
@@ -125,6 +128,23 @@ void main(){
  shade=1.;
  if(part==0){
    p.y=height(p.xz);
+ }else if(part==3){
+   // Cooled blocks of lava have a heavy scalloped crown and a buried
+   // lower edge. Each instance follows its actual place on the bank.
+   float angle=detail.x;
+   vec2 axis=vec2(cos(angle),sin(angle));
+   vec3 surface=vec3(placement.x,height(placement.xy),placement.y);
+   vec3 local=mesh;
+   local.xz=mat2(axis,vec2(-axis.y,axis.x))*(local.xz*detail.zw);
+   local.y*=detail.y;
+   float r=placement.z;
+   float broken=rock(placement.xy*3.+local.xz*2.45,local.y*3.9);
+   local.y+=.36*broken+.23*local.x-.14*local.z;
+   local.xz*=1.+.52*broken;
+   p=surface+local*r;
+   p.y+=.215*r;
+   stone=local/vec3(detail.z,detail.y,detail.w);
+   shade=placement.w;
  }else if(part==1){
    float a=detail.x;
    vec2 axis=vec2(cos(a),sin(a));
@@ -183,7 +203,7 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float t=frame*.016*flow;
    float a=fract(t*.71),b=fract(a+.5);
    vec2 uvFlow=vec2(v*14.,q.y*2.65);
-   float e=fieldAt(vec3(uvFlow+vec2(0.,a*3.),2.));
+   float e=fieldAt(vec3(uvFlow+vec2(.054*seam,a*3.),2.));
    float core=fieldAt(vec3(uvFlow+vec2(0.,b*3.),2.));
    float folds=mix(e,core,abs(2.*a-1.));
    // A pair of softened noise contours splits the crust into islands.
@@ -195,16 +215,17 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float crossFlow=v+.078*seam+.041*grit+.064*(rough-.5)+.09*(folds-.5);
    float d=abs(crossFlow);
    float riverEdge=width-d;
-   float band=smoothstep(-.09,.07,riverEdge);
+   float band=smoothstep(-.066,.045,riverEdge);
    float side=exp(-abs(riverEdge)*5.);
    float vein=abs(folds*.76+rafts*.24+.29*grit-.49);
-   float ropes=exp(-vein*16.);
-   float crust=smoothstep(.32,.64,folds*.41+grit*.17+.24*rough+.32*rafts);
-   float lip=exp(-abs(riverEdge)*26.);
+   float ropes=exp(-vein*24.);
+   float crust=smoothstep(.336,.625,folds*.41+grit*.17+.24*rough+.32*rafts);
+   float lens=exp(-21.*abs(rafts+.22*grit+.31*(folds-.5)-.5));
+   float lip=exp(-abs(riverEdge)*34.);
    float strand=exp(-abs(riverEdge-.066-.11*(rafts-.5))*39.);
-   float hot=band*(.042+.085*folds+.81*ropes)*(1.-.97*crust);
+   float hot=band*(.037+.092*folds+.61*ropes+.198*lens)*(1.-.98*crust);
    hot*=.46+.64*rafts;
-   hot+=(.65*lip+.27*strand)*(.19+.71*rafts+.39*detail-.34*crust);
+   hot+=(.47*lip+.24*strand)*(.17+.76*rafts+.43*detail-.49*crust);
    return vec2(max(0.,hot),side);
 }
 float boot(vec2 r){
@@ -265,7 +286,7 @@ void main(){
    c+=vec3(.39,.19,.088)*smoothstep(.62,.83,detail)*rim*shadow;
    float slab=fieldAt(vec3(q*3.24,9.));
    float chipRim=pow(max(dot(n,normalize(vec3(.29,-.32,.93))),0.),7.);
-   c+=vec3(.72,.38,.19)*chipRim*(.24+.86*detail);
+   c+=vec3(.54,.29,.165)*chipRim*(.24+.86*detail);
    c*=.83+.42*slab;
    c*=1.-clamp(occlusion,0.,.87);
    c*=.54+.56*smoothstep(.06,.55,river);
@@ -281,26 +302,63 @@ void main(){
    vec2 offset=vec2(q.x-banks.x+bend,q.x-banks.z-bend);
    float edgeBlend=smoothstep(.6,1.93,q.y);
    float mask=smoothstep(.04,.56,footing)*smoothstep(1.8,2.5,distance);
-   float ash=smoothstep(43.,93.,frame);
+   float ash=smoothstep(27.,103.,frame);
    // The overflow cools first. Blend emissive intensity only within
    // the narrow strip where both branches meet on the same bank.
-   vec2 v=mix(vec2(river),offset,edgeBlend);
-   vec2 width=mix(vec2(.18),banks.yw,edgeBlend);
+   // Keep the encircling flow separate too. Mixing its unsigned
+   // distance with a negative branch offset produced a false seam
+   // all the way across the far slope when seen from behind the lab.
    vec2 bank=abs(offset)-banks.yw;
    float divide=smoothstep(-.075,.075,bank.x-bank.y);
-   float supply=1.02+.052*smoothstep(5.,10.,distance);
+   float supply=.95+.067*smoothstep(5.,10.,distance);
+   supply+=mix(-.22,.145,smoothstep(53.,107.,frame))*(1.-smoothstep(2.6,3.2,q.y));
+   float pulse=smoothstep(4.11,6.23,q.y)*(1.-smoothstep(8.,12.5,q.y));
+   supply+=.063*pulse;
+   supply+=.235*smoothstep(23.,62.,frame)*(1.-smoothstep(98.,140.,frame));
+   supply+=.21*smoothstep(79.,131.,frame)*smoothstep(3.,4.25,q.y)*(1.-smoothstep(5.2,6.8,q.y));
+   supply-=.33*smoothstep(7.26,11.1,q.y);
+   supply-=.154*(1.-ash)*smoothstep(2.44,3.18,q.y)*(1.-smoothstep(3.72,4.32,q.y));
    vec2 glow=vec2(0.);
-   if(divide<1.)glow+=(1.-divide)*supply*molten(v.x,width.x,q,seam,grit,rough,detail);
-   if(divide>0.)glow+=divide*mix(1.10,.18,ash)*molten(v.y,width.y,q,seam,grit,rough,detail);
+   if(edgeBlend>0. && part!=3){
+     if(divide<1.)glow+=(1.-divide)*supply*molten(offset.x,banks.y,q,seam,grit,rough,detail);
+     if(divide>0.){
+       float spill=(1.+.28*smoothstep(4.45,6.87,q.y))*mix(1.34,.083,smoothstep(49.,91.,frame));
+       glow+=divide*spill*molten(offset.y,banks.w,q,seam,grit,rough,detail);
+     }
+   }
+   if(edgeBlend<1. && part!=3){
+     float channel=distance-4.16-.52*sin(q.x*1.35+.33*q.y)-.25*cos(q.y*2.31);
+     float ring=abs(channel+.78*(fieldAt(vec3(q*1.55,5.))-.5));
+     vec2 run=supply*molten(ring,.18,q,seam,grit,rough,detail);
+     glow=mix(run,glow,edgeBlend);
+   }
    float hot=glow.x*mask;
    float side=glow.y*mask;
-   hot+=fissures*.31*smoothstep(1.25,4.,distance);
+   side*=1.-.78*edgeBlend*divide*ash;
+   side+=.117*pulse*exp(-max(.0,bank.x)*5.6);
+   hot+=fissures*.41*smoothstep(1.25,4.,distance);
    if(part==1)hot*=.12;
+   if(part==3){
+     // Glassy upper edges pick up the low sun. The fissures nearest
+     // the river remain incandescent below the solidifying skin.
+     float sky=clamp(-stone.y,0.,1.);
+     vec3 lensNormal=normalize(stone*vec3(.84,1.29,1.)+vec3(dx,-.38*grit,dz)*vec3(138.,1.,138.));
+     float face=max(0.,dot(lensNormal,normalize(vec3(-.45,-.869,.27))));
+     float crest=pow(face,36.)*smoothstep(.01,.75,sky);
+     float fresh=exp(-abs(.19*stone.x+.26*stone.z+dark+.57*rough+.165*grit-.77)*73.);
+     float scatter=pow(max(.0,1.-abs(dot(lensNormal,eye))),3.);
+     float low=smoothstep(-.71,-.15,stone.y);
+     c=mix(c*.58,vec3(.075,.046,.033)*(.58+sky)*(.63+.62*rough+.33*detail),.72);
+     c+=vec3(.43,.21,.119)*(.72*crest+1.72*scatter*sky)*((.062+1.24*max(0.,chip-.36))*(.35+1.27*rough));
+     c+=vec3(.145,.043,.012)*exp(-river*2.5)*low;
+     hot=exp(-river*1.85)*(.91*fresh*low+.26*fissures+.68*low*sparks);
+     side*=.21;
+   }
    hot*=.36+1.08*energy;
-   c+=vec3(.96,.268,.061)*side*(.11+.37*rim+.18*shadow)*(.44+energy);
-   c+=vec3(1.45,.49,.080)*hot+vec3(.39,.75,.34)*hot*hot;
+   c+=vec3(.96,.268,.061)*side*(.119+.29*rim+.135*shadow)*(.44+energy);
+   c+=vec3(1.52,.555,.127)*hot+vec3(.307,.635,.244)*hot*hot;
    float fog=smoothstep(4.5,11.,distance);
-   c*=mix(1.08,.88,ash);
+   c*=mix(1.09,.899,ash);
    c+=vec3(.105,.044,.019)*fog*(1.-.19*ash);
    embers=hot;
  }
@@ -321,7 +379,7 @@ void main(){
  if(mode==1)c=vec3(.36,.325,.3)*(.42+.74*light)*(1.-occlusion*.34);
  if(mode==4){
    vec2 coords=part==2?pad*6.:q*8.;
-   if(part==1) coords=stone.xz*3.;
+   if(part==1||part==3) coords=stone.xz*3.;
    vec2 d=abs(fract(coords+.5)-.5)/max(fwidth(coords),vec2(.00001));
    c=vec3(.32,.284,.247)*(.13+1.28*(1.-smoothstep(.15,.65,min(d.x,d.y))));
  }
@@ -382,6 +440,50 @@ function footings(){
  return {positions,indices};
 }
 
+// Instanced crust along the pressure ridges around the east spill.
+// The closed profile avoids holes when the viewer sees the bank from below.
+export function crustBlock(){
+ const positions=[0,-.91,0, 0,.68,0],indices=[]
+ const sides=10
+ for(const [level,radius] of [[-.78,.61],[-.48,.943],[-.05,1.],[.47,.88]]){
+   const row=positions.length/3
+   for(let i=0;i<sides;i++){
+     const a=2*Math.PI*i/sides+level*.146
+     const r=radius*(1+.1*Math.cos(a*4.7+level))
+     positions.push(r*Math.cos(a),level+.07*Math.sin(3*a),r*Math.sin(a))
+     const u=row+i,v=row+(i+1)%sides
+     if(row===2)indices.push(0,u,v)
+     else indices.push(u-sides,u,v,v,v-sides,u-sides)
+     if(row===2+3*sides)indices.push(1,v,u)
+   }
+ }
+ return {positions,indices}
+}
+export function pressureRidges(){
+ let seed=1274
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ const blocks=[]
+ function add(x,z,r,h,stretch){
+   blocks.push(x,z,r,.72+.39*rand(),-1.06+2.09*rand(),h,stretch,.66+.38*rand())
+ }
+ for(let i=0;i<640;i++){
+   const z=3.71+rand()*3.68
+   const [a,aw,b,bw]=channelProfile(z)
+   const x=a+aw+.2+3.46*rand()**1.58
+   const d=Math.min(x-a-aw,Math.abs(x-b)-bw)
+   const r=Math.min(d*.49,.035+.195*rand()**1.38)
+   if(r<.042 || Math.hypot(x,z)<4.12+r)continue
+   add(x,z,r,.47+rand()*.395,.79+.53*rand())
+ }
+ for(const [x,z,r,h,w] of [
+   [1.19,4.18,.18,.88,1.09],[1.24,4.45,.228,.88,.79],
+   [1.45,4.83,.214,.91,.89],[1.62,5.26,.32,.77,1.16],
+   [1.86,5.61,.261,.89,1.17],[2.21,4.22,.304,.76,.96],
+   [2.52,4.09,.31,.79,1.35],[3.09,4.39,.31,.76,1.25]
+ ])add(x,z,r,h,w)
+ return new Float32Array(blocks)
+}
+
 function stones(){
  let seed=537;
  const random=()=>{
@@ -436,7 +538,7 @@ export function createGround(api,noise){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,width,1,0,gl.RGBA,gl.FLOAT,bedData);
  for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.NEAREST);
  gl.bindTexture(gl.TEXTURE_2D,null);
- const meshes=[mesh(makeGroundMesh()),mesh(clinkerMesh(),stones()),mesh(footings())];
+ const meshes=[mesh(makeGroundMesh()),mesh(clinkerMesh(),stones()),mesh(footings()),mesh(crustBlock(),pressureRidges())];
  return s=>{
    bind(shader,s);
    gl.activeTexture(gl.TEXTURE1);

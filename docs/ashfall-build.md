@@ -18,6 +18,8 @@ Use the supplied film as the sole visual and sound reference. Keep the source, d
 <a id="indexed-suit-transport"></a>
 <a id="two-channel-field-assets"></a>
 
+The [final color pass](../studies/ashfall.js) reads the current opaque color buffer once into a reusable RGB8 texture. A short filter follows the direction of high-contrast edges. Four wider samples preserve local contrast on fine details and scatter light from strong warm sources. A small exposure adjustment eases out over the pullback. The pass uses no frame history. Its radius decreases on short viewports. The clay, wire and isolated effects bypass this step, including the clay side of the split. Test a resize and a reverse seek after changing it.
+
 ## Assets and revisions
 
 The historical suit and image registration packages are retired. For character work follow the [current export sequence](ashfall-take.md#rebuild). [The operator loader](../studies/ashfall/operator-buffer.js) reads `operator.geo` and `operator.maps` with `astronaut.glb` as fallback. The inspector also uses `operator.loops`. After a take export, [pack_take.py](../tools/ashfall/pack_take.py) regenerates `take.atk` and updates the motion digests in `performer.js`. Keep `take.bin` for fallback.
@@ -38,6 +40,7 @@ Serve the checkout at `http://127.0.0.1:8264/`. Use Python with NumPy, OpenCV, P
 
 ```powershell
 $work = 'C:\Projects\AshEvidence'
+python tools/ashfall/hatch.py "$work" --check-mesh
 python tools/check-ashfall-audio.py "$work\target.mp4"
 foreach ($profile in 'desktop','touch') {
     $out = Join-Path $work "verify-$profile"
@@ -67,6 +70,7 @@ python tools/ashfall/player.py "$work\verify-public" --site $root
 python tools/ashfall/native.py
 node studies/tests/gallery-input.cjs
 node studies/tests/redline-startup.cjs
+$env:EVIDENCE = Join-Path $work 'redline-playback'
 node studies/tests/redline-playback.cjs
 ```
 

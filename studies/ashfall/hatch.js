@@ -1,4 +1,4 @@
-import {createHabitat,habitatSpace,weathering} from './habitat.js?v=64301'
+import {createHabitat,habitatSpace,weathering} from './habitat.js?v=64414'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
 // The stored cross sections use sixteenths of a drafting unit in X/Y
@@ -48,7 +48,7 @@ void main(){
 const fragment=inputs+weathering+`
 uniform float since;
 uniform sampler2D fractureMap;
-uniform vec3 handContact[4];
+uniform vec3 handContact[13];
 
 // Distance to a rounded row of finger pads in stage metres. Both
 // ends come from the same bone palette that positions the glove.
@@ -56,6 +56,20 @@ float cover(vec3 p,vec3 a,vec3 b,float width){
  vec3 axis=b-a;
  vec3 delta=p-a-axis*clamp(dot(p-a,axis)/max(dot(axis,axis),1.e-6),0.,1.);
  return exp(-dot(delta,delta)/(width*width));
+}
+// The rough pane reflects the glove as a set of soft capsules. Find
+// the closest point on a finger to the reflected ray at this fragment.
+// Angular blur increases as the glove moves away from the silvering.
+float reflectedPad(vec3 p,vec3 ray,vec3 a,vec3 b,float radius){
+ vec3 u=a-p,axis=b-a;
+ vec3 transverse=axis-ray*dot(axis,ray);
+ float t=clamp(-dot(u,transverse)/max(dot(transverse,transverse),1.e-7),0.,1.);
+ vec3 q=u+t*axis;
+ float travel=dot(q,ray);
+ float blur=.009+.106*max(0.,travel);
+ float distanceToAxis=length(q-ray*max(0.,travel));
+ float rim=1.-smoothstep(radius-blur,radius+blur,distanceToAxis);
+ return rim*smoothstep(-.004,.009,travel)*(1.-smoothstep(.112,.226,travel));
 }
 out vec4 pixel;
 
@@ -107,21 +121,24 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  float cloud=grain(reflection*vec3(8.,12.,10.));
  float ash=grain(reflection*vec3(26.,33.,22.)+cloud);
  float clinker=grain(reflection*vec3(76.,71.,63.));
- float h=reflection.y+.036+.049*(cloud-.5)+.011*(ash-.5);
+ // The far ridge cuts off the illuminated underside of the plume.
+ float drift=reflection.x-.818;
+ float h=reflection.y+.044-.51*drift+.015*(cloud-.5)+.005*(ash-.5);
  float sky=1.-smoothstep(-.02,.012,h);
- float haze=exp(-18.*abs(h+.009))*(.69+.31*cloud);
+ float haze=exp(-19.*abs(h+.009))*(.78+.22*cloud);
+ haze*=1.-.76*smoothstep(.012,.022,h+.008*cloud+.56*drift);
  float ridge=.006+.009*ash+.023*cloud;
  haze*=1.-.53*smoothstep(ridge-.003,ridge+.003,reflection.y);
- float bed=reflection.y-.083-.31*(reflection.x-.83)+.004*(clinker-.5);
- bed+=.006*(ash-.5)+.002*sin(149.*reflection.z);
+ float bed=reflection.y-.085-.34*drift+.0022*(clinker-.5);
+ bed+=.003*(ash-.5)+.001*sin(149.*reflection.z);
  float vein=exp(-274.*abs(bed))+.92*exp(-339.*abs(bed+.007+.008*(ash-.5)));
- vein+=.48*exp(-275.*abs(bed-.043+.02*cloud));
+ vein+=.23*exp(-435.*abs(bed-.043+.02*cloud));
  // A close reflection of the ash cloud obscures the distant flow
  // where the glass has powdered and settled after the impact.
  vein*=mix(1.,.16,smoothstep(.0,15.,since));
  vec3 color=vec3(.218,.115,.074)+vec3(.036,.025,.021)*sky;
- color+=vec3(.59,.273,.135)*haze*(.48+.46*ash);
- color+=vec3(.92,.37,.091)*vein*(.23+.77*clinker)*(.44+.54*energy);
+ color+=vec3(.53,.249,.118)*haze*(.55+.32*ash);
+ color+=vec3(1.028,.412,.116)*vein*(.23+.77*clinker)*(.44+.54*energy);
  color+=vec3(.09,.065,.047)*ash*clinker+vec3(.26,.16,.089)*fresnel;
  // Reflection of the inner reveal is visible behind the soot stains.
  float top=uv.y-212.-.57*(uv.x-133.);
@@ -142,7 +159,7 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  float scratches=grain(vec3(uv*vec2(1.48,.041),.43));
  float dust=smoothstep(.51,.88,.55*scratches+.45*streak);
  color+=vec3(.107,.067,.044)*(.43*grit+.41*streak+.39*dust);
- color+=vec3(.19,.15,.118)*smoothstep(.83,.98,grain(vec3(uv*.74,5.)));
+ color+=vec3(.11,.074,.055)*smoothstep(.85,.98,grain(vec3(uv*.74,5.)));
  color+=vec3(.21,.108,.041)*exp(-abs(edge-1.2)*1.7);
  return color;
 }
@@ -185,7 +202,18 @@ void main(){
    rgb=glazing(r,grazing,stain,grit);
    if(part==1){
      float backing=1.-smoothstep(194.,233.,uv.x);
-     rgb*=vec3(.93,.95,.93)*(.93+.07*backing);
+     // A thin interior film darkens the bottom of the pane. The
+     // polished edge reflects the brass strip on the near seal.
+     float lower=smoothstep(405.,610.,uv.y);
+     rgb*=vec3(.914,.914,.91)*(.96+.04*backing)*(1.-.19*lower);
+     float stop=1.-smoothstep(137.,139.,uv.x);
+     float gleam=.58+.42*(1.-smoothstep(331.,542.,uv.y));
+     rgb=mix(rgb,vec3(.929,.588,.323)*gleam,stop*(.88+.115*stain));
+     rgb+=vec3(.078,.041,.024)*exp(-abs(uv.x-216.)*.064);
+     // Smears collect in long, uneven trails under the installation pads.
+     float dust=grain(vec3(uv*vec2(.24,.023),2.4));
+     float trail=exp(-abs(uv.x-157.+2.*stain)*.089);
+     rgb+=vec3(.15,.082,.044)*trail*smoothstep(.4,.85,dust)*(.38+.62*pits);
    }
    if(part==2){
      fracture=cracks(offset,radius,max(.28,footprint*.38));
@@ -207,8 +235,8 @@ void main(){
      rgb*=vec3(.785,.81,.86)*(.59+.41*dark)*(.58+.42*smoothstep(1.,24.,top));
      rgb*=1.-.51*inner;
      rgb=mix(rgb,vec3(.334,.231,.175)*(.89+.19*stain),retainer);
-     float seal=exp(-abs(uv.x-137.7)*.58);
-     rgb+=vec3(.392,.217,.117)*seal;
+     float seal=exp(-abs(uv.x-137.7)*.74);
+     rgb+=vec3(.585,.344,.184)*seal;
      // Once the clast has passed, soot settles into the exposed
      // lower corner and reduces reflections of the plume.
      float soot=smoothstep(23.,47.,since)*smoothstep(466.,545.,uv.y);
@@ -227,10 +255,10 @@ void main(){
      // Pulverised glass on the lip and a bed of chips resting on
      // the lower seal. The chipped band follows the actual opening.
      float sill=620.-.16*(uv.x-133.)-uv.y;
-     float mound=exp(-abs(uv.x-192.)*.048);
+     float mound=exp(-abs(uv.x-192.)*.059);
      float bed=1.-smoothstep(9.,12.+mound*6.,sill+4.*(pits-.5));
      float lineGlow=exp(-abs(sill-12.)*.48);
-     vec3 ledge=vec3(.709,.443,.29)*(.87+.17*stain)+vec3(.24,.17,.115)*lineGlow;
+     vec3 ledge=vec3(.663,.412,.275)*(.86+.17*stain)+vec3(.28,.188,.129)*lineGlow;
      // Flakes bank against the sill, with a mix of shaded and
      // gleaming facets beneath the long fractures.
      float fall=grain(vec3(uv*vec2(.71,1.1),3.));
@@ -290,30 +318,37 @@ void main(){
        rgb=vec3(.014,.035,.078)+vec3(.032,.068,.126)*bank;
        rgb+=chrome*(.2*roll+.37*exp(-abs(u-.96)*59.));
        rgb+=gilt*(.22+.58*cap)*exp(-abs(u-.91)*31.);
-       float openLight=1.-.41*smoothstep(264.,640.,y);
+       float openLight=1.-.42*smoothstep(260.,640.,y);
        if(recess==2.){
          // Turned shoulder on the near guide. The raised, unpainted
          // edge on either side of the blue enamel catches broad light.
          float rollIn=(1.-smoothstep(70.,72.,x))*smoothstep(60.,70.,x);
-         float rollOut=smoothstep(82.,86.,x);
-         rgb*=vec3(.72,.86,.91);
-         rgb+=openLight*(gilt*.35*rollIn+gilt*.29*rollOut);
-         rgb+=chrome*.16*exp(-abs(x-69.5)*1.36);
+         float rollOut=smoothstep(82.,87.,x);
+         rgb*=vec3(.65,.76,.83);
+         rgb+=openLight*(gilt*.25*rollIn+gilt*.28*rollOut);
+         rgb+=chrome*.13*exp(-abs(x-69.5)*1.36);
        }
        if(recess==4.){
          float bevel=smoothstep(48.,53.,x)*(1.-smoothstep(55.,61.,x));
-         rgb=vec3(.176,.091,.053)+vec3(.235,.208,.20)*bevel;
+         rgb=vec3(.155,.103,.078)+vec3(.14,.131,.135)*bevel;
          rgb+=chrome*(.17*exp(-abs(x-44.)*.76)+.09*exp(-abs(x-56.)*1.14));
          rgb*=.56+.46*openLight;
          float land=exp(-abs(x-45.)*.76);
          float exposed=(1.-smoothstep(173.,329.,y))*(1.-smoothstep(45.,52.,x));
-         rgb+=gilt*(.103+.69*land)*exposed;
+         rgb+=gilt*(.103+.56*land)*exposed;
+         // Ground bounce on the rolled shoulder of the return.
+         float rim=exp(-abs(x-29.)*.43);
+         rgb+=gilt*.5*rim*(.71+.29*openLight);
+         rgb*=1.-.28*smoothstep(53.,61.,x);
+         float glint=exp(-abs(x-33.)*.82);
+         rgb+=gilt*.30*glint*(1.-smoothstep(156.,298.,y));
          rgb+=chrome*.17*exp(-abs(x-41.)*1.16);
-         rgb+=chrome*.091*exp(-abs(x-57.)*.67);
+         rgb+=chrome*.074*exp(-abs(x-57.)*.67);
+         rgb*=1.-.18*exp(-abs(x-46.)*.37);
        }
        if(recess==10.){
          float channel=exp(-abs(x-285.)*.19);
-         rgb=vec3(.137,.069,.057)+gilt*(.55*channel+.17*exp(-abs(x-281.)*1.32));
+         rgb=vec3(.142,.068,.049)+gilt*(.45*channel+.14*exp(-abs(x-281.)*1.32));
          rgb*=.46+.64*openLight;
        }
        if(recess==92.)rgb=vec3(.154,.109,.091)*(.65+stain*.55);
@@ -346,6 +381,10 @@ void main(){
        rgb+=gilt*.25*exp(-abs(bottom-4.)*.54)*smoothstep(138.,161.,x);
        rgb*=1.-.39*smoothstep(592.,622.,y)*(1.-smoothstep(120.,131.,x));
        rgb*=1.-.29*exp(-abs(lip)*1.24);
+       rgb+=gilt*.119*exp(-abs(bottom-9.)*.116);
+       float inner=exp(-abs(x-126.)*.92);
+       float crown=exp(-abs(top-11.)*.56);
+       rgb+=gilt*(.25*inner*(.32+.68*cap)+.14*crown);
        if(x>249.){
          float socket=length(vec2(x-255.,mod(y-309.,127.)-63.));
          rgb*=.33+.67*smoothstep(.6,2.5,socket);
@@ -359,15 +398,20 @@ void main(){
        float sides=1.-smoothstep(131.,141.,x);
        float hot=max(sides,crown);
        float corner=smoothstep(244.,249.,x);
-       rgb=mix(vec3(.476,.294,.214),vec3(.945,.521,.291),hot);
+       rgb=mix(vec3(.465,.281,.183),vec3(.823,.464,.259),hot);
        rgb+=sill*vec3(.344,.186,.108)+gilt*(.38*corner+.23*hot);
        rgb+=chrome*(.14*exp(-abs(rim-2.)*.82)+.23*exp(-abs(bottom-12.)*1.12));
        rgb*=.87+.11*stain+.045*shine;
-       rgb*=1.-.57*exp(-abs(top-17.)*.31);
+       rgb*=1.-.42*exp(-abs(top-17.)*.31);
        rgb+=gilt*(.16*sides+.18*crown*exp(-abs(top-6.)*.152));
        rgb+=chrome*.077*smoothstep(321.,574.,y)*smoothstep(237.,248.,x);
        rgb+=gilt*.27*exp(-abs(top-9.)*.16)*exp(-abs(x-198.)*.022);
        rgb*=1.-.34*crown*smoothstep(221.,251.,x);
+       // The bevel under the glass picks up a broad band of light
+       // from the spray. The bare brass beneath is darker when clean.
+       float powder=smoothstep(5.,27.,since);
+       rgb*=1.-.42*sill*(1.-powder);
+       rgb*=1.-.16*sides*(1.-powder);
        // Chips bank against the lower inside edge of the frame.
        float drift=exp(-abs(bottom-13.)*.21-abs(x-190.)*.041)*smoothstep(8.,33.,since);
        rgb+=vec3(.77,.69,.62)*drift*(.32+smoothstep(.32,.76,pits));
@@ -377,23 +421,26 @@ void main(){
        rgb=vec3(.108,.079,.067)+chrome*.29*exp(-abs(d-5.5)*1.7);
        rgb+=chrome*.23*exp(-abs(x-124.)*.99)*smoothstep(2.1,4.2,dy);
        rgb+=gilt*.47*exp(-abs(d-3.8)*2.6)*smoothstep(125.,129.,x);
+       rgb+=gilt*(.072+.19*smoothstep(126.,130.,x));
      }else if(recess==0.||recess==6.||recess==13.){
        float run=recess==0.?y-54.-.79*(x-89.):y-748.+.60*(x-113.);
        rgb=vec3(.123,.105,.098)+chrome*(.22*exp(-abs(run-4.)*.27)+.18*exp(-abs(run-2.)*.74));
        if(recess==0.){
          float cleat=1.-smoothstep(120.,136.,x);
-         rgb+=gilt*.87*cleat;
+         rgb+=gilt*.82*cleat;
+         rgb+=vec3(.182,.094,.072)*exp(-abs(run-8.)*.13);
          rgb+=chrome*.23*exp(-abs(x-114.)*.39);
          rgb+=chrome*.37*exp(-abs(run-21.)*.38);
        }
        rgb+=gilt*.33*exp(-abs(run-13.)*.67);
        if(recess==13.||recess==6.){
-         rgb+=chrome*.36*exp(-abs(run-4.)*.47);
+         rgb+=chrome*.26*exp(-abs(run-4.)*.47);
+         rgb+=vec3(.129,.073,.042)*(.81+.19*stain);
          rgb+=gilt*.25*exp(-abs(x-251.)*.42);
        }
      }else if(recess<0.||recess==26.||recess==19.){
        float u=recess==26.?x-312.:x-87.;
-       rgb=vec3(.13,.115,.105)+chrome*(.29+.3*stain)*exp(-abs(u+12.)*.07);
+       rgb=vec3(.13,.115,.105)+chrome*(.24+.3*stain)*exp(-abs(u+12.)*.07);
        rgb+=gilt*.46*exp(-abs(u+4.)*.31);
        rgb+=gilt*.95*exp(-abs(u)*.63);
        rgb*=.47+.53*smoothstep(1.2,2.6,length(vec2(u+4.,mod(y,17.)-8.)));
@@ -405,6 +452,9 @@ void main(){
      rgb*=.947+.105*stain+.14*grit-.27*tooth;
    }
    if(part==3||part==12)rgb*=vec3(.45,.54,.64);
+   if(part==12||part==13){
+     rgb+=vec3(.195,.096,.049)*(.68+.32*stain)*smoothstep(130.,180.,uv.x);
+   }
    // The reveal and the back of the far slide are unpainted steel.
    // On the lower surface settled powder softens the contact shadow.
    if(part==3){
@@ -418,6 +468,19 @@ void main(){
        float foot=1.-smoothstep(.5,2.,abs(sill));
        rgb+=vec3(.429,.293,.219)*(.91+.12*stain)*(.31+.69*lit+.38*foot);
        rgb+=vec3(.392,.172,.061)*(1.-smoothstep(133.,137.,x));
+       rgb*=1.-.44*exp(-abs(x-237.)*.85)*smoothstep(.029,.037,depth);
+     }
+     // Bronze reveals pick up a soft return from the inside of
+     // the rim. Preserve the dark seam at the glass itself.
+     float crown=y-184.-.626*(x-138.);
+     float ledge=636.-.178*(x-136.)-y;
+     if(x>126.&&x<253.){
+       float under=exp(-abs(crown)*.126);
+       float base=exp(-abs(ledge)*.116);
+       float bevel=exp(-abs(ledge+19.)*.221);
+       rgb+=vec3(.72,.412,.232)*(.945+.09*stain)*(under+.78*base+.55*bevel);
+       if(abs(x-252.)<1.1)rgb+=vec3(.115,.067,.039);
+       if(y>640.)rgb+=vec3(.198,.124,.093)*smoothstep(640.,657.,y);
      }
      if(abs(x-277.)<.1)rgb+=vec3(.405,.196,.09)*smoothstep(.02,.044,depth);
      // Bounce from the upper flashing illuminates the underside of
@@ -425,11 +488,12 @@ void main(){
      if(y<243.&&x>100.){
        float rail=y-90.-.762*(x-103.);
        float returnLight=exp(-abs(rail)*.11)*smoothstep(123.,148.,x);
-       rgb+=vec3(.481,.292,.193)*returnLight*(.8+.33*stain);
+       rgb+=vec3(.39,.232,.183)*returnLight*(.8+.33*stain);
+       rgb+=vec3(.298,.143,.077)*exp(-abs(rail-37.)*.19);
      }
      if(x>249.&&x<287.){
        float streak=exp(-abs(x-258.)*.095);
-       rgb+=vec3(.21,.108,.059)*streak*(.7+.52*stain);
+       rgb+=vec3(.251,.127,.066)*streak*(.7+.52*stain);
      }
      if(x>100.&&x<131.){
        rgb+=vec3(.385,.246,.174)*(1.-smoothstep(.021,.071,depth));
@@ -441,8 +505,30 @@ void main(){
  if(frame<30.){
    vec3 point=world-anchor;
    float brace=cover(point,handContact[0],handContact[1],.061);
-   float press=cover(point,handContact[2],handContact[3],.077);
-   rgb*=(1.-.72*brace)*(1.-.92*press);
+   float pressure=0.,mirror=0.;
+   // The reflected ray fades out within 23 cm. Skip the far glove
+   // outside the combined reach of the hand and its reflection.
+   if(part==1&&distance(point,handContact[11])<.42){
+     // The pad centres, knuckles and palm are in stage metres. Use the
+     // same eye ray as the volcanic reflection, including in free orbit.
+     vec3 thumb=handContact[10],palm=handContact[11],heel=handContact[12];
+     for(int i=2;i<10;i+=2){
+       vec3 pad=handContact[i],joint=handContact[i+1];
+       pressure=max(pressure,cover(point,pad,joint,.029));
+       mirror=max(mirror,reflectedPad(point,r,pad,joint,.016));
+     }
+     // The knuckle row merges into a single broad return in rough glass.
+     vec3 knuckles=.5*(handContact[5]+handContact[7]);
+     mirror=max(mirror,reflectedPad(point,r,knuckles,palm,.041));
+     pressure=max(pressure,.82*cover(point,palm,heel,.044));
+     pressure=max(pressure,.7*cover(point,thumb,palm,.028));
+     mirror=max(mirror,reflectedPad(point,r,palm,heel,.042));
+     mirror=max(mirror,.63*reflectedPad(point,r,thumb,palm,.019));
+   }
+   // At contact the reduced skylight and reflection overlap. Blend
+   // once to avoid a second outline along the edge of a planted pad.
+   float shade=max(.72*brace,max(.84*pressure,.49*mirror));
+   rgb*=1.-shade*(1.-smoothstep(24.,30.,frame));
  }
  if(mode==2)rgb*=part==2||part==5?.84:.085;
  rgb+=flash*(part==4?.008:mode==2?1.:.09+.16*fracture);
@@ -562,7 +648,7 @@ export async function createHatch(api,meshes){
  const {gl,program,bind}=api
  const habitatReady=createHabitat(api,meshes)
  const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
- const hatchReady=fetch(new URL('./hatch.bin?v=1',import.meta.url)).then(r=>{
+ const hatchReady=fetch(new URL('./hatch.bin?v=2',import.meta.url)).then(r=>{
      if(!r.ok)throw Error('Ashfall hatch mesh failed to load')
      return r.arrayBuffer()
    }).then(async buffer=>({buffer,mesh:await meshes.request('hatch',buffer)}))
@@ -599,8 +685,18 @@ export async function createHatch(api,meshes){
      gl.uniform3fv(pads,[
        ...point(s.frame,'Lindex3',.227,-.710,-.040),
        ...point(s.frame,'Llittle3',.226,-.726,.039),
-       ...point(s.frame,'Rhand',-.213,-.832,0),
-       ...point(s.frame,'Rmiddle3',-.226,-.704,.013)])
+       // Far glove pad centroids and middle joints, in the bind pose.
+       ...point(s.frame,'Rindex3',-.231,-.712,-.040),
+       ...point(s.frame,'Rindex2',-.240,-.748,-.040),
+       ...point(s.frame,'Rmiddle3',-.232,-.702,-.013),
+       ...point(s.frame,'Rmiddle2',-.242,-.742,-.013),
+       ...point(s.frame,'Rring3',-.232,-.709,.014),
+       ...point(s.frame,'Rring2',-.241,-.746,.014),
+       ...point(s.frame,'Rlittle3',-.230,-.727,.039),
+       ...point(s.frame,'Rlittle2',-.238,-.759,.039),
+       ...point(s.frame,'Rthumb3',-.204,-.779,-.104),
+       ...point(s.frame,'Rhand',-.213,-.817,0),
+       ...point(s.frame,'Rhand',-.208,-.855,0)])
    }
    const previousMap=gl.getParameter(gl.TEXTURE_BINDING_2D)
    gl.bindTexture(gl.TEXTURE_2D,fractureMap)

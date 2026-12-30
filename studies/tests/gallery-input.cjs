@@ -1,4 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const {readFileSync}=require('node:fs'),path=require('node:path')
 const base=process.env.SITE||'http://127.0.0.1:8241/'
 ;(async()=>{const b=await chromium.launch({channel:'chrome'})
 try{
@@ -24,15 +25,24 @@ const {hints,loaded}=await p.evaluate(()=>({
 if(name==='ashfall'){
  // The laboratory worker has its own module cache. It shares the
  // fabrication module with the main thread and imports its indexer.
- for(const module of ['mesh-worker','corners','habitat']){
-   const url=new URL('ashfall/'+module+'.js?v=2901',base).href
+ // Follow the version in the actual worker imports. The worker and
+ // the indexer have independent cache keys.
+ for(const [module,source] of [['mesh-worker','mesh-jobs'],['corners','mesh-worker'],['habitat','mesh-worker']]){
+   const code=readFileSync(path.join(__dirname,'../ashfall',source+'.js'),'utf8')
+   const target=code.split("'").find(name=>name.startsWith('./'+module+'.js?v='))
+   assert.ok(target,'Missing worker import '+module)
+   const url=new URL(target,new URL('ashfall/',base)).href
    const i=loaded.indexOf(url)
    assert.ok(i>=0,'Missing mesh worker module '+module)
    loaded.splice(i,1)
  }
- const images=await p.evaluate(()=>performance.getEntriesByType('resource')
-   .map(r=>r.name).filter(url=>url.includes('/ashfall/')&&/\.(webp|rg|png|mp4|glb|skp|jpg|jpeg)(\?|$)/.test(url)))
- assert.deepEqual(images.map(url=>new URL(url).pathname.split('/').pop()).sort(),['astronaut.glb','surface-detail.webp'])
+ // Normal startup must use the packed suit and animation directly.
+ // Catch duplicate fetches, fallback GLBs, and any stray media.
+ const assets=await p.evaluate(()=>performance.getEntriesByType('resource')
+   .map(r=>new URL(r.name).pathname)
+   .filter(file=>file.includes('/ashfall/')&&!file.endsWith('.js'))
+   .map(file=>file.split('/').pop()).sort())
+ assert.deepEqual(assets,['hatch.bin','operator.geo','operator.maps','pose.json','surface-detail.webp','take.atk'])
 }
 assert.deepEqual(loaded.sort(),hints.sort())
 assert.equal(new Set(loaded).size,loaded.length)

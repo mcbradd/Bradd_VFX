@@ -11,6 +11,8 @@
 * [Suit and test evidence](ashfall-take.md) covers the arm panels, the folded pressure hood and the chest carrier. Test the lower breastplate against the upper pockets and the upper pockets against the hip bags over the whole clip. In this pass the rest fit missed 61 exposures with chest contact and 77 with overlapping bags. Shifting the bend to the hip joints and keeping the two belt rows aligned cleared the measured pairs without scaling rigid parts. Preserve the wrist targets and solve the legs again after adjusting pelvic support.
 * [The valley](ashfall-ground.md) uses two channel curves shared across the terrain, surface emission and camera test. Inspect the shallow saddle from a rear orbit as well as the film camera. Verify that the camera can clear the ridge before adding clinker fragments.
 * [Projectile](../studies/ashfall/meteor.js) and [eruption](../studies/ashfall/vent.js) checks use the native frame clock. Check the area and center of the hot tip separately from the projectile window. A small average color difference can still accompany a displaced tip at the pane.
+* Check the [sill](ashfall-hatch.md#geometry-and-finish) with the hand clear of the frame. Assign the same spatial transform to every face of a solid even if its trim has a different material. In this shot, an end cap used the vertical scale of the telescoping supports. The mismatch left an apparent free end below the window.
+* Inspect emissive junctions from the far side. An interpolated signed offset can pass through zero far from either stream. Evaluate each bed and the surrounding flow separately and crossfade the emitted radiance. [The ground notes](ashfall-ground.md) include the view that exposed this artifact.
 
 ### A. Space and exposure
 

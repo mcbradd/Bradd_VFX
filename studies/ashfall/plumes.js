@@ -56,10 +56,10 @@ void main(){
    q.z-=.08*height;
    float r=length(q.xz)/spread;
    if(!summit && r>2.6)continue;
-   if(summit && (height>5.9||r>3.9))continue;
+   if(summit && (height>=3.3||r>3.9))continue;
    // Warp moves the summit in XZ by at most .36 * sqrt(.5).
-   // Beyond these padded limits the taper gives exactly zero density.
-   if(summit && (height>3.31||length(vec2(q.x-.162*height,q.z))>2.58))continue;
+   // Beyond this padded radius the taper gives exactly zero density.
+   if(summit && length(vec2(q.x-.162*height,q.z))>2.58)continue;
    vec3 uv=q*vec3(1.23,.93,1.23)+vec3(.08*t,.59*t,.046*t);
    vec3 warp=vec3(n(uv*.82),n(uv.zxy*.81),n(uv.yzx*.91))-.5;
    float f=turb(uv*1.8+warp*1.64);
@@ -70,7 +70,7 @@ void main(){
      float rise=smoothstep(111.,184.,frame);
      float loft=smoothstep(152.,230.,frame);
      float dispersal=smoothstep(181.,305.,frame);
-     float old=1.-smoothstep(123.,163.,frame);
+     float onset=smoothstep(123.,163.,frame);
      float fall=smoothstep(331.,354.,frame);
      // A low taper supplies two rolling lobes. The stem expands
      // while cooling, then receives a separate short pulse.
@@ -79,29 +79,36 @@ void main(){
      float h=.22+rise*.12+fall*.12;
      float l=length((w-vec3(.12,h,.12))*vec3(1.07,1.35,1.06));
      float ruff=length((w-vec3(-.34,h-.27,-.14))*vec3(1.26,1.11,1.22));
-     float bowl=max(.79-l,.62-ruff);
-     float drift=loft*.17+dispersal*.09;
-     float capY=.79+loft*.165+dispersal*.133;
+     float skirt=length((w-vec3(.58,h-.17,.16))*vec3(.89,1.36,.93));
+     float bowl=max(max(.67-l,.66-ruff),.52+.17*loft-skirt);
+     float drift=-.152+loft*.07+dispersal*.09;
+     // A stem column mushrooms under the inversion layer. The upper
+     // lobe rises through the first burst and detaches in the crosswind.
+     float capY=.766+loft*.165+dispersal*.664+fall*.126;
      vec3 crown=w-vec3(-.22-drift,capY,.06);
-     float pillar=.547-length(crown*vec3(.9,1.17,1.21));
-     float ear=.51-length((crown-vec3(1.08,-.058,-.11))*vec3(.88,1.12,1.1));
-     float wisp=.252-length((crown-vec3(.61,.83,.35))*vec3(.69,1.28,1.02));
+     float pillar=.535+.21*dispersal-length(crown*vec3(.85,1.16,1.15));
+     float ear=.48+.17*dispersal-length((crown-vec3(1.09-.15*dispersal,.122*dispersal-.11,-.11))*vec3(.89,1.04,1.02));
+     float curl=.23+.123*loft-.247*dispersal;
+     float wisp=curl-length((crown-vec3(.53,.89,.35))*vec3(.69,1.28,1.02));
      float billow=max(max(pillar,ear),wisp)-1.6*(1.-smoothstep(142.,188.,frame));
-     float chute=.36-length(w.xz)*.87;
+     float chute=.335-length(w.xz)*.86;
      float mass=max(bowl, max(billow,chute-1.6*smoothstep(1.2,2.25,height)));
-     float turbulent=mass+.82*(f-.5)+.72*(turb(uv*4.37+.64*warp)-.5);
+     float turbulent=mass+.81*(f-.5)+.66*(turb(uv*4.37+.64*warp)-.5);
      shape=smoothstep(-.065,.28,turbulent)*(.66+.64*f);
-     shape*=mix(.75,1.,rise)*(1.-old);
+     shape*=mix(.75,1.,rise)*onset;
      shape*=1.-smoothstep(2.65,3.3,height);
      shape*=smoothstep(-.09,.09,height);
      shape*=1.-smoothstep(1.55,2.3,length(w.xz));
-     float density=shape*stepT*3.77;
+     if(shape<=0.)continue;
+     float density=shape*stepT*4.44;
+     float roll=n(w*3.2+warp+vec3(0.,-.6*t,1.));
      float a=1.-exp(-density);
      float edge=smoothstep(-.13,1.46,w.x+.62*warp.x-.31*w.z);
-     vec3 ash=mix(vec3(.094,.052,.032),vec3(.63,.297,.132),edge*.42+.21*f);
-     ash+=vec3(.72,.35,.14)*exp(-2.41*shape)*(.35+.68*edge)*(.42+f);
+     vec3 ash=mix(vec3(.108,.049,.034),vec3(.49,.234,.102),edge*.37+.146*f);
+     ash+=vec3(.235,.109,.052)*(.28+.72*edge)*smoothstep(.24,.64,roll+.27*warp.x);
+     ash+=vec3(.68,.31,.13)*exp(-2.73*shape)*(.32+.68*edge)*(.39+f);
      float fire=exp(-max(0.,height-.24)*2.15)*(.19+.56*rush);
-     ash+=vec3(.86,.234,.028)*fire*(.52+f);
+     ash+=vec3(.596,.204,.038)*fire*(.49+f);
      if(view()==2)ash*=.06+fire;
      sum+=tr*a*ash;
      tr*=1.-a;
@@ -121,14 +128,20 @@ void main(){
    float swell=.32*sin(phase*3.48-.4*t);
    off.x+=.32*windward-.24*swell;
    vec3 puff=vec3(q.x+.22*swell,phase,q.z)+.21*warp;
-   float baseLobe=.87-length((puff-vec3(.62,.84,-.25))*vec3(1.21,1.12,1.45));
-   float midLobe=1.-length((puff-vec3(.66,2.34,-.24))*vec3(.84,1.11,1.04));
-   float bud=.73-length((puff-vec3(.14,3.26,.21))*vec3(.87,1.25,.98));
-   float rolls=max(max(baseLobe,midLobe),bud);
+   float climb=smoothstep(16.,84.,frame);
+   float baseLobe=.87+.13*climb-length((puff-vec3(.62+.15*climb,.82,-.25))*vec3(1.12,1.12,1.45));
+   float midLobe=1.+.24*climb-length((puff-vec3(.66+.55*climb,2.34,-.2))*vec3(.84,1.11,1.04));
+   float lean=.14+.59*climb+.34*smoothstep(152.,272.,frame);
+   float bud=.73+.46*climb+.343*smoothstep(170.,283.,frame)
+             -length((puff-vec3(lean,3.36,.21))*vec3(.87,1.25,.98));
+   float shoulder=.74*climb-length((puff-vec3(1.335,2.76,-.34))*vec3(1.4,.98,1.32));
+   float rolls=max(max(baseLobe,midLobe),max(bud,shoulder));
    vec2 local=off/radius;
    float d=length(local);
    float capNoise=turb(uv*3.9+warp*1.96);
-   float core=max(1.-d,rolls)+.91*(f-.5)+.84*(capNoise-.5);
+   float windLift=smoothstep(119.,225.,frame);
+   float mushroom=.57*climb+.69*windLift-length((puff-vec3(1.75,3.86,.06))*vec3(.85,1.19,1.14));
+   float core=max(max(1.-d,rolls),mushroom)+.91*(f-.5)+.84*(capNoise-.5);
    float fine=n(uv*7.63+warp*3.2);
    core+=.31*(fine-.5);
    float opacity=smoothstep(-.06,.45,core);
@@ -139,13 +152,14 @@ void main(){
    // of ash attenuating the next. A separate warm bounce rises from
    // the lava below the column.
    float shadow=n(uv*1.8+warp*1.64+vec3(.52,-.19,-.17));
-   float rim=smoothstep(-.45,1.22,local.x+.54*local.y+.68*(.52-shadow));
+   float rim=smoothstep(-.50,1.41,local.x+.54*local.y+.68*(.52-shadow));
    rim*=.55+.45*(1.-smoothstep(2.33,4.82,height));
-   float scatter=exp(-2.78*max(core,0.))*rim;
+   float scatter=exp(-(2.78+.5*climb)*max(core,0.))*rim;
+
    float low=exp(-max(0.,height-.39)*.83);
-   vec3 c=vec3(.042,.024,.018)+vec3(.129,.066,.041)*f;
-   c+=vec3(.87,.414,.188)*scatter*(.32+.76*f+.53*fine);
-   c+=vec3(.74,.326,.137)*low*(.35+rush)*(.19+f+.63*fine);
+   vec3 c=vec3(.048,.023,.018)+vec3(.125,.068,.046)*f;
+   c+=vec3(1.02,.49,.226)*scatter*(.08+.86*f+.84*fine);
+   c+=vec3(.69,.322,.154)*low*(.34+rush)*(.2+f+.73*fine);
    float spill=smoothstep(3.65,6.4,height)*(.13+.87*capNoise);
    c+=vec3(.233,.106,.051)*spill;
    if(view()==2)c*=max(.12,exp(-abs(height))*rush);
@@ -176,8 +190,8 @@ export function createPlumes(api,field){
    const ramp=(a,b,f)=>Math.min(1,Math.max(0,(f-a)/(b-a)))
    const burst=Math.exp(-Math.abs(s.frame-126)*.041)+Math.exp(-Math.abs(s.frame-348)*.072)
    for(const [x,y,z,a] of [[-8.2,-1.8,15.,.36],[4.77,-1.04,14.3,.26],[2.11,-1.09,12.8,.26],[...ventPoint,(.062+.31*ramp(110,124,s.frame))+burst]]){
-     // The summit density stays zero until the release begins at frame 123.
-     if(x===ventPoint[0]&&s.frame<=122)continue
+     // Summit density is zero until ash reaches the rim.
+     if(x===ventPoint[0] && s.frame<=123)continue
      gl.uniform3f(u.origin,x,y,z)
      gl.uniform1f(u.activity,a)
      gl.drawArrays(gl.TRIANGLES,0,36)

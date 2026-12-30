@@ -49,13 +49,25 @@ void main(){
   float outer=smoothstep(.67,1.36,d);
   float bank=smoothstep(.28,1.11,d);
   float wall=smoothstep(-.6,.25,dir.y);
-  float spill=exp(-pow(abs(dir.x+.24)*4.,2.))+exp(-pow(abs(dir.x+.82)*7.,2.));
-  float height=-2.5-bank*(-.124+.64*wall);
-  height+=smoothstep(.47,1.08,d)*(.073*spill-.019+.041*ribs);
+  float spill=exp(-pow(abs(dir.x+.14)*10.,2.))+.52*exp(-pow(abs(dir.x+.79)*12.,2.));
+  float height=-2.5-bank*(-.124+.64*wall)+.48*(1.-smoothstep(.25,1.06,d));
+  // The overhanging lip collapses under the first blast. The larger
+  // notch carries the main spill, the smaller one drains to the west.
+  float collapse=smoothstep(114.,178.,frame);
+  float lip=bank*(1.-smoothstep(1.18,2.47,d));
+  height+=lip*(.104*spill-.17+.165*collapse-.082*ribs);
+  height-=lip*.105*smoothstep(.15,.97,dir.x);
   height+=max(0.,d-1.1)*(.46+.16*exp(-d*.51));
-  height+=smoothstep(.44,1.18,d)*(.12*ash+.128*ribs);
+  height+=smoothstep(.44,1.18,d)*(.11*ash+.126*ribs);
+  height+=lip*wall*(.009+.046*ash);
+  // A broken shoulder carries the western fork up to the rim. The
+  // talus falls away rapidly toward the steaming valley beyond it.
+  height-=lip*.105*exp(-pow(abs(dir.x+.79)*8.,2.))*smoothstep(.1,.47,-dir.y);
+  height+=smoothstep(.78,.99,-dir.x)*smoothstep(.93,3.15,d)*(.19+.15*ash);
   float flute=ridge(vec3(dir*33.,.72*d));
-  height+=smoothstep(.98,3.5,d)*(.115*ash+.14*flute);
+  height+=smoothstep(.98,3.5,d)*(.086*ash+.12*flute);
+  height+=smoothstep(1.16,3.41,d)*(.16+.36*smoothstep(.36,.93,-dir.x));
+  height+=smoothstep(1.13,3.3,d)*.15*ridge(vec3(dir*7.,d*.83));
   height+=smoothstep(3.,4.85,d)*1.24;
   height+=.18*exp(-pow(length(dir-vec2(.64,-.77))*6.,2.))*bank;
   height-=outer*.21*exp(-pow(length(dir-vec2(.78,.63))*4.,2.));
@@ -141,32 +153,54 @@ void main(){
     float ripples=fbm(p*10.5)-.5;
     // Runoff starts in three gaps in the near rim. Rivulets drift
     // apart as they descend the fluted apron.
-    float channel=angle+.121-.032*sin(3.1*r)-.092*bend-.04*ripples;
-    float side=angle+1.02-.044*sin(r*2.1)-.075*bend;
-    float fork=channel+.112*smoothstep(1.25,2.7,r)-.08*ripples;
-    float runout=smoothstep(123.+r*7.,139.+r*11.,frame)*(1.-smoothstep(2.31,3.48,r));
-    float current=fbm(vec3(angle*9.,r*4.-t*flow*3.,2.));
-    float w=.012+.019*current;
-    float stream=exp(-abs(channel)/w)+.72*exp(-abs(fork)/(.44*w));
-    stream+=(.051+.64*smoothstep(.33,.64,current+.64*ripples))*exp(-abs(side)/(.41*w))+.46*exp(-abs(channel+.22)/(.32*w));
-    stream+=.58*exp(-abs(channel-.53)/(.58*w));
+    float channel=angle+.146-.021*sin(3.4*r)-.042*bend-.039*ripples;
+    float side=angle+.934-.044*sin(r*2.1)-.058*bend;
+    float fork=channel+.051+.031*smoothstep(1.8,2.34,r)-.048*ripples;
+    float runout=smoothstep(128.+r*9.,140.+r*12.,frame)*(1.-smoothstep(2.55,3.39,r));
+    float current=fbm(vec3(angle*15.,r*5.-t*flow*3.,2.));
+    float crust=fbm(vec3(angle*61.,r*14.-t*flow*4.5,7.));
+    float w=(.036+.033*current)*mix(1.,.21,smoothstep(1.22,2.05,r));
+    float stream=exp(-abs(channel)/w)+.86*exp(-abs(fork)/(.73*w));
+    float tongue=angle+.32-.066*ripples-.052*sin(2.1*r);
+    float sheet=.87*exp(-abs(side)/(.5*w))+1.14*exp(-abs(channel-.55)/(.71*w))
+               +.62*exp(-abs(channel-.46)/(.47*w))+.32*exp(-abs(tongue)/(.29*w));
+    float pulse=smoothstep(130.,157.,frame)*(1.-smoothstep(180.,231.,frame));
+    stream+=sheet*(.13+.52*pulse+.9*smoothstep(.4,.67,crust+1.16*ripples));
+    float spill=max(exp(-abs(side+.015)/.067),exp(-abs(channel-.51)/.085));
+    stream+=spill*(.24+.43*pulse)*smoothstep(.41,.74,crust+ripples);
+    // Filaments break into hot clinkers as the branches rejoin.
+    stream+=.22*exp(-abs(channel+.04)/(.082+.062*crust))*smoothstep(1.55,2.49,r)
+            *smoothstep(.27,.68,crust+.62*ripples);
     // The cooling surface loses its yellow core first. Overlapping
     // branches share the same discharge at the lip.
-    float cooling=1.-.17*smoothstep(192.,277.,frame);
-    float flowHeat=(.64+.74*current)*runout*min(1.07,stream)*(.5+energy)*cooling;
+    float cooling=1.-.247*smoothstep(171.,246.,frame)-.16*smoothstep(1.65,2.38,r);
+    float flowHeat=(.31+.54*current+.75*crust)*runout*min(1.08,stream)*(.5+energy)*cooling;
     float flare=max(exp(-abs(frame-124.)*.054),exp(-abs(frame-343.)*.061));
-    float glow=exp(-max(0.,r-.76)*2.45)*(.026+flare)*(.62+.66*chips);
+    float glow=exp(-max(0.,r-.76)*2.45)*(.026+.63*flare)*(.62+.66*chips);
     float ridges=fbm(vec3(unitDir*14.,r*2.8));
     float relief=smoothstep(.23,.86,grain*.41+chips*.38+ridges*.36);
     float flutes=fbm(vec3(unitDir*38.,r*1.9)+vec3(bend*.54));
-    c*=.41+relief*.54+.63*flutes;
+    c*=.46+relief*.52+.53*flutes;
     c+=vec3(.098,.055,.038)*relief*key;
-    c+=vec3(.082,.052,.039)*(.41+.4*chips);
+    c+=vec3(.102,.051,.034)*(.5+.4*chips);
+    float crustLight=smoothstep(.44,.81,flutes*.62+ridges*.32+grain*.27);
+    c+=vec3(.089,.041,.02)*crustLight*key;
+    c+=vec3(.033,.013,.007)*smoothstep(1.85,4.,r);
     c+=vec3(.49,.133,.023)*glow;
-    c+=vec3(.29,.082,.012)*exp(-max(0.,r-.7)*3.)*smoothstep(134.,202.,frame);
-    c+=vec3(1.93,.54,.072)*flowHeat+vec3(.25,.39,.26)*flowHeat*flowHeat;
-    hot+=flowHeat+glow;
-    c+=vec3(.112,.064,.039)*smoothstep(2.,4.2,r);
+    float discharge=smoothstep(110.,117.,frame)*(1.-smoothstep(150.,181.,frame));
+    discharge+=.35*smoothstep(331.,338.,frame);
+    float reflected=discharge*exp(-max(0.,r-.91)*1.83);
+    c+=vec3(.59,.144,.018)*reflected*(.61+.62*flutes);
+    c+=vec3(.29,.08,.012)*exp(-max(0.,r-.7)*3.)*smoothstep(134.,202.,frame);
+    c+=vec3(1.71,.48,.072)*flowHeat+vec3(.25,.34,.2)*flowHeat*flowHeat;
+    hot+=flowHeat+glow+reflected;
+    c+=vec3(.078,.039,.023)*smoothstep(2.,4.2,r);
+    // Smoke and reflected light over the western lava field thin out
+    // as the wind clears the near slope.
+    float steam=(1.-smoothstep(39.,98.,frame))*smoothstep(.74,3.16,r);
+    c+=vec3(.37,.157,.073)*steam*(.69+.45*grain)*smoothstep(.23,.99,-unitDir.x);
+    float bankLight=exp(-abs(r-2.71)*1.79)*smoothstep(.61,.97,-unitDir.x);
+    c+=vec3(.11,.049,.018)*bankLight*(.35+grain);
   }else{
     float high=smoothstep(1.6,3.7,-p.y);
     float mist=.56*high+.26*key+.33*grain;
@@ -175,7 +209,7 @@ void main(){
   float depth=smoothstep(8.,32.,length(p.xz));
   float dust=smoothstep(1.6,4.35,-p.y)*smoothstep(9.,25.,length(p.xz));
   c+=vec3(.149,.074,.054)*dust;
-  c=mix(c,vec3(.43,.223,.149),depth*(layer==2?.59:.56));
+  c=mix(c,vec3(.43,.223,.149),depth*(layer==2?.45:.56));
   if(mode==2)c*=min(1.,.04+hot*1.34);
  }
  if(mode==1||mode==4){

@@ -120,10 +120,25 @@ void main(){
    // Inner land polished by the sliding carriage. The outside edge
    // is shaded beneath the stop, with a narrow warm reflection.
    if(point.x<0.){
-     float land=smoothstep(-.469,-.46,point.x);
+     float land=smoothstep(-.467,-.461,point.x);
+     // A shallow turned face catches a streak of amber sky across
+     // the outer edge. Roll the highlight about the vertical axis.
+     vec3 side=turnCamera(vec3(.31,0.,.951));
+     vec3 normal=turnCamera(vec3(.951,0.,-.31));
+     float angle=dot(v,side);
+     float axial=dot(v,normal);
+     float rollCenter=-.503+.033*(angle+.75);
+     float rollWidth=.013+.002*weather;
+     float streak=1.-smoothstep(.006,rollWidth,abs(point.x-rollCenter));
+     float edgeLight=.38+.67*smoothstep(1.27,1.72,point.y);
+     float skyBand=exp(-1480.*(axial-.625)*(axial-.625));
+     vec3 brass=vec3(.896,.522,.282)*molten*edgeLight*(.935+.139*stain);
      c*=vec3(.88,.78,.64)+vec3(.11,.14,.18)*line;
-     c+=vec3(.29,.174,.09)*land*(.86+.24*weather);
+     c+=vec3(.251,.154,.086)*land*(.86+.24*weather);
      c+=vec3(.044,.027,.017)*exp(-abs(point.x+.519)*181.);
+     c+=brass*streak*.94*skyBand;
+     c+=brass*exp(-abs(point.x+.466)*194.)*.53*skyBand;
+     c+=vec3(.098,.081,.07)*exp(-abs(point.x+.49)*405.)*skyBand;
    }
  }else if(material==13){
    c*=.61+.39*smoothstep(1.1,2.16,point.y);
@@ -133,7 +148,10 @@ void main(){
      c+=vec3(.17,.146,.096)*lip*ao;
    }
    float glimmer=exp(-abs(point.y-2.156+.07*point.x)*111.);
-   c+=vec3(.27,.154,.079)*glimmer;
+   c+=vec3(.291,.168,.095)*glimmer;
+   float seam=exp(-abs(point.y-2.189+.076*point.x)*124.);
+   c+=vec3(.14,.09,.047)*seam*(1.-smoothstep(-.11,.02,point.x));
+   c+=vec3(.046,.03,.017)*smoothstep(2.1,2.15,point.y)*(1.-smoothstep(-.14,.04,point.x));
    c+=vec3(.39,.272,.147)*ledge*(.51+.49*sun);
    c+=vec3(.12,.072,.034)*spec;
  }
@@ -382,6 +400,17 @@ export function fabrication(){
  flashing(-.43,2.222,.139,2.179,.012,.027,0)
  flashing(-.43,.965,.135,1.006,.046,.022,13)
  flashing(-.43,1.003,.135,1.044,.007,.025,1)
+ // A continuous cast sill bears on both column shoes. The polished
+ // lip is inset into the sloping face and terminates under the caps.
+ casting([[-.508,.79],[.231,.90],[.275,.935],[.275,1.032],
+   [-.431,.975],[-.508,.949]],-.131,.011,0,.005,.975)
+ flashing(-.481,.824,.247,.932,.041,.021,1)
+ flashing(-.479,.859,.244,.966,.006,.023,13)
+ for(const [x,y] of [[-.475,.85],[.232,.952]]){
+   plate(x,y,.085,.109,-.072,.038,0,.012,.004)
+   plate(x,y,.067,.068,.034,.043,1,.009,.003)
+   bolt(x,y,.043,.012)
+ }
  // Reinforcement and socket heads inside the sealed instrument.
  // They stand proud of the backstop, 65 mm behind the pane.
  for(const x of [-.086,-.067])plate(x,1.59,.009,.621,-.082,-.069,14,.003,.001)

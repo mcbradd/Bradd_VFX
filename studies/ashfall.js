@@ -1,10 +1,10 @@
-import {beginMeshes} from './ashfall/mesh-jobs.js?v=64301'
+import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64301'
 import {runtime} from './ashfall/runtime.js?v=6408'
-import {createPerformer} from './ashfall/performer.js?v=64301'
-import {createValley} from './ashfall/valley.js?v=64413'
-import {createHatch} from './ashfall/hatch.js?v=64301'
-import {createVent} from './ashfall/vent.js?v=64283'
+import {createPerformer} from './ashfall/performer.js?v=64414'
+import {createValley} from './ashfall/valley.js?v=64414'
+import {createHatch} from './ashfall/hatch.js?v=64414'
+import {createVent} from './ashfall/vent.js?v=64414'
 import {createMeteor} from './ashfall/meteor.js?v=64283'
 
 export async function createAshfall(gl,field){
@@ -17,6 +17,7 @@ export async function createAshfall(gl,field){
  ]).finally(meshes.stop)
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
+ const resolve=createResolve(api)
  api.finishLinks()
  return function render(t,x,y,pass,energy,controls){
    const {shot=-1,pitch=0,yaw=0,amount=.65,steering=.5,split=.5,tap}=controls
@@ -42,5 +43,83 @@ export async function createAshfall(gl,field){
    gl.bindVertexArray(null)
    gl.activeTexture(gl.TEXTURE0)
    gl.disable(gl.DEPTH_TEST)
+   resolve(s)
+ }
+}
+
+// Resolve subpixel highlights in the final view only. Each exposure
+// reads its own colour buffer, never the preceding frame or camera.
+function createResolve(api){
+ const {gl,program,bind}=api
+ const p=program(`
+void main(){
+ vec2 a=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ gl_Position=vec4(a*2.-1.,0.,1.);
+}`,`
+uniform sampler2D image;
+out vec4 pixel;
+float luma(vec3 c){return dot(c,vec3(.36,.54,.10));}
+void main(){
+ vec2 stepUV=1./resolution, uv=gl_FragCoord.xy*stepUV;
+ vec3 center=texture(image,uv).rgb;
+ if(view()!=0 || (pass==3 && gl_FragCoord.x<split*resolution.x+2.5)){pixel=vec4(center,1.);return;}
+ vec2 halfPixel=stepUV*mix(.49,.81,smoothstep(310.,704.,resolution.y));
+ vec3 a=texture(image,uv-halfPixel).rgb;
+ vec3 b=texture(image,uv+vec2(halfPixel.x,-halfPixel.y)).rgb;
+ vec3 c=texture(image,uv+vec2(-halfPixel.x,halfPixel.y)).rgb;
+ vec3 d=texture(image,uv+halfPixel).rgb;
+ vec4 l=vec4(luma(a),luma(b),luma(c),luma(d));
+ float mid=luma(center);
+ float lo=min(mid,min(min(l.x,l.y),min(l.z,l.w)));
+ float hi=max(mid,max(max(l.x,l.y),max(l.z,l.w)));
+ float edge=smoothstep(.019,.132,hi-lo);
+ vec3 soft=.25*(a+b+c+d);
+ vec3 outColor=mix(center,soft,.166+.47*edge);
+ if(edge>0.){
+   vec2 axis=vec2((l.x+l.y)-(l.z+l.w),(l.y+l.w)-(l.x+l.z));
+   axis*=stepUV*1.21*inversesqrt(.0004+dot(axis,axis));
+   vec3 along=.5*(texture(image,uv+axis).rgb+texture(image,uv-axis).rgb);
+   float keep=1.-smoothstep(.02,.1,max(lo-luma(along),luma(along)-hi));
+   outColor=mix(outColor,along,.39*edge*keep);
+ }
+ // Scatter light locally from the brightest sources without a
+ // history buffer. Keep fine engraving between the edges.
+ vec2 reach=vec2(2.4,1.28)*stepUV;
+ vec3 spill=.25*(texture(image,uv+reach).rgb+texture(image,uv-reach).rgb+
+    texture(image,uv+vec2(1.28,-2.4)*stepUV).rgb+texture(image,uv-vec2(1.28,-2.4)*stepUV).rgb);
+ float glare=smoothstep(.49,.92,spill.r)*smoothstep(.236,.54,spill.g);
+ outColor=mix(outColor,spill,.128*edge-.018);
+ outColor+=vec3(.111,.044,.012)*glare*(1.-outColor);
+ // Expose the shaded lab side as the lens moves out of the
+ // close-up. Keep the bright core and black point anchored.
+ float level=luma(outColor);
+ float close=1.-smoothstep(7.,100.,frame);
+ float shadows=smoothstep(.01,.078,level)*(1.-smoothstep(.10,.295,level));
+ float shoulder=smoothstep(.18,.43,level)*(1.-smoothstep(.45,.78,level));
+ outColor+=shadows*(vec3(.022,.012,.002)+close*vec3(.024,.009,.002));
+ outColor-=shoulder*vec3(.041,.025,.012);
+ outColor+=vec3(.022,.01,.002)*close*smoothstep(.17,.29,level)*(1.-smoothstep(.51,.76,level));
+ pixel=vec4(outColor,1.);
+}`)
+ // The gallery requests an opaque canvas. Use RGB8 so this copy
+ // never needs an alpha channel from the default framebuffer.
+ const map=gl.createTexture()
+ gl.bindTexture(gl.TEXTURE_2D,map)
+ for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR)
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
+ gl.bindTexture(gl.TEXTURE_2D,null)
+ let w=0,h=0
+ return s=>{
+   if((s.pass!==0&&s.pass!==3)||!gl.drawingBufferWidth||!gl.drawingBufferHeight)return
+   bind(p,s)
+   gl.bindTexture(gl.TEXTURE_2D,map)
+   if(w!==gl.drawingBufferWidth||h!==gl.drawingBufferHeight){
+     w=gl.drawingBufferWidth
+     h=gl.drawingBufferHeight
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null)
+   }
+   gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h)
+   gl.drawArrays(gl.TRIANGLES,0,3)
+   gl.bindTexture(gl.TEXTURE_2D,null)
  }
 }

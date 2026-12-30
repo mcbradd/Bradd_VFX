@@ -32,36 +32,36 @@ The visual references are the supplied film and the marked-up stills from it. Fr
 | [Self-intersection sweep](../tools/ashfall/arm/clearance.py) | Blender found no self-intersections in 1,240 rigid parts checked individually in the first pose or nine deforming pieces across all 361 poses. These include the sleeves, glove liners, legs, hood and breathing hoses. Shared vertices are excluded from the self-intersection test. |
 | Moving interfaces | Blender tested 548 pairs across 361 poses. The chest returns cleared the main pockets. These cleared the hip bags, and the front shoulder pieces cleared the sampled harness, hoses and sleeves. The test excludes other pairs, such as fasteners inserted into a mounting tile. |
 | Motion limits | Sampled edge lengths span 0.184 times rest length on the left hose at 158 to 2.354 on the right sleeve at 22. A point on the far little finger moves 114.2 mm in one frame at 26. Some hidden webbing and gussets still intersect during the reach. A separate 120° knee test caused thigh and calf overlap outside this take. |
-| [Camera sweep](../tools/ashfall/orbit-clearance.mjs) | 3,302,428 sampled camera centers. Minimum clearances were 147 mm to the padded lab and 212 mm to terrain. Loose stones and near-plane corners are outside this check. |
-| Frame comparison | Over 361 paired 1280 × 704 frames, mean full-scale RGB error fell from 9.12% to 8.60% overall. It changed from 11.31% to 11.07% in the estimated astronaut region. The region includes some background, and the score includes pose, lighting and framing. Both scores exceed 8%. |
-| Effects | The glove cleared at frame 21, hot cores first appeared at 111 and 331 and fracture glints appeared at 181. All four cues match. The settled window opening mask averaged 6.66% disagreement over 136 frames. The fingertip mask still disagrees by 33.71% on average. All 61 wake tips registered with 3.72% mean area error, 8.03% p95 and 1.79 px mean center distance. |
-| Full-shot checks | RGB error measured 6.81% for the projectile, 10.02% for the wake, 6.56% for sky and smoke, 10.29% for the hatch and 21.29% for hot pixels. Mean structural loss was 48.12%. The camera moves independently of the hips after the window breaks. |
+| [Camera sweep](../tools/ashfall/orbit-clearance.mjs) | 3,317,229 sampled camera centers. Minimum clearances were 147 mm to the padded lab, 193 mm to the pressure ridge bounds and 212 mm to terrain. Loose stones and near-plane corners are outside this check. |
+| Frame comparison | Over 361 paired 1280 × 704 frames, mean RGB error relative to full scale fell from 8.60% to 7.98%. Mean luma error measured 7.81%. The astronaut region still exceeds 8%. It includes some background, and the score includes pose, lighting and framing. |
+| Effects | The glove cleared at frame 21, hot cores first appeared at 111 and 331 and fracture glints appeared at 181. All four cues match. The settled opening mask averaged 7.40% disagreement over 136 frames. The near fingertip mask averaged 30.79% over 20 frames, peaking at 60.36% on frame 19. All 61 wake tips registered with 4.02% mean area error, 9.58% p95 and 1.74 px mean center distance. |
+| Full-shot checks | Mean structural loss measured 44.26%. Glove RGB error fell to 9.43%, glass to 9.37% and the eruption region to 8.47%. Hot pixels worsened from 21.29% to 21.60%. Bright streaks along the lava channels remain displaced during the pullback. Neither gesture timing nor overall color establishes a match across all domains. |
 | [Touch regression](../tools/ashfall/operator/review_touch.py) | The previous pitch clamp froze the model after the first vertical swipe in either direction. All twelve successive vertical drags changed the image with the new quaternion controller. Pinch, cancellation, re-entry and dragging across the stage boundary passed in Chrome touch emulation. No page scroll occurred in that environment on either build. Physical browser bounce remains unverified. |
-| Workstation | A 361-frame sequential WebGL run with one-pixel readback in Chrome on the RTX 4090 had a 4.2 ms p95 and 6.7 ms maximum. This measures draw and sync cost. Physical mobile, tablet and laptop budgets remain unverified. |
+| Workstation | Chrome on one RTX 4090 rendered all 361 frames with a one-pixel readback. The desktop profile took 3.6 ms p95 and 21.2 ms maximum. The coarse pointer profile took 3.1 ms p95 and 4.7 ms maximum, with mean RGB error of 7.98%. These measure draw and sync cost. Physical mobile, tablet and laptop budgets remain unverified. |
 
 ## Regional comparison
 
-The baseline is the previous suit in ec71796. The current results cover all 361 frame pairs at 24 fps. Each row uses the active exposures of its own reference mask. Regions overlap. Numbers are percentages, rounded to two decimals. [RGB error](../tools/ashfall/compare.py) measures mean absolute color difference relative to full scale. Structural loss uses 100 times one minus luma SSIM. [Timing and shape tests](../tools/ashfall/landmarks.py) run separately. The shot remains above the 8% target across several domains.
+The previous column uses the captured installation take from 9cab1f8. The current pass updates the light on the same rig, the glove reflection, the sill and the volcanic landscape. The current results cover all 361 frame pairs at 24 fps. Each row uses the active exposures of its own reference mask. Regions overlap. Numbers are percentages, rounded to two decimals. [RGB error](../tools/ashfall/compare.py) measures mean absolute color difference relative to full scale. Structural loss uses 100 times one minus luma SSIM. [Timing and shape tests](../tools/ashfall/landmarks.py) run separately. The shot remains above the 8% target across several domains.
 
 | Reference region | Previous RGB error | Current RGB error | Current structural loss |
 |---|---:|---:|---:|
-| Full | 9.12 | 8.60 | 48.12 |
-| Astronaut | 11.31 | 11.07 | 76.33 |
-| Hatch | 12.31 | 10.29 | 62.06 |
-| Glass | 13.11 | 10.59 | 62.57 |
-| Landscape | 7.70 | 7.68 | 39.37 |
-| Crater | 10.00 | 9.94 | 50.06 |
-| Sky smoke | 6.52 | 6.56 | 19.46 |
-| Lava field | 8.92 | 8.95 | 69.87 |
-| Hot pixels | 22.06 | 21.29 | 68.68 |
-| Gloves | 11.78 | 11.13 | 64.47 |
-| Eruption | 10.15 | 10.15 | 39.92 |
-| Projectile | 6.81 | 6.81 | 51.21 |
-| Projectile context | 8.60 | 8.54 | 48.78 |
-| Wake | 10.02 | 10.02 | 42.88 |
-| Broken glass | 12.27 | 9.49 | 63.68 |
-| Hole | 8.69 | 7.63 | 51.49 |
-| Fragments | 8.30 | 7.86 | 50.43 |
+| Full | 8.60 | 7.98 | 44.26 |
+| Astronaut | 11.07 | 10.00 | 70.59 |
+| Hatch | 10.29 | 9.47 | 57.28 |
+| Glass | 10.59 | 9.37 | 55.64 |
+| Landscape | 7.68 | 7.18 | 36.21 |
+| Crater | 9.94 | 8.65 | 45.90 |
+| Sky smoke | 6.56 | 6.46 | 18.56 |
+| Lava field | 8.95 | 8.23 | 64.07 |
+| Hot pixels | 21.29 | 21.60 | 67.15 |
+| Gloves | 11.13 | 9.43 | 55.60 |
+| Eruption | 10.15 | 8.47 | 35.19 |
+| Projectile | 6.81 | 6.41 | 46.10 |
+| Projectile context | 8.54 | 8.19 | 44.32 |
+| Wake | 10.02 | 9.84 | 40.52 |
+| Broken glass | 9.49 | 8.67 | 59.43 |
+| Hole | 7.63 | 7.05 | 49.86 |
+| Fragments | 7.86 | 7.55 | 45.55 |
 
 ## Rebuild
 

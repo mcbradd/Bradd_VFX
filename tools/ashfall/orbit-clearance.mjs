@@ -5,7 +5,7 @@
 import {readFileSync} from 'node:fs'
 import {stageSpace} from '../../studies/ashfall/stage-space.js'
 
-import {channelProfile} from '../../studies/ashfall/ground.js'
+import {channelProfile,crustBlock,pressureRidges} from '../../studies/ashfall/ground.js'
 
 const poses=JSON.parse(readFileSync(new URL('../../studies/ashfall/pose.json',import.meta.url)))
 if(poses.length!==361)throw Error('Expected 361 measured poses')
@@ -60,7 +60,9 @@ function vertex(x,z,r){
     +smooth(1.4,4.6,river)*(.24+.55*crag+.8*rock(.48,1))
     +smooth(1.55,3.3,x)*smooth(4.,7.6,r)*(.062+.28*rough)
     -.21*smooth(1.35,3.15,-x)*smooth(3.6,8.,r)
-    -.265*smooth(1.74,3.61,x)*smooth(4.9,7.31,z)
+    -.304*smooth(1.74,3.61,x)*smooth(4.9,7.31,z)
+    +smooth(1.48,3.95,x)*smooth(2.94,4.52,z)*(1-smooth(5.43,8,z))
+       *(.023+.044*crag+.051*rough+.056*sin(5.7*x+z*1.66))
   const bankWeight=smooth(1.15,2.48,z)*(1-smooth(15,21,r))
   const bankHeight=basin-wall*(1-bed)-.05*shelf
   return {x,z,r,pad,base,detail,bankWeight,bankHeight}
@@ -111,8 +113,32 @@ function camera(frame,yaw,pitch){
   const pivot=1.59+2.32*smooth(36,122,frame)
   return stageSpace({frame,yaw,pitch:min(1.12,max(-.86,pitch)),pivot},poses[frame])
 }
-const low={terrain:Infinity,habitat:Infinity,footing:Infinity}
-const hits={terrain:0,habitat:0,footing:0},worst={}
+// Ridges sit outside the moving foot masks. Bound each rotated block
+// including the full +/- .5 noise excursion and a 5 mm rounding margin.
+// Sorting by the nearest Z face lets most samples skip all these tests.
+function ridgeBounds(){
+  const instances=pressureRidges(),{positions}=crustBlock()
+  const bounds=[]
+  for(let i=0;i<instances.length;i+=8){
+    const [x,z,r,,angle,height,sx,sz]=instances.subarray(i,i+8)
+    const v=vertex(x,z,hypot(x,z))
+    if(v.bankWeight!==1||v.pad<.57||v.r<2.4)throw Error('Ridge inside variable terrain')
+    const y=v.bankHeight
+    let dx=0,dy=0,dz=0
+    for(let k=0;k<positions.length;k+=3){
+      const a=positions[k]*sx,b=positions[k+2]*sz
+      const u=cos(angle)*a-sin(angle)*b,w=sin(angle)*a+cos(angle)*b
+      dx=max(dx,abs(u)*1.26*r+.005)
+      dz=max(dz,abs(w)*1.26*r+.005)
+      dy=max(dy,(abs(positions[k+1]*height+.23*u-.14*w+.215)+.18)*r+.005)
+    }
+    bounds.push([x-dx,x+dx,y-dy,y+dy,z-dz,z+dz])
+  }
+  return bounds.sort((a,b)=>a[4]-b[4])
+}
+const ridges=ridgeBounds()
+const low={ridges:Infinity,terrain:Infinity,habitat:Infinity,footing:Infinity}
+const hits={ridges:0,terrain:0,habitat:0,footing:0},worst={}
 const round=v=>+v.toFixed(6)
 let samples=0
 function check(frame,degrees,pitch){
@@ -140,6 +166,11 @@ function check(frame,degrees,pitch){
   record('terrain',terrain)
   record('habitat',habitat)
   record('footing',footing)
+  for(const b of ridges){
+    if(b[4]-z>max(low.ridges,0))break
+    if(b[0]-x>max(low.ridges,0)||x-b[1]>max(low.ridges,0))continue
+    record('ridges',box(x,-h,z,...b))
+  }
   samples++
   return s.pitch
 }
@@ -186,10 +217,10 @@ const failures=Object.keys(hits).filter(k=>hits[k]>0)
 if(wrap.deltaDeg>.001)failures.push('pitch wrap')
 if(jumps.some(j=>j?.deltaDeg>.05))failures.push('abrupt pitch step')
 console.log(JSON.stringify({
-  samples,frames:361,yawStepDeg:1,inputPitchRad:pitches,
+  samples,ridgeCount:ridges.length,frames:361,yawStepDeg:1,inputPitchRad:pitches,
   units:'Local metres. Y down. Negative clearance means camera center inside the sampled proxy.',
   worst,hits,wrap,maxPitchChangePerDegree:slopes,residualAcrossOneOver8192Degree:jumps,
-  limitations:'Discrete sweep. Padded lab box and terrain triangles, excluding loose stones, individual details and near-plane corners. Pitch changes over 0.1 degrees refined by bisection. Residual above 0.05 degrees or yaw seam above 0.001 degrees flagged.',
+  limitations:'Discrete sweep. Padded lab and pressure ridge boxes plus terrain triangles, excluding loose clinker, individual details and near-plane corners. Pitch changes over 0.1 degrees refined by bisection. Residual above 0.05 degrees or yaw seam above 0.001 degrees flagged.',
   failures
 },null,2))
 if(failures.length)process.exitCode=1

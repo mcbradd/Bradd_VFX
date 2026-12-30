@@ -5,6 +5,9 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {createHash}=require('node:crypto')
 const site=process.env.SITE||'http://127.0.0.1:8241/'
+// Track both delivery paths. Fault injection must also cover the
+// original WAV when the packed request falls back.
+const soundtrack=/\/redline\.(?:wgp|wav)(?:\?|$)/
 const out=process.env.EVIDENCE||'.git/qa/redline-playback'
 // Rosso Foley rendered by tools/redline-foley.mjs.
 const pcmHash='b813144357bd20481366d892f8251f2e78775ca4f78282b8704d813f0a190366'
@@ -78,7 +81,7 @@ async function open(browser,width,height,touch=false,reduced=true){
 async function layout(browser,width,height,touch){
   const {page,errors,hit}=await open(browser,width,height,touch)
   const requests=[]
-  page.on('request',r=>{if(r.url().includes('redline.wav'))requests.push(r.url())})
+  page.on('request',r=>{if(soundtrack.test(r.url()))requests.push(r.url())})
   await page.goto(site+'?shot=redline')
   await page.waitForSelector('#studio.cinema.ready')
   assert.equal(await page.getAttribute('#roll','aria-label'),'Play shot')
@@ -323,7 +326,7 @@ async function failedLoad(browser){
   })
   let release
   const pending=new Promise(resolve=>{release=resolve})
-  await page.route('**/redline.wav*',async route=>{
+  await page.route(soundtrack,async route=>{
     await pending
     await route.fulfill({status:503})
   })
@@ -346,7 +349,7 @@ async function failedLoad(browser){
   await hit('#sound')
   await page.waitForFunction(()=>document.querySelector('#sound').textContent==='Retry sound')
   assert.equal(await page.getAttribute('#sound','aria-pressed'),'false')
-  await page.unroute('**/redline.wav*')
+  await page.unroute(soundtrack)
   await hit('#sound')
   await page.waitForFunction(()=>window.active&&trace.time>0)
   assert.equal(await page.textContent('#sound'),'Sound on')
@@ -459,7 +462,7 @@ async function delayedLoad(browser){
   })
   let release
   const pending=new Promise(resolve=>{release=resolve})
-  await page.route('**/redline.wav*',async route=>{
+  await page.route(soundtrack,async route=>{
     await pending
     await route.continue()
   })

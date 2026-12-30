@@ -69,6 +69,13 @@ in vec3 world,rest,N,T,bary,weightsColor;
 in vec2 uv;
 in float handed;
 uniform float studio,lightAngle;
+uniform vec3 helmetCenter,vestCenter,leftArm,rightArm;
+// Approximate the solid angle obscured by adjacent moving volumes.
+// Evaluate against a wrapped cosine for the broad, diffuse overhead sky.
+float cover(vec3 p,vec3 n,float radius){
+ float d2=max(dot(p,p),radius*radius);
+ return clamp(.32+.68*dot(p,n)*inversesqrt(d2),0.,1.)*radius*radius/d2;
+}
 uniform sampler2D paint,bump,surface,detail;
 out vec4 pixel;
 float boxLight(vec2 q,vec2 size,float blur){
@@ -141,6 +148,17 @@ void main(){
  color=mix(color,vec3(.19,.155,.112),chip*.81);
  color*=dirt*(.98+.09*(wear.b-.5)*textile);
  color=mix(color,vec3(.02,.026,.042),visor);
+ if(studio<.5){
+   // Broaden the lobe on the weathered enamel and filter glints from
+   // partially resolved bevels as the operator moves away from the hatch.
+   float spread=dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n));
+   rough=min(.96,sqrt(rough*rough+.105*coating+.06*metal+min(.24,.24*spread)));
+   delta.xy*=1.+.49*textile+.19*coating;
+   color*=1.+(.24+.68*textile)*(wear.b-.5)-.23*chip;
+   color*=1.+.15*(wear.r-.5);
+   color.g+=.045*smoothstep(.13,.3,color.r-color.g);
+   color.r+=.083*smoothstep(.13,.3,color.r-color.g)*(1.-visor);
+ }
  delta.xy*=mix(.91,.016,visor);
  delta.xy+=(wear.rb-.5)*(.024+.067*textile)*(1.-visor);
  n=normalize(mat3(t,b,n)*delta);
@@ -165,41 +183,97 @@ void main(){
    vec2 d=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.);
    shade+=.25*texture(depthField,lightCoord+vec3(stepUV*d,0.));
  }
- vec3 h=(.09+.91*shade)*brdf(n,eye,normalize(key),diffuse,f0,rough)*mix(vec3(6.18,3.38,1.68),vec3(3.2,3.12,3.04),studio);
- h+=brdf(n,eye,normalize(fill),diffuse,f0,rough)*mix(vec3(.63,.437,.378),vec3(1.18,1.22,1.31),studio);
- h+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*mix(vec3(6.9,3.38,1.32),vec3(2.76,1.65,.9),studio);
  float bounce=pow(max(.0,n.y),2.);
- vec3 sky=mix(vec3(.087,.054,.047),vec3(.24,.253,.29),studio)*(.84-.16*n.y);
- sky+=mix(vec3(.37,.071,.009),vec3(.13,.12,.107),studio)*bounce;
- vec3 lit=h*(.29+.71*ao)+diffuse*sky*ao*(.78+.22*shade);
- lit+=reflectance*fresnel(f0,facing)*ao*(.15+.72*(1.-rough)+.16*metal);
  float flash=(1.-studio)*(.47*exp(-.131*abs(frame-181.))+.25*exp(-.125*abs(frame-115.)));
- lit+=vec3(1.,.315,.067)*flash*max(0.,-n.x)*(.06+diffuse);
- lit*=1.+(energy-.65)*.35;
  float contact=1.-.77*smoothstep(-.089,.0,rest.y);
- lit*=contact*(1.-.24*studio*textile*(1.-metal));
- // Filtered fill from the warm instrument wall and the broad studio cards.
- // The extra grazing response helps separate the folded edges from the seals.
  float welt=pow(1.-facing,3.)*smoothstep(-.28,.76,dot(n,normalize(key)));
- lit+=(1.-studio)*vec3(.89,.381,.144)*welt*(.34+.66*shade)*ao;
- lit+=studio*vec3(.38,.427,.52)*welt*.23*ao*(1.-.82*textile);
- lit+=diffuse*ao*(1.-studio)*vec3(.079,.043,.029);
- lit*=mix(vec3(.695,.581,.506)+vec3(.26,.26,.26)*smoothstep(.06,.49,max(color.g,color.b)),vec3(1.),studio);
+ vec3 lit;
+ // Preserve the inspector light blends, including their evaluation
+ // order, so the studio reference views retain their original rounding.
+ if(studio>.5){
+   vec3 h=(.09+.91*shade)*brdf(n,eye,normalize(key),diffuse,f0,rough)*mix(vec3(6.18,3.38,1.68),vec3(3.2,3.12,3.04),studio);
+   h+=brdf(n,eye,normalize(fill),diffuse,f0,rough)*mix(vec3(.63,.437,.378),vec3(1.18,1.22,1.31),studio);
+   h+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*mix(vec3(6.9,3.38,1.32),vec3(2.76,1.65,.9),studio);
+   vec3 sky=mix(vec3(.087,.054,.047),vec3(.24,.253,.29),studio)*(.84-.16*n.y);
+   sky+=mix(vec3(.37,.071,.009),vec3(.13,.12,.107),studio)*bounce;
+   lit=h*(.29+.71*ao)+diffuse*sky*ao*(.78+.22*shade);
+   lit+=reflectance*fresnel(f0,facing)*ao*(.15+.72*(1.-rough)+.16*metal);
+   lit+=vec3(1.,.315,.067)*flash*max(0.,-n.x)*(.06+diffuse);
+   lit*=1.+(energy-.65)*.35;
+   lit*=contact*(1.-.24*studio*textile*(1.-metal));
+   // Filtered fill from the warm instrument wall and the broad studio cards.
+   // The extra grazing response helps separate the folded edges from the seals.
+   lit+=(1.-studio)*vec3(.89,.381,.144)*welt*(.34+.66*shade)*ao;
+   lit+=studio*vec3(.38,.427,.52)*welt*.23*ao*(1.-.82*textile);
+   lit+=diffuse*ao*(1.-studio)*vec3(.079,.043,.029);
+   lit*=mix(vec3(.695,.581,.506)+vec3(.26,.26,.26)*smoothstep(.06,.49,max(color.g,color.b)),vec3(1.),studio);
+ }else{
+   vec3 p=world-anchor;
+   vec3 head=helmetCenter-p,vest=vestCenter-p;
+   float shell=smoothstep(1.61,1.68,-rest.y);
+   float hood=cover(head,n,.185)*(1.-shell);
+   float body=cover(vest,n,.186);
+   float sleeves=cover(leftArm-p,n,.104)+cover(rightArm-p,n,.104);
+   float visibility=ao*ao*(1.-.94*hood)*(1.-.96*body)*max(.14,1.-.93*sleeves);
+   // Soft overhead skylight reaches upward-facing folds and the top of
+   // the helmet. The head cuts off that light as the operator bows.
+   float up=.5-.5*n.y;
+   float overhead=cover(head,vec3(0.,-1.,0.),.198)*(1.-shell);
+   vec3 sky=vec3(.045,.018,.01)+vec3(.349,.263,.232)*up*up*up;
+   sky*=1.-.85*overhead;
+   sky+=vec3(.064,.015,.003)*bounce;
+   vec3 h=brdf(n,eye,normalize(fill),diffuse,f0,rough)*vec3(.409,.274,.222);
+   float high=smoothstep(1.26,1.62,-p.y);
+   float armor=coating*smoothstep(1.18,1.39,-rest.y);
+   lit=(diffuse*sky+h)*visibility;
+   // Cool skylight striking enamel from above, warm reflection off the
+   // lab wall to the left and a diffuse furnace on the opposite side.
+   float wallLight=pow(max(0.,-n.x),2.);
+   float fire=pow(max(0.,n.x),2.);
+   lit+=visibility*(diffuse+.012)*(vec3(.074,.02,.006)*wallLight+
+                             vec3(.17,.037,.008)*fire*(.41+.59*shade));
+   // Broad grazing return from the hot horizon. Dull seams absorb
+   // most of it, while enamel and exposed steel catch the setting sun.
+   float cloth=textile*(1.-metal);
+   vec3 direct=brdf(n,eye,normalize(key),diffuse,f0,rough)*vec3(3.63,1.458,.471);
+   direct+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*vec3(1.32,.52,.13);
+   lit+=direct*(.055+.945*shade)*(.095+.905*visibility)*(1.-.68*cloth)*(1.-.51*metal);
+   lit+=reflectance*fresnel(f0,facing)*visibility*(.042+.082*(1.-rough)+.048*metal);
+   lit+=vec3(.55,.157,.039)*welt*(.23+.77*shade)*visibility*(1.-.84*cloth);
+   // Low amber light grazes the dome and shoulder.
+   float sun=pow(max(0.,dot(n,normalize(key))),2.);
+   float clearcoat=pow(max(0.,dot(n,normalize(normalize(key)+eye))),22.);
+   lit+=vec3(.598,.286,.091)*clearcoat*visibility*(.14+.86*shade)*armor*(1.-.81*shell);
+   lit+=sun*vec3(1.27,.557,.169)*visibility*(.28+.72*shade)*high*(.07+.93*coating);
+   lit+=vec3(1.,.315,.067)*flash*max(0.,-n.x)*(.029+diffuse)*visibility;
+   // Broad fabric sheen is strongest across raised folds, while
+   // downward-facing folds stay dark under the rigid guards.
+   float nap=smoothstep(.55,.82,finish.g)*cloth;
+   float fibre=pow(max(0.,dot(n,normalize(vec3(-.21,-.91,-.47)))),4.);
+   lit+=vec3(.027,.024,.021)*nap*fibre*visibility*(.32+1.36*wear.b);
+   lit*=1.-.27*cloth;
+   // Tint from the lab side. Close to the glass the fingertips lose
+   // sky visibility and the warm pressure wall fills in the gauntlet.
+   float distanceToWall=dot(p.xz+vec2(1.28,.94),vec2(.951,-.31));
+   float lab=1.-smoothstep(.03,.81,distanceToWall);
+   lit*=1.-.46*lab;
+   lit+=vec3(.265,.162,.125)*visibility*(diffuse+.01)*lab*(.45+.55*up);
+   float gap=smoothstep(.036,.161,distanceToWall);
+   lit*=mix(vec3(.26,.34,.37),vec3(1.),gap);
+   lit*=1.-.58*overhead;
+   // The overhead strip above the window reaches the raised sleeve
+   // but falls away as the operator steps back from the wall.
+   float grazing=pow(1.-facing,3.);
+   float edge=clamp(-n.y+.54*n.x+.31*n.z,0.,1.);
+   float apron=(1.-smoothstep(.34,.86,distanceToWall))*(1.-shell);
+   float lintel=apron*ao*(.27+.73*edge)*(.21+.79*gap);
+   lit+=vec3(.092,.042,.021)*(diffuse+.009+.029*cloth)*lintel;
+   lit+=vec3(.189,.067,.026)*grazing*lintel*(.49+wear.b);
+   lit+=vec3(.054,.037,.026)*nap*fibre*apron*ao*(.29+wear.b);
+   lit*=contact*(1.+(energy-.65)*.35);
+   lit*=mix(vec3(.808,.711,.662),vec3(1.264,1.232,1.206),high);
+ }
  vec3 c=pow(max(vec3(0.),lit*(1.+lit*.18)/(1.+lit*.72)),vec3(.454545));
- float shell=smoothstep(1.62,1.68,-rest.y)*(1.-studio);
- // Warm grazing light on the dome and the varnished identification band.
- float enamel=smoothstep(.28,.68,color.r);
- float grazing=pow(1.-facing,3.)*max(0.,dot(n,normalize(key)));
- c+=shell*(enamel*vec3(.018,.014,.011)*(.47+.52*ao)+
-       vec3(.41,.21,.084)*grazing*(.36+.64*shade));
- // Raking light is strongest along clear, exposed armor bevels.
- // Preserve the dark, absorbent folds of the pressure hood and sleeves.
- float backlight=pow(max(0.,dot(n,normalize(rim))),2.);
- float edge=smoothstep(.48,1.,1.-facing);
- c+=vec3(.56,.289,.104)*(1.-studio)*backlight*(.24+.76*edge)*ao*(.35+.65*shade);
- c*=1.-(1.-studio)*(.085+.17*textile)*(1.-grazing);
- c*=1.-.087*shell;
- c.r+=shell*.048*smoothstep(.12,.38,color.r-color.g);
  if(visor>.001){
    // The smoked shield picks up the bright sky and the real pressure
    // wall. Intersect the reflected ray with the lab plane in stage metres.
@@ -216,13 +290,15 @@ void main(){
      float seam=abs(abs(pane.x)-.24);
      float rail=exp(-60.*seam)+.54*exp(-68.*abs(abs(pane.y)-.568));
      float arc=pow(1.-facing,3.);
-     float sky=1.-smoothstep(-.69,-.25,reflectRay.y);
-     vec3 horizon=mix(vec3(.013,.009,.012),vec3(.098,.101,.11),sky);
-     horizon+=pow(max(0.,dot(reflectRay,normalize(key))),36.)*vec3(.96,.55,.28);
+     float sky=1.-smoothstep(-.78,-.08,reflectRay.y);
+     vec3 horizon=mix(vec3(.013,.009,.012),vec3(.121,.126,.151),sky);
+     horizon+=pow(max(0.,dot(reflectRay,normalize(key))),24.)*vec3(.93,.51,.199);
      vec3 window=vec3(.013,.009,.008)+vec3(.095,.061,.047)*rail;
-     window+=vec3(.038,.045,.049)*sky*smoothstep(-.20,.06,pane.y);
+     window+=vec3(.073,.083,.09)*sky*(1.-smoothstep(-.27,.12,pane.y));
      glass=mix(horizon,window,block)+.087*c;
-     glass+=arc*mix(vec3(.21,.134,.092),vec3(.93,.56,.31),smoothstep(-.2,.75,n.x));
+     glass+=arc*mix(vec3(.43,.258,.175),vec3(1.,.69,.41),smoothstep(-.2,.75,n.x));
+     glass+=vec3(.262,.215,.193)*arc*sky;
+     glass+=vec3(.09,.046,.023)*pow(1.-facing,5.);
    }
    c=mix(c,glass,visor);
  }
@@ -420,7 +496,8 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,
     loadTake(import.meta.url,signal,check)])
  check()
- const u=Object.fromEntries(['detail','studio','lightAngle'].map(k=>[k,gl.getUniformLocation(shader,k)]))
+ const fields=['detail','studio','lightAngle','helmetCenter','vestCenter','leftArm','rightArm']
+ const u=Object.fromEntries(fields.map(k=>[k,gl.getUniformLocation(shader,k)]))
  const stride=16*names.length
  const take=new Float32Array(data)
  if(take.length!==stride*poses.length)throw Error('Mismatched Ashfall performance')
@@ -485,6 +562,13 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
     gl.bindTexture(gl.TEXTURE_2D,depth)
     gl.uniform1i(lit[2],4)
     gl.uniform1f(u.studio,studio?1:0)
+    // The four occluders follow the same skin matrices as the mesh.
+    if(!studio){
+      gl.uniform3fv(u.helmetCenter,render.point(f,'head',0,-1.775,0))
+      gl.uniform3fv(u.vestCenter,render.point(f,'chest',0,-1.385,0))
+      gl.uniform3fv(u.leftArm,render.point(f,'Lupper',.239,-1.38,0))
+      gl.uniform3fv(u.rightArm,render.point(f,'Rupper',-.239,-1.38,0))
+    }
     gl.uniform1f(u.lightAngle,s.lightAngle||0)
     gl.activeTexture(gl.TEXTURE3)
     gl.bindTexture(gl.TEXTURE_2D,detail)

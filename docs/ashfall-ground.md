@@ -12,6 +12,10 @@ The tracked camera, free camera and diagnostic views draw one continuous set. Th
 
 Molten material flows past islands of crust using two time offsets. Each offset reaches zero weight at its reset. Evaluate the two branch distances separately near the fork, then blend the emitted light. Mixing the two signed distances first creates a false bright line between the channels. The smaller spill darkens during the pullback. This is an authored cooling cue, without a fluid solver. The inferred bed curves cannot align with every exposure in the film.
 
+The east bank uses 465 instances of one closed 80-triangle rock. The blocks share a draw call and have individually rotated, uneven crowns. Their positions follow the two beds. The sweep bounds all 465 using the full range of the vertex displacement. These fixed ridges stay outside the boot contact region.
+
+The rear orbit revealed a glowing line across the hillside. It occurred where the unsigned distance to the encircling stream blended into a negative distance to a channel. The shader now evaluates the ring independently, then blends the two light contributions over the transition. Inspect a reverse view at yaw 1.6 and pitch 0.23 radians on frames 0 and 280 after changing the beds.
+
 ## Checks
 
-The current pass covers 361 exposures and eight frames with five additional viewpoints each. The camera center sweep sampled 3,302,428 positions with minimum clearance of 0.212 m to terrain and 0.148 m to the lab proxy. It excludes small dressing, individual rocks and the corners of the near clip plane. The boot shadows approximate foot contact. See [the WIP measurements](ashfall-take.md#evidence-and-open-issues) for timings and remaining visual errors.
+The current pass covers 361 exposures and eight frames with five additional viewpoints each. The camera center sweep sampled 3,317,229 positions. Minimum clearances measured 0.212 m to terrain, 0.147 m to the lab proxy and 0.193 m to the pressure ridge bounds. It excludes small dressing, loose clinker and the corners of the near clip plane. The boot shadows approximate foot contact. See [the WIP measurements](ashfall-take.md#evidence-and-open-issues) for timings and remaining visual errors.
