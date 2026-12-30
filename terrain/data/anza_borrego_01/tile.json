@@ -3004,43 +3004,43 @@
         "ent_canopy_shade_a": {
           "bytes": 6155,
           "file": "entity-scene-lod1.json",
-          "sha256": "f2e2ec673061c6eb973f78c4ad88006d3c2c9aaa16eb0aebec228d46542e6377",
+          "sha256": "ccd944ab8869476cdd3a3fa0e26f96ff68faf162cdbc07620372f9b9cdd475e6",
           "source_sha256": "a4d9d55ec76f069666057a2abd73f8ea4bf62ea924dfc323addd32541b57b45f"
         },
         "ent_fence_segment_a": {
           "bytes": 6158,
           "file": "entity-scene-lod1.json",
-          "sha256": "1238125f92770acc8a58dc93950af159ee1ea79b00b3251401ab4e905cc8e554",
+          "sha256": "80843f7cd917782ddef8abda1c78b52754df5f037f605899cbfc483e9ce8f444",
           "source_sha256": "7d31976a965daab5900bf03254dd6ff2ad2718f216f5670d2aca9bdcb636d7c4"
         },
         "ent_generator_portable_a": {
           "bytes": 6266,
           "file": "entity-scene-lod1.json",
-          "sha256": "b9c437caf59df397218ccf19254b8e77c0f12efa1360a29906002dd8f52d7d23",
+          "sha256": "8f0681c3ab46129bd83a20d35ae4af8173f650b1eab3e285c713afeb3086c045",
           "source_sha256": "41fc54986baab88628cfcfce1f2bb80c95799f494cec95e099ea199e4fff46b4"
         },
         "ent_mast_comms_a": {
           "bytes": 6133,
           "file": "entity-scene-lod1.json",
-          "sha256": "74ebe388aa4e9d6de9799386208abeed83b8d72cc4f95f9ce378cb3f49e805cd",
+          "sha256": "5ebffc5d2257c3e6981128d98c905df3535ea7c6a4378a310c05891ee87f0889",
           "source_sha256": "7796996a1de97db2a315d11e8191773af68df1d8934ccf721e9b18c9870c7634"
         },
         "ent_tank_water_a": {
           "bytes": 6124,
           "file": "entity-scene-lod1.json",
-          "sha256": "d22469eb3eda23ea7e11ecf7bdb285942c350168b02e03bd2db88c52de0a68b6",
+          "sha256": "f9ec7263151b8aa8b52e9e8dfc035c3b9730f034f63095cf0efd24590944e555",
           "source_sha256": "f495057941123584d8f90d844e584d157115d934460edddcadc6fed5ca13a01a"
         },
         "ent_uas_quad_a": {
           "bytes": 6113,
           "file": "entity-scene-lod1.json",
-          "sha256": "dd3096f216068c6c98b46902144049389d5c11f7a9e6cbdd289b684760e1d3fc",
+          "sha256": "8140f343e32df41028b5af70f608ef543facfad36631f3a8de6b4df5f5e1ad65",
           "source_sha256": "9465d3fdfa367a52d5fd45db2218c9299cea450659d78fac9bd4516059ad35df"
         },
         "ent_vehicle_wheeled_a": {
           "bytes": 6155,
           "file": "entity-scene-lod1.json",
-          "sha256": "91c3b1f1fb244612135e3d5c20b0095adb690780dd2ce598020ced9d1c8a69cb",
+          "sha256": "dcadcd9ec00f7664a18ca2af4e12276a44da97a8c5c1903b2106d607c39f8e02",
           "source_sha256": "1a530b49465b7b3089dbf515c22dd55be80dcda2fe7c737b936e75840d063834"
         }
       },

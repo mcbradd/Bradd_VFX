@@ -74,7 +74,7 @@
       "vertices": 1604
     },
     {
-      "bytes": 2507788,
+      "bytes": 1413208,
       "file": "ent_fence_segment_a_LOD1_scene.glb",
       "fit_to_bounds": true,
       "material": {
@@ -88,19 +88,19 @@
             "channels": "rgba",
             "color_space": "srgb",
             "mime": "image/png",
-            "sha256": "c91fd63008a60fe3d1c0ff9e28aed8e387fd832dcd3ae568dae0c7b0c1ed6b1f"
+            "sha256": "9d1ae55e5a8a4c84baf795b28332ff1539db199b12dccd20f418dcbd1f89d9bf"
           },
           "metallic_roughness": {
             "channels": "g_roughness_b_metallic",
             "color_space": "linear",
             "mime": "image/png",
-            "sha256": "c05b0cda446e14959f18cf55439a5743e9c66e27fe3f2b69174c7c56e77a98de"
+            "sha256": "fd8f60cc8063484f6219fbe7a3a2520a7d50fc2c13e051c6d0e8eb45ae161712"
           },
           "normal": {
             "channels": "rgb_tangent_xyz",
             "color_space": "linear",
             "mime": "image/png",
-            "sha256": "c6bc1775e8c28995e0d9e3fcfdf741c0dccc34136fb26ba7b7ca6a13616587f3"
+            "sha256": "5961dc54072d97b6521779021f33566c5459ebdd5948281ee131781d94323f4f"
           }
         },
         "model": "gltf_metallic_roughness"
@@ -112,7 +112,7 @@
         "yaw_degrees": 0
       },
       "primitives": 1,
-      "sha256": "0d3577b57935affc5e5f246898d2581d4ea608b1bd7a509cffcffb9bbaa1c87c",
+      "sha256": "57317982ca731e17d35042d814810f318b2a97cebffe5cf8c49636fd4e11ddc8",
       "source_sha256": "25d623b3d7af2aaad8ddd69ab089f10110530b75121484f422b0ec681a967c83",
       "texture_bytes": 16777212,
       "tris": 951,

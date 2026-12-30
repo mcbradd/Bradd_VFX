@@ -74,7 +74,7 @@
       "vertices": 4919
     },
     {
-      "bytes": 2166440,
+      "bytes": 1581712,
       "file": "ent_vehicle_wheeled_a_LOD1_scene.glb",
       "fit_to_bounds": true,
       "material": {
@@ -88,19 +88,19 @@
             "channels": "rgba",
             "color_space": "srgb",
             "mime": "image/png",
-            "sha256": "7207129ab7d97cc7b64de466eef968201abbf13c1c6964a026589dac0523bedd"
+            "sha256": "b09b8f5f8ba2e619c7af52ccd981d67d4e461a634306601cd1f3a81c016029ef"
           },
           "metallic_roughness": {
             "channels": "g_roughness_b_metallic",
             "color_space": "linear",
             "mime": "image/png",
-            "sha256": "2af56447dd5ae57a9fb0534e5c9a8b45f081f51caa460cca3eaa87e0a8dcde34"
+            "sha256": "478aba6677dbf970369cdd1dbdfca30bae3c7c293fd0a672945b6fef189c303d"
           },
           "normal": {
             "channels": "rgb_tangent_xyz",
             "color_space": "linear",
             "mime": "image/png",
-            "sha256": "d2d0c72c0473e36af8076ea4ed1269cb1c852f021bc03b986265568f5d08ad04"
+            "sha256": "b43a49a554f363fb198190a6a1b28e34154cb0f4360dff346dafde853edfb5e7"
           }
         },
         "model": "gltf_metallic_roughness"
@@ -112,7 +112,7 @@
         "yaw_degrees": 0
       },
       "primitives": 1,
-      "sha256": "df50d2de8a0a9658430a9596c7d90dd7e0a812977ae94ff0e397b762d70b68fe",
+      "sha256": "b2d4e9f94af982f70b2836a4ce360be191df169e22b22e81ccb21ed5058a9796",
       "source_sha256": "1b248b3031154c00b9375c212369271e5dffbb93dabcc161f1aa37d0a41ee066",
       "texture_bytes": 16777212,
       "tris": 3560,
