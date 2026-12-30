@@ -79,7 +79,7 @@
 <a href="studies/#bloom"><img loading="lazy" src="studies/bloom-sm.webp" alt=""><div>Bloom</div></a>
 <a href="studies/#orrery"><img loading="lazy" src="studies/orrery-sm.webp" alt=""><div>Orrery</div></a>
 <a href="studies/field/"><img loading="lazy" src="studies/lab/pilot.webp" alt=""><div>Borrowing time</div></a>
-<a href="studies/lab/?study=smoke"><img loading="lazy" src="studies/lab/smoke.webp?v=8" alt=""><div>Pressure</div></a>
+<a href="studies/lab/?study=smoke"><img loading="lazy" src="studies/lab/smoke.webp?v=pressure2" alt=""><div>Pressure</div></a>
 <a href="studies/lab/?study=fire"><img loading="lazy" src="studies/lab/fire.webp" alt=""><div>Flash point</div></a>
 <a href="studies/lab/?study=engine"><img loading="lazy" src="studies/lab/engine.webp" alt=""><div>Spool up</div></a>
 <a href="studies/lab/?study=silk"><img loading="lazy" src="studies/lab/silk.webp" alt=""><div>Mantle</div></a>
@@ -171,7 +171,7 @@ function syncScenes(){
     scenes.classList.remove('animated')
     return
   }
-  if(!sheet.src) sheet.src='scene-loops.mp4?v=6'
+  if(!sheet.src) sheet.src='scene-loops.mp4?v=pressure2'
   sheet.play().catch(()=>scenes.classList.remove('animated'))
 }
 sheet.onplay=()=>{ if(!sheet.paused) frameId=sheet.requestVideoFrameCallback(paintScenes) }

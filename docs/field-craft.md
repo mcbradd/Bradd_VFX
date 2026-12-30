@@ -26,6 +26,10 @@ For a new effect, use an image reference for silhouette and value grouping. Nano
 
 **Pressure timing study.** In [the boiler room](../studies/lab/?study=smoke), scrub from 13.88 to 13.92 seconds. The hiss builds before the seam opens. Frame 333 holds the steel and frame 334 shows the first flash. A windowed analysis of the original stereo mix separates low impacts from high-frequency hiss. Sample both curves at the current media position, including on reverse seeks. Follow the [cue sheet and shader references](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure.md) to reproduce the shot and test a slow frame during playback.
 
+**Follow the smoke.** Pause at 11.8 seconds and orbit above the furnace. Black smoke rises from the chimney and spreads sideways when it reaches the ceiling. Keep the white relief steam on a separate path so it cannot erase the column. [Ceiling jet research](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir84-2856.pdf#page=12) · [Volume and lighting notes](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure-effects.md)
+
+**Check the rocking.** Track a handwheel against the two fixed lamps from frames 318 to 333. Subtract camera motion before measuring the swing. Watch the lower frame in Clay as the barrel rises, then use Split to see how the jacket bends around the rivets. Check the area of the flash as well as the peak frame. A small white core can reach full brightness while most of the room stays dark. [Rig and deformation](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure-foundry.md) · [Film comparison](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure-fidelity.md)
+
 <a id="post-18"></a>
 
 ## 18 · Test the generated rig under rotation

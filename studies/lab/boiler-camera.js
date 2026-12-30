@@ -1,39 +1,46 @@
 import {T,V,scene,key,environment} from './common.js'
-import {optics} from './boiler-post.js?v=8'
+import {optics} from './boiler-post.js?v=pressure2'
+import {frontVent} from './boiler-motion.js?v=pressure2'
 import {failure} from './boiler-cues.js?v=8'
 
 // Seconds, camera in metres, yaw/pitch/roll in radians, focal length in pixels
 // at a 354 px gate. Fit to instrument centres, their projected ellipses,
 // the two lamp housings, furnace and drum with a rail acceleration penalty.
 const rail=[
- [0.0000,-0.3530,1.8766,5.6804,1.0755,0.0191,-0.0006,214.6865],
- [1.5000,-0.2989,1.8927,5.7174,1.0303,-0.0065,0.0048,212.7033],
- [2.0000,-0.2270,1.9121,5.7521,0.9721,-0.0325,0.0093,209.8226],
- [2.5000,-0.1217,1.9344,5.7823,0.8883,-0.0608,0.0097,205.5668],
- [3.0000,0.0488,1.9477,5.8297,0.7984,-0.0856,0.0094,201.0777],
- [3.5000,0.3198,1.9431,5.8506,0.7361,-0.0787,0.0179,202.3845],
- [4.0000,0.7031,1.8996,5.8808,0.6913,-0.0583,0.0192,204.9736],
- [4.5000,1.1341,1.8284,5.8822,0.6750,-0.0323,0.0143,213.7324],
- [5.0000,1.5566,1.7389,5.8764,0.6849,-0.0094,0.0099,225.3531],
- [5.5000,1.9394,1.6415,5.8663,0.6790,0.0129,0.0059,236.0940],
- [6.0000,2.2464,1.5409,5.8648,0.6669,0.0363,0.0021,245.8249],
- [6.5000,2.4767,1.4397,5.8808,0.6569,0.0676,-0.0007,253.8376],
- [7.0000,2.6616,1.3389,5.9034,0.6331,0.1121,-0.0021,260.0111],
- [7.5000,2.8114,1.2395,5.9399,0.6131,0.1686,-0.0030,264.4535],
- [8.0000,2.9354,1.1403,5.9932,0.6030,0.2241,-0.0043,267.5532],
- [8.5000,3.0502,1.0449,6.0603,0.5951,0.2792,-0.0061,269.8190],
- [9.0000,3.1655,0.9540,6.1393,0.5859,0.3254,-0.0078,271.7252],
- [9.5000,3.2834,0.8666,6.2328,0.5793,0.3539,-0.0090,273.3814],
- [10.0000,3.4063,0.7817,6.3444,0.5754,0.3649,-0.0093,274.5155],
- [10.5000,3.5355,0.6995,6.4753,0.5725,0.3635,-0.0074,275.4091],
- [11.0000,3.6700,0.6201,6.6274,0.5704,0.3549,-0.0018,275.9750],
- [11.5000,3.8063,0.5431,6.8004,0.5716,0.3374,0.0075,276.0223],
- [12.0000,3.9452,0.4729,6.9826,0.5679,0.3167,0.0147,277.0097],
- [12.5000,4.0838,0.4088,7.1749,0.5655,0.2944,0.0196,278.0489],
- [13.0000,4.2195,0.3499,7.3722,0.5630,0.2727,0.0242,279.6543],
- [13.5000,4.3503,0.2950,7.5721,0.5628,0.2528,0.0298,281.8630],
- [14.0000,4.4793,0.2463,7.7699,0.5612,0.2413,0.0330,285.2861],
- [15.0000,4.6074,0.1993,7.9679,0.5610,0.2297,0.0355,288.9915],
+ [0.00000,-0.33333,1.93083,5.77327,1.03109,-0.03572,0.01935,227.13638],
+ [0.33333,-0.33014,1.93055,5.77550,1.02848,-0.03566,0.01936,226.98150],
+ [0.66667,-0.32274,1.92976,5.78012,1.02714,-0.03647,0.01946,226.64928],
+ [1.00000,-0.30997,1.92932,5.78581,1.02162,-0.03974,0.01987,224.48183],
+ [1.33333,-0.28885,1.93072,5.80028,1.00599,-0.04580,0.02064,218.73035],
+ [1.66667,-0.25984,1.93630,5.81550,0.96746,-0.05531,0.02202,209.84723],
+ [2.00000,-0.22733,1.94446,5.82873,0.92293,-0.06644,0.02326,203.18334],
+ [2.33333,-0.15782,1.95396,5.85168,0.86980,-0.08239,0.02552,197.33270],
+ [2.50000,-0.10791,1.96276,5.86936,0.82994,-0.09544,0.02751,193.62057],
+ [3.00000,0.27800,1.97604,5.80000,0.83200,-0.09240,0.01908,188.36232],
+ [3.50000,0.69100,1.97603,5.73800,0.83200,-0.08417,0.01105,188.27614],
+ [4.00000,1.19800,1.97639,5.61900,0.86400,-0.09103,0.01693,194.59680],
+ [4.50000,1.81500,2.00167,5.67700,0.85200,-0.08548,0.01588,206.69865],
+ [5.00000,2.34700,1.93993,5.79000,0.80700,-0.06416,0.01440,218.27418],
+ [5.50000,2.69300,1.79471,5.87200,0.77200,-0.01932,0.01435,226.63522],
+ [6.00000,2.89100,1.60293,5.87600,0.74600,0.04941,0.01944,234.21188],
+ [6.50000,3.01200,1.40388,5.85100,0.72100,0.09900,0.04118,237.91713],
+ [7.00000,3.11000,1.25341,5.82300,0.67400,0.16407,0.03689,239.85830],
+ [7.50000,3.22300,1.23613,5.80700,0.64500,0.23210,0.01561,239.40473],
+ [8.00000,3.34000,1.24277,5.79800,0.64100,0.28492,-0.00594,237.69282],
+ [8.50000,3.47000,1.22202,5.78800,0.64000,0.30411,-0.02192,236.81471],
+ [9.00000,3.61000,1.16328,5.79500,0.64100,0.31732,-0.03163,237.13276],
+ [9.50000,3.78000,1.06845,5.85000,0.64500,0.31614,-0.03277,239.20647],
+ [10.00000,4.00000,0.95025,5.99000,0.65500,0.32305,-0.02342,243.66572],
+ [10.50000,4.26000,0.82032,6.19000,0.66100,0.31893,-0.00460,247.29871],
+ [11.00000,4.47000,0.66031,6.42000,0.65900,0.29917,0.02037,252.45871],
+ [11.50000,4.55000,0.52943,6.58000,0.65500,0.29932,0.02654,257.69696],
+ [12.00000,4.59000,0.38463,6.73000,0.65100,0.29904,0.02420,262.12970],
+ [12.50000,4.62000,0.24799,6.88000,0.64300,0.29691,0.01712,265.07364],
+ [13.00000,4.66000,0.19255,7.01000,0.63700,0.29561,0.01652,267.96714],
+ [13.50000,4.70000,0.19192,7.13000,0.62900,0.29879,0.01908,270.24639],
+ [13.87500,4.74000,0.19717,7.19000,0.62900,0.29108,0.01382,273.55928],
+ [14.33333,4.78000,0.19900,7.26000,0.64000,0.28400,0.00138,275.10376],
+ [15.00000,4.84000,0.19999,7.33000,0.65300,0.26700,-0.00057,276.31009],
 ]
 const mix=T.MathUtils.lerp
 const ease=(a,b,t)=>T.MathUtils.smoothstep(t,a,b)
@@ -53,33 +60,19 @@ function sample(t){
 function pose(camera,time,offset,tilt,zoom,state){
  const {low,air,strain,blast}=state
  let [x,y,z,yaw,pitch,roll,f]=sample(time)
- // Round the firebox to reveal the full flank on the retreat.
- const arc=.116*ease(3.42,6.22,time)
- const s=Math.sin(arc),c=Math.cos(arc)
- const dx=x*c+(z-2.3)*s
- z=2.3+(z-2.3)*c-x*s
- x=dx
- yaw+=arc
- f*=1-.052*ease(3.4,5.95,time)*(1-ease(7.13,9.18,time))
- // Let the far rim clear the frame and hold the gauges on the left as the
- // floor approaches. The retreat has a small translation on the bass hit.
- const settle=ease(4.2,7.2,time)
- f*=1-.063*settle
- pitch-=.029*settle
- yaw-=.017*settle
  const age=blast>=0?Math.max(0,time-failure):0
  const impact=ease(.008,.104,age)*Math.exp(-2.95*Math.max(0,age-.12))
- z+=.102*impact
- y+=.017*impact*Math.sin(32*age)
+ z+=.032*impact
+ y+=.006*impact*Math.sin(32*age)
  const aim=V(0,0,-1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'))
  const eye=V(x,y,z)
  // Move the focus plane along the optical axis, independently of the pan.
- const marks=V(-1.129,1.95,5.59)
- marks.z-=.45*(ease(1.38,2.35,time)+ease(2.26,3.22,time))
- marks.lerp(V(-.37,2.27,2.74),ease(2.83,3.97,time))
- marks.lerp(V(0,1.13,2.23),ease(3.97,5.07,time))
- marks.lerp(V(0,3.4,.73),ease(6.64,8.62,time))
- marks.lerp(V(1.31,1.55,.25),ease(9.62,12.7,time))
+ const marks=V(-1.115,1.95,5.624)
+ marks.z-=.48*ease(1.25,2.15,time)+.52*ease(2.06,2.91,time)
+ marks.lerp(frontVent,ease(2.78,3.95,time))
+ marks.lerp(V(0,1.13,2.23),ease(4.22,5.39,time))
+ marks.lerp(V(0,3.4,.73),ease(6.82,8.84,time))
+ marks.lerp(V(1.31,1.55,.25),ease(9.88,12.79,time))
  marks.lerp(V(1.85,1.6,2.76),ease(13.89,14.88,time))
  const focus=marks.sub(eye).dot(aim)
  const target=eye.clone().addScaledVector(aim,focus)
@@ -91,8 +84,8 @@ function pose(camera,time,offset,tilt,zoom,state){
  // Spring response to the pressure wave, with a separate high-frequency
  // mechanical vibration during the strain and valve releases.
  const rumble=.00068*low*low+.00033*air+.00081*strain
- const impulse=.021*impact*(.76+.44*low)
- camera.rotateZ(roll+impulse*Math.sin(48*age)+rumble*Math.sin(time*33))
+ const impulse=.007*impact*(.76+.44*low)
+ camera.rotateZ(roll+impulse*.5*Math.sin(48*age)+rumble*Math.sin(time*33))
  camera.rotateX(impulse*(Math.sin(39*age)+.25*Math.sin(92*age))+rumble*Math.sin(time*49))
  camera.rotateY(.59*impulse*Math.cos(52*age)+rumble*.61*Math.cos(time*40))
  camera.fov=2*Math.atan(100.5/f)*180/Math.PI
@@ -111,9 +104,9 @@ export async function direction(mist){
  sun.shadow.normalBias=.003;sun.shadow.bias=-.000063;sun.shadow.radius=2
  scene.add(new T.HemisphereLight(0xc9dfef,0x876950,.17))
  // Furnace reflected in the gauge glass and the lower service wall.
- const rake=new T.PointLight(0xff872e,0,2.66)
- const bounce=new T.PointLight(0xff9247,0,5.8)
- bounce.position.set(.93,1.28,-2.84)
+ const rake=new T.PointLight(0xff993f,0,2.66)
+ const bounce=new T.PointLight(0xffab50,0,5.8)
+ bounce.position.set(.96,1.52,-2.84)
  const rim=new T.PointLight(0xfff6e7,29.4,5)
  rim.position.set(1.64,4.72,1.67)
  // The burning gas hits the floor and wall beyond the front door.
@@ -132,10 +125,10 @@ export async function direction(mist){
    state=cue
    const {t,gain,variant,pulse,crack,strain}=state
    const rise=ease(.64,1.97,t)
-   flash.intensity=gain*pulse*565
+   flash.intensity=gain*pulse*284
    bounce.intensity=variant===1?0:gain*(crack*109+19*strain+242*pulse)
    rake.position.set(-1.05-.17*rise,1.51+.01*rise,4.04+.28*rise)
-   rake.intensity=variant===1?0:gain*rise*(4.8+.34*Math.sin(29*t)+.18*Math.cos(19*t))
+   rake.intensity=variant===1?0:gain*rise*(3.76+.34*Math.sin(29*t)+.18*Math.cos(19*t))
   },
   before(renderer,camera,yaw,pitch,zoom){
    inspecting=yaw!==0||pitch!==0||zoom!==1

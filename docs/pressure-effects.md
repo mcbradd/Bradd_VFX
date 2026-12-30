@@ -4,7 +4,7 @@
 
 ## Reading the shot
 
-At 2.5 seconds, the front jet is visible beyond the gauges. Its range increases as the camera swings around the instrument bank. The first furnace pulse runs from roughly 4 to 7 seconds and the second from 7.7 to 9.5. Follow the hot exhaust where it crosses the cool jet in projection. After the valves close, the gas above the firebox rises. A separate eddy collects under the lip as the longitudinal seam heats up.
+At 2.5 seconds, the front jet is visible beyond the gauges. The stream narrows after the first rush and its range increases as the camera swings around the instrument bank. The first furnace pulse runs from roughly 4 to 7 seconds and the second from 7.7 to 9.4. Follow the hot exhaust where it crosses the cool jet in projection. After the valves close, the gas above the firebox rises. A separate eddy collects under the lip as the longitudinal seam heats up.
 
 The flash starts along the upper edge of the tear at 13.90 seconds. Gas from the grate, rear of the vessel and underside joins the advancing rolls. Their leading edges lift off the floor at different rates. Sparks escape below them. An oblique clearing between the rolls keeps the damaged boiler visible in the final frames. Orbit the paused shot to see the separation between the hot interior and the advancing smoke.
 
@@ -26,14 +26,42 @@ The 1 MiB file contains 64³ voxels in RGBA8 order, x changing fastest. Four per
 
 1. Reconstruct a world ray and clip its interval to each emission region and the nearest opaque surface. Use a fixed screen-space offset for sampling. The same frame can be revisited without rebuilding history.
 2. Advect through the periodic field. Apply further samples at smaller scales to roughen the boundary. Rotate coordinates around each moving roll so its surface turns as it advances. This combination of modeled volumes and finer procedural structure draws on [Guerrilla's Nubis research](https://www.guerrilla-games.com/read/nubis-cubed).
-3. For each step, accumulate linear radiance with weight equal to the remaining transmittance times one minus the exponential of negative optical thickness. In the blast, estimate scattering from the flash with distance, local density and three samples along the chord toward the source. The samples use the moving roll coordinates and a coarser density estimate. See [Physically Based Rendering, section 11.2](https://www.pbr-book.org/4ed/Volume_Scattering/Transmittance) for the derivation of beam transmittance.
-4. Store an opacity-weighted depth per layer. Merge the layers by their representative depth and supply the resulting color, opacity and depth to the lens pass. A single focus depth cannot resolve every overlapping transparent layer.
+3. For each step, accumulate linear radiance with weight equal to the remaining transmittance times one minus the exponential of negative optical thickness. In the blast, estimate scattering from the flash with distance, local density and two samples along the chord toward the source. The samples use the moving roll coordinates and a coarser density estimate. See [Physically Based Rendering, section 11.2](https://www.pbr-book.org/4ed/Volume_Scattering/Transmittance) for the derivation of beam transmittance.
+4. Store an opacity-weighted depth per layer. Where two layers overlap, fade between the two possible front-to-back orders over a 1.22 m interval centred on their mean-depth crossing. Both orders give the same transmittance. Supply the resulting color, opacity and depth to the lens pass. A single focus depth cannot resolve every overlapping transparent layer.
 5. At the grate, 68 instanced streaks follow short rising paths. During the rupture another 3,132 follow drag-damped trajectories with gravity and a damped floor rebound. The shader projects both endpoints of each short exposure. The gas pass attenuates those streaks and the independently moving solid debris.
 
 ## Cost and checks
 
-The CPU updates the plate vertices, normals, lighting uniforms and active streak count. The GPU deforms and integrates the gas and evaluates the spark trajectories. The interactive gas target uses 78% of the scene's linear resolution up to approximately 465,000 pixels and follows the player's adaptive resolution. Offline capture allows approximately 1.58 million gas pixels. Empty intervals return early. The two valve regions take up to 42 steps each, the firebox 68, drifting steam 48 and the blast 76. Earlier emissions fade over the first 0.42 seconds of the blast.
+The CPU updates the plate vertices, normals, lighting uniforms and active streak count. The GPU deforms and integrates the gas and evaluates the spark trajectories. The interactive gas target uses 66% of the scene's linear resolution up to approximately 336,000 pixels and follows the player's adaptive resolution. Offline capture allows approximately 1.58 million gas pixels. Empty intervals return early. The renderer bounds the firebox by the active pressure interval, skips unoccupied portions of the rays and stops at near-total opacity. Short intervals use fewer samples. Most of the earlier plumes fade over the first 0.42 seconds of the blast. The roof layer persists.
+
+| Ray interval | Interactive step limit | Capture step limit |
+| --- | ---: | ---: |
+| Each valve | 28 | 42 |
+| Firebox | 45 | 68 |
+| Drifting steam and exhaust | 30 | 48 |
+| Stack and ceiling | 23 | 38 |
+| Rupture | 55 | 76 |
 
 To check performance, include the room, gas, post-processing and presentation in the timing window. Verify the selected renderer, viewport, pixel ratio, and whether sound is enabled. A desktop touch layout cannot establish mobile GPU performance.
 
 For a seek check, compare pixels at 6.50 seconds, advance to 14.55, then return to 6.50. Compare Steam, Firebox, Rupture, all five passes and both intensity endpoints. Inspect the floor and shell silhouette again at 14.90 and 15.00 seconds with and without gas to distinguish detached plating from a volume boundary.
+
+## Reference gaps and implementation targets
+
+### Stack and ceiling
+
+Frames 228, 260, 280 and 333 show a dark, continuous trunk widening above the flue, with softer, lighter rolls underneath the roof. The earlier field mixed the trunk with the relief cloud and spread a nearly transparent layer throughout the bay. A rising plume turns outward into a thin, turbulent layer when it reaches the ceiling. [NIST’s ceiling jet report, page 12](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir84-2856.pdf#page=12) describes that turn. This gives us a direction of travel, with speed and spread estimated visually.
+
+Start a narrow, optically thick column at the 0.287 m inner lip. Carry each pulse upward, splay it at the roof, then advect the leading edge radially. Compress the top of the eddies at the ceiling plane. Keep the dark centre continuous through the low part of each pulse. Let entrained air and the overhead light brighten the turbulent rim. Clip to opaque depth and move only fresh smoke with the stack. Check the column against the projected stack width and the bank against the upper frame corners. Seek back from failure and inspect the same volume from above the door.
+
+### Checking overlapping streams
+
+At 280 and 333 the widened ceiling bank can obscure the dark trunk even if its centre is fully opaque. The optical depths along a ray add, so the pale gas in front of a black column can dominate the view. [PBRT §11.2](https://www.pbr-book.org/4ed/Volume_Scattering/Transmittance) gives the transmittance relation. Thin the ceiling bank where the stack displaces it. Let the front bleed rise from the curved shell separately from the slow grate exhaust and cut the vertical relief flow once its pressure drops. Compare the flue silhouette from its lip to the roof and check that the end plate remains visible between streams.
+
+For the lateral stream compare the width at the seat, the lamp and the far wall before increasing extinction across the entire volume. For the final rolls, vary the light that escapes through the advancing material with its local thickness, then recheck the bright area between 334 and 360.
+
+### Relief, furnace and failure
+
+The lateral stream at 112 and 156 has a translucent, tapered shoulder. Keep the lamp visible through it. The furnace pulse below has a broad, bright base, a long rolling tail and a dimmer underside. Once it stops, leave a short orange updraft. Keep the three side leaks separate over the jacket bands, with a warmer near leak as the seam opens. Check their spacing at 280 and 333.
+
+The first flash at 334 comes from **both** ends of the lower jacket. At 336 the floor layer connects the outflows. By 344 the hot interior still lights a pair of broad, cooler rolls, with dark fragments passing between them. At 360 the rolls have overtaken the sides of the frame and a channel of light reveals the centre of the shell. [Feldman, O’Brien and Arikan](https://graphics.berkeley.edu/papers/Feldman-ASP-2003-08/Feldman-ASP-2003-08.pdf) distinguish the visible motion of soot and hot gases from the pressure wave. Use that separation to stage a fast flare, slower expansion of the opaque material and a delayed buoyant rise. Check the spread, bright area and debris silhouettes independently of average exposure.

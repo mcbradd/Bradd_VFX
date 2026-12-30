@@ -35,12 +35,12 @@ export function cinders(){
   vec4 head=viewMatrix*vec4(to,1.),tail=viewMatrix*vec4(from,1.);
   vec2 tangent=normalize((head.xy-tail.xy)+vec2(.000001));
   vec4 p=mix(tail,head,uv.x);
-  float width=(.0017+.0031*seed.w)*(coal?1.:1.6);
+  float width=(.0014+.0027*seed.w)*(coal?.94:.78);
   p.xy+=width*(tangent*position.x+vec2(-tangent.y,tangent.x)*position.y);
   gl_Position=projectionMatrix*p;
   shape=uv;
   float fade=coal?heat*(1.-dt*dt):gain*smoothstep(.0,.04,dt)*(1.-smoothstep(.23,.71,dt));
-  light=vec3(3.3,.57,.041)*(1.+seed.w*seed.w*2.)*fade;
+  light=vec3(3.3,.74,.083)*(1.+seed.w*seed.w*2.)*fade*(coal?1.:.43);
  }`,`
  varying vec2 shape;
  varying vec3 light;

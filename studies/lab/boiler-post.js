@@ -14,6 +14,7 @@ uniform vec4 lens;
 uniform mat4 invProjection,worldFromView;
 uniform vec2 gasPixels;
 uniform float shotTime,heat;
+uniform vec3 fireCentre;
 float meters(float d){return lens.x/(lens.y-d);}
 vec3 positionAt(vec2 uv,float d){
  vec4 p=invProjection*vec4(uv*2.-1.,d*2.-1.,1.);
@@ -25,14 +26,14 @@ float contact(vec3 p){
  float occ=0.,reach=clamp(-p.z*.075,.038,.31);
  float turn=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*6.283;
  vec2 dir=vec2(cos(turn),sin(turn));
- for(int i=0;i<10;++i){
+ for(int i=0;i<AO_TAPS;++i){
   dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
-  vec2 uv=uv0+dir*px*(1.6+float(i)*.0023/px.y);
+  vec2 uv=uv0+dir*px*(1.6+float(i)*(.023/float(AO_TAPS))/px.y);
   vec3 delta=positionAt(uv,texture2D(zMap,uv).r)-p;
   float d=length(delta);
   occ+=max(0.,dot(n,delta)/max(d,.00001)-.10)*(1.-smoothstep(.0,reach,d));
  }
- return max(.38,1.-occ*.23);
+ return max(.38,1.-occ*(2.3/float(AO_TAPS)));
 }
 // Reject a low-resolution gas sample that would put a distant plume
 // in front of the edge of a near fitting. Keep its depth moment with it.
@@ -61,7 +62,7 @@ vec4 gatherGas(float surface,out float d){
 vec2 refraction(vec3 point){
  if(heat<.01)return vec2(0.);
  vec3 ray=mat3(worldFromView)*normalize(point);
- vec3 toFire=vec3(0.,1.58,2.63)-worldFromView[3].xyz;
+ vec3 toFire=fireCentre+vec3(0.,.46,.16)-worldFromView[3].xyz;
  float along=dot(toFire,ray);
  if(along<.06||along>length(point))return vec2(0.);
  vec3 q=(ray*along-toFire)*vec3(2.8,1.4,2.8);
@@ -100,12 +101,40 @@ varying vec2 uv0;
 uniform sampler2D source,zMap,h1,h2,h3,h4,h5,h6;
 uniform mat4 shutterOpen,shutterClose;
 uniform vec2 px;
-uniform float limit,clock,exposure;
+uniform float limit,clock,exposure,flare,blast;
+uniform vec4 bounds[4],sweep[4];
+uniform bool crossings;
+vec2 chipShutter(vec2 velocity,float depth){
+ if(!crossings)return velocity;
+ for(int i=0;i<4;++i){
+  vec4 b=bounds[i],v=sweep[i];
+  vec2 local=(uv0-b.xy)/px;
+  if(dot(local,local)>b.z*b.z||b.z<=0.||depth<v.z)continue;
+  // Check the depth at the centre and at both edges of the shutter.
+  // The corner of a nearby post should not pick up the chip velocity.
+  if(depth<=v.w)return v.xy;
+  float ahead=textureLod(zMap,uv0+.39*v.xy,0.).x;
+  float behind=textureLod(zMap,uv0-.39*v.xy,0.).x;
+  if((ahead>=v.z&&ahead<=v.w)||(behind>=v.z&&behind<=v.w))return v.xy;
+ }
+ return velocity;
+}
 float luma(vec3 rgb){return dot(rgb,vec3(.2126,.7152,.0722));}
 vec3 aperture(vec4 centre,float foreground,vec2 motion){
  float r=(2.*centre.a-1.)*limit;
  float extent=max(abs(r),foreground);
- if(extent<.61&&length(motion/px)<.78)return centre.rgb;
+ float travel=length(motion/px);
+ if(extent<.61&&travel<.78)return centre.rgb;
+ // A narrow CoC only needs a shutter integration. Do not gather an
+ // entire near/far bokeh disk on a nearly sharp tracking shot.
+ if(extent<.61){
+  vec3 sum=centre.rgb;
+  for(int i=1;i<=3;++i){
+   vec2 stepUV=motion*(float(i)/7.);
+   sum+=textureLod(source,uv0+stepUV,0.).rgb+textureLod(source,uv0-stepUV,0.).rgb;
+  }
+  return mix(centre.rgb,sum/7.,smoothstep(.46,1.55,travel));
+ }
  float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
  vec2 dir=vec2(cos(6.283*seed),sin(6.283*seed));
  vec4 back=vec4(centre.rgb,1.),front=vec4(0.);
@@ -123,13 +152,12 @@ vec3 aperture(vec4 centre,float foreground,vec2 motion){
   // Near-field scatter as gather. Exclude sharp silhouettes from far bokeh.
   float farWeight=(1.-smoothstep(.25,1.,sampleRadius))*
     max(overlaps,1.-smoothstep(abs(r)-.6,abs(r)+.65,radius));
-  if(extent<.61)farWeight=1.;
   front+=vec4(s.rgb,1.)*nearWeight;
   back+=vec4(s.rgb,1.)*farWeight;
   area+=nearWeight*min(4.,extent*extent/max(1.,sampleRadius*sampleRadius));
  }
  vec3 blurred=mix(back.rgb/back.a,front.rgb/max(front.a,.001),smoothstep(.06,.90,area/float(TAPS)));
- return mix(centre.rgb,blurred,smoothstep(.46,1.55,max(extent,length(motion/px))));
+ return mix(centre.rgb,blurred,smoothstep(.46,1.55,max(extent,travel)));
 }
 vec3 printResponse(vec3 c){
  // Toe, shoulder and gentle highlight desaturation in linear light.
@@ -143,6 +171,7 @@ void main(){
  vec4 a=shutterOpen*ndc,b=shutterClose*ndc;
  vec2 velocity=.5*(a.xy/a.w-b.xy/b.w);
  velocity*=min(1.,.008/max(.00001,length(velocity)));
+ velocity=chipShutter(velocity,ndc.z*.5+.5);
  vec4 g1=texture2D(h1,uv0),g2=texture2D(h2,uv0),g3=texture2D(h3,uv0);
  vec4 g4=texture2D(h4,uv0),g5=texture2D(h5,uv0);
  float foreground=max(0.,max(g2.a,max(g3.a,g4.a))*2.-1.)*limit;
@@ -151,16 +180,34 @@ void main(){
  // with a broader, warmer halo in the shadows around it.
  vec3 wide=texture2D(h6,uv0).rgb;
  vec3 glow=g1.rgb*.20+g2.rgb*.19+g3.rgb*.20+g4.rgb*.17+g5.rgb*.14+wide*.10;
- c=mix(c,glow,.14)+max(g4.rgb+g5.rgb-.10,0.)*vec3(.040,.019,.010);
+ // Scatter the highlights. Soft-knee rolloff keeps hot smoke from
+ // turning the entire room yellow while retaining a warm rim at the grate.
+ vec3 key=max(g3.rgb*.26+g4.rgb*.41+g5.rgb*.33-.135,0.);
+ vec3 scatter=key/(1.+.29*luma(key));
+ c=mix(c,glow,.18)+scatter*vec3(.198,.084,.028);
+ c+=flare*vec3(.142,.065,.017)*min(wide,vec3(3.));
  vec3 veil=max(wide-.075,0.);
- c+=veil*vec3(.076,.044,.022)/(1.+luma(veil));
- c=max(c-vec3(.0035,.0036,.0037),0.);
+ c+=veil*vec3(.097,.046,.022)/(1.+luma(veil));
+ c=max(c-vec3(.0053,.00535,.0054),0.);
  vec2 off=uv0-.5;
  // Mild cos^4 lens shading with corner compensation.
- float falloff=1./pow(1.+.32*dot(off,off),2.);
- c*=mix(vec3(.93,1.,1.085),vec3(1.03,1.,.946),smoothstep(.014,.24,luma(c)));
+ float falloff=1./pow(1.+(.43+.72*flare)*dot(off,off),2.);
+ c*=mix(vec3(.91,1.,1.145),vec3(1.055,.99,.926),smoothstep(.014,.24,luma(c)));
+ // The exposure rolls off green before red in the warm, luminous
+ // gases. Preserve neutral soot by keying on the source chroma.
+ float warm=smoothstep(.06,.62,c.r-c.b);
+ c*=mix(vec3(1.),vec3(1.12,.949,.845),warm);
  vec3 rgb=printResponse(c*falloff*exposure);
- rgb+=vec3(.0006,.00084,.00116)*(1.-smoothstep(.0,.10,luma(rgb)));
+ // Compress the yellow shoulder toward warm ivory, leaving a margin
+ // below clipping. Bypass this response on the inspection passes.
+ float hot=smoothstep(.28,.89,rgb.g)*warm;
+ rgb.b=mix(rgb.b,rgb.g*.704,hot*.47);
+ rgb.g*=1.-.053*hot;
+ rgb.r+=.084*warm*(1.-rgb.r);
+ rgb.b*=1.-.17*warm*(1.-hot);
+ rgb.r+=.046*warm*blast*(1.-hot)*(1.-rgb.r);
+ rgb*=1.-.035*smoothstep(.66,1.,luma(rgb))*blast;
+ rgb+=vec3(.000095,.00016,.00024)*(1.-smoothstep(.0,.10,luma(rgb)));
  gl_FragColor=vec4(rgb,1.);
  #include <colorspace_fragment>
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy+clock,vec2(.06711,.00584))))-.5;
@@ -173,9 +220,12 @@ export function optics(mist){
  plane.frustumCulled=false;screen.add(plane)
  const pixel=new T.Vector2()
  const pass=(source,params)=>shader(vertex,source,params,{blending:T.NoBlending,depthTest:false,depthWrite:false,toneMapped:false})
- const plate=pass(expose,{plate:null,zMap:null,gas:null,gasDepth:null,px:pixel,lens:new T.Vector4(),invProjection:null,worldFromView:null,gasPixels:new T.Vector2(),shotTime:0,heat:0})
+ const plate=pass(expose,{plate:null,zMap:null,gas:null,gasDepth:null,px:pixel,lens:new T.Vector4(),invProjection:null,worldFromView:null,gasPixels:new T.Vector2(),shotTime:0,heat:0,fireCentre:null})
  const blur=pass(diffuse,{source:null,stepUV:new T.Vector2()})
- const final=pass(resolve,{source:null,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutterOpen:null,shutterClose:null,limit:0,clock:0,exposure:1})
+ const bounds=[],sweep=[]
+ for(let i=0;i<4;i++){bounds.push(new T.Vector4());sweep.push(new T.Vector4())}
+ const open=new T.Vector3(),close=new T.Vector3(),centre=new T.Vector3()
+ const final=pass(resolve,{source:null,bounds,sweep,crossings:false,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutterOpen:null,shutterClose:null,limit:0,clock:0,exposure:1,flare:0,blast:0})
  let opaque,negative,pyramid
  const size=new T.Vector2()
  return function render(renderer,camera,mode,state,focus,motion,inspecting){
@@ -194,7 +244,8 @@ export function optics(mist){
    const target=()=>new T.WebGLRenderTarget(1,1,{type,depthBuffer:false})
    negative=target()
    pyramid=Array.from({length:6},target)
-   final.defines={TAPS:capture?40:coarse?14:22}
+   plate.defines={AO_TAPS:capture?10:coarse?5:7}
+   final.defines={TAPS:capture?40:coarse?14:20}
   }
   renderer.getDrawingBufferSize(size)
   const {x:w,y:h}=size
@@ -209,7 +260,7 @@ export function optics(mist){
   // Large-format gate and thin lens in metres. CoC diameter at the
   // image plane is f² / (N (S-f)) * abs(S/z - 1).
   const gate=.065,f=gate/(2*camera.aspect*Math.tan(camera.fov*Math.PI/360))
-  const N=inspecting?16:4.48-2.94*T.MathUtils.smoothstep(time,1.9,3.94)+.53*T.MathUtils.smoothstep(time,6.9,8.8)
+  const N=inspecting?16:3.57-2.23*T.MathUtils.smoothstep(time,1.5,3.58)+.44*T.MathUtils.smoothstep(time,6.9,8.8)
   const limit=Math.max(4,w*.0105)
   const {near,far}=camera
   const u=plate.uniforms
@@ -218,6 +269,7 @@ export function optics(mist){
   u.invProjection.value=camera.projectionMatrixInverse
   u.worldFromView.value=camera.matrixWorld
   u.gasPixels.value.set(gas.image.width,gas.image.height)
+  u.fireCentre.value=state.fireCentre
   u.shotTime.value=time;u.heat.value=mode===0?heat*(1-T.MathUtils.smoothstep(blast,0,.18)):0
   u.lens.value.set(near*far/(far-near),far/(far-near),focus,f*f*w/(2*N*(focus-f)*gate*limit))
   draw(plate,negative)
@@ -231,13 +283,37 @@ export function optics(mist){
    v['h'+(i+1)].value=dest.texture
    src=dest
   })
+  // Evaluate actual flight at the two shutter times, independently of
+  // playback history. Only the four crossings need a moving depth mask.
+  v.crossings.value=blast>0&&!inspecting
+  if(v.crossings.value){
+   for(let i=0;i<4;i++){
+    const track=state.crossings[i],r=track.radius
+    const z=-centre.copy(track.centre).applyMatrix4(camera.matrixWorldInverse).z
+    if(r<=0||z<near+2*r){bounds[i].z=0;continue}
+    centre.applyMatrix4(camera.projectionMatrix)
+    open.copy(track.a).project(camera).applyMatrix4(motion[0])
+    close.copy(track.b).project(camera).applyMatrix4(motion[1])
+    const dx=.5*(open.x-close.x),dy=.5*(open.y-close.y)
+    const pixels=Math.hypot(dx*w,dy*h)
+    const k=Math.min(1,w*.033/Math.max(.001,pixels))
+    const extent=.73*h*camera.projectionMatrix.elements[5]*r/z+.5*pixels*k
+    bounds[i].set(.5+.5*centre.x,.5+.5*centre.y,extent,0)
+    sweep[i].set(dx*k,dy*k,(far-near*far/(z-1.56*r))/(far-near),(far-near*far/(z+1.56*r))/(far-near))
+   }
+  }
   v.source.value=negative.texture;v.shutterOpen.value=motion[0];v.shutterClose.value=motion[1]
   v.zMap.value=opaque.depthTexture;v.limit.value=limit;v.clock.value=Math.floor(time*24)
   // Meter the opening against enamel. Hold the flash, then let exposure
   // close down and recover more slowly than the incandescent gas cools.
-  v.exposure.value=.72+.29*T.MathUtils.smoothstep(time,.24,2.45)
+  const rise=(a,b)=>T.MathUtils.smoothstep(time,a,b)
+  v.exposure.value=.365+.242*rise(0,.43)+.203*rise(1.38,2.26)
+  v.exposure.value+=.124*rise(2.02,3.06)*(1.-rise(4.18,5.39))
+  v.exposure.value+=.135*rise(9.79,12.92)+.075*rise(13.83,13.946)
+  v.blast.value=T.MathUtils.smoothstep(blast,0,.065)
+  v.flare.value=state.variant===1?0:state.gain*pulse
   const iris=T.MathUtils.smoothstep(blast,.25,.425)*(1-T.MathUtils.smoothstep(blast,.46,1.13))
-  v.exposure.value+=.125*pulse+.061*pulse*state.low-.235*iris
+  v.exposure.value+=.12*pulse+.058*pulse*state.low-.117*iris
   draw(final,null)
  }
 }

@@ -9,8 +9,8 @@ random = np.random.default_rng(4397)
 size = (1024, 1024)
 
 
-def noise(sigma=0):
-    a = random.normal(size=size).astype(np.float32)
+def noise(sigma=0, rng=random):
+    a = rng.normal(size=size).astype(np.float32)
     if sigma:
         a = gaussian_filter(a, sigma, mode="wrap")
     return (a-a.mean()) / a.std()
@@ -41,6 +41,7 @@ def iron():
 
 
 def dial():
+    rng = np.random.default_rng(4397)
     plate = Image.new("RGB", size, (226,216,196))
     draw = ImageDraw.Draw(plate)
     black = (28,26,25)
@@ -56,24 +57,24 @@ def dial():
     for i in range(61):
         angle = np.deg2rad((i-30)*4.5)
         x, y = np.sin(angle),-np.cos(angle)
-        major = i%10==0
-        r = 390 if major else 406 if i%5==0 else 432
-        draw.line((512+468*x,512+468*y,512+r*x,512+r*y), black, 9 if major else 4)
+        major = i in (0,8,16,24,32,40,48,60)
+        r = 369 if major else 412 if i%4==0 else 438
+        draw.line((512+482*x,512+482*y,512+r*x,512+r*y), black, 11 if major else 5)
         if major:
-            label(x*332, y*322, str(i*4), 85,stretch=.68)
-    label(0,-166,"B & M",68,ink=(150,35,25),stretch=.83)
-    label(0,139,"lb / in\u00b2",38)
-    label(0,388,"No. 0716",26)
-    label(193,321,"S T E A M",23)
+            label(x*322, y*322, str(i*4), 94,stretch=.76)
+    label(0,-167,"B & M",77,ink=(195,19,16),stretch=.96)
+    label(0,139,"lb / in\u00b2",49)
+    label(0,405,"No. 0716",32)
+    label(211,343,"S T E A M",37)
     yy, xx = (np.arange(1024)-512)[:,None], (np.arange(1024)-512)[None,:]
     radius = np.sqrt(xx**2+yy**2)/512
     edge = np.clip((radius-.69)/.31,0,1)
-    soil = .6*noise(26) + .5*noise(7) + .45*noise(1.5)
-    aged = np.maximum(0, noise(2.3)+.5*soil-2) * (4+28*edge)
-    tone = 1-.57*edge**2 + .1*edge*yy/512
+    soil = .6*noise(26, rng) + .5*noise(7, rng) + .45*noise(1.5, rng)
+    aged = np.maximum(0, noise(2.3, rng)+.5*soil-2) * (4+28*edge)
+    tone = 1-.56*edge**2 + .25*edge*yy/512
     for x in (-62,62):
         tone -= np.exp(-((xx-x)**2+(yy-246)**2)/450)*.76
-    grain = noise()*5 + soil*(5+edge*12) - aged
+    grain = noise(rng=rng)*5 + soil*(5+edge*12) - aged
     rgb = np.array(plate)*tone[:,:,None]
     save("dial", [rgb[:,:,i]+grain-i*3*edge for i in range(3)], 94)
 
