@@ -55,6 +55,10 @@ export function runtime(gl,field,inspector=false){
      throw new Error(gl.getProgramInfoLog(p)+' '+gl.getAttachedShaders(p).map(v=>gl.getShaderInfoLog(v)).join(' '))
    programs.delete(p)
  }
+ function discard(p){
+   programs.delete(p)
+   gl.deleteProgram(p)
+ }
  function afterLinks(resolve){pending.push(resolve)}
  function finishLinks(){
    for(const p of programs)verify(p)
@@ -131,5 +135,5 @@ export function runtime(gl,field,inspector=false){
    gl.clearDepth(1)
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  }
- return {gl,program,bind,texture,begin,afterLinks,finishLinks}
+ return {gl,program,bind,texture,begin,afterLinks,finishLinks,discard}
 }

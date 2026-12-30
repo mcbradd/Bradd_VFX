@@ -1,4 +1,4 @@
-import {names,skinBuffer} from './operator-buffer.js?v=6381'
+import {names,skinBuffer,boneCount,weightCount,tableBytes} from './operator-buffer.js?v=6391'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -21,6 +21,16 @@ mat4 boneMatrix(){
  return joints[int(bones.x)]*weight.x+joints[int(bones.y)]*weight.y+
            joints[int(bones.z)]*weight.z+joints[int(bones.w)]*weight.w;
 }`
+const compactSkin=skinVertex.replace(
+ 'layout(location=4) in vec4 bones;\nlayout(location=5) in vec4 weight;',
+ `layout(location=4) in uvec2 skinIds;
+layout(std140) uniform SkinTables {
+ uvec4 boneTable[${boneCount}];
+ vec4 weightTable[${weightCount}];
+};
+vec4 bones,weight;`).replace('mat4 boneMatrix(){',`mat4 boneMatrix(){
+ bones=vec4(boneTable[skinIds.x]);
+ weight=weightTable[skinIds.y];`)
 const castVertex=skinVertex+shadowSpace+`
 void main(){
  vec3 p=(boneMatrix()*vec4(position*vec3(1.,-1.,-1.),1.)).xyz;
@@ -351,11 +361,46 @@ export async function createPerformer(api,tracking,studio=false){
 
 async function preparePerformer(api,tracking,studio,signal,check,current){
  const {gl,bind,program,texture}=api
- const shader=program(vertex,fragment)
- const caster=program(castVertex,'void main(){}')
+ const eligible=globalThis.crypto?.subtle&&globalThis.DecompressionStream&&
+   gl.vertexAttribIPointer&&gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE)>=tableBytes&&
+   gl.getParameter(gl.MAX_VERTEX_UNIFORM_BLOCKS)>=2&&gl.getParameter(gl.MAX_UNIFORM_BUFFER_BINDINGS)>=2
+ const make=(source,fs)=>program(eligible?source.replace(skinVertex,compactSkin):source,fs)
+ let shader=make(vertex,fragment),caster=make(castVertex,'void main(){}'),table
+ const select=eligible?tables=>{
+   check()
+   if(tables){
+     try{
+       for(const p of [shader,caster]){
+         if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error('Skin link failed')
+         const block=gl.getUniformBlockIndex(p,'SkinTables')
+         if(block===gl.INVALID_INDEX||gl.getActiveUniformBlockParameter(p,block,gl.UNIFORM_BLOCK_DATA_SIZE)!==tableBytes)
+           throw Error('Skin table mismatch')
+         gl.uniformBlockBinding(p,block,1)
+       }
+       table=gl.createBuffer()
+       if(!table)throw Error('Skin table allocation failed')
+       gl.bindBuffer(gl.UNIFORM_BUFFER,table)
+       gl.bufferData(gl.UNIFORM_BUFFER,tables,gl.STATIC_DRAW)
+       if(gl.getBufferParameter(gl.UNIFORM_BUFFER,gl.BUFFER_SIZE)!==tableBytes)
+         throw Error('Skin table upload failed')
+       gl.bindBuffer(gl.UNIFORM_BUFFER,null)
+       return {program:shader,compact:true}
+     }catch(error){
+       check()
+       gl.bindBuffer(gl.UNIFORM_BUFFER,null)
+       if(table)gl.deleteBuffer(table)
+       table=null
+     }
+   }
+   api.discard(shader)
+   api.discard(caster)
+   shader=program(vertex,fragment)
+   caster=program(castVertex,'void main(){}')
+   return {program:shader,compact:false}
+ }:null
  const geometry=studio?fetch(new URL('./operator.loops?v=6381',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
-    .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m))}):skinBuffer(gl,shader,names,current)
+    .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m),select)}):skinBuffer(gl,shader,names,current,null,select)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,
     loadTake(import.meta.url,signal,check)])
  check()
@@ -390,6 +435,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
  let last=-1,shadowFrame=-1,previousAngle,previousHelmet,lightMatrix,center
  function render(s){
     const f=s.frame
+    if(table)gl.bindBufferBase(gl.UNIFORM_BUFFER,1,table)
     gl.bindBufferBase(gl.UNIFORM_BUFFER,0,buffer)
     if(f!==last){
       gl.bufferSubData(gl.UNIFORM_BUFFER,0,take,f*stride,stride)
@@ -431,6 +477,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
     gl.activeTexture(gl.TEXTURE4)
     gl.bindTexture(gl.TEXTURE_2D,null)
     gl.activeTexture(gl.TEXTURE0)
+    if(table)gl.bindBufferBase(gl.UNIFORM_BUFFER,1,null)
     gl.bindBufferBase(gl.UNIFORM_BUFFER,0,null)
  }
  // The inspector follows the same joints rendered by the player.

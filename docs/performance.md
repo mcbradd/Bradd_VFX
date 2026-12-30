@@ -2,6 +2,14 @@
 
 The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iteration 39
+
+[Redline exposure targets and Ashfall skin data](perf-iteration39.md) covers lifetime analysis, repeated frame comparisons, driver checks and the new helmet revision.
+
+## Iteration 38
+
+[Compiler tradeoffs](perf-iteration38.md) records the 494-sample Pressure rejection and repeat-order Redline timings.
+
 ## Iteration 37
 
 [Ashfall geometry and texture trials](perf-iteration37.md) compares exact geometry reconstruction with progressive JPEG encoding and records the live animation results.

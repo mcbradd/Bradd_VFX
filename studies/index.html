@@ -131,7 +131,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=6381","ashfall/mesh-jobs.js?v=6381","ashfall/stage-space.js?v=6381","ashfall/runtime.js?v=6381","ashfall/performer.js?v=6381","ashfall/operator-buffer.js?v=6381","ashfall/valley.js?v=6381","ashfall/plumes.js?v=6381","ashfall/flight-world.js?v=6381","ashfall/caldera.js?v=6381","ashfall/ground.js?v=6381","ashfall/hatch.js?v=6381","ashfall/habitat.js?v=6381","ashfall/vent.js?v=6381","ashfall/meteor.js?v=6381"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=72835","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=4135","redline-fx.js?v=26","redline-post.js?v=12"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=6391","ashfall/mesh-jobs.js?v=6381","ashfall/stage-space.js?v=6381","ashfall/runtime.js?v=6391","ashfall/performer.js?v=6391","ashfall/operator-buffer.js?v=6391","ashfall/valley.js?v=6381","ashfall/plumes.js?v=6381","ashfall/flight-world.js?v=6381","ashfall/caldera.js?v=6381","ashfall/ground.js?v=6381","ashfall/hatch.js?v=6381","ashfall/habitat.js?v=6381","ashfall/vent.js?v=6381","ashfall/meteor.js?v=6381"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=7283539","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=4135","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -139,7 +139,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=82812923537638').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=8281292353763839').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -1516,7 +1516,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=82812923537638')
+    const {createStage,warmDriver}=await import('./stage.js?v=8281292353763839')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

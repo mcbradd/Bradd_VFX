@@ -1,10 +1,10 @@
 export {warmDriver} from './driver.js?v=1'
 // All studies share one context. Only compile a scene on its first visit.
 const scenes=[
-  async()=> (await import('./ashfall.js?v=6381')).createAshfall,
+  async()=> (await import('./ashfall.js?v=6391')).createAshfall,
   async()=> (await import('./undertow.js?v=23')).createUndertow,
   async()=> (await import('./flux.js?v=22')).createFlux,
-  async()=> (await import('./redline.js?v=72835')).createRedline,
+  async()=> (await import('./redline.js?v=7283539')).createRedline,
   async()=> (await import('./monolith.js?v=22')).createMonolith,
   async()=> (await import('./eclipse.js?v=22')).createEclipse,
   async()=> (await import('./bloom.js?v=24')).createBloom,

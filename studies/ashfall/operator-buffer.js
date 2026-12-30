@@ -1,5 +1,7 @@
 const layout={"file":26904540,"source":"8a980e0b53d3fc5b140a88ca81de417b8e8ab37d85b266df2328e36068cf7861","palette":["hips","waist","chest","neck","head","thighL","shinL","kneeL","footL","thighR","shinR","kneeR","footR","Helmet_Hose1_R","Helmet_Hose2_R","Helmet_Hose3_R","Helmet_Hose4_R","Helmet_Hose5_R","Helmet_Hose6_R","Helmet_Hose7_R","Helmet_Hose8_R","Helmet_Hose9_R","Helmet_Hose1_L","Helmet_Hose2_L","Helmet_Hose3_L","Helmet_Hose4_L","Helmet_Hose5_L","Helmet_Hose6_L","Helmet_Hose7_L","Helmet_Hose8_L","Helmet_Hose9_L","legFoldL_1_0","legFoldL_1_1","legFoldL_2_0","legFoldL_2_1","legFoldL_3_0","legFoldL_3_1","legFoldL_4_0","legFoldL_4_1","legFoldL_5_0","legFoldL_5_1","legFoldL_6_0","legFoldL_6_1","legFoldL_7_0","legFoldL_7_1","legFoldR_1_0","legFoldR_1_1","legFoldR_2_0","legFoldR_2_1","legFoldR_3_0","legFoldR_3_1","legFoldR_4_0","legFoldR_4_1","legFoldR_5_0","legFoldR_5_1","legFoldR_6_0","legFoldR_6_1","legFoldR_7_0","legFoldR_7_1","Lclavicle","Lupper","Lfore","Lcup","Lfold_01_0","Lfold_01_1","Lfold_02_0","Lfold_02_1","Lfold_03_0","Lfold_03_1","Lfold_04_0","Lfold_04_1","Lfold_05_0","Lfold_05_1","Lfold_06_0","Lfold_06_1","Lfold_07_0","Lfold_07_1","Lfold_08_0","Lfold_08_1","Lfold_09_0","Lfold_09_1","Lfold_10_0","Lfold_10_1","Lfold_11_0","Lfold_11_1","Ltwist1","Ltwist2","Ltwist3","Ltwist4","Lguard","Lhand","Lindex1","Lindex2","Lindex3","Lmiddle1","Lmiddle2","Lmiddle3","Lring1","Lring2","Lring3","Llittle1","Llittle2","Llittle3","Lthumb1","Lthumb2","Lthumb3","Rclavicle","Rupper","Rfore","Rcup","Rfold_01_0","Rfold_01_1","Rfold_02_0","Rfold_02_1","Rfold_03_0","Rfold_03_1","Rfold_04_0","Rfold_04_1","Rfold_05_0","Rfold_05_1","Rfold_06_0","Rfold_06_1","Rfold_07_0","Rfold_07_1","Rfold_08_0","Rfold_08_1","Rfold_09_0","Rfold_09_1","Rfold_10_0","Rfold_10_1","Rfold_11_0","Rfold_11_1","Rtwist1","Rtwist2","Rtwist3","Rtwist4","Rguard","Rhand","Rindex1","Rindex2","Rindex3","Rmiddle1","Rmiddle2","Rmiddle3","Rring1","Rring2","Rring3","Rlittle1","Rlittle2","Rlittle3","Rthumb1","Rthumb2","Rthumb3"],"points":190073,"corners":741924,"counts":[126258,190073,190073,143370,253,713,450102],"bytes":11968766,"sizes":[2260095,2961314,3995386],"mesh":"6a986c825cb9f959e521b35184bc4552ba90f85616cfbc7b072a809927568437","images":"66d5bdad8ff3abbf475a1083d8b3250e6c47d60fb8911495063cc87d8f306339","helmet":[[101148,175896],[282324,1920],[294324,7320],[305664,7320]]}
 export const names=layout.palette
+export const boneCount=layout.counts[4],weightCount=layout.counts[5]
+export const tableBytes=(boneCount+weightCount)*16
 const attributes=['POSITION','NORMAL','TANGENT','TEXCOORD_0','JOINTS_0','WEIGHTS_0']
 const widths=[3,3,4,2,4,4]
 const types=[5126,5126,5126,5126,5121,5126]
@@ -59,7 +61,10 @@ async function download(name,expected,sha,controller,compressed,check){
  }
 }
 
-function restore(bytes){
+function restore(bytes,compact=false){
+ compact=compact&&boneCount<layout.points&&weightCount<layout.points&&boneCount<=65536&&weightCount<=65536
+ const ids=compact?new Uint16Array(layout.points*2):null
+ const tables=compact?new Uint32Array(tableBytes/4):null
  const header=new DataView(bytes.buffer,bytes.byteOffset,40)
  if(header.getUint32(0,true)!==0x41373353||header.getUint32(4,true)!==layout.points||
     header.getUint32(8,true)!==layout.corners||layout.counts.some((count,k)=>header.getUint32(12+4*k,true)!==count))
@@ -162,13 +167,24 @@ function restore(bytes){
    const distance=offset
    offset+=rows*2
    const table=words(count,size,mode)
-   const output=new Uint32Array(rows*size)
+   const indexed=compact&&k>=4
+   const output=indexed?null:new Uint32Array(rows*size)
+   if(indexed){
+     if(k===4){
+       for(let i=0;i<count;i++)for(let j=0;j<4;j++)
+         tables[4*i+j]=(table[i]>>>(j*8))&255
+     }else tables.set(table,4*boneCount)
+   }
    let frontier=0
    for(let i=0,j=0;i<rows;i++,j+=size){
      const back=bytes[distance+i]|bytes[distance+rows+i]<<8
      if(back>frontier||(!back&&frontier===count))throw Error('Invalid suit dictionary')
      const from=(frontier-back)*size
      if(!back)frontier++
+     if(indexed){
+       ids[i*2+k-4]=from/size
+       continue
+     }
      output[j]=table[from]
      if(size>1){
        output[j+1]=table[from+1]
@@ -177,18 +193,33 @@ function restore(bytes){
      }
    }
    if(frontier!==count)throw Error('Incomplete suit dictionary')
+   if(indexed)return
    return new Uint8Array(output.buffer)
  }
  const vertex=widths.map((size,i)=>attribute(i===4?1:size,i))
+ if(compact)vertex.splice(4,2,ids)
  const indices=elements()
  if(offset!==bytes.byteLength)throw Error('Suit geometry layout changed')
- return {vertex,indices}
+ return {vertex,indices,tables}
 }
 
-async function packed(names,controller,check){
+function expandSkin(model){
+ const {vertex,tables}=model
+ const ids=vertex[4],bones=new Uint8Array(layout.points*4),weights=new Uint32Array(layout.points*4)
+ for(let i=0;i<layout.points;i++){
+   const b=ids[i*2]*4,w=(boneCount+ids[i*2+1])*4
+   for(let j=0;j<4;j++){
+     bones[i*4+j]=tables[b+j]
+     weights[i*4+j]=tables[w+j]
+   }
+ }
+ vertex.splice(4,1,bones,new Uint8Array(weights.buffer))
+}
+
+async function packed(names,controller,check,compact){
  if(names.length!==layout.palette.length||names.some((name,i)=>name!==layout.palette[i]))throw Error('Mismatched palette')
  const [geometry,images]=await Promise.all([
-   download('./operator.geo?v=6381',layout.bytes,layout.mesh,controller,true,check).then(restore),
+   download('./operator.geo?v=6381',layout.bytes,layout.mesh,controller,true,check).then(bytes=>restore(bytes,compact)),
    download('./operator.maps?v=6381',layout.sizes.reduce((a,b)=>a+b),layout.images,controller,false,check).then(bytes=>{
      let start=0
      return layout.sizes.map(size=>{
@@ -230,7 +261,7 @@ async function master(names,controller,check){
  return {vertex,indices,images}
 }
 
-export async function skinBuffer(gl,program,names,current,edges=null){
+export async function skinBuffer(gl,program,names,current,edges=null,select=null){
  let model,controller,invalid=false
  const check=()=>{
    if(invalid)throw Error('Context changed during suit load')
@@ -246,7 +277,7 @@ export async function skinBuffer(gl,program,names,current,edges=null){
  try{
    if(globalThis.crypto?.subtle&&globalThis.DecompressionStream){
      controller=new AbortController()
-     try{model=await packed(names,controller,check)}catch{}
+     try{model=await packed(names,controller,check,!!select)}catch{}
      finally{controller.abort()}
    }
    check()
@@ -283,6 +314,12 @@ export async function skinBuffer(gl,program,names,current,edges=null){
    throw error
  }finally{
    gl.canvas?.removeEventListener('webglcontextlost',lost)
+ }
+ if(select){
+   const selected=select(model.tables)
+   program=selected.program
+   if(model.tables&&!selected.compact)expandSkin(model)
+   model.tables=null
  }
  const slots=['paint','bump','surface'].map(key=>gl.getUniformLocation(program,key))
  const count=model.indices.length
@@ -334,7 +371,8 @@ export async function skinBuffer(gl,program,names,current,edges=null){
        gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW)
      }else gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
      gl.enableVertexAttribArray(k)
-     gl.vertexAttribPointer(k,size,type,false,0,0)
+     if(k===4&&vertex.length===5)gl.vertexAttribIPointer(k,2,gl.UNSIGNED_SHORT,0,0)
+     else gl.vertexAttribPointer(k,size,type,false,0,0)
    }
    if(wire&&edges){
      const hidden=new Uint8Array(scratch.length/4)

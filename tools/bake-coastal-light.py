@@ -1,6 +1,7 @@
 """Bake the bundled Three.js PMREM once for Tide Pools. Run from the Pages root."""
 import base64, gzip, http.server, threading
 from pathlib import Path
+from lab_gzip import lab_gzip
 import numpy as np
 from playwright.sync_api import sync_playwright
 
@@ -54,5 +55,5 @@ v[:,[0,2]]-=v[:,[1]]
 v[1:]-=v[:-1]
 packed=v.view('u1').T.tobytes()
 path=Path('studies/lab/assets/coastal-light.gz')
-path.write_bytes(gzip.compress(packed,mtime=0))
+path.write_bytes(lab_gzip(packed,path,False,lambda data:gzip.compress(data,mtime=0)))
 print(path,path.stat().st_size)

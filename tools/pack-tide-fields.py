@@ -4,6 +4,7 @@ import gzip
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
+from lab_gzip import lab_gzip
 
 import numpy as np
 
@@ -98,7 +99,7 @@ def main():
     files = {}
     for name, data in payloads():
         path = LAB / f"{name}-fields-{PACKED[name][:12]}.gz"
-        files[path] = compress(data)
+        files[path] = lab_gzip(data, path, args.check, compress)
     for path, encoded in files.items():
         if args.check:
             if path.read_bytes() != encoded:

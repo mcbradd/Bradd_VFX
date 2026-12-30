@@ -41,7 +41,7 @@ try{
    const {atmosphere}=await import('./boiler-fx.js?v=prime7')
    const mist=await atmosphere()
    let field
-   await mist.warm({compileAsync(scene){
+   await mist.warm({extensions:{has:()=>false},compileAsync(scene){
     scene.traverse(o=>{
      if(Array.isArray(o.material))field=o.material[0].uniforms.flow.value
     })

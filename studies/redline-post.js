@@ -233,7 +233,7 @@ function transition(from,to,t,grid){
 export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,halfBase:1.64}){
  const {p:pipeline,u}=batch.add(vertex,fragment)
  const source=gl.createTexture(),sum=gl.createTexture(),buffer=gl.createFramebuffer()
- const background=gl.createTexture(),highlights=gl.createTexture(),maskBuffer=gl.createFramebuffer()
+ const background=gl.createTexture(),maskBuffer=gl.createFramebuffer()
  const extension=gl.getExtension('WEBGL_debug_renderer_info')
  const renderer=extension?gl.getParameter(extension.UNMASKED_RENDERER_WEBGL):''
  // The existing canvas budget already scales resolution. Reserve additional
@@ -244,7 +244,7 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
  // narrow headlamps, rolled seams and wheel spokes even on still frames.
  const grid4=[[.375,.125],[-.125,.375],[-.375,-.125],[.125,-.375]]
  const grid2=[[.25,.25],[-.25,-.25]]
- let width=0,height=0,hasSum=false
+ let width=0,height=0,highlights=source
  function allocate(tex,mask=false){
    gl.bindTexture(gl.TEXTURE_2D,tex)
    // The shared canvas is opaque. Copying that RGB framebuffer into an
@@ -311,12 +311,23 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
      allocate(background,true)
      gl.bindFramebuffer(gl.FRAMEBUFFER,maskBuffer)
      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,background,0)
-     allocate(highlights,true)
+     // The temporary shutter sample expires before the lens pass. Its
+     // RGB channels can then hold the highlight pyramid. The shader never
+     // reads highlight alpha. Keep a separate target on incompatible MRTs.
+     allocate(source)
+     if(highlights!==source)allocate(highlights,true)
      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,highlights,0)
      gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])
+     if(highlights===source&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+       highlights=gl.createTexture()
+       allocate(highlights,true)
+       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,highlights,0)
+     }
      gl.bindFramebuffer(gl.FRAMEBUFFER,null)
-     allocate(source)
-     hasSum=false
+     allocate(sum)
+     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sum,0)
+     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
    }
    const f=time*24
    const edge=f<180?Math.min(f-121,171-f):Math.min(f-244,331-f)
@@ -337,14 +348,10 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    if(fast&&grid&&edge<2)plan=transition(grid.length,3,ease(edge/2),grid)
    else if(fast&&budget>3&&close>0&&close<1)plan=transition(3,budget,close)
    const count=plan?.length||(fast?(close===1?budget:3):grid?.length||1)
-   if(count>1&&!hasSum){
-     allocate(sum)
-     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
-     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sum,0)
-     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
-     hasSum=true
-   }
-   gl.bindTexture(gl.TEXTURE_2D,source)
+   // A single exposure goes straight into the resolve texture. In either
+   // path the mask reads sum and writes to a different texture.
+   const sample=count===1?sum:source
+   gl.bindTexture(gl.TEXTURE_2D,sample)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    const moving=shutter>0
    let a=moving?pose(time-shutter/2):null
@@ -355,7 +362,7 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
      const m=s?draw(at,s.x/width,s.y/height):
        !fast&&grid?draw(at,grid[i][0]/width,grid[i][1]/height):draw(at,0,0)
      gl.activeTexture(gl.TEXTURE0)
-     gl.bindTexture(gl.TEXTURE_2D,source)
+     gl.bindTexture(gl.TEXTURE_2D,sample)
      gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,width,height)
      gl.bindVertexArray(null)
      gl.useProgram(pipeline)

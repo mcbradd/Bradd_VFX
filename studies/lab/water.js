@@ -1,5 +1,5 @@
 import {surf} from './surf.js?v=stone1'
-import {shower} from './shower.js?v=pass6'
+import {shower} from './shower.js?v=idle39'
 import {shoreline,wetness} from './wetness.js?v=restore9'
 import {stoneMaterial,stonePalette} from './stone.js?v=1'
 import {sunlight} from './sunlight.js?v=batch22'
@@ -686,8 +686,9 @@ export async function build(renderer,prepared){
  gravel.receiveShadow=gravel.castShadow=true;world.add(gravel)
  const impact=entry(a,b,reef.events),spray=whitewater(reef.spray,mobile)
  const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
- const rt=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1)})
- const mirror=new T.WebGLRenderTarget(1,1,{type})
+ const refractionTarget=()=>new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1)})
+ const reflectionTarget=()=>new T.WebGLRenderTarget(1,1,{type})
+ let rt=refractionTarget(),mirror=reflectionTarget()
  const reflected=new T.PerspectiveCamera(),reflection=new T.Matrix4(),inv=new T.Matrix4()
  const waves='varying vec3 wp; varying vec4 clip;\n'+field
  const plane=new T.PlaneGeometry(10,10,mobile?174:244,mobile?174:244)
@@ -821,7 +822,7 @@ export async function build(renderer,prepared){
  m.uniforms.focused.value=caustics.map
  const water=mesh(plane,m,0,0,0,fx);water.castShadow=false
  const size=new T.Vector2(),clipPlane=[new T.Plane(V(0,1,0),.035)]
- let shadowDirty=true,refreshBeauty=false
+ let shadowDirty=true,refreshBeauty=false,targetsLive=false
  // A camera-only redraw leaves the simulation and the stationary receiver unchanged.
  let lastTime,lastGain,lastMode,lastElapsed,lightReady=false
  function invalidateSimulation(){
@@ -832,6 +833,15 @@ export async function build(renderer,prepared){
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   invalidateSimulation()
   shadowDirty=true
+  // Three attaches disposal callbacks to the target. Do not let a
+  // later mode change delete framebuffers from the lost context.
+  rt=refractionTarget()
+  mirror=reflectionTarget()
+  m.uniforms.base.value=rt.texture
+  m.uniforms.depthMap.value=rt.depthTexture
+  m.uniforms.mirrorMap.value=mirror.texture
+  targetsLive=false
+  rain.resetTarget()
   wet.resetUpload()
  })
  return {get sky(){return loaded?sky:null},coastDetail,
@@ -920,6 +930,13 @@ export async function build(renderer,prepared){
   // Clay and Mesh replace every surface shader. Keep visible drop
   // geometry current, but skip the four maps only the beauty shader reads.
   if(pass===1||pass===2){
+   // These passes replace the water and stone shaders. Keep the original
+   // descriptors for restoration and release only inactive attachments.
+   if(targetsLive&&renderer.getRenderTarget()===null&&!renderer.getContext().isContextLost()){
+    targetsLive=false
+    rt.dispose()
+    mirror.dispose()
+   }
    rain.draw(renderer,m.uniforms.clock.value,m.uniforms.kind.value===2,false)
    renderer.shadowMap.autoUpdate=false
    // Wireframe is unlit. Leave its pending update for the next lit pass.
@@ -943,6 +960,7 @@ export async function build(renderer,prepared){
    lightReady=Number.isFinite(lastTime)&&!renderer.getContext().isContextLost()
   }
   renderer.shadowMap.needsUpdate=shadowDirty||refreshBeauty||resized
+  targetsLive=true
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
   shadowDirty=refreshBeauty=false
   {

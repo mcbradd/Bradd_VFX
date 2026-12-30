@@ -1,6 +1,7 @@
 """Rebuild lossless transport data from the unchanged scene originals."""
 
 from pathlib import Path
+from lab_gzip import lab_gzip
 import gzip
 import hashlib
 import sys
@@ -56,8 +57,9 @@ for name in [
         # Subtract the preceding 64-texel row, including at slice boundaries.
         a = a.ravel()
         a[256:] = a[256:] - a[:-256]
-    packed = gzip.compress(a.tobytes(), compresslevel=6, mtime=0)
     dest = p.with_suffix(".delta.gz")
+    packed = lab_gzip(a.tobytes(), dest, "--check" in sys.argv,
+                      lambda data: gzip.compress(data, compresslevel=6, mtime=0))
     digest = hashlib.sha256(original).hexdigest()
     print(name, len(packed), digest)
     if "--check" in sys.argv:

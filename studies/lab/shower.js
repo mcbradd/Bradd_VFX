@@ -5,7 +5,8 @@ import {T,fx,shader,finish} from './common.js'
 export function shower(mobile,field,uniforms){
  const rain=new T.Scene(),camera=new T.Camera()
  const side=mobile?768:1280
- const buffer=new T.WebGLRenderTarget(side,side,{depthBuffer:false})
+ const target=()=>new T.WebGLRenderTarget(side,side,{depthBuffer:false})
+ let buffer=target()
  const capacity=2600
  const events=new T.InstancedBufferAttribute(new Float32Array(4*capacity),4)
  events.setUsage(T.DynamicDrawUsage)
@@ -94,9 +95,18 @@ export function shower(mobile,field,uniforms){
    if(p)hits.push({p,r:.043+.035*b,amount:.38+.46*b,time})
   }
  }
- return {map:buffer.texture,contacts,draw(renderer,t,enabled,renderSlopes=true){
+ return {get map(){return buffer.texture},contacts,resetTarget(){
+  buffer=target()
+  uniforms.rainMap.value=null
+ },draw(renderer,t,enabled,renderSlopes=true){
   streaks.visible=enabled
-  if(!enabled)return
+  if(!enabled||!renderSlopes){
+   if(uniforms.rainMap.value&&renderer.getRenderTarget()===null&&!renderer.getContext().isContextLost()){
+    buffer.dispose()
+    uniforms.rainMap.value=null
+   }
+   if(!enabled)return
+  }
   schedule()
   let amount=0,falling=0
   // Falling drops contribute zero slope. Only rasterize the impacts.
@@ -120,6 +130,7 @@ export function shower(mobile,field,uniforms){
    attribute.clearUpdateRanges();attribute.addUpdateRange(0,count*4);attribute.needsUpdate=true
   }
   if(!renderSlopes)return
+  uniforms.rainMap.value=buffer.texture
   const old=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha()
   renderer.setRenderTarget(buffer);renderer.setClearColor(0,0)
   renderer.render(rain,camera);renderer.setClearColor(old,alpha)
