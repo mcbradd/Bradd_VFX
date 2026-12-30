@@ -202,7 +202,7 @@ export function makeSuit(){
      const circle=around(axis)
      const row=Array.from({length:10},(_,j)=>{
        const n=circle(j*2*pi/10)
-       return [add(point,mul(n,i%2?.010:.012)),n,i%2?'rubber':'graphite',t<.5?['head','umbilical'+side,t*2]:['umbilical'+side,'chest',t*2-1]]
+       return [add(point,mul(n,i%2?.010:.012)),n,i%2?'rubber':'graphite',['head','chest',t]]
      })
      if(last)for(let j=0;j<10;j++){
        const u=(j+1)%10

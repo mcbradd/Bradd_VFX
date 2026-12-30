@@ -1,5 +1,7 @@
 # Ashfall | The broken hatch
 
+For the current character build, see [Field operator](ashfall-operator.md). This board records the original shot plan and earlier suit proposals.
+
 [Play the shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Flight measurements](ashfall-flight.md) · [Production research](ashfall-methods.md) · [Hatch](ashfall-hatch.md) · [Fountain](ashfall-vent.md) · [Mix](ashfall-audio.md) · [Rig](ashfall-rig.md) · [Lab](ashfall-habitat.md) · [Ground](ashfall-ground.md) · [Build](ashfall-build.md)
 
 ## Direction and timing

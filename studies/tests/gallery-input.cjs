@@ -22,9 +22,17 @@ const {hints,loaded}=await p.evaluate(()=>({
    .filter(url=>url.includes('.js?')&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
 }))
 if(name==='ashfall'){
+ // The laboratory worker has its own module cache. It shares the
+ // fabrication module with the main thread and imports its indexer.
+ for(const module of ['mesh-worker','corners','habitat']){
+   const url=new URL('ashfall/'+module+'.js?v=2901',base).href
+   const i=loaded.indexOf(url)
+   assert.ok(i>=0,'Missing mesh worker module '+module)
+   loaded.splice(i,1)
+ }
  const images=await p.evaluate(()=>performance.getEntriesByType('resource')
-   .map(r=>r.name).filter(url=>url.includes('/ashfall/')&&/\.(webp|rg|png|mp4)(\?|$)/.test(url)))
- assert.deepEqual(images.map(url=>new URL(url).pathname.split('/').pop()),['surface-detail.webp'])
+   .map(r=>r.name).filter(url=>url.includes('/ashfall/')&&/\.(webp|rg|png|mp4|glb|skp|jpg|jpeg)(\?|$)/.test(url)))
+ assert.deepEqual(images.map(url=>new URL(url).pathname.split('/').pop()).sort(),['astronaut.glb','surface-detail.webp'])
 }
 assert.deepEqual(loaded.sort(),hints.sort())
 assert.equal(new Set(loaded).size,loaded.length)

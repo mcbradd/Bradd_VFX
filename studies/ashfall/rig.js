@@ -40,7 +40,6 @@ for(const side of [-1,1]){
  addJoint('palm',.238,-.856)
  addJoint('fingers',.238,-.751)
  addJoint('thumb',.238,-.811,-.036)
- addJoint('umbilical',.1755,-1.712,.182)
 }
 export const names=Object.keys(rest)
 export const index=Object.fromEntries(names.map((name,i)=>[name,i]))
@@ -81,13 +80,6 @@ export function pose(s,p){
  set('neck',blend(chest,helmet,.45),basis(sub(chest,helmet),upper[0]))
  set('head',helmet,orient([tilt,glance,.095*pull-.06*bow]))
  for(const side of [-1,1]){
-    // Keep the braid open as the helmet rolls relative to the pack.
-    // A middle guide sits on the outside of the two end fittings.
-    const start=position(joints.head,[side*.143,.044,.112])
-    const end=position(thorax,[side*.114,-.129,.206])
-    const half=orient([tilt*.46,(glance+bodyTurn)*.5,0])
-    const arch=transform(half,[side*.064,-.062,.043])
-    set('umbilical'+side,add(blend(start,end,.5),arch),half)
     const hip=position(pelvis,[side*.121,.036,0])
     const foot=side===1?r:l
     const ankle=add(foot,[0,-.113,0])
@@ -126,8 +118,16 @@ export function pose(s,p){
       const v=sub(b,a),l=Math.hypot(...v)
       return add(a,mul(unit(v),Math.max(.72*len,Math.min(1.15*len,l))))
     }
+    // Route both elbows outside the two rows of equipment. The far
+    // elbow stays behind the pane's second contact during release.
+    const clear=1-smooth(12,43,f)
+    elbow=add(elbow,mul(side===1?[-.087,.028,-.16]:[.009,.025,-.121],clear))
     elbow=extend(shoulder,elbow,.328)
-    wrist=extend(elbow,wrist,.299)
+    wrist=blend(extend(elbow,wrist,.299),wrist,reach)
+    // Seat the fitted glove pads against the pressure rim. Apply this
+    // offset in the lab normal direction, including the first release.
+    const seat=(side===1?.009:.017)*(1-smooth(14,26,f))
+    wrist=add(wrist,mul([.951,0,-.31],seat))
     const aimHand=target(3,wrist[2]-root[2]-.03)
     const hint=unit(add(upper[0],mul(upper[2],side*.12)))
     const ua=limb('upper',shoulder,elbow,hint,.328)

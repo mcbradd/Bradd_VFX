@@ -1,5 +1,7 @@
 # Ashfall | The operator and the lab
 
+**Historical character notes.** The 23-joint suit, procedural body and lens-aligned color patches below describe an earlier build. See [Field operator](ashfall-operator.md) for the 31-joint sculpt and texture workflow.
+
 [Play](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Free view](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) · [Equipment wall](ashfall-habitat.md) · [Footing](ashfall-ground.md)
 
 ## Why the camera changed

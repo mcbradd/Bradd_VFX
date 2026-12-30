@@ -11,6 +11,6 @@ const frames=tracks.map((p,frame)=>{
   const {joints}=pose(s,p)
   return names.map(k=>[...joints[k].origin,...joints[k].axes.flat()])
 })
-const mesh=makeSuit()
+
 writeFileSync(path+'.json',JSON.stringify({swatches,frames,rest,names}))
-writeFileSync(path+'.raw',new Uint8Array(mesh.buffer))
+if(!process.argv.includes('--motion-only'))writeFileSync(path+'.raw',new Uint8Array(makeSuit().buffer))

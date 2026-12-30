@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="../favicon.svg">
+<title>Ashfall — Pressure suit · Bradd McBrearty</title>
+<style>
+@font-face{font-family:Manrope;src:url(../manrope.woff2);font-weight:200 800}
+@font-face{font-family:Barlow;src:url(../barlow.woff2);font-weight:600}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--accent:#ff9862;--edge:clamp(18px,4vw,72px);--line:#ffffff26}
+body{margin:0;min-height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 50% 44%,#34383e,#181a1d 57%,#101113);color:#f3f0eb;font:600 14px Manrope,sans-serif;padding:env(safe-area-inset-top) var(--edge) env(safe-area-inset-bottom)}
+header,footer,nav,section{display:flex;align-items:center;gap:14px}
+header,footer{justify-content:space-between;min-height:76px}
+header{border-bottom:1px solid var(--line)}
+footer{border-top:1px solid var(--line);gap:22px}
+button,a{color:inherit;font:inherit;cursor:pointer;background:none;text-decoration:none;border:none;display:flex;align-items:center;gap:9px;min-height:44px;padding:0}
+button:hover,a:hover,button[aria-pressed=true]{color:var(--accent)}
+a strong{color:var(--accent);font-size:21px}
+main{min-height:0;display:grid;grid-template-columns:1fr minmax(0,2.6fr) 1fr;align-items:center}
+h1{font:600 clamp(40px,5vw,80px)/.96 Barlow,sans-serif;letter-spacing:-.045em;margin:13px 0 32px}
+small,label{font:700 11px Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#bfc1c4}
+small{color:var(--accent)}
+nav{flex-direction:column;align-items:start;gap:0}
+nav button{color:#b8b9bd;width:100%}
+nav button:before{content:'';height:1px;width:16px;background:currentColor}
+nav button[aria-pressed=true]:before{width:35px}
+aside{justify-self:end;width:min(100%,216px)}
+section{gap:2px;border:1px solid var(--line);border-radius:24px;padding:3px;margin:10px 0 24px}
+section button{justify-content:center;flex:1;border-radius:22px;min-height:38px;font-size:13px}
+section button[aria-pressed=true]{background:#f1ede6;color:#17191b}
+label{display:flex;justify-content:space-between;align-items:center}
+input{margin:0;width:100%;height:40px;accent-color:var(--accent);cursor:pointer}
+aside input{margin-bottom:12px}
+canvas{width:100%;height:100%;min-height:0;display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#stage{position:relative;height:100%;min-height:0}
+#status{position:absolute;inset:42% 0 auto;text-align:center;pointer-events:none}
+#play{border-radius:50%;background:var(--accent);color:#1b1715;width:44px;justify-content:center;flex:none;font-size:16px}
+#count{font:600 15px Barlow;letter-spacing:.08em;white-space:nowrap;color:#ccc}
+#reset{white-space:nowrap}
+@media(max-width:790px), (orientation:portrait){
+ body{--edge:16px}
+ header,footer{min-height:58px}
+ main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
+ h1{font-size:30px;margin:5px 0 0}
+ small,aside>label:first-child,nav button:before{display:none}
+ nav{flex-direction:row;justify-content:space-between;gap:8px}
+ nav button{width:auto;font-size:13px}
+ aside{width:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;column-gap:18px}
+ section{grid-column:span 2;margin:4px 0 12px}
+ aside input{grid-row:3;margin:0;height:28px}
+ footer{gap:12px}
+ #count{font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body{--edge:16px;min-height:300px}
+ header,footer{min-height:48px}
+ main{grid-template-columns:1fr 2fr 1fr;grid-template-rows:minmax(0,1fr)}
+ h1{font-size:25px;margin:0 0 5px}
+ small,aside>label:first-child,nav button:before{display:none}
+ nav{flex-direction:column}
+ nav button{min-height:32px}
+ aside{display:block}
+ section{margin:0 0 10px}
+ section button{font-size:11px}
+ aside input{height:28px;margin:0}
+}
+</style>
+<header><a href="../?shot=ashfall"><strong>←</strong> Ashfall</a><a href="astronaut.glb" download>Download GLB <strong>↓</strong></a></header>
+<main>
+<div><small>Ashfall</small><h1>Pressure suit</h1>
+<nav aria-label="Camera"><button data-view="full">Full suit</button><button data-view="head">Helmet</button><button data-view="hand">Gloves</button><button data-view="pack">Life support</button></nav></div>
+<div id="stage"><canvas tabindex="0" aria-label="Astronaut. Drag or use arrow keys to orbit. Pinch, scroll or use plus and minus to zoom."></canvas><div id="status" role="status">Loading suit…</div></div>
+<aside>
+<label>Surface</label>
+<section aria-label="Surface"><button data-pass="0">Final</button><button data-pass="1">Clay</button><button data-pass="4">Mesh</button></section>
+<label for="light">Key light <output id="degrees"></output></label>
+<input id="light" type="range" min="-180" max="180" value="0">
+<label for="zoom">Zoom <output id="scale"></output></label>
+<input id="zoom" type="range" min="50" max="360" value="100">
+</aside>
+</main>
+<footer><button id="play" aria-label="Play">▶</button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button id="reset">Reset</button></footer>
+<script type="module">
+import {runtime} from './runtime.js?v=2901'
+import {createPerformer} from './performer.js?v=3501'
+import {stageSpace,smooth} from './stage-space.js?v=2'
+import {pose} from './rig.js?v=3'
+const find=s=>document.querySelector(s)
+const canvas=find('canvas'),light=find('#light'),zoom=find('#zoom'),timeline=find('#timeline')
+const play=find('#play'),status=find('#status')
+const cameras={
+ full:[.38,.04,3.78],
+ head:[.47,.12,.95],
+ hand:[.75,.13,.68],
+ pack:[2.42,.12,1.55]
+}
+let view,pass=0,yaw,pitch,playing=false,draw,frames,api,queued=false,origin
+function select(key,value){
+ document.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[key]==value))
+}
+function camera(key){
+ view=key
+ ;[yaw,pitch]=cameras[key]
+ zoom.value=100
+ select('view',view)
+ refresh()
+}
+function surface(value){
+ pass=Number(value)
+ select('pass',pass)
+ refresh()
+}
+function refresh(){
+ if(!queued){
+   queued=true
+   requestAnimationFrame(render)
+ }
+}
+function render(now){
+ queued=false
+ if(playing){
+   timeline.value=Math.floor((now-origin)*.024)%frames.length
+   refresh()
+ }
+ const frame=+timeline.value
+ find('#count').textContent=String(frame).padStart(3,'0')+' / 360'
+ find('#degrees').textContent=light.value+'°'
+ find('#scale').textContent=zoom.value+'%'
+ if(!draw)return
+ const ratio=Math.min(2,devicePixelRatio)
+ const width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio))
+ if(canvas.width!==width||canvas.height!==height){
+   canvas.width=width
+   canvas.height=height
+ }
+ const {gl}=api
+ gl.viewport(0,0,width,height)
+ const p=frames[frame]
+ const s=stageSpace({frame,yaw,pitch,pass,pivot:1.59,energy:.65,split:.5},p)
+ const j=pose(s,p).joints
+ const center=view==='head'?j.head.origin:view==='hand'?j['palm1'].origin:view==='pack'?j.chest.origin:j.hips.origin
+ const offset=view==='pack'?j.chest.axes[2].map((v,i)=>v*.21+(i===1?.135:0)):[0,view==='full'?.075+(j.head.origin[1]+1.785)*.42:view==='hand'?.075:0,0]
+ s.focus=center.map((v,i)=>v+s.anchor[i]+offset[i])
+ const aspect=width/height
+ const lens=Math.min(1,.55*aspect)*(1+.48*(1-smooth(.54,1.16,aspect)))
+ s.distance=cameras[view][2]*lens*100/zoom.value*Math.max(1,(view==='full'?.50:.9)/aspect)
+ if(view==='full')s.distance*=1+.17*Math.abs(Math.sin(pitch))+.05*smooth(-1.845,-1.862,j.head.origin[1])
+ s.yaw=yaw
+ s.pitch=pitch
+ s.lightAngle=Number(light.value)*Math.PI/180
+ api.begin(s)
+ gl.clearColor(0,0,0,0)
+ gl.clear(gl.COLOR_BUFFER_BIT)
+ draw(s)
+}
+function toggle(on){
+ playing=on
+ play.textContent=on?'Ⅱ':'▶'
+ play.setAttribute('aria-label',on?'Pause':'Play')
+ origin=performance.now()-timeline.value*1000/24
+ refresh()
+}
+play.onclick=()=>toggle(!playing)
+timeline.oninput=()=>toggle(false)
+zoom.oninput=light.oninput=refresh
+find('#reset').onclick=()=>{
+ toggle(false)
+ timeline.value=103
+ light.value=0
+ camera('full')
+ surface(0)
+}
+const shortcuts={f:'full',h:'head',g:'hand',p:'pack'}
+for(const [key,view] of Object.entries(shortcuts)){
+ const button=find('[data-view='+view+']')
+ button.onclick=()=>camera(view)
+ button.setAttribute('aria-keyshortcuts',key.toUpperCase())
+ button.title=button.textContent+' ('+key.toUpperCase()+')'
+}
+document.addEventListener('keydown',event=>{
+ if(event.altKey||event.ctrlKey||event.metaKey||event.repeat)return
+ const view=shortcuts[event.key.toLowerCase()]
+ if(view)camera(view)
+})
+document.querySelectorAll('[data-pass]').forEach(b=>b.onclick=()=>surface(b.dataset.pass))
+function orbit(dx,dy){
+ yaw+=dx
+ pitch=Math.max(-1.45,Math.min(1.45,pitch+dy))
+ refresh()
+}
+function magnify(factor){
+ zoom.value=Math.round(zoom.value*factor)
+ refresh()
+}
+const pointers=new Map()
+function span(){
+ const [a,b]=pointers.values()
+ return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
+}
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId)
+ pointers.set(e.pointerId,e)
+}
+canvas.onpointermove=e=>{
+ const prev=pointers.get(e.pointerId)
+ if(!prev)return
+ const start=pointers.size===2?span():0
+ pointers.set(e.pointerId,e)
+ if(start)magnify(span()/start)
+ else if(pointers.size===1)orbit((prev.clientX-e.clientX)*.009,(prev.clientY-e.clientY)*.009)
+}
+canvas.onlostpointercapture=e=>pointers.delete(e.pointerId)
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault()
+ magnify(Math.exp(-e.deltaY*.0015))
+},{passive:false})
+canvas.onkeydown=e=>{
+ const moves={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}
+ if(moves[e.key])orbit(...moves[e.key])
+ else if(e.key==='+'||e.key==='=')magnify(1.1)
+ else if(e.key==='-')magnify(.9)
+ else return
+ e.preventDefault()
+}
+new ResizeObserver(refresh).observe(canvas)
+camera('full')
+surface(0)
+play.disabled=true
+try{
+ const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
+ api=runtime(gl)
+ frames=await fetch('./pose.json?v=1').then(r=>r.json())
+ draw=await createPerformer(api,frames,true)
+ status.hidden=true
+ play.disabled=false
+ refresh()
+}catch(error){
+ status.textContent='Unable to load the suit. Reload to try again.'
+ console.error(error)
+}
+</script>
+</html>

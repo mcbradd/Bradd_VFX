@@ -349,7 +349,15 @@ async function show(i,update=true,launch=false,initialPass=0){
   $('#shotName').textContent=$('#title').textContent=$('#breakTitle').textContent=shot.name
   $('#technique').textContent=shot.technique
   $('#current').textContent=String(order.indexOf(index)+1).padStart(2,'0')
-  $('#description').textContent=details[index].detail
+  const description=$('#description')
+  description.textContent=details[index].detail
+  if(index===0){
+    const link=document.createElement('a')
+    link.href='./ashfall/suit.html'
+    link.textContent='Inspect the suit in 3D'
+    link.style.textDecoration='underline'
+    description.append(' ',link)
+  }
   $('[data-pass="1"]').textContent=index===5?'Straight':index===2?'Strands':'Clay'
   $('[data-pass="2"]').textContent=index===5?'Gas':index===6?'Light':index===2?'Trails':'Effects'
   $('[data-pass="4"]').textContent=index===5?'Rays':'Mesh'
@@ -370,7 +378,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=8281291')
+    const {createStage,warmDriver}=await import('./stage.js?v=8281292')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

@@ -1,5 +1,7 @@
 # Human performance in a real-time shot
 
+For the Ashfall production example, see [Field operator](ashfall-operator.md). The exercises below cover general character work.
+
 The [post index](character-posts.md) groups individual results from the nine X searches by their use in production. Use the [portrait guide](humanoid-rendering.md) for light transport and facial anatomy. This guide connects mesh construction, rigging, motion and inspection. The steps below are production recommendations. The linked artist demonstrations are leads, with a separate test for each claim.
 
 ## From reference to rest mesh

@@ -2,7 +2,9 @@
 
 [Production board and asset register](ashfall.md) · [Field guide](ashfall-methods.md) · [Shot player](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall)
 
-## Indexed suit transport
+See [Field operator](ashfall-operator.md) for the current character build. The earlier cutout and procedural suit workflows are historical.
+
+## Historical indexed suit transport
 
 After baking a new pressure.bin, run the following from the repository root. Retain pressure.bin for fallback. The runtime uses a byte-plane transpose and first-reference index coding. Neither path changes bind positions or joint weights. The file name refers to the astronaut's pressure suit in Ashfall.
 
@@ -20,7 +22,7 @@ The stage creates one WebGL2 context per gallery canvas and lazily requests this
 | 1 | Lead, high effort. runtime.js and ashfall.js | Set viewport, uniforms, clean depth and GL state. Depth origin is the camera. Trigger ages use elapsed time. A manual launch starts the whole take at 111. At 70 ticks the pane breaks. |
 | 2 | Environment, high effort. valley.py, drift.py and valley.js | Interpolate 38 surveys against 14 ridge stations. Remove foreground objects before fitting. Displace a 256 × 96 indexed grid. Sample separate near and far clinker charts, an emissive mask, a sky dome and the optical-depth integral. Sample forward and backward UV offsets on an 80 × 36 grid. Use two phases of flow for the crust. Draw coarser surrounding sectors on orbit. |
 | 3 | Effects, high effort. heat.py and vent.js | First and second jet volumes, spatter, shock-lit smoke, heat and falling slag. Read the current mouth from the survey. The first jet falls away before the damaged pane becomes the focus. |
-| 4 | Character, high effort. performer.py, kit.py, rig.js, suit-mesh.js, life-support.js and performer.js | Track the hand, head and hip constraints. Generate closed lofts and fitted equipment in bind space. Apply the 23 joint matrices in the vertex shader, with authored blend weights through each bend. Test both glove contacts, ground support, weight normalization and pose continuity across all 361 frames. See [rig and inspection](ashfall-rig.md). |
+| 4 | Character. surface-bake.py, finish.py, fit-operator.py, rig.js, operator-buffer.js and performer.js | Fit the UV body to the 31-joint rig and transfer sculpt detail in bind space. Check both glove contacts, ground support, weight normalization and pose continuity across all 361 frames. See [Field operator](ashfall-operator.md). |
 | 5 | Destruction, high effort. hatch.py, hatch_uv.py and hatch.js | Bake rigid hardware and triangulated pane with bevels, inside face, return and open cavity. Preserve the broken contour. Reverse seeks to 180 always restore the unbroken surface. |
 | 6 | Flight, high effort. flight.js, meteor.js, wake.py and wake.js | Draw hot stone, seams, sparks and jet in front of the target as it approaches. Sweep the 65 rings toward the lip with wind and turbulent roll. Allow the smoke to detach while the stone drops. |
 | 7 | Destruction, medium effort. chips.py and chips.js | Render depth-tested tetrahedral spray and measured glints after the stone. End short-lived highlights at 213, keep the sill deposits on the hatch. |
