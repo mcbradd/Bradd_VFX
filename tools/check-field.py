@@ -44,10 +44,12 @@ with sync_playwright() as pw:
         assert not errors,errors
         t.goto(base,wait_until='domcontentloaded')
         if w<500: t.locator('[data-open="navigation"]').click()
-        link=t.locator('a[href="field/"]:visible').first
+        link=t.locator('a[href="lab/"]:visible').first
         link.wait_for(timeout=7000)
         print(link.bounding_box())
         link.click(timeout=5000)
+        t.wait_for_url(base+'lab/')
+        t.locator('a[href="../field/"]').click()
         t.wait_for_url(base+'field/')
         t.close()
 

@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Explore ten interactive VFX studies by Bradd McBrearty. Inspect water, smoke, fire, animation and material effects with frame-matched controls."><title>Effect studies · Bradd McBrearty</title>
+<link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../barlow.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="studies.js">
+<link rel="modulepreload" href="lab.js">
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="lab.css"></head><body>
+<header><a class="word" href="../../"><i></i>Bradd McBrearty</a><h1>Technical Art Direction</h1><nav><a href="../">VFX scenes</a><a href="guide.html">Field guide ↗</a></nav></header>
+<main><div class="show">
+<section id="screen"><video id="preview" loop muted playsinline preload="none" aria-hidden="true"></video><canvas hidden aria-label="Interactive scene. Drag to orbit and pinch to zoom." tabindex="0"></canvas>
+<input type="range" min="5" max="95" value="50" aria-label="Split position" id="wipe" hidden><div id="status" role="status">Scene preview</div><div class="caption"><h2></h2><div class="controls">
+<button id="launch">Explore 3D ↗</button><button hidden id="reset" aria-label="Reset camera">↺</button><button id="play" aria-label="Pause">Ⅱ</button></div></div></section>
+<section id="desk"><div class="line"><b id="type"></b><a href="#notes">How it works ↘</a></div>
+<div id="variants"></div>
+<div class="sliders"><label>Time<input id="time" type="range" min="0" max="1800" value="240"></label><label id="power">Intensity<input id="gain" type="range" min="30" max="170" value="100"></label></div>
+<div id="passes"></div></section></div>
+<aside><div class="line"><h3>Effect studies</h3><span>01 — 10</span></div><nav id="list"></nav></aside></main>
+<article id="notes"><div><small id="number"></small><h2 id="title"></h2><p id="lede"></p><a href="#screen">Back to scene ↑</a></div>
+<div><h3>Try it</h3><p id="try"></p><h3>Production notes</h3><p id="guide"></p><h3>Sources</h3><p id="sources"></p></div></article>
+<script type="module" src="lab.js"></script></body></html>

@@ -1,0 +1,161 @@
+import {entries} from './studies.js'
+const get=id=>document.getElementById(id)
+const params=new URLSearchParams(location.search)
+const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
+const [id,title,type,options,lead,action,notes,sources]=row
+const index=entries.indexOf(row)
+document.title=title+' · Effect studies · Bradd McBrearty'
+document.querySelector('h2').textContent=get('title').textContent=title
+get('type').textContent=type
+get('number').textContent='STUDY '+String(index+1).padStart(2,'0')
+get('lede').textContent=lead;get('try').textContent=action;get('guide').textContent=notes
+get('sources').innerHTML=sources.map(n=>'<a href="guide.html#post-'+String(n).padStart(2,'0')+'">Source '+n+'</a>').join(' &nbsp; ')
+get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img alt="" src="'+key+'.webp"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
+const canvas=document.querySelector('canvas')
+let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
+const preview=get('preview')
+preview.poster=id+'-stage.webp'
+preview.muted=true
+let launched=false
+preview.ontimeupdate=()=>{
+ if(!launched&&preview.currentTime){
+  time=2.4+preview.currentTime
+  get('time').value=Math.round(time*100)
+ }
+}
+function previewPlayback(){
+ if(launched)return
+ if(active){
+   if(!preview.hasAttribute('src'))preview.src=id+'.mp4'
+   preview.play().catch(()=>{if(!launched)play(false)})
+ }else preview.pause()
+}
+let variant=0,pass=0,time=2.4,gain=1
+function buttons(group,names,change){
+ const el=get(group)
+ for(const [i,name] of names.entries()){
+  const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(i===0))
+  b.onclick=()=>{change(i);dirty=true;for(const child of el.children)child.setAttribute('aria-pressed',String(child===b))}
+  el.append(b)
+ }
+}
+buttons('variants',options,i=>variant=i)
+buttons('passes',['Final','Clay','Mesh','Effects','Split'],i=>{
+ pass=i
+ get('wipe').hidden=i!==4
+ get('screen').classList.toggle('split',i===4)
+})
+get('wipe').oninput=()=>{dirty=true;get('screen').style.setProperty('--wipe',get('wipe').value+'%')}
+function play(state){
+ active=state;get('play').textContent=active?'Ⅱ':'▶';get('play').setAttribute('aria-label',active?'Pause':'Play')
+}
+play(active)
+get('play').onclick=()=>{play(!active);previewPlayback()}
+previewPlayback()
+get('time').oninput=e=>{play(false);time=e.target.value/100;dirty=true}
+get('gain').oninput=e=>{gain=e.target.value/100;dirty=true}
+async function run(){
+ const {T,V,scene,world,fx,mat}=await import('./common.js')
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ const camera=new T.PerspectiveCamera(43,1,.05,120)
+ const load=id==='water'?import('./water.js'):['fire','smoke'].includes(id)?import('./plume.js'):import('./machines.js')
+ const demo=await (await load).build(id==='fire'?true:id==='smoke'?false:id)
+ let yaw,pitch,zoom
+ function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
+ reset();get('reset').onclick=reset
+ const clamp=T.MathUtils.clamp
+ const fingers=new Map()
+ function orbit(dx,dy){
+  yaw-=dx*.006;pitch=clamp(pitch+dy*.005,.035,1.34);dirty=true
+ }
+ function scale(f){zoom=clamp(zoom*f,.64,1.7);dirty=true}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,new T.Vector2(e.clientX,e.clientY))}
+ canvas.onpointermove=e=>{
+ const p=fingers.get(e.pointerId);if(!p)return
+ const q=new T.Vector2(e.clientX,e.clientY)
+ if(fingers.size===1)orbit(q.x-p.x,q.y-p.y)
+ else{const other=[...fingers.values()].find(a=>a!==p);scale(p.distanceTo(other)/Math.max(1,q.distanceTo(other)))}
+ p.copy(q)
+ }
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId)
+ canvas.onwheel=e=>{if(e.ctrlKey||document.activeElement===canvas){e.preventDefault();scale(Math.exp(e.deltaY*.001))}}
+ canvas.onkeydown=e=>{
+ const delta={ArrowUp:[0,12],ArrowDown:[0,-12],ArrowLeft:[12,0],ArrowRight:[-12,0]}[e.key]
+ if(delta){e.preventDefault();orbit(...delta)}
+ if(e.key==='+'||e.key==='-')scale(e.key==='+'?.9:1.1)
+ }
+ const clay=mat(0xada9a5,0,.83),wire=new T.MeshBasicMaterial({wireframe:true,color:0x9de3ee})
+ const bg=scene.background,black=new T.Color(0x0c0d0e)
+ let scaleFactor=1,late=0,stable=0
+ function resize(){
+ const w=canvas.clientWidth,h=canvas.clientHeight
+ renderer.setPixelRatio(scaleFactor*Math.min(devicePixelRatio,1.7,Math.sqrt((id==='fire'||id==='smoke'?780000:1350000)/(w*h))))
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
+ dirty=true
+ }
+ new ResizeObserver(resize).observe(canvas)
+ function render(mode){
+ scene.overrideMaterial=mode===1?clay:mode===2?wire:null
+ scene.background=mode===0?bg:black
+ world.visible=mode!==3
+ if(id==='fire'||id==='smoke')fx.visible=mode!==1&&mode!==2
+ renderer.render(scene,camera)
+ scene.overrideMaterial=null;scene.background=bg;world.visible=fx.visible=true
+ }
+ let last=performance.now()
+ function frame(now){
+ const dt=Math.min(.075,(now-last)/1000);last=now
+ if(active && !document.hidden){
+  late=dt>.039?late+1:Math.max(0,late-1)
+  stable=dt<.021?stable+1:0
+  if(late>9&&scaleFactor>.57){scaleFactor=Math.max(.56,scaleFactor*.81);late=0;resize()}
+  if(stable>200&&scaleFactor<1){scaleFactor=Math.min(1,scaleFactor+.08);stable=0;resize()}
+ }
+ if(active){time=(time+dt)%18;get('time').value=Math.round(time*100)}
+ if(dirty||active){
+ const d=zoom*demo.distance
+ camera.position.copy(demo.target).add(V(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch)))
+ camera.lookAt(demo.target)
+ demo.update(time,gain,variant)
+ demo.before?.(renderer,camera)
+ if(pass===4){
+ const w=canvas.clientWidth,h=canvas.clientHeight
+ const cut=Math.round(w*get("wipe").value/100)
+ renderer.setScissorTest(true);renderer.setScissor(0,0,cut,h);render(1)
+ renderer.setScissor(cut,0,w-cut,h);render(0);renderer.setScissorTest(false)
+ }else render(pass)
+ dirty=false
+ }
+ requestAnimationFrame(frame)
+ }
+ preview.pause()
+ preview.hidden=true
+ canvas.hidden=false
+ get('launch').hidden=true
+ get('reset').hidden=false
+ resize()
+ get('status').textContent='3D · Drag to orbit'
+ frame(last)
+}
+function launch(){
+ if(launched)return
+ launched=true
+ if(active)time=2.4+preview.currentTime
+ preview.pause()
+ get('status').textContent='Loading 3D'
+ get('launch').textContent='Loading…'
+ run().catch(e=>{
+   console.error(e)
+   get('status').textContent='3D unavailable · Preview only'
+   get('launch').hidden=true
+   preview.hidden=false
+   canvas.hidden=true
+   launched=false
+   previewPlayback()
+ })
+}
+preview.onclick=get('launch').onclick=launch
+get('desk').addEventListener('click',e=>{if(e.target.closest('button'))launch()})
+get('desk').addEventListener('input',launch)

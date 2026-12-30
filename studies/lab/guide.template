@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VFX field guide · Bradd McBrearty</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="lab.css">
+<style>
+.guide{width:min(90%,960px);margin:6vh auto 10vh}
+.guide p{max-width:78ch}.guide a{color:#ff756d;text-decoration:underline;text-underline-offset:3px}
+.filters{display:flex;gap:12px;position:sticky;top:0;background:#0c0d0ef7;padding:15px 0;align-items:center}
+.filters input,select{color:inherit;background:#1b1d20;border:var(--rule);font:inherit;border-radius:5px;height:46px;padding:10px;cursor:auto}
+#count{white-space:nowrap;color:#aaa;font-size:13px}
+details{border-bottom:var(--rule);scroll-margin-top:80px}details>div{padding:10px 4% 20px;overflow-wrap:anywhere;line-height:1.7;color:#b8b9bd}
+summary{padding:20px 0;display:flex;align-items:center;gap:16px;cursor:pointer;font-size:clamp(16px,2vw,22px)}
+summary span{font-size:12px;color:#aaa;margin-left:auto}summary:after{content:'+'}details[open] summary:after{content:'−'}summary::-webkit-details-marker{display:none}
+summary small{font:14px monospace}
+strong{color:white}pre{white-space:pre-wrap}code{font-size:.92em}table{display:block;overflow:auto;font-size:14px}td,th{padding:8px;text-align:left;border-bottom:var(--rule)}
+</style></head><body>
+<header><a class="word" href="../../"><i></i>Bradd McBrearty</a><h1>Technical Art Direction</h1><nav><a href="../">VFX scenes</a><a href="./">Effect studies ↗</a></nav></header>
+<div class="guide"><h2>Field guide</h2>
+<p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search for a tool or a problem, or <a href="./">open the interactive gallery</a>.</p>
+<div class="filters"><input type="search" placeholder="Search techniques" aria-label="Search techniques"><select aria-label="Topic"><option>All</option><option>Tools</option><option>Worlds</option><option>Craft</option></select><output id="count"></output></div>
+<!-- studies -->
+<p>Study assets include <a href="https://polyhaven.com/license">CC0 scans and HDRIs from Poly Haven</a>. See the <a href="credits.md">asset inventory</a> and <a href="https://github.com/mcbradd/Bradd_VFX/tree/main/tools">experiment scripts</a>.</p></div>
+<script>
+const all=[...document.querySelectorAll('details')],search=document.querySelector('input'),topic=document.querySelector('select')
+function filter(){
+ let n=0
+ for(const d of all){
+ d.hidden=(topic.value!=='All'&&topic.value!==d.dataset.kind)||!search.value.trim().toLowerCase().split(/\s+/).every(term=>d.textContent.toLowerCase().includes(term))
+ if(!d.hidden)n++
+ }
+ document.querySelector('output').textContent=n+' / 39'
+}
+function jump(){
+ const d=document.getElementById(location.hash.slice(1))
+ if(d?.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}
+}
+search.oninput=topic.onchange=filter
+window.onhashchange=jump;filter();jump()
+</script></body></html>

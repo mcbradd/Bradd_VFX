@@ -1,7 +1,7 @@
 @font-face{font-family:Manrope;src:url(../manrope.woff2);font-weight:200 800}
 @font-face{font-family:Barlow;src:url(../barlow.woff2)}
 *{box-sizing:border-box}
-body{margin:auto;width:min(90%,1220px);background:#111414;color:#f5f2e9;font:16px Manrope,sans-serif;--line:#393d3c;--orange:#ff8656}
+body{margin:auto;width:min(90%,1220px);background:#0c0d0e;color:#faf9f7;font:16px Manrope,sans-serif;--line:#393d3c;--orange:#ff4339}
 header,.intro,.transport,.toolbar,#modes{display:flex;justify-content:space-between;align-items:center;gap:16px}
 header{height:74px;border-bottom:1px solid var(--line);font-size:14px;font-weight:700}
 a{color:inherit;text-underline-offset:4px}header a{text-decoration:none}
@@ -33,7 +33,7 @@ button:hover,summary:hover{color:var(--orange)}
 #play{width:80px;background:var(--orange);color:#151717;border-radius:4px}
 .toolbar{margin:16px 0 48px}
 #modes{gap:2px;border:1px solid var(--line);border-radius:6px;padding:3px}
-[aria-pressed=true]{background:#f5f2e9;color:#101212;border-radius:4px}
+[aria-pressed=true]{background:#faf9f7;color:#101212;border-radius:4px}
 strong{font-size:18px}
 article{display:grid;grid-template-columns:1fr 1fr;gap:8%;border-top:1px solid var(--line);padding:56px 0 100px}
 details,td,th,caption{border-bottom:1px solid var(--line)}
@@ -54,3 +54,12 @@ button{font-size:clamp(11px,3.3vw,14px);padding:12px 1.2vw}
 article>div+div{margin-top:40px}
 b{font-size:10px;top:6px;left:6px}
 }
+
+.word{display:flex;align-items:center;font-size:clamp(18px,1.5vw,28px);font-weight:800;letter-spacing:-.05em;gap:22px}
+.word em{display:block;background:var(--orange);transform:skew(-25deg);width:.38em;height:1.2em;box-shadow:.55em 0 var(--orange);margin-left:4px}
+header span{font:500 14px Manrope;text-transform:none;letter-spacing:0;border-left:1px solid var(--line);padding-left:22px;margin-right:auto;color:#bbb}
+#play{background:#faf9f7;border-radius:24px}
+#modes,button{border-radius:24px}
+#modes [aria-pressed=true]{border-radius:24px}
+@media(max-width:760px){header{gap:8px;font-size:12px}.word{font-size:16px;gap:15px}header .word{margin-right:auto}}
+@media(max-width:370px){header a:last-child{display:none}}
