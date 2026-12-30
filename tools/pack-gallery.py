@@ -39,3 +39,15 @@ if result != original:
     if args.check:
         raise SystemExit('Refresh studies/index.html with tools/pack-gallery.py')
     page.write_bytes(result)
+
+# Keep both entry points independent of an extra network request.
+home = root / 'home.js'
+original = home.read_bytes()
+begin, end = b'function createPacer()', b'const pacer=createPacer()'
+gallery_js = controls.encode('utf8')
+shared = gallery_js[gallery_js.index(begin):gallery_js.index(end)]
+result = original[:original.index(begin)] + shared + original[original.index(end):]
+if result != original:
+    if args.check:
+        raise SystemExit('Refresh home.js with tools/pack-gallery.py')
+    home.write_bytes(result)

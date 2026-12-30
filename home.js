@@ -8,7 +8,36 @@ let stage,live=false,failed=false,raf=0,last=0,time=1.5,yaw=0,pitch=0,drag
 let previewReleased=false,previewRequest=0,resumeTime=null,resumeStart=null
 const quality={}
 let played=0,upgrade=false
-let attempt=0,scale=1,times=[],dirty=true
+let attempt=0,scale=1,areaLimit=1,dirty=true,poseChanged=false
+// Inlined from studies/site.js by tools/pack-gallery.py.
+function createPacer(){
+  const period=1000/60
+  let due=0, count=0, total=0, late=0, stable=0
+  function reset(){
+    due=count=total=late=stable=0
+  }
+  function accept(now){
+    if(now+1<due)return false
+    if(!due||now-due>=period-1)due=now
+    due+=period
+    return true
+  }
+  function sample(ms){
+    total+=Math.min(ms,100)
+    if(ms>28)late++
+    if(++count<32)return
+    const slow=total>32*22||late>=8
+    const fast=total<32*18&&late<=1
+    const upgrade=total>32*19||late>=4
+    stable=fast?stable+1:0
+    const recover=stable===4
+    if(recover)stable=0
+    count=total=late=0
+    return {slow,recover,upgrade,verified:stable===3}
+  }
+  return {accept,sample,reset}
+}
+const pacer=createPacer()
 video.muted=true
 // Preserve continuous motion while the mesh competes for bandwidth.
 // Separate thresholds prevent rate changes on every network chunk.
@@ -40,7 +69,7 @@ function sync(){
   resumeStart=playing&&!document.hidden?performance.now():null
  }
  const request=++previewRequest
- cancelAnimationFrame(raf);last=0
+ cancelAnimationFrame(raf);raf=0;last=0;pacer.reset()
  if(playing&&!document.hidden){
   if(live)raf=requestAnimationFrame(frame)
   else {
@@ -53,19 +82,29 @@ function sync(){
     resumeStart=null;blocked=true;playing=false;label()
    })
   }
- }else video.pause()
+ }else{
+  video.pause()
+  if(live&&!document.hidden&&(poseChanged||dirty))raf=requestAnimationFrame(frame)
+ }
  label()
 }
 function draw(){
  if(dirty){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
-  const fit=q=>Math.min(2,devicePixelRatio,Math.sqrt((w<650?680000:1400000)*q/(w*h)),4096/w,4096/h)
-  const full=fit(1),ratio=fit(scale)
+  const budget=w<650?680000:1400000
+  const fit=q=>Math.min(2,devicePixelRatio,Math.sqrt(budget*q/(w*h)),4096/w,4096/h)
+  const full=fit(1)
+  areaLimit=Math.max(.36,Math.min(1,w*h*full*full/budget))
+  scale=Math.min(scale,areaLimit)
+  const ratio=fit(scale)
   quality.width=Math.round(w*full);quality.height=Math.round(h*full)
-  canvas.width=Math.max(2,Math.round(w*ratio));canvas.height=Math.max(2,Math.round(h*ratio))
+  const width=Math.max(2,Math.round(w*ratio)),height=Math.max(2,Math.round(h*ratio))
+  if(canvas.width!==width)canvas.width=width
+  if(canvas.height!==height)canvas.height=height
   dirty=false
  }
+ poseChanged=false
  stage.draw(time,0,0,0,.65,{quality,upgrade,shot:time,yaw,pitch,amount:.65,steering:.5,split:.5})
 }
 function fallback(){
@@ -78,29 +117,37 @@ function fallback(){
   }
   if(video.hasAttribute('src')&&!video.error)video.currentTime=(time+13.5)%15
  }
- drag=null;stage=null;times=[]
+ drag=null;stage=null;poseChanged=false
  attempt++;failed=true;live=false;canvas.classList.remove('active');sync()
 }
+function requestPose(){
+ poseChanged=true
+ if(live&&!raf&&!document.hidden)raf=requestAnimationFrame(frame)
+}
 function frame(now){
- if(!playing||!live||document.hidden)return
- if(last){
-  const delta=now-last
-  time=(time+Math.min(100,delta)/1000)%15
-  // Avoid queuing long driver jobs while a visitor is choosing a project.
-  // Combine the startup shaders after one loop, or sooner on slow frames.
-  played+=Math.min(100,delta)
-  times.push(delta)
-  if(times.length===32){
-   const median=times.sort((a,b)=>a-b)[16]
-   if(played>=15000||median>19||times[28]>29)upgrade=true
-   const next=median>29?Math.max(.36,scale*.72):median<19?Math.min(1,scale*1.12):scale
-   if(next!==scale){scale=next;dirty=true}
-   times=[]
+ raf=0
+ if(!live||document.hidden)return
+ const advance=playing&&pacer.accept(now)
+ if(advance){
+  if(last){
+   const delta=now-last
+   time=(time+Math.min(100,delta)/1000)%15
+   played+=Math.min(100,delta)
+   // Combine the startup shaders after one loop, or sooner on slow frames.
+   const stats=pacer.sample(delta)
+   if(stats){
+    if(played>=15000||stats.upgrade)upgrade=true
+    const next=stats.slow?Math.max(.36,scale*.72):
+     stats.recover?Math.min(areaLimit,scale*1.12):scale
+    if(next!==scale){scale=next;dirty=true}
+   }
   }
+  last=now
  }
- last=now
- try{draw()}catch{return fallback()}
- raf=requestAnimationFrame(frame)
+ if(advance||(!playing&&(dirty||poseChanged))){
+  try{draw()}catch{return fallback()}
+ }
+ if(playing)raf=requestAnimationFrame(frame)
 }
 // Give a cold graphics driver a head start without blocking links or video.
 // The temporary context lives only until the page obtains its own context.
@@ -175,11 +222,14 @@ play.onclick=()=>{blocked=false;playing=!playing;sync()}
 reduce.onchange=()=>{blocked=false;playing=!reduce.matches;sync()}
 document.addEventListener('visibilitychange',sync)
 window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
-new ResizeObserver(()=>{dirty=true;if(live&&!playing)draw()}).observe(canvas)
+new ResizeObserver(()=>{
+ dirty=true;scale=1;pacer.reset()
+ if(live)requestPose()
+}).observe(canvas)
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()})
 canvas.addEventListener('webglcontextrestored',()=>{failed=false;dirty=true;boot()})
 canvas.onpointerdown=e=>{
- if(!live)return
+ if(!live||!e.isPrimary||e.button!==0)return
  canvas.setPointerCapture(e.pointerId)
  drag={x:e.clientX,y:e.clientY,yaw,pitch,id:e.pointerId}
 }
@@ -187,11 +237,20 @@ canvas.onpointermove=e=>{
  if(!live||drag?.id!==e.pointerId)return
  // Orbit inspection benefits from the lower draw count even while paused.
  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)upgrade=true
- yaw=drag.yaw+(e.clientX-drag.x)*.006
- pitch=Math.max(-.6,Math.min(.6,drag.pitch+(e.clientY-drag.y)*.004))
- if(!playing)draw()
+ const nextYaw=drag.yaw+(e.clientX-drag.x)*.006
+ const nextPitch=Math.max(-.6,Math.min(.6,drag.pitch+(e.clientY-drag.y)*.004))
+ if(nextYaw===yaw&&nextPitch===pitch)return
+ yaw=nextYaw;pitch=nextPitch
+ requestPose()
 }
-canvas.onlostpointercapture=()=>drag=null
-canvas.ondblclick=()=>{yaw=pitch=0;if(live)draw()}
+canvas.onpointerup=e=>{
+ if(drag?.id!==e.pointerId)return
+ canvas.onpointermove(e)
+ drag=null
+}
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ if(drag?.id===e.pointerId)drag=null
+}
+canvas.ondblclick=()=>{yaw=pitch=0;if(live)requestPose()}
 sync()
 boot()
