@@ -73,10 +73,10 @@ canvas:focus-visible {outline-offset:-3px}
 .loading,noscript {
   position:absolute;inset:0;
   display:grid;place-content:center;justify-items:center;
-  text-align:center;gap:14px;padding:24px;
+  text-align:center;gap:6px;padding:6px;overflow:auto;align-content:safe center;
   background:#090a0b;
 }
-.loading:has([data-status][hidden]):has(button[hidden]) {display:none}
+.loading[hidden],.loading:has([data-status][hidden]):has(button[hidden]) {display:none}
 .loading button {border:1px solid var(--hairline);padding:0 24px;min-height:44px}
 [data-film] #gesture {left:72%;top:66%}
 [data-film]:is([data-inspected=true],[data-pass=split],[data-capture]) #gesture,

@@ -23,8 +23,14 @@ let preview = false, resumeWhenVisible = false
 let rate = 1
 let start = 0, raf = 0, offset = 0, interval = 1000 / 60, priorTick, renderTime = 0
 
+const loading = find('.loading')
+let firstOpen = true
 function status(message = '', retry = false) {
   const label = find('[data-status]')
+  loading.stopTimer?.()
+  const restoreFocus = !message && document.activeElement === button('retry')
+  loading.hidden = !message
+  if (restoreFocus) canvas.focus({preventScroll: true})
   label.textContent = message
   label.hidden = !message
   button('retry').hidden = !retry
@@ -317,6 +323,8 @@ async function sound(automatic = false) {
 }
 
 function release() {
+  loading.stopTimer?.()
+  loading.finish?.()
   stop()
   cancelSoundLoad()
   session?.abort()
@@ -340,7 +348,8 @@ function release() {
 function fail(error) {
   console.error(error)
   release()
-  status('3D unavailable. This film requires WebGL 2. Retry or return to the gallery.', true)
+  status(failedImport ? 'Film scene failed to load.' :
+    error?.message === 'WebGL 2 unavailable' ? 'This film requires WebGL 2.' : 'Could not start the 3D film.', true)
 }
 
 // Compiling the scene alone misses mirror, shadow and post-processing programs.
@@ -433,14 +442,17 @@ async function startScene(signal) {
     canvas.style.visibility = 'hidden'
     await warmShots(context, signal)
     if (signal.aborted) return
+    const autoplay = loading.finish ? loading.autoplay : !motion.matches
+    if (loading.finish && loading.pass) state = updateView(state, {pass: loading.pass})
+    loading.finish?.()
     state.ready = true
-    seek(motion.matches ? 8 : 0)
+    seek(!autoplay && motion.matches ? 8 : 0)
     if (signal.aborted) return
     canvas.style.visibility = ''
     status()
-    preview = motion.matches
+    preview = !autoplay && motion.matches
     refresh()
-    if (!preview) {
+    if (autoplay) {
       if (document.hidden) resumeWhenVisible = true
       else { play(); sound(true) }
     }
@@ -453,7 +465,11 @@ function open() {
   if (pending) return pending
   // A failed module dependency is cached by the browser for this document.
   if (failedImport) return location.reload()
-  status('Loading 3D film…')
+  if (!firstOpen || !loading.startTimer) {
+    status('Loading 3D film…')
+    loading.startTimer?.()
+  }
+  firstOpen = false
   session = new AbortController()
   const {signal} = session
   pending = Promise.resolve().then(() => startScene(signal))
@@ -514,6 +530,7 @@ button('next').onclick = () => step(1)
 button('reset').onclick = reset
 button('sound').onclick = () => sound()
 button('retry').onclick = async () => {
+  if (pending) return location.reload()
   await open()
   if (state.ready) canvas.focus()
 }

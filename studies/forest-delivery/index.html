@@ -10,7 +10,7 @@
   <link rel="preload" href="../barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../shared.css?v=1">
-  <link rel="stylesheet" href="../realtime/film.css?v=4">
+  <link rel="stylesheet" href="../realtime/film.css?v=5">
   <link rel="stylesheet" href="../../sound.css">
   <script type="importmap">
     {"imports":{"three":"../realtime/vendor/three.module.js","three/addons/":"../realtime/vendor/addons/"}}
@@ -27,7 +27,7 @@
   <link rel="preload" href="../realtime/data/forest-delivery/20/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
   <link rel="preload" href="../realtime/data/forest-delivery/90/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
   <link rel="preload" href="../realtime/data/forest-delivery/180/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
-  <script type="module" src="../realtime/player.js?v=10"></script>
+  <link rel="modulepreload" href="../realtime/player.js?v=11">
 </head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -123,5 +123,65 @@
       </details>
     </fieldset>
   </main>
+  <script>
+    {
+      const loading = document.querySelector('.loading')
+      const retry = loading.querySelector('button')
+      const label = loading.querySelector('[data-status]')
+      const root = document.querySelector('[data-film]')
+      const controls = root.querySelector('fieldset')
+      const play = controls.querySelector('[data-action=play]')
+      const deferred = controls.querySelectorAll('input,button:not([data-action=play],[data-pass])')
+      const motion = matchMedia('(prefers-reduced-motion: reduce)')
+      function playback(enabled) {
+        loading.autoplay = enabled
+        root.dataset.playing = enabled
+        play.setAttribute('aria-label', enabled ? 'Pause' : 'Play')
+        play.querySelector('[data-label]').textContent = play.getAttribute('aria-label')
+      }
+      function queue(event) {
+        const choice = event.target.closest('button')
+        if (!choice) return
+        event.stopImmediatePropagation()
+        if (choice === play) playback(!loading.autoplay)
+        if (choice.dataset.pass) {
+          loading.pass = choice.dataset.pass
+          for (const item of controls.querySelectorAll('[data-pass]'))
+            item.setAttribute('aria-pressed', item === choice)
+        }
+      }
+      const reduce = event => { if (event.matches) playback(false) }
+      motion.addEventListener('change', reduce)
+      playback(!motion.matches)
+      controls.addEventListener('click', queue, true)
+      for (const item of deferred) item.disabled = true
+      controls.disabled = false
+      loading.finish = () => {
+        motion.removeEventListener('change', reduce)
+        controls.removeEventListener('click', queue, true)
+        for (const item of deferred) item.disabled = false
+        delete loading.finish
+      }
+      let timer
+      loading.stopTimer = () => clearTimeout(timer)
+      loading.startTimer = () => {
+        loading.stopTimer()
+        timer = setTimeout(() => {
+          label.textContent = 'Still loading. Keep waiting or retry.'
+          retry.hidden = false
+        }, 15000)
+      }
+      retry.onclick = () => location.reload()
+      loading.startTimer()
+      import('../realtime/player.js?v=11').catch(() => {
+        loading.stopTimer()
+        loading.finish?.()
+        controls.disabled = true
+        label.textContent = 'Film player failed to load.'
+        retry.hidden = false
+        retry.onclick = () => location.reload()
+      })
+    }
+  </script>
 </body>
 </html>
