@@ -1,5 +1,5 @@
 import {T,put,scene,environment} from './common.js'
-import {prepareAtmosphere} from './boiler-fx.js?v=rupture17'
+import {prepareAtmosphere} from './boiler-fx.js?v=roof28'
 import {optics} from './boiler-post.js?v=pressure10n'
 import {direction} from './boiler-camera.js?v=pressure10n'
 import {metals,ease} from './boiler-metal.js?v=pressure10n'

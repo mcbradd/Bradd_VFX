@@ -958,15 +958,15 @@ void main(){
 }`:`
  vec3 color;
  if(faced){
-   color=garageColor(p,dir);
+   ${part==='street'?'discard;':'color=garageColor(p,dir);'}
  }else{
-   bool onRoad=ground<1e5;
+   ${part==='garage'?'discard;':`bool onRoad=ground<1e5;
    if(onRoad)color=${part==='street'?'texelFetch(tarmac,ivec2(gl_FragCoord.xy-tileOrigin),0).rgb':'roadColor(reflection,ro+dir*ground,ro,dir,uv)'};
    if(!onRoad||ground>31.){
      vec3 street=streetView(ro,dir,city(ro,dir));
      color=onRoad?mix(color,street,smoothstep(64.,215.,ground)):street;
-   }
- }
+   }`}
+ }${part==='garage'?'faced=true;':part==='street'?'faced=false;':''}
  // Extruded wheel stop with a 12 mm roundover joining the horizontal
  // ledge and vertical face. Solve both planes and the circular bevel.
  float toward=-dot(dir,apronNormal)*.9003;
@@ -1063,8 +1063,9 @@ void main(){
 }`}
 `
 
-// Keep the road linear and unquantized until the street shader resolves
-// fog, traffic and the horizon. The mirror only needs the street layer.
+// Split the two disjoint facade hit cases into parallel program links.
+// Each keeps the original lighting through final resolve. Both render
+// into the mirror and canvas directly. Only the road needs a float tile.
 function splitBackdrop(gl){
  // One reusable 4 MiB tile, independent of canvas size. Even tile origins
  // preserve the original fragment quads used by derivative instructions.
@@ -1089,6 +1090,11 @@ function splitBackdrop(gl){
  const layers=[{
    fragment:backdrop('road'),bind:p=>{roadProgram=p},
    draw(gl,small,pass,u){roadUniforms=u}
+ },{
+   fragment:backdrop('garage'),reflect:true,
+   draw(gl,small,pass){
+     if(pass!==1&&pass<4)gl.drawArrays(gl.TRIANGLES,0,3)
+   }
  },{
    fragment:backdrop('street'),reflect:true,bind:p=>{streetProgram=p},
    draw(gl,small,pass,u,motion,mirrored){
@@ -1212,10 +1218,10 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
  // would hold up the preview and input with no change in the image.
  // A failed optional link leaves the corresponding startup layers intact.
  function combine(){
-   const environment=parallel&&startup&&render.replace(0,2,withMotion(full),linked).then(swapped=>{
+   const environment=parallel&&startup&&render.replace(0,3,withMotion(full),linked).then(swapped=>{
      if(swapped)startup.dispose()
    }).catch(error=>{
-     if(!gl.isContextLost())console.warn('Keeping separate road and street',error)
+     if(!gl.isContextLost())console.warn('Keeping separate road, garage and street',error)
    })
    return environment
  }

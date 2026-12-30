@@ -5,11 +5,13 @@ import {cinders} from './boiler-cinders.js?v=pressure10n'
 
 // Ray distances, not view z. Each layer is premultiplied linear radiance plus
 // its opacity moment, so soft vapor and bright flame can carry focus depth.
-const volume = `
+// Compile the roof with steam on float-capable hardware. During a
+// rupture, its radiance and first moment feed the shorter release shader.
+const raymarch = (roof=false,composite=false) => `
 precision highp sampler3D;
 varying vec2 st;
 uniform sampler3D flow;
-uniform sampler2D surface;
+uniform sampler2D surface;${roof?'\nuniform bool roofOnly;':''}
 #ifdef RELEASE
  uniform sampler2D previousLayer,previousDepth;
 #endif
@@ -1284,7 +1286,12 @@ void pool(inout Layer gas,vec3 center,vec3 scale,vec3 radiance,float strength){
  sampleGas(haze,radiance*(.53+.46*scatter),strength*dust*r*r*(hi-lo),d);
  merge(gas,haze);
 }
-void main(){
+${composite?`uniform highp sampler2D stagedLight,stagedMoment;
+Layer stagedLayer(){
+ ivec2 pixel=ivec2(gl_FragCoord.xy);
+ return Layer(texelFetch(stagedLight,pixel,0),texelFetch(stagedMoment,pixel,0).r*256.);
+}
+`:''}void main(){
  vec4 q=lens*vec4(st*2.-1.,-1.,1.);
  vec3 dir=normalize(q.xyz);
  ro=eye[3].xyz;
@@ -1297,7 +1304,7 @@ void main(){
  jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  Layer gas=emptyLayer();
  #ifdef RELEASE
- merge(gas,stack());
+ ${composite?'merge(gas,stagedLayer());':'merge(gas,stack());'}
  merge(gas,rupture());
  if(age<.42){
   // Reconstruct the first moment of the preceding steam, in ray metres.
@@ -1308,7 +1315,27 @@ void main(){
  }
  #else
  Layer remaining=emptyLayer();
- merge(remaining,jet(false));
+${roof?` if(!roofOnly){
+  merge(remaining,jet(false));
+  merge(remaining,jet(true));
+  merge(remaining,hearth());
+  merge(remaining,condensate());
+ }
+ if(age>0.&&!roofOnly){
+  float fade=1.-smoothstep(.0,.42,age);
+  gas.light=remaining.light*fade;
+  gas.moment=remaining.moment*fade;
+ }else{
+  Layer roof=stack();
+  if(roofOnly){
+   gl_FragColor=roof.light;
+   gl_FragDepth=roof.moment*(1./256.);
+   return;
+  }
+  merge(gas,roof);
+  merge(gas,remaining);
+ }
+`:` merge(remaining,jet(false));
  merge(remaining,jet(true));
  merge(remaining,hearth());
  merge(remaining,condensate());
@@ -1320,7 +1347,7 @@ void main(){
   merge(gas,stack());
   merge(gas,remaining);
  }
- #endif
+`} #endif
  #ifndef RELEASE
  if(age<=0.){
  #endif
@@ -1347,6 +1374,8 @@ void main(){
  gl_FragDepth=gas.light.a<.001?depth:clamp((farZ-farZ*nearZ/max(focus,.001))/(farZ-nearZ),0.,1.);
  gl_FragColor=gas.light;
 }`
+
+const volume=raymarch()
 
 async function turbulence(){
  let bytes=await shared.unpackLighting?.('boiler-flow')
@@ -1389,9 +1418,39 @@ export function prepareAtmosphere(){
  })
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat)
  gas.add(quad)
+ let stage=null, steamActive=false, roofActive=false
+ function prepareStage(renderer){
+  if(!renderer.extensions.has('EXT_color_buffer_float'))return
+  const gl=renderer.getContext()
+  const buffer=new T.WebGLRenderTarget(1,1,{type:T.FloatType,depthTexture:new T.DepthTexture(1,1,T.FloatType),
+   depthBuffer:true,stencilBuffer:false,samples:0,generateMipmaps:false,
+   minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+  buffer.depthTexture.minFilter=buffer.depthTexture.magFilter=T.NearestFilter
+  const previous=renderer.getRenderTarget()
+  let ok=false
+  try{
+   renderer.setRenderTarget(buffer)
+   ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+  }finally{renderer.setRenderTarget(previous)}
+  if(!ok){buffer.dispose();return}
+  // RGBA32F carries unrounded colour and alpha. Float depth stores
+  // the opacity moment scaled by an exact power of two. No depth test
+  // clips the gas geometry on this intermediate draw.
+  const scene=new T.Scene()
+  u.roofOnly={value:false}
+  mat.fragmentShader=raymarch(true)
+  const composite=new T.ShaderMaterial({
+   vertexShader:mat.vertexShader,fragmentShader:raymarch(false,true),defines:{RELEASE:1},
+   uniforms:{...u,stagedLight:{value:buffer.textures[0]},stagedMoment:{value:buffer.depthTexture}},
+   depthFunc:T.AlwaysDepth,blending:T.NoBlending
+  })
+  scene.add(new T.Mesh(quad.geometry,mat))
+  stage={scene,buffer,composite}
+ }
  const mist={
   warm(renderer){
-   quad.material=[mat,release]
+   prepareStage(renderer)
+   quad.material=stage?[mat,stage.composite]:[mat,release]
    try{return renderer.compileAsync(gas,ortho)}
    finally{quad.material=mat}
   },
@@ -1413,7 +1472,18 @@ export function prepareAtmosphere(){
    u.planes.value.set(camera.near,camera.far)
    embers.view(camera,opaque.depthTexture,target)
    const age=u.age.value
+   if(stage&&steamActive&&!(age>0&&age<.42)){
+    u.previousLayer.value=null
+    u.previousDepth.value=null
+    steam.dispose()
+    steamActive=false
+   }
+   if(stage&&roofActive&&age<=0){
+    stage.buffer.dispose()
+    roofActive=false
+   }
    if(age>0&&age<.42){
+    steamActive=true
     steam.texture.type=target.texture.type
     steam.setSize(target.width,target.height)
     quad.material=mat
@@ -1422,7 +1492,19 @@ export function prepareAtmosphere(){
     u.previousLayer.value=steam.texture
     u.previousDepth.value=steam.depthTexture
    }
-   quad.material=age>0?release:mat
+   if(age>0&&stage){
+    roofActive=true
+    stage.buffer.setSize(target.width,target.height)
+    renderer.setRenderTarget(stage.buffer)
+    u.roofOnly.value=true
+    mat.uniformsNeedUpdate=true
+    try{renderer.render(stage.scene,ortho)}
+    finally{
+     u.roofOnly.value=false
+     mat.uniformsNeedUpdate=true
+    }
+   }
+   quad.material=age>0?(stage?stage.composite:release):mat
    renderer.setRenderTarget(target)
    renderer.render(gas,ortho)
    target.texture.depthTexture=target.depthTexture

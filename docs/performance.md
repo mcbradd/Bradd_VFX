@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iteration 28
+
+[Homepage, Redline and Pressure compilation](perf-iteration28.md) covers paired launches, camera and depth checks, rejected variants and temporary memory costs.
+
 ## Iteration 27
 
 [Six public destinations and the extra free camera](perf-iteration27.md) covers the new Ashfall baseline, texture storage, Pressure shader tests and Surveyor material generation. The earlier Ashfall mesh and plume results apply only to the retired renderer.
