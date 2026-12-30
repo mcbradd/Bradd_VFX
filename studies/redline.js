@@ -838,7 +838,7 @@ void main(){
      float seam=smoothstep(.002,.013,band(hit.x,1.58));
      float grit=n(hit*vec3(71.,62.,59.));
      color=skySurface(vec3(.19,.17,.16),vec3(.04),.67,normal,-dir)*(.38+.62*seam)*(.5+grit);
-     color+=panels(hit,reflect(dir,normal))*(.023+.064*grit);
+     color+=envBRDF(vec3(.04),.67,sat(dot(normal,-dir)))*panels(hit,reflect(dir,normal));
      color*=smoothstep(-.018,.055,hit.y);
    }
  }
