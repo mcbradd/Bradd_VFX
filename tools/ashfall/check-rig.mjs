@@ -50,7 +50,7 @@ for(let i=0;i<data.length;i+=13){
   weights.add(a)
   weights.add(b)
   vertices.push(vertex)
-  if(/^(palm|fingers|thumb)/.test(names[a])) glove[names[a].endsWith('-1')?-1:1].push(vertex)
+  if(/^(palm|fingers|thumb|tip)/.test(names[a])) glove[names[a].endsWith('-1')?-1:1].push(vertex)
   if(names[b].startsWith('umbilical')) hose.push({...vertex,path:t*.5})
   if(names[a].startsWith('umbilical')) hose.push({...vertex,path:.5+t*.5})
   if(vertices.length%3===0){

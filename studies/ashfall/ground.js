@@ -28,6 +28,21 @@ float stream(vec2 q) {
  float channel=radius-4.16-.52*sin(q.x*1.35+.33*q.y)-.25*cos(q.y*2.31);
  return abs(channel+rock(q*1.55,5.)*.78);
 }
+float channelsAt(vec2 q){
+ float x=q.x;
+ float z=q.y;
+ float bend=rock(q*1.3,3.)*.56;
+ float trunk=z-5.35-.73*x+.067*x*x+.86*sin(x*1.65)+bend;
+ float branch=z-4.36+.68*x-.71*sin(x*1.8)+bend;
+ float upper=z-9.6-.24*x+.78*sin(x*1.7+.7)+bend;
+ float feeder=x-2.65+.44*sin(z*2.3)+bend;
+ float lower=min(abs(trunk)-.14,abs(branch)+.07);
+ float far=min(abs(upper),abs(feeder)+max(0.,6.-z))+max(0.,z-10.8);
+ float channels=min(lower,far+.08);
+ float ahead=smoothstep(1.,3.,z);
+ float inland=1.-smoothstep(-1.,-.05,x);
+ return mix(stream(q),channels,smoothstep(-1.,.85,x)*ahead)+inland*ahead;
+}
 float height(vec2 q) {
  float radius=length(q);
  float rough=rock(q*2.2,4.)+.46*rock(q*6.,3.)+.18*rock(q*13.,1.);
@@ -40,6 +55,13 @@ float height(vec2 q) {
  float y=foot*(rough*.18+crag*.18)-bank*(.42+.59*crag+crest);
  y+=edge*1.25;
  y+=.064*exp(-stream(q)*7.)*foot;
+ // Retain the measured contact surface inside five metres.
+ float river=channelsAt(q);
+ float nearBank=smoothstep(5.,6.8,radius);
+ float basin=-.16-.11*(radius-5.);
+ float gorge=1.-smoothstep(.28,1.62,river);
+ y=mix(y,basin,nearBank*gorge*.72*(1.-smoothstep(9.,12.,radius)));
+ y-=nearBank*.14*smoothstep(.31,.94,river)*(1.-smoothstep(.94,1.72,river));
  return y;
 }
 void main(){
@@ -48,7 +70,6 @@ void main(){
  shade=1.;
  if(part==0){
    p.y=height(p.xz);
-   p.y+=max(0.,length(p.xz)-1.4)*.34*(1.-inspection());
  }else if(part==1){
    float a=detail.x;
    vec2 axis=vec2(cos(a),sin(a));
@@ -61,9 +82,9 @@ void main(){
    float scale=smoothstep(.42,1.15,clearance);
    float stride=min(length(placement.xy-boots.xy),length(placement.xy-boots.zw));
    scale*=smoothstep(.23,.43,stride);
+   scale*=mix(1.,smoothstep(.24,.58,channelsAt(placement.xy)),smoothstep(4.1,5.,length(placement.xy)));
    p=base+n*placement.z*scale;
-   p.y-=placement.z*.19*scale;
-   p.y+=max(0.,length(placement.xy)-1.4)*.34*(1.-inspection());
+   p.y-=placement.z*.11*scale;
    shade=placement.w;
    stone=mesh;
  }else{
@@ -71,7 +92,7 @@ void main(){
      vec3(forward.x,0.,forward.y)*mesh.z+vec3(0.,mesh.y,0.);
  }
  pad=lab(p.xz);
- melt=stream(p.xz);
+ melt=channelsAt(p.xz);
  asset=p;
  stagePoint=anchored(p);
  gl_Position=project(stagePoint);
@@ -80,7 +101,6 @@ void main(){
 
 const fragment = `
 uniform sampler3D field;
-uniform sampler2D basalt;
 uniform int part;
 in vec3 asset;
 in vec3 stagePoint;
@@ -90,10 +110,12 @@ in float melt;
 in float shade;
 out vec4 pixel;
 float fieldAt(vec3 p){return texture(field,p*.015625).r;}
-float grain(vec2 q) {
- vec2 t=abs(fract(q*.32)*2.-1.);
- vec2 uv=vec2(.16,.77)+t*vec2(.21,.206);
- return texture(basalt,(vec2(1.,4.)+uv)/vec2(3.,7.)).r;
+// Displaced glassy facets and stone dust share the same metric field.
+float relief(vec2 uv){
+ float slab=fieldAt(vec3(uv*4.1,11.));
+ float chips=fieldAt(vec3(uv*13.4+slab*.42,8.));
+ float grit=fieldAt(vec3(uv*43.,3.));
+ return .028*slab+.012*chips+.004*grit;
 }
 float boxField(vec2 p,vec2 size) {
  vec2 a=abs(p)-size;
@@ -111,7 +133,7 @@ void main(){
  if(normal.y>0.) normal=-normal;
  vec3 lamp=normalize(vec3(.72,-.71,.3));
  float light=max(0.,dot(normal,lamp));
- float edge=1.-smoothstep(4.,18.,distance);
+
  float footing=boxField(pad+vec2(1.13,1.155),vec2(1.76,1.105));
  float occlusion=.81*exp(-max(0.,footing)*4.1);
  occlusion=max(occlusion,boot(q-boots.xy)+boot(q-boots.zw));
@@ -134,34 +156,50 @@ void main(){
    c*=.65+.35*smoothstep(.24,.66,rough+grit*.1);
    c+=vec3(.1,.062,.034)*rail;
  }else{
-   float photo=grain(q+.015*grit);
    float dark=fieldAt(p*3.7);
-   float stoneTone=(.95+photo*2.5)*(.78+.75*detail);
-   float albedo=.18+.75*rough+.45*dark;
    float chip=fieldAt(p*18.)+.31*grit;
-   float crack=abs(fieldAt(vec3(q*.94,5.))-.5+.16*grit);
-   float fissures=exp(-crack*48.)*smoothstep(.53,.83,chip);
-   float lava=max(0.,.21+grit*.11+rough*.06-melt);
-   float channel=smoothstep(.0,.17,lava);
-   channel*=smoothstep(.04,.56,footing)*smoothstep(2.,3.2,distance);
-   vec3 flux=p*7.+vec3(frame*.012*flow,0.,-frame*.036*flow);
-   float e=fieldAt(flux)*.64+fieldAt(flux*2.3)*.36;
-   float scale=smoothstep(.22,.66,e+grit*.34);
-   float ember=channel*(.44+.58*scale)+fissures*.18*smoothstep(1.25,4.,distance);
-   if(part==1)ember*=.13;
-   float hot=ember*(.2+1.24*energy);
-   float side=exp(-abs(melt-.14)*5.);
-   float rim=max(0.,dot(normal,normalize(vec3(.81,-.34,-.45))));
-   c=vec3(.116,.076,.056)*stoneTone*albedo*(.34+.75*light+.25*rim)*shade;
-   c+=vec3(.08,.044,.023)*max(0.,grit+.12)*(.38+light);
-   c*=1.-clamp(occlusion,0.,.85);
-   c+=vec3(.23,.072,.027)*side*(.17+.64*rim)*(.36+energy);
-   c+=vec3(1.23,.22,.025)*hot+vec3(.22,.39,.09)*hot*hot;
-   c+=vec3(.17,.046,.015)*hot*grit;
+   vec2 uv=q+vec2(.49,.74)*p.y;
+   float h=relief(uv);
+   float dx=relief(uv+vec2(.009,0.))-h;
+   float dz=relief(uv+vec2(0.,.009))-h;
+   vec3 n=normalize(normal+vec3(dx,0.,dz)*95.);
+   vec3 cameraAxis=vec3(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
+   vec3 eye=normalize(focus-stagePoint-cameraAxis*distanceToTarget);
+   float rim=max(0.,dot(n,normalize(vec3(.91,-.29,.49))));
+   float glint=pow(max(0.,dot(reflect(-lamp,n),eye)),18.);
+   float shadow=smoothstep(.006,.031,h);
+   float stoneTone=(.4+.86*dark+.38*detail)*(.54+.71*shadow);
+   float powder=smoothstep(.55,.77,rough+grit*.18);
+   vec3 stoneColor=mix(vec3(.078,.054,.046),vec3(.155,.11,.084),powder);
+   c=stoneColor*stoneTone*(.41+1.12*rim+.29*light)*shade;
+   c+=vec3(.39,.23,.14)*glint;
+   c+=vec3(.21,.094,.044)*pow(rim,5.)*shadow;
+   c*=1.-clamp(occlusion,0.,.87);
+   float crack=abs(fieldAt(vec3(q*1.67,5.))-.5+.16*grit);
+   float fissures=exp(-crack*55.)*smoothstep(.5,.8,chip);
+   float width=.24+.09*dark+.12*grit;
+   float channel=width-melt+.092*(rough-.5)+grit*.077;
+   float mask=smoothstep(.04,.56,footing)*smoothstep(2.,3.2,distance);
+   float band=smoothstep(-.035,.045,channel)*mask;
+   float side=exp(-abs(channel)*2.45)*mask;
+   float t=frame*.026*flow;
+   vec2 streamUV=vec2(q.x+t*.44,melt*7.+.18*rough);
+   float e=fieldAt(vec3(streamUV*vec2(2.4,1.6),2.));
+   float core=fieldAt(vec3(streamUV*vec2(4.1,3.8),7.));
+   float folds=exp(-abs(e-.55+grit*.19)*13.);
+   float crust=smoothstep(.38,.73,core*.73+e*.27+grit*.14);
+   float lip=exp(-abs(channel)*21.);
+   float rope=abs(sin(melt*32.+e*2.+core*1.25));
+   float hot=band*(.21+.34*folds+.24*core+.39*exp(-rope*6.))*(1.-.96*crust)+.83*lip*mask;
+   hot+=fissures*.29*smoothstep(1.25,4.,distance);
+   if(part==1)hot*=.13;
+   hot*=.31+1.19*energy;
+   c+=vec3(.41,.107,.032)*side*(.15+.77*rim+.23*shadow)*(.44+energy);
+   c+=vec3(1.42,.236,.014)*hot+vec3(.31,.52,.124)*hot*hot;
    embers=hot;
  }
  float atmospheric=smoothstep(5.,22.,distance);
- c=mix(c,vec3(.26,.119,.065),atmospheric*.54);
+ c=mix(c,vec3(.34,.142,.076),atmospheric*.58);
  int mode=view();
  if(mode==1)c=vec3(.36,.325,.3)*(.42+.74*light)*(1.-occlusion*.34);
  if(mode==4){
@@ -177,7 +215,7 @@ void main(){
 
 function makeGroundMesh() {
  const positions=[], indices=[];
- const sectors=144, rings=82;
+ const sectors=240, rings=116;
  for(let j=0;j<=rings;j++){
    const radius=.005+22*(j/rings)**1.74;
    for(let i=0;i<sectors;i++){
@@ -203,11 +241,11 @@ function clinkerMesh(){
    const a=i*2*Math.PI/7;
    positions.push(offsets[i]*Math.cos(a),.08*Math.sin(a*4),offsets[i]*Math.sin(a));
    const b=a+.12;
-   positions.push(.65*Math.cos(b),-.64+.11*Math.cos(a*3),.78*Math.sin(b));
+   positions.push(.65*Math.cos(b),-.42+.15*Math.cos(a*3),.78*Math.sin(b));
    const k=i*2,l=(i+1)%7*2;
    indices.push(k,l,k+1,k+1,l,l+1,k+1,l+1,14,k,l,15);
  }
- positions.push(.16,-.77,-.11,0,.52,0);
+ positions.push(.16,-.68,-.11,0,.52,0);
  return {positions,indices};
 }
 
@@ -234,24 +272,24 @@ function stones(){
    return seed/4294967296;
  };
  const data=[];
- for(let i=0;i<1750;i++){
+ for(let i=0;i<3100;i++){
    const a=random()*Math.PI*2;
    const d=.54+Math.pow(random(),1.53)*12.4;
    const x=Math.cos(a)*d,z=Math.sin(a)*d;
    const side=.31*(x+1.28)+.951*(z+.94);
    const front=.951*(x+1.28)-.31*(z+.94);
    if(side>-3.13&&side<.87&&front>-2.45&&front<.21)continue;
-   const maxHeight=.047+.34*Math.min(1,d/5);
+   const maxHeight=.045+.26*Math.min(1,d/5);
    const size=.014+random()**3*maxHeight;
    data.push(x,z,size,.65+random()*.69,random()*6.28,.42+.75*random(),.79+.89*random(),0);
  }
  return new Float32Array(data);
 }
 
-export function createGround(api,noise,basalt){
+export function createGround(api,noise){
  const {gl,program,bind}=api;
  const shader=program(vertex,fragment);
- const uniforms=Object.fromEntries(['part','field','basalt'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+ const uniforms=Object.fromEntries(['part','field'].map(k=>[k,gl.getUniformLocation(shader,k)]));
  function mesh(data,instances){
    const vao=gl.createVertexArray();
    gl.bindVertexArray(vao);
@@ -279,9 +317,6 @@ export function createGround(api,noise,basalt){
    gl.activeTexture(gl.TEXTURE2);
    gl.bindTexture(gl.TEXTURE_3D,noise);
    gl.uniform1i(uniforms.field,2);
-   gl.activeTexture(gl.TEXTURE0);
-   gl.bindTexture(gl.TEXTURE_2D,basalt);
-   gl.uniform1i(uniforms.basalt,0);
    for(let i=0;i<meshes.length;i++){
      const {vao,count,instances}=meshes[i];
      gl.uniform1i(uniforms.part,i);

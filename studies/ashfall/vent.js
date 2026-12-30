@@ -1,3 +1,4 @@
+import { ventPoint } from './flight-world.js?v=1';
 // The rim moves with the tracked camera. All distances here are source pixels.
 const vertex = `
 layout(location=0) in vec3 p;
@@ -28,8 +29,6 @@ flat in vec4 form;
 out vec4 color;
 uniform float elapsed;
 uniform vec3 rim;
-uniform sampler2D thermal;
-uniform float key;
 float hash(vec2 p){
   vec3 a=fract(vec3(p.xyx)*.1031);
   a+=dot(a,a.yzx+33.33);
@@ -45,7 +44,8 @@ float noise(vec2 p){
 void main(){
   int layer=view();
   vec3 normal=normalize(local);
-  float face=max(0.,dot(normal,normalize(-location)));
+  vec3 ray=vec3(sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch));
+  float face=max(0.,dot(normal,normalize(focus+ray*distanceToTarget-location)));
   if(kind.w<1.5){
     if(layer==1) color=vec4(vec3(.3+.26*face),1.);
     else if(layer==4) color=vec4(.95,.51,.22,1.);
@@ -54,36 +54,16 @@ void main(){
     return;
   }
   if(layer==1||layer==4) discard;
-  vec2 uv=(location.xy/location.z-rim.xy/rim.z)*1152.;
+  vec2 uv=(location.xy-rim.xy)/.011;
   float h=max(0.,-uv.y);
-  vec2 tile=vec2(mod(key,9.),floor(key/9.));
-  vec2 drift=vec2((wind-.5)*.4*h,(flow-.65)*.22*h);
-  vec2 fieldUV=(uv-drift+vec2(112.,152.))/vec2(224.,184.);
-  vec3 emission=textureLod(thermal,(tile+clamp(fieldUV,.004,.996))/vec2(9.,10.),0.).rgb;
-  float mask=emission.b*(1.-smoothstep(.025,.38,length(vec2(yaw,pitch))));
-  float warmth=emission.g;
-  float intensity=emission.r;
-  float cutoff=1.-smoothstep(-6.,2.,uv.y+.001*uv.x*uv.x);
-  float orbit=smoothstep(.04,.39,length(vec2(yaw,pitch)));
-  float volume=mix(.017,1.,orbit);
-  if(kind.w>3.5){
-    float alpha=smoothstep(.14,.84,mask)*smoothstep(.01,.37,face);
-    // Dissolve the last measured spray into the moving ash bank.
-    if(key==51.)alpha*=1.-smoothstep(161.,170.,frame);
-    // Optical density and incandescence are independent. Reconstruct the
-    // short wavelengths of the hot core from the temperature proxy.
-    float blue=.76*pow(max(.0,warmth*1.063),2.35);
-    vec3 fire=vec3(intensity,warmth,blue);
-    fire*=.52+.74*energy;
-    color=vec4(fire,alpha);
-    return;
-  }
+  float cutoff=1.-smoothstep(-4.,3.,uv.y);
   if(kind.w<2.5){
     float intensity=pow(face,3.)*cutoff*min(1.,kind.r*2.);
-    color=vec4(kind.rgb,intensity*volume);
+    color=vec4(kind.rgb,intensity);
     return;
   }
   vec2 coord=uv*vec2(.11,.065)+vec2(.26*wind*elapsed,elapsed*.45);
+  coord+=vec2(.08,.04)*(location.z-rim.z)/.011;
   float detail=noise(coord)*.53+noise(coord*3.47)*.29+noise(coord*9.8)*.18;
   float edge=smoothstep(.1,.85,face+1.7*(detail-.5));
   float heat=kind.x * (.53+detail*1.11) * (1.-smoothstep(14.,100.,h)*.32);
@@ -99,9 +79,8 @@ void main(){
   float late = (1.-first)*smoothstep(13.,30.,elapsed);
   c*=vec3(.96,1.,1.)-vec3(.02,.22,.33)*peak-vec3(.02,.11,.19)*late;
   float alpha=kind.y*edge*cutoff*(.45+detail*.97)*smoothstep(.05,.39,kind.x);
-  alpha *= mix(.55,1.,smoothstep(.14,.61,mask));
   alpha*=smoothstep(.21,.46,detail+.17*face);
-  color=vec4(c,alpha*volume);
+  color=vec4(c,alpha);
 }
 `;
 
@@ -157,25 +136,17 @@ const second = [
 ];
 
 function populate(s,age,late) {
-  const x=s.vent[0];
-  const y=s.vent[1]+(late?0:Math.min(13,Math.max(0,age)*1.3));
+  const x=0;
+  const y=(late?0:Math.min(13,Math.max(0,age)*1.3));
   const random = randomSeed(839);
   const solids = [], fire = [];
   const light = .54+.72*s.energy;
+  const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
   const add = (batch, u,v,z, rx,ry,rz, a, c) => {
-    const scale = z/1152;
-    batch.push([(u-640)*scale,(v-352)*scale,z,0,rx*scale,ry*scale,rz*scale,a,...c]);
+    const scale=.011;
+    batch.push([origin[0]+(u-x)*scale,origin[1]+(v-y)*scale,
+      origin[2]+(z-7.6)*.67,0,rx*scale,ry*scale,rz*scale,a,...c]);
   };
-  // Slow parallax in the sky and a rising, more concentrated ash field.
-  for (let i=0; i<280; i++) {
-    const z=5.3+random()*3.4;
-    const size=.25+random()**4*.79;
-    const drift=(s.wind-.5)*.7+random()*.22-.08;
-    const u=(random()*1380+drift*s.frame+1380)%1380-50;
-    const v=(random()*510-s.frame*(.1+random()*.35)+510)%510;
-    const tone=.12+random()*.14;
-    add(solids,u,v,z,size,size*.71,size*.5,s.frame*.09+i,[tone,tone*.68,tone*.53,1]);
-  }
   if (age<0 || age>69) return {solids,fire};
   const [width,height,hot,halo]=interpolate(late?second:first,age);
   const spread=width*(late ? 1.06 : 1.23);
@@ -216,16 +187,6 @@ function populate(s,age,late) {
         [flame*(.78+random()*.7),.48+.24*random(),0,3]);
     }
   }
-  if (age<60) {
-    // A wide, compressed base and two rising lobes. Their projected
-    // coordinates coincide on the capture axis and separate on orbit.
-    const rise=Math.round(s.vent[1]);
-    const center=Math.round(x);
-    add(fire,center,rise-27,7.33,138,80,32,0,[1,1,0,4]);
-    for (const side of [-1,1])
-      add(fire,center+side*42,rise-75,7.34+side*.035,74,100,38,side*.34,[1,1,0,4]);
-  }
-  const orbit=Math.min(1,Math.hypot(s.yaw,s.pitch)*3.);
   const r=randomSeed(late?236:937);
   for (let i=0; i<750; i++) {
     const slag=i<32 && !late;
@@ -236,14 +197,14 @@ function populate(s,age,late) {
     const vy=(slag?4.8+4*r():2.5+6.5*r())*(late?1.05:1);
     const grav=slag?.1:.17;
     const z=7.55+(r()-.5)*.44;
-    const radius=(slag?.72+2.7*r():.27+.59*r())*(.14+.86*orbit);
+    const radius=(slag?.72+2.7*r():.27+.59*r());
     const launch=slag?sign*22:(r()-.5)*24;
     const glow=r();
     const t=age-start;
     if (t<0 || t>2*vy/grav || t>46) continue;
     const dx=launch+vx*t+sway*t*.84;
     const dy=-vy*t+.5*grav*t*t;
-    if(y+dy>s.vent[1]-.001*dx*dx) continue;
+    if(y+dy>-.001*dx*dx) continue;
     const angle=Math.atan2(vx,vy-grav*t);
     const warm=Math.min(1,(1-t/65)*light)*Math.max(0,1-Math.max(0,age-35)/32);
     const color=slag ? [.17,.067,.042,1] : [1,.63+glow*.27,.19+glow*.34,0];
@@ -263,9 +224,6 @@ export async function createVent(api) {
   const {gl,program,bind}=api;
   const shader=program(vertex,fragment);
   const elapsed=gl.getUniformLocation(shader,'elapsed');
-  const field=await api.texture('heat.webp?v=1');
-  const heat=gl.getUniformLocation(shader,'thermal');
-  const exposure=gl.getUniformLocation(shader,'key');
   const rim=gl.getUniformLocation(shader,'rim');
   const vao=gl.createVertexArray();
   const instance=gl.createBuffer();
@@ -295,11 +253,7 @@ export async function createVent(api) {
     const buffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
     bind(shader,s);
     gl.uniform1f(elapsed,age*s.flow/.65);
-    const prior=gl.getParameter(gl.TEXTURE_BINDING_2D);
-    gl.bindTexture(gl.TEXTURE_2D,field);
-    gl.uniform1i(heat,0);
-    gl.uniform1f(exposure,Math.min(51,Math.max(0,Math.round(age)))+(late?52:0));
-    gl.uniform3f(rim,(Math.round(s.vent[0])-640)*7.6/1152,(Math.round(s.vent[1])-352)*7.6/1152,7.6);
+    gl.uniform3fv(rim,s.anchor.map((v,i)=>v+ventPoint[i]));
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,instance);
     gl.enable(gl.CULL_FACE);
@@ -318,7 +272,6 @@ export async function createVent(api) {
     gl.disable(gl.CULL_FACE);
     gl.bindVertexArray(oldArray);
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    gl.bindTexture(gl.TEXTURE_2D,prior);
     gl.useProgram(oldProgram);
   };
 }

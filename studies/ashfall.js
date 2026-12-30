@@ -1,18 +1,16 @@
-import {stageSpace} from './ashfall/stage-space.js?v=1'
-import {runtime} from './ashfall/runtime.js?v=33'
-import {createPerformer} from './ashfall/performer.js?v=33'
-import {createValley} from './ashfall/valley.js?v=33'
-import {createHatch} from './ashfall/hatch.js?v=33'
-import {createVent} from './ashfall/vent.js?v=33'
-import {createChips} from './ashfall/chips.js?v=33'
-import {createWake} from './ashfall/wake.js?v=33'
-import {createMeteor} from './ashfall/meteor.js?v=33'
+import {stageSpace} from './ashfall/stage-space.js?v=2'
+import {runtime} from './ashfall/runtime.js?v=34'
+import {createPerformer} from './ashfall/performer.js?v=34'
+import {createValley} from './ashfall/valley.js?v=34'
+import {createHatch} from './ashfall/hatch.js?v=34'
+import {createVent} from './ashfall/vent.js?v=34'
+import {createMeteor} from './ashfall/meteor.js?v=34'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
  const tracking=fetch(new URL('./ashfall/pose.json?v=1',import.meta.url)).then(r=>r.json())
- const [valley,vent,performer,hatch,meteor,wake,chips]=await Promise.all([
-   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api),createMeteor(api),createWake(api,field),createChips(api)
+ const [valley,vent,performer,hatch,meteor]=await Promise.all([
+   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api),createMeteor(api)
  ])
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
@@ -36,9 +34,7 @@ export async function createAshfall(gl,field){
    performer(s)
    hatch(s,true)
    meteor(s)
-   wake(s)
    hatch.spray(s)
-   chips(s)
    gl.bindVertexArray(null)
    gl.activeTexture(gl.TEXTURE0)
    gl.disable(gl.DEPTH_TEST)

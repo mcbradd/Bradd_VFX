@@ -21,12 +21,10 @@ const {hints,loaded}=await p.evaluate(()=>({
  loaded:performance.getEntriesByType('resource').map(r=>r.name)
    .filter(url=>url.includes('.js?')&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
 }))
-// The packed Ashfall fields are decoded by a dedicated classic worker.
-// Its script has a separate request and no modulepreload link.
 if(name==='ashfall'){
- const worker=new URL('ashfall/fields.js?v=1',base).href
- assert.equal(loaded.filter(url=>url===worker).length,1)
- hints.push(worker)
+ const images=await p.evaluate(()=>performance.getEntriesByType('resource')
+   .map(r=>r.name).filter(url=>url.includes('/ashfall/')&&/\.(webp|rg|png|mp4)(\?|$)/.test(url)))
+ assert.deepEqual(images.map(url=>new URL(url).pathname.split('/').pop()),['surface-detail.webp'])
 }
 assert.deepEqual(loaded.sort(),hints.sort())
 assert.equal(new Set(loaded).size,loaded.length)

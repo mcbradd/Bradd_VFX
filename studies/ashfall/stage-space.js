@@ -27,7 +27,8 @@ export function stageSpace(s,p){
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))
   const k=smooth(.024,.48,Math.hypot(yaw,s.pitch))
-  s.inspect=k
+  // Only the camera can move between the shot and the orbit.
+  s.inspect=1
   const target=[root[0]-.035,-1.105,root[2]]
   const focus=s.anchor.map((v,i)=>mix(i===2?s.pivot:0,target[i]+v,k))
   const distance=mix(s.pivot,4.12,k)

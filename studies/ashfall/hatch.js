@@ -1,223 +1,181 @@
-import {createHabitat,habitatSpace} from './habitat.js?v=1'
-import {mapping} from './hatch-uv.js?v=1'
-import {track} from './hatch-track.js?v=1'
+import {createHabitat,habitatSpace,weathering} from './habitat.js?v=2'
 
-// The same latch coordinates drive the cast housing, glazing and the
-// point of origin for the spray. All measurements use top-left image Y.
-const calibration=habitatSpace+`
-uniform vec4 columns, latches, ends;
-uniform float since, slope, nearZ;
-vec3 capturePoint(vec2 uv,float depth){
- float q=uv.x,y=uv.y;
- float leftY=latches.z+(y-414.)*(y<414.?(latches.z-latches.y)/119.:(latches.w-latches.z)/193.);
- float rightY=mix(ends.x,ends.y,(y-267.)/337.);
- float postY=mix(ends.z,ends.w,(y-245.)/373.);
- float v=q<237.?mix(leftY,rightY,(q-125.)/112.):mix(rightY,postY,(q-237.)/77.);
- float width=30.+13.*clamp((columns.y-columns.x-30.)/49.,0.,1.);
- float u=q<133.?columns.y+(columns.y-columns.x)*(q-133.)/width:
-   q<237.?mix(columns.y,columns.z,(q-133.)/104.):mix(columns.z,columns.w,(q-237.)/77.);
- float weight=clamp((latches.z-latches.y-125.)/139.,0.,1.);
- u+=weight*(q<260.?10.*clamp((q-237.)/23.,0.,1.):q<277.?10.+5.*(q-260.)/17.:15.*max(0.,314.-q)/37.);
- u+=(v-latches.z)*latches.x*.001*(1.-.42*clamp((q-133.)/181.,0.,1.));
- // The two stanchions converge toward the far end of the shot. Their
- // front rims meet in projection while the two physical tubes stay apart.
- float travel=smoothstep(69.,116.,frame);
- float tube=clamp((q-260.)/17.,0.,1.)*clamp((314.-q)/16.,0.,1.);
- u-=travel*(q>294.?9.:6.)*tube;
- float along=q-133.;
- // The near close-up has a stronger perspective gradient at the latch
- // than at the far stanchion. Keep the rail within the housing length.
- float z=nearZ/(1.-slope*along+max(along-56.,0.)*max(slope-.0021,0.)*.88);
- // Seat the face at the depth of the fingertips, including the close
- // foreshortened casing at the left edge of the opening.
- z+=.183*(1.-smoothstep(22.,56.,frame));
- return lift(vec2(u,v),z+depth-.038);
-}
-// Undo the dolly foreshortening for the rigid inspection mount. All
-// points then share the laboratory's axes, including the impact source.
-vec3 mountPoint(vec2 uv,float depth){
+// The casing, glazing and every shard share one rigid laboratory mount.
+// The stored cross sections use sixteenths of a drafting unit in X/Y
+// and millimetres of recess in Z. The pane faces out along lab +Z.
+const mount=habitatSpace+`
+uniform float since;
+vec3 surface(vec2 uv,float depth){
  float q=uv.x-178.;
  float h=1.43-(uv.y-414.-.20*q)*(.00230+.0000034*q);
  return labPoint(vec3(.00355*q,h,.038-depth));
 }
-vec3 surface(vec2 uv,float depth){
- return mix(capturePoint(uv,depth),mountPoint(uv,depth),inspection());
-}
 `
 const inputs=`
-in vec3 world, registered, corners;
+in vec3 world, corners;
 in vec2 uv;
 flat in int part;
+flat in float recess;
 `
-const vertex=calibration+`
+const vertex=mount+`
 layout(location=0) in vec4 point;
 `+inputs.replaceAll('in ','out ')+`
 void main(){
  part=int(point.w);
  uv=point.xy*.0625;
+ recess=point.z;
  corners=vec3(0.);
  corners[gl_VertexID%3]=1.;
- registered=capturePoint(uv,point.z*.001);
- world=mix(registered,mountPoint(uv,point.z*.001),inspection());
+ world=surface(uv,point.z*.001);
  if(part>=9&&part<=12){
-   // Two telescoping uprights and their tie bars share the sill anchors.
-   float top=mix(715.,661.,clamp((uv.x-54.)/207.,0.,1.));
-   registered=capturePoint(vec2(uv.x,top),point.z*.001);
-   registered.y+=.00225*(uv.y-661.);
    float mountY=.97-(uv.y-648.)*.00064;
-   vec3 strut=labPoint(vec3((uv.x-178.)*.00355,mountY,.038-point.z*.001));
-   // Capture geometry reaches out of frame under the sill. Seat the
-   // bottom of each upright in its socket before the floor enters view.
-   float shoe=smoothstep(760.,1440.,uv.y);
-   float lock=mix(inspection(),smoothstep(0.,.52,inspection()),shoe);
-   world=mix(registered,strut,lock);
+   world=labPoint(vec3((uv.x-178.)*.00355,mountY,.038-point.z*.001));
  }
  gl_Position=project(world);
- if((part==1||part==6)&&since>=0. || (part==2||part==5)&&since<0.)gl_Position=vec4(2.,2.,2.,1.);
+ // Swap only the intact and pierced panes and their edge faces on contact.
+ if(((part==1||part==6)&&since>=0.)||((part==2||part==5)&&since<0.))gl_Position=vec4(2.,2.,2.,1.);
 }
 `
-const fragment=inputs+`
-uniform sampler2D atlas, registration;
-uniform vec3 tile, mapU, mapV, altTile, altU, altV;
-uniform vec2 station;
-vec4 projectFinish(){
- // Invert the calibrated capture lens on this particular point in world
- // space. The user's orbit changes the visible faces, never the UVs.
- vec2 measured=vec2(639.5,351.5)+1152.*registered.xy/registered.z;
- vec2 g=clamp(measured*vec2(40./576.,44./704.),vec2(0),vec2(40,44));
- vec2 cell=(station*vec2(41.,45.)+g+.5)/vec2(779.,1305.);
- vec2 d=(textureLod(registration,cell,0.).rg*255.-128.)*.20;
- vec3 p=vec3(measured,1.);
- vec2 samplePixel=vec2(dot(mapU,p),dot(mapV,p))+d+.5;
- vec2 bounds=min(samplePixel,vec2(tile.z,704.)-samplePixel);
- float margin=min(bounds.x,bounds.y);
- vec2 safe=clamp(samplePixel,vec2(.5),vec2(tile.z,704.)-.5);
- vec4 c=texture(atlas,(tile.xy+safe)/vec2(2192.,2160.),-.62);
- c.a*=smoothstep(-.5,1.5,margin);
- if(frame<181.&&margin<13.){
-   // When the lens tilts past a crop edge, keep the exposed rail in
-   // register using the same surface seen from the adjacent angle.
-   vec2 d2=(textureLod(registration,cell+vec2(0.,19./29.),0.).rg*255.-128.)*.20;
-   vec2 at=vec2(dot(altU,p),dot(altV,p))+d2+.5;
-   vec2 limits=min(at,vec2(altTile.z,704.)-at);
-   vec4 next=textureLod(atlas,(altTile.xy+clamp(at,vec2(.5),vec2(altTile.z,704.)-.5))/vec2(2192.,2160.),0.);
-   float w=next.a*smoothstep(-.5,1.5,min(limits.x,limits.y))*(1.-smoothstep(.5,13.,margin));
-   c=mix(c,vec4(next.rgb,1.),w);
- }
- return c;
-}
+const fragment=inputs+weathering+`
 uniform float since;
 out vec4 pixel;
-vec3 sampleAt(vec2 origin, float scale){
- vec2 p=uv;
- if(part==1&&frame<130.){
-   // The river's reflection rises as the lens tilts. Register the bright
-   // vein between material samples so a crossfade never doubles it.
-   float lineA=447.+(uv.x-173.)*.32;
-   float lineB=505.+(uv.x-173.)*.08;
-   float lineC=547.-(uv.x-173.)*.04;
-   float lineD=583.-(uv.x-173.)*.09;
-   float src=origin.x==0.?lineA:origin.x==720.?lineB:origin.x==1440.?lineC:lineD;
-   float dst=frame<85.?mix(lineA,lineB,clamp((frame-39.)/46.,0.,1.)):
-      frame<110.?mix(lineB,lineC,(frame-85.)/25.):mix(lineC,lineD,(frame-110.)/20.);
-   float sill=618.-(uv.x-133.)*.15;
-   float influence=uv.y<dst?smoothstep(242.,dst,uv.y):max(0.,(sill-uv.y)/(sill-dst));
-   p.y+=(src-dst)*influence;
- }
- vec2 slot=(origin+(p+vec2(32.,55.))*scale)/vec2(1800.,1620.);
- return texture(atlas,(vec2(1700.,1448.)+slot*480.)/vec2(2192.,2160.)).rgb;
+
+// Crazing radiates from the actual hole. The tiny branches narrow with
+// distance from the impact, with pixel coverage maintained on a wide lens.
+float cracks(vec2 offset,float radius,float width){
+ float theta=atan(offset.y,offset.x);
+ float sector=theta*3.8197186+.14*sin(theta*9.);
+ float ray=floor(sector+.5);
+ float seed=hash(vec3(mod(ray,24.),8.,5.));
+ float chip=grain(vec3(offset*.23,8.))-.5;
+ float fork=grain(vec3(offset*.064,3.))-.5;
+ float spoke=abs((sector-ray+.38*(seed-.5)+.27*fork)*radius*.2618+.9*chip);
+ float arc=abs(fract((radius+fork*13.+chip*5.+7.*seed)*.068)*14.70588-7.35);
+ float d=min(spoke,mix(arc,18.,smoothstep(-.12,.19,fork)));
+ float fall=1.-smoothstep(35.+20.*seed,68.+63.*seed,radius);
+ return (1.-smoothstep(.09,.23+width,d))*fall*min(1.,.72/width);
 }
-vec3 metal(vec3 base){
- vec2 p=uv;
- float grit=fract(sin(dot(floor(p*1.9),vec2(27.192,41.137)))*4733.7);
- float line=fract(p.x*1.43);
- float bevel=(1.-smoothstep(.08,.6,line))*.12;
- vec3 enamel=base*(.77+.26*grit+bevel);
- float rim=pow(1.-abs(sin(p.x*.135+.14)),4.);
- return enamel+vec3(.19,.092,.035)*rim;
+
+vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
+ // A smoke-filled horizon reflected in bronze glass. Work in world
+ // directions so it moves with the eye while grime stays on the pane.
+ float cloud=grain(reflection*vec3(6.,9.,7.));
+ float ash=grain(reflection*vec3(16.,24.,15.)+cloud);
+ float clinker=grain(reflection*vec3(59.,39.,71.));
+ float h=reflection.y+.10+.13*(cloud-.5)+.024*(ash-.5)+.018*(clinker-.5);
+ float sky=1.-smoothstep(-.12,.04,h);
+ float haze=exp(-6.*abs(h));
+ float vein=exp(-118.*abs(h-.146-.063*ash));
+ vec3 reflected=vec3(.061,.057,.076)+sky*vec3(.14,.104,.094)*cloud;
+ reflected+=vec3(.74,.323,.113)*haze*(.2+.72*ash);
+ reflected+=vec3(1.5,.51,.125)*vein*(.18+ash)*(.44+.54*energy);
+ float ridge=smoothstep(.074,.103,h+.15*(ash-.5)+.07*(clinker-.5));
+ reflected*=1.-.47*ridge;
+ reflected+=vec3(.22,.114,.047)*ash*clinker;
+ vec3 color=vec3(.055,.034,.025)+reflected*(.54+.53*fresnel);
+ color+=vec3(.19,.132,.077)*fresnel;
+ float edge=min(uv.x-133.,237.-uv.x);
+ color*=.54+.46*smoothstep(0.,9.,edge);
+ float scratches=grain(vec3(uv*vec2(1.48,.041),.43));
+ float dust=smoothstep(.53,.89,.55*scratches+.45*streak);
+ color+=vec3(.135,.077,.052)*(.42*grit+.24*streak+.65*dust);
+ color+=vec3(.21,.108,.041)*exp(-abs(edge-1.2)*1.7);
+ return color;
 }
-vec3 finish(){
- if(part==13)return metal(vec3(.059,.037,.027));
- if(part==9)return metal(vec3(.085,.091,.111));
- if(part==10)return metal(vec3(.27,.18,.125));
- if(part==11)return metal(vec3(.36,.31,.25));
- if(part==12)return metal(vec3(.085,.055,.043));
- if(part==3||part==6)return metal(vec3(.113,.093,.083));
- if(part==7){
-   float seam=abs(uv.x-173.);
-   vec3 steel=metal(vec3(.107,.096,.092))*(.95+.10*cos(.69*uv.x));
-   if(seam>50.&&seam<54.)steel=vec3(.33,.167,.085);
-   return steel;
- }
- if(part==8)return metal(vec3(.4,.35,.32));
- vec3 col;
- if(frame<85.)
-   col=mix(sampleAt(vec2(0),2.),sampleAt(vec2(720,0),1.),smoothstep(52.,65.,frame));
- else if(frame<110.)
-   col=mix(sampleAt(vec2(720,0),1.),sampleAt(vec2(1440,0),1.),smoothstep(92.,103.,frame));
- else if(frame<130.)
-   col=mix(sampleAt(vec2(1440,0),1.),sampleAt(vec2(1080,0),1.),smoothstep(116.,125.,frame));
- else if(frame<145.)
-   col=mix(sampleAt(vec2(1080,0),1.),sampleAt(vec2(1440,810),1.),smoothstep(134.,141.,frame));
- else col=mix(sampleAt(vec2(1440,810),1.),sampleAt(vec2(720,810),1.),smoothstep(151.,159.,frame));
- // Keep the intact glazing until contact, independent of the camera.
- if(part==2||part==4||part==5)return sampleAt(vec2(1080,810),1.);
- if(part==0&&frame>165.){
-   float blend=since<0.?0.:smoothstep(181.,185.,frame);
-   col=mix(col,sampleAt(vec2(1080,810),1.),blend);
- }
- return col;
-}
+
 void main(){
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
- float light=abs(dot(n,normalize(vec3(.78,-.54,-.23))));
+ vec3 eye=normalize(-cameraPoint(world));
+ if(dot(turnCamera(n),eye)<0.)n=-n;
+ vec3 v=vec3(dot(eye,turnCamera(vec3(1,0,0))),dot(eye,turnCamera(vec3(0,1,0))),dot(eye,turnCamera(vec3(0,0,1))));
+ vec3 r=reflect(-v,n);
+ float grazing=pow(1.-clamp(dot(n,v),0.,1.),3.);
+ float sun=max(0.,dot(n,normalize(vec3(.79,-.56,.18))));
+ float sky=max(0.,dot(n,normalize(vec3(-.22,-.71,-.54))));
+ float shine=pow(max(0.,dot(r,normalize(vec3(.69,-.37,-.56)))),36.);
  float edge=min(min(corners.x,corners.y),corners.z);
  float line=1.-smoothstep(0.,max(fwidth(edge)*.84,.0001),edge);
+ float footprint=max(.01,length(fwidth(uv)));
+ vec2 offset=(uv-vec2(178.,414.))*vec2(1.,.60);
+ float radius=length(offset);
+ float glow=exp(-radius*radius/7800.)*exp(-.42*abs(since+.5))*(.32+energy);
+ vec3 flash=glow*vec3(.96,.325,.079);
  int mode=view();
- vec3 rgb=finish();
- if((part<=2||part==4||part==5||part==13)&&((since>=0.)==(frame>=181.))){
-   vec4 coating=projectFinish();
-   rgb=mix(rgb,coating.rgb,coating.a);
+ if(mode==4){
+   pixel=vec4(mix(vec3(.03,.044,.055),vec3(.49,.83,.89),line),1.);
+   return;
  }
- float d=length((uv-vec2(178.,414.))/vec2(88.,180.));
- float glow=exp(-d*d)*exp(-.42*abs(since+.5))*(.32+energy);
- vec3 reflection=glow*vec3(.40,.118,.024);
- if(part==4){
-   float occlusion=1.-smoothstep(19.,34.,since);
-   float shade=max(occlusion,smoothstep(.01,.32,length(vec2(yaw,pitch))));
-   rgb=mix(rgb,min(rgb,vec3(.054,.029,.018)),shade);
- }
- if(part==5)rgb=mix(rgb,vec3(.86,.70,.61),.49*light*smoothstep(.02,.30,length(vec2(yaw,pitch))));
- if(part==3||part>=6&&part<=12){
-   float edgeGlow=pow(1.-clamp(abs(dot(turnCamera(n),normalize(cameraPoint(world)))),0.,1.),3.);
-   rgb=rgb*(.34+light)+vec3(.26,.116,.052)*edgeGlow;
-   if(part>=9)rgb*=mix(.17,1.,smoothstep(.025,.29,length(vec2(yaw,pitch))));
- }
- if(part==1||part==2){
-   float fres=pow(max(0.,1.-abs(dot(turnCamera(n),normalize(cameraPoint(world))))),3.);
-   vec3 r=reflect(normalize(cameraPoint(world)),turnCamera(n));
-   float reflectionBand=pow(1.-abs(r.y),6.);
-   float streak=pow(max(0.,1.-abs(.35*r.x+r.y-.37)),31.);
-   rgb+=inspection()*(vec3(.10,.048,.015)*reflectionBand+vec3(.13,.127,.116)*streak);
-   float dust=sin(uv.x*.31+wind)*sin(uv.y*.041);
-   vec2 gap=(uv-vec2(171.,328.))/vec2(30.,24.);
-   rgb*=1.-.62*(1.-smoothstep(12.,21.,frame))*exp(-dot(gap,gap));
-   rgb+=vec3(.085,.034,.012)*fres*(.7+.3*dust)*min(1.,abs(yaw)+abs(pitch));
- }
- rgb+=reflection*(part==4?.005:.17);
  if(mode==1){
    float ao=part==4?.27:part==3?.74:part==7?.77:part==1||part==2?.86:1.;
-   rgb=(vec3(.39,.37,.345)*(.5+light)+vec3(.045))*ao;
+   pixel=vec4((vec3(.39,.37,.345)*(.52+.79*sun+.25*sky)+vec3(.045))*ao,1.);
+   return;
  }
- if(mode==2)rgb=rgb*(part==2||part==5?.84:.085)+reflection;
- if(mode==4)rgb=mix(vec3(.03,.044,.055),vec3(.49,.83,.89),line);
+ vec3 p=vec3(uv,recess);
+ float stain=grain(p*vec3(.13,.017,.05));
+ float pits=grain(p*.57);
+ float grit=(hash(floor(p*2.7))-.5)*(1.-smoothstep(.14,1.3,footprint));
+ vec3 rgb;
+ float fracture=0.;
+ if(part==1||part==2){
+   rgb=glazing(r,grazing,stain,grit);
+   if(part==2){
+     fracture=cracks(offset,radius,max(.36,footprint*.56));
+     float bloom=1.-smoothstep(32.,75.,radius+12.*stain);
+     rgb+=vec3(.69,.58,.48)*(fracture+.22*bloom*pits);
+   }
+ }else if(part==4){
+   float ribs=smoothstep(.74,.9,cos(.163*uv.y));
+   rgb=vec3(.041,.033,.034)*(.5+.68*stain+.39*ribs);
+ }else if(part==5){
+   // Broken cross-section of the seven-millimetre pane.
+   rgb=vec3(.85,.73,.63)*(.25+.47*sun+.3*pits+.25*grazing);
+ }else{
+   vec3 base=vec3(.123,.128,.149);
+   if(part==0){
+     base=vec3(.39,.365,.34);
+     if(recess==24.)base=vec3(.074,.065,.073);
+     if(recess==8.||recess==26.||recess<0.)base=vec3(.56,.325,.158);
+     if(recess==4.||recess==54.||recess>68.)base=vec3(.135,.156,.198);
+     if(recess==2.||recess==10.)base=vec3(.55,.54,.53);
+     if(recess==-4.){
+       float dy=min(min(abs(uv.y-206.),abs(uv.y-295.)),min(abs(uv.y-414.),abs(uv.y-607.)));
+       if(length(vec2(uv.x-125.,dy))<2.9)base*=.17;
+     }
+   }
+   if(part==8||part==11)base=vec3(.52,.51,.49);
+   if(part==10)base=vec3(.47,.263,.139);
+   if(part==12||part==13)base=vec3(.096,.074,.061);
+   float brushing=sin(uv.x*2.1+1.8*stain)*(1.-smoothstep(.38,1.7,footprint));
+   float scuff=smoothstep(.65,.88,.56*pits+.44*stain);
+   base=mix(base,vec3(.188,.089,.041),scuff*.77);
+   base*=.81+.28*stain+.22*grit+.075*brushing;
+   vec3 light=vec3(.38,.32,.32)+vec3(.73,.49,.31)*sun+vec3(.21,.25,.34)*sky;
+   light+=vec3(.34,.113,.036)*(.41+.78*energy)*max(0.,n.x+.75*n.y);
+   rgb=base*light+vec3(.82,.568,.36)*(.56*shine+.18*grazing);
+   if(part==0){
+     // Machined highlights and a recessed copper retaining strip.
+     float x=uv.x;
+     float seam=min(abs(x-60.),abs(x-86.));
+     float trim=min(abs(x-119.),abs(x-256.));
+     float ridge=min(abs(x-31.),abs(x-81.));
+     float run=smoothstep(101.,139.,uv.y)*(1.-smoothstep(640.,678.,uv.y));
+     float lip=step(abs(recess-8.),.01);
+     rgb*=1.-.52*run*exp(-seam*.35)-.31*lip*exp(-trim*.29);
+     rgb+=vec3(.47,.285,.171)*(run*exp(-ridge*.43)+lip*exp(-abs(trim-2.5)*.71));
+     rgb+=vec3(.35,.251,.193)*run*exp(-abs(seam-2.8)*.83);
+     if(recess==24.)rgb+=vec3(.11,.052,.022)*exp(-abs(x-130.)*.85);
+   }
+   if(part==3||part==12)rgb*=.64;
+ }
+ if(mode==2)rgb*=part==2||part==5?.84:.085;
+ rgb+=flash*(part==4?.008:mode==2?1.:.21+.45*fracture);
  pixel=vec4(rgb,1.);
 }
 `
 
 // A fixed seed makes the debris fully scrubbable. Each glass chip is a
 // spinning tetrahedron emitted from the torn circumference, in metres.
-const chipVertex=calibration+`
+const chipVertex=mount+`
 out float brightness, alpha, grit;
 out vec3 bary;
 float hash(float n){return fract(sin(n*12.781)*4347.568);}
@@ -237,7 +195,7 @@ void main(){
  if(veil){
    // At the sampled exposure some shards have already overtaken the rock.
    start=surface(vec2(178.,436.)+dir*vec2(56.,81.)*(.45+.75*r),.029);
-   start*=1.-(.25+.17*e)/start.z;
+   start+=vec3(.951,0.,-.31)*(.021+.044*e);
  }
  float size=dust?.0025+.0058*r:.008+.021*r*r;
  float kick=(dust?1.:.73)*(.58+.66*e)*(.78+.32*energy);
@@ -271,8 +229,7 @@ void main(){
  }
  brightness=.46+.51*pow(abs(cos(w+float(gl_VertexID/3))),3.);
  alpha=(dust?.20:.43)*(.55+.45*e)*(1.-smoothstep(.61*life,life,t));
- float free=smoothstep(.02,.47,length(vec2(yaw,pitch)));
- alpha*=mix(fall?.86:.32,1.37,free);
+ alpha*=1.14;
  bary=vec3(0.);
  bary[gl_VertexID%3]=1.;
  gl_Position=t<0.||t>life?vec4(2.,2.,2.,1.):project(center+local*size);
@@ -292,14 +249,13 @@ void main(){
 }
 `
 export async function createHatch(api){
- const {gl,program,bind,texture}=api
+ const {gl,program,bind}=api
  const habitat=createHabitat(api)
  const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
- const [atlas,registration,buffer]=await Promise.all([texture('hatch-front.webp?v=1'),texture('hatch-uv.png?v=1'),
-   fetch(new URL('./hatch.bin?v=1',import.meta.url)).then(r=>{
+ const buffer=await fetch(new URL('./hatch.bin?v=1',import.meta.url)).then(r=>{
      if(!r.ok)throw Error('Ashfall hatch mesh failed to load')
      return r.arrayBuffer()
-   })])
+   })
  const vao=gl.createVertexArray()
  const array=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
  const previous=gl.getParameter(gl.ARRAY_BUFFER_BINDING)
@@ -310,55 +266,16 @@ export async function createHatch(api){
  gl.vertexAttribPointer(0,4,gl.SHORT,false,0,0)
  gl.bindVertexArray(array)
  gl.bindBuffer(gl.ARRAY_BUFFER,previous)
- const slots=new Map([casing,debris].map(p=>[p,Object.fromEntries(
-   ['columns','latches','ends','since','nearZ','slope','atlas','registration','tile','mapU','mapV','station','altTile','altU','altV'].map(k=>[k,gl.getUniformLocation(p,k)]))]))
- const pose=new Float32Array(12)
+ const casingAge=gl.getUniformLocation(casing,'since')
+ const debrisAge=gl.getUniformLocation(debris,'since')
  function draw(s,deferSpray=false){
-   const f=Math.max(0,Math.min(360,s.frame))
-   const i=Math.floor(f),j=Math.min(i+1,360)
-   for(let k=0;k<12;k++)pose[k]=track[i][k]+(track[j][k]-track[i][k])*(f-i)
-   const age=s.tapAge<4.3?24*s.tapAge-70:f-181
-   const dolly=Math.max(0,Math.min(1,(264-(pose[6]-pose[5]))/145))
-   function calibrate(p){
-     const u=slots.get(p)
-     bind(p,s)
-     gl.uniform4fv(u.columns,pose,0,4)
-     gl.uniform4fv(u.latches,pose,4,4)
-     gl.uniform4fv(u.ends,pose,8,4)
-     gl.uniform1f(u.since,age)
-     gl.uniform1f(u.nearZ,1.38+.98*dolly)
-     gl.uniform1f(u.slope,.00445-.00235*dolly)
-   }
+   const age=s.tapAge<4.3?24*s.tapAge-70:s.frame-181
    const old=gl.getParameter(gl.CURRENT_PROGRAM), oldVAO=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
-   const unit=gl.getParameter(gl.ACTIVE_TEXTURE)
-   gl.activeTexture(gl.TEXTURE0)
-   const map=gl.getParameter(gl.TEXTURE_BINDING_2D)
-   habitat(s,pose[1])
-   calibrate(casing)
-   gl.bindTexture(gl.TEXTURE_2D,atlas)
-   const u=slots.get(casing)
-   gl.uniform1i(u.atlas,0)
-   gl.activeTexture(gl.TEXTURE1)
-   const previousRegistration=gl.getParameter(gl.TEXTURE_BINDING_2D)
-   gl.bindTexture(gl.TEXTURE_2D,registration)
-   gl.uniform1i(u.registration,1)
-   const [tx,ty,width,m0,m1,m2,m3,m4,m5]=mapping[i]
-   gl.uniform3f(u.tile,tx,ty,width)
-   gl.uniform3f(u.mapU,m0,m1,m2)
-   gl.uniform3f(u.mapV,m3,m4,m5)
-   if(i<181){
-     const a=mapping[i]
-     gl.uniform3f(u.altTile,a[9],a[10],a[11])
-     gl.uniform3f(u.altU,a[12],a[13],a[14])
-     gl.uniform3f(u.altV,a[15],a[16],a[17])
-   }
-   gl.uniform2f(u.station,i%19,Math.floor(i/19))
+   habitat(s)
+   bind(casing,s)
+   gl.uniform1f(casingAge,age)
    gl.bindVertexArray(vao)
    gl.drawArrays(gl.TRIANGLES,0,buffer.byteLength/8)
-   gl.bindTexture(gl.TEXTURE_2D,previousRegistration)
-   gl.activeTexture(gl.TEXTURE0)
-   gl.bindTexture(gl.TEXTURE_2D,map)
-   gl.activeTexture(unit)
    gl.bindVertexArray(oldVAO)
    gl.useProgram(old)
    if(!deferSpray)spray()
@@ -367,7 +284,8 @@ export async function createHatch(api){
      const before=gl.getParameter(gl.CURRENT_PROGRAM),vao=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
      const opaque=!gl.isEnabled(gl.BLEND),write=gl.getParameter(gl.DEPTH_WRITEMASK)
      const prev=[gl.BLEND_SRC_RGB,gl.BLEND_DST_RGB,gl.BLEND_SRC_ALPHA,gl.BLEND_DST_ALPHA].map(k=>gl.getParameter(k))
-     calibrate(debris)
+     bind(debris,s)
+     gl.uniform1f(debrisAge,age)
      gl.bindVertexArray(null)
      gl.depthMask(false)
      gl.enable(gl.BLEND)

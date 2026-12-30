@@ -44,8 +44,8 @@ function helmet(m) {
   }
 
   const edge = 1.19
-  const brow = a => -1.02 + .46 * (a / edge) ** 2
-  const chin = a => .78 - .55 * (a / edge) ** 2
+  const brow = a => -.73 + .33 * (a / edge) ** 2
+  const chin = a => .74 - .48 * (a / edge) ** 2
   const band = (a0, a1, line, low, high, offset, color, cols) =>
     panel(a0, a1, a => line(a) + low, a => line(a) + high, offset, color, cols)
   const lat = v => () => v
@@ -68,8 +68,8 @@ function helmet(m) {
       last = next
     }
   }
-  m.ellipsoid(bone, [0,0,0], radii, 'graphite', [0,0,0], 32, 18)
-  panel(-edge, edge, brow, chin, .002, 'visor', 24, 16)
+  m.ellipsoid(bone, [0,0,0], radii, 'graphite', [0,0,0], 56, 30)
+  panel(-edge, edge, brow, chin, .002, 'visor', 48, 26)
 
   // The tinted bubble sits inside a rubber gasket. A stepped lower ledge
   // follows the chin contour and supports the cheek plates.
@@ -101,8 +101,8 @@ function helmet(m) {
   for (const side of sides) {
     const range = (start, end) => side === 1 ? [start, end] : [-end, -start]
     const [a, b] = range(.59, 1.06)
-    band(a,b,brow,-.32,-.095,.005,'steel',6)
-    band(a+.025,b-.025,brow,-.296,-.115,.006,'orange',6)
+    band(a,b,brow,-.44,-.095,.006,'graphite',8)
+    band(a+.025,b-.025,brow,-.423,-.115,.0075,'red',8)
     for (const split of [.48,1.12,1.92,2.57]) {
       const [u,v] = range(split-.01,split+.01)
       const bottom = split < edge ? t => brow(t)-.065 : lat(-.57)
@@ -152,6 +152,48 @@ function helmet(m) {
     ring(socket(.103),[0,0,1],.014,.002,'brass',16)
   }
 
+  // Form a rolled cowling over each hinge. Small lapped plates bridge
+  // the brow, the visor bead and the split occipital casing.
+  for(const side of sides){
+    const range=(l,r)=>side>0?[l,r]:[-r,-l]
+    const arch=a=>-.53-.11*Math.cos(4.5*(Math.abs(a)-1.58))
+    for(const [lo,hi,l,r,d,mat] of [
+      [1.09,2.40,-.13,.04,.008,'rubber'],[1.11,2.37,-.105,.014,.010,'ivory'],
+      [1.14,2.33,-.05,-.028,.011,'cream'],[2.39,2.69,-.19,.025,.007,'steel']
+    ])band(...range(lo,hi),arch,l,r,d,mat,16)
+    for(const a of [1.18,1.92,2.26]){
+      const y=arch(a)-.049
+      const p=d=>sample(side*a,y,d).pos
+      cylinder(p(.009),p(.012),.0045,.004,'black',10)
+      cylinder(p(.012),p(.0135),.003,.0027,'silver',6)
+    }
+    for(let j=0;j<6;j++){
+      panel(...range(2.42,2.81),lat(-.34+j*.048),lat(-.319+j*.048),.006,'rubber',5)
+    }
+    for(const split of [2.36,2.875]){
+      panel(...range(split-.01,split+.01),lat(-.53),lat(.59),.005,'graphite',1,9)
+    }
+    for(let i=0;i<5;i++)panel(...range(.18+.042*i,.202+.042*i),lat(-1.16),lat(-1.035),.005,'graphite',1,3)
+    const s=side
+    const at=(l,a,r)=>[s*l,.012+Math.cos(a)*r,-.016+Math.sin(a)*r]
+    for(let i=0;i<24;i++){
+      const a=2*pi*i/24
+      cylinder(at(.179,a,.043),at(.181,a,.043),.0017,.0013,'black',6)
+    }
+    for(const a of [-.16,.19]){
+      const p=d=>sample(s*2.7,a,d).pos
+      cylinder(p(.002),p(.005),.0036,.003,'black',8)
+      cylinder(p(.005),p(.006),.002,.0018,'silver',6)
+    }
+    for(const a of [.38,.73,1.07]){
+      const p=d=>sample(s*a,chin(a)+.076,d).pos
+      cylinder(p(.008),p(.010),.003,.0028,'black',8)
+    }
+  }
+  panel(pi-.23,pi+.23,lat(-.35),lat(-.072),.006,'graphite',7,4)
+  panel(pi-.195,pi+.195,lat(-.316),lat(-.119),.007,'steel',7,3)
+  panel(pi-.143,pi+.143,lat(-.27),lat(-.185),.008,'black',6,2)
+  panel(pi-.123,pi-.022,lat(-.257),lat(-.196),.009,'amber',4,2)
   // Forehead and chin latches bridge the split faceplate.
   box([0,-.136,-.084],[.057,.016,.056],'graphite',.005,[.95,0,0])
   box([0,-.139,-.083],[.04,.014,.038],'steel',.004,[.95,0,0])

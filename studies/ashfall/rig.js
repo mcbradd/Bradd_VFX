@@ -1,11 +1,11 @@
-import {blocking,mix,smooth} from './stage-space.js?v=1'
+import {blocking,mix,smooth} from './stage-space.js?v=2'
 
 export const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 export const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
 export const mul=(v,k)=>[v[0]*k,v[1]*k,v[2]*k]
 export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 export const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
-export const unit=v=>mul(v,1/Math.max(.000001,Math.hypot(...v)))
+export const unit=v=>mul(v,1/Math.max(1e-12,Math.hypot(...v)))
 export const blend=(a,b,k)=>a.map((v,i)=>mix(v,b[i],k))
 const down=[0,1,0],right=[1,0,0],back=[0,0,1]
 export function rotate(v,[x=0,y=0,z=0]=[]){
@@ -35,6 +35,8 @@ for(const side of [-1,1]){
  addJoint('ankle',.121,-.113)
  addJoint('upper',.238,-1.483)
  addJoint('fore',.238,-1.155)
+ addJoint('bend',.238,-1.155)
+ for(let i=0;i<4;i++)addJoint('tip'+i+':',.248-.003*i,-.709,(i-1.5)*.029)
  addJoint('palm',.238,-.856)
  addJoint('fingers',.238,-.751)
  addJoint('thumb',.238,-.811,-.036)
@@ -128,14 +130,22 @@ export function pose(s,p){
     wrist=extend(elbow,wrist,.299)
     const aimHand=target(3,wrist[2]-root[2]-.03)
     const hint=unit(add(upper[0],mul(upper[2],side*.12)))
-    limb('upper',shoulder,elbow,hint,.328)
+    const ua=limb('upper',shoulder,elbow,hint,.328)
     const fore=limb('fore',elbow,wrist,hint,.299)
+    const middle=add(unit(ua.axes[1]),unit(fore.axes[1]))
+    set('bend'+side,elbow,basis(middle,add(ua.axes[0],fore.axes[0])))
     const handDir=unit(blend(unit(sub(wrist,elbow)),unit(sub(aimHand,wrist)),.86))
     const handAxes=basis(handDir,fore.axes[0])
     const hand=set('palm'+side,wrist,handAxes)
     const curled=.26+.55*pull-.19*reach
     const fingerAxes=orient([curled,0,0]).map(v=>transform(handAxes,v))
-    set('fingers'+side,position(hand,[0,.105,0]),fingerAxes)
+    const fingers=set('fingers'+side,position(hand,[0,.105,0]),fingerAxes)
+    for(let digit=0;digit<4;digit++){
+      const k='tip'+digit+':'+side
+      const flex=.07+(.26+.078*digit+.32*pull)*(1-reach)
+      const axis=orient([0,0,side*flex]).map(v=>transform(fingerAxes,v))
+      set(k,position(fingers,sub(rest[k],rest['fingers'+side])),axis)
+    }
     set('thumb'+side,position(hand,[-.004*side,.045,-.036]),
       orient([-.51,0,side*.36]).map(v=>transform(handAxes,v)))
  }

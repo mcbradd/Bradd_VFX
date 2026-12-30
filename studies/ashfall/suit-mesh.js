@@ -1,7 +1,10 @@
-import {add,sub,mul,unit,cross,blend,rotate,index,rest} from './rig.js?v=1'
+import {gaiters} from './gaiters.js?v=1'
+import {pressure} from './pressure.js?v=1'
+import {gauntlets} from './gauntlets.js?v=1'
+import {add,sub,mul,unit,cross,blend,rotate,index,rest} from './rig.js?v=2'
 import {lifeSupport} from './life-support.js?v=1'
 // Dry base colors. Last channel selects specular response.
-const swatches={
+export const swatches={
  ivory:[.78,.726,.65,.27],cream:[.625,.56,.50,.31],orange:[.75,.217,.065,.28],
  red:[.5,.092,.036,.25],rubber:[.068,.064,.065,.10],steel:[.295,.275,.258,.64],
  graphite:[.15,.14,.144,.29],visor:[.026,.037,.054,1],silver:[.705,.66,.605,.81],
@@ -18,6 +21,7 @@ const normal=(a,b,c)=>unit(cross(sub(b,a),sub(c,a)))
 
 export function makeSuit(){
  const points=[]
+ const tools={tri,quad,box,ellipsoid:ellipse,torus,cylinder,loft,rest}
  // Vertex records keep rest position, normal, rigid/cloth response,
  // and two normalized bone weights. Seam rings are shared by both bones.
  function vertex(p,n,material,key){
@@ -26,7 +30,13 @@ export function makeSuit(){
  }
  function tri(key,a,b,c,mat,na,nb,nc){
    const q=na||normal(a,b,c)
-   for(const [v,n] of [[a,q],[b,nb||q],[c,nc||q]])vertex(add(rest[key],v),n,mat,key)
+   // The four distal pivots share the metacarpal rest transform.
+   const finger=key.indexOf('#')<0?-1:Number(key.at(-1))
+   if(finger>=0)key=key.slice(0,-2)
+   for(const [v,n] of [[a,q],[b,nb||q],[c,nc||q]]){
+     const k=finger<0?key:[key,'tip'+finger+':'+key.slice(7),Math.min(1,Math.max(0,(v[1]-.027)/.029))]
+     vertex(add(rest[key],v),n,mat,k)
+   }
  }
  function quad(k,a,b,c,d,m,n){
    tri(k,a,b,c,m,n,n,n); tri(k,a,c,d,m,n,n,n)
@@ -101,14 +111,47 @@ export function makeSuit(){
  // Blend between neighboring transforms through an entire joint rather
  // than pinning a seam to a single pivot.
  function loft(rows,m,segments=24){
-   const ring=(j,i)=>{
-     const [x,y,z,w,d,bones]=rows[j],a=2*pi*i/segments
-     const pa=rows[Math.max(0,j-1)],pb=rows[Math.min(rows.length-1,j+1)]
-     const h=pb[1]-pa[1]
+   // Sew wrinkle ridges into the fabric in metres. Stretch the creases
+   // diagonally across the arm and break them up around the joint.
+   const cloth=m==='cloth'
+   const arm=rows[0][0]!==0&&Math.abs(rows[0][0])>.20
+   const pleated=cloth&&rows[0][0]!==0
+   if(pleated){
+     const dense=[]
+     for(let j=0;j<rows.length-1;j++){
+       const a=rows[j],b=rows[j+1]
+       const split=Math.max(1,Math.ceil((b[1]-a[1])/.010))
+       for(let h=0;h<split;h++){
+         if(!h){dense.push(a);continue}
+         const ax=typeof a[5]==='string'?[a[5],a[5],0]:a[5]
+         const bx=typeof b[5]==='string'?[b[5],b[5],0]:b[5]
+         const start=ax[0],end=bx[1],k=h/split
+         const l=ax[1]===end?ax[2]:0,r=bx[0]===start?bx[2]:1
+         dense.push([...a.slice(0,5).map((v,i)=>v*(1-k)+b[i]*k),start===end?start:[start,end,l*(1-k)+r*k]])
+       }
+     }
+     rows=dense.concat([rows.at(-1)])
+     segments=32
+   }
+   const surface=(j,i)=>{
+     const [x,y,z,w,d]=rows[j],a=2*pi*i/segments
      const c=Math.cos(a),s=Math.sin(a)
-     const slope=(c*c*(pa[3]-pb[3])+s*s*(pa[4]-pb[4]))/h
-     const normal=unit([c*d/w,slope,s])
-     return [[x+w*c,y,z+d*s],normal,m,bones]
+     let shift=0
+     if(cloth){
+       const phase=.5*Math.sin(a*3+y*8)+.31*Math.sin(a*5-y*17)
+       const fold=147*y+phase+2.3*c*Math.sign(x)+.86*s
+       const wrinkle=Math.sin(fold)+.42*Math.cos(2*fold+.46*s)+.55*Math.sin(y*83-3*s+1.6*c)
+       const crease=(v,q)=>Math.exp(-(((y+v)/q)**2))
+       const flex=arm?crease(1.15,.117)+.45*crease(1.423,.15):crease(.54,.124)+.65*crease(.946,.087)+.45*crease(.155,.115)
+       shift=.0019*Math.cos(6*a+y*16)+.0016*Math.sin(a*8-y*19)+(.001+.005*flex)*wrinkle
+     }
+     return [x+(w+shift)*c,y,z+(d+shift)*s]
+   }
+   const ring=(j,i)=>{
+     const a=surface(j,i-1),b=surface(j,i+1)
+     const p=surface(Math.max(0,j-1),i),q=surface(Math.min(rows.length-1,j+1),i)
+     const n=unit(cross(sub(q,p),sub(b,a)))
+     return [surface(j,i),n,m,rows[j][5]]
    }
    for(let j=0;j<rows.length-1;j++){
      for(let i=0;i<segments;i++){
@@ -123,7 +166,7 @@ export function makeSuit(){
      }
    }
  }
- lifeSupport({tri,box,ellipsoid:ellipse,torus,cylinder})
+ lifeSupport(tools)
  const torso=[
    [-1.655,.107,.114,'neck'],[-1.608,.135,.129,['neck','chest',.3]],
    [-1.566,.17,.139,['neck','chest',.7]],[-1.53,.216,.146,'chest'],
@@ -135,20 +178,21 @@ export function makeSuit(){
  ]
  loft(torso.map(([y,x,z,k])=>[0,y,0,x,z,k]),'cloth',32)
  // Nested collar pressure seals, upper chest yoke, control cassette.
- for(let j=0;j<7;j++)torus('neck',[0,-.016+j*.012,0],down,.132+.002*j,.0095,j===6?'steel':'rubber')
- cylinder('neck',[0,-.039,0],[0,.06,0],.138,.143,'graphite',32)
- box('chest',[0,.068,-.121],[.425,.232,.103],'cream',.041)
- box('chest',[0,.074,-.173],[.196,.122,.038],'steel',.014)
- box('chest',[0,.072,-.19],[.179,.103,.017],'graphite',.009)
+ for(let j=0;j<6;j++){
+   const y=.002+j*.011
+   torus('neck',[0,y,0],down,.125+.004*j,.007,j===5?'steel':'rubber',40)
+ }
+ for(const [y,r,m] of [[.053,.143,'graphite'],[.064,.152,'black'],[.071,.157,'ivory'],[.084,.161,'steel']]){
+   cylinder('neck',[0,y-.005,0],[0,y+.006,0],r-.004,r,m,48)
+ }
+ for(let i=-5;i<=5;i++){
+   const a=i*.493
+   box('neck',[.155*Math.sin(a),.073,-.155*Math.cos(a)],[.028,.017,.011],'graphite',.003,[0,-a,0])
+   box('neck',[.159*Math.sin(a),.076,-.159*Math.cos(a)],[.016,.01,.008],'silver',.002,[0,-a,0])
+ }
+ cylinder('neck',[0,-.055,0],[0,.06,0],.119,.139,'graphite',32)
+ pressure(tools)
  for(const side of [-1,1]){
-   box('chest',[side*.16,.054,-.159],[.068,.203,.049],'ivory',.018,[0,-side*.17,side*.15])
-   box('chest',[side*.164,.113,-.184],[.035,.006,.003],'steel')
-   box('chest',[side*.163,.003,-.178],[.035,.028,.009],'strap',.004)
-   for(const t of [-1,1])cylinder('chest',[side*.084,.074+t*.048,-.193],[side*.084,.074+t*.048,-.202],.005,.005,'silver',8)
-   const x=side*.044
-   cylinder('chest',[x,.073,-.185],[x,.073,-.211],.036,.034,'black')
-   torus('chest',[x,.073,-.211],forward,.028,.005,'silver',20,6)
-   cylinder('chest',[x,.073,-.207],[x,.073,-.218],.022,.021,side===1?'red':'rubber')
    // Braided umbilical with blended endpoint transforms.
    const a=add(rest.head,[side*.143,.044,.112]),b=add(rest.chest,[side*.114,-.129,.206])
    const center=t=>add(blend(a,b,t),mul([side*.047,-.037,.023],Math.sin(t*pi)))
@@ -167,73 +211,20 @@ export function makeSuit(){
      last=row
    }
  }
- // Weighted midriff with a separately rigid belt and utility pouches.
- for(let i=0;i<9;i++){
-   const a=(i-4)*.403,x=Math.sin(a),z=-Math.cos(a)
-   box('waist',[.214*x,.026,.158*z],[.081,.127,.057],'strap',.012,[0,-a,0])
-   box('waist',[.232*x,.024,.183*z],[.07,.101,.035],'cream',.009,[0,-a,0])
-   box('waist',[.245*x,.009,.199*z],[.051,.008,.006],'graphite',.001,[0,-a,0])
- }
- box('hips',[0,-.052,-.105],[.43,.063,.139],'rubber',.015)
- box('hips',[0,-.054,-.176],[.115,.072,.022],'steel',.008)
- box('hips',[0,-.054,-.191],[.083,.038,.012],'graphite',.004)
  for(const side of [-1,1]){
-   // Load webbing wraps around to the rear of the pelvis. Buckles and
-   // heel plates remain readable in the reverse inspection.
-   for(const t of [.34,.83,1.32]){
-     const a=t*side
-     const belt=(rad,depth,y,width,height,thick,mat)=>{
-       box('hips',[rad*Math.sin(a),y,depth*Math.cos(a)],[width,height,thick],mat,.006,[0,a,0])
-     }
-     belt(.217,.151,-.056,.122,.086,.052,'rubber')
-     belt(.239,.179,-.055,.098,.063,.027,'strap')
-     belt(.249,.190,-.061,.048,.039,.015,'steel')
-     belt(.256,.198,-.055,.029,.013,.008,'black')
-   }
    const upper='upper'+side,lower='fore'+side,palm='palm'+side
    const thigh='thigh'+side,shin='shin'+side,ankle='ankle'+side
-   const fingers='fingers'+side,thumb='thumb'+side
    const tube=(x,sections,mat,n)=>loft(sections.map(([y,w,d,j,z=0])=>[side*x,y,z,w,d,j]),mat,n)
    tube(.238,[
      [-1.558,.049,.066,['chest',upper,.68]],[-1.524,.081,.099,[ 'chest',upper,.85]],
      [-1.485,.101,.106,upper],[-1.427,.092,.093,upper],[-1.327,.083,.082,upper],
-     [-1.251,.077,.077,upper],[-1.205,.078,.078,[upper,lower,.12]],
-     [-1.18,.087,.083,[upper,lower,.31]],[-1.155,.082,.085,[upper,lower,.5]],
-     [-1.125,.083,.081,[upper,lower,.72]],[-1.094,.079,.078,[upper,lower,.93]],
+     [-1.251,.077,.077,upper],[-1.205,.078,.078,[upper,'bend'+side,.22]],
+     [-1.18,.087,.083,[upper,'bend'+side,.68]],[-1.155,.082,.085,'bend'+side],
+     [-1.125,.083,.081,['bend'+side,lower,.28]],[-1.094,.079,.078,['bend'+side,lower,.86]],
      [-1.03,.071,.072,lower],[-.96,.064,.065,lower],[-.891,.065,.067,lower],
      [-.858,.06,.059,[lower,palm,.5]],[-.831,.055,.055,palm],[-.808,.045,.048,palm]
    ],'cloth',22)
-   ellipse(upper,[0,.03,0],[.114,.126,.116],'cream')
-   ellipse(upper,[side*.039,.033,0],[.087,.108,.109],'orange')
-   ellipse(upper,[side*.065,.041,0],[.064,.088,.099],'red')
-   box(upper,[side*.116,.031,0],[.025,.124,.111],'orange',.012)
-   box(upper,[side*.129,.047,0],[.009,.067,.097],'red',.004)
-   box(upper,[side*.135,.037,0],[.006,.009,.073],'cream',.002)
-   for(const z of [-.041,.041])box(upper,[side*.132,.073,z],[.007,.008,.007],'steel',.002)
-   cylinder(upper,[0,.087,0],[0,.255,0],.097,.086,'ivory')
-   for(const t of [.095,.241,.257])torus(upper,[0,t,0],down,t<.2?.097:.086,.006,t===.241?'strap':'graphite',20,6)
-   box(upper,[side*.087,.17,-.005],[.028,.125,.078],'cream',.012)
-   for(let i=0;i<6;i++)torus(lower,[0,.017+i*.011,0],down,.078,.008,i%2?'rubber':'graphite',18,5)
-   ellipse(lower,[0,0,0],[.085,.095,.086],'graphite')
-   cylinder(lower,[0,.087,0],[0,.243,0],.087,.072,'ivory')
-   box(lower,[side*.064,.166,-.008],[.058,.167,.105],'cream',.018)
-   box(lower,[side*.094,.17,-.008],[.018,.103,.067],'graphite',.007)
-   box(lower,[side*.103,.172,-.008],[.008,.072,.041],side===1?'strap':'steel',.003)
-   for(const y of [.08,.247,.28])torus(lower,[0,y,0],down,y<.1?.085:.071,.009,'rubber',20,6)
-   cylinder(lower,[0,.234,0],[0,.302,0],.072,.07,'steel')
-   cylinder(lower,[0,.259,0],[0,.286,0],.074,.072,'orange')
-   // Wrist seal, metacarpal pad and five separate articulated digits.
-   ellipse(palm,[0,.064,0],[.055,.087,.066],'rubber',undefined,16,10)
-   box(palm,[side*.036,.063,0],[.033,.085,.105],'cream',.014)
-   ellipse(thumb,[0,.037,0],[.022,.056,.026],'graphite',undefined,12,8)
-   for(let i=0;i<4;i++){
-     const z=(i-1.5)*.029
-     const tip=.102-.008*Math.abs(i-1)-.012*(i===3)
-     const x=side*(.012-.003*i)
-     cylinder(fingers,[x,0,z],[x,tip-.012,z],.017,.014,'rubber',10)
-     ellipse(fingers,[x,tip-.014,z],[.015,.019,.014],'graphite',undefined,10,6)
-     for(const t of [.022,.049])torus(fingers,[x,t,z],down,.016,.002,'strap',10,4)
-   }
+   gauntlets(tools,side)
    // Closed, continuous pants through hip, knee and ankle bends.
    tube(.121,[
      [-1.047,.091,.105,['hips',thigh,.13]],[-.993,.112,.135,['hips',thigh,.41]],
@@ -244,33 +235,7 @@ export function makeSuit(){
      [-.342,.09,.101,shin],[-.24,.083,.089,shin],[-.166,.076,.077,[shin,ankle,.17]],
      [-.115,.077,.084,[shin,ankle,.6]],[-.072,.067,.076,ankle]
    ],'cloth',24)
-   box(thigh,[0,.177,-.112],[.154,.272,.081],'ivory',.033,[-.10,0,0])
-   box(thigh,[side*.105,.17,0],[.073,.248,.152],'strap',.027)
-   box(thigh,[side*.132,.168,0],[.052,.228,.117],'graphite',.018)
-   box(thigh,[side*.156,.121,0],[.014,.065,.105],'steel',.007)
-   box(thigh,[side*.093,.181,.119],[.086,.199,.038],'strap',.013,[0,side*.42,0])
-   box(thigh,[side*.099,.15,.135],[.076,.067,.016],'cream',.008,[0,side*.42,0])
-   box(thigh,[side*.106,.155,.142],[.034,.018,.011],'graphite',.004,[0,side*.42,0])
-   box(thigh,[side*.009,.167,-.154],[.121,.204,.015],'cream',.007,[-.095,0,0])
-   for(const t of [.063,.273])torus(thigh,[0,t,0],down,.124,.011,'rubber',24,6)
-   ellipse(shin,[0,.006,-.074],[.103,.121,.065],'rubber',undefined,16,10)
-   box(shin,[0,.008,-.125],[.152,.148,.055],'cream',.026)
-   box(shin,[0,.211,-.072],[.145,.25,.083],'ivory',.025,[-.04,0,0])
-   for(const t of [.125,.286,.334])torus(shin,[0,t,0],down,.094,.013,'graphite',22,6)
-   for(const x of [-.073,.073])box(shin,[x,.21,-.072],[.011,.185,.052],'steel',.005)
-   for(let j=0;j<4;j++)box(shin,[0,.145+.021*j,-.115],[.085,.006,.009],'graphite',.002)
-   for(const t of [.161,.241])box(shin,[0,t,.096],[.11,.033,.026],'strap',.007)
-   for(const x of [-.066,.066])box(shin,[x,.197,.086],[.017,.17,.02],'cream',.005)
-   for(const x of [-.083,.083])cylinder(shin,[x,0,0],[x*1.32,0,0],.056,.043,'steel',14)
-   box(shin,[0,.01,-.153],[.117,.11,.017],'ivory',.008)
-   cylinder(shin,[0,.314,0],[0,.42,0],.094,.091,'rubber')
-   box(ankle,[0,.004,-.056],[.183,.152,.321],'rubber',.042)
-   box(ankle,[0,.022,-.165],[.18,.09,.152],'cream',.033)
-   box(ankle,[0,.079,-.068],[.196,.048,.353],'graphite',.014)
-   box(ankle,[0,.01,.092],[.156,.071,.033],'steel',.012)
-   box(ankle,[0,.009,.111],[.086,.019,.014],'orange',.003)
-   for(let j=0;j<3;j++)box(ankle,[0,-.044+.014*j,-.123-.026*j],[.15,.016,.028],'graphite',.005)
-   for(let j=0;j<8;j++)box(ankle,[0,.102,-.211+.041*j],[.181,.022,.026],'black',.005)
+   gaiters(tools,side)
  }
  const data=new Float32Array(points)
  if(!data.every(Number.isFinite))throw Error('Bad suit binding')

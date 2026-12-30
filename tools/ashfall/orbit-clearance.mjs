@@ -4,10 +4,9 @@
 // tested as triangles. Positive clearance is measured outside the proxy.
 import {readFileSync} from 'node:fs'
 import {stageSpace} from '../../studies/ashfall/stage-space.js'
-import {track} from '../../studies/ashfall/hatch-track.js'
 
 const poses=JSON.parse(readFileSync(new URL('../../studies/ashfall/pose.json',import.meta.url)))
-if(poses.length!==361||track.length!==361)throw Error('Expected 361 measured poses')
+if(poses.length!==361)throw Error('Expected 361 measured poses')
 const {sin,cos,min,max,abs,hypot,PI,floor}=Math
 const rad=PI/180
 const mix=(a,b,t)=>a+(b-a)*t
@@ -81,17 +80,11 @@ function groundY(x,z,s){
     triangle(ground[k][i],ground[k][j],ground[k+1][i],ground[k+1][j])
 }
 
-// The shifted shell and the footing do not move together in the first
-// half of the film-to-orbit blend. Test both in their own coordinates.
+// The outer pressure hull and the footing share the same fixed mount.
 function box(u,h,v,x0,x1,y0,y1,z0,z1){
   const dx=max(x0-u,u-x1),dy=max(y0-h,h-y1),dz=max(z0-v,v-z1)
   const greatest=max(dx,dy,dz)
   return greatest<=0?greatest:hypot(max(0,dx),max(0,dy),max(0,dz))
-}
-function labShift(s){
-  const ax=s.anchor[0]-1.28+.31*.6-.951*.055
-  const az=s.anchor[2]-.94+.951*.6+.31*.055
-  return min(0,(track[s.frame][1]-640)*az/1152-ax)*(1-smooth(0,.50,s.inspect))
 }
 function camera(frame,yaw,pitch){
   const pivot=1.59+2.32*smooth(36,122,frame)
@@ -108,7 +101,7 @@ function check(frame,degrees,pitch){
   const z=s.focus[2]-s.anchor[2]-cos(s.yaw)*d
   const h=s.anchor[1]-s.focus[1]+s.distance*sin(s.pitch)
   const u=.31*(x+1.28)+.951*(z+.94),v=.951*(x+1.28)-.31*(z+.94)
-  const shift=labShift(s)
+  const shift=0
   const terrain=h+groundY(x,z,s)
   const axesSquared=.31*.31+.951*.951
   const habitat=box((u-.31*shift)/axesSquared,h,(v-.951*shift)/axesSquared,-2.95,.69,-.18,2.58,-2.39,.11)

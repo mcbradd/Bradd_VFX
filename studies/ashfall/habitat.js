@@ -9,7 +9,6 @@ vec3 labPoint(vec3 p){
 const vertex=habitatSpace+`
 layout(location=0) in vec4 part;
 layout(location=1) in vec2 bevel;
-uniform float rail;
 out vec3 position, point, corners;
 out vec2 trim;
 flat out int material;
@@ -20,20 +19,10 @@ void main(){
  corners=vec3(0.);
  corners[gl_VertexID%3]=1.;
  position=labPoint(point);
- // Align the upper-right building corner beneath the upright in the
- // tracked lens. Moving the rigid shell together prevents the wall
- // from sliding across the rail as the actor steps away.
- vec3 shoulder=labPoint(vec3(.60,2.38,-.055));
- float correction=(rail-640.)*shoulder.z/1152.-shoulder.x;
- position.x+=min(0.,correction)*(1.-smoothstep(0.,.50,inspection()));
  gl_Position=project(position);
 }
 `
-const fragment=`
-in vec3 position, point, corners;
-in vec2 trim;
-flat in int material;
-out vec4 pixel;
+export const weathering=`
 float hash(vec3 p){
  p=fract(p*.1031);
  p+=dot(p,p.yzx+33.33);
@@ -47,6 +36,13 @@ float grain(vec3 p){
             mix(mix(hash(a+vec3(0,0,1)),hash(a+vec3(1,0,1)),b.x),
                 mix(hash(a+vec3(0,1,1)),hash(a+vec3(1)),b.x),b.y),b.z);
 }
+`
+const fragment=`
+in vec3 position, point, corners;
+in vec2 trim;
+flat in int material;
+out vec4 pixel;
+`+weathering+`
 void main(){
  int mode=view();
  float edge=min(corners.x,min(corners.y,corners.z));
@@ -392,7 +388,6 @@ function fabrication(){
 export function createHabitat(api){
  const {gl,program,bind}=api
  const pipeline=program(vertex,fragment)
- const rail=gl.getUniformLocation(pipeline,'rail')
  const vertices=fabrication()
  const count=vertices.length/6
  const old=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
@@ -407,9 +402,8 @@ export function createHabitat(api){
  gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16)
  gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
  gl.bindVertexArray(old)
- return function draw(s,column){
+ return function draw(s){
    bind(pipeline,s)
-   gl.uniform1f(rail,column)
    gl.bindVertexArray(vao)
    gl.drawArrays(gl.TRIANGLES,0,count)
  }
