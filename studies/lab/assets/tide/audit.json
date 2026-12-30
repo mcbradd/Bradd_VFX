@@ -1,0 +1,29 @@
+{
+  "blade": {
+    "original": 14844,
+    "faces": 1250,
+    "silhouette_min_mean": [
+      0.9837,
+      0.9885
+    ],
+    "donor_error_p95": 0.00409
+  },
+  "shelf": {
+    "original": 12416,
+    "faces": 1100,
+    "silhouette_min_mean": [
+      0.9682,
+      0.9797
+    ],
+    "donor_error_p95": 0.00533
+  },
+  "chip": {
+    "original": 12416,
+    "faces": 36,
+    "silhouette_min_mean": [
+      0.8036,
+      0.8775
+    ],
+    "donor_error_p95": 0.02761
+  }
+}

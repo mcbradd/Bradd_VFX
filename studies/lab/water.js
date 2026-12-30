@@ -1,15 +1,35 @@
+import {surf} from './surf.js'
 import {shower} from './shower.js'
 import {sunlight} from './sunlight.js'
-import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat,box} from './common.js'
+import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
 import {entry} from './entry.js?v=4'
 
-async function tide(){
- const response=await fetch('reef.gz?v=4')
+async function bottom(loader){
+ const maps=await Promise.all(['base','normal','orm'].map(async tag=>{
+  const tex=await loader.loadAsync('assets/tide/sand-'+tag+'.jpg')
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.repeat.set(20,20);tex.anisotropy=4
+  return tex
+ }))
+ maps[0].colorSpace=T.SRGBColorSpace
+ const bed=new T.PlaneGeometry(36,36)
+ bed.rotateX(-Math.PI/2)
+ return mesh(bed,mat(0xffffff,0,1,{map:maps[0],normalMap:maps[1],aoMap:maps[2],roughnessMap:maps[2]}),0,-.8,0)
+}
+
+async function cache(url){
+ const response=await fetch(url)
  if(!response.ok)throw Error('Missing tide cache')
  const payload=await response.blob()
  const signature=new Uint8Array(await payload.slice(0,2).arrayBuffer())
- const data=new Uint8Array(await (signature[0]!==31||signature[1]!==139?payload.arrayBuffer():
+ return new Uint8Array(await (signature[0]!==31||signature[1]!==139?payload.arrayBuffer():
   new Response(payload.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()))
+}
+async function tide(){
+ const [data,drift]=await Promise.all([cache('reef.gz?v=4'),cache('drift.gz')])
+ if(drift.length!==216*16384)throw Error('Invalid column cache')
+ const liquid=new Uint8Array(16384),column=new T.DataTexture(liquid,64,64,T.RGBAFormat)
+ column.minFilter=column.magFilter=T.LinearFilter
  const stride=128*128*2,frame=new Float32Array(stride)
  const pulses=new Int8Array(data.buffer,216*stride,125*stride/2)
  const uv=new Int8Array(data.buffer,216*stride+pulses.length)
@@ -25,8 +45,30 @@ async function tide(){
   const c=data[(i+1)%216*stride+j],d=data[(i+2)%216*stride+j]
   return b+.5*w*(c-a+w*(2*a-5*b+4*c-d+w*(3*(b-c)+d-a)))
  }
- function update(t,events){
+ let level=1,phase=0
+ function surface(x,z){
+  const u=T.MathUtils.clamp(63.5+12.8*x,0,126.99),v=T.MathUtils.clamp(63.5+12.8*z,0,126.99)
+  const j=2*((u|0)+128*(v|0)),lerp=T.MathUtils.lerp
+  const h=lerp(lerp(frame[j],frame[j+2],u%1),lerp(frame[j+256],frame[j+258],u%1),v%1)
+  return level*((h-128)/450+.009*Math.sin(5*x+9*z-17*phase+Math.sin(4*x-3*phase))+.005*Math.sin(-13*x+7*z-23*phase))
+ }
+ function deposit(x,z,dx,dz,width,age,power){
+  const u=63.5+12.8*(x+.24*age*dx),v=63.5+12.8*(z+.24*age*dz)
+  const span=width*6.4+age*1.4,r=span+4
+  const amount=Math.min(235,850*power)*Math.min(1,age*9)*Math.exp(-2.2*age)
+  for(let j=Math.max(0,Math.floor(v-r));j<=Math.min(127,v+r);j++)
+   for(let i=Math.max(0,Math.floor(u-r));i<=Math.min(127,u+r);i++){
+    const a=((i-u)*dx+(j-v)*dz)/(1.6+age*2),b=((i-u)*dz-(j-v)*dx)/span
+    const h=amount*Math.max(0,1-a*a-b*b)
+    const k=4*(i+j*128)+1,l=4*((i>>1)+(j>>1)*64)+2
+    packed[k]=Math.max(packed[k],h);liquid[l]=Math.max(liquid[l],h)
+   }
+ }
+ function update(t,events,gain){
+  level=gain;phase=t*Math.PI/9
   const f=t*12,i=Math.floor(f),a=i%216*stride,b=(i+1)%216*stride,w=f-i
+  for(let j=0;j<16384;j++)liquid[j]=Math.round(drift[a/2+j]*(1-w)+drift[b/2+j]*w)
+  column.needsUpdate=true
   for(let j=0;j<stride;j+=2){
    frame[j]=sample(j,i,w)
    frame[j+1]=Math.round(data[a+j+1]*(1-w)+data[b+j+1]*w)
@@ -73,7 +115,7 @@ async function tide(){
   return (T.MathUtils.lerp(row(j),row(j+256),v%1)-128)/450
    +.009*Math.sin(5*x+9*z-17*phase+Math.sin(4*x-3*phase))+.005*Math.sin(-13*x+7*z-23*phase)
  }
- return {map,current,update,contact}
+ return {map,current,update,contact,deposit,liquid,column,surface}
 }
 
 // Replay crest launches from measured run-up, independent of playback rate.
@@ -109,7 +151,7 @@ function whitewater(bursts,mobile){
 
 export async function build(renderer){
  const loader=new T.TextureLoader()
- const [,a,b,flow,reef,coast,spume]=await Promise.all([environment('coastal_rocks',.56,.66,1.25),model('rock_07'),model('rock_09'),tide(),fetch('reef.json?v=4').then(r=>r.json()),loader.loadAsync('shore.png'),loader.loadAsync('spume.png')])
+ const [,a,b,flow,reef,coast,spume,chip,bed]=await Promise.all([environment('coastal_rocks',.56,.66,1.25),model('tide/blade'),model('tide/shelf'),tide(),fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),loader.loadAsync('spume.png'),model('tide/chip'),bottom(loader)])
  coast.flipY=false
  spume.wrapS=spume.wrapT=T.RepeatWrapping
  spume.anisotropy=4
@@ -127,7 +169,11 @@ export async function build(renderer){
    s.uniforms.level=level
    s.vertexShader='varying vec3 rockP;\n'+s.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
-    rockP=(modelMatrix*vec4(transformed,1.)).xyz;`)
+    vec4 localPos=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+     localPos=instanceMatrix*localPos;
+    #endif
+    rockP=(modelMatrix*localPos).xyz;`)
    s.fragmentShader='uniform sampler2D tideMap; uniform float level; varying vec3 rockP;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
     vec4 shore=texture2D(tideMap,rockP.xz*.1+.5);
@@ -140,27 +186,33 @@ export async function build(renderer){
    `)
   }
  })
- // Share photographed mineral detail with the shingle. Use different
- // transforms on the bed and loose stones to hide repeated features.
- const stoneMap=b.children[0].material.map.clone()
- stoneMap.wrapS=stoneMap.wrapT=T.RepeatWrapping
- stoneMap.repeat.set(15,15);stoneMap.anisotropy=4;stoneMap.needsUpdate=true
- box(36,.1,36,mat(0xe5cc9f,0,.94,{map:stoneMap}),0,-.85,0)
- for(const [id,x,z,size,y,yaw] of reef.rocks){
-  const rock=prop(id===7?a:b,size,x,y,z,yaw)
-  if(id===9)rock.scale.y*=1.95
+ // All instances use the same donor bounds as the offline rock raster.
+ const placements=new Map([[a,[]],[b,[]]])
+ function place(group,size,x,y,z,yaw,id){
+  const pivot=prop(group,size,x,y,z,yaw,new T.Group())
+  if(id===9)pivot.scale.y*=1.95
+  pivot.updateMatrixWorld(true)
+  placements.get(group).push(pivot.children[0].children[0].matrixWorld.clone())
  }
- for(let i=0;i<12;i++)prop(i%2?a:b,4+rand()*6,(rand()-.5)*36,-1,-8-rand()*8,rand()*7)
+ for(const [id,x,z,size,y,yaw] of reef.rocks){
+  place(id===7?a:b,size,x,y,z,yaw,id)
+ }
+ for(let i=0;i<12;i++)place(i%2?a:b,4+rand()*6,(rand()-.5)*36,-1,-8-rand()*8,rand()*7)
+ for(const [group,matrices] of placements){
+  const donor=group.children[0]
+  const rocks=new T.InstancedMesh(donor.geometry,donor.material,matrices.length)
+  matrices.forEach((transform,i)=>rocks.setMatrixAt(i,transform))
+  rocks.castShadow=rocks.receiveShadow=true
+  world.add(rocks)
+ }
  // Low-poly shingle, instanced to preserve close parallax without hundreds of draws.
  const count=mobile?2100:3900,dummy=new T.Object3D()
- const chips=new T.IcosahedronGeometry(1,1)
- const positions=chips.attributes.position
- for(let j=0;j<positions.count;j++){
-  const x=positions.getX(j),y=positions.getY(j),z=positions.getZ(j)
-  const f=.99+.13*Math.sin(x*12+y*4-z*9)+.065*Math.cos(z*9-x*7)
-  positions.setXYZ(j,x*f,y*f,z*f)
- }
- const pebble=mat(0xffffff,0,.83,{map:a.children[0].material.map})
+ const chips=chip.children[0].geometry
+ chips.computeBoundingBox()
+ const dim=chips.boundingBox.getSize(V())
+ chips.center()
+ chips.scale(2/dim.x,2/dim.y,2/dim.z)
+ const pebble=chip.children[0].material
  pebble.onBeforeCompile=s=>{
   s.vertexShader='varying float under;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -230,7 +282,7 @@ export async function build(renderer){
   wp=position;wp.y=field(wp.xz).x;
   gl_Position=clip=projectionMatrix*viewMatrix*vec4(wp,1.);
  }`,waves+`
- uniform sampler2D base,depthMap,mirrorMap,rainMap,spume,coast,current,focused;
+ uniform sampler2D base,depthMap,mirrorMap,rainMap,spume,coast,current,focused,column;
  uniform mat4 reflection,inv,projectionMatrix;
  uniform vec3 lightDir;
  float hash(vec2 p){
@@ -281,6 +333,19 @@ export async function build(renderer){
   vec3 water=mix(vec3(.009,.078,.084),bed,trans);
   vec4 rc=reflection*vec4(wp,1.);
   vec2 ru=rc.xy/rc.w*.5+.5+(mat3(viewMatrix)*vec3(slope.x,0.,slope.y)).xy*.24*min(1.,gap*2.);
+  vec4 plumeField=texture2D(column,.5+.1*mix(p,hit.xz,.23));
+  vec2 pathVelocity=(plumeField.rg*255.-128.)/36.;
+  vec3 streak=texture2D(spume,hit.xz*.67-pathVelocity*.13+chop*.08).rgb;
+  float loadSand=texture2D(column,.5+.1*hit.xz).a;
+  float cloud=min(.38,loadSand*1.9)*(.55+.65*streak.g);
+  if(kind==3. && strike.z>.12 && strike.z<2.7){
+   float life=(strike.z-.12)/2.58;
+   vec2 delta=hit.xz-strike.xy-pathVelocity*life*.31;
+   cloud+=sin(3.14159*life)*exp(-dot(delta,delta)/(.018+life*.31))*(.28+.51*streak.r);
+  }
+  water=mix(water,vec3(.24,.197,.122)*(.53+.47*shadow),smoothstep(.37,.77,-hit.y)*cloud);
+  float voids=min(.56,plumeField.b*1.42)*smoothstep(.02,.38,d);
+  water=mix(water,vec3(.32,.59,.57)*(.6+.4*shadow),voids*(.31+.81*streak.b));
   vec3 env=texture2D(mirrorMap,clamp(ru,.002,.998)).rgb;
   float fres=.0204+.9796*pow(1.-clamp(dot(n,v),0.,1.),5.);
   // Scattered air follows the stone under the surface, then rises and expands.
@@ -321,9 +386,10 @@ export async function build(renderer){
   color=mix(color,lit,clamp(froth,0.,1.));
   gl_FragColor=vec4(mix(color,vec3(.53,.65,.72),smoothstep(10.,24.,clip.w)),1.);
  `+finish,{clock:0,gain:1,kind:0,heading:0,strike:new T.Vector4(),tideMap:flow.map,
- spume,coast,current:flow.current,rainMap:null,focused:null,base:rt.texture,depthMap:rt.depthTexture,mirrorMap:mirror.texture,reflection,inv,lightDir:sun.position.clone().normalize()})
+ spume,coast,column:flow.column,current:flow.current,rainMap:null,focused:null,base:rt.texture,depthMap:rt.depthTexture,mirrorMap:mirror.texture,reflection,inv,lightDir:sun.position.clone().normalize()})
  const rain=shower(mobile,waves,m.uniforms)
  m.uniforms.rainMap.value=rain.map
+ const rollers=surf(mobile,flow,reef.folds,m.uniforms)
  const caustics=sunlight(mobile,waves,m.uniforms)
  m.uniforms.focused.value=caustics.map
  const water=mesh(plane,m,0,0,0,fx);water.castShadow=false
@@ -331,14 +397,20 @@ export async function build(renderer){
  let dynamic=false
  const previous=new T.Matrix4()
  return {target:V(0,.08,0),distance:4.48,angle:.13,elev:.46,
- update(t,g,k){
+ update(t,g,k,elapsed=t){
+  const shift=s=>{
+   const a=Math.max(0,s-18)
+   return (1-Math.exp(-a*.4))*(.6*Math.sin(a*.39)+.36*Math.sin(a*.91))
+  }
+  const sea=(t+shift(elapsed)+18)%18
   level.value=g*(k===1?2.2:1.35)
-  const events=k===3?reef.events.map(([at,x,z,r,seed])=>({x,z,r,seed,age:t-at,y:level.value*flow.contact(at,x,z)})):[]
-  flow.update(t,events)
+  const events=k===3?reef.events.map(([at,x,z,r,seed])=>({x,z,r,seed,age:t-at,y:level.value*flow.contact(at+shift(elapsed-t+at),x,z)})):[]
+  flow.update(sea,events,level.value)
+  rollers.update(sea,elapsed,level.value,events)
   impact(t,events,g)
-  spray(t,level.value)
+  spray(sea,level.value)
   const u=m.uniforms
-  u.clock.value=t;u.gain.value=level.value;u.kind.value=k
+  u.clock.value=sea;u.gain.value=level.value;u.kind.value=k
   const event=events.filter(e=>e.age>=0).pop()
   u.strike.value.set(event?.x||0,event?.z||0,event?.age??-1,event?.r||0)
   u.heading.value=(event?.seed||0)*Math.PI*2
@@ -350,6 +422,7 @@ export async function build(renderer){
  },
  before(renderer,camera){
   renderer.getDrawingBufferSize(size)
+  rollers.size(size.y)
   camera.updateMatrixWorld()
   inv.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   const changed=!previous.equals(inv)||rt.width!==size.x||rt.height!==size.y
@@ -372,7 +445,11 @@ export async function build(renderer){
    // A stationary mirror uses mean wetness. Its distortion remains live.
    const savedLevel=level.value
    level.value=0
+   const show=rollers.under.visible
+   rollers.under.visible=gravel.visible=bed.visible=false
    renderer.setRenderTarget(mirror);renderer.render(scene,reflected)
+   rollers.under.visible=show
+   gravel.visible=bed.visible=true
    level.value=savedLevel
    renderer.clippingPlanes=[]
   }

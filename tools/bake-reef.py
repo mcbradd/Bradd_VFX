@@ -72,6 +72,13 @@ def evolve():
 
 frames=[]
 currents=[]
+silt=np.zeros_like(h)
+air=np.zeros_like(h)
+transport_layers=[]
+candidates=[]
+# Relative porosity of the loose substrate at the bottom.
+porosity=np.clip(.59+.22*np.sin(4*x+1.7*z)+.24*np.sin(3*z-1.3*x),.1,1.)
+ledge=distance_transform_edt(~dry)/12.8
 for step in range(3*1080):
     t=step*dt*np.pi/9
     evolve()
@@ -87,7 +94,29 @@ for step in range(3*1080):
     foam[:-1,:-1]+=source*.28
     assert np.isfinite(h).all() and abs(h).max()<2
     foam=np.minimum(foam,1)*(D>0)
+    # A depth-averaged speed is a proxy for bed shear. Keep material near
+    # mobile substrate. Settling is slower than entrained-air escape.
+    water=(D>0).astype('f')
+    vx=np.pad(u,((0,0),(0,1)))
+    vz=np.pad(v,((0,1),(0,0)))
+    speed2=vx*vx+vz*vz
+    pickup=np.maximum(0,speed2-.003)*porosity*(depth>.34)
+    silt=cv2.remap(silt,X-.58*vx,Z-.58*vz,1)*.957+.096*pickup
+    silt=cv2.GaussianBlur(np.minimum(silt,1)*water,(3,3),.45)*water
+    air=cv2.remap(air,X-1.05*vx,Z-1.05*vz,1)*.883+.32*np.pad(source,((0,1),(0,1)))
+    air=np.minimum(air,1)*water
     if step>=2160:
+        drift=np.stack([vx,vz],axis=-1)
+        record=np.dstack([np.rint(drift*36).clip(-48,48)+128,np.sqrt(air)*255,np.sqrt(silt)*255])
+        transport_layers.append(np.rint(cv2.resize(record,(64,64),interpolation=cv2.INTER_AREA)).astype('B'))
+        # Favor moving crests over standing high water. Local maxima supply
+        # possible fold roots. Check the swept footprint below before launch.
+        gx,gz=np.gradient(h,axis=1)*12.8,np.gradient(h,axis=0)*12.8
+        flux=np.maximum(0,-gx*vx-gz*vz)
+        score=(flux*.59+np.sqrt(speed2)*.18+np.pad(compression,1)*.32+np.maximum(0,h)*.42)
+        score*=((h>0)&(abs(x)<1.75)&(z> -3.05)&(z<1.25)&(ledge>.115)&(ledge<1.65))
+        for row,col in np.argwhere((score>.042)&(score==cv2.dilate(score,np.ones((9,9),'B')))):
+            candidates.append((float(score[row,col]),(step-2160)//5,row,col,float(vx[row,col]),float(vz[row,col])))
         velocity=np.stack([np.pad(u,((0,0),(0,1))),np.pad(v,((0,1),(0,0)))],axis=-1)
         currents.append(cv2.resize(velocity,(64,64),interpolation=cv2.INTER_AREA))
         frames.append(np.stack([cv2.GaussianBlur(h[nearest],(5,5),.88)*450+128,foam[nearest]*255],-1).clip(0,255).astype('B'))
@@ -139,7 +168,7 @@ def trace(frame,steps):
 transport=np.array([[trace(f,(f+shift)%18) for shift in (0,9)] for f in range(216)])
 (root/'reef.gz').write_bytes(gzip.compress(out.tobytes()+np.array(pulses).tobytes()+transport.tobytes(),mtime=0))
 
-(root/'reef.json').write_text(json.dumps(dict(rocks=rocks,events=events,spray=spray)))
+
 
 # Periodic bubble packing. Thin menisci catch a highlight along one edge.
 rng=np.random.default_rng(713)
@@ -162,3 +191,25 @@ def grain(n):
     return cv2.remap(s,x,y,cv2.INTER_CUBIC,borderMode=cv2.BORDER_WRAP)
 strand=np.clip(1.-np.abs(.54*grain(6)+.24*grain(16)+.14*grain(34)+.08*grain(85)-.5)*4,0,1)
 cv2.imwrite(str(root/'spume.png'),np.stack([glint,film,np.uint8(strand*255)],axis=-1))
+
+# Time-distance thinning permits several spatially distinct simultaneous folds.
+folds=[]
+for score,f,row,col,vx,vz in sorted(candidates,reverse=True):
+    cx,cz=float(x[row,col]),float(z[row,col])
+    if any(min(abs(f-m),216-abs(f-m))<8 and (cx-a)**2+(cz-b)**2<.69 for m,a,b,*_ in folds): continue
+    angle=np.arctan2(vx,vz)
+    span=.32+min(.72,score*1.95)
+    dx,dz=np.sin(angle),np.cos(angle)
+    def clear(width):
+        for forward in np.linspace(-.08,.51,8):
+            for side in np.linspace(-width/2,width/2,9):
+                ix=int(64+12.8*(cx+dx*forward+dz*side))
+                iz=int(64+12.8*(cz+dz*forward-dx*side))
+                if depth[iz,ix]<.005: return False
+        return True
+    while span>.22 and not clear(span): span*=.8
+    if span>.22: folds.append([f,cx,cz,round(float(angle),4),round(span,3),round(min(1,score*2.1),3)])
+layers=np.array(transport_layers)
+print('fold count',len(folds),'air, sand',np.percentile(layers[:,40:90,20:44,2:],[50,95],axis=(0,1,2)))
+(root/'drift.gz').write_bytes(gzip.compress(layers.tobytes(),mtime=0))
+(root/'reef.json').write_text(json.dumps(dict(rocks=rocks,events=events,spray=spray,folds=sorted(folds))))
