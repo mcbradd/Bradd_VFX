@@ -137,8 +137,24 @@ function sizeStage(){
     canvas.height=height
   }
 }
+// Input handlers update the model immediately. One scheduled frame consumes
+// the latest pose, including the last change before a pause or release.
+let pendingDraw=false, pendingSize=false
 function render(){
   if(!ready||!stage)return
+  pendingDraw=true
+  wake()
+}
+function paint(){
+  pendingDraw=false
+  try{
+    drawStage()
+  }catch(error){
+    console.warn('Using the still edition.',error)
+    handleFallback()
+  }
+}
+function drawStage(){
   stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
     quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
@@ -147,8 +163,21 @@ function render(){
 }
 function loop(now){
   raf=0
-  if(!playing||!ready||document.hidden||$('dialog[open]')){resetTiming();return}
-  if(!pacer.accept(now)){raf=requestAnimationFrame(loop);return}
+  if(!ready||document.hidden||$('dialog[open]')){resetTiming();return}
+  if(pendingSize){
+    pendingSize=false
+    sizeStage()
+  }
+  if(!playing){
+    resetTiming()
+    if(pendingDraw)paint()
+    return
+  }
+  if(!pacer.accept(now)){
+    if(pendingDraw)paint()
+    if(ready)raf=requestAnimationFrame(loop)
+    return
+  }
   const elapsed=last?now-last:0
   last=now
   const delta=Math.min(elapsed,100)*.001*rate.valueAsNumber/100
@@ -175,8 +204,8 @@ function loop(now){
       windowStats.recover?Math.min(areaLimit,quality*1.12):quality
     if(next!==quality){quality=next;sizeStage()}
   }
-  render()
-  raf=requestAnimationFrame(loop)
+  paint()
+  if(ready&&playing)raf=requestAnimationFrame(loop)
 }
 function wake(){
   if(!raf&&ready){resetTiming();raf=requestAnimationFrame(loop)}
@@ -717,6 +746,7 @@ for(const control of [intensity,steering,amount,rate,comparison,seek]){
     slide(e)
   }
   control.onpointermove=slide
+  control.onpointerup=slide
   control.onlostpointercapture=e=>{if(e.pointerId===active)active=undefined}
 }
 thumbs.forEach((button,i)=>button.onclick=()=>show(order[i]))
@@ -751,7 +781,11 @@ canvas.addEventListener('webglcontextrestored',()=>{
   show(index,false,false,pass)
   if(retryFocused)focusPreviewControl()
 })
-new ResizeObserver(()=>{sizeStage();render()}).observe(studio)
+new ResizeObserver(()=>{
+  if(!ready){sizeStage();return}
+  pendingSize=true
+  render()
+}).observe(studio)
 // Keep trackpad gestures on the artwork, even inside a scrolling embed.
 // Leave browser zoom and native scrolling in the sibling dialogs untouched.
 studio.addEventListener('wheel',e=>{
@@ -791,6 +825,7 @@ function burst(x,y){
 function endStroke(e){
   if(!drag||e.pointerId!==drag.id)return
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(e.type==='pointerup')move(e)
   if(e.type==='pointerup'&&Math.hypot(dx,dy)<7){
     const r=studio.getBoundingClientRect()
     if(!cinema)burst((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height)
