@@ -138,7 +138,7 @@ export function roofContacts(count=512){
   return hits
 }
 
-import {redlineDynamics} from './redline-motion.js?v=16'
+import {redlineDynamics} from './redline-motion.js?v=17'
 
 // Integrate effective horizontal acceleration in body axes at 60 Hz.
 // A prefix integral lets each overlapping population replay from birth
@@ -254,14 +254,17 @@ vec3 runner(vec3 p,vec3 normal,vec4 drive,float age,float footprint){
  return vec3(cap,wake*trail,q.y*cap/r)*gain;
 }
 // A Gaussian meniscus has a signed surface gradient. Work in metres
-// before projecting to the panel tangent plane so the UV seams stay dry.
-vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water,float footprint,bool closeUp){
+// before projecting to the panel tangent plane. The wheel and fixed
+// brake hardware have separate material frames under the same steering.
+vec3 rainCoat(vec3 p,vec3 N,float access,float filmLoad,out float water,float footprint,bool closeUp){
  vec3 normal=N*carBasis();
-
+ bool chassis=autoPart<14;
  vec3 a=vec3(0.),b=vec3(0.);
- if(closeUp){
- a=runner(p,normal,runoffA,fract(time),footprint);
- b=runner(p+vec3(.053,.017,.081),normal,runoffB,fract(time+.5),footprint);
+ // Keep a moving runnel even on narrow screens. Reflections retain
+ // subpixel coverage without paying for both moving gradients.
+ if(chassis&&mirrored==0){
+   a=runner(p,normal,runoffA,fract(time),footprint);
+   if(closeUp)b=runner(p+vec3(.053,.017,.081),normal,runoffB,fract(time+.5),footprint);
  }
  vec3 drops=a+b;
  // Small pinned beads share the same material coordinates at every angle.
@@ -271,11 +274,11 @@ vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water,float footprint,bool clos
  q+=.57*(vec3(hash(seed),hash(seed+19.),hash(seed+87.))-.5);
  float variance=.038+.09*sq(footprint*79.);
  float bead=.038/variance*exp(-dot(q,q)/variance);
- float wet=amount*(glass?1.2:1.)*(.4+.6*smoothstep(-.28,.36,N.y));
+ float wet=sat(amount)*access*(.50+.50*smoothstep(-.34,.38,N.y));
  float pinned=bead*(.55+.65*hash(seed+16.));
- water=sat(wet*(1.35*pinned+1.48*drops.x+.75*drops.y));
+ water=sat(wet*(filmLoad+1.48*pinned+1.53*drops.x+.87*drops.y));
  vec3 slope=q*pinned*3.25;
- if(closeUp){
+ if(chassis&&mirrored==0){
    // Surface gradient of the moving thickness in the screen tangent basis.
    vec3 dx=dFdx(p),dy=dFdy(p);
    vec3 sx=cross(dy,normal),sy=cross(normal,dx);
@@ -284,8 +287,14 @@ vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water,float footprint,bool clos
    vec3 grad=dFdx(height)*sx+dFdy(height)*sy;
    slope-=sign(det)*grad/max(abs(det),1.e-8);
  }
- vec3 perturb=carBasis()*slope;
- return normalize(N+wet*(glass?1.:.46)*(perturb-N*dot(perturb,N)));
+ if(!chassis){
+   int wheel=(autoPart-14)%4;
+   if(autoPart<18)slope.yz=turn(wheelSpin[wheel])*slope.yz;
+   if(wheel<2)slope.zx=turn(wheelSteer[wheel])*slope.zx;
+ }
+ vec3 perturb=(chassis?carBasis():axleBasis())*slope;
+ float strength=autoFinish==4?1.:autoFinish==1?.52:.78;
+ return normalize(N+wet*strength*(perturb-N*dot(perturb,N)));
 }
 // Analytic normal map in body metres. Differentiate a rounded valley
 // across each joint, with a wider, shallower response below pixel size.
@@ -500,9 +509,7 @@ void main(){
  }
  float jointShade=1.;
  enamel=coachwork(enamel,jointShade);
- N=enamel;
- if(m==1||glass)N=rainCoat(autoRaw,N,glass,water,footprint,closeUp);
- // Unlit sources, pigments and conductors share the same world-space probe.
+ // Lenses, pigments and conductors share the same world-space probe.
  // autoRaw remains attached to the rotor even when the carrier steers.
  bool rolling=autoPart>=14&&autoPart<18;
  bool fixedBrake=autoPart>=18;
@@ -513,17 +520,31 @@ void main(){
  bool ceramic=m==15;
  bool yellow=m==13;
  bool rubber=m==10;
+ bool lensCover=m==5||m==8;
+ bool pad=m==17||m==18;
+ bool carbon=m==7;
+ float dirt=n(autoRaw*vec3(9.,28.,8.));
+ // Spray reaches the inside of the barrel, but the spokes shield the
+ // brake pack. Hot friction faces dry faster than the wheel and tire.
+ float access=glass?1.16:m==2?.56:m==3?.81:1.;
+ if(rolling||fixedBrake){
+   float shelter=smoothstep(.012,.15,(wheel<2?1.078:1.0805)-abs(autoRaw.x));
+   access=(1.-.43*shelter)*(1.-.64*discHeat[wheel]);
+   if(rubber)access=1.;
+ }
+ float load=(rubber||powder?.59:ceramic||pad||yellow?.31:carbon||lensCover?.22:.105)*(.58+.89*dirt);
+ N=rainCoat(autoRaw,enamel,access,load,water,footprint,closeUp);
  float up=sat(N.y*.5+.5);
  float fill=.16+.84*smoothstep(.015,.47,autoWorld.y);
- bool exposed=autoPart<14&&!glass&&m!=5&&m!=8&&m!=6;
+ bool exposed=autoPart<14&&!glass&&!lensCover&&m!=6;
  vec4 residue=vec4(0.);
  if(exposed){
    residue=roadWear(autoRaw,footprint,jointShade);
    // Shield the recessed air channels. Rain cuts paths through old dust
    // but leaves the deposits baked onto the leading lips.
-   float access=m==2?.18:m==3?.34:m==7?.53:1.;
+   float dirtAccess=m==2?.18:m==3?.34:m==7?.53:1.;
    float wash=1.-.45*water;
-   residue.xz*=access;
+   residue.xz*=dirtAccess;
    residue.x*=wash*(.68+.32*smoothstep(.43,.98,abs(autoRaw.x)));
    // Recover a filtered surface gradient for the wet dirt ridges.
    vec3 dx=dFdx(autoWorld),dy=dFdy(autoWorld);
@@ -531,14 +552,13 @@ void main(){
    vec3 gradient=dFdx(thickness)*cross(dy,N)+dFdy(thickness)*cross(N,dx);
    N=normalize(N-gradient/max(.000003,abs(dot(dx,cross(dy,N)))));
  }
- float dirt=n(autoRaw*vec3(9.,28.,8.));
  float spray=(1.-smoothstep(.075,.38,autoRaw.y+.064*dirt))*smoothstep(.66,.99,abs(autoRaw.x));
  vec3 base=vec3(.012,.013,.016),f0=vec3(.04);
  float rough=.52;
  bool spine=m==7&&(autoPart==5||(autoPart==3&&abs(autoRaw.x)<.056&&autoRaw.y>.74));
  bool duct=autoPart==11||(autoPart==4&&m==7&&abs(autoRaw.z)<.92);
  bool bucket=autoPart==0&&m==3&&autoRaw.z>2.01&&autoRaw.y>.28;
- if(spine||duct||bucket){
+ if(carbon||duct||bucket){
    float weave=sin(580.*autoRaw.z+410.*autoRaw.y)*sin(556.*autoRaw.x-410.*autoRaw.y);
    base=vec3(.034,.039,.049)*(1.+.24*weave*resolved);
    if(m==2)base*=.27;
@@ -551,19 +571,16 @@ void main(){
    float face=sat(dot(enamel,V));
    base=vec3(.245,.0007,.0021)*(.32+.68*face);
    rough=.105+.035*dirt+.19*spray;
- }else if(glass){
-   // Opaque black backing. Only the exterior and its water film reflect.
-   base=vec3(.002,.004,.007);
-   f0=vec3(.048,.057,.069);
+ }else if(glass||lensCover){
+   // The recessed LED sits behind a polished dielectric cover.
+   base=m==5?vec3(.24,.28,.32):m==8?vec3(.07,.001,.003):vec3(.002,.004,.007);
+   f0=lensCover?vec3(.047):vec3(.048,.057,.069);
    rough=.105;
  }else if(powder||yellow){
    // Dielectric thermoset and clear enamel. Filter sub-pixel orange peel.
    float grain=(n(autoRaw*286.)-.5)*(1.-smoothstep(.001,.005,footprint));
    base=yellow?vec3(.95,.68,.003):vec3(.023,.025,.028);
    rough=(yellow?.235:.46)+.14*grain;
-   water=sat(amount)*(.34+.52*n(autoRaw*29.))*(yellow?.16:1.);
-   rough=mix(rough,.14,water);
-   f0=mix(f0,vec3(.02037),water);
  }else if(ceramic){
    // Carbon-ceramic matrix with a polished annular pad sweep. The broad
    // mottling survives at distance, the fine scoring fades before aliasing.
@@ -574,7 +591,13 @@ void main(){
    rough=.68-.28*sweep+.16*matrix+.06*score;
  }else if(rubber){
    base=vec3(.014,.015,.019);
-   rough=.73-.16*sat(amount);
+   rough=.73;
+ }else if(pad){
+   base=vec3(.051,.042,.039);
+   rough=.69;
+ }else if(m==2){
+   base=vec3(.012,.013,.016);
+   rough=.47+.1*dirt;
  }else if(m==9||m==16||m==19||m==6||m==11){
    base=vec3(0.);
    f0=m==9?vec3(.54,.55,.57):m==16||m==19?vec3(.11,.12,.14):vec3(.63,.27,.08);
@@ -588,6 +611,10 @@ void main(){
  // oil streak has a much narrower reflection than the surrounding grit.
  rough=mix(rough,.72-.19*amount,residue.x);
  rough=mix(rough,.102,residue.y);
+ // Thin continuous film tightens the substrate lobe. Preserve the
+ // conductor underneath and put the water reflection above the inks.
+ rough=mix(rough,min(rough,rubber?.40:ceramic||pad?.28:.135),water);
+ base*=1.-water*(rubber||pad?.38:glass||lensCover?.03:.13);
  vec3 R=reflect(-V,N);
  float nv=sat(dot(N,V));
  vec3 spec=envBRDF(f0,rough,nv);
@@ -629,7 +656,10 @@ void main(){
    ground+=.57*serviceLight(vec3(0.),metal,.41,enamel,V,normalize(vec3(.21,.72,-.66)));
    c+=ground*visibility;
  }
- c+=apronBounce(autoWorld,N)*(base*(1.-spec)+spec);
+ // The probe has a black lower hemisphere. Supply the missing diffuse
+ // ground return from the wet apron, including under the wing.
+ vec3 groundLight=apronBounce(autoWorld,N)+vec3(.022,.024,.028)*sat(-N.y)*fill;
+ c+=groundLight*(base*(1.-spec)+spec);
  // Low service lights on both sides of the lane graze the wheel bevels.
  // The body shadow and the barrel restrict their reach into each wheel.
  vec3 sideDir=normalize(vec3(1.,.31,-.27));
@@ -644,12 +674,12 @@ void main(){
    vec3 rim=normalize(vec3(sign(autoRaw.x),.42,-.31));
    c+=vec3(.81,.93,1.08)*serviceLight(base,f0,rough,N,V,rim);
    c+=spec*vec3(.22,.27,.32)*exp(-sq((R.y-.18)/.27));
-   float access=spine?.64:autoPart==11?.70:duct?.27:.20;
+   float enclosure=spine?.64:autoPart==11?.70:duct?.27:.20;
    if(autoPart==11){
      float window=smoothstep(-.18,.24,autoRaw.z)*(1.-smoothstep(.45,.88,autoRaw.z));
      c+=vec3(.058,.071,.09)*window*(.28+.72*nv);
    }
-   c*=access;
+   c*=enclosure;
  }
  if(rolling||fixedBrake){
    // Hemisphere visible through the barrel mouth. Close down near its
@@ -685,8 +715,12 @@ void main(){
      c+=vec3(.13,.012,.001)*hot*hot*smoothstep(.169,.19,r)*(1.-smoothstep(.24,.253,r));
    }
  }
- if(m==5)c=vec3(.68,.87,1.)*(1.6+lamp*5.);
- if(m==8)c=vec3(1.,.008,.023)*(.82+4.5*brake);
+ if(lensCover){
+   vec3 source=m==5?vec3(.68,.87,1.)*(.88+lamp*5.6):vec3(1.,.008,.023)*(.82+4.5*brake);
+   // Keep the dielectric return. Emit through the cover, with a longer
+   // path through the diffuser at grazing angles and under a bead.
+   c+=source*(1.-spec)*(.50+.50*nv)*(1.-.36*water);
+ }
  if(m==1||glass){
    float filmNoise=n(autoRaw*vec3(7.,21.,9.))-.5;
    c*=1.+(glass?.16:.035)*filmNoise;
@@ -705,22 +739,6 @@ void main(){
    c*=1.-.075*occlusion;
  }
  c*=fill;
- // Air to water (n=1.333), reflection at the underlying coating,
- // then water to air. Total internal reflection returns no through ray.
- if(m==1||glass){
-   float fw=.02037+.97963*pow(1.-sat(dot(V,N)),5.);
-   vec3 transmitted=refract(-V,N,.75019);
-   vec3 returned=refract(reflect(transmitted,enamel),-N,1.333);
-   vec3 under=skyRadiance(returned,rough);
-   if(closeUp&&dot(returned,returned)>.01){
-     under+=panels(autoWorld+.002*transmitted,returned);
-   }
-   vec3 surface=skyRadiance(R,.12)+panels(autoWorld,R)+strips;
-   vec3 wetSpec=serviceLight(vec3(0.),vec3(.02037),.11,N,V,normalize(vec3(-.45,.74,.5)));
-   vec3 wetColor=c*(.67+.17*sat(dot(enamel,-transmitted)))+
-     fw*surface+.04*under*(1.-fw)+vec3(.76,.88,1.)*wetSpec*1.8;
-   c=mix(c,wetColor,sat(water));
- }
  if((m==1&&autoPart==2)||((m==1||m==2)&&autoPart==3))c=markings(c,N,V,water);
  // Residue crosses paint, vinyl and carbon continuously. Keep the
  // metallic return under the grime, then add the fresh wet highlights.
@@ -742,8 +760,27 @@ void main(){
    vec3 powderColor=mix(vec3(.034,.025,.019),vec3(.106,.079,.056),edge);
    c=mix(c,powderColor*(.39+.56*up),deposit*(yellow?.21:rubber?.65:.49));
  }
+ // The outer interface covers decals and dirt as well as bare surfaces.
+ // Use the already filtered return for small, rough or mirrored samples.
+ if(amount>0.){
+   float fw=.02037+.97963*pow(1.-nv,5.);
+   vec3 surface=env+strips;
+   vec3 through=c*(1.-fw);
+   if(closeUp&&(m==1||glass||carbon||lensCover)){
+     vec3 transmitted=refract(-V,N,.75019);
+     vec3 returned=refract(reflect(transmitted,enamel),-N,1.333);
+     if(dot(returned,returned)>.01){
+       vec3 under=skyRadiance(returned,rough)+panels(autoWorld+.002*transmitted,returned);
+       through=mix(through,.96*through+.04*(1.-fw)*under,sat(10.*length(N-enamel)));
+     }
+     if(rough>.15)surface=skyRadiance(R,.12)+panels(autoWorld,R)+strips;
+   }
+   vec3 wetSpec=serviceLight(vec3(0.),vec3(.02037),.11,N,V,normalize(vec3(-.45,.74,.5)));
+   vec3 coat=fw*surface+vec3(.76,.88,1.)*wetSpec*1.8;
+   c=mix(c,through+coat*fill*access,water);
+ }
  c*=jointShade;
- if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*(powder?.24:2.3);
+ if(pass==2)c=.12*c+vec3(.26,.52,1.)*water*(rolling?.62:2.3);
  if(pass==2&&autoPart>=14){
    int wheel=(autoPart-14)%4;
    if(m==13||m==17||m==18)c+=vec3(1.,.75,.005)*padLoad[wheel]*energy;

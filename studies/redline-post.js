@@ -10,7 +10,9 @@ const fragment=`#version 300 es
 precision highp float;
 uniform sampler2D image,background,highlights;
 uniform int accumulate;
-uniform float aperture;
+// Aperture, diffuse glow and directional spread are independent responses.
+uniform vec3 optics;
+uniform bool compactLens,singleShutter;
 in vec2 uv;
 layout(location=0) out vec4 pixel;
 layout(location=1) out vec4 lights;
@@ -86,7 +88,10 @@ vec3 integrate(vec3 c){
  vec2 drift=locate(end,originB,basisB,filmB)-locate(start,originA,basisA,filmA);
  float pixels=length(drift*size);
  if(pixels<1.)return c;
- float taps=clamp(ceil(pixels*.5),1.,9.);
+ // Bound the single-exposure sweep at silhouettes on mobile. A large
+ // displacement does not imply more scene draws or a longer shutter.
+ if(singleShutter)drift*=min(1.,16./pixels);
+ float taps=clamp(ceil(pixels*.5),1.,singleShutter?6.:9.);
  vec2 stepUV=drift/(taps*2.+1.);
  vec3 sum=c;
  for(float i=1.;i<=9.;i++){
@@ -121,31 +126,38 @@ vec3 defocus(vec3 sharp,float radius,vec2 texel){
  float level=max(0.,log2(radius*.46));
  vec4 sum=textureLod(background,uv,level);
  vec2 axis=vec2(1.,0.);
+ int taps=compactLens?7:12;
  for(int i=0;i<12;i++){
-   float r=sqrt((float(i)+.75)/12.);
+   if(i>=taps)break;
+   float r=sqrt((float(i)+.75)/float(taps));
    sum+=textureLod(background,uv+texel*radius*r*axis*vec2(1.04,.96),level);
    axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
  }
  vec3 soft=pow(max(sum.rgb/max(.01,sum.a),vec3(0.)),vec3(1./1.52));
  return mix(sharp,soft,smoothstep(.45,1.55,radius)*smoothstep(.05,.7,sum.a));
 }
-// Two unequal oblique rays. Broader samples farther from the source
-// integrate thin lamp strips without copying crisp points along the ray.
+// Extract before filtering. Keep saturated red running lights in the
+// source as well as the white headlamps, without flaring red midtones.
 vec3 emitter(vec3 v){
  float peak=max(v.r,max(v.g,v.b));
  float white=min(v.r,min(v.g,v.b));
- float intensity=smoothstep(.79,.99,peak)*(.09+.91*smoothstep(.74,.98,white));
+ float intensity=.30*smoothstep(.85,.988,peak)+.70*smoothstep(.69,.966,white);
  return v*v*intensity;
 }
-vec3 streak(vec2 axis,float reach){
+// Concentrate taps around the emitter. Widen the footprint with the
+// spacing between taps so small LEDs do not become a row of dots.
+vec3 streak(vec2 axis,float reach,int taps){
  vec3 sum=vec3(0.);
- for(int i=0;i<16;i++){
-   float f=(float(i)+.5)/16.;
+ float stepSize=1./float(taps);
+ for(int i=0;i<14;i++){
+   if(i>=taps)break;
+   float t=(float(i)+.5)*stepSize;
+   float f=t*(.36+.64*t);
    vec2 delta=axis*(reach*f);
-   float lod=clamp(log2(max(1.,reach*(.032+.031*f))),.4,4.);
-   sum+=(textureLod(highlights,uv+delta,lod).rgb+textureLod(highlights,uv-delta,lod).rgb)*(1.-smoothstep(.04,1.,f));
+   float lod=clamp(log2(reach*stepSize*(.32+1.14*t)),.35,4.5);
+   sum+=(textureLod(highlights,uv+delta,lod).rgb+textureLod(highlights,uv-delta,lod).rgb)*(1.-smoothstep(.01,1.,f));
  }
- return sum*.0625;
+ return sum*stepSize;
 }
 void main(){
  lights=vec4(0.);
@@ -169,16 +181,19 @@ void main(){
  vec3 crossMean=.25*(a+b+d+e);
  c=mix(c,along,.61*smoothstep(.055,.36,length(slope)));
  c=mix(c,crossMean,.18);
+ if(singleShutter)c=integrate(c);
  // Low-frequency light is drawn only from the current exposure. The
  // wider lobe catches wet highlights without whitening the black floor.
  vec3 bloom=.133*glow(1.45)+.142*glow(2.65)+.065*glow(4.15);
- float radius=blurRadius()*aperture;
+ float radius=blurRadius()*optics.x;
  c=defocus(c,radius,texel);
- float reach=min(.088/texel.x,.18/texel.y);
- vec3 flare=2.35*streak(texel*vec2(.843,.538),reach)
-           +.81*streak(texel*vec2(-.538,.843),reach*.55);
- flare=flare/(1.+2.6*flare);
- c+=(bloom*mix(1.,.3,smoothstep(1.,6.,radius))+flare)*(1.-c);
+ float reach=min(.114/texel.x,.235/texel.y);
+ vec3 flare=1.58*streak(texel*vec2(.843,.538),reach,compactLens?8:14)
+           +.57*streak(texel*vec2(-.538,.843),reach*.58,compactLens?5:9);
+ // A narrower horizontal reflection through the lens coating.
+ flare+=vec3(.58,.74,.91)*streak(texel*vec2(1.,0.),reach*1.26,compactLens?7:12);
+ flare=flare/(1.+2.25*flare);
+ c+=(optics.y*bloom*mix(1.,.43,smoothstep(1.,6.,radius))+optics.z*flare)*(1.-c);
  vec2 filmPos=uv*2.-1.;
  c*=1.-.067*smoothstep(.29,1.88,dot(filmPos,filmPos));
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
@@ -313,7 +328,9 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    const budget=grid===grid4?11:grid?7:3
    const ease=x=>x*x*(3-2*x)
    const close=ease(Math.max(0,Math.min(1,Math.min(f-277,322-f)/3)))
-   const shutter=fast?Math.min(1,edge/9)*((1-close)/76+close/48):0
+   // A single scene draw still has a finite shutter. Reproject its
+   // visible car samples during the lens resolve, with a shorter span.
+   const shutter=Math.max(0,Math.min(1,edge/9))*(multi?(1-close)/76+close/48:1/112)
    // Collapse the subpixel grid over two frames as time samples separate.
    // Reach full coverage before the close pass and retain it throughout.
    let plan
@@ -343,9 +360,6 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
      gl.bindVertexArray(null)
      gl.useProgram(pipeline)
      lastPose=m
-     if(count===1)break
-     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
-     gl.uniform1i(u.accumulate,moving?2:1)
      if(moving){
        const b=pose(at+(s?shutter*s.span*.5:shutter/(2*count)))
        camera(a,u.originA,u.basisA,u.filmA,controls)
@@ -365,6 +379,9 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
        gl.activeTexture(gl.TEXTURE0)
        a=b
      }
+     if(count===1)break
+     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+     gl.uniform1i(u.accumulate,moving?2:1)
      if(i){
        gl.enable(gl.BLEND)
        gl.blendColor(0,0,0,s?s.alpha:1/(i+1))
@@ -398,7 +415,13 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    gl.bindTexture(gl.TEXTURE_2D,null)
    gl.uniform1i(u.highlights,2)
    gl.bindFramebuffer(gl.FRAMEBUFFER,maskBuffer)
-   gl.uniform1f(u.aperture,Math.max(0,1-6*Math.hypot(controls.yaw||0,controls.pitch||0)))
+   // Ease toward a deeper focus zone in orbit. The body mask and
+   // pavement footprint still protect the subject at every angle.
+   const orbit=Math.hypot(controls.yaw||0,controls.pitch||0)
+   const aperture=1-.48*ease(Math.min(1,orbit/.75))
+   gl.uniform3f(u.optics,aperture,1.24,1.17)
+   gl.uniform1i(u.compactLens,!multi)
+   gl.uniform1i(u.singleShutter,moving&&count===1)
    gl.uniform1i(u.accumulate,3)
    gl.drawArrays(gl.TRIANGLES,0,3)
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)

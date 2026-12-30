@@ -99,7 +99,9 @@ for(const [width,grid,peak] of [[800,4,11],[1904,2,7],[2100,1,3]]){
     // Leave a quarter-frame for the complete exposure on each side.
     if(!allowed(f)||!allowed(f-.26)||!allowed(f+.26))continue
     const d=render(f)
-    assert.equal(touch(f).count,1)
+    const mobile=touch(f)
+    assert.equal(mobile.count,1)
+    if(f===144||f===288)assert(mobile.profile[3]>0,'Single-draw shutter missing')
     assert(d.count<=peak)
     if(f===0||f===360)assert.equal(d.count,grid)
     if(f===144||f===264)near(d.profile[3],24/76/3)

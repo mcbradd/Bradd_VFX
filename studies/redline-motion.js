@@ -1017,8 +1017,22 @@ export function redlineMotion(time){
 // Locked wheels stay locked, including the opening burnout and parked hold.
 const turn=2*Math.PI
 const loopScale=spin.map(angle=>angle ? Math.round(angle/turn)*turn/angle : 1)
-export function redlinePlayback(time){
+export function redlinePlayback(time,shake=true){
   const m=redlineMotion(time)
+  // A lightly damped handheld head picks up the burnout and buffeting
+  // during the near pass. Sample below the film's Nyquist frequency.
+  // Absolute time keeps seeks, reflections and both shutter ends in sync.
+  if(shake&&m.shotTime>0&&m.shotTime<duration){
+    const t=m.shotTime,phase=turn*t
+    const range=Math.hypot(m.camera[0]-m.car[0],m.camera[2]-m.car[2])
+    const load=m.slip*(.64+.36*m.brake)*Math.min(1,7/Math.max(1,range))
+    const rush=Math.exp(-(((t-12.34)/.50)**2))
+    const gain=.00138*load+.00094*rush
+    m.pan+=gain*(.49*sin(phase*3.27)+.24*sin(phase*7.83+.3))
+    m.tilt+=gain*(.71*sin(phase*4.36+.63)+.32*sin(phase*8.19+1.4))
+    m.bank+=gain*(.74*sin(phase*2.47+.91)+.25*sin(phase*6.62))
+    m.target=[m.camera[0]-sin(m.pan)*cos(m.tilt),m.camera[1]-sin(m.tilt),m.camera[2]-cos(m.pan)*cos(m.tilt)]
+  }
   m.wheelSpin=m.wheelSpin.map((angle,j)=>angle*loopScale[j])
   m.spin=(m.wheelSpin[2]+m.wheelSpin[3])*.5
   // Let residual rotor incandescence die out as the car settles.

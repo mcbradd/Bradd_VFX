@@ -74,7 +74,7 @@ export function createProgramBatch(gl){
     programs.push(item)
     return item
   }
-  async function finish(){
+  async function finish({waitForDriver=false}={}){
     try{
       for(const {p} of programs)gl.linkProgram(p)
       if(ext){
@@ -87,6 +87,18 @@ export function createProgramBatch(gl){
           if(gl.isContextLost())throw Error('WebGL context lost')
           await new Promise(resolve=>setTimeout(resolve,16))
         }
+      }else if(waitForDriver){
+        // A link-status query can stall the UI for seconds on a serial
+        // driver. Queue a fence after the links and let the preview play.
+        // Sync objects cannot signal until control returns to the browser.
+        const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+        if(fence)try{
+          gl.flush()
+          do{
+            await new Promise(resolve=>setTimeout(resolve,16))
+            if(gl.isContextLost())throw Error('WebGL context lost')
+          }while(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)
+        }finally{gl.deleteSync(fence)}
       }
       for(const item of programs)uniforms(gl,item)
     }catch(error){

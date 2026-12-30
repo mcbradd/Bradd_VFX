@@ -40,13 +40,14 @@ The revised shader uses a GGX lobe with Smith masking and a Schlick approximatio
 
 The water-air interface uses 1.333 for the index of refraction. The surface normal combines a pinned droplet slope with the body-space gradient of the two time-shifted runoff fields. A second ray refracts into water, reflects at the panel, and exits through the cap. The transmitted lookup uses a local environment approximation. The canopy has an opaque black backing and reflects the environment through the exterior water film. Bloom uses the same water index to shift the visible veins under a dew cap.
 
-To refresh a served checkout run the following from the Pages root. The preview script overwrites the landing poster, silent 360-frame loop and responsive fallback images. Pass --still to leave the clip intact.
+To refresh a served checkout run the following from the Pages root. The preview script overwrites the landing poster, both silent 360-frame loops and responsive fallback images. Pass `--still` to leave the clips intact.
 
     python tools/render-redline.py http://127.0.0.1:8247
+    python tools/render-scene-loops.py
     python tools/pack-gallery.py
     python tools/pack-gallery.py --check
 
-Review the real draw at frames 46, 136 and 265, plus the homepage handoff. Compare dry and wet surfaces at fixed time. On the 1600 × 704 construction test, 42,240 paint pixels changed at least eight green-channel levels between the dry and wet cases. This demonstrates a visible response, not a perceptual realism score.
+Review the real draw at frames 46, 136 and 265, plus the homepage handoff. Compare dry and wet surfaces at fixed time. The construction test checks paint and calibration. The fidelity test below isolates each finish before mist, rain streaks and the lens pass.
 
 The direct link initially loaded an 1800 px image at a 396 CSS pixel camera width on the tested mobile configuration. The 864 px intermediate poster and route-specific preload reduced measured largest contentful paint from 4.8 s to 1.2 s in two subsequent Lighthouse runs on the public link. These are lab observations on one connection. Test the direct shot and homepage independently. A startup score cannot establish sustained playback speed or human perception.
 
@@ -85,3 +86,21 @@ The elevated train uses perpendicular ray intersections for the carriage sides a
 The force solver retains the original tire angles. For display and shutter sampling, each wheel's angular travel scales to the nearest complete revolution over 15 seconds. This keeps the parked frames still and the asymmetric wheel details aligned across the cut. Run `node studies/tests/redline-motion.mjs` to check both ends of the loop.
 
 The final lens pass uses the car depth mask to keep bodywork out of the out-of-focus background. It intersects camera rays with the pavement in axle coordinates to keep nearby tire marks sharp during the drift. The blur radius grows with distance from the footprint and the focal plane. Bright sources are isolated before downsampling and spread along two unequal diagonal axes. These optics apply to the finished image and its side of Split. The shutter solve and diagnostic passes stay separate.
+
+## Redline rendering audit
+
+The water shader in `9135546` treated paint and glass. Later wheel and aero revisions added finishes with separate roughness rules. Several carbon panels still fell back to the default material. LED emission replaced the surface lighting, and the decal and dirt passes could obscure the water above them. The night probe added in `5625012` was still bound. The diffuse and specular convolutions now light the exposed finishes, with ground bounce below the probe's dark horizon. The coat lies above the graphics. Steering, wheel rotation, fender shelter and brake heat affect water on the running gear. The apron stays damp at zero runoff. Rain changes the material response of the road, raised mud and trackside geometry.
+
+The lens mask from `f47b520` protects the car and its contact patch. Revision `793d836` closed the aperture at an orbit offset of 1/6 radian. The new orbit response eases to 52% aperture, retaining background separation. Bright colored sources contribute to the two oblique streaks and the horizontal lens reflection. The directed camera uses absolute shot time, slip and proximity to drive vibration. Reduced motion keeps the fitted camera. Clay and Mesh remain inspection views. Effects shows water and brake activity, while Final and the lit side of Split use the lens resolve.
+
+The compact path uses one scene draw, a shorter reprojected shutter and fewer disc and streak samples. Narrow screens keep moving runoff. Serial drivers wait for a GPU fence before querying program status, leaving time for the player to process input. Float render targets allow the road and street shaders to compile separately. The homepage chooses one 24 fps clip for the preview and recovery. The 1152 × 576 version is for large fine-pointer displays on unconstrained connections. Other layouts use 768 × 384.
+
+Set `SITE` to the served `studies/` URL. Run the following checks in addition to construction, clearance, lighting and mud checks.
+
+    node studies/tests/redline-fidelity.cjs
+    node studies/tests/redline-motion.mjs
+    node studies/tests/redline-exposure.mjs
+    node studies/tests/redline-startup.cjs
+    node studies/tests/redline-playback.cjs
+
+The fidelity check reads the same subpixel sample before and after the opaque car draw. It changes runoff alone, replaces the night probe with black, then disables each lens contribution independently. It checks portrait and landscape touch layouts as well as desktop. The startup test compares four frames across parallel, serial tiled and serial full-frame rendering. For local playback checks serve the portfolio at `/Bradd_VFX/` so the shared navigation and header styles load.

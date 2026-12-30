@@ -5,12 +5,12 @@ const assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
 const site=new URL(process.env.SITE||'http://127.0.0.1:8241/')
 
-async function inspect(parallel){
+async function inspect(parallel,tiles=true){
   const browser=await chromium.launch({channel:'chrome'})
   try{
     const page=await browser.newPage({viewport:{width:800,height:352}})
     await page.goto(new URL('site.css',site).href)
-    const report=await page.evaluate(async parallel=>{
+    const report=await page.evaluate(async ([parallel,tiles])=>{
       const html=await (await fetch('./')).text()
       const app=await (await fetch(html.match(/site\.js\?v=\d+/)[0])).text()
       const {createStage}=await import('./'+app.match(/stage\.js\?v=\d+/)[0])
@@ -29,7 +29,14 @@ async function inspect(parallel){
       const khr='KHR_parallel_shader_compile'
       const ext=parallel&&extension(khr)
       if(parallel&&!ext)throw Error('This check requires Chrome with parallel compilation')
-      gl.getExtension=name=>name===khr&&!parallel?null:extension(name)
+      gl.getExtension=name=>(name===khr&&!parallel||name==='EXT_color_buffer_float'&&!tiles)?null:extension(name)
+      const wait=gl.clientWaitSync.bind(gl)
+      let polled=false
+      gl.clientWaitSync=(fence,flags,timeout)=>{
+        if(timeout!==0)throw Error('Blocking driver wait')
+        polled=true
+        return wait(fence,flags,timeout)
+      }
       let submitted,links=0,holding=parallel
       const linked=[]
       const started=new Promise(resolve=>{submitted=resolve})
@@ -51,6 +58,7 @@ async function inspect(parallel){
         if(canvas.toDataURL()!==ashfall)throw Error('Late result replaced the active scene')
         if(!await stage.select(3)||links!==count)throw Error('Repeated Redline build')
       }else if(!await first)throw Error('Missing synchronous fallback')
+      if(!parallel&&!polled)throw Error('Synchronous program query before driver fence')
       const elapsed=Math.round(performance.now()-begin)
       const frames={}
       for(const [frame,pass] of [[0,0],[192,0],[288,0],[324,5]]){
@@ -81,10 +89,10 @@ async function inspect(parallel){
         if(canvas.toDataURL().split(',')[1]!==frames['0-0'])throw Error('Different retry image')
       }
       return {elapsed,frames}
-    },parallel)
+    },[parallel,tiles])
     for(const [key,value] of Object.entries(report.frames))
       report.frames[key]=createHash('sha256').update(Buffer.from(value,'base64')).digest('hex')
-    console.log(parallel?'parallel':'fallback',report)
+    console.log(parallel?'parallel':tiles?'fenced tiles':'fenced full',report)
     return report.frames
   }finally{await browser.close()}
 }
@@ -92,4 +100,5 @@ async function inspect(parallel){
   const frames=await inspect(true)
   assert.equal(new Set(Object.values(frames)).size,4)
   assert.deepEqual(await inspect(false),frames)
+  assert.deepEqual(await inspect(false,false),frames)
 })().catch(e=>{console.error(e);process.exitCode=1})

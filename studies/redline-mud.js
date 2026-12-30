@@ -1,5 +1,5 @@
-import {rainField} from './redline-rain.js?v=4'
-import {redlineMotion,redlineRig,axleToWorld} from './redline-motion.js?v=16'
+import {rainSurface} from './redline-rain.js?v=4'
+import {redlineMotion,redlineRig,axleToWorld} from './redline-motion.js?v=17'
 
 // One texel covers 13.7 mm. The full swept paths, including both tire
 // shoulders, fit inside this square with an untouched border.
@@ -239,7 +239,7 @@ void main(){
 }
 `
 
-const fragment=rainField+runoffGLSL+`
+const fragment=rainSurface+runoffGLSL+`
 uniform bool shadow;
 in vec3 world,normal,edge;
 in vec2 footprint;
@@ -282,13 +282,18 @@ void main(){
  float sand=n(q.yzx*2.68)-.5;
  float fleck=visible*.69*grit+.44*coarse+detail*.8*sand;
  vec2 slope=visible*vec2(grit,n(q.zxy+11.)-.5)+detail*.75*vec2(sand,n(q*2.45)-.5);
+ // The same impact clock and position deform the raised film and road.
+ vec3 wave=rainWave(world,length(eyeRay));
+ slope+=.44*wave.xy;
  N=normalize(N+vec3(slope.x,0.,slope.y)*.71);
  vec3 clay=siltColor(siltGrain(world.xz))*clamp(.84+1.48*fleck,.13,1.55);
  vec3 R=reflect(-V,N);
- float rough=clamp(.56-.16*amount+.28*coarse+.13*grit,.26,.78);
+ float wet=sat(amount*(1.19-.44*crown+.28*coarse)+wave.z);
+ float rough=clamp(.56-.19*wet+.28*coarse+.13*grit,.23,.78);
+ clay*=1.-.21*wet;
  vec3 f=envBRDF(vec3(.026),rough,sat(dot(N,V)));
  vec3 c=clay*(.041+.19*sat(dot(N,normalize(vec3(.42,.87,.38))))+.19*skyIrradiance(N));
- c+=f*(.58*skyRadiance(R,rough)+panels(world,R))*(.37+.69*amount);
+ c+=f*(.65*skyRadiance(R,rough)+panels(world,R))*(.37+.69*wet);
  c+=serviceLight(clay,vec3(.025),rough,N,V,normalize(vec3(-.48,.54,-.8)))*vec3(.43,.39,.34);
  c+=vec3(.68,.81,1.)*lamp*inBeam(world)*clay;
  // Thin water gathered around the base catches the red service rail.

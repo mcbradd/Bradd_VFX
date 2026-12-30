@@ -1,7 +1,7 @@
 // All clocks are absolute. Instance IDs address regular birth times in the
 // chassis history, so scrubbing neither moves deposits nor advances an RNG.
 import {rainField} from './redline-rain.js?v=4'
-import {redlineDynamics,redlineMotion} from './redline-motion.js?v=16'
+import {redlineDynamics,redlineMotion} from './redline-motion.js?v=17'
 
 // The motion spline already supplies total rear heat. Split that source
 // by instantaneous wheel losses (newtons times metres per second). A
@@ -1189,6 +1189,7 @@ void main(){
    light*=smoothstep(.0,.024,age)*(.82+.18*drive)*(1.+2.093*jet);
    float shed=smoothstep(.004,.027,age)*(1.-smoothstep(.057,.158,age));
    light+=diffuser*brake*(.404+.845*b)*shed;
+   light*=sqrt(sat(rain/.65));
    exposure=.009-.00758*diffuser;
    width=.0044-.00182*diffuser;
  }else{

@@ -40,8 +40,13 @@ vec3 envBRDF(vec3 f0,float rough,float nv){
  return max(vec3(0.),f0*ab.x+ab.y);
 }
 vec3 skySurface(vec3 albedo,vec3 f0,float rough,vec3 N,vec3 V){
- vec3 f=envBRDF(f0,rough,sat(dot(N,V)));
- return (1.-f)*albedo*skyIrradiance(N)+f*skyRadiance(reflect(-V,N),rough);
+ // Exposed location geometry shares the rain control with the hero
+ // materials. At distance resolve the film as a filtered GGX lobe.
+ float wet=sat(amount)*(.49+.51*sat(N.y));
+ float grain=mix(rough,min(.23,rough),.83*wet);
+ vec3 surface=mix(f0,vec3(.02037),wet*.49);
+ vec3 f=envBRDF(surface,grain,sat(dot(N,V)));
+ return (1.-f)*albedo*(1.-.26*wet)*skyIrradiance(N)+f*skyRadiance(reflect(-V,N),grain);
 }
 // A finite service lamp. GGX normal distribution, height-correlated Smith
 // masking, Schlick reflectance and energy-conserving Lambertian substrate.

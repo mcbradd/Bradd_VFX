@@ -14,11 +14,13 @@ with sync_playwright() as p:
  const canvas=document.createElement('canvas')
  const stage=createStage(canvas)
  if(!await stage.select(3))throw Error('Unavailable')
- window.capture=([w,h,t,pass,movie])=>{
+ window.capture=([w,h,t,pass,movie,video])=>{
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   stage.draw(t,0,0,pass,.65,{shot:movie?t:-1,yaw:0,pitch:0,amount:.65,steering:.5,split:.5})
-  const quality=movie&&w===768 ? .97 : w===864 ? .76 : .87
-  return canvas.toDataURL(movie&&w===768?'image/jpeg':'image/webp',quality).split(',')[1]
+  const gl=canvas.getContext('webgl2')
+  if(gl.isContextLost()||gl.getError())throw Error('Invalid Redline frame at '+t)
+  const quality=video ? .97 : w===864 ? .76 : .87
+  return canvas.toDataURL(video?'image/jpeg':'image/webp',quality).split(',')[1]
  }
 }""")
  def frame(*args):
@@ -34,9 +36,13 @@ with sync_playwright() as p:
  opening=1.5
  (root/'start.webp').write_bytes(frame(1152,576,opening,0,True))
  if '--still' in sys.argv:sys.exit()
- process=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-c:v','mjpeg','-i','pipe:0','-c:v','libx264','-crf','22','-preset','medium','-pix_fmt','yuv420p','-movflags','+faststart','-g','24',str(root/'start.mp4')],stdin=subprocess.PIPE)
+ # Encode the same exposure and clock once for desktop and downsample
+ # it for the low-bandwidth path. Keep the first keyframe at the front.
+ encode=['-an','-c:v','libx264','-crf','22','-preset','slow','-pix_fmt','yuv420p','-movflags','+faststart','-g','24']
+ process=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-c:v','mjpeg','-i','pipe:0',
+    *encode,str(root/'start-hd.mp4'),'-vf','scale=768:384:flags=lanczos',*encode,str(root/'start.mp4')],stdin=subprocess.PIPE)
  for n in range(360):
-    process.stdin.write(frame(768,384,(opening+n/24)%15,0,True))
+    process.stdin.write(frame(1152,576,(opening+n/24)%15,0,True,True))
     if n%60==0:print(n,flush=True)
  process.stdin.close()
  assert process.wait()==0

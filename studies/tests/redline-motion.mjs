@@ -163,4 +163,19 @@ for(let tick=0;tick<150;tick++){
   assert.deepEqual(first.rack,rack)
   assert.deepEqual(pose(t+.0001),first)
 }
+// Camera vibration lives on the playback clock, outside the physical
+// trajectory and tire histories. Reduced motion keeps the fitted rig.
+let peakShake=0
+for(let i=0;i<=360;i++){
+  const t=i/24,still=playback(t,false),live=playback(t)
+  for(const key of ['pan','tilt','bank'])near(still[key],pose(t)[key])
+  const amplitude=Math.hypot(live.pan-still.pan,live.tilt-still.tilt,live.bank-still.bank)
+  if(t===0||t===15)near(amplitude,0)
+  assert(amplitude<.005,'Excess camera displacement')
+  peakShake=max(peakShake,amplitude)
+  assert.deepEqual(live.car,still.car)
+  assert.deepEqual(live.wheelSpin,still.wheelSpin)
+  assert.deepEqual(live,playback(t))
+}
+assert(peakShake>.001,'Missing playback shake')
 console.log('Redline kinematics and history windows passed at 120 Hz', {...peak,historyError})
