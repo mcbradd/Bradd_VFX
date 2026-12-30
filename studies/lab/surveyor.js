@@ -1,7 +1,7 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,speeds} from './surveyor-legs.js?v=ram2'
+import {buildLegs,speeds} from './surveyor-legs.js?v=stride3'
 import {buildBody} from './surveyor-body.js?v=ram2'
-import {buildGround} from './surveyor-ground.js'
+import {buildGround} from './surveyor-ground.js?v=stride3'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
 function skyDome(){
@@ -113,7 +113,20 @@ function rigDisplay(){
   const m=new T.MeshBasicMaterial({color:i%2?0xffb447:0x63ddff})
   return [joint,joint,joint,bone,bone].map(g=>put(new T.Mesh(g,m),0,0,0,fx))
  })
- return joints=>joints.forEach((pts,i)=>{
+ const mass=put(new T.Mesh(new T.SphereGeometry(.105),new T.MeshBasicMaterial({
+  color:0xffffff,depthTest:false})),0,0,0,fx)
+ mass.renderOrder=5
+ const bars=legs.map(()=>put(new T.Mesh(new T.CylinderGeometry(.042,.042,1,10),
+  new T.MeshBasicMaterial({depthTest:false})),0,0,0,fx))
+ return (joints,state,y)=>joints.forEach((pts,i)=>{
+   mass.position.set(state.comX,y,state.comZ)
+   const bar=bars[i],p=state.poses[i]
+   bar.visible=p.load>0
+   bar.scale.y=p.load/850
+   bar.position.copy(p.foot)
+   bar.position.y+=bar.scale.y/2
+   bar.material.color.set(p.sliding?0xff3528:0xffffff)
+   bar.renderOrder=4
   const parts=legs[i]
   pts.forEach((point,j)=>{
    parts[j].position.copy(point)
@@ -140,20 +153,20 @@ export async function build(settings){
  const [ground]=await Promise.all([buildGround(floor,settings),buildBody(body),environment('coastal_rocks',.54,1,2.6)])
  scene.background=null
  body.traverse(o=>{
-  if(o.isMesh&&o.material.metalness>.3){o.material.envMap=scene.environment;o.material.envMapIntensity=.89}
+  if(o.isMesh&&o.material.metalness>.3){o.material.envMap=scene.environment;o.material.envMapIntensity=.93}
  })
  const groundMaterials=new Set()
  floor.traverse(o=>{
   if(!o.isMesh||groundMaterials.has(o.material))return
   groundMaterials.add(o.material)
   o.material.envMap=scene.environment
-  o.material.envMapIntensity=.16
+  o.material.envMapIntensity=.19
   o.material.color.multiply(new T.Color(.75,.72,.68))
  })
  const sun=key(0xfff2e2,5.0,[-8,6.4,-1.2],6)
  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches?1536:3072)
  sun.shadow.bias=-.000045;sun.shadow.normalBias=.003;sun.shadow.radius=1.35
- scene.add(new T.HemisphereLight(0xb5cbff,0xe6ceaf,.19))
+ scene.add(new T.HemisphereLight(0xffd4b1,0xffcc9d,.325))
  const sky=skyDome(),target=V(0,.96,0),lens=cameraPass(),optic=V()
  let aperture=4,focus=6,previous=0,offset=0
  return {sky,target,distance:9.18,angle:.26,elev:.106,
@@ -162,10 +175,14 @@ export async function build(settings){
    offset+=elapsed*(speeds[previous]-speeds[mode])
    previous=mode
    const travel=elapsed*speeds[mode]+offset
-   walk(elapsed,mode,ground.height,travel)
+   walk(elapsed,mode,ground.height,travel,settings)
    ground.update(travel)
-   diagnose(walk.joints)
-   target.y=.833+.25*(ground.height(0,0,travel)+ground.height(1,0,travel)+ground.height(-1,0,travel)+ground.height(0,1,travel))
+   diagnose(walk.joints,walk.state,body.position.y)
+   // Average a chassis-sized patch so a single rock cannot kick the camera.
+   target.y=.833
+   for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){
+    target.y+=ground.height(x*.5,z*.5,travel)/25
+   }
    this.distance=mode===3?9.85:9.18
    target.x=target.z=0
    if(settings.inspect){
@@ -175,6 +192,7 @@ export async function build(settings){
     settings.readout.textContent=Math.round(close.stroke*1000)+' mm between pins'
    }
    aperture=4*Math.pow(2,(1-gain)*3)
+   return walk.state
   },
   before(r,camera){
    camera.filmGauge=36

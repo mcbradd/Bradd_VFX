@@ -39,6 +39,19 @@ with sync_playwright() as p:
       const settings={seed:17,relief:1,roughness:1,rocks:1}
       const g=await buildGround(root,settings),walk=buildLegs(rig,body)
       const feet=rig.children.filter(o=>o.name.endsWith(' foot'))
+      // Verify the actual query within the walking lane, independently of
+      // rendering, including the same cached points after a setting changes.
+      function profile(rocks,craters,frequency,elevation){
+        Object.assign(settings,{rocks,craters,frequency,elevation})
+        const h=Array.from({length:401},(_,i)=>g.height(1.3,i/8))
+        return {h,variation:h.slice(1).reduce((sum,v,i)=>sum+Math.abs(v-h[i]),0)}
+      }
+      const smooth=profile(0,0,.35,1),rough=profile(0,0,2,1),high=profile(0,0,2,1.8)
+      const rocky=profile(1,0,2,1),bowls=profile(0,1,2,1)
+      if(!(rough.variation>smooth.variation && high.variation>rough.variation &&
+           rocky.h.some((v,i)=>v-rough.h[i]>.12) && bowls.h.some((v,i)=>rough.h[i]-v>.12) &&
+           profile(0,0,2,1).h.every((v,i)=>v===rough.h[i])))throw Error('Terrain controls')
+      Object.assign(settings,{rocks:1,craters:.62,frequency:1,elevation:1})
       let samples=0,drift=0,lengthError=0,contactError=0
       let pinError=0,exposure=Infinity,overlap=Infinity
       const ranges=Array.from({length:6},()=>[Infinity,0])
@@ -49,7 +62,7 @@ with sync_playwright() as p:
           const previous=[]
           for(let frame=0;frame<900;frame++){
             const t=frame/60,travel=100000+t*speeds[mode]
-            walk(t,mode,g.height,travel)
+            walk(t,mode,g.height,travel,{grip:1.2})
             let supports=0
             feet.forEach(({position:{x,y,z}},i)=>{
               const [a,b,c]=walk.joints[i]
@@ -66,18 +79,53 @@ with sync_playwright() as p:
               }
               pinError=Math.max(pinError,d.barrel.position.distanceTo(rootPin),
                 d.rod.position.distanceTo(shinPin),Math.abs(d.stroke-rootPin.distanceTo(shinPin)))
-              const gap=y-g.height(x,z,travel)
+              const gap=y-walk.state.poses[i].ground
+              // Cross-check the transformed outer pads against the ground.
+              contactError=Math.max(contactError,g.height(x,z,travel)-y)
+              for(let pad=0;pad<3;pad++){
+                const a=pad*2*Math.PI/3
+                const toe=new T.Vector3(.31*Math.cos(a),0,.31*Math.sin(a)).applyQuaternion(feet[i].quaternion)
+                contactError=Math.max(contactError,g.height(x+toe.x,z+toe.z,travel)-y-toe.y)
+              }
               contactError=Math.max(contactError,-gap)
               if(Math.abs(gap)<1e-9){
                 supports++
                 const anchor=new T.Vector3(x,y,z+travel)
-                if(previous[i])drift=Math.max(drift,anchor.distanceTo(previous[i]))
+                if(previous[i] && !walk.state.poses[i].sliding)drift=Math.max(drift,anchor.distanceTo(previous[i]))
                 previous[i]=anchor
               }else previous[i]=null
               samples++
             })
             if(supports<3)throw Error('Lost tripod support')
           }
+        }
+      }
+      // Independent comparisons on a plane with known slope. Check that
+      // the reaction resultant passes through the projected chassis mass.
+      function trial(mass,bias,grip){
+        walk(.14,0,x=>.35*x,0,{mass,bias,grip})
+        const {poses,comX,comZ,sliding}=walk.state
+        const total=poses.reduce((n,p)=>n+p.load,0)
+        const moment=axis=>poses.reduce((n,p)=>n+p.load*p.foot[axis],0)/total
+        if(Math.abs(total-mass*1.62)>1e-8 || Math.abs(moment('x')-comX)>1e-8 ||
+           Math.abs(moment('z')-comZ)>1e-8 || poses.some(p=>p.load<0))throw Error('Unbalanced reactions')
+        return {y:body.position.y,loads:poses.map(p=>p.load),sliding,x:poses[0].foot.x}
+      }
+      const light=trial(420,0,.6),heavy=trial(1680,0,.6),offset=trial(420,.45,.6),slick=trial(420,0,.1)
+      if(light.sliding || slick.sliding!==3 || slick.x>=light.x || heavy.y>=light.y ||
+         Math.abs(offset.loads[0]-light.loads[0])<10)throw Error('Missing slip, sag or load transfer')
+      // Combine maximum relief and frequency, low grip and an off-centre load.
+      Object.assign(settings,{frequency:2,elevation:1.8,craters:1,mass:1680,grip:0,bias:.5})
+      for(const seed of [42,87,101]){
+        settings.seed=seed
+        for(let i=0;i<1000;i++){
+          const mode=i%4,t=i/32
+          walk(t,mode,g.height,t*speeds[mode],settings)
+          walk.joints.forEach(([a,b,c],j)=>{
+            const d=walk.drives[j]
+            if(!(Math.abs(a.distanceTo(b)-1.04)<1e-6 && Math.abs(b.distanceTo(c)-1.58)<1e-6 &&
+                 d.exposed>0 && d.overlap>0))throw Error('Reach or stroke exceeded')
+          })
         }
       }
       const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
@@ -91,7 +139,7 @@ with sync_playwright() as p:
           surfaceError=Math.max(surfaceError,Math.abs(hit.point.y-g.height(x,z,d)))
         }
       }
-      return {samples,lengthError,drift,contactError,surfaceError,pinError,exposure,overlap,ranges}
+      return {sag:light.y-heavy.y,skid:light.x-slick.x,samples,lengthError,drift,contactError,surfaceError,pinError,exposure,overlap,ranges}
     }""")
     print(result,flush=True)
     assert result['samples']==64800
@@ -110,9 +158,9 @@ with sync_playwright() as p:
     page.wait_for_function("v=>document.querySelector('#pinDistance').innerText!==v",arg=start)
     page.locator('#reset').click()
     assert not value.is_visible()
-    for key in ('relief','rocks','roughness','gain'):
+    for key in ('relief','rocks','roughness','craters','frequency','elevation','mass','bias','grip','gain'):
         el=page.locator('#'+key)
-        el.fill('0' if key!='gain' else '30')
+        el.press('Home')
         a=snap()
         el.press('End')
         assert snap()!=a,key

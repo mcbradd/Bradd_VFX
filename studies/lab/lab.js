@@ -1,10 +1,10 @@
 import {warmDriver} from '../driver.js?v=1'
-import {entries} from './studies.js?v=ram2'
+import {entries} from './studies.js?v=stride3'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='walker'?'?v=ram2':key==='smoke'?'?v=pressure6':key==='water'?'?v=stone1':'?v=foam1'
+const mediaVersion=key=>key==='walker'?'?v=stride3':key==='smoke'?'?v=pressure6':key==='water'?'?v=stone1':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -17,7 +17,7 @@ const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const boiler=id==='smoke'
 const walker=id==='walker'
-const terrain={relief:.45,rocks:.55,roughness:.5,seed:42}
+const terrain={relief:.45,rocks:.68,roughness:.5,craters:.62,elevation:1,frequency:1,mass:840,grip:.65,bias:0,seed:42}
 if(walker){
  document.body.classList.add('surveyor')
  const caption=document.querySelector('.caption')
@@ -26,16 +26,33 @@ if(walker){
  get('power').firstChild.data='Aperture'
  const controls=document.createElement('div')
  controls.className='landscape'
- for(const [key,name] of Object.entries({relief:'Relief',rocks:'Rocks',roughness:'Roughness'})){
+ for(const [key,name,min,max,step,unit] of [
+   ['rocks','Rocks',0,100,1,'%'],['craters','Craters',0,100,1,'%'],
+   ['elevation','Elevation',0,180,5,'×'],['frequency','Frequency',35,200,5,'×'],
+   ['relief','Relief',0,100,1,'%'],['roughness','Roughness',0,100,1,'%'],
+   ['mass','Mass',420,1680,20,' kg'],['grip','Grip',0,120,1,' μ'],
+   ['bias','CoM shift',-50,50,1,' cm']
+ ]){
   const label=document.createElement('label'),slider=document.createElement('input')
-  slider.type='range';slider.id=key;slider.value=terrain[key]*100
-  slider.oninput=()=>{terrain[key]=slider.value/100;dirty=true}
-  label.append(name,slider);controls.append(label)
+  const value=document.createElement('span')
+  const scale=key==='mass'?1:100
+  Object.assign(slider,{type:'range',id:key,min,max,step,value:terrain[key]*scale})
+  slider.setAttribute('aria-label',name)
+  slider.oninput=()=>{
+   terrain[key]=slider.value/scale
+   value.textContent=(unit==='×'||key==='grip'?terrain[key].toFixed(2):slider.value)+unit
+   slider.setAttribute('aria-valuetext',value.textContent)
+   dirty=true
+  }
+  slider.oninput()
+  label.append(name,value,slider);controls.append(label)
  }
  const seed=document.createElement('button')
  seed.textContent='New terrain'
  seed.onclick=()=>{terrain.seed=crypto.getRandomValues(new Uint32Array(1))[0]%1000000;dirty=true}
- controls.append(seed)
+ const loads=document.createElement('span')
+ loads.id='loads'
+ controls.append(loads,seed)
  get('passes').before(controls)
 }
 const capture=boiler&&params.has('capture')
@@ -152,7 +169,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=walker?import('./surveyor.js?v=ram2'):boiler?import('./boiler.js?v=pressure6'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=walker?import('./surveyor.js?v=stride3'):boiler?import('./boiler.js?v=pressure6'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id)
@@ -247,7 +264,10 @@ async function run(){
  showTime()
  }
  if(dirty||active){
- if(walker)demo.update(time,gain,variant,time+duration*laps)
+ if(walker){
+  const {peak,sliding}=demo.update(time,gain,variant,time+duration*laps)
+  get('loads').textContent='Peak load '+Math.round(peak)+' N · '+(sliding?sliding+' slipping':'Holding')
+ }
  const d=zoom*demo.distance
  camera.position.copy(demo.target).add(V(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch)))
  camera.lookAt(demo.target)

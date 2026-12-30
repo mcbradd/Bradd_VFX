@@ -25,20 +25,49 @@ function noise(x,z,seed) {
 }
 
 // The solver samples these same two triangles, including their diagonal.
-function field(x,z,settings) {
-  const {seed,relief,roughness} = settings
-  const rolling = noise(x*.27,z*.24,seed)*.68 + noise(x*.5,z*.5,seed+7)*.32
-  const grit = noise(x*1.3,z*1.3,seed+1)*.61 + noise(x*3.3,z*3.3,seed+2)*.39
-  const hills = smooth(3.5,14,Math.abs(x))*(.3+relief)*noise(x*.17,z*.16,seed+4)
-  return rolling*(.035+.13*relief) + grit*(.018+.045*roughness) + hills
+// A feature belongs to a world cell. Its rim may cross any strip boundary.
+// Use separate streams so density edits add features without moving old ones.
+function reliefFeature(x,z,seed,size,density,crater) {
+  let value=0
+  const i=Math.floor(x/size), j=Math.floor(z/size)
+  for(let a=i-1;a<=i+1;a++) for(let b=j-1;b<=j+1;b++){
+    if(hash(a,b,seed)>=density)continue
+    const dx=x-(a+hash(a,b,seed+1))*size
+    const dz=z-(b+hash(a,b,seed+2))*size
+    const r=size*(crater ? .22+.25*hash(a,b,seed+3):.15+.3*hash(a,b,seed+3)**2)
+    if(Math.abs(dx)>1.4*r || Math.abs(dz)>1.4*r)continue
+    if(crater){
+      const d=Math.sqrt(dx*dx+dz*dz)/r
+      const rim=1-smooth(0,.32,Math.abs(d-1))
+      value+=r*(.1*rim-.33*(1-smooth(.14,1,d)))
+    }else{
+      // Asymmetric, clipped facets give exposed rock a load-bearing top.
+      const u=dx/r, v=dz/r
+      const edge=Math.max(Math.abs(u),Math.abs(v*1.16),Math.abs(u+.68*v),Math.abs(v-.55*u))
+      value=Math.max(value,r*Math.max(0,Math.min(.45+.25*hash(a,b,seed+4)+.17*u-.1*v,1.65*(1-edge))))
+    }
+  }
+  return value
 }
 
-function groundHeight(x,z,settings) {
+function field(x,z,settings) {
+  const {seed,relief,roughness,frequency=1,elevation=1,rocks,craters=.62}=settings
+  const u=x*frequency,v=z*frequency
+  const rolling=noise(u*.27,v*.24,seed)*.68+noise(u*.5,v*.5,seed+7)*.32
+  const grit=noise(u*1.15,v*1.15,seed+1)*.61+noise(u*2.35,v*2.35,seed+2)*.39
+  const hills=smooth(3.5,14,Math.abs(x))*(.3+relief)*noise(x*.17,z*.16,seed+4)
+  const bowl=reliefFeature(x,z,seed+311,3.6,craters,true)
+  const stone=reliefFeature(x,z,seed+557,1.45,rocks,false)
+  const y=rolling*(.08+.34*relief)+grit*(.025+.085*roughness)+bowl+stone
+  return .98*Math.tanh(elevation*y/.98)+hills
+}
+
+function groundHeight(x,z,settings,sample=field) {
   const a = Math.floor(x/step)*step, b = Math.floor(z/step)*step
   const u = (x-a)/step, v = (z-b)/step
-  const nw = field(a,b,settings), se = field(a+step,b+step,settings)
-  if (u>v) return nw*(1-u)+se*v+field(a+step,b,settings)*(u-v)
-  return nw*(1-v)+se*u+field(a,b+step,settings)*(v-u)
+  const nw = sample(a,b,settings), se = sample(a+step,b+step,settings)
+  if (u>v) return nw*(1-u)+se*v+sample(a+step,b,settings)*(u-v)
+  return nw*(1-v)+se*u+sample(a,b+step,settings)*(v-u)
 }
 
 function surfaceGrid(columns,lines) {
@@ -61,7 +90,8 @@ function writeVertex(geometry,index,x,z,localZ,y,settings,uvOrigin) {
   attr.position.setXYZ(index,x,y,localZ)
   attr.uv.setXY(index,x/textureScale,uvOrigin-z/textureScale)
   const value = 1 + .26*noise(x*.58,z*.49,settings.seed+17) + .21*noise(x*1.82,z*1.77,settings.seed+3)
-  attr.color.setXYZ(index,value,value,value)
+  const albedo=value*(1.105-.19*smooth(7.5,15,Math.max(Math.abs(x),Math.abs(localZ))))
+  attr.color.setXYZ(index,albedo,albedo,albedo)
 }
 function finishGrid(geometry) {
   geometry.computeVertexNormals()
@@ -263,7 +293,7 @@ export async function buildGround(parent,settings) {
   let oldBase = NaN, oldSettings = '', lastTravel = NaN
   function update(travel) {
     const base = Math.floor(travel/span)*span
-    const key = [settings.seed,settings.relief,settings.roughness,settings.rocks].join(',')
+    const key = [settings.seed,settings.relief,settings.roughness,settings.rocks,settings.craters,settings.frequency,settings.elevation].join(',')
     const changed = key!==oldSettings
     if (changed || base!==oldBase) {
       if (!changed && base===oldBase+span) {
@@ -317,5 +347,24 @@ export async function buildGround(parent,settings) {
       tile.origin = origin
     }
   }
-  return {height:(x,z,travel=0)=>groundHeight(x,z+travel,settings),update}
+  // Cache lattice heights near the rig for repeated sole and swing probes.
+  const cache=new Map()
+  let last={}
+  function height(x,z,travel=0){
+    if(cache.size>8192 || last.seed!==settings.seed || last.relief!==settings.relief ||
+       last.rocks!==settings.rocks || last.craters!==settings.craters ||
+       last.roughness!==settings.roughness || last.elevation!==settings.elevation ||
+       last.frequency!==settings.frequency){
+      cache.clear()
+      last={...settings}
+    }
+    return groundHeight(x,z+travel,settings,cached)
+  }
+  function cached(x,z){
+    if(Math.abs(x)>=width)return field(x,z,settings)
+    const index=z/step*256+x/step
+    if(!cache.has(index))cache.set(index,field(x,z,settings))
+    return cache.get(index)
+  }
+  return {height,update}
 }

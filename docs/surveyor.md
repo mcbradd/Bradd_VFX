@@ -2,7 +2,7 @@
 
 [Walk the route](https://mcbradd.github.io/Bradd_VFX/studies/lab/?study=walker) · [Field guide, trial 24](https://mcbradd.github.io/Bradd_VFX/studies/lab/guide.html#post-24)
 
-Pause with one tripod in the air. Switch to Effects to see the two support groups, drag the relief slider, then compare the joint angles in Crouch and Wide stance. Split compares the same solved pose in clay and final lighting. The time slider revisits the current 18-second interval. Playback advances to the next interval without resetting travel. New terrain selects a fresh seed.
+Pause with one tripod in the air. Switch to Effects to see the two support groups, increase elevation and frequency, then compare the joint angles in Crouch and Wide stance. Split compares the same solved pose in clay and final lighting. The time slider revisits the current 18-second interval. Playback advances to the next interval without resetting travel. New terrain selects a fresh seed.
 
 ## From tread cycle to ground contact
 
@@ -10,7 +10,19 @@ The [joint deformation trial](field-craft.md#post-18) motivates separate rigid l
 
 The [solver](../studies/lab/surveyor-legs.js) uses six fixed chassis mounts and two groups half a cycle apart. Each stance lasts 59% of a cycle, so there is an interval with both groups down. For speed v and period T, the local fore-aft displacement during stance is vT times (0.295 minus phase). Its derivative cancels chassis speed. During swing a cubic step restores one full stride and a squared sine clears the surface. Each pose can be evaluated directly after a seek. Gait buttons keep accumulated distance but switch the pose immediately.
 
-A height query interpolates the actual three vertices of the triangle beneath the sole centre. Four additional samples estimate a normal across the shoe. Offset the ankle 18 cm along that normal. Support weights drive chassis height and tilt. For link lengths a and b and hip-to-ankle distance d, the knee projects (a² − b² + d²)/(2d) along the leg axis. The perpendicular component is the remaining side of the right triangle. Rotate the bend direction around that axis to give the knee clearance. The pin-to-pin stroke determines the knee angle. The solver assumes reachable terrain. It does not simulate torque, slip, collision between toes or weight transfer through deformable soil.
+A height query interpolates the actual three vertices of the triangle beneath the sole centre. Four additional samples estimate a normal across the shoe. Offset the ankle 18 cm along that normal. Support weights drive chassis height and tilt. For link lengths a and b and hip-to-ankle distance d, the knee projects (a² − b² + d²)/(2d) along the leg axis. The perpendicular component is the remaining side of the right triangle. Rotate the bend direction around that axis to give the knee clearance. The pin-to-pin stroke determines the knee angle. The body height is constrained by the vertical reach available after accounting for horizontal extension and ram clearance.
+
+## Terrain, payload and traction
+
+Read the [research and sources](surveyor-research.md) for the terrain observations, contact mechanics and limits of the approximation. Hold the seed, gait and time fixed for comparisons.
+
+- Rocks and Craters change independent density thresholds in world cells. Rock facets, crater floors and raised rims displace the same vertices used for collision. Elevation scales this field before soft saturation. Frequency changes the horizontal spacing of the underlying noise while preserving feature locations. Relief sets broad undulations and Roughness sets fine detail.
+- The [contact planner](../studies/lab/surveyor-support.js) ranks nine footholds by distance, slope, unevenness, grip and reach across stance. Seven intermediate samples check the swing path. The highest residual across the tilted pad probes and the center sets the minimum sole height. This is sampled clearance. Sharp features between probes can still clip.
+- In Effects the white sphere shows the modeled center of mass. Shift it laterally to change the barycentric reactions at planted feet. The chassis partly counterbalances that shift and recenters if needed. Both tripods share the weight during handoff. Load bars grow with vertical reaction. The peak readout reports the largest individual reaction in newtons.
+- Mass ranges from 420 to 1,680 kg under lunar gravity of 1.62 m/s². Each loaded leg compresses by its vertical force divided by an illustrative 6,900 N/m stiffness. Weighted heights drive chassis pitch and roll. Grip is a friction coefficient. Red bars indicate the requested vertical support exceeds the local friction limit. The foot slides downhill under the estimated excess acceleration on the touchdown slope, capped at 14 cm per stance.
+- This is a quasi-static animation controller with commanded forward speed. A slipping foot can no longer supply the full requested force. Reported loads remain support demands. The model omits momentum, falls, soil deformation and hydraulic pressure. Mass, stiffness and slip travel are artistic settings.
+
+The plane fixture in the browser check uses a grade of 0.35. At 0.14 seconds in Walk, increasing mass from 420 to 1,680 kg lowered the chassis by 11.0 cm. Reducing grip from 0.6 to 0.1 moved the first foot 5.6 cm downhill. The test also checks the force sum and both moments after a 45 cm payload shift.
 
 | Preset | Speed (m/s) | Period (s) | Lift (m) |
 |---|---:|---:|---:|
@@ -27,11 +39,11 @@ Two [hydraulic cylinders](../studies/lab/surveyor-drive.js) straddle each knee a
 
 The barrel, sliding sleeve and inner rod keep fixed dimensions. Each sliding stage takes half of the travel. The end caps and rod eyes rotate without scaling. A flexible feed line follows the shoulder and barrel fittings. The leg panels have chamfered openings over recessed spars, and the lower rails and toe hinges remain separate from the moving cylinders.
 
-The regression compares reconstructed pin centres to independent points on the solved links. It also checks that both stages retain overlap and the rod shoulders clear the glands. Across 64,800 leg poses the smallest visible clearance was about 21 mm and minimum engagement was 111 mm. These are sampled axial clearances. The test does not cover every possible collision between hoses and armour.
+The regression compares reconstructed pin centres to independent points on the solved links. It also checks that both stages retain overlap and the rod shoulders clear the glands. Across 64,800 leg poses the smallest visible clearance was about 41 mm and minimum engagement was 58 mm. These are sampled axial clearances. The test does not cover every possible collision between hoses and armour.
 
 ## Streaming the ground
 
-The [surface](../studies/lab/surveyor-ground.js) reuses six 4 m strips. Sample noise in world coordinates, store vertices near the local origin and remove whole texture repeats before uploading UVs. Estimate both sides of a seam with the same centred difference. A larger expanding grid blends two adjacent ridge samples over the next strip. Reuse the second sample after crossing the boundary. This avoids replacing the entire skyline at once. Rock clusters use shared instanced geometry. Large blocks stay outside the walking corridor. Small stones are decorative and can intersect a shoe.
+The [surface](../studies/lab/surveyor-ground.js) reuses six 4 m strips. Sample noise in world coordinates, store vertices near the local origin and remove whole texture repeats before uploading UVs. Estimate both sides of a seam with the same centred difference. A larger expanding grid blends two adjacent ridge samples over the next strip. Reuse the second sample after crossing the boundary. This avoids replacing the entire skyline at once. Rock clusters use shared instanced geometry. The larger decorative instances stay outside the walking corridor. Inside the lane, exposed blocks are built directly into the height field. Small stones are decorative and can intersect a shoe.
 
 ## Metal, light and optics
 
@@ -57,4 +69,4 @@ Run these commands from the Pages checkout against a server mounted at the proje
 
 The [Surveyor check](../tools/check-surveyor.py) takes the paused 2.4-second opening on seed 42 at 1440 × 697. It compares the mean of each sRGB channel and the pooled standard deviation against the supplied still over the full frame and five regions. The 8% threshold applies separately to each of those 24 values. These regional statistics cannot certify a pixel match, mechanical identity, perceived realism or gait fidelity. The source still supplies no measured camera, physical dimensions or motion sequence.
 
-The second test evaluates 64,800 leg samples across four modes and three seeds at maximum relief and roughness starting 100 km from the origin. It measures changes in planted position, link lengths and sole penetration, requires at least three supports and compares 600 terrain ray hits with solver heights near strip boundaries. The browser check also exercises the terrain controls, aperture and clock wrap. The frame cadence sample reflects that browser and machine only.
+The second test evaluates 64,800 leg samples across four modes and three seeds at maximum relief and roughness starting 100 km from the origin. It measures drift during sticking contact, link lengths and sole penetration, requires at least three supports and compares 600 terrain ray hits with solver heights near strip boundaries. Another 18,000 leg poses combine maximum frequency, elevation, crater density and mass with zero grip and a 50 cm lateral shift. The browser check also exercises the terrain controls, aperture and clock wrap. The frame cadence sample reflects that browser and machine only.

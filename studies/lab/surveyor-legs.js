@@ -1,3 +1,4 @@
+import {support} from './surveyor-support.js'
 import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js'
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
@@ -353,43 +354,27 @@ export function buildLegs(parent,body){
     foot:copy(foot,'foot'),drive:attachDrives(kit,copy,femur,tibia,upperLength),
     joints:[V(),V(),V()]}
  })
- const poses=legs.map(()=>({foot:V(),normal:V(),weight:0}))
- function update(timeSeconds,modeIndex,height,travelOverride=timeSeconds*speeds[modeIndex]){
+ const poses=legs.map(()=>({foot:V(),normal:V(),load:0}))
+ function update(timeSeconds,modeIndex,height,travelOverride=timeSeconds*speeds[modeIndex],settings={}){
   const travel=travelOverride
   const period=periods[modeIndex],stride=speeds[modeIndex]*period
-  const stance=.59
-  const radius=[2.50,2.44,2.38,2.64][modeIndex]
-  const lift=[.28,.34,.16,.22][modeIndex]
   const cycle=timeSeconds/period+.33
-  let sum=0,base=0,slopeX=0,slopeZ=0
+  update.state=support(legs,poses,body,height,travel,cycle,stride,period,modeIndex,settings)
+  body.updateMatrix()
+  // Intersect all six hip height intervals before solving the link triangles.
+  let floor=-Infinity,ceiling=Infinity
   for(let i=0;i<legs.length;i++){
-   const {direction}=legs[i],pose=poses[i]
-   const phase=(cycle+(i%2)*.5)%1
-   const swing=clamp((phase-stance)/(1-stance),0,1)
-   const eased=swing*swing*(3-2*swing)
-   // The support anchor is invariant in world coordinates for the entire
-   // stance. Absolute phase also makes isolated scrubbing deterministic.
-   const reach=(i===1||i===4)?radius*1.04:radius
-   const x=direction.x*reach
-   const z=direction.z*reach+stride*(stance/2-phase+eased)
-   const y=height(x,z,travel)
-   const delta=.112
-   const dx=(height(x+delta,z,travel)-height(x-delta,z,travel))/(2*delta)
-   const dz=(height(x,z+delta,travel)-height(x,z-delta,travel))/(2*delta)
-   const arc=Math.sin(pi*swing)**2
-   pose.normal.set(-dx*(1-arc),1,-dz*(1-arc)).normalize()
-   pose.foot.set(x,y+lift*arc,z)
-   pose.weight=1-arc
-   sum+=pose.weight
-   base+=y*pose.weight
-   slopeX+=dx*pose.weight
-   slopeZ+=dz*pose.weight
+   const [hip,,ankle]=legs[i].joints,pose=poses[i]
+   hip.copy(legs[i].mount).applyMatrix4(body.matrix)
+   ankle.copy(pose.foot).addScaledVector(pose.normal,ankleHeight)
+   const horizontal2=(hip.x-ankle.x)**2+(hip.z-ankle.z)**2
+   const vertical=Math.sqrt(Math.max(0,(upperLength+lowerLength-.01)**2-horizontal2))
+   // At 1.47 m the nested ram still has clearance at both seals.
+   const minimum=horizontal2<1.47**2?Math.sqrt(1.47**2-horizontal2):-vertical
+   floor=Math.max(floor,ankle.y-hip.y+minimum)
+   ceiling=Math.min(ceiling,ankle.y-hip.y+vertical)
   }
-  const motion=cycle*tau
-  const clearance=[1.25,1.23,.88,1.22][modeIndex]
-  body.position.set(.021*Math.cos(motion),base/sum+clearance-.028*Math.cos(2*motion),0)
-  body.rotation.set(clamp(-slopeZ/sum*.48,-.14,.14)+.009*Math.sin(2*motion),
-    .009*Math.sin(motion),clamp(slopeX/sum*.48,-.14,.14)+.016*Math.cos(motion),'YXZ')
+  body.position.y+=clamp(0,floor,ceiling)
   body.updateMatrix()
   for(let i=0;i<legs.length;i++){
    const leg=legs[i],pose=poses[i]
@@ -397,8 +382,6 @@ export function buildLegs(parent,body){
    hip.copy(leg.mount).applyMatrix4(body.matrix)
    ankle.copy(pose.foot).addScaledVector(pose.normal,ankleHeight)
    leg.foot.position.copy(pose.foot)
-   leg.foot.quaternion.setFromUnitVectors(up,pose.normal)
-   leg.foot.rotateY(pi/2-leg.angle)
    // Project the upper link onto hip-to-ankle, then offset toward the
    // upward pole by the other side of the right triangle.
    const axis=V().subVectors(ankle,hip)
