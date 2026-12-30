@@ -200,8 +200,50 @@ export async function build(settings){
  let distanceAlong=0
  const clock=gaitClock()
  let aperture=4,focus=6
+ // Camera-only edits do not alter the articulated geometry or the ground.
+ // Keep the command sequence and elapsed loop time in the identity.
+ let previousPose,poseRevision=0,rigRevision=-1
+ let previousShadow,shadowRenderer
+ function resetShadow(){previousShadow=undefined}
+ function renderScene(r,camera,mode){
+   if(shadowRenderer!==r){
+    shadowRenderer?.domElement.removeEventListener('webglcontextrestored',resetShadow)
+    shadowRenderer=r
+    r.domElement.addEventListener('webglcontextrestored',resetShadow)
+    resetShadow()
+   }
+   const map=r.shadowMap
+   const refresh=map.needsUpdate||sun.shadow.needsUpdate
+   const writable=(map.autoUpdate||map.needsUpdate)&&(sun.shadow.autoUpdate||sun.shadow.needsUpdate)
+   const same=previousShadow?.pose===poseRevision&&previousShadow.mode===mode&&
+    previousShadow.target===sun.shadow.map&&previousShadow.layers===camera.layers.mask
+   // Wire uses an unlit override. Other views have different caster sets.
+   // Split still executes both original passes with independent visibility.
+   const unlit=mode===2&&scene.overrideMaterial?.isMeshBasicMaterial
+   const skip=map.enabled&&map.autoUpdate&&!refresh&&(unlit||same)
+   if(skip)map.autoUpdate=false
+   try{
+    if(mode===0)lens(r,camera,focus,aperture)
+    else r.render(scene,camera)
+   }catch(error){
+    resetShadow()
+    throw error
+   }finally{
+    if(skip)map.autoUpdate=true
+   }
+   if(r.getContext().isContextLost()||!map.enabled||!writable)resetShadow()
+   else if(!skip&&sun.shadow.map){
+    previousShadow={pose:poseRevision,mode,target:sun.shadow.map,layers:camera.layers.mask}
+   }
+ }
  return {sky,target,distance:9.18,angle:.26,elev:.106,
   update(t,gain,mode,elapsed){
+   aperture=4*Math.pow(2,(1-gain)*3)
+   const inputs=[elapsed,mode,settings.seed,settings.relief,settings.roughness,
+    settings.rocks,settings.craters,settings.frequency,settings.elevation,
+    settings.mass,settings.grip,settings.bias,settings.overhead,settings.inspect]
+   if(previousPose&&inputs.every((value,i)=>Object.is(value,previousPose[i])))return walk.state
+   previousPose=undefined
    const gait=clock(elapsed,mode)
    const {travel}=gait
    distanceAlong=travel
@@ -234,7 +276,8 @@ export async function build(settings){
     this.distance=3.65
     settings.readout.textContent=Math.round(close.stroke*1000)+' mm between pins'
    }
-   aperture=4*Math.pow(2,(1-gain)*3)
+   previousPose=inputs
+   poseRevision++
    return walk.state
   },
   before(r,camera){
@@ -275,17 +318,19 @@ export async function build(settings){
     // Clear the terrain depth so ridges cannot hide landing targets.
     const exposure=r.toneMappingExposure,clear=r.autoClear
     r.toneMappingExposure=exposure*.22
-    r.render(scene,camera)
+    renderScene(r,camera,mode)
     r.toneMappingExposure=exposure
     skeleton.rotation.y=rig.rotation.y
-    skeleton.update()
+    if(rigRevision!==poseRevision){
+     skeleton.update()
+     rigRevision=poseRevision
+    }
     skeleton.visible=true
     r.autoClear=false
     r.clearDepth()
     r.render(skeleton,camera)
     r.autoClear=clear
-   }else if(mode===0)lens(r,camera,focus,aperture)
-   else r.render(scene,camera)
+   }else renderScene(r,camera,mode)
   }
  }
 }

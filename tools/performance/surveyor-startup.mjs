@@ -18,7 +18,7 @@ for(const mode of ['old','new','samples','compile','fade','noKHR','noFloat','noM
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))})
  await p.addInitScript(mode=>{
-  const probe=window.probe={draws:0,shadow:0,links:[],bad:0}
+  const probe=window.probe={draws:0,shadow:0,shadowPasses:[],links:[],bad:0}
   const raf=window.requestAnimationFrame.bind(window)
   window.requestAnimationFrame=fn=>raf(t=>{
    if(fn.name==='frame'&&probe.restored){
@@ -85,7 +85,10 @@ for(const mode of ['old','new','samples','compile','fade','noKHR','noFloat','noM
     if(!this.isContextLost()){
      const v=this.getParameter(this.VIEWPORT)
      if(v&&v[2]===v[3]&&v[2]===(mode==="mobile"?1536:3072))probe.shadow++
-     if(!this.getParameter(this.FRAMEBUFFER_BINDING))probe.draws++
+     if(!this.getParameter(this.FRAMEBUFFER_BINDING)){
+      probe.draws++
+      probe.shadowPasses.push(probe.shadow)
+     }
     }
     return fn.apply(this,a)
    }
@@ -111,5 +114,10 @@ for(const mode of ['old','new','samples','compile','fade','noKHR','noFloat','noM
 const unique=r=>[...new Set(r.links.map(x=>JSON.stringify(x)))].sort()
 assert.deepEqual(unique(results.old),unique(results.new))
 assert(results.new.shadow>0)
-assert.equal(results.old.shadow,results.new.shadow)
+// First draw must still build the same shadow. Repeated paused draws
+// must not submit a second identical sun pass.
+assert.equal(results.old.shadowPasses[0],results.new.shadowPasses[0])
+assert.equal(results.new.shadow,results.new.shadowPasses[0])
+assert(results.new.shadowPasses.length>=2)
+assert(results.old.shadow>=results.new.shadow)
 }finally{await b.close();server.close()}
