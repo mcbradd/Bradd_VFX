@@ -47,7 +47,7 @@ void main(){
  for(int i=0;i<STEPS;i++){
    vec3 q=p+ray*((float(i)+start)*stepT);
    float height=-q.y;
-   if(height<-.09)continue;
+   if(height<-.09||height>7.46)continue;
    float base=smoothstep(-.09,.55,height);
    float cap=1.-smoothstep(4.65,7.45,height);
    bool summit=origin.x>5.;
@@ -57,6 +57,9 @@ void main(){
    float r=length(q.xz)/spread;
    if(!summit && r>2.6)continue;
    if(summit && (height>5.9||r>3.9))continue;
+   // Warp moves the summit in XZ by at most .36 * sqrt(.5).
+   // Beyond these padded limits the taper gives exactly zero density.
+   if(summit && (height>3.31||length(vec2(q.x-.162*height,q.z))>2.58))continue;
    vec3 uv=q*vec3(1.23,.93,1.23)+vec3(.08*t,.59*t,.046*t);
    vec3 warp=vec3(n(uv*.82),n(uv.zxy*.81),n(uv.yzx*.91))-.5;
    float f=turb(uv*1.8+warp*1.64);
@@ -129,6 +132,7 @@ void main(){
    float fine=n(uv*7.63+warp*3.2);
    core+=.31*(fine-.5);
    float opacity=smoothstep(-.06,.45,core);
+   if(opacity==0.)continue;
    float density=opacity*base*cap*(1.06+rush)*1.73;
    float a=1.-exp(-stepT*density);
    // Light penetrates the thinner, sunward edges, with each pocket
@@ -172,6 +176,8 @@ export function createPlumes(api,field){
    const ramp=(a,b,f)=>Math.min(1,Math.max(0,(f-a)/(b-a)))
    const burst=Math.exp(-Math.abs(s.frame-126)*.041)+Math.exp(-Math.abs(s.frame-348)*.072)
    for(const [x,y,z,a] of [[-8.2,-1.8,15.,.36],[4.77,-1.04,14.3,.26],[2.11,-1.09,12.8,.26],[...ventPoint,(.062+.31*ramp(110,124,s.frame))+burst]]){
+     // The summit density stays zero until the release begins at frame 123.
+     if(x===ventPoint[0]&&s.frame<=122)continue
      gl.uniform3f(u.origin,x,y,z)
      gl.uniform1f(u.activity,a)
      gl.drawArrays(gl.TRIANGLES,0,36)
