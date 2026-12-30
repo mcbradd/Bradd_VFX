@@ -1,4 +1,4 @@
-import {entries} from './studies.js?v=2'
+import {entries} from './studies.js?v=3'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
@@ -14,19 +14,19 @@ get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const preview=get('preview')
-preview.poster=id+'-stage.webp?v=2'
+preview.poster=id+'-stage.webp?v=3'
 preview.muted=true
 let launched=false
 preview.ontimeupdate=()=>{
  if(!launched&&preview.currentTime){
-  time=2.4+preview.currentTime
+  time=(2.4+preview.currentTime)%18
   get('time').value=Math.round(time*100)
  }
 }
 function previewPlayback(){
  if(launched)return
  if(active){
-   if(!preview.hasAttribute('src'))preview.src=id+'.mp4?v=2'
+   if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4?v=3'
    preview.play().catch(()=>{if(!launched)play(false)})
  }else preview.pause()
 }
@@ -60,7 +60,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=id==='water'?import('./water.js?v=2'):['fire','smoke'].includes(id)?import('./plume.js?v=2'):import('./machines.js')
+ const load=id==='water'?import('./water.js?v=3'):['fire','smoke'].includes(id)?import('./plume.js?v=2'):import('./machines.js')
  const demo=await (await load).build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
@@ -91,7 +91,7 @@ async function run(){
  let scaleFactor=1,late=0,stable=0
  function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
- renderer.setPixelRatio(scaleFactor*Math.min(devicePixelRatio,1.7,Math.sqrt((id==='fire'||id==='smoke'?780000:1350000)/(w*h))))
+ renderer.setPixelRatio(scaleFactor*Math.min(devicePixelRatio,1.7,Math.sqrt((id==='fire'||id==='smoke'?780000:id==='water'&&matchMedia('(pointer: coarse)').matches?720000:1350000)/(w*h))))
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
  dirty=true
  }
@@ -142,7 +142,7 @@ async function run(){
 function launch(){
  if(launched)return
  launched=true
- if(active)time=2.4+preview.currentTime
+ if(active)time=(2.4+preview.currentTime)%18
  preview.pause()
  get('status').textContent='Loading 3D'
  get('launch').textContent='Loading…'
