@@ -234,3 +234,7 @@ The live checks included 615 Redline images, the homepage handoff, all 18 lab ca
 ## Tenth iteration decisions
 
 The [Redline study](perf-gallery.md) focuses on lossless geometry transport. The [Surveyor study](perf-lab.md) measures repeated CPU searches for the same planted feet. Measure both setup and continued use. A reduced subset of searches, fewer network bytes and a higher Lighthouse score cannot substitute for the whole-page targets.
+
+## Live measurements and eleventh iteration
+
+The [six-route comparison and experimental decisions](perf-results.md) cover transfer, time to live 3D, renderer tasks and heap size. Both experimental shaders were rejected.
