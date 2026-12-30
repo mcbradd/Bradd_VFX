@@ -34,3 +34,9 @@ The local native-resolution browser diagnostic used final pass, intensity 1, neu
 | Pilot | 66, 75, 84, 102, 120, 135, 137 | 4.39% | 4.50% | Suit 10.42% |
 
 The pilot was also inspected at frame 100 from the authored view and at yaw offsets of −55°, +55° and +135° with 17°, 17° and 5° elevation respectively. The underside now has a closed neck connection. Remaining differences include folds at the scarf junction, the shoulder harness, fine surface wear, walker proportions and the station dust envelope. These measurements describe visible image differences for the sampled shots. The full-film evaluation has its own reference and acceptance criteria.
+
+## Station shoreline and movement revision
+
+The opening uses the measured camera track. Thin cloud bands follow the view ray. Receiver shadows follow light rotation across the sand. The western ridges have additional relief, and the tidal bar carries a broken salt lip, mineral deposits and dark clasts. The reflection camera now uses lower reflectance and a moving ripple pattern. The dust volume moves downwind and darkens closer to the sand.
+
+The surveyor shifts weight between measured foot positions, with separate hip, torso and head movement. The change in stance is strongest around frame 31. The suit retains its skinned geometry and roughness map. Its gloves, boots and helmet read darker against the sand.

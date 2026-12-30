@@ -1,4 +1,5 @@
-import {cabin,doorLine,lowerSill,mix,reflect,rearRim,windFoot} from './cabin.js?v=1'
+import {cabin,doorLine,lowerSill,mix,reflect,rearRim,windFoot} from './cabin.js?v=2'
+import {engine} from './engine.js?v=1'
 
 // Half sections follow the original vehicle in metres. The front lip and
 // wheel opening use the same longitudinal stations as the bonnet surface.
@@ -48,11 +49,10 @@ function nose(T,w,m){
     const door=doorLine.map(row=>reflect(row[1],side))
     const column=[
       first[8],first[9],first[10],mix(first[10],first[11],.30),
-      mix(first[10],first[11],.71),first[11],first[12],first[13],first[14]
+      mix(first[10],first[11],.71),first[11]
     ]
-    w.skin([door.slice(0,6),column.slice(0,6)],m.enamel)
+    w.skin([door.slice(0,6),column],m.enamel)
     const corner=column[5]
-
     const sill=reflect(lowerSill[1],side)
     const shoulder=[door[5],door[6],door[7],door[8]]
     const outer=[corner,reflect([.782,1.180,.876],side),reflect([.770,1.095,.803],side),reflect([.760,1.003,.704],side)]
@@ -98,20 +98,33 @@ function nose(T,w,m){
     const rim=noseTop.map(row=>q(row[10]))
     w.skin([outside,rim,upper],m.edge)
     w.skin([upper,lower],m.frame)
-    const center=q([.493,1.383,2.286])
+    const center=q([.489,1.381,2.276])
     const normal=[side*.50,0,.866]
     const axis=(p,d)=>p.map((a,i)=>a+d*normal[i])
-    w.rod(axis(center,-.022),axis(center,.006),.087,m.hub,36)
-    w.rod(axis(center,.006),axis(center,.018),.079,m.frame,36)
-    w.rod(axis(center,.018),axis(center,.027),.066,m.steel,36)
-    w.rod(axis(center,.027),axis(center,.032),.060,m.vent,36)
-    w.rod(axis(center,.032),axis(center,.040),.045,m.lamp,36)
-    const halo=new T.TorusGeometry(.066,.004,8,48)
+    w.rod(axis(center,-.021),axis(center,.004),.086,m.hub,36)
+    w.rod(axis(center,.004),axis(center,.010),.077,m.frame,36)
+    w.rod(axis(center,.010),axis(center,.018),.063,m.steel,36)
+    w.rod(axis(center,.018),axis(center,.023),.054,m.vent,36)
+    const lens=new T.SphereGeometry(1,32,16)
+    lens.scale(.041,.041,.014)
+    lens.rotateY(side*.525)
+    lens.translate(...axis(center,.024))
+    w.append(lens,m.lamp)
+    const halo=new T.TorusGeometry(.065,.003,8,48)
     halo.rotateY(side*.525)
-    halo.translate(...axis(center,.029))
+    halo.translate(...axis(center,.018))
     w.append(halo,m.chrome)
     const line=upper.map(([x,y,z])=>[x,y-.013,z+.007])
-    w.pipe(line,.005,m.chrome)
+    w.pipe(line,.004,m.steel)
+    const surround=upper.map((p,i)=>mix(p,lower[i],.10))
+    const baseLine=lower.map((p,i)=>mix(p,upper[i],.09))
+    const borderPath=[...surround,...baseLine.reverse()].map(p=>axis(p,.006))
+    w.pipe(borderPath,.007,m.hub,true)
+    // The projector sits in a glazed reflector bucket, with small fixings at the corners.
+    for(const p of [upper[1],lower[1],upper[3],lower[3]]){
+      const bolt=axis(mix(p,center,.17),.004)
+      w.rod(bolt,axis(bolt,.009),.007,m.chrome,8)
+    }
     // The painted bumper flows through the same cross sections as the central
     // fascia. Its outer return folds back into the dark inner wheel shroud.
     const lipRows=fascia.map((a,i)=>{
@@ -145,9 +158,10 @@ function nose(T,w,m){
       [q([.506,1.402,2.076]),q([.486,1.296,2.082]),q([.465,1.186,2.009]),q([.406,1.050,1.959]),q([.375,.886,1.924]),q([.345,.782,1.868])]],m.arch)
   }
   w.housing([0,1.358,2.332],[.668,.216,.06],.024,m.vent)
+  for(const y of [1.253,1.460])w.housing([0,y,2.356],[.648,.017,.026],.008,m.hub)
   for(let i=0;i<13;i++){
     const y=1.270+i*.0147
-    w.housing([0,y,2.365],[.626,.004,.012],.002,m.frame)
+    w.housing([0,y,2.365],[.626,.004,.011],.002,m.frame)
   }
   for(let i=0;i<12;i++)w.housing([(i-5.5)*.051,1.359,2.359],[.006,.181,.011],.002,m.hub)
   for(const x of [-.325,.325])w.housing([x,1.356,2.348],[.021,.209,.026],.010,m.hub)
@@ -158,8 +172,8 @@ function nose(T,w,m){
     w.rod([side*.247,1.144,2.307],[side*.247,1.144,2.322],.011,m.chrome,12)
     w.housing([side*.215,.917,2.159],[.045,.044,.019],.009,m.frame,[-.59,0,0])
   }
-  w.housing([0,1.673,2.083],[.083,.012,.10],.005,m.hub,[.19,0,0])
-  w.housing([0,1.681,2.08],[.067,.009,.075],.004,m.steel,[.19,0,0])
+  w.housing([0,1.668,2.083],[.083,.012,.10],.005,m.hub,[.19,0,0])
+  w.housing([0,1.676,2.08],[.063,.009,.075],.004,m.steel,[.19,0,0])
 }
 
 function tail(w,m){
@@ -205,20 +219,50 @@ function tail(w,m){
     const quarterStop=[quarter[0],quarter[1],quarter[2],quarter[3]]
     const join=[skirt[0],skirt[1],skirt[2],skirt[3]]
     w.skin([quarterStop,join],m.enamel)
+    const trailing=quarter.slice(2)
+    const trim=trailing.map(([x,y,z])=>[x-side*.055,y-.006,z-.021])
+    w.skin([trailing,trim],m.fold)
+    w.skin([trim,trim.map(([x,y,z])=>[x-side*.11,y-.01,z-.016])],m.arch)
     // Intake louvers are recessed in the buttress and bounded by a folded surround.
-    const vent=[side*.706,1.893,-.836]
+    const vent=[side*.680,1.897,-.871]
     w.housing(vent,[.051,.159,.246],.022,m.frame,[.10,-side*.20,side*.21])
-    for(let i=-3;i<=3;i++)w.housing([side*(.734-i*.004),1.894+i*.018,-.832],[.012,.008,.211],.003,m.steel,[.10,-side*.18,side*.21])
-    const deckRows=deck.slice(2).map(([x,y,z])=>[
-      [0,y+.027,z],[x*.5,y+.021,z],[x*.84,y+.009,z],[x-.021,y+.003,z],
+    for(let i=-3;i<=3;i++)w.housing([side*(.708-i*.004),1.898+i*.018,-.867],[.012,.008,.211],.003,m.steel,[.10,-side*.18,side*.21])
+    const deckStations=[deck[2],[.783,1.734,-1.357],[.787,1.728,-1.411],
+      ...deck.slice(3,6),[.765,1.700,-2.235],[.760,1.696,-2.314],...deck.slice(6)]
+    const deckRows=deckStations.map(([x,y,z])=>[
+      [0,y+.027,z],[.485,y+.018,z],[x*.84,y+.009,z],[x-.021,y+.003,z],
       [x-.009,y-.003,z],[x,y-.016,z],[x-.004,y-.032,z],[x-.025,y-.052,z],
       [x-.066,y-.058,z],[x-.137,y-.060,z],[.54,y-.073,z]
     ].map(q))
-    w.skin(deckRows.map(row=>row.slice(0,5)),m.enamel)
+    // The radiator throat is a true opening in the deck, not a second mesh
+    // over the painted skin. Four returns frame the slotted upper grille.
+    w.skin(deckRows.map(row=>row.slice(1,5)),m.enamel)
+    w.skin(deckRows.slice(0,3).map(row=>row.slice(0,2)),m.enamel)
+    w.skin(deckRows.slice(6).map(row=>row.slice(0,2)),m.enamel)
+    const rim=deckRows.slice(2,7).map(row=>row[1])
+    w.skin([rim,rim.map(([x,y,z])=>[x*.985,y-.047,z])],m.frame)
+    for(const edge of [deckRows[2],deckRows[6]]){
+      const seam=edge.slice(0,2)
+      w.skin([seam,seam.map(([x,y,z])=>[x,y-.048,z])],m.frame)
+    }
     w.skin(deckRows.map(row=>row.slice(4,8)),m.edge)
     w.skin(deckRows.map(row=>row.slice(7)),m.fold)
     const underside=deckRows.map(row=>row.at(-1))
-    w.skin([underside,underside.map(([x,y,z])=>[x*.96,y-.063,z])],m.arch)
+    const lip=underside.map(([x,y,z])=>[x*.96,y-.063,z])
+    w.skin([underside,lip],m.arch)
+    // Upper rear arch and inner mudguard close the view into the tray.
+    const flange=deckRows.map(row=>row[7])
+    const outer=flange.map(([x,y,z],i)=>[x-side*.028,y-.020-.019*Math.sin(i*.78),z])
+    const inner=outer.map(([x,y,z])=>[x*.82,y-.033,z])
+    w.skin([flange,outer],m.fold)
+    w.skin([outer,inner],m.underside)
+    w.skin([inner,lip],m.arch)
+    const guard=lip.map(([x,y,z])=>[x*.978,y-.088,z])
+    w.skin([lip,guard],m.cabin)
+    const edge=guard.slice(0,7)
+    w.skin([edge,edge.map(([x,y,z],i)=>[x*.944,1.453-.015*i,z])],m.arch)
+    w.rod(q([.602,1.535,-1.269]),q([.610,1.556,-2.423]),.029,m.frame,16)
+    for(const z of [-1.366,-1.943,-2.303])w.rod([side*.575,1.550,z],[side*.690,1.600,z],.023,m.hub,12)
     const rearEdge=deckRows.at(-1)
     w.skin([rearEdge,rearEdge.map(([x,y,z])=>[x,y-.093,z+.012])],m.fold)
 
@@ -227,7 +271,11 @@ function tail(w,m){
     w.pipe(rail,.035,m.frame)
     w.rod(q([.517,1.721,-1.554]),q([.567,1.945,-1.541]),.023,m.hub)
     w.rod(q([.568,1.937,-1.603]),q([.520,1.716,-2.071]),.030,m.frame)
-    for(const z of [-1.85,-2.118])w.housing([side*.542,1.814,z],[.073,.209,.067],.014,m.frame,[.05,0,0])
+    for(const z of [-1.85,-2.118]){
+      w.housing([side*.542,1.814,z],[.073,.209,.067],.014,m.frame,[.05,0,0])
+      w.housing([side*.542,1.742,z],[.119,.027,.118],.013,m.hub)
+      w.rod([side*.577,1.751,z],[side*.577,1.777,z],.014,m.steel,8)
+    }
     w.housing([side*.685,1.966,-1.954],[.039,.141,.546],.016,m.hub,[.016,0,0])
     for(const z of [-1.766,-2.127])w.rod([side*.702,1.975,z],[side*.715,1.975,z],.013,m.chrome,8)
     // Two high-mounted tail lamps, segmented into individual optical cells.
@@ -250,11 +298,12 @@ function tail(w,m){
   w.housing([0,1.539,-2.514],[.265,.093,.046],.008,m.vent)
   w.housing([0,1.535,-2.538],[.199,.050,.010],.004,m.steel)
   w.housing([0,1.268,-2.081],[1.116,.214,.607],.064,m.cabin,[-.25,0,0])
-  w.housing([0,1.231,-2.342],[.268,.153,.092],.026,m.hub)
-  w.rod([0,1.251,-2.362],[0,1.251,-2.431],.068,m.chrome,24)
-  w.rod([0,1.251,-2.431],[0,1.251,-2.438],.056,m.vent,24)
-  w.housing([0,1.709,-1.852],[1.012,.106,1.239],.046,m.frame)
-  for(let i=0;i<9;i++)w.housing([0,1.764,-1.381-i*.110],[.881,.031,.049],.014,m.hub,[.17,0,0])
+  // A recovery shackle replaces the unused central exhaust opening.
+  w.housing([0,1.231,-2.342],[.242,.121,.095],.022,m.hub)
+  w.rod([-.087,1.257,-2.405],[.087,1.257,-2.405],.019,m.chrome,16)
+  w.pipe([[-.072,1.257,-2.405],[-.076,1.202,-2.444],[-.055,1.158,-2.466],[0,1.147,-2.469],[.055,1.158,-2.466],[.076,1.202,-2.444],[.072,1.257,-2.405]],.017,m.spring)
+  // Louvre rails protect the radiator while leaving the fans visible from above.
+  for(let i=0;i<8;i++)w.housing([0,1.784,-1.455-i*.105],[.965,.024,.035],.01,m.hub,[.18,0,0])
   // Aerofoil section has a blunt leading edge, a shallow camber and a crisp trailing lip.
   const foil=[
     [1.928,-1.674],[1.952,-1.656],[1.980,-1.661],[1.995,-1.694],
@@ -265,7 +314,7 @@ function tail(w,m){
   w.skin(wing,m.hub)
   for(const side of [-1,1])w.face(foil.slice(0,-1).map(([y,z])=>[side*.669,y,z]),m.hub)
   w.rod([-.563,1.914,-1.542],[.563,1.914,-1.542],.034,m.frame)
-  w.housing([0,1.869,-1.357],[.725,.053,.191],.022,m.hub)
+  w.housing([0,1.741,-1.299],[.725,.052,.085],.019,m.hub)
 }
 
 function chassis(w,m){
@@ -291,6 +340,7 @@ export function buildBody(T,m,group,w){
   const doors=cabin(T,m,group,w)
   nose(T,w,m)
   tail(w,m)
+  engine(T,w,m)
   chassis(w,m)
   return doors
 }

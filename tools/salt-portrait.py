@@ -54,18 +54,20 @@ def bake(path,mask_path,output):
     # Reconstruct the facial profile in the original helmet opening.
     skin=ease((z-.10)/.060)*ease((512-y)/44)*ease((y-208)/31)
     skin*=ease((1.32-((x-516)/151)**2-((y-348)/144)**2)/.55)
-    surface=.252-.0000046*(x-516)**2-.0000014*(y-327)**2
-    surface+=.011*gauss(516,343,20,41)+.018*gauss(516,369,17,19)
-    surface+=.011*(gauss(500,379,12,10)+gauss(532,379,12,10))
-    surface-=.004*(gauss(503,384,6,5)+gauss(529,384,6,5))
-    surface+=.010*gauss(516,420,33,8)+.014*gauss(516,432,30,9)
-    surface-=.004*gauss(516,425,34,4)
-    surface+=.015*gauss(516,464,44,23)
+    surface=.247-.0000037*(x-516)**2-.0000013*(y-327)**2
+    surface+=.004*gauss(516,257,80,38)
+    surface+=.005*gauss(516,413,44,29)
+    surface+=.011*gauss(516,342,19,46)+.015*gauss(516,367,18,20)
+    surface+=.011*(gauss(501,376,12,12)+gauss(531,376,12,12))
+    surface-=.004*(gauss(503,383,7,6)+gauss(529,383,7,6))
+    surface+=.009*gauss(516,419,34,9)+.013*gauss(516,434,30,9)
+    surface-=.005*gauss(516,426,35,4)
+    surface+=.013*gauss(516,461,49,26)
     for cx in [464,568]:
-        surface-=.014*gauss(cx,324,43,28)
-        surface+=.011*gauss(cx,324,30,14)
-        surface+=.005*gauss(cx,297,34,13)
-        surface+=.007*gauss(cx,364,46,29)
+        surface-=.022*gauss(cx,324,42,34)
+        surface+=.015*gauss(cx,326,26,14)
+        surface+=.009*gauss(cx,298,39,17)
+        surface+=.012*gauss(cx,360,42,25)
     pos[:,2]+=np.clip(surface-z,-.06,.065)*skin
     # Rasterize the original UV charts with interpolated positions.
     n=2048
@@ -89,8 +91,20 @@ def bake(path,mask_path,output):
     x,y,z=atlas.transpose(2,0,1)
     # The donor front is close to orthographic, with slight feature offsets.
     pixx=518+(x-516)*.99
-    pixy=324+(y-324)*.99+6*np.exp(-((y-410)/62)**2)
+    for cx in (464,568):
+        # Compress the iris width and turn the gaze toward the far horizon.
+        iris=gauss(cx,325,21,13)
+        pixx+=iris*(5.4+.14*(x-cx))
+    pixy=324+(y-324)*.99+4*np.exp(-((y-409)/62)**2)
+    for cx in (464,568):
+        pixy-=1.2*gauss(cx,325,33,15)
+    pixx-=.09*(x-516)*gauss(516,426,76,32)
     src=cv2.remap(source,pixx,pixy,cv2.INTER_CUBIC)
+    # Suppress photographed glare in the sclera and let the reflective
+    # clearcoat supply the moving catchlight.
+    eyes=gauss(464,325,30,12)+gauss(568,325,30,12)
+    src=np.uint8(np.clip(src*(1-.20*eyes[...,None]),0,255))
+    src=np.uint8(np.clip(src*(1-.28*gauss(516,241,109,27)[...,None]),0,255))
     # Darken the recessed coif while protecting the helmet's outer ring.
     coif=ease((1.1-((x-518)/112)**2-((y-354)/141)**2)/.22)
     src=np.uint8(np.clip(src*(.66+.34*coif[...,None]),0,255))

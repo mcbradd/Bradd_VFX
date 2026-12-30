@@ -1,7 +1,7 @@
 /** Local Eulerian density and self-shadow for the entrained salt and ferric dust. */
 export function cloudVolume(T,scene,u,far,pending){
  const dims=far?[86,31,196]:[78,39,172]
- const ext=far?[6.8,2.65,23.5]:[5.8,3.0,16.]
+ const ext=far?[6.8,2.65,26.5]:[5.8,3.0,16.]
  const offset=far?[-3.4,-.02,-1.4]:[-2.9,.027,-12.8]
  const [nx,ny,nz]=dims,N=nx*ny*nz
  // The compiled grid is specific to this rover cut. Keep the scalar path
@@ -53,18 +53,32 @@ export function cloudVolume(T,scene,u,far,pending){
    float eyeDist=clipRange.x*clipRange.y/(clipRange.y-depth*(clipRange.y-clipRange.x));
    stop=min(stop,eyeDist/max(.01,dot(rd,cameraDir)));
    if(stop<=start)discard;
-   float stride=max(.052,(stop-start)/85.);float carry=1.;vec3 outputColor=vec3(0.);
+   float stride=max(.047,(stop-start)/103.);float carry=1.;vec3 outputColor=vec3(0.);
    vec3 sun=normalize(chase>.5?vec3(.15,.24,-.96):vec3(-.44,.74,-.51));
    sun=vec3(sun.x*cos(lightAngle)+sun.z*sin(lightAngle),sun.y,-sun.x*sin(lightAngle)+sun.z*cos(lightAngle));
    float t=start+stride*.39;
-   for(int i=0;i<86;i++){
+   for(int i=0;i<104;i++){
      if(t>=stop||carry<.015)break;
      vec3 P=cameraPosition+rd*t;vec3 uv=(P-volOrigin)/volSize;
      vec2 field=textureLod(smokeField,uv,0.).rg;
-     if(field.r>.013){
+     if(field.r>.013 || chase>.5){
        vec3 advection=vec3(phase*.22,phase*.56,phase*(chase>.5?.30:-.54));
-       vec3 q=(P-advection)*7.7;
-       float n=curl(q);
+       // Large rolling eddies in the wake shear into smaller, faster curls at the tire.
+       vec3 q=(P-advection)*(chase>.5?4.25:5.95);
+       q.y+=.74*sin(q.z*.83+phase*2.1+q.x);
+       q.x+=.38*sin(q.y+q.z*.52-phase*1.4);
+       // Roll the plume around each wheel's longitudinal axis. The contact
+       // patch is pinned while the upper lip drifts out in the slipstream.
+       vec3 rig=(toRig*vec4(P,1.)).xyz;
+       float billow=sin(rig.z*7.3+phase*(chase>.5?34.8:14.)+rig.x*1.8);
+       float entrain=smoothstep(.01,.21,P.y);
+       if(chase>.5){
+         float lane=sign(rig.x);
+         uv.y+=(.040*billow+.048*(noise3(q*.52)-.5))*entrain;
+         uv.x+=lane*.024*entrain*billow;
+         field=textureLod(smokeField,uv,0.).rg;
+       }
+       float n=field.r>.013?curl(q):0.;
        float base=field.r*2.8;
        float den=max(0.,base*(.19+1.98*smoothstep(.27,.69,n))-(.75-n)*1.12);
        if(den>.008){
@@ -74,11 +88,11 @@ export function cloudVolume(T,scene,u,far,pending){
             textureLod(smokeField,uv+sun*.85/volSize,0.).r*.53;
          float direct=exp(-shadow*intensity*(chase>.5?3.08:3.50));
          float lit=clamp(.06+direct*(.41+.64*n)+(n-curl(q+sun*.61))*1.34,0.,1.);
-         vec3 low=chase>.5?vec3(.195,.060,.020):vec3(.39,.015,.003);
-         vec3 high=chase>.5?vec3(.99,.66,.39):vec3(1.,.56,.195);
-         vec3 code=mix(low,high,pow(lit,.93));
+         vec3 low=chase>.5?vec3(.17,.022,.008):vec3(.31,.017,.003);
+         vec3 high=chase>.5?vec3(1.,.60,.29):vec3(1.,.61,.27);
+         vec3 code=mix(low,high,smoothstep(.10,.89,lit));
          float branch=smoothstep(.09,.52,P.y);
-         float airy=clamp(aerial*(chase>.5?.56:1.)+branch*(chase>.5?.07:.17),0.,1.);
+         float airy=clamp(aerial*(chase>.5?.31:.81)+branch*(chase>.5?.07:.17),0.,1.);
          if(chase<.5){
            vec3 local=(toRig*vec4(P,1.)).xyz;
            // Ferric grit stays low. A broad veil of pale salt rises above it.
@@ -92,6 +106,11 @@ export function cloudVolume(T,scene,u,far,pending){
            code+=vec3(.137,.021,.008)*band*(.35+.65*n);
            // Retain the deep, self-shadowed core at the contact patch.
            code*=mix(vec3(1.),vec3(.69,.48,.38),oxide*(1.-smoothstep(.07,.21,P.y))*(1.-lit));
+         }
+         if(chase>.5){
+           float rim=smoothstep(.14,.40,P.y)*(.25+.75*direct);
+           code*=mix(vec3(.31,.15,.08),vec3(1.),smoothstep(.02,.30,P.y));
+           code=mix(code,vec3(1.,.89,.80),.41*rim);
          }
          code=mix(code,chase>.5?vec3(.89,.82,.77):vec3(.91,.81,.76),airy);
          if(mode==1)code=vec3(.34+.43*lit);

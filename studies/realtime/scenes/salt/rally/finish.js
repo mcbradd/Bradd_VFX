@@ -1,4 +1,4 @@
-import {noiseGLSL} from './desert.js?v=4'
+import {noiseGLSL} from './desert.js?v=5'
 
 /** Separate factory finishes share the same measured world-space occlusion volumes. */
 export function coat(T,m,u,far){
@@ -118,28 +118,28 @@ export function coat(T,m,u,far){
        float grazing=pow(1.-abs(dot(worldN,normalize(cameraPosition-vRallyWorld))),2.);
        float powderReflect=(.018+.103*radialFraction)*pow(clamp(exposed,0.,1.),1.1)+.145*max(0.,worldN.y);
        float topEdge=smoothstep(.46,.565,radius)*smoothstep(.12,.73,worldN.y);
-       powderReflect+=topEdge*.096;
+       powderReflect+=topEdge*.133;
        outgoingLight+=vec3(.93,.98,1.)*(powderReflect+.049*grazing)*(.42+.58*hemi)*(1.-.79*sunBlock);
        outgoingLight*=mix(vec3(1.),vec3(.74,.81,.89),smoothstep(.45,.59,radius)*(1.-topEdge));
        // Opposite wheels sit in the cast shadow of the armored body.
        vec3 tirePoint=(toRig*vec4(vRallyWorld,1.)).xyz;
        float occluded=smoothstep(.12,.85,dot(tirePoint.xz,vec2(cos(lightAngle),-sin(lightAngle))))*(1.-chase);
-       outgoingLight*=1.-occluded*(.63+.24*sunBlock);
+       outgoingLight*=1.-occluded*(.71+.26*sunBlock);
        #include <opaque_fragment>`)
      if(name==='bead')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-       outgoingLight+=vec3(.146,.155,.162)*(.35+.65*hemi)*(1.-.88*sunBlock);
+       outgoingLight+=vec3(.175,.183,.192)*(.35+.65*hemi)*(1.-.88*sunBlock);
        ${far?'':'outgoingLight*=1.-.78*smoothstep(.55,.91,surface.x);'}
        #include <opaque_fragment>`)
      if(paint)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
        float litFace=clamp(worldN.y*.72+.27,0.,1.);
-       outgoingLight*=vec3(1.19,.855,.60);
+       outgoingLight*=vec3(1.19,.85,.60);
        outgoingLight*=mix(vec3(.96,.95,.91),vec3(1.09,1.02,.98),litFace);
        ${far?'':`
          float door=smoothstep(.51,.76,abs(surface.x))*(1.-smoothstep(.34,.72,abs(surface.z)));
          float rocker=smoothstep(1.02,1.20,surface.y)*(1.-smoothstep(1.33,1.53,surface.y));
          float hood=smoothstep(.82,1.24,surface.z)*smoothstep(1.30,1.48,surface.y);
          float post=smoothstep(1.55,1.74,surface.y)*smoothstep(.28,.51,surface.z);
-         outgoingLight*=1.+door*vec3(.15,.30,.26)+rocker*vec3(.045,.15,.15);
+         outgoingLight*=1.+door*vec3(.16,.29,.25)+rocker*vec3(.045,.15,.15);
          outgoingLight*=mix(vec3(1.),vec3(.96,.9,.77),hood);
          // The curved screen pillar and hood have a satin lacquer, with broad glare.
          float glare=max(hood,post);
@@ -148,7 +148,7 @@ export function coat(T,m,u,far){
        #include <opaque_fragment>`)
      if(['arch','underside','hub','frame','vent'].includes(name)&&!far)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
        float cavity=smoothstep(.32,.75,abs(surface.x))*smoothstep(.85,1.05,surface.z)*(1.-smoothstep(1.51,1.73,surface.y));
-       outgoingLight*=1.-.56*cavity;
+       outgoingLight*=1.-.72*cavity;
        #include <opaque_fragment>`)
      if(name==='lamp')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
        outgoingLight+=vec3(.32,.34,.34)*(1.-.7*sunBlock);

@@ -48,6 +48,16 @@ export function terrain(T,scene,far,data,u,strata){
      float silt=exp(-seam*seam*5.)*(1.-smoothstep(1.7,3.5,abs(g.y-.35)));
      rgb+=vec3(.040,-.081,-.144)*silt*smoothstep(.30,.67,vein*.38+bl*.34+crusty.r*.68);
      rgb+=vec3(.028,-.087,-.142)*iron*fade;
+     // Broken crystalline crust and iron grains exposed by the passing wheels.
+     float aggregate=fb(g*vec2(14.,19.)+vein);
+     float crustEdge=smoothstep(.53,.74,aggregate+.17*grain);
+     float fleck=pow(noise2(g*43.),6.);
+     float relief=clamp((aggregate-.5)*.23+(fine+.25*grain)*.18,-.15,.15);
+     float scuff=smoothstep(.13,.65,iron+cracks*.64+.22*ore);
+     rgb+=fade*fineLod*.47*(relief-vec3(.28,.32,.35)*(fleck+crustEdge*.42)*(.32+scuff));
+     rgb+=vec3(.013,-.064,-.095)*scuff*crustEdge*fade;
+     float drift=fb(vec2(g.x*1.4,g.y*.8)+.58*bl);
+     rgb+=vec3(.035,.017,.006)*smoothstep(.36,.69,drift)*fade;
      for(int i=0;i<5;i++){
        float lane=-3.4+float(i)*1.14;
        float off=g.x-lane+.048*sin(g.y*.83+lane);
@@ -81,7 +91,11 @@ export function terrain(T,scene,far,data,u,strata){
      rgb-=centerTrack*vec3(.14,.15,.17)*(.38+channels)*fade;
      rgb+=ridges*vec3(.072,.042,.01)*(brush+.45)*fade;
      rgb=mix(rgb,vec3(.70,.59,.51)+v*.5,clamp((path*.21+grooves*.13+centerTrack*.28)*fade,0.,1.));
-     rgb+=(stria-.5)*.026*fade;
+     rgb+=(stria-.5)*.043*fade;
+     float shoulder=exp(-pow(abs(g.x+3.5)/.66,2.));
+     float fines=smoothstep(.56,.8,fb(g*vec2(5.,1.2))+.18*grain);
+     rgb-=vec3(.16,.21,.27)*shoulder*fines*fade;
+     rgb+=vec3(.034,.038,.043)*smoothstep(30.,120.,distanceXZ);
    }
    vec3 local=(toRig*vec4(P,1)).xyz;
    float ambient=exp(-pow(abs(local.x)/.98,4.)-pow(abs(local.z)/1.85,4.));
@@ -92,7 +106,7 @@ export function terrain(T,scene,far,data,u,strata){
    float openBay=(1.-smoothstep(.55,1.36,abs(local.x)))*(1.-smoothstep(.74,1.73,abs(local.z)));
    float trailing=1.-smoothstep(-2.,.6,local.z);
    openBay=max(openBay,trailing*.84);
-   vec3 umbra=mix(vec3(.243,.237,.289)+vec3(.62,.50,.41)*openBay,vec3(.417,.426,.487),chase);
+   vec3 umbra=mix(vec3(.26,.245,.289)+vec3(.79,.70,.57)*openBay,vec3(.417,.426,.487),chase);
    rgb=mix(rgb,rgb*umbra,sh);
    rgb+=vec3(.017,.009,-.008)*sin(lightAngle);
    // Integrate the same animated dust field along the incident light.
@@ -108,7 +122,7 @@ export function terrain(T,scene,far,data,u,strata){
        if(all(greaterThan(q,vec3(0.)))&&all(lessThan(q,vec3(1.))))mass+=textureLod(smokeField,q,0.).r;
      }
      vec3 bounce=mix(vec3(.64,.34,.17),vec3(.24,.149,.12),chase);
-     rgb=mix(bounce,rgb,exp(-.16*intensity*mass));
+     rgb=mix(bounce,rgb,exp(-mix(.14,.31,chase)*intensity*mass));
    }
    if(mode==1)rgb=vec3(.67+v*.32)*(1.-sh*.44);
    if(mode==2){vec2 grid=abs(fract(g*2.)-.5)/max(fwidth(g)*2.,.0001);rgb=mix(vec3(.1,.22,.22),vec3(.32,.65,.60),1.-smoothstep(0.,.75,min(grid.x,grid.y)));}

@@ -1,5 +1,5 @@
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {noiseGLSL} from '../rally/desert.js?v=2'
+import {noiseGLSL} from '../rally/desert.js?v=5'
 
 export function brine(stage) {
   const {T,scene,retain}=stage
@@ -12,10 +12,12 @@ export function brine(stage) {
       ${noiseGLSL}
       void main(){vec2 uv=reflection.xy/reflection.w;
         float wave=fb(p.xz*vec2(.53,2.7)+clock*vec2(-.09,.25))-.5;
-        float ripple=wave*(1.-smoothstep(25.,165.,length(p-cameraPosition)));
-        vec3 reflected=texture2D(tDiffuse,uv+vec2(ripple*.0018,ripple*.0029)).rgb;
+        float ripple=wave*(1.-smoothstep(19.,165.,length(p-cameraPosition)));
+        vec3 reflected=texture2D(tDiffuse,uv+vec2(ripple*.0015,ripple*.0033)).rgb;
         reflected*=1.+ripple*.09;
-        vec3 c=mix(vec3(.29,.405,.327),reflected,min(1.,.81*intensity));
+        float sheen=fb(p.xz*vec2(.55,4.1)+clock*vec2(.12,.25));
+        reflected+=vec3(.035,.039,.041)*smoothstep(.68,.81,sheen);
+        vec3 c=mix(vec3(.30,.416,.37),reflected,min(1.,.74*intensity));
         if(mode==1.)c=vec3(.42); if(mode==2.)c=vec3(.11,.16,.19);
         if(mode==3.)c=vec3(.015,.28,.52); if(mode==4.)c=reflected*intensity;
         gl_FragColor=vec4(c,1.);

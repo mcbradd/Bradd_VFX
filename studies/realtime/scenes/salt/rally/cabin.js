@@ -1,4 +1,5 @@
 import {workshop} from './workshop.js?v=3'
+import {controls} from './cockpit.js?v=1'
 
 // Each row runs from the rear door jamb to its front hinge. Both the fixed
 // shell and the hinged panel use these datums, including the lower crease.
@@ -20,7 +21,7 @@ export const lowerSill=[[.696,.838,-.417],[.696,.838,.495]]
 export const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
 export const reflect=(p,side)=>[p[0]*side,p[1],p[2]]
 const inset=(p,d)=>[p[0]-d,p[1],p[2]]
-const elevated=(p,y)=>[p[0],p[1]+y,p[2]]
+
 
 // An inset surrounds each pane. The gasket, trim and glazing meet on shared
 // rings, so the dark opening is the actual window through the skin.
@@ -38,7 +39,22 @@ function glassPanel(w,m,outer,side,wind=false){
   edge(loops[0],loops[1],m.edge)
   edge(loops[1],loops[2],m.frame)
   edge(loops[2],loops[3],m.vent)
-  w.face(loops[3],wind?m.windshield:m.glass)
+  const inner=loops[3]
+  if(wind){
+    const [a,b,c,d]=inner
+    const rows=Array.from({length:7},(_,j)=>Array.from({length:13},(_,i)=>{
+      const v=j/6,u=i/12
+      const p=mix(mix(a,b,u),mix(d,c,u),v)
+      p[2]+=.010*Math.sin(u*Math.PI)*Math.sin(v*Math.PI)
+      return p
+    }))
+    w.skin(rows,m.windshield)
+  }else{
+    const [a,b,c,d,e,f]=inner
+    const top=[b,c,d,e]
+    const base=[a,mix(a,f,.18),mix(a,f,.82),f]
+    w.skin([top,top.map((p,j)=>mix(p,base[j],.5)),base],m.glass)
+  }
 }
 
 function cabinInterior(T,w,m){
@@ -66,8 +82,7 @@ function cabinInterior(T,w,m){
   }
   w.rod([-.46,2.064,-.428],[.46,2.064,-.428],.028,m.frame)
   w.rod([-.46,2.053,.265],[.46,2.053,.265],.026,m.frame)
-  w.housing([-.32,1.708,.568],[.324,.087,.115],.021,m.hub)
-  w.housing([-.32,1.700,.497],[.28,.058,.022],.009,m.vent)
+
   const wheel=new T.TorusGeometry(.148,.016,12,48)
   wheel.rotateX(-.40)
   wheel.translate(-.326,1.662,.378)
@@ -75,6 +90,7 @@ function cabinInterior(T,w,m){
   w.rod([-.326,1.663,.378],[-.326,1.603,.681],.034,m.hub)
   w.rod([-.466,1.662,.378],[-.186,1.662,.378],.013,m.steel)
   w.rod([-.326,1.662,.378],[-.326,1.523,.436],.013,m.steel)
+  controls(T,w,m)
 }
 
 function door(T,m,group,side){
@@ -157,9 +173,17 @@ export function cabin(T,m,group,w){
     const rail=[[.719,2.061,-.429],[.670,2.107,-.369],[.649,2.109,.301],[.664,2.069,.389]]
     const lip=[rearRim,[.576,2.172,-.398],[.556,2.181,.292],topRim]
     w.skin([rail.map(q),lip.map(q)],m.edge)
+    const gutter=rail.map(([x,y,z])=>q([x-.035,y-.025,z]))
+    w.skin([rail.map(q),gutter],m.frame)
+    w.skin([gutter,gutter.map(([x,y,z])=>[x-.045*side,y-.013,z])],m.cabin)
     // The roof receives this exact lip, with no second surface beneath it.
     // Reinforced B-pillar and rearward glass stop.
-    w.skin([[[.816,1.714,-.476],[.719,2.061,-.429]],[[.758,1.738,-.582],[.682,2.087,-.545]],[[.677,1.756,-.800],rearRim]].map(row=>row.map(q)),m.enamel)
+    const rearPost=[[[.816,1.714,-.476],[.719,2.061,-.429]],[[.761,1.733,-.590],[.678,2.094,-.552]],[[.677,1.756,-.800],rearRim]].map(row=>row.map(q))
+    w.skin(rearPost,m.enamel)
+    for(const j of [0,1]){
+      const edge=rearPost.map(row=>row[j])
+      w.skin([edge,edge.map(([x,y,z])=>[x-side*.045,y-.026,z])],m.frame)
+    }
     doors.push(door(T,m,group,side))
   }
   const roof=[
@@ -182,10 +206,16 @@ export function cabin(T,m,group,w){
   w.housing([0,2.259,.002],[.654,.091,.030],.012,m.vent)
   for(let j=-4;j<=4;j++)w.housing([j*.067,2.26,.017],[.009,.069,.021],.004,m.steel)
   w.housing([0,2.334,-.343],[.612,.018,.482],.008,m.hub)
-  const foot=[-.458,1.744,.906]
-  w.rod(foot,[-.300,1.787,.854],.011,m.hub)
-  w.rod([-.315,1.782,.859],[.258,1.787,.855],.012,m.frame)
-  w.rod([-.290,1.777,.867],[.255,1.781,.861],.006,m.vent)
+  for(const side of [-1,1]){
+    const foot=[side*.423,1.744,.913]
+    const mid=[side*.247,1.796,.858]
+    const tip=[side*.043,1.830,.823]
+    w.rod([foot[0],foot[1]-.036,foot[2]],foot,.021,m.hub,16)
+    w.rod(foot,mid,.010,m.frame,12)
+    w.rod(mid,tip,.012,m.frame,12)
+    w.rod([side*.238,1.802,.858],[side*.017,1.842,.814],.006,m.vent,10)
+    w.rod([side*.238,1.797,.856],[side*.017,1.837,.812],.005,m.frame,10)
+  }
   cabinInterior(T,w,m)
   return doors
 }

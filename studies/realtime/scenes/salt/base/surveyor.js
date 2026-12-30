@@ -1,4 +1,4 @@
-import {bindSuit} from './suit.js?v=2'
+import {bindSuit} from './suit.js?v=3'
 import {interpolate} from './stage.js?v=2'
 
 // Local axes use metres, +Y up and -Z forward.
@@ -40,9 +40,9 @@ export function walker(stage) {
   alpha.needsUpdate=true
   stage.retain(alpha)
   shadowMaterial.alphaMap=alpha
-  const shadow=mesh(root,'contact',new T.CircleGeometry(1,32),shadowMaterial,.27,.05,0)
+  const shadow=mesh(root,'contact',new T.CircleGeometry(1,32),shadowMaterial,.43,.062,0)
   shadow.rotation.x=-Math.PI/2
-  shadow.scale.set(.58,.108,1)
+  shadow.scale.set(.87,.125,1)
   function swing(upper,lower,end,angle,bend){
     upper.rotation.set(angle,0,0)
     lower.rotation.set(bend,0,0)
@@ -51,32 +51,37 @@ export function walker(stage) {
   return frame=>{
     const [,cx,top,bottom,left,right,lo,hi]=interpolate(motion.walker,frame)
     const depth=2060/(bottom+2-stage.surface.cy)
-    root.position.set((cx-639.5)*depth/1030,.004,-depth)
+    root.position.set((cx-642.0)*depth/1030,.004,-depth)
     const scale=(bottom+1-top)/1030*depth/1.77
-    root.scale.setScalar(scale)
-    const phase=(frame-16)*.128
-    const stride=Math.sin(phase),lift=Math.cos(phase)
+    root.scale.set(.94*scale,scale,scale)
+    // The reference shifts onto the right foot before stepping across the
+    // left. Track pelvis sway separately from the measured ankle spacing.
+    const [,lean,turn]=interpolate([[4,.036,.06],[16,-.052,-.08],[31,-.145,.05],[45,-.024,.19],[52,.027,.27],[65,-.06,.34]],frame)
+    const phase=(frame-17)*.114
+    const stride=.42*Math.sin(phase),lift=.62*Math.cos(phase)
     const height=.856+.012*stride*stride
-    hips.position.set(.014*lift,height,0)
+    hips.position.set(.014*lift-lean*.25,height,0)
     body.position.copy(hips.position)
     hips.rotation.y=-.093*stride
-    body.rotation.set(.035,.097*stride,-.028*lift)
-    head.rotation.set(-.03,-.075*stride+.08,.015*lift)
+    body.rotation.set(.035,.097*stride+turn,lean-.028*lift)
+    head.rotation.set(-.03,-.075*stride+.08,.015*lift-lean*.46)
     shadow.visible=shadow.material===shadowMaterial
     for(const {side,thigh,shin,shoe,arm,forearm,hand} of limbs){
       const step=side*stride,passing=Math.max(0,side*lift)
-      const reach=.15*step
-      const lateral=((side<0?left:right)-cx)*depth/1030/scale-side*.088
-      const drift=T.MathUtils.clamp(lateral,-.115,.115)
-      const vertical=height-.066-.058*passing
+      const reach=.21*step
+      const ankle=((side<0?left:right)-cx)*depth/1030/scale
+      const pass=T.MathUtils.smoothstep(frame,34,49)
+      const lateral=T.MathUtils.lerp(ankle,side*(.019+.014*passing)+.029*stride,.96*pass)-side*.088
+      const drift=T.MathUtils.clamp(lateral-hips.position.x,-.11,.11)
+      const vertical=height-.051-.055*passing
       const bend=2*Math.acos(Math.min(1,Math.hypot(vertical,reach,drift)/.81))
       swing(thigh,shin,shoe,Math.atan2(reach,vertical)+bend*.5,-bend)
       thigh.rotation.z=Math.atan2(drift,vertical)
       shoe.rotation.x+=.13*passing
       shoe.rotation.z=-thigh.rotation.z
-      const armSwing=-step*.28
+      const armSwing=-step*.31
       swing(arm,forearm,hand,armSwing-.075,.26+.11*passing)
-      arm.rotation.z=side*.041+T.MathUtils.clamp((((side<0?lo:hi)-cx)*depth/1030/scale-side*.18)*.45,-.09,.09)
+      arm.rotation.z=side*.061+T.MathUtils.clamp((((side<0?lo:hi)-cx)*depth/1030/scale-side*.18)*.45,-.09,.09)
       hand.rotation.z=-arm.rotation.z
     }
   }

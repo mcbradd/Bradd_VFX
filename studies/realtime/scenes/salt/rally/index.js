@@ -1,10 +1,10 @@
 import {packedBuffer} from '../../../packed.js'
 import {finishes} from './workshop.js?v=3'
 import {surfaceGrain} from './grain.js?v=1'
-import {coat} from './finish.js?v=4'
-import {vehicle} from './vehicle.js?v=3'
-import {terrain,sky} from './desert.js?v=4'
-import {dust} from './dust.js?v=3'
+import {coat} from './finish.js?v=5'
+import {vehicle} from './vehicle.js?v=4'
+import {terrain,sky} from './desert.js?v=5'
+import {dust} from './dust.js?v=4'
 
 function sample(rows,frame,extend=false){
  let hi=rows.findIndex(a=>a[0]>=frame)
@@ -137,8 +137,8 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
   }
   return diagnostic.get(mat)
  }
- const light=new T.DirectionalLight(0xfff4e5,far?2.65:2.75)
- const fill=new T.HemisphereLight(far?0xd1d5ea:0xdcf2ff,far?0xa8978d:0xd9b7a4,far?1.83:1.25)
+ const light=new T.DirectionalLight(0xfff4e5,far?2.65:2.43)
+ const fill=new T.HemisphereLight(far?0xd1d5ea:0xdcf2ff,far?0xa8978d:0xd9b7a4,far?1.83:1.36)
  scene.add(light,light.target,fill)
  scene.environment=envMap(T,far);scene.environmentIntensity=far?.64:.70
  terrain(T,scene,far,data,uniforms,new Uint8Array(strata));sky(T,scene,uniforms)
@@ -161,20 +161,26 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
    const i=!continuous&&n%3===1?n-1:n,t=i/24,edit=cut+i,pos=track(t)
    const moving=edit!==lastFrame
    rig.root.position.set(pos.x,far?-.046:0,pos.z);rig.root.rotation.y=pos.yaw;rig.root.updateMatrixWorld(true);uniforms.toRig.value.copy(rig.root.matrixWorld).invert()
-   const bounce=.007*Math.sin(t*12.8+.5)+.005*Math.sin(t*20.4)
+   const bounce=(far?0:-.016)+.007*Math.sin(t*12.8+.5)+.005*Math.sin(t*20.4)
    // Positive angular motion around local X cancels forward travel at the tread.
    rig.update(t,far?t*emission.speed:pos.z,far?0:.055*Math.sin(t*1.6+.6),bounce)
    orbitTarget.set(pos.x,far?.92:1.1,pos.z)
    if(far){
      const [x,top,w]=sample(data.pursuit,edit)
-     const f=1000,dist=f*2.73/w+rig.L
-     const H=1.96+(top-362)*dist/f
-     const cx=-(x-601)*dist/f
+     const f=1000,dist=f*3.06/w+rig.L
+     // Frame the taller shared cab between the tracked roof and tire contacts.
+     const H=2.25+(top-362)*dist/f
+     const cx=-(x-595)*dist/f
      camera.position.set(cx,H,pos.z+dist)
      camera.lookAt(cx+.039,H+.002,pos.z+dist-1)
      camera.fov=T.MathUtils.radToDeg(2*Math.atan(360/f))
    }else{
-     const [a,D,side,H,tilt,f]=sample(data.poses,edit)
+     const [azimuth,d,shift,H,pitch,f]=sample(data.poses,edit)
+     // Track the door and both near hub centres through the push-in.
+     const reach=T.MathUtils.smoothstep(i,47,75)
+     const a=azimuth-.0028*reach,side=shift-.011+.017*reach
+     const tilt=pitch+.00021-.00039*reach
+     const D=d+.020-.035*reach
      const s=Math.sin(a),c=Math.cos(a),v=new T.Vector3(-s*D+c*side,H,c*D+s*side)
      camera.position.copy(v.applyAxisAngle(up,pos.yaw)).add(rig.root.position)
      const dir=new T.Vector3(s*Math.cos(tilt),-Math.sin(tilt),-c*Math.cos(tilt)).applyAxisAngle(up,pos.yaw)

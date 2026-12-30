@@ -1,6 +1,7 @@
 import {workshop} from './workshop.js?v=3'
-import {wheel} from './wheel.js?v=3'
-import {buildBody} from './body.js?v=1'
+import {wheel} from './wheel.js?v=4'
+import {linkWheel,movingLinks,chassisHardware} from './mechanics.js?v=2'
+import {buildBody} from './body.js?v=2'
 
 function differential(T,w,m,z,radius){
   // Formed carrier, flange, bolted inspection cover and CV boot.
@@ -53,10 +54,11 @@ export function vehicle(T,m,p) {
   const root=new T.Group(),body=new T.Group()
   body.name='Salt Circuit rover'
   root.add(body)
-  const wheels=[],links=[]
+  const wheels=[],links=[],joints=[]
   const work=workshop(T,body)
   const doors=buildBody(T,m,body,work)
   const L=p[6],W=p[7]-.164
+  chassisHardware(work,m,L)
   for(const zSide of [-1,1]){
     const axle=L*zSide, radius=zSide<0?.677:.643
     const centerY=radius+(zSide<0?.025:.013)
@@ -84,43 +86,23 @@ export function vehicle(T,m,p) {
       }
       work.rod([x,.97,axle],[xSide*.532,1.404,axle-zSide*.37],.038,m.steel)
       work.rod([xSide*.532,1.404,axle-zSide*.37],tower,.038,m.steel)
-      for(const level of [0,1]){
-        const y=centerY-.113+level*.235
-        for(const dz of [-.24,.24]){
-          const baseY=.775+level*.238
-          work.rod([x,baseY,axle+dz],[xSide*(W-.144),y,axle],.036,m.steel,16)
-          work.rod([x-.037*xSide,baseY,axle+dz],[x+.046*xSide,baseY,axle+dz],.053,m.hub,16)
-          work.rod([x+.046*xSide,baseY,axle+dz],[x+.057*xSide,baseY,axle+dz],.030,m.chrome,8)
-        }
-        work.rod([xSide*(W-.182),y,axle],[xSide*(W-.116),y,axle],.059,m.hub,18)
-      }
-      work.rod([xSide*.144,centerY,axle],[xSide*(W-.160),centerY,axle],.045,m.frame,20)
-      for(const x0 of [.225,W-.311]){
-        for(let k=0;k<6;k++){
-          const a=xSide*(x0+k*.018), b=xSide*(x0+k*.018+.014)
-          work.rod([a,centerY,axle],[b,centerY,axle],.064-k*.003,m.hub,16)
-        }
-      }
-      // An upright carries the wheel hub. Steering and tire roll are separate pivots.
-      const hub=workshop(T,steer)
-      hub.housing([-xSide*.156,0,0],[.085,.306,.135],.035,m.hub)
-      hub.rod([-xSide*.201,0,0],[-xSide*.098,0,0],.088,m.frame,24)
-      hub.rod([-xSide*.205,0,0],[-xSide*.177,0,0],.061,m.steel,24)
-      hub.finish()
+      linkWheel(T,m,root,joints,work,steer,xSide,axle,centerY)
       const lower=[xSide*(W-.245),centerY-.114,axle-zSide*.054]
       work.rod([xSide*(W-.144),centerY-.113,axle],lower,.041,m.hub)
       links.push(suspension(T,m,root,new T.Vector3(...tower),new T.Vector3(...lower)))
     }
   }
   work.finish()
+  const updateJoints=movingLinks(T,root,joints)
   const up=new T.Vector3(0,1,0)
   const delta=new T.Vector3()
-  return {root,body,wheels,links,doors,W,L,update(t,travel,steering,bounce){
+  return {root,body,wheels,links,joints,doors,W,L,update(t,travel,steering,bounce){
     body.position.y=bounce
     for(const {steer,tire,zSide,radius} of wheels){
       steer.rotation.y=zSide>0?steering:0
       tire.rotation.x=travel/radius
     }
+    updateJoints(bounce)
     for(const {bottom,top,shock,length} of links){
       delta.subVectors(top,bottom)
       delta.y+=bounce

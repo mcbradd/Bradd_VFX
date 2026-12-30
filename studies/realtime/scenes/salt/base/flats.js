@@ -1,4 +1,4 @@
-export {walker} from './surveyor.js?v=3'
+export {walker} from './surveyor.js?v=4'
 
 export function dust(stage) {
   const {T,scene,retain}=stage
@@ -6,9 +6,12 @@ export function dust(stage) {
     [410,461,79,46,40,.30],[426,418,76,29,23,.25],[458,401,77,24,22,.20],
     [465,461,73,49,32,.24],[661,412,75,41,50,.19],[697,459,67,60,32,.34],
     [838,467,63,56,49,.40],[867,472,62,80,46,.47],[920,492,61,90,59,.62],
-    [975,501,55,91,58,.59],[1016,461,58,95,45,.46],[1054,396,68,69,57,.36],
+    [975,501,55,91,58,.71],[1016,461,58,95,45,.46],[1054,396,68,69,57,.36],
     [1083,367,70,47,39,.24],[1122,400,72,49,39,.37],[1194,371,76,45,56,.27],
     [1216,332,79,42,36,.18],[1251,348,81,45,54,.24]]
+  centers.push([991,524,60,54,29,.95],[1001,502,62,31,31,.58])
+  centers.push([458,483,86,66,63,.89],[457,453,85,46,59,.60],[496,463,89,55,42,.39],
+    [526,446,79,40,58,.36],[681,466,67,69,35,.43],[925,427,69,48,64,.32])
   const objects=[]
   for(const [i,[x,y,d,rx,ry,density]] of centers.entries()){
     const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.FrontSide,
@@ -20,13 +23,16 @@ export function dust(stage) {
         float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
         void main(){vec3 ray=normalize(p-eye);float path=max(0.,-2.*dot(p,ray));float a=0.;
           for(int j=0;j<10;j++){vec3 q=p+(float(j)+.5)*.1*path*ray;
-            float r=length(q);vec3 s=q*2.+vec3(seed-clock*.048,clock*.06,0.);
-            s.x+=.51*sin(s.y*2.4+seed);s.y+=.36*cos(s.z*2.+seed);
-            float h=noise3(s)*.7+.3*noise3(s*2.7);
-            a+=smoothstep(.34,.69,h)*(1.-smoothstep(.42,1.,r))*.16*path;}
-          vec3 c=vec3(.85,.58,.305)*(.97+.07*cos(lamp+seed));if(mode==1.)c=vec3(.6);
+            float r=length(q);vec3 s=q*2.+vec3(seed-clock*.21,-clock*.17,0.);
+            s.x+=.24*sin(s.y*2.4+seed+clock*.34);
+            s.y+=.25*cos(s.z*2.+seed)+.25*noise3(s*1.27);
+            s+=.54*vec3(noise3(s*1.7+11.),noise3(s*1.8-3.),noise3(s*1.33))-.27;
+            float h=noise3(s)*.59+.28*noise3(s*2.7)+.13*noise3(s*6.);
+            a+=smoothstep(.34,.68,h)*(1.-smoothstep(.42,1.,r))*.145*path;}
+          float base=1.-smoothstep(-.66,.32,p.y);
+          vec3 c=mix(vec3(.85,.58,.305),vec3(.68,.214,.038),base)*(.97+.07*cos(lamp+seed));if(mode==1.)c=vec3(.6);
           if(mode==3.)c=vec3(.79,.19,.04);
-          gl_FragColor=vec4(c,clamp(a*strength*2.9,0.,.79));
+          gl_FragColor=vec4(c,clamp(a*strength*2.55,0.,.79));
           #include <colorspace_fragment>
         }`})
     const m=new T.Mesh(new T.SphereGeometry(1,22,16),material)
@@ -34,6 +40,7 @@ export function dust(stage) {
     scene.add(m);retain(m.geometry,material);objects.push(m)
   }
   return pose=>{for(const [i,m] of objects.entries()){
+    m.position.x=(centers[i][0]-640)*centers[i][2]/1030+pose.time*.31
     m.visible=pose.pass!=='mesh'&&pose.intensity>0
     const {uniforms:u}=m.material;u.strength.value=centers[i][5]*pose.intensity;u.clock.value=pose.time;u.lamp.value=pose.light
     u.mode.value=['final','clay','mesh','ids','effects'].indexOf(pose.pass)

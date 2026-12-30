@@ -38,7 +38,39 @@ The check uses the actual Chrome WebGL canvas, a digest-pinned master, FFmpeg, N
 
 Inspect the per-channel CSV and alternate views. The tool tests a sample of orbit, reset and split behavior for every shot and verifies the discharge blacks out at zero intensity. It measures directed presentation frames by seeking. Continuous playback interpolates some poses. Repeated samples in this edit are correlated. These are calibration results, with no claim of independent holdout performance, feature-level equivalence, physical display timing or fidelity of hidden surfaces.
 
-## Revised models
+## Shot review and mechanical revision
+
+The [opening survey](salt-station.md), [portrait](salt-portrait.md) and [shared vehicle](salt-body.md) describe the updated meshes. The driving camera follows the door and wheel centers through the push-in. The pursuit lens moves back to accommodate the height of the shared vehicle. A denser seam of powder builds along the course. The two tires shed oxide close to the ground and a paler suspended fraction. The wake rolls around the direction of travel and casts a shadow on the road.
+
+Chrome 159 with D3D11 measured a mean of 4.7107% across the directed edit. The reconstructed driver, working links, rear equipment, forward departure and changes to the dust increased the two driving means slightly versus 7a7ddf8. The opening and pilot means decreased.
+
+| Shot | Mean | Peak | Peak frame |
+|---|---:|---:|---:|
+| Station | 3.7420% | 4.0987% | 65 |
+| Pilot | 6.7522% | 7.1296% | 137 |
+| Studio | 2.3169% | 2.7100% | 214 |
+| Discharge | 0.2835% | 0.4433% | 236 |
+| Rover | 7.2031% | 7.9294% | 336 |
+| Pursuit | 5.2215% | 6.4595% | 339 |
+
+Local checks use the same absolute RGB error within fixed rectangles. Pixel ranges below exclude their upper bounds. These are small regions with substantial residual differences. The full-frame limit cannot establish a match within them.
+
+| Frames inclusive | Region | X | Y | Mean |
+|---|---|---|---|---:|
+| 4–65 | Walker | 411–454 | 515–589 | 11.87% |
+| 66–137 | Eyes | 740–865 | 230–296 | 13.92% |
+| 66–137 | Face | 716–880 | 185–420 | 13.49% |
+| 253–338 | Rover | 320–1177 | 216–625 | 12.15% |
+| 339–420 | Pursuit body | 555–746 | 360–500 | 17.57% |
+| 339–420 | Wake | 425–890 | 500–720 | 16.08% |
+
+### Foley and timing
+
+The directed stereo print matches the first 891,840 decoded stereo sample pairs of the local master. Its loop is padded to 894,000 pairs for 447 frames at 48 kHz. The [stem builder](../tools/salt-foley.py) uses the original wind, servo and ignition recordings at 0, 5.6 and 9.55 seconds. It preserves the 239-sample lookahead delay measured against the master. A separate stereo side signal follows orbit angle. It sums to zero in mono and has zero gain at the directed angle. The score stays in the original mix. A delayed stem joins at the active playback offset.
+
+Run `python tools/check-salt-sound.py REEL_PATH FILM_URL` to check print equality, signal peaks, stereo cancellation, seeking and mute. Run `python tools/check-salt-rig.py FILM_URL` to check the shared geometry, travel and trail direction.
+
+## Revised models at 7a7ddf8
 
 See the [skinned walker](salt-walker.md), [helmet and portrait](salt-portrait.md) and [shared rally chassis](salt-body.md) for build and inspection notes. The pursuit shot shows the rear as the rover drives away. That change and the redesigned silhouettes increase pixel error versus the original edit. The figure and vehicle also need inspection from outside the directed camera.
 

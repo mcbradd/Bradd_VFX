@@ -37,9 +37,19 @@ export function bindSuit(stage,suit,root,bones){
       #include <map_fragment>
       float helmet=smoothstep(1.44,1.52,suitPosition.y);
       float fabric=smoothstep(.09,.32,diffuseColor.r-diffuseColor.g);
-      diffuseColor.rgb*=mix(vec3(1.),vec3(1.42,.64,.55),fabric);
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.145,.115,.10),helmet);
-    `)
+      diffuseColor.rgb*=mix(vec3(1.),vec3(1.58,.50,.34),fabric);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.087,.062,.056),helmet);
+      float boot=1.-smoothstep(.035,.13,suitPosition.y);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.44,.41,.34),boot);
+    `).replace('#include <opaque_fragment>',`
+      // A narrow rim of reflected sunlight on the sleeve, with occlusion
+      // around the shoulders and boots under the midday sun.
+      float sunlit=smoothstep(-.35,.78,dot(normal,directionalLights[0].direction));
+      float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+      outgoingLight*=mix(.51,1.09,sunlit);
+      outgoingLight+=vec3(.094,.026,.014)*rim*sunlit*fabric;
+      outgoingLight=mix(outgoingLight,min(outgoingLight*.28,vec3(.019,.011,.009)),helmet);
+      #include <opaque_fragment>`)
   }
   const figure=new T.SkinnedMesh(geometry,mat)
   figure.name='surveyor-suit'

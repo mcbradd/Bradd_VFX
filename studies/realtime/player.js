@@ -152,6 +152,7 @@ function draw(pose, resuming = false) {
   const begin = performance.now()
   Object.assign(state, pose)
   try {
+    film.foley?.aim(state)
     const reused = layers.draw(state, render, resuming)
     if (edited) refresh()
     else showTime()
@@ -224,6 +225,7 @@ function stop() {
 }
 
 function disconnectSource() {
+  film?.foley?.stop()
   source?.stop()
   source?.disconnect()
   source = undefined
@@ -255,6 +257,7 @@ function beginEpoch(moving) {
     if (moving) start += (position - sample) / rate
     else offset = sample % duration
     source.start(when, sample % duration)
+    film.foley?.start(audio, when, sample % duration, rate, state)
   } else {
     if (state.sound) soundError = true
     state.sound = false
@@ -366,6 +369,7 @@ async function sound(automatic = false) {
       if (audio.state !== 'running') return
     }
     if (signal.aborted) return
+    film.foley?.prepare(audio, assetURL, signal)
     const buffer = mix ?? await loadMix(audio, signal)
     if (signal.aborted) return
     mix = buffer
@@ -488,7 +492,7 @@ async function startScene(signal) {
     renderer = new THREE.WebGLRenderer({canvas, context, antialias: true})
     renderer.setSize(edit.width, edit.height, false)
     layers = compositor(renderer, slug, edit)
-    const revision = slug === 'salt-circuit' ? 7 : slug === 'forest-delivery' ? 5 : ['still-water', 'last-orders', 'contour'].includes(slug) ? 4 : 3
+    const revision = slug === 'salt-circuit' ? 8 : slug === 'forest-delivery' ? 5 : ['still-water', 'last-orders', 'contour'].includes(slug) ? 4 : 3
     const module = await import('./scenes/' + slug + '.js?v=' + revision).catch(error => {
       failedImport = true
       throw error
