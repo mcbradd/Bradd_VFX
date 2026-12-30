@@ -90,3 +90,33 @@ The reference column measures offline gzip on the original files. Browser transf
 Run `node tools/performance/lighting.mjs <site-root>` with Playwright and Chrome. The fixture compares all 2,097,152 half-float components per environment and all 1,048,576 flow bytes against the real source loaders. It checks texture settings and the actual atmosphere uniform in eight conditions. Normal, missing, damaged, wrong content with valid gzip, truncated, overlong, missing decompression support and missing hashing support all passed locally. The fallback cases requested each original once.
 
 The 1080p comparison matched all 39 Pressure frames exactly. Across 32 Surveyor frames the strict RGB comparison flagged 64 pixels with a maximum channel difference of one level. Repeating the unmodified reference flagged 57 pixels at the same maximum difference. This is consistent with renderer variance, and does not establish exact pixel identity. The desktop lab run passed eight studies before Arc failed its replay hash. The reference also failed an Arc reset hash. The candidate passed an isolated Arc rerun, and both builds passed Arc with the software renderer at desktop and mobile sizes. All nine mobile cases passed in a separate hardware run.
+
+## Seventh iteration · Pressure shader startup
+
+In the sixth live trace the dial took 10.75 seconds to transfer. The room, volume and lens waited on the same eleven surface maps. Only the room needs those finishes. Start the real gas and lens shaders as soon as the renderer has its capture settings. Continue fetching textures and the soundtrack in parallel. This scheduling change preserves the sampled volume, caustics, lens settings, lighting, camera and geometry. No resource reduction is credited for shifting compilation earlier.
+
+### Specification and adversarial review
+
+- Initialize the seeded cinders exactly once. Building a second gas scene would advance the random stream and change later debris. Preserve the original shared uniforms, validate the actual 64³ turbulence field, and install it before any draw.
+- Warm the post-processing materials once. Use a temporary linear render target for the volume and intermediate passes and the display target for the final resolve. The vendored Three renderer submits links synchronously and polls readiness asynchronously. Restore the preceding target immediately. Recheck this assumption on an engine upgrade.
+- Wait for the original HDR environment before installing the camera background or preparing the room. A dummy environment could produce a different program key, and a late environment could overwrite the camera background. Observe compilation errors during loading and join both groups before drawing. Preserve video fallback when an asset fails.
+- Reject the extra module and image hints. In three pairs the five maps began earlier but two preview starts were later. A separate player-only hint experiment was inconsistent. The released HTML only updates module versions.
+
+### Matched cold launches against c60e496
+
+Chrome on an RTX 4090 used a fresh process for each trial, a 1920 × 1080 viewport, simulated 65 ms latency, 5 MB/s download and 1 MB/s upload. Reference and candidate order alternated within batches. The delayed trials held the dial response for another 2.8 seconds. Times below are medians in milliseconds from navigation. Live means the marker following a 3D draw. The preview metric is the first playing event.
+
+| Condition | Pairs | Preview | First link | Live 3D | Live time saved |
+|---|---:|---:|---:|---:|---:|
+| Ordinary | 5 | 946 → 960 | 2475 → 954 | 7610 → 5813 | 23.6% |
+| Delayed dial | 3 | 1091 → 1260 | 5373 → 1170 | 12652 → 7793 | 38.4% |
+
+All eight pairs reached live 3D earlier. The same 45 linked shader source pairs were present across all 16 launches. Six were submitted before the room was ready. The preview delay is a tradeoff, especially in the delayed-dial sample. These small local trials do not predict a fixed improvement over the public network.
+
+### Verification
+
+Run `node tools/performance/pressure-warmup.mjs <site-root>` with Chrome and Playwright. Holding the dial, turbulence or HDR response allowed six links and moving preview playback but no live canvas. Releasing each response allowed handoff. Removing both turbulence transports retained moving preview playback.
+
+Run `node tools/performance/pressure-frames.mjs normal <reference-root> <candidate-root>` in a writable evidence directory. Use trailing slashes. This checks all 361 directed times plus the loop seam. At fixed 1920 × 1080 all playback readbacks matched exactly. All 39 additional seeks, variants, pass changes, orbit, zoom and intensity comparisons also matched. The playback and audio clock suite passed at desktop and emulated phone sizes. No physical phone or listening test was performed in this iteration.
+
+The capture switch uses MSAA. The strict capture test flagged 148 nonidentical hashes in the 362 comparisons. A separate simultaneous three-view test counted 516 pixels with a one-level channel difference between candidate and reference across the full sequence, and 518 between two unmodified references. No larger difference was observed. Retain the strict test failure for capture mode. These tests do not prove fidelity across every possible camera path.

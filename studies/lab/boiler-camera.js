@@ -93,7 +93,7 @@ function pose(camera,time,offset,tilt,zoom,state){
  return camera.position.distanceTo(target)
 }
 
-export function direction(mist){
+export function direction(mist,prepared){
  scene.background=new T.Color(0x24262b)
  scene.fog=new T.FogExp2(0x505565,.027)
  // North clerestory. Bias in metres, small enough to retain threaded fittings.
@@ -115,7 +115,7 @@ export function direction(mist){
  flash.target.position.set(-.24,1.70,4.9)
  scene.add(flash.target)
  scene.add(rake,bounce,rim,flash)
- const {render:post,warmOptics}=optics(mist)
+ const {render:post,warmOptics}=prepared??optics(mist)
  const shutter=new T.PerspectiveCamera()
  const motion=[new T.Matrix4(),new T.Matrix4()]
  let state,focus=1,inspecting=false

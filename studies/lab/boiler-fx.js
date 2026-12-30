@@ -1168,7 +1168,7 @@ void main(){
  gl_FragColor=gas.light;
 }`
 
-export async function atmosphere(){
+async function turbulence(){
  let bytes=await shared.unpackLighting?.('boiler-flow')
  if(!bytes){
   const data=await fetch(new URL('./assets/boiler-flow.rgba',import.meta.url))
@@ -1181,6 +1181,16 @@ export async function atmosphere(){
  field.wrapS=field.wrapT=field.wrapR=T.RepeatWrapping
  field.minFilter=field.magFilter=T.LinearFilter
  field.needsUpdate=true
+ return field
+}
+
+export async function atmosphere(){
+ const {mist,ready}=prepareAtmosphere()
+ await ready
+ return mist
+}
+
+export function prepareAtmosphere(){
  const gas=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
  const layer=()=>new T.WebGLRenderTarget(1,1,{depthTexture:new T.DepthTexture(1,1)})
  const target=layer(),steam=layer()
@@ -1188,7 +1198,7 @@ export async function atmosphere(){
  varying vec2 st;
  void main(){
   st=uv;gl_Position=vec4(position.xy,0.,1.);
- }`,volume,{previousLayer:null,previousDepth:null,flow:field,surface:null,lens:null,eye:null,vesselInverse,frontVent,flue,seamHeight,quality:0,planes:new T.Vector2(),controls:V(),drive:new T.Vector4(),t:0,age:-1},
+ }`,volume,{previousLayer:null,previousDepth:null,flow:null,surface:null,lens:null,eye:null,vesselInverse,frontVent,flue,seamHeight,quality:0,planes:new T.Vector2(),controls:V(),drive:new T.Vector4(),t:0,age:-1},
  {depthFunc:T.AlwaysDepth,blending:T.NoBlending})
  const u=mat.uniforms,embers=cinders(gas)
  // Compile two smaller ray marchers. The extra pass is needed only
@@ -1199,7 +1209,7 @@ export async function atmosphere(){
  })
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat)
  gas.add(quad)
- return {
+ const mist={
   warm(renderer){
    quad.material=[mat,release]
    try{return renderer.compileAsync(gas,ortho)}
@@ -1239,4 +1249,7 @@ export async function atmosphere(){
    return target.texture
   }
  }
+ // The sampler type is declared in GLSL. No draw occurs until the
+ // original verified texture has been installed on the shared uniforms.
+ return {mist,ready:turbulence().then(field=>{u.flow.value=field})}
 }

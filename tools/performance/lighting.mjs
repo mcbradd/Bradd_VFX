@@ -38,7 +38,7 @@ try{
     if(a.width!==b.width||a.height!==b.height||a.data.constructor!==b.data.constructor||a.data.length!==b.data.length||!a.data.every((v,i)=>v===b.data[i]))throw Error(name+' pixels')
     results.push([name,a.data.length])
    }
-   const {atmosphere}=await import('./boiler-fx.js?v=pressure8r')
+   const {atmosphere}=await import('./boiler-fx.js?v=prime7')
    const mist=await atmosphere()
    let field
    await mist.warm({compileAsync(scene){

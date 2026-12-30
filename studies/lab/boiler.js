@@ -1,16 +1,37 @@
 import {T,put,scene,environment} from './common.js'
-import {atmosphere} from './boiler-fx.js?v=pressure9m'
-import {direction} from './boiler-camera.js?v=pressure9m'
+import {prepareAtmosphere} from './boiler-fx.js?v=prime7'
+import {optics} from './boiler-post.js?v=pressure9m'
+import {direction} from './boiler-camera.js?v=prime7'
 import {metals,ease} from './boiler-metal.js?v=pressure9m'
 import {instruments} from './boiler-dials.js?v=pressure9m'
 import {foundry} from './boiler-room.js?v=pressure9m'
 import {vessel} from './boiler-vessel.js?v=pressure9m'
 import {score} from './boiler-cues.js?v=8'
 
+// Three submits the links synchronously, then polls completion. Restore
+// the previous target immediately, even while the data is still in flight.
+async function linear(renderer,submit){
+ const target=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+ const previous=renderer.getRenderTarget()
+ try{
+  renderer.setRenderTarget(target)
+  return submit()
+ }finally{
+  renderer.setRenderTarget(previous)
+  target.dispose()
+ }
+}
+
 export async function build(renderer){
- const [m,mist,cue]=await Promise.all([metals(),atmosphere(),score(),
+ const {mist,ready}=prepareAtmosphere()
+ const assets=Promise.all([metals(),score(),ready,
   environment('industrial_workshop_foundry',.212,.08,1.47)])
- const lens=direction(mist)
+ const post=optics(mist)
+ const programs=linear(renderer,()=>Promise.all([mist.warm(renderer),post.warmOptics(renderer)]))
+ // Observe rejection immediately while the room is still loading.
+ programs.catch(()=>{})
+ const [m,cue]=await assets
+ const lens=direction(mist,post)
  const dials=instruments({...m,cool:m.bankIron}),hall=foundry(m),boiler=vessel(m)
  const lamp=(x,y,z,color,power,range)=>put(new T.PointLight(color,power,range),x,y,z,scene)
  const left=lamp(-2.2,3.29,1.2,0xffd29b,3.4,3.7)
@@ -25,21 +46,8 @@ export async function build(renderer){
  let restShadow=false,inspection=false
  return {...lens,
   async warm(camera){
-   // Warm *all* finishes, including the hidden torn casting, while the
-   // film still covers the canvas. Match the offscreen linear render pass.
-   const target=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
-   const previous=renderer.getRenderTarget()
-   try{
-    renderer.setRenderTarget(target)
-    // Submit the expensive volume and lens programs before waiting on
-    // the room. All three shade into linear targets except the final resolve.
-    const gas=mist.warm(renderer)
-    const glass=lens.warmOptics(renderer)
-    await Promise.all([gas,glass,renderer.compileAsync(scene,camera)])
-   }finally{
-    renderer.setRenderTarget(previous)
-    target.dispose()
-   }
+   // The room needs its real HDR environment for the material cache keys.
+   await Promise.all([programs,linear(renderer,()=>renderer.compileAsync(scene,camera))])
   },
   update(t,gain,variant){
    const state=cue(t,gain,variant)
