@@ -188,11 +188,25 @@ function elapsed(lead = 0) {
   return offset + rate * Math.max(0, clock() - start + lead)
 }
 
+const drawPeriod = 1000 / 60
+let nextDraw = 0
 function tick(stamp) {
   if (!state.playing) return
   const delta = stamp - priorTick
   if (delta > 0 && delta <= 50) interval = .8 * interval + .2 * delta
   priorTick = stamp
+  // Keep the display deadline independent of the audio epoch. Carry the
+  // remainder on 90/144 Hz panels and discard missed slots after a stall.
+  // Edits still paint on the next refresh, even between playback slots.
+  if (!reference) {
+    if (stamp + 1 >= nextDraw) {
+      if (!nextDraw || stamp - nextDraw >= drawPeriod - 1) nextDraw = stamp
+      nextDraw += drawPeriod
+    } else if (editFrame === null) {
+      raf = requestAnimationFrame(tick)
+      return
+    }
+  }
   // Choose the nearest display opportunity. Never move the origin after a
   // delayed frame, and never schedule a second source at a picture wrap.
   const lead = Math.min(1000 / edit.fps, renderTime + interval / 2)
@@ -255,6 +269,7 @@ function play() {
   beginEpoch(false)
   state.playing = true
   priorTick = undefined
+  nextDraw = 0
   refresh()
   raf = requestAnimationFrame(tick)
 }
