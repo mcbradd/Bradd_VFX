@@ -73,7 +73,7 @@ function sync(){
  if(playing&&!suspended()){
   if(live)raf=requestAnimationFrame(frame)
   else {
-   if(!video.hasAttribute('src')) video.src='start.mp4?v=6'
+   if(!video.hasAttribute('src')) video.src='start.mp4?v=7'
    if(video.error)video.load()
    if(resumeTime!==null)video.currentTime=(resumeTime+13.5)%15
    video.play().catch(()=>{
@@ -113,7 +113,7 @@ function fallback(){
   if(previewReleased){
    previewReleased=false
    video.preload='auto'
-   video.src='start.mp4?v=6'
+   video.src='start.mp4?v=7'
   }
   if(video.hasAttribute('src')&&!video.error)video.currentTime=(time+13.5)%15
  }
@@ -167,7 +167,7 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage,loadScene}=await import('./studies/stage.js?v=53')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=54')
   if(ticket!==attempt)return
   // Overlap module discovery with driver startup. Let Redline request
   // the mesh only after the scene and a working WebGL context exist.

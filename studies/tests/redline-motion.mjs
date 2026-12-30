@@ -22,6 +22,12 @@ let moving=0,rearSliding=0,caughtLeft=0,caughtRight=0
 // speed, dissipate power, and squat the rear. Body and tire motion diverge.
 const idle=pose(0),launch=pose(1)
 assert.deepEqual(idle.wheelSpin,[0,0,0,0])
+assert.ok(launch.padLoad.slice(0,2).every(x=>x>.5))
+assert.deepEqual(launch.padLoad.slice(2),[0,0])
+assert.deepEqual(launch.discHeat,[0,0,0,0])
+assert.ok(pose(4).discHeat[0]>.5 && pose(7).discHeat[0]<pose(4).discHeat[0])
+assert.ok(pose(14).discHeat[3]>.4)
+for(const m of samples)assert.ok([...m.padLoad,...m.discHeat].every(x=>x>=0&&x<=1))
 assert.deepEqual(launch.car,idle.car)
 assert.deepEqual(launch.wheelSpin.slice(0,2),[0,0])
 assert.ok(launch.wheelSpin.slice(2).every(x=>x>2*Math.PI))

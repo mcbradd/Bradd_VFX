@@ -3,7 +3,7 @@ const {min,max,abs}=Math, stride=10
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
 // Rebuild with tools/compress_rosso.py after packing the original mesh.
-const meshDigest='a5a27f52d4d6fbce8c7876d872324479d926eb8600c8a25e5347476e269e4819'
+const meshDigest='c968dfbc2247aa2c7be1e01cd6138217f83ef4327e6db3197281b9dec3badef6'
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
     const hash=await crypto.subtle.digest('SHA-256',buffer)
@@ -65,7 +65,7 @@ async function loadGeometry(){
       console.warn('Loading the original Rosso mesh',error)
     }
   }
-  return verifyMesh(await readMesh('./rosso.mesh?v=1',false))
+  return verifyMesh(await readMesh('./rosso.mesh?v=2',false))
 }
 export function prepareCar(){
   return pending??=loadGeometry()
@@ -138,7 +138,7 @@ export function roofContacts(count=512){
   return hits
 }
 
-import {redlineDynamics} from './redline-motion.js?v=14'
+import {redlineDynamics} from './redline-motion.js?v=15'
 
 // Integrate effective horizontal acceleration in body axes at 60 Hz.
 // A prefix integral lets each overlapping population replay from birth
@@ -175,6 +175,10 @@ void main(){
    int axle=(autoPart-14)%4;
    vec3 pivot=wheelHub(axle);
    p-=pivot;
+   if(autoFinish==17||autoFinish==18){
+     // Close the 2 mm running gaps. Opposed pistons leave the bridge fixed.
+     p.x+=sign(pivot.x)*(autoFinish==17?-.002:.002)*smoothstep(0.,.08,padLoad[axle]);
+   }
    if(autoPart<18){
      mat2 roll=turn(wheelSpin[axle]);
      p.yz=roll*p.yz;
@@ -448,7 +452,10 @@ void main(){
    if(m==9){base=vec3(.22,.21,.24);gloss=.32;}
    if(m==10){base=vec3(.014,.015,.021);gloss=.017;}
    if(m==11||m==6){base=vec3(.62,.214,.051);gloss=.25;}
-   if(m==13){base=vec3(.97,.105,.012);gloss=.083;}
+   if(m==14){base=vec3(.55,.59,.64);gloss=.52;}
+   if(m==16||m==19){base=vec3(.047,.052,.063);gloss=.13;}
+   if(m==13){base=vec3(1.,.64,.002);gloss=.08;}
+   if(m==15){base=vec3(.19,.18,.17);gloss=.16;}
    if(m==2&&autoPart>=14){
      // Tooling rings follow the undeformed wheel coordinates.
      vec2 yz=autoRaw.yz-wheelHub((autoPart-14)%4).yz;
@@ -464,6 +471,30 @@ void main(){
      gloss*=.72+.34*dirt;
    }
    c=base*(.19+.55*key+.15*up)+gloss*(env+strips+sky+rim*vec3(.24,.27,.34));
+   if(autoPart>=14&&m>=13){
+     int wheel=(autoPart-14)%4;
+     vec2 q=autoRaw.yz-wheelHub(wheel).yz;
+     float r=length(q);
+     float temp=discHeat[wheel];
+     if(m==13){
+       // Saturated enamel under the overhead strips and a warm reflected edge.
+       c+=base*(.49+.45*key+.12*temp)+.08*strips;
+       fill=max(fill,.87);
+     }
+     if(m==14)c+=base*(.065+.11*sat(dot(N,V)))+.16*strips;
+     if(m==15){
+       // Staggered drill recesses in rotating disc space. Filter them at distance.
+       float row=round((r-.156)/.021);
+       float a=atan(q.y,q.x)+row*.044;
+       float hole=length(vec2(r-(.156+.021*row),r*(mod(a+.1122,.2244)-.1122)));
+       float aa=clamp(.35*footprint,.0004,.008);
+       float pit=(1.-smoothstep(.004-aa,.004+aa,hole))*step(0.,row)*step(row,4.);
+       c*=1.-.91*pit*(1.-smoothstep(.008,.023,footprint));
+       c*=1.+resolved*.13*sin(r*1900.);
+       float trackBand=smoothstep(.166,.186,r)*(1.-smoothstep(.242,.253,r));
+       c+=vec3(.54,.074,.009)*trackBand*temp*(.38+energy);
+     }
+   }
  }
  if(m==1||glass){
    float filmNoise=n(autoRaw*vec3(7.,21.,9.))-.5;
@@ -502,6 +533,11 @@ void main(){
    c=mix(c,wetColor,water);
  }
  if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*2.3;
+ if(pass==2&&autoPart>=14){
+   int wheel=(autoPart-14)%4;
+   if(m==13||m==17||m==18)c+=vec3(1.,.75,.005)*padLoad[wheel]*energy;
+   if(m==15)c+=vec3(1.,.12,.01)*discHeat[wheel]*energy;
+ }
  pixel=vec4(film(c),1.);
 }`
 

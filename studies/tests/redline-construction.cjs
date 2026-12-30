@@ -28,13 +28,13 @@ async function run(){
         return rgba
       }
       const parked=read(5),lit=read(0),dry=read(0,0,0,0)
-      const body=Array(14).fill(0),wheels=Array(14).fill(0)
+      const body=Array(14).fill(0),wheels=Array(20).fill(0)
       let scarlet=0,glints=0,wetChange=0
       for(const ids of [parked,read(5,-.38,-.49),read(5,1.01,-.18),read(5,2.56,-.28)]){
         for(let i=0;i<ids.length;i+=4){
           if(!ids[i])continue
           const material=ids[i+1],part=ids[i+2]
-          if(ids[i]!==1||part>21||material<1||material>13)throw Error('Corrupt diagnostic ID')
+          if(ids[i]!==1||part>21||material<1||material>(part<14?13:19))throw Error('Corrupt diagnostic ID')
           const counts=part<14?body:wheels
           counts[material]++
           if(ids!==parked||material!==1)continue
@@ -43,6 +43,16 @@ async function run(){
           if(Math.abs(lit[i+1]-dry[i+1])>=8)wetChange++
         }
       }
+      // Match the actual paint to the component mask on both flanks.
+      const yellow=[0,0,0,0]
+      for(const yaw of [1.14,-1.8]){
+        const ids=read(5,yaw),color=read(0,yaw)
+        for(let i=0;i<ids.length;i+=4){
+          if(ids[i+1]!==13||ids[i+2]<18)continue
+          if(color[i]>175&&color[i+1]>150&&color[i+2]<105)yellow[ids[i+2]-18]++
+        }
+      }
+      if(yellow.some(count=>count<250))throw Error('Caliper visibility '+yellow)
       // The long nose masks the treads head-on. Orbit both sides at
       // two points in the turn and isolate rubber from the wheel covers.
       const sidewalls={}
@@ -85,12 +95,12 @@ async function run(){
         for(let d=1;d<=8;d++)if(finish(y+d)!==1)throw Error('Grille intersects paint at '+x)
         last=y
       }
-      return {body,wheels,scarlet,glints,wetChange,sidewalls,largestStep}
+      return {body,wheels,yellow,scarlet,glints,wetChange,sidewalls,largestStep}
     })
     console.log(report)
     assert(report.largestStep<=3,'Stepped intake edge')
     for(const id of [1,2,3,4,5,7,8])assert(report.body[id]>0,'Missing body finish '+id)
-    for(const id of [1,2,3,9,10,11])assert(report.wheels[id]>0,'Missing wheel finish '+id)
+    for(const id of [3,9,10,13,14,15,16,19])assert(report.wheels[id]>0,'Missing wheel finish '+id)
     assert(report.scarlet>1000&&report.glints>50,'Paint lost its pigment or neutral highlights')
     assert(report.wetChange>100,'Dry and wet paint appear identical')
     for(const [frame,counts] of Object.entries(report.sidewalls))

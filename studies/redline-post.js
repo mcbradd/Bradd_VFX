@@ -61,9 +61,15 @@ vec3 integrate(vec3 c){
  vec3 v=p-hub;
  v.zx=turn(-a)*v.zx;
  vec3 start,end;
- if(abs(v.x)<.166&&length(v.yz)<hubSize.y+.001){
+ if(abs(v.x)<(wheel<2?.166:.184)&&length(v.yz)<hubSize.y+.001){
    float change=wheel<2?.5*steerDelta[wheel]:0.;
-   float spin=.5*rotation[wheel];
+   // Within the bridge and jaw volume only steering moves the fixed hardware.
+   float depth=(wheel<2?.157:.1745)-v.x*sign(hub.x);
+   float radius=length(v.yz);
+   float arc=abs(atan(v.z,v.y)+1.45);
+   bool fixedHub=arc<.60&&radius>.178&&radius<.283&&depth>.035&&depth<.176
+              &&(depth<.095||depth>.125||radius>.256);
+   float spin=fixedHub?0.:.5*rotation[wheel];
    start=wheelPoint(hub,v,-spin,a-change);
    end=wheelPoint(hub,v,spin,a+change);
  }else{

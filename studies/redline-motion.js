@@ -923,13 +923,25 @@ function launchStep(time){
 }
 
 const spin=[0,0,0,0],ride=[0,0,0],springRate=[0,0,0]
-const states=[[...spin,...ride]]
+// Separate histories keep seeks, shutter samples and the mirror in phase.
+const clampForce=[0,0,0,0],rotorHeat=[0,0,0,0]
+const states=[[...spin,...ride,...clampForce,...rotorHeat]]
 let heat=0
 knots[0].push(0)
 for(let i=1;i<=duration*hz;i++){
   const time=(i-.5)*dt
   const {tires,watts,forward,side,longitudinal,lateral}=redlineDynamics(time)
-  for(let j=0;j<4;j++)spin[j]+=tires[j].tread*dt/radius
+  for(let j=0;j<4;j++){
+    const {tread,torque}=tires[j]
+    const omega=tread/radius
+    spin[j]+=omega*dt
+    // Only opposing torque heats a disc. A held wheel can clamp at zero power.
+    const opposing=Math.max(0,-torque*(Math.abs(tread)<.05?1:Math.sign(tread)))
+    const demand=clamp(opposing/1250,0,1)
+    clampForce[j]+=(1-Math.exp(-dt/.032))*(demand-clampForce[j])
+    const cooling=.48+.017*Math.abs(tread)
+    rotorHeat[j]=Math.min(1,rotorHeat[j]*Math.exp(-dt*cooling)+opposing*Math.abs(omega)*dt/6200)
+  }
   heat+=(1-Math.exp(-dt/.044))*(clamp(watts/65500,0,1)-heat)
   if(i%(hz/10)===0)knots[i/(hz/10)].push(heat<.0001?0:heat)
 
@@ -957,7 +969,7 @@ for(let i=1;i<=duration*hz;i++){
   launchStep(time)
   // Convert heave at the sprung center to the axle-midpoint datum.
   const [noseUp,lift]=trim
-  states.push([...spin,ride[0]+noseUp,ride[1],ride[2]+lift-launchCG*noseUp])
+  states.push([...spin,ride[0]+noseUp,ride[1],ride[2]+lift-launchCG*noseUp,...clampForce,...rotorHeat])
 }
 
 // Adjacent shutter samples may straddle a tick in either direction.
@@ -991,11 +1003,11 @@ export function redlineMotion(time){
   const target=[camera[0]-sin(pan)*cos(tilt),ey-sin(tilt),camera[2]-cos(pan)*cos(tilt)]
   const h=t*hz,k=Math.min(states.length-2,Math.floor(h))
   const state=states[k].map((a,i)=>mix(a,states[k+1][i],h-k))
-  const wheelSpin=state.slice(0,4),suspension=state.slice(4)
+  const wheelSpin=state.slice(0,4),suspension=state.slice(4,7),padLoad=state.slice(7,11),discHeat=state.slice(11,15)
   const wheelSteer=frontAngles(curve(rackKnots,t*10)[0])
   const {track,rack}=motionWindow(Math.floor(t*10))
   return {camera,target,lens:f/352,center:[.5+cropX/800,.5-cropY/352],car:[x,0,z],yaw,pan,tilt,bank,
-    steer:(wheelSteer[0]+wheelSteer[1])*.5,wheelSteer,rack,suspension,wheelSpin,spin:(wheelSpin[2]+wheelSpin[3])*.5,
+    steer:(wheelSteer[0]+wheelSteer[1])*.5,wheelSteer,rack,suspension,wheelSpin,padLoad,discHeat,spin:(wheelSpin[2]+wheelSpin[3])*.5,
     slip:clamp(slip,0,1),lamp:envelope(beam,frame),brake:envelope(tail,frame),
     shotTime:t,directed:true,track,trackSpline:'uniform-cubic'}
 }
@@ -1034,6 +1046,8 @@ export function installMotion(gl,u,m){
   if(u.suspension)gl.uniform3fv(u.suspension,m.suspension)
   if(u.wheelSteer)gl.uniform2fv(u.wheelSteer,m.wheelSteer)
   if(u['rack[0]'])gl.uniform1fv(u['rack[0]'],m.rack)
+  if(u.padLoad)gl.uniform4fv(u.padLoad,m.padLoad)
+  if(u.discHeat)gl.uniform4fv(u.discHeat,m.discHeat)
   if(u.wheelSpin)gl.uniform4fv(u.wheelSpin,m.wheelSpin)
   if(u['track[0]'])gl.uniform4fv(u['track[0]'],m.track)
   for(const name of ['yaw','steer','spin','slip','lamp','brake','shotTime'])
@@ -1053,7 +1067,7 @@ uniform vec2 sampleOffset,filmCenter;
 uniform vec3 car,eye;
 uniform vec3 viewAngles;
 uniform float yaw,steer,spin,slip,lamp,brake,shotTime,focal;
-uniform vec4 wheelSpin,track[96];
+uniform vec4 wheelSpin,padLoad,discHeat,track[96];
 uniform vec3 suspension;
 uniform vec2 wheelSteer;
 uniform float rack[96];

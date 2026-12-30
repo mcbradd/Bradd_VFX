@@ -49,3 +49,9 @@ To refresh a served checkout run the following from the Pages root. The preview 
 Review the real draw at frames 46, 136 and 265, plus the homepage handoff. Compare dry and wet surfaces at fixed time. On the 1600 × 704 construction test, 42,240 paint pixels changed at least eight green-channel levels between the dry and wet cases. This demonstrates a visible response, not a perceptual realism score.
 
 The direct link initially loaded an 1800 px image at a 396 CSS pixel camera width on the tested mobile configuration. The 864 px intermediate poster and route-specific preload reduced measured largest contentful paint from 4.8 s to 1.2 s in two subsequent Lighthouse runs on the public link. These are lab observations on one connection. Test the direct shot and homepage independently. A startup score cannot establish sustained playback speed or human perception.
+
+## Split-spoke wheels and brakes
+
+Run `python tools/build-wheels.py` with NumPy and the original mesh commit available to rebuild both streams and the verification digest. The builder preserves the tire and chassis, generating the five forked arms, stepped barrel, vented rotor, fixed bridge and opposed pads in millimeters. Drill recesses use a filtered shader pattern. The [Ford GT wheel photograph](https://autopapo.com.br/curta/ford-gt-venda-6km/) informed the rim proportions.
+
+Per-wheel opposing torque drives pad closure. The 240 Hz motion table accumulates braking power with speed-dependent cooling. Heat is a normalized visual cue, not a temperature measurement. Effects shows clamp load in yellow and stored heat in orange. The post pass excludes the fixed jaws from wheel spin using a local depth and arc mask. Run the motion, clearance, exposure and construction tests after a rebuild, then refresh the preview media and gallery as above.

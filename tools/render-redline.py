@@ -26,6 +26,8 @@ with sync_playwright() as p:
  for w in [450,576,864,1800]:
     suffix='' if w==1800 else '-'+str(w)
     (root/'studies'/('redline-pass0'+suffix+'.webp')).write_bytes(frame(w,round(w*4/9),0,0,False))
+ for name,w in [('redline',1881),('redline-sm',360)]:
+    (root/'studies'/(name+'.webp')).write_bytes(frame(w,round(w*4/9),0,0,False))
  for k in [1,2]:
     (root/'studies'/f'redline-pass{k}.webp').write_bytes(frame(1800,800,0,k,False))
  (root/'start.webp').write_bytes(frame(1152,576,1.5,0,True))

@@ -3,7 +3,7 @@ const scenes=[
   async()=> (await import('./ashfall.js?v=28')).createAshfall,
   async()=> (await import('./undertow.js?v=23')).createUndertow,
   async()=> (await import('./flux.js?v=22')).createFlux,
-  async()=> (await import('./redline.js?v=46')).createRedline,
+  async()=> (await import('./redline.js?v=47')).createRedline,
   async()=> (await import('./monolith.js?v=22')).createMonolith,
   async()=> (await import('./eclipse.js?v=22')).createEclipse,
   async()=> (await import('./bloom.js?v=24')).createBloom,
