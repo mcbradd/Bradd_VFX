@@ -1,4 +1,5 @@
 import {nightMap,nightGLSL} from './redline-light.js?v=1'
+import {mudLayer,runoffGLSL} from './redline-mud.js?v=1'
 import {rainSurface} from './redline-rain.js?v=4'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlinePlayback, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=16'
@@ -482,7 +483,7 @@ vec3 garageColor(vec3 p,vec3 dir){
 }
 `
 
-const road=rainSurface+`
+const road=rainSurface+runoffGLSL+`
 // Invert the display curve used by the shared RGBA8 mirror before modulating
 // by the water layer. Solve the positive branch of the quadratic in film().
 vec3 unfilm(vec3 rgb){
@@ -837,12 +838,7 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  c+=vec3(.028,.019,.021)*air*(.78+.41*damp)*ambient;
  // Older, water-filled circular ruts in the drift apron. These are a
  // permanent road detail beneath the fresh four moving contact ribbons.
- vec2 rut=p.xz-vec2(-2.36,2.95);
- float ring=length(vec2(dot(rut,vec2(.736,-.736)),dot(rut,vec2(.674,.674))));
- ring+=.013*grit+.026*wetSpot;
- float grooves=slit(band(ring-3.35,.47),.061,.063)*smoothstep(2.92,3.36,ring)*(1.-smoothstep(4.85,5.,ring));
- float wheelPath=slit(band(ring-4.72,.47),.087,.083)*smoothstep(4.84,5.06,ring)*(1.-smoothstep(5.69,5.99,ring));
- grooves=max(grooves,wheelPath*.51);
+ float grooves=driftGrooves(p.xz,.013*grit+.026*wetSpot);
  // Grazing reflections straddle the shallow grooves. Higher viewing
  // angles resolve the gaps in the water along the old tire paths.
  grooves*=.018+.94*smoothstep(.78,1.26,eyePos.y)*smoothstep(.061,.168,-dir.y);
@@ -866,36 +862,21 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  // in world metres so reflections and shadows travel over the sediment.
  if(range<23.&&wallGap>.2){
    vec2 bed=p.xz;
-   float bank=n(vec3(bed*vec2(.58,1.7),42.));
-   float stream=bed.y-2.85-.19*bed.x-.56*sin(.86*bed.x)-.76*(bank-.5);
-   float fan=smoothstep(-5.,2.,bed.x)*(1.-smoothstep(8.,14.,bed.x));
-   float wash=fan*exp(-sq(stream/(.72+1.35*fan)));
-   // A second shallow channel bends in around the starting tire marks.
-   float branch=bed.x-1.88-.34*bed.y-.44*sin(1.8*bed.y)-.9*(bank-.5);
-   wash=max(wash,.82*exp(-sq(branch/.95)-sq((bed.y-.72)/3.45)));
-   float track=abs(abs(bed.x+.06*bed.y)-.92);
-   float drag=exp(-sq(track*4.2))*smoothstep(-4.,2.,bed.y)*(1.-smoothstep(3.,8.,bed.y));
-   float sediment=n(vec3(bed*vec2(2.8,4.6),47.));
-   // Sample through the volume obliquely so the silt has no square lattice.
-   vec3 earth=vec3(bed*17.,51.);
-   float inspect=smoothstep(.001,.14,length(orbit));
-   vec3 driftBed=vec3(dot(bed,vec2(3.7,2.2)),dot(bed,vec2(-2.7,4.1)),47.+dot(bed,vec2(1.5,-2.8)));
-   sediment=mix(sediment,.65*n(driftBed)+.35*n(driftBed.zxy*2.68),inspect);
+   vec4 flow=runoff(bed);
+   float bank=flow.x,wash=flow.y,drag=flow.z,track=flow.w;
+   float sediment=siltGrain(bed);
    vec3 soilPoint=vec3(dot(bed,vec2(15.,9.)),dot(bed,vec2(-9.,15.)),51.)+vec3(1.35*(sediment-.5),1.6*(bank-.5),dot(bed,vec2(9.,-12.)));
-   float chunks=n(earth);
-   chunks=mix(chunks,mix(n(soilPoint),n(soilPoint.yzx*2.37+4.),.32),inspect);
+   float chunks=mix(n(soilPoint),n(soilPoint.yzx*2.37+4.),.32);
    float deposit=.68*wash+.37*drag+.24*bank+.34*sediment+.31*chunks+.12*grit;
    float clay=smoothstep(.76,1.09,deposit);
    float clods=smoothstep(.62,.83,chunks+.28*grain)*smoothstep(.56,.90,deposit);
    float cut=max(grooves,.78*drag*slit(track,.125,.05));
    float soil=max(clay,clods)*(1.-.72*cut)*(1.-smoothstep(13.,23.,range));
-   // A low, dark lip under each lump and a wet highlight on the crown.
-   vec3 offset=vec3(.22,.38,0.);
-   vec3 crown=soilPoint+offset;
-   float lip=mix(n(earth+offset),mix(n(crown),n(crown.yzx*2.37+4.),.32),inspect)-chunks;
+   // Keep thin silt in the gaps. The instanced clay above it casts
+   // contact shadows and breaks the silhouette at grazing angles.
    float mineral=n(soilPoint.zxy*4.67)-.5;
-   float light=ambient*(.145+inspect*(.24*mineral+.065*grain)+.36*grain+.19*grit+.26*chunks+.21*clods-1.3*lip);
-   vec3 silt=mix(vec3(.088,.057,.034),vec3(.29,.207,.135),sediment);
+   float light=ambient*(.095+.25*mineral+.41*grain+.25*grit+.24*chunks+.14*clods);
+   vec3 silt=siltColor(sediment);
    c=mix(c,c*(.19-.14*clods)+silt*max(.018*ambient,light),soil);
  }
  // Sparse gravel beside the drainage joint. Intersect the upper cap
@@ -1180,7 +1161,7 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
  const body=[occluder,car]
  const full={fragment:backdrop(),reflect:true}
  const startup=parallel&&gl.getExtension('EXT_color_buffer_float')&&splitBackdrop(gl)
- const base=[...(startup?startup.layers:[full]),rubber]
+ const base=[...(startup?startup.layers:[full]),rubber,mudLayer(gl,motionGLSL,fixtures)]
  const layers=[...base,...body,...effects].map(withMotion)
  const batch=createProgramBatch(gl)
  const render=createSpace(gl,field,layers,batch)

@@ -66,7 +66,17 @@ The fictional Voltara No. 27 livery uses a mipmapped coverage atlas projected in
 
 The night lighting functions in `redline-light.js` evaluate the environment BRDF, diffuse irradiance and direct GGX response. The sky also contributes to the street, wet apron, markings, spray and rain. Additive source glow, optical effects and diagnostic modes remain separate from material lighting. The construction test compares the same camera and exposure with the sky probe present and blacked out, checking the response of the car paint, glass, tires, calipers, rims and discs.
 
-The road shader uses the car's silt colors for two channels of shoulder runoff. Granular deposits interrupt the wet reflections, with thin spots along old ruts and paired tire tracks. Motorway cars, lamp reflections and guardrail illumination share a 210 m repeat at 14 m/s. The only traffic lane runs between the outer guardrail and the solid line at lateral station −9.34 m. A 40 cm concrete divider separates the lane from the apron. Cars pass the camera before wrapping.
+## Raised mud
+
+The road and the clay geometry in `studies/redline-mud.js` share two runoff channels and the same rut positions. A thin layer of silt breaks up the wet reflections between deposits. Seeded clusters of elongated mounds build the banks, with smaller fragments along their edges. The larger pieces use three irregular rings and a crown. Pieces with a short radius below 15 mm use a single ring and a crown. Both draw into the depth buffer before the car and airborne effects. Soft footprints darken the ground underneath. The wet crests catch the garage lights and the headlamps.
+
+The ruts are pre-existing depressions in the deposits. The shot keeps these shapes fixed through camera changes, loops and seeks. The fresh rubber ribbons remain a separate effect. The wheels do not simulate displacement of the soil.
+
+Run `node studies/tests/redline-mud.cjs` with `SITE` set to the served `studies/` URL. It checks foreground coverage in Clay and Mesh, the Split boundary, and repeatability after a seek and orbit. An isolated draw measures the height and screen displacement of the same vertices above the pavement. Check the filmed opening and drag down and slightly right for the grazing view. Refresh the landing preview with `tools/render-redline.py`, then rebuild the scene picker with `python tools/render-scene-loops.py`.
+
+## Traffic and camera
+
+Motorway cars, lamp reflections and guardrail illumination share a 210 m repeat at 14 m/s. The only traffic lane runs between the outer guardrail and the solid line at lateral station −9.34 m. A 40 cm concrete divider separates the lane from the apron. Cars pass the camera before wrapping.
 
 The elevated train uses perpendicular ray intersections for the carriage sides and ends. The trailing end has red marker lights and a central exit door. Check the passing traffic around 6.2 and 9.7 seconds and the rear of the train around 11.25 seconds.
 
