@@ -34,7 +34,7 @@ with sync_playwright() as p:
     result=page.evaluate("""async()=>{
       const {T}=await import('./common.js')
       const {buildGround}=await import('./surveyor-ground.js')
-      const {buildLegs,speeds}=await import('./surveyor-legs.js')
+      const {buildLegs,speeds,gaitClock}=await import('./surveyor-legs.js')
       const root=new T.Group(),rig=new T.Group(),body=new T.Group()
       const settings={seed:17,relief:1,roughness:1,rocks:1}
       const g=await buildGround(root,settings),walk=buildLegs(rig,body)
@@ -101,6 +101,34 @@ with sync_playwright() as p:
             if(supports<3)throw Error('Lost tripod support')
           }
         }
+      }
+      // Interrupt transitions as well as letting them settle. Check the
+      // actual hose vertices against the full width of the objective.
+      const clock=gaitClock(),hoses=rig.children.filter(o=>/ (1|6) hoses$/.test(o.name))
+      if(hoses.length!==2)throw Error('Missing front hose pairs')
+      const commands=[0,1,3,2,0,3,1,2]
+      let mode=0
+      const planted=[]
+      for(let i=0;i<720;i++){
+        const time=i/60
+        if(i%83===0||i===96)mode=i===96?2:commands[(i/83)%commands.length]
+        const gait=clock(time,mode)
+        walk(time,mode,g.height,gait.travel,{grip:1.2},gait)
+        const {base,here,poses}=walk.state
+        const y=base+gait.clearance+.065-840*1.62/20700
+        if(Math.abs(body.position.y-y)>1e-8||body.quaternion.w!==1)throw Error('Gait moved deck')
+        for(const hose of hoses){
+          const points=hose.geometry.attributes.position
+          for(let j=0;j<points.count;j++){
+            if(!(Math.abs(points.getX(j)-body.position.x)>.35))throw Error('Hose in objective')
+          }
+        }
+        poses.forEach((p,j)=>{
+          const {x,z}=p.foot
+          const foot=new T.Vector3(here.x+here.c*x+here.s*z,p.foot.y,gait.travel+here.c*z-here.s*x)
+          if(p.load&&planted[j]&&!p.sliding&&foot.distanceTo(planted[j])>1e-6)throw Error('Gait shifted stance')
+          planted[j]=p.load?foot:null
+        })
       }
       // Independent comparisons on a plane with known slope. Check that
       // the reaction resultant passes through the projected chassis mass.

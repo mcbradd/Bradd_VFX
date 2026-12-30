@@ -51,7 +51,7 @@ function plant(height,x,z,hips,grip){
   let strokePenalty=0
   for(const hip of hips){
    const dx=p.x-hip.x-p.dx*scale,dz=p.z-hip.z-p.dz*scale
-   const skid=p.slope>grip?.14:0
+   const skid=p.slope>grip ? .14 : 0
    const far=Math.hypot(dx,dz,Math.max(0,hip.y-p.y-scale))+skid
    strokePenalty=Math.max(strokePenalty,45*Math.max(0,far-2.46,1.55-Math.hypot(dx,dz)))
   }
@@ -160,6 +160,15 @@ export function support(legs,poses,body,terrain,gait,settings){
   // Stop the ankle at its articulation limit on steep crater walls.
   const tilt=(1-arc)*Math.min(1,.6/Math.max(.001,surface.slope))
   pose.normal.set(-dx*tilt,1,-dz*tilt).normalize()
+  // Round the free swing around the folded cylinder's inner limit.
+  if(swing>0){
+   const hx=px+.18*pose.normal.x-mount.x+bias*.08
+   const hz=pz+.18*pose.normal.z-mount.z
+   const r=Math.hypot(hx,hz)
+   const extend=Math.max(0,1.48-r)/r
+   px+=hx*extend
+   pz+=hz*extend
+  }
   pose.foot.set(px,y,pz)
   pose.yaw=frame(current.mid).yaw-here.yaw
   if(next)pose.yaw+=(frame(next.mid).yaw-frame(current.mid).yaw)*smooth(swing)

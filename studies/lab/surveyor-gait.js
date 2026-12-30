@@ -11,7 +11,7 @@ const modes=speeds.map((speed,i)=>({
 // Integrate each command with the same finite easing kernel. Overlapping
 // button presses preserve velocity and acceleration, including on replay.
 export function gaitClock(){
- const changes=[],duration=1.15
+ const plans=new Map(),changes=[],duration=1.15
  let selected=0
  function sample(time){
   const state={...modes[0]}
@@ -29,6 +29,7 @@ export function gaitClock(){
  }
  return (time,mode)=>{
   if(mode!==selected){
+   plans.clear()
    while(changes.length&&changes.at(-1).at>=time)changes.pop()
    const from=changes.at(-1)?.to??modes[0]
    if(from!==modes[mode])changes.push({at:time,from,to:modes[mode]})
@@ -38,13 +39,17 @@ export function gaitClock(){
   // Reconstruct the command at lift-off, so changing speed or width
   // cannot move an existing foothold or redirect an airborne foot.
   now.atCycle=cycle=>{
+   if(plans.has(cycle))return plans.get(cycle)
    let lo=time-3,hi=time
    for(let i=0;i<36;i++){
     const mid=(lo+hi)/2
     if(sample(mid).cycle<cycle)lo=mid
     else hi=mid
    }
-   return sample((lo+hi)/2)
+   const plan=sample((lo+hi)/2)
+   if(plans.size>12)plans.clear()
+   plans.set(cycle,plan)
+   return plan
   }
   return now
  }
