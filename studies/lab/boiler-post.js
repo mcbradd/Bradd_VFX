@@ -11,7 +11,9 @@ varying vec2 uv0;
 uniform sampler2D plate,zMap,gas,gasDepth;
 uniform vec2 px;
 uniform vec4 lens;
-uniform mat4 invProjection;
+uniform mat4 invProjection,worldFromView;
+uniform vec2 gasPixels;
+uniform float shotTime,heat;
 float meters(float d){return lens.x/(lens.y-d);}
 vec3 positionAt(vec2 uv,float d){
  vec4 p=invProjection*vec4(uv*2.-1.,d*2.-1.,1.);
@@ -32,11 +34,49 @@ float contact(vec3 p){
  }
  return max(.38,1.-occ*.23);
 }
+// Reject a low-resolution gas sample that would put a distant plume
+// in front of the edge of a near fitting. Keep its depth moment with it.
+vec4 gatherGas(float surface,out float d){
+ vec2 g=uv0*gasPixels-.5,frac=fract(g);
+ vec4 vapor=vec4(0.);
+ float weight=0.,moment=0.;
+ float z=meters(surface);
+ for(int i=0;i<4;i++){
+  vec2 side=vec2(i%2,i/2);
+  vec2 tap=(floor(g)+side+.5)/gasPixels;
+  vec2 w=mix(1.-frac,frac,side);
+  float gd=texture2D(gasDepth,tap).x;
+  vec4 v=texture2D(gas,tap);
+  float visibility=1.-smoothstep(.004,.02,(meters(gd)-z)/z);
+  float k=w.x*w.y;
+  vapor+=v*(k*visibility);
+  weight+=k*v.a*visibility;
+  moment+=k*v.a*visibility*gd;
+ }
+ d=mix(surface,moment/max(weight,.00001),smoothstep(.12,.87,vapor.a));
+ return vapor;
+}
+// Distort light only behind a short column of hot gas above the grate.
+// The path length and projected scale both change with the eye.
+vec2 refraction(vec3 point){
+ if(heat<.01)return vec2(0.);
+ vec3 ray=mat3(worldFromView)*normalize(point);
+ vec3 toFire=vec3(0.,1.58,2.63)-worldFromView[3].xyz;
+ float along=dot(toFire,ray);
+ if(along<.06||along>length(point))return vec2(0.);
+ vec3 q=(ray*along-toFire)*vec3(2.8,1.4,2.8);
+ float column=1.-smoothstep(.08,1.65,dot(q,q));
+ float f=shotTime*14.;
+ vec2 bend=vec2(sin(11.*q.y-f+2.1*sin(9.*q.z+6.*q.x-f*.7)),cos(13.*q.x+19.*q.z-1.4*f));
+ vec2 delta=bend*column*heat*vec2(.0021,.0027)/max(1.,along*.48);
+ return meters(texture2D(zMap,uv0+delta).r)>along*.76?delta:vec2(0.);
+}
 void main(){
  float surface=texture2D(zMap,uv0).x;
- vec3 lit=texture2D(plate,uv0).rgb*contact(positionAt(uv0,surface));
- vec4 vapor=texture2D(gas,uv0);
- float d=mix(surface,texture2D(gasDepth,uv0).x,smoothstep(.12,.87,vapor.a));
+ vec3 p=positionAt(uv0,surface);
+ vec3 lit=texture2D(plate,uv0+refraction(p)).rgb*contact(p);
+ float d;
+ vec4 vapor=gatherGas(surface,d);
  vec3 rgb=lit*(1.-vapor.a)+vapor.rgb;
  float coc=lens.w*(lens.z/meters(d)-1.);
  gl_FragColor=vec4(min(rgb,vec3(80.)),clamp(.5+.5*coc,0.,1.));
@@ -58,7 +98,7 @@ void main(){
 const resolve=`
 varying vec2 uv0;
 uniform sampler2D source,zMap,h1,h2,h3,h4,h5,h6;
-uniform mat4 shutter;
+uniform mat4 shutterOpen,shutterClose;
 uniform vec2 px;
 uniform float limit,clock,exposure;
 float luma(vec3 rgb){return dot(rgb,vec3(.2126,.7152,.0722));}
@@ -99,8 +139,9 @@ vec3 printResponse(vec3 c){
 }
 void main(){
  vec4 centre=texture2D(source,uv0);
- vec4 q=shutter*vec4(uv0*2.-1.,texture2D(zMap,uv0).r*2.-1.,1.);
- vec2 velocity=(q.xy/q.w*.5+.5)-uv0;
+ vec4 ndc=vec4(uv0*2.-1.,texture2D(zMap,uv0).r*2.-1.,1.);
+ vec4 a=shutterOpen*ndc,b=shutterClose*ndc;
+ vec2 velocity=.5*(a.xy/a.w-b.xy/b.w);
  velocity*=min(1.,.008/max(.00001,length(velocity)));
  vec4 g1=texture2D(h1,uv0),g2=texture2D(h2,uv0),g3=texture2D(h3,uv0);
  vec4 g4=texture2D(h4,uv0),g5=texture2D(h5,uv0);
@@ -113,9 +154,10 @@ void main(){
  c=mix(c,glow,.14)+max(g4.rgb+g5.rgb-.10,0.)*vec3(.040,.019,.010);
  vec3 veil=max(wide-.075,0.);
  c+=veil*vec3(.076,.044,.022)/(1.+luma(veil));
- c=max(c-vec3(.0045,.0045,.0043),0.);
+ c=max(c-vec3(.0035,.0036,.0037),0.);
  vec2 off=uv0-.5;
- float falloff=1.-.60*dot(off,off);
+ // Mild cos^4 lens shading with corner compensation.
+ float falloff=1./pow(1.+.32*dot(off,off),2.);
  c*=mix(vec3(.93,1.,1.085),vec3(1.03,1.,.946),smoothstep(.014,.24,luma(c)));
  vec3 rgb=printResponse(c*falloff*exposure);
  rgb+=vec3(.0006,.00084,.00116)*(1.-smoothstep(.0,.10,luma(rgb)));
@@ -131,12 +173,13 @@ export function optics(mist){
  plane.frustumCulled=false;screen.add(plane)
  const pixel=new T.Vector2()
  const pass=(source,params)=>shader(vertex,source,params,{blending:T.NoBlending,depthTest:false,depthWrite:false,toneMapped:false})
- const plate=pass(expose,{plate:null,zMap:null,gas:null,gasDepth:null,px:pixel,lens:new T.Vector4(),invProjection:null})
+ const plate=pass(expose,{plate:null,zMap:null,gas:null,gasDepth:null,px:pixel,lens:new T.Vector4(),invProjection:null,worldFromView:null,gasPixels:new T.Vector2(),shotTime:0,heat:0})
  const blur=pass(diffuse,{source:null,stepUV:new T.Vector2()})
- const final=pass(resolve,{source:null,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutter:null,limit:0,clock:0,exposure:1})
+ const final=pass(resolve,{source:null,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutterOpen:null,shutterClose:null,limit:0,clock:0,exposure:1})
  let opaque,negative,pyramid
  const size=new T.Vector2()
- return function render(renderer,camera,mode,time,focus,motion,blast){
+ return function render(renderer,camera,mode,state,focus,motion,inspecting){
+  const {t:time,heat,blast,pulse}=state
   if(mode===1||mode===2){renderer.render(scene,camera);return}
   const capture=renderer.userData?.capture
   if(!opaque){
@@ -166,13 +209,16 @@ export function optics(mist){
   // Large-format gate and thin lens in metres. CoC diameter at the
   // image plane is f² / (N (S-f)) * abs(S/z - 1).
   const gate=.065,f=gate/(2*camera.aspect*Math.tan(camera.fov*Math.PI/360))
-  const N=3.85-2.87*T.MathUtils.smoothstep(time,1.9,3.94)+.56*T.MathUtils.smoothstep(time,6.9,8.8)
+  const N=inspecting?16:4.48-2.94*T.MathUtils.smoothstep(time,1.9,3.94)+.53*T.MathUtils.smoothstep(time,6.9,8.8)
   const limit=Math.max(4,w*.0105)
   const {near,far}=camera
   const u=plate.uniforms
   u.plate.value=opaque.texture;u.zMap.value=opaque.depthTexture
   u.gas.value=gas;u.gasDepth.value=gas.depthTexture
   u.invProjection.value=camera.projectionMatrixInverse
+  u.worldFromView.value=camera.matrixWorld
+  u.gasPixels.value.set(gas.image.width,gas.image.height)
+  u.shotTime.value=time;u.heat.value=mode===0?heat*(1-T.MathUtils.smoothstep(blast,0,.18)):0
   u.lens.value.set(near*far/(far-near),far/(far-near),focus,f*f*w/(2*N*(focus-f)*gate*limit))
   draw(plate,negative)
   const v=final.uniforms
@@ -185,11 +231,13 @@ export function optics(mist){
    v['h'+(i+1)].value=dest.texture
    src=dest
   })
-  v.source.value=negative.texture;v.shutter.value=motion
+  v.source.value=negative.texture;v.shutterOpen.value=motion[0];v.shutterClose.value=motion[1]
   v.zMap.value=opaque.depthTexture;v.limit.value=limit;v.clock.value=Math.floor(time*24)
-  v.exposure.value=.54+.46*T.MathUtils.smoothstep(time,.12,2.1)
-  v.exposure.value+=.095*T.MathUtils.smoothstep(time,1.,2.6)*(1-T.MathUtils.smoothstep(time,4.2,5.4))
-  if(blast)v.exposure.value+=.25*T.MathUtils.smoothstep(time,13.83,13.97)*(1-T.MathUtils.smoothstep(time,14.1,14.41))
+  // Meter the opening against enamel. Hold the flash, then let exposure
+  // close down and recover more slowly than the incandescent gas cools.
+  v.exposure.value=.72+.29*T.MathUtils.smoothstep(time,.24,2.45)
+  const iris=T.MathUtils.smoothstep(blast,.085,.34)*(1-T.MathUtils.smoothstep(blast,.4,1.13))
+  v.exposure.value+=.18*pulse-.23*iris
   draw(final,null)
  }
 }

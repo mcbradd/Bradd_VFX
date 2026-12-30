@@ -25,7 +25,8 @@ export async function metals(){
   return mat(color,metalness,roughness,{map:casting,metalnessMap:oxide,roughnessMap:oxide,aoMap:oxide,
    normalMap:tooling,normalScale:new T.Vector2(strength,strength)})
  }
- stone.roughness=.57;stone.normalScale.setScalar(.57)
+ const furnace={value:0},stress={value:0}
+ stone.roughness=.8;stone.normalScale.setScalar(.63)
  iron.normalScale.setScalar(.42)
  const wall=cast(0x575452,.41,1.06,.35)
  // Vary the amount of accumulated dirt across wall seams. In the larger
@@ -43,11 +44,29 @@ export async function metals(){
   s.vertexShader='varying vec3 floorPoint;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    floorPoint=(modelMatrix*vec4(transformed,1.)).xyz;`)
-  s.fragmentShader='varying vec3 floorPoint;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.uniforms.furnace=furnace
+  s.fragmentShader='varying vec3 floorPoint;uniform float furnace;\n'+s.fragmentShader
+   .replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   // Dark, smoother tracks along the base and in the spill below the grate.
+   float grit=texture2D(roughnessMap,vRoughnessMapUv*.41).g;
+   float tracks=abs(abs(floorPoint.x)-1.34);
+   float drip=length((floorPoint.xz-vec2(-.08,2.54))*vec2(1.35,.68));
+   float wet=smoothstep(.19,.72,1.-grit+.27*exp(-tracks*4.)+.26*exp(-drip));
+   roughnessFactor=mix(roughnessFactor,.185,.79*wet);
+   diffuseColor.rgb*=1.-.34*wet;`)
+   .replace('#include <opaque_fragment>',`
+   vec3 viewDir=normalize(cameraPosition-floorPoint);
+   vec3 reflected=reflect(-viewDir,vec3(0.,1.,0.));
+   vec3 lobe=vec3(0.,1.12,2.52)-floorPoint;
+   float glint=max(dot(reflected,normalize(lobe)),0.);
+   float fresnel=.04+.96*pow(1.-max(0.,viewDir.y),5.);
+   outgoingLight+=vec3(1.,.31,.055)*furnace*wet*fresnel*
+     (1.8*pow(glint,47.)+.32*pow(glint,9.))/(1.+dot(lobe,lobe)*.28);
    vec2 a=abs(floorPoint.xz+vec2(0.,.31))-vec2(1.085,2.32);
    float foot=length(max(a,vec2(0.)));
    float edge=min(min(abs(floorPoint.x+3.076),abs(floorPoint.z+3.956)),min(abs(6.5-floorPoint.x),abs(10.46-floorPoint.z)));
-   float pillar=length(floorPoint.xz-vec2(4.528,4.));
+   float pillar=length(floorPoint.xz-vec2(4.83,4.));
    float panel=length(max(abs(floorPoint.xz-vec2(-1.38,6.132))-vec2(.19,2.),0.));
    float clearance=min(min(foot,edge),min(pillar-.2,panel));
    outgoingLight*=.16+.53*smoothstep(-.01,.28,clearance)+.31*smoothstep(.06,1.,clearance);
@@ -55,10 +74,40 @@ export async function metals(){
  }
  const plate=cast(0x535252,.77,.85,.32)
  plate.normalMap=enamel
- return {stone,iron,plate,dial,
+ const shell=cast(0x747578,.94,.84,.32)
+ // Cylindrical UVs stay on the sheet during failure. Oxide is a dielectric
+ // coating, while water running from the upper unions smooths the surface.
+ shell.onBeforeCompile=s=>{
+  s.uniforms.stress=stress
+  s.fragmentShader='uniform float stress;\n'+s.fragmentShader
+   .replace('#include <metalnessmap_fragment>',`
+    #include <metalnessmap_fragment>
+    float z=vMapUv.x/.59, a=vMapUv.y/1.1;
+    float h=sin(a),side=cos(a);
+    float mill=texture2D(roughnessMap,vMapUv*vec2(1.73,.52)).g;
+    float oxide=1.-smoothstep(.48,.83,texture2D(metalnessMap,vMetalnessMapUv).b);
+    float track=min(abs(z-1.54),min(abs(z-.73),abs(z+1.83)));
+    float wet=(1.-smoothstep(.03,.4,track+.48*(mill-.6)))*smoothstep(-.8,.35,h);
+    float line=exp(-abs(h)*8.)*max(side,0.);
+    float bloom=stress*line*smoothstep(1.65-4.55*stress,2.35-4.55*stress,z);
+    float band=min(abs(z-.428),abs(z+1.142));
+    float joint=min(band,min(abs(z-2.),abs(z+2.59)));
+    float grime=exp(-11.*joint)*(.64+.36*mill);
+    float stain=clamp(.8*oxide+.56*line+.22*mill+.7*grime,0.,1.);
+    metalnessFactor=mix(.93,.07,stain);
+    roughnessFactor=clamp(roughnessFactor+.22*stain-.166*wet,.17,.89);
+    diffuseColor.rgb=mix(diffuseColor.rgb*1.18,vec3(.052,.028,.018),stain);
+    diffuseColor.rgb*=1.-.18*wet-.49*grime;
+    totalEmissiveRadiance+=vec3(.38,.064,.008)*bloom*bloom;`)
+ }
+ return {stone,iron,plate,dial,shell,
+  update({heat,puff,pulse,crack,strain}){
+   furnace.value=heat*(.73+.53*puff+2.8*pulse)
+   stress.value=heat>0?crack+.18*strain:0
+  },
   wall,caseMetal:cast(0x433d37,.74,.84,.35),
-  shell:cast(0x595a5b,.70,.79,.23),cool:cast(0x464748,.73,.88,.55),
-  rim:cast(0xbdb6a9,.95,.59,.17),steel:cast(0x88847d,.88,.75,.34),
+  cool:cast(0x555456,.81,.82,.46),
+  rim:cast(0xd2c9b6,.98,.52,.14),steel:cast(0x99958e,.93,.7,.28),
   bronze:cast(0x826847,.89,.68,.32),graphite:cast(0x292928,.38,1.12,.57),
   black:mat(0x100f10,.16,.83),slag:cast(0x272527,.37,.93,.91)}
 }
@@ -179,7 +228,7 @@ export function wheel(r,m,x,y,z,p=world,n=4){
 
 // Keep independently animated subassemblies out of the static geometry bake.
 // Repeated meshes share their geometry. The remaining fittings merge by finish.
-export function batch(root){
+export function batch(root,bake=false){
  root.updateWorldMatrix(true,true)
  const inv=root.matrixWorld.clone().invert(),byGeometry=new Map(),byFinish=new Map()
  root.traverse(o=>{
@@ -190,7 +239,7 @@ export function batch(root){
  })
  for(const list of byGeometry.values()){
   const {geometry,material,castShadow}=list[0]
-  if(list.length<6){
+  if(bake||list.length<6){
    const key=material.uuid+castShadow
    if(!byFinish.has(key))byFinish.set(key,[])
    byFinish.get(key).push(...list)
@@ -201,7 +250,7 @@ export function batch(root){
   result.castShadow=castShadow;result.receiveShadow=true;root.add(result)
  }
  for(const list of byFinish.values()){
-  if(list.length===1)continue
+  if(!bake&&list.length===1)continue
   const geometries=list.map(o=>{
    const g=o.geometry.clone()
    if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))

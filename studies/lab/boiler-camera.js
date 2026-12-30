@@ -1,5 +1,6 @@
 import {T,V,scene,key,environment} from './common.js'
-import {optics} from './boiler-post.js?v=7'
+import {optics} from './boiler-post.js?v=8'
+import {failure} from './boiler-cues.js?v=8'
 
 // Seconds, camera in metres, yaw/pitch/roll in radians, focal length in pixels
 // at a 354 px gate. Fit to instrument centres, their projected ellipses,
@@ -49,24 +50,35 @@ function sample(t){
   return mix(v,b[k],x*x*(3-2*x))+dt*x*(1-x)*((1-x)*incoming-x*outgoing)
  })
 }
-function pose(camera,time,offset,tilt,zoom,blast){
+function pose(camera,time,offset,tilt,zoom,state){
+ const {low,air,strain,blast}=state
  let [x,y,z,yaw,pitch,roll,f]=sample(time)
  // Round the firebox to reveal the full flank on the retreat.
- const arc=.082*ease(3.42,6.22,time)
+ const arc=.116*ease(3.42,6.22,time)
  const s=Math.sin(arc),c=Math.cos(arc)
  const dx=x*c+(z-2.3)*s
  z=2.3+(z-2.3)*c-x*s
  x=dx
  yaw+=arc
  f*=1-.052*ease(3.4,5.95,time)*(1-ease(7.13,9.18,time))
+ // Let the far rim clear the frame and hold the gauges on the left as the
+ // floor approaches. The retreat has a small translation on the bass hit.
+ const settle=ease(4.2,7.2,time)
+ f*=1-.063*settle
+ pitch-=.029*settle
+ yaw-=.017*settle
+ const age=blast>=0?Math.max(0,time-failure):0
+ const impact=ease(.008,.104,age)*Math.exp(-2.95*Math.max(0,age-.12))
+ z+=.102*impact
+ y+=.017*impact*Math.sin(32*age)
  const aim=V(0,0,-1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ'))
  const eye=V(x,y,z)
  // Move the focus plane along the optical axis, independently of the pan.
  const marks=V(-1.129,1.95,5.59)
  marks.z-=.45*(ease(1.38,2.35,time)+ease(2.26,3.22,time))
- marks.lerp(V(-.3,2.28,2.15),ease(2.98,4.23,time))
- marks.lerp(V(0,1.13,1.65),ease(4.4,5.4,time))
- marks.lerp(V(.28,2.94,1.12),ease(6.64,8.64,time))
+ marks.lerp(V(-.37,2.27,2.74),ease(2.83,3.97,time))
+ marks.lerp(V(0,1.13,2.23),ease(3.97,5.07,time))
+ marks.lerp(V(0,3.4,.73),ease(6.64,8.62,time))
  marks.lerp(V(1.31,1.55,.25),ease(9.62,12.7,time))
  marks.lerp(V(1.85,1.6,2.76),ease(13.89,14.88,time))
  const focus=marks.sub(eye).dot(aim)
@@ -76,32 +88,34 @@ function pose(camera,time,offset,tilt,zoom,blast){
  camera.position.copy(target).add(V().setFromSpherical(arm))
  camera.position.y=T.MathUtils.clamp(camera.position.y,.105,6.1)
  camera.lookAt(target)
- const age=blast?Math.max(0,time-13.83):0
- const impulse=.023*Math.exp(-3.1*age)*ease(0,.035,age)
- camera.rotateZ(roll+impulse*Math.sin(62*age))
- camera.rotateX(impulse*(Math.sin(46*age)+.25*Math.sin(117*age)))
- camera.rotateY(.64*impulse*Math.cos(58*age))
+ // Spring response to the pressure wave, with a separate high-frequency
+ // mechanical vibration during the strain and valve releases.
+ const rumble=.00068*low*low+.00033*air+.00081*strain
+ const impulse=.021*impact*(.76+.44*low)
+ camera.rotateZ(roll+impulse*Math.sin(48*age)+rumble*Math.sin(time*33))
+ camera.rotateX(impulse*(Math.sin(39*age)+.25*Math.sin(92*age))+rumble*Math.sin(time*49))
+ camera.rotateY(.59*impulse*Math.cos(52*age)+rumble*.61*Math.cos(time*40))
  camera.fov=2*Math.atan(100.5/f)*180/Math.PI
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
  return camera.position.distanceTo(target)
 }
 
 export async function direction(mist){
- await environment('industrial_workshop_foundry',.145,.08,1.47)
+ await environment('industrial_workshop_foundry',.212,.08,1.47)
  scene.background=new T.Color(0x24262b)
- scene.fog=new T.FogExp2(0x555963,.036)
+ scene.fog=new T.FogExp2(0x505565,.027)
  // North clerestory. Bias in metres, small enough to retain threaded fittings.
- const sun=key(0xe2ebfb,1.23,[1,9,-5],5.35)
+ const sun=key(0xe2ebfb,1.48,[1,9,-5],5.35)
  sun.target.position.set(0,1,1.35);scene.add(sun.target)
  sun.shadow.mapSize.set(2048,2048)
  sun.shadow.normalBias=.003;sun.shadow.bias=-.000063;sun.shadow.radius=2
- scene.add(new T.HemisphereLight(0xc9dfef,0x876950,.13))
+ scene.add(new T.HemisphereLight(0xc9dfef,0x876950,.17))
  // Furnace reflected in the gauge glass and the lower service wall.
  const rake=new T.PointLight(0xff872e,0,2.66)
  const bounce=new T.PointLight(0xff9247,0,5.8)
  bounce.position.set(.93,1.28,-2.84)
- const rim=new T.PointLight(0xfff6e7,29.6,5)
- rim.position.set(1.77,4.76,1.67)
+ const rim=new T.PointLight(0xfff6e7,29.4,5)
+ rim.position.set(1.64,4.72,1.67)
  // The burning gas hits the floor and wall beyond the front door.
  // Direct its spill away from the heavy plate to hold the silhouette.
  const flash=new T.SpotLight(0xff9957,0,14,1.52,.56)
@@ -111,28 +125,33 @@ export async function direction(mist){
  scene.add(rake,bounce,rim,flash)
  const post=optics(mist)
  const shutter=new T.PerspectiveCamera()
- const motion=new T.Matrix4()
- let time=0,blast=false,focus=1
+ const motion=[new T.Matrix4(),new T.Matrix4()]
+ let state,focus=1,inspecting=false
  return {target:V(),angle:0,elev:0,distance:1,
-  update(t,gain,variant){
-   time=t;blast=variant===0||variant===3
+  update(cue){
+   state=cue
+   const {t,gain,variant,pulse,crack,strain}=state
    const rise=ease(.64,1.97,t)
-   const age=t-13.83
-   const pulse=blast?ease(0,.055,age)*Math.exp(-2.3*Math.max(0,age-.09)):0
-   flash.intensity=gain*pulse*625
-   bounce.intensity=variant===1?0:gain*(ease(10.12,13.48,t)*94+226*pulse)
+   flash.intensity=gain*pulse*565
+   bounce.intensity=variant===1?0:gain*(crack*109+19*strain+242*pulse)
    rake.position.set(-1.05-.17*rise,1.51+.01*rise,4.04+.28*rise)
    rake.intensity=variant===1?0:gain*rise*(4.8+.34*Math.sin(29*t)+.18*Math.cos(19*t))
   },
   before(renderer,camera,yaw,pitch,zoom){
-   focus=pose(camera,time,yaw,pitch,zoom,blast)
-   shutter.copy(camera)
-   pose(shutter,time-1/48,yaw,pitch,zoom,blast)
-   motion.multiplyMatrices(shutter.projectionMatrix,shutter.matrixWorldInverse)
-    .multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
+   inspecting=yaw!==0||pitch!==0||zoom!==1
+   focus=pose(camera,state.t,yaw,pitch,zoom,state)
+   // Center a 180-degree shutter around the sample instead of smearing
+   // by a one-sided velocity. Freeze it when inspecting a free angle.
+   for(let i=0;i<2;i++){
+    if(inspecting){motion[i].identity();continue}
+    shutter.copy(camera)
+    pose(shutter,state.t+(i-.5)/48,yaw,pitch,zoom,state)
+    motion[i].multiplyMatrices(shutter.projectionMatrix,shutter.matrixWorldInverse)
+     .multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
+   }
   },
   render(renderer,camera,mode){
-   post(renderer,camera,mode,time,focus,motion,blast)
+   post(renderer,camera,mode,state,focus,motion,inspecting)
   }
  }
 }

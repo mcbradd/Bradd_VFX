@@ -1,5 +1,5 @@
 import {T,V,tau,mesh,world,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease,geometry} from './boiler-metal.js?v=7'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease,geometry} from './boiler-metal.js?v=8'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
 const blackbody=()=>new T.MeshBasicMaterial({color:0x000000})
@@ -230,7 +230,7 @@ function hotJoint(){
  const strip=mesh(geo,material,1.348,1.61,1.984,world)
  strip.castShadow=false
  return (t,heat,blast)=>{
-  const split=ease(10.33,13.09,t)
+  const split=ease(9.85,13.31,t)
   strip.visible=heat>0&&split>0&&blast<.043
   strip.scale.z=Math.max(.001,split)
   strip.scale.y=.61+.51*split
@@ -240,6 +240,53 @@ function hotJoint(){
 
 // A single cylindrical chart split along the riveted joint. Each plate keeps
 // the same UVs all the way through the release and has a freshly cut edge.
+// Evaluate in undeformed plate coordinates. The rib is a fixed boundary,
+// with quadratic flex out to the cut. Inverse-transpose the local Jacobian
+// so the metal highlight follows the same wave as the bolts and shadow.
+function bendingSkin(group,sign,mid,radius){
+ batch(group,true)
+ const hinge=radius*sin(.56)
+ const streams=[]
+ for(const child of group.children){
+  if(!child.isMesh)continue
+  const {position,normal}=child.geometry.attributes
+  position.setUsage(T.DynamicDrawUsage)
+  normal.setUsage(T.DynamicDrawUsage)
+  const rest=position.array.slice()
+  const profile=new Float32Array(rest.length)
+  for(let i=0;i<rest.length;i+=3){
+   const y=sign*rest[i+1],z=rest[i+2]
+   const v=Math.min(1,Math.max(0,1-y/hinge))
+   const buckle=1+.19*cos(6*(z-mid))+.052*sin(14*z)
+   profile[i]=v*v*buckle
+   profile[i+1]=v<1?-2*sign*v*buckle/hinge:0
+   profile[i+2]=v*v*(-1.14*sin(6*(z-mid))+.728*cos(14*z))
+  }
+  streams.push({position,normal,rest,basis:normal.array.slice(),profile})
+  child.geometry.computeBoundingSphere()
+  child.geometry.boundingSphere.radius+=.38
+ }
+ let previous=0
+ return (age,preload)=>{
+  const curl=ease(0,.172,age)
+  const bend=.023*preload+curl*(.144+.023*sin(9*mid)+.068*sin(age*19)*Math.exp(-age*3))
+  if(previous===bend)return
+  previous=bend
+  const lift=sign*.49*curl
+  for(const {position,normal,rest,basis,profile} of streams){
+   const p=position.array,n=normal.array
+   if(bend===0){p.set(rest);n.set(basis)}
+   else for(let i=0;i<p.length;i+=3){
+    const dx=profile[i]*bend,dy=profile[i+1]*bend,dz=profile[i+2]*bend
+    p[i]=rest[i]+dx;p[i+1]=rest[i+1]+lift*dx
+    const x=basis[i],y=(basis[i+1]-dy*x)/(1+lift*dy),z=basis[i+2]-dz*(x+lift*y)
+    const scale=1/Math.sqrt(x*x+y*y+z*z+1e-20)
+    n[i]=x*scale;n[i+1]=y*scale;n[i+2]=z*scale
+   }
+   position.needsUpdate=normal.needsUpdate=true
+  }
+ }
+}
 function jacket(root,m){
  const plates=[],radius=1.323
  const joint=hotJoint()
@@ -302,17 +349,23 @@ function jacket(root,m){
  mesh(new T.CylinderGeometry(1.236,1.236,4.63,72,1,true),m.graphite,0,0,-.31,root).rotation.x=PI/2
  const core=blackbody()
  mesh(new T.CylinderGeometry(1.243,1.243,4.58,24,1,true,PI/2-.34,.68),core,0,0,-.31,root).rotation.x=PI/2
- for(const {p} of plates){root.remove(p);p.position.y=1.61;world.add(p);batch(p)}
- return (t,heat,blast)=>{
+ for(const plate of plates){
+  const {p,sign,mid}=plate
+  root.remove(p);p.position.y=1.61;world.add(p)
+  plate.bend=bendingSkin(p,sign,mid,radius)
+ }
+ return (t,heat,blast,strain)=>{
+  const preload=heat>0?strain*(1-ease(0,.16,blast)):0
   joint(t,heat,blast)
   const power=heat*8*ease(0,.076,blast)*Math.exp(-Math.max(0,blast-.1)*1.35)
   core.color.setRGB(power,.31*power,.045*power)
-  for(const {p,sign,mid} of plates){
+  for(const {p,sign,mid,bend} of plates){
    const age=Math.max(0,blast-.025*(2-mid))
    // The upper and lower skins peel away about their riveted ribs.
    // Their outer lips stay at the hinge so no sheet can fly overhead.
-   const swing=ease(0,.224,age)
-   const angle=swing*sign*(.74+.14*sin(mid*4)+.11*sin(15*age)*Math.exp(-age*2.6))
+   bend(age,preload)
+   const swing=ease(0,.214,age)
+   const angle=swing*sign*(.59+.14*sin(mid*4)+.11*sin(15*age)*Math.exp(-age*2.6))
    const x=radius*cos(.56),y=sign*radius*sin(.56)
    p.rotation.z=angle
    p.position.set(x-x*cos(angle)+y*sin(angle),1.61+y-x*sin(angle)-y*cos(angle),0)
@@ -321,8 +374,29 @@ function jacket(root,m){
 }
 function debris(m){
  const count=74
- const chunks=new T.InstancedMesh(new T.DodecahedronGeometry(1),m.slag,count)
- chunks.frustumCulled=false;fx.add(chunks)
+ // Torn rolled strips and chips have distinct profiles. Give the strips
+ // thickness and a permanent curl before their ballistic rotation.
+ const strip=new T.Shape()
+ for(const [i,p] of [[-.92,-.31],[-.36,-.52],[.57,-.37],[.93,-.44],[.72,.12],
+                      [.87,.39],[.08,.31],[-.24,.46],[-.86,.34]].entries()){
+  if(i)strip.lineTo(...p)
+  else strip.moveTo(...p)
+ }
+ strip.closePath()
+ const fold=new T.ExtrudeGeometry(strip,{depth:.116,bevelSegments:1,bevelSize:.014,bevelThickness:.017})
+ const pos=fold.attributes.position
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),y=pos.getY(i)
+  pos.setZ(i,pos.getZ(i)-.14+.34*x*x+.25*x*y)
+ }
+ fold.computeVertexNormals()
+ const chips=new T.InstancedMesh(new T.DodecahedronGeometry(1),m.slag,count)
+ const strips=new T.InstancedMesh(fold,m.graphite,count)
+ for(const group of [chips,strips]){
+  group.frustumCulled=false
+  group.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  fx.add(group)
+ }
  const flying=Array.from({length:count},(_,i)=>{
   const front=i%3===0,r=.017+rand()**3*.141
   return {r,delay:rand()*.23,v:V(front?rand()*7-3:1.2+rand()*5,rand()*6-.7,front?3.1+rand()*6.2:rand()*6-1.5),
@@ -339,19 +413,28 @@ function debris(m){
  hero.forEach(([origin,v,r],i)=>{flying[i]={origin,v,r,delay:.04+.014*i}})
  const matrix=new T.Object3D()
  return blast=>{
-  chunks.visible=blast>0
-  if(!chunks.visible)return
-  let i=0
-  for(const {r,delay,v,origin} of flying){
+  chips.visible=strips.visible=blast>0
+  if(!chips.visible)return
+  chips.count=strips.count=0
+  for(let i=0;i<count;i++){
+   const {r,delay,v,origin}=flying[i]
+   const metal=i%3!==2
    const dt=blast-delay
    if(dt<=0)continue
-   matrix.position.copy(origin).addScaledVector(v,dt)
-   matrix.position.y=Math.max(r*.56,matrix.position.y-4.905*dt*dt)
-   matrix.rotation.set(7*dt,v.y+3*dt,v.x*dt)
-   matrix.scale.set(1.45*r,.62*r,r);matrix.updateMatrix()
-   chunks.setMatrixAt(i++,matrix.matrix)
+   // Analytic first impact, short rebound and rapid loss of horizontal speed.
+   const clearance=.88*r
+   const hit=(v.y+Math.sqrt(v.y*v.y+19.62*(origin.y-clearance)))/9.81
+   const after=Math.max(0,dt-hit),rebound=.29*(9.81*hit-v.y)
+   const travel=Math.min(hit,dt)+.66*(1-Math.exp(-5*after))/5
+   matrix.position.copy(origin).addScaledVector(v,travel)
+   matrix.position.y=after>0?clearance+Math.max(0,after*(rebound-4.905*after)):
+    origin.y+dt*(v.y-4.905*dt)
+   matrix.rotation.set(7*travel,v.y+3*travel,v.x*travel)
+   matrix.scale.set(metal?1.72*r:1.23*r,metal?1.19*r:.67*r,r);matrix.updateMatrix()
+   const chunks=metal?strips:chips
+   chunks.setMatrixAt(chunks.count++,matrix.matrix)
   }
-  chunks.count=i;chunks.instanceMatrix.needsUpdate=true
+  chips.instanceMatrix.needsUpdate=strips.instanceMatrix.needsUpdate=true
  }
 }
 export function vessel(m){
@@ -363,9 +446,9 @@ export function vessel(m){
  batch(failure.front)
  const tear=jacket(root,m),shards=debris(m)
  batch(root)
- return {update(t,heat,blast){
+ return {update(t,heat,blast,strain){
   coals.color.setRGB(heat*1.52,heat*.274,heat*.0053)
   glow.color.setRGB(heat*2.4,heat*.51,heat*.05)
-  failure.update(blast,heat);tear(t,heat,blast);shards(blast)
+  failure.update(blast,heat);tear(t,heat,blast,strain);shards(blast)
  }}
 }

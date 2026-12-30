@@ -13,7 +13,7 @@ export function cinders(){
  attribute vec4 seed;
  varying vec2 shape;
  varying vec3 light;
- uniform float age,heat,clock,gain;
+ uniform float age,heat,clock,gain,puff;
  const vec3 source=vec3(0.,1.03,2.22);
  vec3 fragment(float dt,vec3 velocity){
   vec3 p=vec3(1.1,.38+seed.y*.56,1.37)+velocity*((1.-exp(-2.75*dt))/2.75);
@@ -23,7 +23,7 @@ export function cinders(){
  }
  vec3 ember(float dt){
   return source+vec3((seed.x-.5)*(.62+.31*dt)+.06*sin(dt*9.+seed.w*8.),
-                    dt*dt*(.56+seed.y),dt*(.43+.31*seed.x));
+                    dt*dt*(.56+seed.y)*(1.-.55*puff),dt*(.43+.31*seed.x+.93*puff*seed.w));
  }
  void main(){
   bool coal=gl_InstanceID<68;
@@ -47,13 +47,14 @@ export function cinders(){
  void main(){
   float falloff=(1.-abs(shape.y*2.-1.))*smoothstep(0.,.94,shape.x);
   gl_FragColor=vec4(light*falloff,1.);
- }`,{age:-1,clock:0,gain:1,heat:0},
+ }`,{age:-1,heat:0,clock:0,gain:1,puff:0},
  {side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
  mat.forceSinglePass=true
  const trails=new T.Mesh(geometry,mat)
  trails.frustumCulled=false
  fx.add(trails)
- return (clock,gain,age,heat)=>{
+ return (clock,gain,age,heat,puff)=>{
+  mat.uniforms.puff.value=puff
   geometry.instanceCount=age>0?count:68
   trails.visible=gain>0&&(age>0||heat>0)
   mat.uniforms.age.value=age

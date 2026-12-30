@@ -1,10 +1,10 @@
 import {warmDriver} from '../driver.js?v=1'
-import {entries} from './studies.js?v=7'
+import {entries} from './studies.js?v=8'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='smoke'?'?v=7':'?v=foam1'
+const mediaVersion=key=>key==='smoke'?'?v=8':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -34,21 +34,37 @@ const preview=get('preview')
 preview.poster=id+'-stage.webp'+mediaVersion(id)
 preview.muted=true
 let launched=false
+let waterLaps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
+const track=boiler&&!capture?(await import('./boiler-player.js?v=8')).soundtrack(
+ preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
+const readout=document.createElement('span')
+if(boiler){
+ readout.className='counter'
+ readout.setAttribute('aria-hidden','true')
+ get('time').before(readout)
+}
+function showTime(){
+ get('time').value=Math.round(time*100)
+ if(boiler){
+  readout.textContent=time.toFixed(2)+'s'
+  get('time').setAttribute('aria-valuetext',time.toFixed(2)+' seconds')
+ }
+}
 preview.ontimeupdate=()=>{
  if(!launched&&active&&preview.currentTime){
   time=(start+preview.currentTime)%duration
-  get('time').value=Math.round(time*100)
+  showTime()
  }
 }
 function previewPlayback(){
+ if(track)return track.play()
  if(launched)return
  if(active){
    if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4'+mediaVersion(id)
    preview.play().catch(()=>{if(!launched)play(false)})
  }else preview.pause()
 }
-let waterLaps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
-get('time').value=time*100
+showTime()
 function buttons(group,names,change){
  const el=get(group)
  for(const [i,name] of names.entries()){
@@ -61,8 +77,8 @@ buttons('variants',options,i=>{
  variant=i
  if(boiler&&active&&i===3&&time<13.3){
   time=13.35
-  get('time').value=Math.round(time*100)
-  if(!launched)preview.currentTime=time
+  showTime()
+  track?.seek(time)
  }
 })
 buttons('passes',['Final','Clay','Mesh','Effects','Split'],i=>{
@@ -76,14 +92,20 @@ function play(state){
 }
 play(active)
 get('play').onclick=()=>{
- if(!launched&&active&&preview.readyState>=2)time=(start+preview.currentTime)%duration
- get('time').value=Math.round(time*100)
+ if(active&&(!launched||track&&!preview.muted)&&preview.readyState>=2){
+  time=(start+preview.currentTime)%duration;dirty=true
+ }
+ showTime()
  play(!active);previewPlayback()
 }
 previewPlayback()
 get('time').oninput=e=>{
  play(false);time=e.target.value/100;dirty=true
- if(!launched){
+ if(track){
+  track.play();track.seek(time)
+  readout.textContent=time.toFixed(2)+'s'
+  get('time').setAttribute('aria-valuetext',time.toFixed(2)+' seconds')
+ }else if(!launched){
   preview.pause()
   if(preview.hasAttribute('src'))preview.currentTime=(time-start+duration)%duration
  }
@@ -106,7 +128,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=boiler?import('./boiler.js?v=7'):id==='water'?import('./water.js?v=foam3'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=boiler?import('./boiler.js?v=8'):id==='water'?import('./water.js?v=foam3'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
@@ -176,7 +198,9 @@ async function run(){
  }
  if(active){
  if(id==='water'&&time+dt>=duration)waterLaps++
- time=(time+dt)%duration;get('time').value=Math.round(time*100)}
+ time=(track?track.read(time+dt):time+dt)%duration
+ showTime()
+ }
  if(dirty||active){
  const d=zoom*demo.distance
  camera.position.copy(demo.target).add(V(d*Math.sin(yaw)*Math.cos(pitch),d*Math.sin(pitch),d*Math.cos(yaw)*Math.cos(pitch)))
@@ -213,7 +237,8 @@ async function run(){
   const fade=canvas.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})
   await fade.finished.catch(()=>{})
  }
- preview.pause()
+ if(track)track.handoff()
+ else preview.pause()
  preview.hidden=true
  if(id==='water'&&preview.networkState===preview.NETWORK_LOADING){preview.removeAttribute('src');preview.load()}
 }

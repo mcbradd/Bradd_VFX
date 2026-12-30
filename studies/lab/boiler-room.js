@@ -1,5 +1,5 @@
 import {T,mesh,rand} from './common.js'
-import {pivot,stem,shaft,rivet,bar,flange,bead,nut,pipe,wheel,batch} from './boiler-metal.js?v=7'
+import {pivot,stem,shaft,rivet,bar,flange,bead,nut,pipe,wheel,batch} from './boiler-metal.js?v=8'
 const {PI}=Math
 
 function stanchion(root,m,x,z,yaw=0){
@@ -151,7 +151,7 @@ export function foundry(m){
   bar(9.54,.374,.074,m.plate,1.71,5.987,z,root).castShadow=false
  }
  for(const x of [-1.847,1.843,4.25])bar(.223,.296,14.42,m.cool,x,5.656,3.25,root).castShadow=false
- const post=pivot(4.528,0,4.0,root)
+ const post=pivot(4.83,0,4.0,root)
  post.rotation.y=.018
  stanchion(post,m,0,0)
  shaft(.071,.332,m.cool,-.275,1.522,-.063,post).rotation.y=-PI/2

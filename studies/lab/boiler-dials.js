@@ -1,5 +1,5 @@
 import {T,mesh,mat,tau} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=7'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=8'
 const {PI,cos,sin}=Math
 
 function printedFace(map){
@@ -116,8 +116,8 @@ export function instruments(m){
  stem(.033,7.72,m.steel,-.713,1.91,-.197,back)
  header(gauges,m)
  const {paint,warning}=printedFace(m.dial)
- const glass=new T.MeshPhysicalMaterial({roughness:.14,metalness:0,color:0x83909c,
-   transparent:true,opacity:.054,depthWrite:false,clearcoat:.65,clearcoatRoughness:.09,ior:1.52})
+ const glass=new T.MeshPhysicalMaterial({roughness:.105,metalness:0,color:0x92a7b9,
+   transparent:true,opacity:.083,depthWrite:false,clearcoat:.65,clearcoatRoughness:.09,ior:1.52})
  const dials=[.18,.08,.12].map((yaw,i)=>{
   const g=pivot((i-1)*.45,0,0,gauges)
   g.rotation.y=yaw
@@ -129,12 +129,15 @@ export function instruments(m){
  // Measured poses in degrees clockwise from twelve. The hands rebound after
  // the first discharge. Evaluate from shot time for repeatable reverse seeks.
  const poses=[-135,-126,-96,-66,-39,-7,18,43,73,98,123,135,128,84,13,-7,-15,-25,-31,-40,-47,-54,-59,-64,-68,-71]
- function update(t){
+ function update(t,air,low){
   warning.value=.30+2.05*T.MathUtils.clamp((t-.62)/.82,0,1)
   hands.forEach((n,i)=>{
    const k=Math.min(poses.length-1,Math.max(0,8*(t-i*.018)))
    const lo=Math.floor(k),a=T.MathUtils.lerp(poses[lo],poses[Math.ceil(k)],k-lo)
-   n.rotation.z=-(a+.72*sin(47*t+i)+3.8*sin(4*t+i)*ease(2,3,t))*PI/180
+   const click=Math.max(0,t-.1-i*.012)
+   const tap=7.4*Math.exp(-13*click)*sin(59*click)
+   const rattle=air*(.45+1.2*low)*sin(47*t+i)+3.8*sin(4*t+i)*ease(2,3,t)
+   n.rotation.z=-(a+tap+rattle)*PI/180
   })
  }
  function cutaway(camera){back.visible=bank.worldToLocal(camera.position.clone()).z>-.22}

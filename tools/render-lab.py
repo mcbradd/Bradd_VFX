@@ -1,13 +1,18 @@
-"""Capture a short silent preview from each study in the gallery."""
+"""Capture a preview from each study in the gallery."""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import sys,base64,subprocess
+import sys,base64,subprocess,os
 folder=Path(__file__).resolve().parents[1]/'studies/lab'
 with sync_playwright() as p:
  b=p.chromium.launch(channel='chrome')
  t=b.new_page(viewport={'width':1250,'height':900},reduced_motion='reduce')
  for shot in sys.argv[2:] or 'water fire smoke walker silk arc engine meadow clock'.split():
   boiler=shot=='smoke'
+  video=folder/(shot+'.mp4')
+  if boiler:
+   from pressure_audio import analyse
+   source=Path(os.environ.get('BOILER_SOURCE',video))
+   analyse(source,folder/'assets/boiler-drive.json')
   t.set_viewport_size(dict(width=1888,height=1450) if boiler else dict(width=1250,height=900))
   t.goto(sys.argv[1].rstrip('/')+'/studies/lab/?study='+shot+('&capture' if boiler else ''))
   t.wait_for_selector('#status:text("orbit")')
@@ -33,13 +38,17 @@ with sync_playwright() as p:
    encoding=['-crf','18','-preset','slow','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709']
    # Keep BT.709 signalling in the stream when the source JPEG carries an ICC profile.
    encoding+=['-bsf:v','h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1']
+  # Copy only original AAC, leaving out source pictures, covers and metadata.
+  sound=['-i',str(source),'-map','0:v:0','-map','1:a:0','-map_metadata','-1','-c:a','copy','-movie_timescale','96000'] if boiler else []
+  output=video.with_suffix('.new.mp4') if boiler else video
   command=['ffmpeg','-y','-loglevel','error','-f','image2pipe','-framerate',str(fps),
-           '-c:v','mjpeg','-i','pipe:0','-vf',video_filter,'-c:v','libx264',*encoding,
-           '-pix_fmt','yuv420p','-movflags','+faststart',str(folder/(shot+'.mp4'))]
+           '-c:v','mjpeg','-i','pipe:0',*sound,'-vf',video_filter,'-c:v','libx264',*encoding,
+           '-pix_fmt','yuv420p','-movflags','+faststart',str(output)]
   with subprocess.Popen(command,stdin=subprocess.PIPE) as proc:
    for n in range(1,362 if boiler else 451 if water else 81):
     proc.stdin.write(base64.b64decode(t.evaluate('n=>snap(n)',n)))
   if proc.returncode:raise subprocess.CalledProcessError(proc.returncode,command)
+  if boiler:output.replace(video)
   if water:
    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(folder/'water.mp4'),'-vf','scale=512:-2','-crf','25','-movflags','+faststart',str(folder/'water-small.mp4')],check=True)
   print(shot,len(cover),flush=True)
