@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iteration 31
+
+[Exact Ashfall suit delivery and indexed wire inspection](perf-iteration31.md) includes all six public measurements, loader experiments, recovery and buffer costs.
+
 ## Iteration 30
 
 [Surveyor pose and shadow reuse](perf-iteration30.md) covers paused camera work, startup trials, corrected Pressure comparisons and the replacement Ashfall suit.

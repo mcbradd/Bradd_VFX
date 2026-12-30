@@ -1,7 +1,7 @@
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=2901'
 import {stageSpace} from './ashfall/stage-space.js?v=2'
 import {runtime} from './ashfall/runtime.js?v=2901'
-import {createPerformer} from './ashfall/performer.js?v=3501'
+import {createPerformer} from './ashfall/performer.js?v=3534'
 import {createValley} from './ashfall/valley.js?v=2901'
 import {createHatch} from './ashfall/hatch.js?v=2901'
 import {createVent} from './ashfall/vent.js?v=2901'
@@ -9,6 +9,7 @@ import {createMeteor} from './ashfall/meteor.js?v=2901'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
+ // The loader observes context loss locally. Check the field once at the join.
  const tracking=fetch(new URL('./ashfall/pose.json?v=1',import.meta.url)).then(r=>r.json())
  const meshes=beginMeshes(gl,field)
  const [valley,vent,performer,hatch,meteor]=await Promise.all([
