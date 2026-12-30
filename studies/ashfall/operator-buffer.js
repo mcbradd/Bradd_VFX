@@ -1,4 +1,4 @@
-const layout={"file":28097896,"source":"d7321946449bc0361a662c58463a34c3b360f10a81a2fda2cd90545cf9af17a9","palette":["hips","waist","chest","neck","head","thighL","shinL","kneeL","footL","thighR","shinR","kneeR","footR","Helmet_Hose1_R","Helmet_Hose2_R","Helmet_Hose3_R","Helmet_Hose4_R","Helmet_Hose5_R","Helmet_Hose6_R","Helmet_Hose7_R","Helmet_Hose8_R","Helmet_Hose9_R","Helmet_Hose1_L","Helmet_Hose2_L","Helmet_Hose3_L","Helmet_Hose4_L","Helmet_Hose5_L","Helmet_Hose6_L","Helmet_Hose7_L","Helmet_Hose8_L","Helmet_Hose9_L","legFoldL_1_0","legFoldL_1_1","legFoldL_2_0","legFoldL_2_1","legFoldL_3_0","legFoldL_3_1","legFoldL_4_0","legFoldL_4_1","legFoldL_5_0","legFoldL_5_1","legFoldL_6_0","legFoldL_6_1","legFoldL_7_0","legFoldL_7_1","legFoldR_1_0","legFoldR_1_1","legFoldR_2_0","legFoldR_2_1","legFoldR_3_0","legFoldR_3_1","legFoldR_4_0","legFoldR_4_1","legFoldR_5_0","legFoldR_5_1","legFoldR_6_0","legFoldR_6_1","legFoldR_7_0","legFoldR_7_1","Lclavicle","Lupper","Lfore","Lcup","Lfold_01_0","Lfold_01_1","Lfold_02_0","Lfold_02_1","Lfold_03_0","Lfold_03_1","Lfold_04_0","Lfold_04_1","Lfold_05_0","Lfold_05_1","Lfold_06_0","Lfold_06_1","Lfold_07_0","Lfold_07_1","Lfold_08_0","Lfold_08_1","Lfold_09_0","Lfold_09_1","Lfold_10_0","Lfold_10_1","Lfold_11_0","Lfold_11_1","Ltwist1","Ltwist2","Ltwist3","Ltwist4","Lguard","Lhand","Lindex1","Lindex2","Lindex3","Lmiddle1","Lmiddle2","Lmiddle3","Lring1","Lring2","Lring3","Llittle1","Llittle2","Llittle3","Lthumb1","Lthumb2","Lthumb3","Rclavicle","Rupper","Rfore","Rcup","Rfold_01_0","Rfold_01_1","Rfold_02_0","Rfold_02_1","Rfold_03_0","Rfold_03_1","Rfold_04_0","Rfold_04_1","Rfold_05_0","Rfold_05_1","Rfold_06_0","Rfold_06_1","Rfold_07_0","Rfold_07_1","Rfold_08_0","Rfold_08_1","Rfold_09_0","Rfold_09_1","Rfold_10_0","Rfold_10_1","Rfold_11_0","Rfold_11_1","Rtwist1","Rtwist2","Rtwist3","Rtwist4","Rguard","Rhand","Rindex1","Rindex2","Rindex3","Rmiddle1","Rmiddle2","Rmiddle3","Rring1","Rring2","Rring3","Rlittle1","Rlittle2","Rlittle3","Rthumb1","Rthumb2","Rthumb3"],"points":204308,"corners":796128,"counts":[104580,156505,156505,156505,253,721,374405],"bytes":10476068,"sizes":[2203199,2950479,4037104],"mesh":"9c06e8631f66fb964f444586e8710616d32724667ce24189ef4d04150273bfdf","images":"22b828c61aa31f71f97909b7530c91f520859faf34d9581d5adc6616b7c92575","helmet":[[116904,184512],[318216,7320],[329556,7320]],"mirror":[108702,156505,435600,615864]}
+const layout={"file":28097896,"source":"d7321946449bc0361a662c58463a34c3b360f10a81a2fda2cd90545cf9af17a9","palette":["hips","waist","chest","neck","head","thighL","shinL","kneeL","footL","thighR","shinR","kneeR","footR","Helmet_Hose1_R","Helmet_Hose2_R","Helmet_Hose3_R","Helmet_Hose4_R","Helmet_Hose5_R","Helmet_Hose6_R","Helmet_Hose7_R","Helmet_Hose8_R","Helmet_Hose9_R","Helmet_Hose1_L","Helmet_Hose2_L","Helmet_Hose3_L","Helmet_Hose4_L","Helmet_Hose5_L","Helmet_Hose6_L","Helmet_Hose7_L","Helmet_Hose8_L","Helmet_Hose9_L","legFoldL_1_0","legFoldL_1_1","legFoldL_2_0","legFoldL_2_1","legFoldL_3_0","legFoldL_3_1","legFoldL_4_0","legFoldL_4_1","legFoldL_5_0","legFoldL_5_1","legFoldL_6_0","legFoldL_6_1","legFoldL_7_0","legFoldL_7_1","legFoldR_1_0","legFoldR_1_1","legFoldR_2_0","legFoldR_2_1","legFoldR_3_0","legFoldR_3_1","legFoldR_4_0","legFoldR_4_1","legFoldR_5_0","legFoldR_5_1","legFoldR_6_0","legFoldR_6_1","legFoldR_7_0","legFoldR_7_1","Lclavicle","Lupper","Lfore","Lcup","Lfold_01_0","Lfold_01_1","Lfold_02_0","Lfold_02_1","Lfold_03_0","Lfold_03_1","Lfold_04_0","Lfold_04_1","Lfold_05_0","Lfold_05_1","Lfold_06_0","Lfold_06_1","Lfold_07_0","Lfold_07_1","Lfold_08_0","Lfold_08_1","Lfold_09_0","Lfold_09_1","Lfold_10_0","Lfold_10_1","Lfold_11_0","Lfold_11_1","Ltwist1","Ltwist2","Ltwist3","Ltwist4","Lguard","Lhand","Lindex1","Lindex2","Lindex3","Lmiddle1","Lmiddle2","Lmiddle3","Lring1","Lring2","Lring3","Llittle1","Llittle2","Llittle3","Lthumb1","Lthumb2","Lthumb3","Rclavicle","Rupper","Rfore","Rcup","Rfold_01_0","Rfold_01_1","Rfold_02_0","Rfold_02_1","Rfold_03_0","Rfold_03_1","Rfold_04_0","Rfold_04_1","Rfold_05_0","Rfold_05_1","Rfold_06_0","Rfold_06_1","Rfold_07_0","Rfold_07_1","Rfold_08_0","Rfold_08_1","Rfold_09_0","Rfold_09_1","Rfold_10_0","Rfold_10_1","Rfold_11_0","Rfold_11_1","Rtwist1","Rtwist2","Rtwist3","Rtwist4","Rguard","Rhand","Rindex1","Rindex2","Rindex3","Rmiddle1","Rmiddle2","Rmiddle3","Rring1","Rring2","Rring3","Rlittle1","Rlittle2","Rlittle3","Rthumb1","Rthumb2","Rthumb3"],"points":204308,"corners":796128,"counts":[104580,156505,156505,156505,253,721,374405],"bytes":10476068,"sizes":[2203199,2950479,4037104],"mesh":"f298eb5fdc5ebdc96d067519992885ae41c47b720054021b5debe4790225c00d","images":"22b828c61aa31f71f97909b7530c91f520859faf34d9581d5adc6616b7c92575","helmet":[[116904,184512],[318216,7320],[329556,7320]],"mirror":[108702,156505,435600,615864]}
 export const names=layout.palette
 export const boneCount=layout.counts[4],weightCount=layout.counts[5]
 export const tableBytes=(boneCount+weightCount)*16
@@ -72,7 +72,7 @@ function restore(bytes,compact=false){
     start<0||first<0||start>=points||first>=corners||first%3||corners%3||
     2*points-start!==layout.points||2*corners-first!==layout.corners))
    throw Error('Invalid suit mirror span')
- if(header.getUint32(0,true)!==(mirror?0x41303453:0x41373353)||header.getUint32(4,true)!==layout.points||
+ if(header.getUint32(0,true)!==(mirror?0x41313453:0x42313453)||header.getUint32(4,true)!==layout.points||
     header.getUint32(8,true)!==layout.corners||layout.counts.some((count,k)=>header.getUint32(12+4*k,true)!==count))
    throw Error('Mismatched suit geometry')
  let offset=40
@@ -98,41 +98,39 @@ function restore(bytes,compact=false){
  function vector(size){
    const rows=points
    const result=new Uint32Array(layout.points*size)
-   const order=new Uint32Array(rows),tmp=new Uint32Array(rows)
-   const buckets=new Uint32Array(512)
-   let src=order,dst=tmp
-   for(let i=0;i<rows;i++)src[i]=i
-   for(let col=0;col<3;col++){
-     buckets.fill(0)
-     for(let i=0;i<rows;i++){
-       const code=bytes[offset+i]|bytes[offset+rows+i]<<8
-       if(code>511)throw Error('Invalid suit vector prefix')
-       result[i*size+col]=code<<23
-       buckets[code]++
-     }
-     offset+=rows*2
-     let cursor=0
-     for(let b=0;b<512;b++){
-       const n=buckets[b]
-       buckets[b]=cursor
-       cursor+=n
-     }
-     for(let i=0;i<rows;i++){
-       const index=src[i]
-       dst[buckets[result[index*size+col]>>>23]++]=index
-     }
-     const swap=src
-     src=dst
-     dst=swap
+   const floats=new Float32Array(result.buffer)
+   const rounded=new Float32Array(1),bits=new Uint32Array(rounded.buffer)
+   const plane=rows*3
+   function mantissa(i){
+     const value=bytes[i]|bytes[i+rows]<<8|bytes[i+2*rows]<<16
+     if(value>=0x800000)throw Error('Invalid suit vector mantissa')
+     return value
    }
-   for(let col=0;col<3;col++){
-     for(let i=0;i<rows;i++){
-       const low=bytes[offset+i]|bytes[offset+rows+i]<<8|bytes[offset+2*rows+i]<<16
-       if(low>=0x800000)throw Error('Invalid suit vector mantissa')
-       result[src[i]*size+col]|=low
+   for(let i=0,j=0;i<rows;i++,j+=size){
+     let axis=0,largest=-1
+     for(let col=0;col<3;col++){
+       const at=offset+col*2*rows+i
+       const code=bytes[at]|bytes[at+rows]<<8
+       if(code>511||(code&255)===255)throw Error('Invalid suit vector prefix')
+       result[j+col]=code<<23
+       if((code&255)>largest){axis=col;largest=code&255}
      }
-     offset+=rows*3
+     const a=j+(axis+1)%3,b=j+(axis+2)%3
+     const start=offset+6*rows+i
+     result[a]|=mantissa(start+plane)
+     result[b]|=mantissa(start+2*plane)
+     // Use the packer's operation order. The correction recovers every
+     // mantissa bit, even on vectors that are not exactly unit length.
+     const x=floats[a],y=floats[b]
+     const rest=Math.max(0,Math.min(1,(1-x*x)-y*y))
+     let p=1
+     for(let k=0;k<5;k++)p=.5*(p+rest/p)
+     rounded[0]=p
+     const code=mantissa(start)
+     const delta=(code>>>1)^-(code&1)
+     result[j+axis]|=(bits[0]+delta)&0x7fffff
    }
+   offset+=15*rows
    if(size===4){
      for(let i=0;i<rows;i++)
        result[i*4+3]=0x3f800000|(((bytes[offset+(i>>3)]>>>(i&7))&1)<<31)
@@ -244,7 +242,7 @@ function expandSkin(model){
 async function packed(names,controller,check,compact){
  if(names.length!==layout.palette.length||names.some((name,i)=>name!==layout.palette[i]))throw Error('Mismatched palette')
  const [geometry,images]=await Promise.all([
-   download('./operator.geo?v=6408',layout.bytes,layout.mesh,controller,true,check).then(bytes=>restore(bytes,compact)),
+   download('./operator.geo?v=6418',layout.bytes,layout.mesh,controller,true,check).then(bytes=>restore(bytes,compact)),
    download('./operator.maps?v=6408',layout.sizes.reduce((a,b)=>a+b),layout.images,controller,false,check).then(bytes=>{
      let start=0
      return layout.sizes.map(size=>{

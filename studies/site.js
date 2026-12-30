@@ -1,4 +1,5 @@
 import {isMuted, rememberMute, muteBadge} from '../sound.js'
+import {loadWave} from './wave.js'
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 const studio=$('#studio'), canvas=$('#film')
@@ -321,7 +322,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   if(cinema)endShot()
   const previous=index
   index=(i+shots.length)%shots.length
-  if(index!==previous){mix=null;media=null}
+  if(index!==previous){mixController?.abort();mix=null;media=null}
   const shot=shots[index], name=names[index]
   $('#sequence').hidden=!shot.frames||fallback
   $('#sequence').disabled=true
@@ -378,7 +379,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=82812923537638408')
+    const {createStage,warmDriver}=await import('./stage.js?v=82812923537638418')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -557,14 +558,32 @@ function setSound(on){
   sound.textContent=on?'Sound on':muted?'Sound off':'Play sound'
   sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
 }
+let mixController
 async function loadMix(){
-  const response=await fetch(soundtrack())
-  if(!response.ok)throw new Error('Audio unavailable')
-  const buffer=await audio.decodeAudioData(await response.arrayBuffer())
-  // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
-  if(buffer.numberOfChannels!==2||buffer.sampleRate!==audio.sampleRate||
-    Math.abs(buffer.length-mixDuration*buffer.sampleRate)>=1)throw new Error('Unexpected audio format')
-  return buffer
+  const ctx=audio, name=names[index], wav=soundtrack()
+  const controller=mixController=new AbortController()
+  const {signal}=controller
+  const deadline=setTimeout(()=>controller.abort(),15000)
+  try{
+    let bytes
+    if(globalThis.crypto?.subtle&&globalThis.DecompressionStream){
+      bytes=await loadWave(name,import.meta.url,signal)
+    }else{
+      const response=await fetch(wav,{signal})
+      if(!response.ok)throw Error('Audio unavailable')
+      bytes=await response.arrayBuffer()
+    }
+    if(signal.aborted)throw Error('Cancelled soundtrack')
+    const buffer=await ctx.decodeAudioData(bytes)
+    if(signal.aborted||ctx!==audio)throw Error('Stale soundtrack')
+    // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
+    if(buffer.numberOfChannels!==2||buffer.sampleRate!==ctx.sampleRate||
+      Math.abs(buffer.length-mixDuration*buffer.sampleRate)>=1)throw Error('Unexpected audio format')
+    return buffer
+  }finally{
+    clearTimeout(deadline)
+    if(mixController===controller)mixController=null
+  }
 }
 function playMix(buffer){
   const node=audio.createBufferSource()
@@ -656,7 +675,7 @@ async function startSound(hold=false,automatic=false){
     }else playMix(result[1])
     setSound(true)
   }catch(error){
-    if(mix===pending&&ticket===audioTicket)mix=null
+    if(mix===pending&&ticket===audioTicket){mixController?.abort();mix=null}
     if(ticket!==audioTicket)return
     if(media?.paused&&error.name==='AbortError')return pauseShot()
     if(automatic&&error.name==='NotAllowedError'){

@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iteration 41
+
+[Vector prediction, WAV restoration and Pressure comparison](perf-iteration41.md) covers both browser transport changes and the rejected shader trial.
+
 ## Iteration 40
 
 [Exact arm geometry and startup experiments](perf-iteration40.md) records the packing invariant, counterexamples, 1080p comparisons and rejected motion and import trials.

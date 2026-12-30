@@ -92,12 +92,12 @@ def main():
         scope = run(arrays, indices, parts)
         assert scope["mirror"] == [prefix-3, prefix, 0, 3]
         assert scope["counts"][0] == (prefix-1 if repeat and prefix <= 65536 else prefix)
-        assert scope["decoded"][:4] == b"S40A"
+        assert scope["decoded"][:4] == b"S41A"
         if prefix > 65536:
             assert scope["distinct"](arrays[0][:prefix])[1] is None
         elif prefix == 65536:
             assert scope["distinct"](arrays[0][:prefix])[1][-1] == 65535
-        print("Exact S40A", prefix, "positions", scope["counts"][0])
+        print("Exact S41A", prefix, "positions", scope["counts"][0])
     arrays, indices, parts = synthetic(4, False)
     for k in [3, 4, 5]:
         changed = [a.copy() for a in arrays]
@@ -108,7 +108,7 @@ def main():
         assert scope["mirror"] == [1, 4, 0, 3]
     for invalid in [[], None, [[]], ["L_bad"], [["L_test", 0, "0", 3, 1, 3, "left"]], parts[:1]]:
         scope = run(arrays, indices, invalid)
-        assert scope["mirror"] is None and scope["decoded"][:4] == b"S37A"
+        assert scope["mirror"] is None and scope["decoded"][:4] == b"S41B"
     for doc in [{}, {"extras": {}}, {"extras": None}]:
         scope["doc"] = doc
         assert scope["arm_pair"]() is None
@@ -116,8 +116,8 @@ def main():
         modified = [a.copy() for a in arrays]
         modified[k][4, 3] ^= 128
         scope = run(modified, indices, parts)
-        assert scope["mirror"] is None and scope["decoded"][:4] == b"S37A"
-    print("Malformed metadata and changed sign bits fall back to S37A")
+        assert scope["mirror"] is None and scope["decoded"][:4] == b"S41B"
+    print("Malformed metadata and changed sign bits fall back to S41B")
 
 
 if __name__ == "__main__":

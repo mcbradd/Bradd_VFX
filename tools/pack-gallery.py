@@ -41,6 +41,19 @@ html = refresh(html, '<style id="gallery-styles">', '\n'.join(map(source, styles
 dependency, controls = source(gallery / 'site.js').split('\n', 1)
 if dependency != "import {isMuted, rememberMute, muteBadge} from '../sound.js'":
     raise ValueError('Update the gallery dependency list before packing')
+wave_import, controls = controls.split('\n', 1)
+if wave_import != "import {loadWave} from './wave.js'":
+    raise ValueError('Missing gallery audio dependency')
+wave = source(gallery / 'wave.js')
+assets = json.loads(wave.splitlines()[0].split('=', 1)[1])
+for name, item in assets.items():
+    for ext, key in [('wav', 'sha'), ('wgp', 'packedSHA')]:
+        if hashlib.sha256((gallery / (name + '.' + ext)).read_bytes()).hexdigest() != item[key]:
+            raise SystemExit('Refresh audio with python tools/pack-gallery-audio.py')
+    if ("./" + item['wav']) not in controls:
+        raise SystemExit('The native and Web Audio soundtrack versions must match')
+# The gallery already ships the controls inline. Avoid a module fetch on play.
+controls = 'const loadWave=(()=>{\n' + wave.replace('export ', '') + '\nreturn loadWave\n})()\n' + controls
 tag, = re.findall(r'<script type="module" data-source="site\.js\?v=\d+">', html)
 html = refresh(html, tag, source(root / 'sound.js') + '\n' + controls)
 # Flatten each scene's static imports at build time. The visitor only

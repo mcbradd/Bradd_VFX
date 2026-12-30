@@ -76,8 +76,6 @@ def compress(parts):
     return block
 
 
-# Reorder only the encoded mantissas. Stable LSD radix sort in the browser
-# restores the same prefix order, including ties and signed zeros.
 def reflected(source,k):
     value=source.copy()
     sign=np.uint32(0x80000000)
@@ -118,12 +116,45 @@ mirror=arm_pair()
 points=mirror[1] if mirror else n
 corners=mirror[3] if mirror else count
 
+# Keep all 23 bits. Only the transport representation changes.
+def prediction(data):
+    # Use original word order for the stable tie break. Keep the same two
+    # subtractions and five rounded divisions in the JS inverse.
+    rows=np.arange(len(data))
+    axis=((data>>23)&255).argmax(axis=1)
+    coords=data.view('<f4').astype('<f8')
+    assert np.isfinite(coords).all()
+    x=coords[rows,(axis+1)%3]
+    y=coords[rows,(axis+2)%3]
+    rest=np.clip((1.0-x*x)-y*y,0.,1.)
+    p=np.ones(len(data))
+    for _ in range(5):
+        p=.5*(p+rest/p)
+    return rows,axis,p.astype('<f4').view('<u4')&0x7fffff
+
+def residual(data):
+    rows,axis,guess=prediction(data)
+    low=data&0x7fffff
+    d=(low[rows,axis]-guess)&0x7fffff
+    low[rows,axis]=((d<<1)^(0-(d>>22)))&0x7fffff
+    return low
+
+def inverse(data):
+    rows,axis,guess=prediction(data)
+    item=data[rows,axis]
+    code=item&0x7fffff
+    delta=(code>>1)^(0-(code&1))
+    data[rows,axis]=(item&0xff800000)|((guess+delta)&0x7fffff)
+    return data
+
 def vector(arr,k):
     w=arr.view('<u4')
     xyz=w[:,:3].copy()
     top=xyz>>23
-    order=np.lexsort(top.T)
-    low=xyz[order]&0x7fffff
+    # Put residuals together without a sort. Ties choose the first axis.
+    axis=(top&255).argmax(axis=1)
+    low=residual(xyz)[np.arange(len(xyz))[:,None],(axis[:,None]+np.arange(3))%3]
+    low=low.astype('<u4',copy=False)
     yield lanes(top.astype('<u2'))
     yield low.view('u1').reshape(len(arr),3,4)[:,:,:3].transpose(1,2,0).tobytes()
     if k==2:
@@ -158,7 +189,7 @@ for k,arr in enumerate(arrays):
 code,delta,num=elements()
 blocks.extend([code,delta])
 counts.append(num)
-header=struct.pack('<4sII7I',b'S40A' if mirror else b'S37A',n,count,*counts)
+header=struct.pack('<4sII7I',b'S41A' if mirror else b'S41B',n,count,*counts)
 encoded=compress([header,*blocks])
 decoded=gzip.decompress(encoded)
 assert decoded[:40]==header
@@ -178,11 +209,10 @@ def restore_vector(k):
     low=np.frombuffer(read(n*9),'u1').reshape(3,3,n).astype('<u4')
     mantissa=(low[:,0]|(low[:,1]<<8)|(low[:,2]<<16)).T
     assert np.all(mantissa<0x800000)
-    order=np.arange(n)
-    for axis in range(3):
-        order=order[np.argsort(prefix[order,axis],kind='stable')]
+    axis=(prefix&255).argmax(axis=1)
     vec=prefix<<23
-    vec[order]|=mantissa
+    vec[np.arange(n)[:,None],(axis[:,None]+np.arange(3))%3]|=mantissa
+    inverse(vec)
     if k==2:
         sign=np.unpackbits(np.frombuffer(read((n+7)//8),'u1'),bitorder='little')[:n].astype('<u4')
         vec=np.column_stack((vec,0x3f800000|(sign<<31)))
@@ -246,7 +276,7 @@ runtime=target/'operator-buffer.js'
 script=runtime.read_text(encoding='utf-8')
 assert script.startswith('const layout=')
 assert "const widths=[3,3,4,2,4,4]" in script and "const types=[5126,5126,5126,5126,5121,5126]" in script
-assert "download('./operator.geo?v=6408'" in script and "download('./operator.maps?v=6408'" in script
+assert "download('./operator.geo?v=6418'" in script and "download('./operator.maps?v=6408'" in script
 line='const layout='+json.dumps(meta,separators=(',',':'))
 outputs=[('operator.geo',encoded),('operator.maps',photos)]
 if 'edges' in doc.get('extras',{}):

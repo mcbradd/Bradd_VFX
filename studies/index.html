@@ -131,7 +131,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=6408","ashfall/mesh-jobs.js?v=6408","ashfall/stage-space.js?v=6408","ashfall/runtime.js?v=6408","ashfall/performer.js?v=6408","ashfall/operator-buffer.js?v=6408","ashfall/valley.js?v=6408","ashfall/plumes.js?v=6408","ashfall/flight-world.js?v=6408","ashfall/caldera.js?v=6408","ashfall/ground.js?v=6408","ashfall/hatch.js?v=6408","ashfall/habitat.js?v=6408","ashfall/vent.js?v=6408","ashfall/meteor.js?v=6408"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=7283539","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=4135","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=6418","ashfall/mesh-jobs.js?v=6408","ashfall/stage-space.js?v=6408","ashfall/runtime.js?v=6408","ashfall/performer.js?v=6418","ashfall/operator-buffer.js?v=6418","ashfall/valley.js?v=6408","ashfall/plumes.js?v=6408","ashfall/flight-world.js?v=6408","ashfall/caldera.js?v=6408","ashfall/ground.js?v=6408","ashfall/hatch.js?v=6408","ashfall/habitat.js?v=6408","ashfall/vent.js?v=6408","ashfall/meteor.js?v=6408"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=7283539","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=4135","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -139,7 +139,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=82812923537638408').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=82812923537638418').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -1137,6 +1137,114 @@ export function bindVideo(video) {
   })
 }
 document.querySelectorAll('video[src$="film.mp4"],video[data-src="reel.mp4"]').forEach(bindVideo)
+const loadWave=(()=>{
+const waveAssets={"ashfall":{"wav":"ashfall.wav?v=1","packet":"ashfall.wgp?v=ce29b5f017be6cba20be22a9118d5e78a7ddacb382d83b36121055c25a871eba","bytes":1925602,"packedBytes":1120127,"header":270,"frames":481333,"order":2,"zig":1,"sha":"46a928b08e663a53e47dd549972eddcb8809fec0a629ba1c2695a195a7aa03dc","packedSHA":"ce29b5f017be6cba20be22a9118d5e78a7ddacb382d83b36121055c25a871eba"},"redline":{"wav":"redline.wav?v=2","packet":"redline.wgp?v=58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176","bytes":1925376,"packedBytes":1675686,"header":44,"frames":481333,"order":1,"zig":0,"sha":"7fdfc5de77dea066bfaec802f519f1b6dc11b7ce4ed2e0d32e082c8ed8441be8","packedSHA":"58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176"}}
+
+function bounded(promise,signal){
+ return new Promise((resolve,reject)=>{
+   const abort=()=>reject(Error('Gallery audio cancelled'))
+   signal.addEventListener('abort',abort,{once:true})
+   promise.then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort))
+   if(signal.aborted)abort()
+ })
+}
+
+function restore(data,asset){
+ const {frames,bytes,header,order,zig}=asset
+ if(data.byteLength!==bytes||header+4*frames!==bytes||header<44||header%2||
+    (order!==1&&order!==2)||data[0]!==82||data[1]!==73||data[2]!==70||data[3]!==70)
+   throw Error('Invalid gallery audio packet')
+ const result=new Uint8Array(bytes)
+ result.set(data.subarray(0,header))
+ const out=new DataView(result.buffer)
+ const lo=header,hi=header+frames,sideLo=hi+frames,sideHi=sideLo+frames
+ let dm=0,ds=0,m=0,s=0
+ for(let i=0,j=header;i<frames;i++,j+=4){
+   let a=data[lo+i]|data[hi+i]<<8,b=data[sideLo+i]|data[sideHi+i]<<8
+   if(zig){
+     a=(a>>>1)^-(a&1)
+     b=(b>>>1)^-(b&1)
+   }
+   if(order===2){
+     dm=(dm+a)&65535
+     ds=(ds+b)&65535
+     a=dm;b=ds
+   }
+   m=(m+a)&65535
+   s=(s+b)&65535
+   const left=m-((s<<16)>>17)
+   out.setUint16(j,left,true)
+   out.setUint16(j+2,left+s,true)
+ }
+ return result.buffer
+}
+
+async function verify(data,asset){
+ if(data.byteLength!==asset.bytes)throw Error('Unexpected gallery WAV length')
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
+ const actual=Array.from(hash,v=>v.toString(16).padStart(2,'0')).join('')
+ if(actual!==asset.sha)throw Error('Gallery WAV digest mismatch')
+ return data
+}
+
+async function readWave(stream,size,signal){
+ const reader=stream.getReader(),data=new Uint8Array(size)
+ let offset=0
+ const stop=()=>{reader.cancel().catch(()=>{})}
+ signal.addEventListener('abort',stop,{once:true})
+ try{
+   while(!signal.aborted){
+     const {done,value}=await reader.read()
+     if(done)break
+     if(value.byteLength>size-offset)throw Error('Oversized gallery audio')
+     data.set(value,offset);offset+=value.byteLength
+   }
+   if(signal.aborted||offset!==size)throw Error('Incomplete gallery audio')
+   return data
+ }catch(error){
+   stop()
+   throw error
+ }finally{signal.removeEventListener('abort',stop)}
+}
+
+async function loadWave(name,base,signal){
+ const asset=waveAssets[name]
+ if(!asset)throw Error('Unknown gallery soundtrack')
+ if(!globalThis.crypto?.subtle)throw Error('Gallery audio verification unavailable')
+ const check=()=>{if(signal.aborted)throw Error('Gallery audio cancelled')}
+ check()
+ if(globalThis.DecompressionStream){
+   const controller=new AbortController()
+   const stop=()=>controller.abort()
+   signal.addEventListener('abort',stop,{once:true})
+   const timer=setTimeout(stop,7500)
+   try{
+     const response=await bounded(fetch(new URL(asset.packet,base),{signal:controller.signal}),controller.signal)
+     if(!response.ok||!response.body)throw Error('Missing gallery packet')
+     const inflated=response.body.pipeThrough(new DecompressionStream('gzip'))
+     const bytes=await bounded(readWave(inflated,asset.bytes,controller.signal),controller.signal)
+     const result=await bounded(verify(restore(bytes,asset),asset),controller.signal)
+     check()
+     if(controller.signal.aborted)throw Error('Expired gallery audio')
+     return result
+   }catch(error){check()}
+   finally{
+     clearTimeout(timer)
+     signal.removeEventListener('abort',stop)
+     stop()
+   }
+ }
+ check()
+ const response=await bounded(fetch(new URL(asset.wav,base),{signal}),signal)
+ if(!response.ok||!response.body)throw Error('Missing original gallery audio')
+ const bytes=await bounded(readWave(response.body,asset.bytes,signal),signal)
+ check()
+ const result=await bounded(verify(bytes.buffer,asset),signal)
+ check()
+ return result
+}
+return loadWave
+})()
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 const studio=$('#studio'), canvas=$('#film')
@@ -1459,7 +1567,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   if(cinema)endShot()
   const previous=index
   index=(i+shots.length)%shots.length
-  if(index!==previous){mix=null;media=null}
+  if(index!==previous){mixController?.abort();mix=null;media=null}
   const shot=shots[index], name=names[index]
   $('#sequence').hidden=!shot.frames||fallback
   $('#sequence').disabled=true
@@ -1516,7 +1624,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=82812923537638408')
+    const {createStage,warmDriver}=await import('./stage.js?v=82812923537638418')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -1695,14 +1803,32 @@ function setSound(on){
   sound.textContent=on?'Sound on':muted?'Sound off':'Play sound'
   sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
 }
+let mixController
 async function loadMix(){
-  const response=await fetch(soundtrack())
-  if(!response.ok)throw new Error('Audio unavailable')
-  const buffer=await audio.decodeAudioData(await response.arrayBuffer())
-  // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
-  if(buffer.numberOfChannels!==2||buffer.sampleRate!==audio.sampleRate||
-    Math.abs(buffer.length-mixDuration*buffer.sampleRate)>=1)throw new Error('Unexpected audio format')
-  return buffer
+  const ctx=audio, name=names[index], wav=soundtrack()
+  const controller=mixController=new AbortController()
+  const {signal}=controller
+  const deadline=setTimeout(()=>controller.abort(),15000)
+  try{
+    let bytes
+    if(globalThis.crypto?.subtle&&globalThis.DecompressionStream){
+      bytes=await loadWave(name,import.meta.url,signal)
+    }else{
+      const response=await fetch(wav,{signal})
+      if(!response.ok)throw Error('Audio unavailable')
+      bytes=await response.arrayBuffer()
+    }
+    if(signal.aborted)throw Error('Cancelled soundtrack')
+    const buffer=await ctx.decodeAudioData(bytes)
+    if(signal.aborted||ctx!==audio)throw Error('Stale soundtrack')
+    // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
+    if(buffer.numberOfChannels!==2||buffer.sampleRate!==ctx.sampleRate||
+      Math.abs(buffer.length-mixDuration*buffer.sampleRate)>=1)throw Error('Unexpected audio format')
+    return buffer
+  }finally{
+    clearTimeout(deadline)
+    if(mixController===controller)mixController=null
+  }
 }
 function playMix(buffer){
   const node=audio.createBufferSource()
@@ -1794,7 +1920,7 @@ async function startSound(hold=false,automatic=false){
     }else playMix(result[1])
     setSound(true)
   }catch(error){
-    if(mix===pending&&ticket===audioTicket)mix=null
+    if(mix===pending&&ticket===audioTicket){mixController?.abort();mix=null}
     if(ticket!==audioTicket)return
     if(media?.paused&&error.name==='AbortError')return pauseShot()
     if(automatic&&error.name==='NotAllowedError'){
