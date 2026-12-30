@@ -22,7 +22,7 @@
   <link rel="preload" href="../realtime/data/salt-circuit/station/flats/surface.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/salt-circuit/station/pilot/surface.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/salt-circuit/station/pilot/optics.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=16">
+  <link rel="modulepreload" href="../realtime/player.js?v=17">
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/scenes/salt/station.js">
   <link rel="modulepreload" href="../realtime/scenes/salt/pilot.js">
@@ -198,7 +198,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=16').catch(() => {
+      import('../realtime/player.js?v=17').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

@@ -1,6 +1,6 @@
 import {packedBuffer} from '../packed.js'
 import { makeEyes } from './eyes.js'
-import { extendWoodland } from './woodland-set.js?v=2'
+import { extendWoodland, woodlandGrain } from './woodland-set.js?v=3'
 /** Load closed, painted world-space surfaces and their calibrated camera and skeletal motion. */
 async function fetchData(url, kind, signal) {
   const response = await fetch(url, {signal})
@@ -213,7 +213,11 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
   let dressing, cast
   try {
     await yieldBuild(signal)
-    if (woods) dressing = extendWoodland(T,root,spec,woods,shared)
+    if (woods) {
+      shared.grain = await shared.grainReady
+      signal?.throwIfAborted()
+      dressing = extendWoodland(T,root,spec,woods,shared)
+    }
     await yieldBuild(signal)
     if (slug==='forest-delivery') cast = forestCast(T,root,spec,resources)
     for (const {mesh} of objects) {
@@ -251,7 +255,7 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
 
 export async function createCapturedFilm(context, slug, keys) {
   const { THREE: T } = context
-  const shared = {}
+  const shared = {grainReady: slug==='forest-delivery' ? woodlandGrain(context) : null}
   const loaded = await Promise.allSettled(keys.map(key => loadShot(context, slug, key, shared)))
   const shots = loaded.filter(r => r.status === 'fulfilled').map(r => r.value)
   const error = loaded.find(r => r.status === 'rejected')

@@ -1,3 +1,22 @@
+// Use the reference raster for consistent detail across canvas backends.
+// Keep procedural generation available if the pair cannot be decoded.
+export async function woodlandGrain({assetURL,signal}) {
+  const images=['moss','bark'].map(name=>{
+    const image=new Image()
+    image.crossOrigin='anonymous'
+    image.src=assetURL('data/forest-delivery/'+name+'.webp')
+    return image
+  })
+  const cancel=()=>images.forEach(image=>image.removeAttribute('src'))
+  const timeout=setTimeout(cancel,15000)
+  signal?.addEventListener('abort',cancel,{once:true})
+  try {
+    await Promise.all(images.map(image=>image.decode()))
+    if(images.every(image=>image.naturalWidth===512&&image.naturalHeight===512))return images
+  } catch { cancel() }
+  finally { clearTimeout(timeout); signal?.removeEventListener('abort',cancel) }
+}
+
 /** Build the miniature forest around the calibrated clearing. */
 export function extendWoodland(T, root, spec, woods, shared) {
   const night = spec.key === 90, amber = spec.key === 180
@@ -9,7 +28,7 @@ export function extendWoodland(T, root, spec, woods, shared) {
   woods.wrapS = T.RepeatWrapping
 
   // Tileable moss and bark microdetail for surfaces absent from the directed view.
-  function surface(bark) {
+  function paint(bark) {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 512
     const ctx = canvas.getContext('2d')
@@ -35,7 +54,12 @@ export function extendWoodland(T, root, spec, woods, shared) {
         }
       }
     }
-    const map=new T.CanvasTexture(canvas)
+    return canvas
+  }
+  function surface(bark) {
+    const image=shared.grain?.[Number(bark)] ?? paint(bark)
+    const map=new T.Texture(image)
+    map.needsUpdate=true
     map.colorSpace=T.SRGBColorSpace
     map.wrapS=map.wrapT=T.RepeatWrapping
     map.anisotropy=4
@@ -45,7 +69,8 @@ export function extendWoodland(T, root, spec, woods, shared) {
   // state after painting them so every leaf keeps its original placement.
   shared.mossMap ??= surface(false)
   shared.barkMap ??= surface(true)
-  shared.afterPaint ??= seed
+  // Seed after two textures, each with 14,500 ellipses and seven samples.
+  shared.afterPaint ??= shared.grain ? 1826729033 : seed
   seed=shared.afterPaint
   const {mossMap,barkMap}=shared
   const tint = new T.Color(night ? 0x376bb6 : amber ? 0xffd07c : 0xe7e8cc)

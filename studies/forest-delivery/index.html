@@ -17,19 +17,21 @@
   </script>
   <link rel="modulepreload" href="../realtime/vendor/three.core.js">
   <link rel="modulepreload" href="../realtime/vendor/three.module.js">
-  <link rel="modulepreload" href="../realtime/scenes/forest-delivery.js?v=3">
+  <link rel="modulepreload" href="../realtime/scenes/forest-delivery.js?v=4">
   <link rel="preload" href="../realtime/data/forest-delivery/20/shot.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/forest-delivery/90/shot.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/forest-delivery/180/shot.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/forest-delivery/20/woods.webp" as="image" crossorigin>
   <link rel="preload" href="../realtime/data/forest-delivery/90/woods.webp" as="image" crossorigin>
   <link rel="preload" href="../realtime/data/forest-delivery/180/woods.webp" as="image" crossorigin>
+  <link rel="preload" href="../realtime/data/forest-delivery/moss.webp" as="image" crossorigin>
+  <link rel="preload" href="../realtime/data/forest-delivery/bark.webp" as="image" crossorigin>
   <link rel="preload" href="../realtime/data/forest-delivery/20/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
   <link rel="preload" href="../realtime/data/forest-delivery/90/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
   <link rel="preload" href="../realtime/data/forest-delivery/180/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="../realtime/player.js?v=16">
+  <link rel="modulepreload" href="../realtime/player.js?v=17">
   <!-- Film dependencies -->
-  <link rel="modulepreload" href="../realtime/capture/film.js?v=2">
+  <link rel="modulepreload" href="../realtime/capture/film.js?v=3">
   <link rel="modulepreload" href="../realtime/capture/woodland-weather.js">
   <link rel="modulepreload" href="../../sound.js">
   <link rel="modulepreload" href="../realtime/clock.mjs">
@@ -37,7 +39,7 @@
   <link rel="modulepreload" href="../realtime/compositor.js?v=2">
   <link rel="modulepreload" href="../realtime/packed.js">
   <link rel="modulepreload" href="../realtime/capture/eyes.js">
-  <link rel="modulepreload" href="../realtime/capture/woodland-set.js?v=2">
+  <link rel="modulepreload" href="../realtime/capture/woodland-set.js?v=3">
   <!-- End film dependencies -->
 </head>
 <body>
@@ -184,7 +186,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=16').catch(() => {
+      import('../realtime/player.js?v=17').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true
