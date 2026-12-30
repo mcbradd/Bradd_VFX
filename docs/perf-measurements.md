@@ -188,3 +188,30 @@ The homepage scored 99 and Redline 100. Three cold launches per page put the hom
 The [controlled tests](perf-gallery.md#redline--retained-mesh-memory-and-wireframe-inspection) saved 2,971,928 retained backing bytes per Redline load, including its homepage use. GPU buffer bytes in wireframe fell 39.8%. These are specific allocations. Normal adaptive playback GPU intervals moved from 5.90 to 5.07 ms on the homepage and 5.57 to 6.54 ms on Redline. Different render sizes prevent attributing those changes to the release.
 
 All 14 deployed files matched. The homepage handoff, Redline startup, construction, fidelity, mud, gallery input and dialogs passed. All 617 settled wireframe comparisons against the previous build were exact on the public release.
+
+## Six-route retest on Pages · 7e5d9de
+
+All six pages were tested against one release. Each has one desktop Lighthouse trace, three separate cold Chrome launches and a GPU timing run. Tide Pools fetched both new streams without requesting either original in Lighthouse and in four startup checks. See [the field tests](perf-tide.md#lossless-delivery-of-the-complete-tide-loop) for the controlled comparison. Preview traffic can vary between launches.
+
+The two packed files finished at 737 and 741 ms in the Lighthouse trace. The previous originals finished at 1,034 and 970 ms in a separate trace. Tide Pools transfer fell from 11,983,369 to 11,423,709 bytes. LCP rose from 522 to 1,633 ms and TBT from 171 to 245 ms. The median live marker across 2.919, 2.375 and 2.675 s was 332 ms later than the previous 2.343 s. Startup task duration rose from 784 to 863 ms. These non-concurrent samples show a transfer reduction with no demonstrated public timing gain.
+
+Compared with the first production audit, only Surveyor and the homepage reached the live marker sooner. All six transferred fewer bytes. Startup task duration increased on five of six. No route reached the requested 90% across load and resource metrics. Next, separate native shader costs from asset downloads, verify the visible output and input response after the marker, and reject any optimization that moves work past the measurement window.
+
+The clock records the scene's live class after a submitted draw. The compositor and input can follow later. Startup task samples run through the subsequent measurement call. The next four seconds start there. Heap is a point estimate. GPU medians cover timed draws on adaptive buffers, excluding earlier uploads. The original GPU reference used a local checkout. Negative changes denote reductions relative to the first audit.
+
+| Page | Iteration | Lighthouse | Live 3D s | Change | Lighthouse MB | Change | Startup tasks ms | Next 4 s tasks ms | Heap MB | GPU median ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Homepage | 20 | 100 | 4.417 | -9.8% | 2.48 | -47.1% | 531 | 700 | 8.02 | 6.17 |
+| Redline | 20 | 100 | 4.105 | +12.5% | 1.05 | -15.3% | 477 | 909 | 6.98 | 6.65 |
+| Tide Pools | 20 | 85 | 2.675 | +11.5% | 11.42 | -46.0% | 863 | 1356 | 18.70 | 3.79 |
+| Pressure | 20 | 72 | 6.761 | +27.7% | 10.72 | -40.5% | 2046 | 563 | 22.50 | 6.25 |
+| Ashfall | 20 | 88 | 2.283 | +22.2% | 2.04 | -17.0% | 734 | 415 | 3.10 | 8.58 |
+| Surveyor | 20 | 71 | 1.947 | -12.0% | 4.30 | -9.7% | 1467 | 605 | 18.24 | 4.59 |
+
+### Next experiments from local traces
+
+One instrumented cold launch per route on 7e5d9de recorded overlapping native D3DCompile spans. Their union before handoff covered 3.150 of 4.001 s on Redline and 3.046 of 4.015 s on the homepage. The longest individual pixel compile took 3.115 and 3.008 s. On Redline the car decoded by 910 ms. The road program was observed ready at 2.785 s and the street program at 3.875 s. Observation order can obscure when subsequent programs finished. The trace cannot establish the exact cost of each source program. Network routing disabled HTTP caching. These diagnostic launches are separate from the public series.
+
+Try isolating garage shading on the existing floating-point tile only after confirming program attribution. Preserve faced-ray coverage, tile edges, the mirror and camera movement. Count additional draws and compare both startup and settled playback. Reject a program split that degrades either path or defers work into input.
+
+In two preliminary Tide Pools pairs, submitting the isolated caustic receiver and main scene without waiting between them cut local marker time from 4.078 to 3.866 s and from 4.141 to 3.871 s. The test restores the original target before the main scene submission. The two world passes share materials and must keep separate readiness checks. This experiment is unpublished. Require repeated pairs, identical shader and target state, full playback, orbit and recovery comparisons, fallback without parallel compilation, and input checks before adoption.
