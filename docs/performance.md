@@ -174,3 +174,25 @@ Chrome on the local RTX 4090, with the original f123f12 and candidate bf4b605 at
 | Surveyor | 4.73 → 4.77 | 7.04 → 7.49 | 849,325 → 849,325 | 265.64 → 390.70 | 1170 → 1167 | 0 → 0 |
 
 Use `node tools/performance/gpu-time.mjs <output-folder> <site-root>` with Playwright, Chrome and EXT_disjoint_timer_query_webgl2. The timestamps measure a frame interval on the GPU beginning at the first instrumented submission. Buffer area is measured on the context, excluding intermediate targets. No scene demonstrated a 90% reduction. Redline showed the largest change in median GPU time, about 33%. One playback sample per build cannot establish a repeatable gain.
+
+## Sixth iteration · preview stalls and Tide Pools render passes
+
+The fifth homepage Lighthouse trace received 65,536 bytes of the second video segment before the 12-second deadline. The subsequent native fallback cost about 2.92 MB. A Redline module was also delayed. A single stalled segment can be retried, while an origin-wide delay may affect both attempts.
+
+### Preview policy and tests
+
+Keep the initial segment on its original path, including reuse of preloaded bytes. For a subsequent segment, reset a 1.5-second idle timer on each delivered chunk. If delivery stops during visible playback, abort that attempt and request the same segment once using a stable retry URL. Keep the absolute 12-second fallback deadline across both attempts. A handoff cancels either request. If the player times out while hidden or paused, defer native playback until visible resume. The media bytes, ordering and timestamps are unchanged. A retry may duplicate partial transfer and consumes stream processing time. It cannot guarantee a faster network.
+
+Run `node tools/performance/segment-retry.mjs` from the repository root with Express, Playwright and Chrome. The local server sent 65,536 bytes and held the response open. The homepage and Tide Pools passed 1.45 seconds of playback around 2.1 seconds after the stall, each with one retry and no full movie request. A slowly progressing 266,216-byte segment arrived once without a retry. Two stalled attempts discarded 131,072 bytes and triggered one native fallback. Pause, hidden timeout, paused timeout, handoff and release during retry also passed. These are controlled failure cases. They do not quantify average production latency.
+
+### GPU work
+
+Clay and Mesh replace every Tide Pools surface material. Keep the wave, impact and visible raindrop state current. Skip slope-map rasterization, refraction, caustics and reflection while their outputs have no consumers. Mesh is unlit, so retain its pending shadow updates. A Clay shadow refresh triggers another refresh on the next beauty draw. Effects and Split still prepare all original targets.
+
+In short local WebGL timer samples, Swell Clay and Mesh each went from 19 to 9 submissions. Rain went from 21 to 10. Final retained 20 and 22 respectively. The drawing buffer area remained 1,010,975 pixels. Median Swell Clay GPU time was 0.50 → 0.11 ms and Rain Clay was 1.40 → 0.26 ms. Short runs were noisy, especially for Final. These results apply to the two inspection passes only.
+
+The horizon is loaded asynchronously during orbit. Uncontrolled sequences sometimes paired different levels of detail. A test harness first held the horizon loaded and then held it unloaded in both versions, leaving the render code intact. All 84 pairs per state matched exactly at 1920 × 1080. The samples include all four variants, five passes, zoom and pitch extremes, and returns to Final. This does not prove parity for every continuous camera position.
+
+### Rejected Redline experiment
+
+In three cold Chrome processes per condition, the existing split backdrop reached interactive readiness in 4.35, 3.95 and 3.84 seconds. Linking the combined backdrop immediately took 7.41, 7.53 and 7.19 seconds. Retain the split startup and later upgrade. The 90% overall goals remain unmet.

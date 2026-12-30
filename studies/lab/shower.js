@@ -94,7 +94,7 @@ export function shower(mobile,field,uniforms){
    if(p)hits.push({p,r:.043+.035*b,amount:.38+.46*b,time})
   }
  }
- return {map:buffer.texture,contacts,draw(renderer,t,enabled){
+ return {map:buffer.texture,contacts,draw(renderer,t,enabled,renderSlopes=true){
   streaks.visible=enabled
   if(!enabled)return
   schedule()
@@ -119,6 +119,7 @@ export function shower(mobile,field,uniforms){
    if(!count)continue
    attribute.clearUpdateRanges();attribute.addUpdateRange(0,count*4);attribute.needsUpdate=true
   }
+  if(!renderSlopes)return
   const old=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha()
   renderer.setRenderTarget(buffer);renderer.setClearColor(0,0)
   renderer.render(rain,camera);renderer.setClearColor(old,alpha)

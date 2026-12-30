@@ -1,4 +1,4 @@
-import {streamPreview} from './preview.js?v=2'
+import {streamPreview} from './preview.js?v=3'
 import {warmDriver} from '../driver.js?v=1'
 import {entries} from './studies.js?v=traverse4'
 const get=id=>document.getElementById(id)
@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=rig1'):boiler?import('./boiler.js?v=pressure9m'):id==='water'?import('./water.js?v=tide5'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+const load=walker?import('./surveyor.js?v=rig1'):boiler?import('./boiler.js?v=pressure9m'):id==='water'?import('./water.js?v=pass6'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
@@ -355,7 +355,7 @@ async function run(){
  camera.lookAt(demo.target)
  demo.coastDetail?.(camera,pitch,inspecting&&(pass===0||pass===4),invalidate)
  if(!walker)demo.update(time,gain,variant,time+duration*laps)
- demo.before?.(renderer,camera,yaw,pitch,zoom)
+ demo.before?.(renderer,camera,yaw,pitch,zoom,pass)
  if(pass===4){
  const w=canvas.clientWidth,h=canvas.clientHeight
  const cut=Math.round(w*get("wipe").value/100)

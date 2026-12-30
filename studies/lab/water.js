@@ -1,5 +1,5 @@
 import {surf} from './surf.js?v=stone1'
-import {shower} from './shower.js?v=stone3'
+import {shower} from './shower.js?v=pass6'
 import {shoreline,wetness} from './wetness.js?v=3'
 import {stoneMaterial,stonePalette} from './stone.js?v=1'
 import {sunlight} from './sunlight.js?v=2'
@@ -644,7 +644,7 @@ export async function build(renderer,prepared){
  m.uniforms.focused.value=caustics.map
  const water=mesh(plane,m,0,0,0,fx);water.castShadow=false
  const size=new T.Vector2(),clipPlane=[new T.Plane(V(0,1,0),.035)]
- let shadowDirty=true
+ let shadowDirty=true,refreshBeauty=false
  renderer.domElement.addEventListener('webglcontextrestored',()=>{shadowDirty=true})
  return {get sky(){return loaded?sky:null},coastDetail,
  async warm(camera){
@@ -681,9 +681,22 @@ export async function build(renderer,prepared){
   // Its projection is fixed in world space, independent of the viewer.
   shadowDirty=impact.shadowChanged()||shadowDirty
  },
- before(renderer,camera){
+ before(renderer,camera,yaw,pitch,zoom,pass){
   renderer.getDrawingBufferSize(size)
   rollers.size(size.y)
+  // Clay and Mesh replace every surface shader. Keep visible drop
+  // geometry current, but skip the four maps only the beauty shader reads.
+  if(pass===1||pass===2){
+   rain.draw(renderer,m.uniforms.clock.value,m.uniforms.kind.value===2,false)
+   renderer.shadowMap.autoUpdate=false
+   // Wireframe is unlit. Leave its pending update for the next lit pass.
+   renderer.shadowMap.needsUpdate=pass===1&&shadowDirty
+   if(renderer.shadowMap.needsUpdate){
+    shadowDirty=false
+    refreshBeauty=true
+   }
+   return
+  }
   camera.updateMatrixWorld()
   inv.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   const resized=rt.width!==size.x||rt.height!==size.y
@@ -692,9 +705,9 @@ export async function build(renderer,prepared){
   renderer.shadowMap.autoUpdate=false
   rain.draw(renderer,m.uniforms.clock.value,m.uniforms.kind.value===2)
   caustics.draw(renderer)
-  renderer.shadowMap.needsUpdate=shadowDirty||resized
+  renderer.shadowMap.needsUpdate=shadowDirty||refreshBeauty||resized
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
-  shadowDirty=false
+  shadowDirty=refreshBeauty=false
   {
    const scale=mobile?.36:.5
    mirror.setSize(Math.ceil(size.x*scale),Math.ceil(size.y*scale))
