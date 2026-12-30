@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. Ashfall uses the hash route. Keep those links in the audit, including that hash. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Latest results
+
+See the [live launch and GPU measurements](perf-measurements.md) for a54942a and the [follow-up Pressure compiler traces](perf-measurements.md#thirteenth-iteration--isolate-the-startup-bottleneck). The requested 90% reductions remain open.
+
 ## Initial live desktop Lighthouse run
 
 Fresh Chrome profiles, Lighthouse desktop performance preset, production GitHub Pages, December 30 2026. Times are milliseconds. The report window may end before the scene has finished loading.
