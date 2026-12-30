@@ -71,3 +71,5 @@ The road shader uses the car's silt colors for two channels of shoulder runoff. 
 The elevated train uses perpendicular ray intersections for the carriage sides and ends. The trailing end has red marker lights and a central exit door. Check the passing traffic around 6.2 and 9.7 seconds and the rear of the train around 11.25 seconds.
 
 The force solver retains the original tire angles. For display and shutter sampling, each wheel's angular travel scales to the nearest complete revolution over 15 seconds. This keeps the parked frames still and the asymmetric wheel details aligned across the cut. Run `node studies/tests/redline-motion.mjs` to check both ends of the loop.
+
+The final lens pass uses the car depth mask to keep bodywork out of the out-of-focus background. It intersects camera rays with the pavement in axle coordinates to keep nearby tire marks sharp during the drift. The blur radius grows with distance from the footprint and the focal plane. Bright sources are isolated before downsampling and spread along two unequal diagonal axes. These optics apply to the finished image and its side of Split. The shutter solve and diagnostic passes stay separate.

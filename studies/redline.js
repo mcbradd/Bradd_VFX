@@ -4,7 +4,7 @@ import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlinePlayback, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=16'
 import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=33'
 import {fxLayers} from './redline-fx.js?v=25'
-import {createExposure} from './redline-post.js?v=9'
+import {createExposure} from './redline-post.js?v=10'
 
 // World coordinates are metres. The garage and the motorway are deliberately
 // oblique to each other. All cameras, including the one below the road, use

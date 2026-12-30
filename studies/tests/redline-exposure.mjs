@@ -10,7 +10,7 @@ const allowed=f=>Math.round(f)%12!==7
 
 function capture(width,coarse,quality){
   const height=Math.round(width*.44)
-  let draws,edges,links=0
+  let draws,edges,resolve,links=0
   const pose=(t,sampleX=0,sampleY=0)=>{
     assert(allowed(t*24),'reserved sample')
     return {camera:[0,1,5],car:[0,0,0],center:[.5,.5],yaw:0,pan:0,tilt:0,
@@ -37,7 +37,13 @@ function capture(width,coarse,quality){
     blendFunc(src,dst){
       if(blending)assert(src===gl.CONSTANT_ALPHA&&dst===gl.ONE_MINUS_CONSTANT_ALPHA)
     },
-    drawArrays(){if(accumulating)draws.at(-1).alpha=blending?alpha:1}
+    drawArrays(){
+      if(accumulating===1||accumulating===2)draws.at(-1).alpha=blending?alpha:1
+      else{
+        assert(!blending)
+        resolve.push(accumulating)
+      }
+    }
   },{get:(obj,key)=>obj[key]??noop})
   globalThis.matchMedia=()=>({matches:coarse})
   const batch={add(){links++;return {p:{},u:{filmNow:'filmNow',rotation:'rotation',accumulate:'accumulate'}}}}
@@ -45,6 +51,7 @@ function capture(width,coarse,quality){
   assert.equal(links,1)
   return f=>{
     assert(allowed(f))
+    resolve=[]
     edges=[]
     draws=[]
     expose(f/24,(t,x,y)=>{
@@ -52,6 +59,7 @@ function capture(width,coarse,quality){
       return pose(t,x,y)
     },{quality})
     assert(!blending)
+    assert.deepEqual(resolve,[3,0],"One isolated lens pass before the final resolve")
     // Undo the running mean to recover each draw's final contribution.
     let rest=1
     for(let i=draws.length-1;i>=0;i--){

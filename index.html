@@ -4,10 +4,10 @@
 <title>Bradd McBrearty — Technical Art Direction</title>
 <meta name="description" content="Play eight real-time VFX scenes, inspect five films and explore technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
-<link rel="preload" href="start.webp?v=16" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=44">
-<link rel="modulepreload" href="studies/stage.js?v=64">
-<link rel="modulepreload" href="studies/redline.js?v=57">
+<link rel="preload" href="start.webp?v=17" as="image" fetchpriority="high">
+<link rel="modulepreload" href="home.js?v=45">
+<link rel="modulepreload" href="studies/stage.js?v=65">
+<link rel="modulepreload" href="studies/redline.js?v=58">
 <link rel="stylesheet" href="folio.css?v=43">
 <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=33"></head><body>
 <header><a class="word" href="./">Bradd McBrearty</a><h1>Technical Art Direction</h1>
@@ -15,7 +15,7 @@
 <main>
 <section class="show" aria-label="Featured 3D scene">
 <div class="screen">
-<video muted playsinline loop poster="start.webp?v=16" preload="none" aria-hidden="true"></video>
+<video muted playsinline loop poster="start.webp?v=17" preload="none" aria-hidden="true"></video>
 <canvas id="surface" aria-label="Redline, a moving 3D race car. Drag to orbit."></canvas>
 
 <div class="caption"><h2>Redline</h2><div class="status"><b></b><span id="mode" role="status">3D Scene Loading<progress max="4" class="sceneBar" aria-label="3D Scene Loading"></progress></span><span class="orbit">Drag to orbit</span></div>
@@ -38,7 +38,7 @@
    play.querySelector('path').setAttribute('d',on?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
    if(!on||document.hidden)return video.pause()
    video.muted=true
-   if(!video.hasAttribute('src'))video.src='start.mp4?v=16'
+   if(!video.hasAttribute('src'))video.src='start.mp4?v=17'
    video.play().catch(()=>{
      if(id!==request)return
      preview(false)
@@ -134,4 +134,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=44"></script></body></html>
+<script type="module" src="home.js?v=45"></script></body></html>

@@ -8,10 +8,11 @@ void main(){
 }`
 const fragment=`#version 300 es
 precision highp float;
-uniform sampler2D image;
+uniform sampler2D image,background,highlights;
 uniform int accumulate;
 in vec2 uv;
-out vec4 pixel;
+layout(location=0) out vec4 pixel;
+layout(location=1) out vec4 lights;
 float luma(vec3 c){return dot(c,vec3(.282,.592,.126));}
 vec3 tap(vec2 p){return textureLod(image,p,0.).rgb;}
 uniform highp sampler2D carDepth;
@@ -98,8 +99,62 @@ vec3 glow(float level){
  float hi=max(s.r,max(s.g,s.b));
  return smoothstep(.31,.91,hi)*s*s;
 }
+// Focus follows the footprint in axle space. Projecting the pavement
+// here keeps the focus zone stable through banks, orbits and seeks.
+float blurRadius(){
+ if(depth(uv)<1.)return 0.;
+ vec3 ray=basisNow*vec3((uv-filmNow.xy)/filmNow.zw,-1.);
+ float focus=length(originNow-vec3(0.,.55,0.));
+ float plane=originNow.y/max(.00001,-ray.y);
+ vec2 ground=originNow.xz+ray.xz*plane;
+ float outside=length(max(abs(ground)-vec2(1.55,2.94),vec2(0.)));
+ float falloff=smoothstep(.32,5.7,outside);
+ float defocus=abs(1.-focus/plane);
+ float scale=min(float(textureSize(image,0).x)*.55,float(textureSize(image,0).y));
+ return scale*falloff*(.007+.015*min(1.,1.45*defocus));
+}
+// Mips carry premultiplied background radiance and aperture coverage.
+// Normalizing the disc avoids pulling paint across the roof and wing.
+vec3 defocus(vec3 sharp,float radius,vec2 texel){
+ if(radius<.45)return sharp;
+ float level=max(0.,log2(radius*.46));
+ vec4 sum=textureLod(background,uv,level);
+ vec2 axis=vec2(1.,0.);
+ for(int i=0;i<12;i++){
+   float r=sqrt((float(i)+.75)/12.);
+   sum+=textureLod(background,uv+texel*radius*r*axis*vec2(1.04,.96),level);
+   axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
+ }
+ vec3 soft=pow(max(sum.rgb/max(.01,sum.a),vec3(0.)),vec3(1./1.52));
+ return mix(sharp,soft,smoothstep(.45,1.55,radius)*smoothstep(.05,.7,sum.a));
+}
+// Two unequal oblique rays. Broader samples farther from the source
+// integrate thin lamp strips without copying crisp points along the ray.
+vec3 emitter(vec3 v){
+ float peak=max(v.r,max(v.g,v.b));
+ float white=min(v.r,min(v.g,v.b));
+ float intensity=smoothstep(.79,.99,peak)*(.09+.91*smoothstep(.74,.98,white));
+ return v*v*intensity;
+}
+vec3 streak(vec2 axis,float reach){
+ vec3 sum=vec3(0.);
+ for(int i=0;i<16;i++){
+   float f=(float(i)+.5)/16.;
+   vec2 delta=axis*(reach*f);
+   float lod=clamp(log2(max(1.,reach*(.032+.031*f))),.4,4.);
+   sum+=(textureLod(highlights,uv+delta,lod).rgb+textureLod(highlights,uv-delta,lod).rgb)*(1.-smoothstep(.04,1.,f));
+ }
+ return sum*.0625;
+}
 void main(){
+ lights=vec4(0.);
  vec3 c=tap(uv);
+ if(accumulate==3){
+   float visible=step(1.,depth(uv));
+   pixel=vec4(pow(c,vec3(1.52))*visible,visible);
+   lights=vec4(emitter(c),1.);
+   return;
+ }
  if(accumulate!=0){pixel=vec4(accumulate==2?integrate(c):c,1.);return;}
  // Along-edge filtering preserves the narrow running lights. A mild
  // cross filter also suppresses isolated sub-pixel droplet scintillation.
@@ -116,12 +171,13 @@ void main(){
  // Low-frequency light is drawn only from the current exposure. The
  // wider lobe catches wet highlights without whitening the black floor.
  vec3 bloom=.133*glow(1.45)+.142*glow(2.65)+.065*glow(4.15);
- // Slight background defocus. Reject taps near the car silhouette.
- if(depth(uv)>=1.){
-   float farDepth=min(min(depth(uv+2.*x),depth(uv-2.*x)),min(depth(uv+2.*y),depth(uv-2.*y)));
-   if(farDepth>=1.)c=mix(c,textureLod(image,uv,1.).rgb,.115);
- }
- c+=bloom*(1.-c);
+ float radius=blurRadius();
+ c=defocus(c,radius,texel);
+ float reach=min(.088/texel.x,.18/texel.y);
+ vec3 flare=2.35*streak(texel*vec2(.843,.538),reach)
+           +.81*streak(texel*vec2(-.538,.843),reach*.55);
+ flare=flare/(1.+2.6*flare);
+ c+=(bloom*mix(1.,.3,smoothstep(1.,6.,radius))+flare)*(1.-c);
  vec2 filmPos=uv*2.-1.;
  c*=1.-.067*smoothstep(.29,1.88,dot(filmPos,filmPos));
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
@@ -161,6 +217,7 @@ function transition(from,to,t,grid){
 export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,halfBase:1.64}){
  const {p:pipeline,u}=batch.add(vertex,fragment)
  const source=gl.createTexture(),sum=gl.createTexture(),buffer=gl.createFramebuffer()
+ const background=gl.createTexture(),highlights=gl.createTexture(),maskBuffer=gl.createFramebuffer()
  const extension=gl.getExtension('WEBGL_debug_renderer_info')
  const renderer=extension?gl.getParameter(extension.UNMASKED_RENDERER_WEBGL):''
  // The existing canvas budget already scales resolution. Reserve additional
@@ -172,11 +229,11 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
  const grid4=[[.375,.125],[-.125,.375],[-.375,-.125],[.125,-.375]]
  const grid2=[[.25,.25],[-.25,-.25]]
  let width=0,height=0,hasSum=false
- function allocate(tex){
+ function allocate(tex,mask=false){
    gl.bindTexture(gl.TEXTURE_2D,tex)
    // The shared canvas is opaque. Copying that RGB framebuffer into an
    // RGBA destination would be an invalid format combination on ANGLE.
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,width,height,0,gl.RGB,gl.UNSIGNED_BYTE,null)
+   gl.texImage2D(gl.TEXTURE_2D,0,mask?gl.RGBA8:gl.RGB8,width,height,0,mask?gl.RGBA:gl.RGB,gl.UNSIGNED_BYTE,null)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,5)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
@@ -188,7 +245,12 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    const {cos,sin}=Math
    let x=m.camera[0]-m.car[0],z=m.camera[2]-m.car[2],y=m.camera[1]
    let {pan,tilt,bank}=m
-   let lens=m.lens*Math.min(height,width*352/800)
+   const aspect=width/height
+   const wide=Math.max(0,Math.min(1,(aspect-.84)/.48))
+   const tall=1-wide*wide*(3-2*wide)
+   const scale=1+tall*(Math.min(.65,aspect)-1)
+   const center=m.directed===false?[.5,.5+.16*tall]:m.center
+   let lens=m.lens*Math.min(height*scale,width*352/800)
    const {yaw:dx=0,pitch:dy=0}=controls
    if(dx||dy){
      // Match arm(), angles(), basis() and lens() in redline-motion.
@@ -206,11 +268,11 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
      x=distance*sin(a)*cos(b)
      z=distance*cos(a)*cos(b)
      y=.55+distance*sin(b)
-     const d=Math.abs(cos(a-m.yaw))*2.7+Math.abs(sin(a-m.yaw))*1.16
+     const d=Math.abs(cos(a-m.yaw))*2.55+Math.abs(sin(a-m.yaw))*1.14
      const h=Math.max(0,sin(b)),extent=h*d
      const below=(extent+.55*cos(b))/(distance-cos(b)*d+.55*h)
-     const above=(extent+.63*cos(b))/(distance+cos(b)*d-.63*h)
-     const limit=.91*height*Math.min(m.center[1]/below,(1-m.center[1])/above)
+     const above=(extent+.71*cos(b))/(distance+cos(b)*d-.63*h)
+     const limit=.91*height*Math.min(center[1]/below,(1-center[1])/above)
      lens*=1-.18*ease(.06,.79,offset)
      lens+=Math.min(0,limit-lens)*ease(.01,.26,offset)
    }
@@ -223,13 +285,20 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
      -sb*cp-cb*st*sp,cb*ct,sb*sp-cb*st*cp,
      ct*sp,st,ct*cp
    ])
-   gl.uniform4f(film,m.center[0]+(m.sampleX||0),m.center[1]+(m.sampleY||0),lens/width,lens/height)
+   gl.uniform4f(film,center[0]+(m.sampleX||0),center[1]+(m.sampleY||0),lens/width,lens/height)
  }
  return (time,draw,controls)=>{
    gl.activeTexture(gl.TEXTURE0)
    if(width!==gl.drawingBufferWidth||height!==gl.drawingBufferHeight){
      width=gl.drawingBufferWidth
      height=gl.drawingBufferHeight
+     allocate(background,true)
+     gl.bindFramebuffer(gl.FRAMEBUFFER,maskBuffer)
+     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,background,0)
+     allocate(highlights,true)
+     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,highlights,0)
+     gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])
+     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
      allocate(source)
      hasSum=false
    }
@@ -261,7 +330,7 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    const moving=shutter>0
    let a=moving?pose(time-shutter/2):null
-   let bodyDepth
+   let lastPose
    for(let i=0;i<count;i++){
      const s=plan?.[i]
      const at=time+(s?s.mid:(i+.5)/count-.5)*shutter
@@ -272,7 +341,7 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
      gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,width,height)
      gl.bindVertexArray(null)
      gl.useProgram(pipeline)
-     bodyDepth=m.opaqueDepth
+     lastPose=m
      if(count===1)break
      gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
      gl.uniform1i(u.accumulate,moving?2:1)
@@ -317,10 +386,33 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    gl.generateMipmap(gl.TEXTURE_2D)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
    gl.activeTexture(gl.TEXTURE4)
-   gl.bindTexture(gl.TEXTURE_2D,bodyDepth)
+   gl.bindTexture(gl.TEXTURE_2D,lastPose.opaqueDepth)
    gl.uniform1i(u.carDepth,4)
+   if(!moving)camera(lastPose,u.originNow,u.basisNow,u.filmNow,controls)
+   // Isolate the background once per exposure, after shutter integration.
+   gl.activeTexture(gl.TEXTURE3)
+   gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.uniform1i(u.background,3)
+   gl.activeTexture(gl.TEXTURE2)
+   gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.uniform1i(u.highlights,2)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,maskBuffer)
+   gl.uniform1i(u.accumulate,3)
+   gl.drawArrays(gl.TRIANGLES,0,3)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   gl.bindTexture(gl.TEXTURE_2D,highlights)
+   gl.generateMipmap(gl.TEXTURE_2D)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   gl.activeTexture(gl.TEXTURE3)
+   gl.bindTexture(gl.TEXTURE_2D,background)
+   gl.generateMipmap(gl.TEXTURE_2D)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
    gl.uniform1i(u.accumulate,0)
    gl.drawArrays(gl.TRIANGLES,0,3)
+   gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.activeTexture(gl.TEXTURE2)
+   gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.activeTexture(gl.TEXTURE4)
    gl.bindTexture(gl.TEXTURE_2D,null)
    gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,null)

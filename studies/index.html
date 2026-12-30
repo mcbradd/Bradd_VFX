@@ -24,7 +24,7 @@
     still.as='image'
     still.fetchPriority='high'
     still.imageSizes=Math.ceil(innerWidth-16)+'px'
-    still.imageSrcset=[450,576,864,1800].map(w=>'redline-pass0'+(w===1800?'':'-'+w)+'.webp?v=46 '+w+'w').join(', ')
+    still.imageSrcset=[450,576,864,1800].map(w=>'redline-pass0'+(w===1800?'':'-'+w)+'.webp?v=47 '+w+'w').join(', ')
     document.head.append(still)
   }
   </script>
@@ -87,7 +87,7 @@
     }
     function select(id,pass,launch,stillCamera=false,retry=false){
       const base=names[id]+'-pass'+pass
-      const src=base+'.webp?v='+(id===7?1:id===3?46:21)
+      const src=base+'.webp?v='+(id===7?1:id===3?47:21)
       if(!retry&&poster?.dataset.source===src){
         fit(id,launch,stillCamera)
         return
@@ -121,7 +121,7 @@
       previewTimer=setTimeout(()=>report('slow'),12000)
       if(pass===0&&!retry){
         const widths=names[id]==='eclipse'?[450]:id===3?[450,576,864]:[450,576]
-        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=46':'')+' '+w+'w'),src+' 1800w'].join(', ')
+        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=47':'')+' '+w+'w'),src+' 1800w'].join(', ')
       }
       image.src=retry?src+'&retry='+Date.now():src
       previous?.replaceWith(image)
@@ -130,7 +130,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=28","models/finishes.js?v=6","space.js?v=12","models/loader.js?v=11"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=57","redline-light.js?v=1","redline-night.js?v=1","redline-rain.js?v=4","space.js?v=14","redline-motion.js?v=16","redline-car.js?v=33","redline-fx.js?v=25","redline-post.js?v=9"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=28","models/finishes.js?v=6","space.js?v=12","models/loader.js?v=11"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=58","redline-light.js?v=1","redline-night.js?v=1","redline-rain.js?v=4","space.js?v=14","redline-motion.js?v=16","redline-car.js?v=33","redline-fx.js?v=25","redline-post.js?v=10"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -138,7 +138,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=64').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=65').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -782,7 +782,7 @@ button.nativeMute {bottom:54px}
           document.getElementById('stage').append(galleryEntry.poster)
         }
       </script>
-      <noscript><img id="poster" width="1800" height="800" fetchpriority="high" src="redline-pass0.webp?v=46" alt="A scarlet prototype car sits under red neon in the rain."></noscript>
+      <noscript><img id="poster" width="1800" height="800" fetchpriority="high" src="redline-pass0.webp?v=47" alt="A scarlet prototype car sits under red neon in the rain."></noscript>
       <canvas id="film" aria-hidden="true"></canvas>
     </div>
     <div id="shade"></div>
@@ -839,7 +839,7 @@ button.nativeMute {bottom:54px}
         <span class="count"><b id="current">01</b><i>/</i>08</span>
       </div>
       <nav id="strip" aria-label="Select a shot">
-        <button aria-label="01 Redline" aria-current="true"><img alt="" loading="lazy" fetchpriority="low" src="redline-sm.webp?v=46"></button>
+        <button aria-label="01 Redline" aria-current="true"><img alt="" loading="lazy" fetchpriority="low" src="redline-sm.webp?v=47"></button>
         <button aria-label="02 Ashfall"><img alt="" loading="lazy" fetchpriority="low" src="ashfall-sm.webp?v=21"></button>
         <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=21"></button>
         <button aria-label="04 Flux"><img alt="" loading="lazy" fetchpriority="low" src="flux-sm.webp?v=21"></button>
@@ -1016,7 +1016,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=70">
+  <script type="module" data-source="site.js?v=71">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1411,7 +1411,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage}=await import('./stage.js?v=64')
+    const {createStage}=await import('./stage.js?v=65')
     if(ticket!==token)return
     if(!stage){
       stage=createStage(canvas)
