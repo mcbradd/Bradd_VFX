@@ -844,15 +844,17 @@ button.nativeMute {bottom:54px}
 
   <main id="studio" aria-label="Interactive VFX portfolio">
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
-    <div id="stage">
       <script>
         {
           const {id,launch}=galleryEntry.initial
           const studio=document.getElementById('studio')
           studio.style.setProperty('--focus',galleryEntry.shots[id].focus+'%')
           if(launch)studio.classList.add('cinema','immersive',galleryEntry.names[id])
-          document.getElementById('stage').append(galleryEntry.poster)
         }
+      </script>
+    <div id="stage">
+      <script>
+      document.getElementById('stage').append(galleryEntry.poster)
       </script>
       <noscript><img id="poster" width="1800" height="800" fetchpriority="high" src="redline-pass0.webp?v=52" alt="A scarlet prototype car sits under red neon in the rain."></noscript>
       <canvas id="film" aria-hidden="true"></canvas>
