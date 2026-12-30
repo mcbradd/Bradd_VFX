@@ -8,21 +8,23 @@ async function unpack(file){
   return new Response(await meshStream(file)).arrayBuffer()
 }
 
-// tools/pack-pressure.py groups like bytes so gzip sees longer repetitions.
-// Stream straight into one delta buffer. The counts and version identify this
-// particular suit. A different revision must update all four parts together.
+// The four streams share a revision and the first eight bytes of the
+// original indexed mesh digest. Keep the fallback independent of these files.
 async function pressureMesh(){
   const count=368417,triangles=531414,version=1
+  const digest=[0x14,0x72,0x9c,0x23,0x32,0x90,0x22,0x91]
   const out=new Uint8Array(8+12*(count+triangles))
   const header=new Uint32Array(out.buffer,0,2)
   header[0]=count|0x80000000
   header[1]=triangles
   const controller=new AbortController()
   async function readPart(i){
-    const stream=await meshStream('pressure-'+i+'.lanes?v='+version,controller.signal)
+    const stream=await meshStream('pressure-'+i+'.pred?v='+version,controller.signal)
     const reader=stream.getReader()
+    const expected=[...out.subarray(0,8),version,i,...digest]
     const start=8+12*Math.floor(i*count/3)
     const stride=i===3?4:12
+    const lanes=i===3?2:12
     const records=i===3?3*triangles:Math.floor((i+1)*count/3)-Math.floor(i*count/3)
     const end=start+records*stride
     let prefix=0,lane=0,dst=start
@@ -30,25 +32,63 @@ async function pressureMesh(){
       const {value,done}=await reader.read()
       if(done)break
       let j=0
-      while(prefix<9&&j<value.length){
-        if(value[j++]!==(prefix===8?i:out[prefix]))throw Error('Mismatched suit part')
-        prefix++
+      while(prefix<expected.length&&j<value.length){
+        if(value[j++]!==expected[prefix++])throw Error('Mismatched suit part')
       }
       while(j<value.length){
-        if(lane>=stride)throw Error('Oversized suit part')
+        if(lane>=lanes)throw Error('Oversized suit part')
         const stop=Math.min(value.length,j+Math.ceil((end-dst)/stride))
         for(;j<stop;j++,dst+=stride)out[dst]=value[j]
         if(dst>=end)dst=start+(++lane)
       }
     }
-    if(lane!==stride)throw Error('Incomplete suit part')
+    if(lane!==lanes)throw Error('Incomplete suit part')
   }
   try{
     await Promise.all([0,1,2,3].map(readPart))
+    restorePressure(out,count,triangles)
+    header[0]=count
     return out.buffer
   }catch(error){
     controller.abort()
     throw error
+  }
+}
+
+// A zero distance introduces the next vertex. Positive distances refer
+// backwards. Restore the indices in their final slots, then use each
+// first triangle's lowest corner to predict the new vertices.
+function restorePressure(out,count,triangles){
+  const indices=new Uint32Array(out.buffer,8+12*count,3*triangles)
+  const positions=new Uint16Array(out.buffer,8,6*count)
+  let frontier=0
+  for(let i=0;i<indices.length;i++){
+    const distance=indices[i]
+    if(distance>frontier||(!distance&&frontier>=count))throw Error('Invalid suit index')
+    indices[i]=frontier-distance
+    if(!distance)frontier++
+  }
+  if(frontier!==count)throw Error('Incomplete suit geometry')
+  frontier=0
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2]
+    const last=Math.max(a,b,c)
+    if(last<frontier)continue
+    const first=Math.min(a,b,c)
+    while(frontier<=last){
+      const prior=first<frontier?first:frontier-1
+      const pos=6*frontier,ref=6*prior
+      for(let k=0;k<3;k++){
+        const code=positions[pos+k]
+        positions[pos+k]=((code>>>1)^-(code&1))+(prior<0?0:positions[ref+k])
+      }
+      const base=8+12*frontier,source=8+12*prior
+      for(let k=6;k<12;k++){
+        const code=out[base+k]
+        out[base+k]=((code>>>1)^-(code&1))+(prior<0?0:out[source+k])
+      }
+      frontier++
+    }
   }
 }
 

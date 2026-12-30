@@ -1,3 +1,4 @@
+import {pressureMedia} from './boiler-media.js?v=1'
 import {isMuted,rememberMute} from '../../sound.js'
 
 // Keep the very same media element across the handoff. Its audio never needs
@@ -8,7 +9,7 @@ export function soundtrack(video,playButton,position,playing,live,pause){
  button.id='sound'
  button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M2 9v6h4l6 5V4L6 9z"/><path class="silent" d="m16 8 2.5 2.5L21 8l1.5 1.5L20 12l2.5 2.5L21 16l-2.5-2.5L16 16l-1.5-1.5L17 12l-2.5-2.5Z"/><path class="audible" d="M15 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'
  playButton.before(button)
- let request=0
+ let request=0,media
  function mute(value){
   video.muted=value
   button.setAttribute('aria-pressed',String(!value))
@@ -16,14 +17,15 @@ export function soundtrack(video,playButton,position,playing,live,pause){
   button.setAttribute('aria-label',button.title)
  }
  mute(isMuted())
- function play(){
+ function play(resuming=false){
   const token=++request
   if(!playing()||document.hidden||(live()&&video.muted)){
    video.pause()
    return
   }
-  if(!video.hasAttribute('src'))video.src='smoke.mp4?v=pressure7g'
-  if(video.paused&&Math.abs(video.currentTime-position())>.002)video.currentTime=position()
+  if(!video.hasAttribute('src'))media=pressureMedia(video,live,()=>play(true))
+  if(media?.starved)return
+  if(!resuming&&video.paused&&Math.abs(video.currentTime-position())>.002)video.currentTime=position()
   video.play().catch(err=>{
    if(token!==request||!playing()||err.name==='AbortError')return
    // Autoplay denial is temporary. Do not save it as a mute preference.
@@ -43,11 +45,17 @@ export function soundtrack(video,playButton,position,playing,live,pause){
   rememberMute(video.muted)
   play()
  }
- document.addEventListener('visibilitychange',play)
+ document.addEventListener('visibilitychange',()=>play())
  return {
   play,
-  seek(t){if(video.hasAttribute('src'))video.currentTime=t},
-  handoff(){if(video.muted)video.pause()},
+  seek(t){
+   media?.seek(t)
+   if(video.hasAttribute('src'))video.currentTime=t
+  },
+  handoff(){
+   if(video.muted)video.pause()
+   media?.handoff()
+  },
   read(fallback){
    if(document.hidden)return position()
    return video.muted||video.error?fallback:video.currentTime

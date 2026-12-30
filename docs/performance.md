@@ -55,3 +55,8 @@ node lab-preview.mjs
 ```
 
 Rebuild media with python tools/pack-preview.py when the source masters change. Compare the listed folder names, counts, codec profile, frame offset and duration with the call sites in index.html and studies/lab/lab.js. Keep the earlier native files for fallback. Edit studies/lab/preview.js and refresh the homepage copy with python tools/pack-gallery.py followed by python tools/pack-gallery.py --check.
+## Surveyor cycle two
+
+The stable5 terrain builds twenty grids of 188 × 32 cells. Each has the same triangle indices. Use one immutable Uint16 index attribute for all twenty, preserving winding, barycentrics, normals and every material. This removes 19 × 36,096 × 2 = 1,371,648 bytes of duplicate index data per copy, including the corresponding WebGL uploads. The skyline uses another topology. [Three.js geometry index](https://threejs.org/docs/#api/en/core/BufferGeometry)
+
+The terrain generator samples a 3 × 3 neighborhood twice per point. Cache the immutable sample data per cell in a bounded table, retaining double precision, hash inputs, iteration order, support and clipping. Cache the most recent sector landmark and return a copy to route callers. Reuse each strip's exact double precision center heights during rock placement. Review flagged negative coordinates, density thresholds, seed collisions, object aliasing and changes to arithmetic order. Check every position, normal, color, UV, triangle and instance transform across seeds, terrain extremes and reverse travel, plus existing pose tests. Reject a cache that slows construction or increases overall storage. Retain unchanged world-space controls and camera.
