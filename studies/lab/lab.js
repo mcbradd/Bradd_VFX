@@ -1,4 +1,4 @@
-import {entries} from './studies.js'
+import {entries} from './studies.js?v=2'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
@@ -14,7 +14,7 @@ get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const preview=get('preview')
-preview.poster=id+'-stage.webp'
+preview.poster=id+'-stage.webp?v=2'
 preview.muted=true
 let launched=false
 preview.ontimeupdate=()=>{
@@ -26,7 +26,7 @@ preview.ontimeupdate=()=>{
 function previewPlayback(){
  if(launched)return
  if(active){
-   if(!preview.hasAttribute('src'))preview.src=id+'.mp4'
+   if(!preview.hasAttribute('src'))preview.src=id+'.mp4?v=2'
    preview.play().catch(()=>{if(!launched)play(false)})
  }else preview.pause()
 }
@@ -60,8 +60,8 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=id==='water'?import('./water.js'):['fire','smoke'].includes(id)?import('./plume.js'):import('./machines.js')
- const demo=await (await load).build(id==='fire'?true:id==='smoke'?false:id)
+ const load=id==='water'?import('./water.js?v=2'):['fire','smoke'].includes(id)?import('./plume.js?v=2'):import('./machines.js')
+ const demo=await (await load).build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
  reset();get('reset').onclick=reset

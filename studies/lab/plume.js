@@ -42,15 +42,29 @@ float field(vec3 p){
  body+=.12*tongues;
  return (w-rad-(h*.11)/gain+(body-.46)*(.66+.37*h)+warp*.21)*smoothstep(0.,.095,h);
  #else
- float gust=kind==2.?.41:.115;
+ if(kind==3.){
+   // Circular vortex cores expand as each pressure pulse entrains air.
+   float period=1.18;
+   float rise=t*.82;
+   float cy=rise+floor((h-rise)/period+.5)*period;
+   float age=max(0.,cy);
+   float rad=.105+.23*age;
+   vec2 drift=vec2(.15*sin(age*2.),.073*cos(age*4.))*age;
+   vec3 q=vec3(p.xz-drift,h-cy);
+   float flow=fb(p*4.6-vec3(.17*t,rise*4.6,0.))-.5;
+   float tube=length(vec2(length(q.xy)-rad,q.z*.79));
+   float d=.088+.042*age-tube+flow*(.078+.19*age);
+   return max(.0,d*2.85)*smoothstep(.0,.09,h);
+ }
+ float gust=kind==2.?.48:.115;
  p.x-=gust*h+.13*h*sin(t*1.3-h*2.1);
  p.z+=.095*h*cos(t*1.5-h*2.8);
  vec3 q=p*vec3(2.35,1.65,2.35)-vec3(0.,t*(kind==1.?1.85:.84),0.);
  vec3 curl=vec3(noise(q+14.),noise(q.yzx-3.),noise(q.zxy+6.))-.5;
  float n=fb(q*1.6+curl*(1.+h*1.35));
- float width=.125+h*(kind==1.?.17:.27);
+ float width=.125+h*(kind==1.?.105:kind==2.?.265:.39);
  float shell=width-length(p.xz+curl.xz*h*.32);
- float puff=kind==3.?.15*sin(h*7.-3.*t):0.;
+ float puff=kind==0.?.095*sin(h*5.-1.9*t):0.;
  return (shell+(n-.5)*(.24+1.32*h)+puff-.055*h)*smoothstep(0.,.07,h);
  #endif
 }
@@ -79,8 +93,9 @@ void main(){
   float transmission=exp(-4.7*occlusion);
   vec3 light=mix(vec3(.062,.076,.095),vec3(1.1,.84,.6),transmission);
   if(kind==1.)light=light*1.15+vec3(.26,.35,.42);
-  if(kind==3.)light*=vec3(.33,.27,.24);
-  float alpha=1.-exp(-min(d,.22)*stepSize*gain*edge*12.);
+  if(kind==0.)light*=vec3(.19,.18,.17);
+  if(kind==3.)light=light*vec3(.64,.84,1.18)+vec3(.092,.135,.18);
+  float alpha=1.-exp(-min(d,.22)*stepSize*gain*edge*(kind==0.?24.:kind==3.?21.:14.));
   #endif
   sum.rgb+=(1.-sum.a)*alpha*light;sum.a+=(1.-sum.a)*alpha;
   if(sum.a>.99)break;
@@ -90,6 +105,7 @@ void main(){
 `+finish
 
 export async function build(fire){
+ const {sin,cos}=Math
  const [env,floor,steel,barrel,pipes]=await Promise.all([
   environment(fire?'burnt_warehouse':'industrial_workshop_foundry',fire?.14:.55,fire?.022:.29,fire?3.9:.88),
   surface('damaged_concrete_floor',6),surface('rusty_metal_02',1),model(fire?'barrel_03':'Barrel_02'),model('modular_industrial_pipes_01')])
@@ -140,6 +156,12 @@ export async function build(fire){
   ring(.205,.025,red,.76,.81,0).rotation.x=1.57
   for(let i=0;i<3;i++)rod(V(.76,.81,0),V(.76+.2*Math.sin(2.094*i),.81,.2*Math.cos(2.094*i)),.014,red)
  }
+ // Sparks share the burner origin, upward draft and wind field.
+ const sparkCount=96
+ const sparks=new T.InstancedMesh(new T.SphereGeometry(1,5,4),new T.MeshBasicMaterial({color:0xffab42}),sparkCount)
+ const fleck=new T.Object3D()
+ sparks.frustumCulled=false
+ if(fire)fx.add(sparks)
  const lamp=put(new T.PointLight(0xff570e,0,6),0,1.32,0,fx)
  const m=shader(vertex,fragment,{clock:0,kind:0,gain:1,grid:lattice()},{defines:fire?{FIRE:1}:{},transparent:true,depthWrite:false,side:T.BackSide})
  const plume=mesh(new T.BoxGeometry(3.5,3.55,3.5),m,0,2.665,0,fx)
@@ -147,6 +169,21 @@ export async function build(fire){
  return {target:V(0,fire?1.2:1.58,0),distance:fire?3.9:4.65,angle:fire?.51:-.42,elev:fire?.19:.12,
  update(t,g,k){
  m.uniforms.clock.value=t;m.uniforms.gain.value=g;m.uniforms.kind.value=k
+ if(fire){
+   sparks.visible=k!==1
+   for(let i=0;i<sparkCount;i++){
+    const u=(t*(.51+.21*sin(i*14.21))+i*.618034)%1
+    const phase=i*2.4+u*.72
+    const height=u*(1.44+.94*sin(i*11.82)+.35*g)*(k===3?.38:1)
+    const radius=.265+.14*cos(i*2.65)+u*.23
+    fleck.position.set(cos(phase)*radius+(k===2?.62:.09)*height,.9+height,sin(phase)*radius)
+    const size=(1.-u)*.005*g
+    fleck.scale.set(size,size*(2.2+3.*u),size)
+    fleck.rotation.z=k===2?-.55:-.1
+    fleck.updateMatrix();sparks.setMatrixAt(i,fleck.matrix)
+   }
+   sparks.instanceMatrix.needsUpdate=true
+ }
  lamp.color.setHex(k===1?0x228aff:0xff4005)
  lamp.intensity=fire?g*(k===3?3:14)*(1+.11*Math.sin(21*t)+.17*Math.cos(t*9)):0
  }}

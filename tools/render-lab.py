@@ -6,7 +6,7 @@ folder=Path(__file__).resolve().parents[1]/'studies/lab'
 with sync_playwright() as p:
  b=p.chromium.launch(channel='chrome')
  t=b.new_page(viewport={'width':1250,'height':900},reduced_motion='reduce')
- for shot in 'water fire smoke walker silk arc engine meadow clock'.split():
+ for shot in sys.argv[2:] or 'water fire smoke walker silk arc engine meadow clock'.split():
   t.goto(sys.argv[1].rstrip('/')+'/studies/lab/?study='+shot)
   if t.locator('#launch').count():t.locator('#launch').click()
   t.wait_for_selector('#status:text("orbit")')

@@ -33,3 +33,19 @@ The following decisions correspond to the 14 recommendations in *How to Get More
 ## Checks
 
 Compare opening frame 0, headlight frame 46 and drift frame 180. Orbit above the flank and seek backward. Inspect the rear diffuser through the spray. Run studies/tests/redline-construction.cjs against the gallery to check paint highlights, rain response, tire visibility and sampled split pixels. Run studies/tests/redline-exposure.mjs for shutter budgets. The static fallback images and startup film are separate from the live WebGL rendering.
+
+## Wet-coat revision and reproduction
+
+The revised shader uses a GGX lobe with Smith masking and a Schlick approximation for the service lighting. The body layer adds low-frequency stamping variation and a finer orange-peel gradient. A screen footprint damps high-frequency flake, weave and molded-rubber detail. In buffer widths below 900 pixels and in mirror draws, the cheaper path skips the moving film gradient, fine stamping noise, secondary panel lookup and explicit service lobes. The existing frame pacer controls actual resolution.
+
+The water-air interface uses 1.333 for the index of refraction. The surface normal combines a pinned droplet slope with the body-space gradient of the two time-shifted runoff fields. A second ray refracts into water, reflects at the panel, and exits through the cap. The transmitted lookup uses a local environment approximation. The glass shader shades a simplified cabin. Neither path traces a detailed interior. Bloom uses the same water index to shift the visible veins under a dew cap.
+
+To refresh a served checkout run the following from the Pages root. The preview script overwrites the landing poster, silent 360-frame loop and responsive fallback images. Pass --still to leave the clip intact.
+
+    python tools/render-redline.py http://127.0.0.1:8247
+    python tools/pack-gallery.py
+    python tools/pack-gallery.py --check
+
+Review the real draw at frames 46, 136 and 265, plus the homepage handoff. Compare dry and wet surfaces at fixed time. On the 1600 × 704 construction test, 42,240 paint pixels changed at least eight green-channel levels between the dry and wet cases. This demonstrates a visible response, not a perceptual realism score.
+
+The direct link initially loaded an 1800 px image at a 396 CSS pixel camera width on the tested mobile configuration. The 864 px intermediate poster and route-specific preload reduced measured largest contentful paint from 4.8 s to 1.2 s in two subsequent Lighthouse runs on the public link. These are lab observations on one connection. Test the direct shot and homepage independently. A startup score cannot establish sustained playback speed or human perception.
