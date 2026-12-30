@@ -104,12 +104,14 @@ function assemble(){
 export function roofContacts(count=512){
   if(count===512&&rainHits)return rainHits
   const {vertices:v,indices:idx}=assemble()
+  // The second unsigned byte of the packed detail attribute is the part ID.
+  const detail=new Uint8Array(v.buffer,v.byteOffset,v.byteLength)
   const grid=32,cells=Array.from({length:grid*grid},()=>[])
   const gx=x=>min(grid-1,max(0,Math.floor((x+1.2)/2.4*grid)))
   const gz=z=>min(grid-1,max(0,Math.floor((z+2.5)/5.2*grid)))
   for(let j=0;j<idx.length;j+=3){
     const a=idx[j]*stride,b=idx[j+1]*stride,c=idx[j+2]*stride
-    if(v[a+7]>=14)continue
+    if(detail[a*4+25]>=14)continue
     const x1=gx(min(v[a],v[b],v[c])),x2=gx(max(v[a],v[b],v[c]))
     const z1=gz(min(v[a+2],v[b+2],v[c+2])),z2=gz(max(v[a+2],v[b+2],v[c+2]))
     for(let x=x1;x<=x2;x++)for(let z=z1;z<=z2;z++)cells[x+z*grid].push(j)

@@ -132,3 +132,30 @@ A separate 19.5-second instrumented local playback test captured draw calls and 
 | Surveyor | 266 → 372 | 849,325 → 849,325 | 4.24 → 3.96 | 17.0 → 16.9 |
 
 The active scene cost remains substantial. No uniform reduction in submission count or CPU work occurred. Ashfall ran at different adaptive resolutions. Its timing difference earns no fidelity-preserving speed credit. Separate fixed 1080p comparisons retained the geometry, materials, sample counts, settings and scene camera. No adaptive resolution thresholds were changed. First live readiness, full-loop playback, equal-frame render cost, GPU memory and transfer remain separate acceptance criteria. The 90% target remains open.
+## Fourth iteration · overlap driver startup and Tide Pools assets
+
+The previous release waited for driver warmup and main WebGL context creation before beginning the Tide Pools batch. The implementation now discovers the selected module, common code and engine from the document head. When the driver worker starts, the resolved water module starts one asset batch while the worker runs. The renderer consumes its result exactly once. Without worker support, build starts the batch directly. The batch retains the existing loader, request list, fallback order, camera, geometry, shader variants, render size and shadow passes. Failures are observed even if WebGL creation fails first. Work already in flight may finish on a preview-only device.
+
+### Review and discarded variants
+
+- Module and asset discovery can consume the bandwidth needed for preview motion. A first experiment moved median motion from 653 to 807 ms at 65 ms simulated latency. Lowering the priority of all three modules delayed median live readiness from 4.26 to 4.46 s. Both variants were rejected.
+- The accepted experiment hints only the first video segment on desktop with normal motion, supported MSE codec and a suitable connection. The URL and credentials must match the runtime fetch. Check for duplicate requests and avoid this hint for mobile, reduced motion and data saver. A change of media settings during navigation can leave an unused hint.
+- Pressure and Surveyor startup variants produced inconsistent results, including delayed preview motion. Their rendering and loading code retain the prior order. Starting Pressure geometry ahead of its environment and cinders risks replacing the intended background or perturbing the debris seed sequence. Parallel shader passes share mutable render targets and are unsafe without isolation.
+
+### Controlled measurements
+
+Three pairs of new Chrome processes on localhost used 1920 × 1080, 65 ms latency, 5 MB/s downstream and 1 MB/s upstream. The reference was f88cd8b. The candidate preserved that revision's Surveyor rig. Times in milliseconds are from navigation start. Live means the canvas acquired its live class after drawing. The measurements do not establish compositor latency.
+
+| Trial | First lab asset | Preview playing | Live 3D |
+|---|---:|---:|---:|
+| 1 | 883 → 668 | 888 → 543 | 3906 → 3842 |
+| 2, reversed order | 876 → 649 | 619 → 698 | 4277 → 4065 |
+| 3 | 990 → 700 | 687 → 539 | 4187 → 4218 |
+
+Median preview start improved 21% and median live readiness improved 2.9%. The ranges overlap. No duplicate resource entries occurred. Transfer through readiness depended on which preview segment was in flight. This change earns no resource reduction credit. The 90% requirement remains open.
+
+All 25 paired 1920 × 1080 RGB readbacks matched exactly on an RTX 4090, including eight orbit positions, time changes, reverse seeks, pass changes and variants. These samples cover a subset of the camera domain. Separate failures of the shore texture and WebGL context retained moving preview playback. The camera control checks, stalled segment recovery and rapid resume checks passed. Resume checks verify the UI clock and playback, not exact video frame identity during the seek.
+
+### Redline contact regression
+
+The 28-byte vertex record stores its part ID at byte 25. A remaining float index crossed into the next record. Original and corrected production data produced identical sets of 512 and 2,048 contacts with both mesh transports. A synthetic wheel above a roof exposes the bug that the real car masked. Run `node tools/performance/roof-contacts.mjs` to verify the boundary at part 14.

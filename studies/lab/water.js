@@ -308,14 +308,20 @@ function seaState(elapsed,g,k,reef,flow){
   return {sea,level:intensity(elapsed),events}
 }
 
-export async function build(renderer){
+export async function prepare(){
  const loader=new T.TextureLoader()
  const foam=loader.loadAsync('spume.webp').catch(()=>loader.loadAsync('spume.png'))
- const [,a,b,flow,reef,coast,spume,chip,bed,grain]=await Promise.all([
+ const assets=await Promise.all([
   coastalLight(),model('tide/blade'),model('tide/shelf'),tide(),
   fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),foam,
   model('tide/chip'),bottom(loader),loader.loadAsync('assets/tide/grain.webp')
  ])
+ return {loader,assets}
+}
+
+export async function build(renderer,prepared){
+ const {loader,assets}=prepared??await prepare()
+ const [,a,b,flow,reef,coast,spume,chip,bed,grain]=assets
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.anisotropy=4
  coast.flipY=false
