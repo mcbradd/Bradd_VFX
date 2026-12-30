@@ -81,14 +81,21 @@ export function extendWoodland(T, root, spec, woods, shared) {
     return (night ? -1.65 : -1.47)-hollow*1.7+shoulder*(-.18+.21*Math.sin(x*1.4+z*.6)+.18*Math.cos(z*1.35-x*.8))
       +.05*Math.sin(x*4.7+z*3.1)*Math.cos(z*2.3-x*1.2)
   }
-  const ground=keep(new T.PlaneGeometry(44,44,200,200))
-  ground.rotateX(-Math.PI/2)
-  ground.translate(0,0,-4.5)
-  const vertices=ground.attributes.position
-  for (let i=0; i<vertices.count; i++) {
-    vertices.setY(i,height(vertices.getX(i),vertices.getZ(i)))
+  // The amber and daylight banks share the same height field. Night
+  // has a lower floor. Both meshes live until the film is released.
+  const bankKey=night?'nightBanks':'dayBanks'
+  if(!shared[bankKey]) {
+    const bank=new T.PlaneGeometry(44,44,200,200)
+    bank.rotateX(-Math.PI/2)
+    bank.translate(0,0,-4.5)
+    const vertices=bank.attributes.position
+    for (let i=0; i<vertices.count; i++) {
+      vertices.setY(i,height(vertices.getX(i),vertices.getZ(i)))
+    }
+    bank.computeVertexNormals()
+    shared[bankKey]=bank
   }
-  ground.computeVertexNormals()
+  const ground=shared[bankKey]
   const floorPaint=keep(new T.MeshPhysicalMaterial({map:mossMap,color:tint,roughness:1,specularIntensity:.04}))
   const floor = new T.Mesh(ground,floorPaint)
   floor.name='Woodland banks'
@@ -171,6 +178,16 @@ export function extendWoodland(T, root, spec, woods, shared) {
     root.add(mesh)
     return mesh
   }
+  // The rejection tests below leave gaps at the end of each allocation.
+  // Three uploads the full attribute even when the draw count is smaller.
+  function seal(mesh,count) {
+    mesh.count=count
+    for(const attribute of [mesh.instanceMatrix,mesh.instanceColor]) {
+      if(!attribute||attribute.count===count)continue
+      attribute.array=attribute.array.slice(0,count*attribute.itemSize)
+      attribute.count=count
+    }
+  }
   const leafGeo=new T.SphereGeometry(1,6,4)
   const leaves=instance(leafGeo,new T.MeshStandardMaterial({roughness:.92}),6400,'Forest floor leaves')
   const sprigs=instance(new T.SphereGeometry(1,5,4),new T.MeshStandardMaterial({roughness:.9}),
@@ -197,7 +214,7 @@ export function extendWoodland(T, root, spec, woods, shared) {
         scale*.32,scale,color)
     }
   }
-  leaves.count=leaf
+  seal(leaves,leaf)
   const litter=instance(new T.SphereGeometry(1,5,3),new T.MeshStandardMaterial({roughness:1}),
     6400,'Fallen leaves and low undergrowth')
   let pieces=0
@@ -216,7 +233,7 @@ export function extendWoodland(T, root, spec, woods, shared) {
         size*.33,size,color)
     }
   }
-  litter.count=pieces
+  seal(litter,pieces)
   // Re-seat the authored moss on the current log cross section.
   const top=log.geometry.attributes.position
   const cells=new Map()
@@ -257,7 +274,7 @@ export function extendWoodland(T, root, spec, woods, shared) {
         .005+random()*.008,length,color)
     }
   }
-  sprigs.count=sprig
+  seal(sprigs,sprig)
 
   // Root the mushrooms in small mossy mounds beneath the measured stems.
   const mounds=instance(new T.SphereGeometry(1,16,10),new T.MeshStandardMaterial({

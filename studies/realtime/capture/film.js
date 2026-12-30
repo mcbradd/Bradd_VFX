@@ -1,6 +1,6 @@
 import {packedBuffer} from '../packed.js'
 import { makeEyes } from './eyes.js'
-import { extendWoodland, woodlandGrain } from './woodland-set.js?v=3'
+import { extendWoodland, woodlandGrain } from './woodland-set.js?v=4'
 /** Load closed, painted world-space surfaces and their calibrated camera and skeletal motion. */
 async function fetchData(url, kind, signal) {
   const response = await fetch(url, {signal})
@@ -194,6 +194,18 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
         : (x,y)=>y<-.221-.138*T.MathUtils.smoothstep(-x,.48,.79)
       trimSurface(geometry,cut)
     }
+    // Finish topology edits first. The packed index range belongs to this
+    // mesh alone. Narrow forward in place, leaving the other streams intact.
+    // WebGL 2 reserves 65535 for primitive restart.
+    const indices=geometry.index.array
+    if(indices instanceof Uint32Array && geometry.attributes.position.count<=65535) {
+      const compact=new Uint16Array(indices.buffer,indices.byteOffset,indices.length)
+      for(let i=0;i<indices.length;i++) {
+        if(indices[i]>=geometry.attributes.position.count)throw Error('Invalid triangle index in '+part.name)
+        compact[i]=indices[i]
+      }
+      geometry.setIndex(new T.BufferAttribute(compact,1))
+    }
     geometry.computeVertexNormals()
     mesh.castShadow=part.kind==="registered"
     mesh.receiveShadow=part.name==="moss-covered-log"
@@ -263,6 +275,8 @@ export async function createCapturedFilm(context, slug, keys) {
     shots.forEach(s => s.dispose())
     shared.mossMap?.dispose()
     shared.barkMap?.dispose()
+    shared.dayBanks?.dispose()
+    shared.nightBanks?.dispose()
   }
   if (error) { dispose(); throw error.reason }
   const scene = new T.Scene()

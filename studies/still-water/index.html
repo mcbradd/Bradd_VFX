@@ -19,7 +19,7 @@
   <link rel="modulepreload" href="../realtime/vendor/three.module.js">
   <link rel="modulepreload" href="../realtime/scenes/still-water.js?v=3">
   <link rel="preload" href="../realtime/data/still-water/measurements.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=17">
+  <link rel="modulepreload" href="../realtime/player.js?v=18">
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/scenes/ink/animals.js?v=2">
   <link rel="modulepreload" href="../realtime/scenes/ink/carving.js?v=2">
@@ -176,7 +176,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=17').catch(() => {
+      import('../realtime/player.js?v=18').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true
