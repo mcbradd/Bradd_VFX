@@ -5,7 +5,7 @@ play.releasePreview?.()
 let blocked=play.dataset.motion==='blocked'
 let playing=play.dataset.motion?play.dataset.motion==='on':!reduce.matches
 let stage,live=false,failed=false,raf=0,last=0,time=1.5,yaw=0,pitch=0,drag
-let previewRequest=0,resumeTime=null,resumeStart=null
+let previewReleased=false,previewRequest=0,resumeTime=null,resumeStart=null
 const quality={}
 let played=0,upgrade=false
 let attempt=0,scale=1,times=[],dirty=true
@@ -56,6 +56,11 @@ function draw(){
 function fallback(){
  if(live){
   resumeStart=null;resumeTime=time
+  if(previewReleased){
+   previewReleased=false
+   video.preload='auto'
+   video.src='start.mp4?v=2'
+  }
   if(video.hasAttribute('src')&&!video.error)video.currentTime=(time+13.5)%15
  }
  drag=null;stage=null;times=[]
@@ -133,6 +138,13 @@ async function boot(){
   if(blocked&&!reduce.matches)playing=true
   blocked=false
   video.pause();resumeTime=null;live=true;canvas.classList.add('active')
+  // Pause alone lets an unseen video finish downloading. Keep complete
+  // buffers for instant fallback, and reopen partial ones only on loss.
+  if(video.networkState===video.NETWORK_LOADING&&video.hasAttribute('src')){
+   previewReleased=true
+   video.removeAttribute('src')
+   video.load()
+  }
   performance.mark('redline-live')
   sync()
  }catch{if(ticket===attempt)fallback()}finally{warming?.then(worker=>worker.terminate())}
