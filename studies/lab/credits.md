@@ -15,3 +15,7 @@ Poly Haven CC0 assets. HDR environment maps and glTF meshes use the 1k releases.
 ## Pressure
 
 The boiler, dials, fittings, room and shell fragments are original procedural geometry and graphics. Local Atelier generated the enamel color, normal and packed material maps with the enamel preset. The foundry HDR, damaged concrete and rusty metal use the Poly Haven assets credited above. The cloud atlas is an original offline density bake. See [the shot specification](../../docs/pressure.md) for the recipe and rendering references.
+
+## Tide Pools
+
+The blade, shelf and shingle are simplified and reprojected derivatives of the Poly Haven CC0 Rock 07 and Rock 09 assets. The sand textures, flow fields, overturning fronts and suspended material are generated locally. See the [bake and geometry audit](../../docs/tide-volume.md).

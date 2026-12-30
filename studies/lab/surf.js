@@ -60,7 +60,7 @@ function overturns(mobile,uniforms){
   vec3 color=mix(water,white,clamp(film*.86+.28*bubbles.b,0.,1.));
   float side=smoothstep(.0,.14,min(wave.x,1.-wave.x));
   float edge=smoothstep(.025,.4,wave.y)*smoothstep(.0,.17,1.-wave.y+flecks.r*.15);
-  gl_FragColor=vec4(color,side*edge*(.43+.52*film));
+  gl_FragColor=vec4(color,side*edge*(.55+.41*film));
  `+finish,{}, {side:T.DoubleSide,transparent:true,depthWrite:false})
  material.uniforms=uniforms
  material.forceSinglePass=true
@@ -76,20 +76,20 @@ function overturns(mobile,uniforms){
    const phase=seed+u*7
    const a=age+.098*s*sin(seed)+.019*sin(phase*1.84)
    const life=ease(a/.22)*ease((.84-a)/.32)
-   const hood=ease((a-.09)/.43)
-   const collapse=ease((a-.4)/.28)
+   const hood=ease((a-.052)/.35)
+   const collapse=ease((a-.41)/.24)
    const edge=Math.pow(max(0,sin(PI*u)),.66)
    const advance=.22*a+.036*sin(phase)+.021*sin(phase*2.7)+.009*sin(phase*6.7+a*11)
    const height=power*life*edge*(.93+.18*sin(phase)+.15*sin(phase*3.2)+.095*sin(phase*7.1+a*16))
    const reach=min(.31,.085+.86*power)*(.44+.56*hood)
    for(let i=0;i<=along;i++){
     const v=i/along
-    const turn=PI*v*(.71+.68*hood)
+    const turn=PI*v*(.71+.74*hood)
     const roll=1-cos(turn)
     const forward=advance-.145*(1-v)**3+reach*.5*roll
     const cross=side+.017*v*sin(phase*3+a*9)
     const px=x+dx*forward+dz*cross,pz=z+dz*forward-dx*cross
-    const profile=sin(turn)*.58+sin(v*PI)*.55+.48*v
+    const profile=sin(turn)*.58+sin(v*PI)*.55+.64*v
     const py=sample(px,pz)+height*(profile-1.37*collapse*v*v)-.039*(1-v)**2-.025*(1-edge*life)
     xyz.setXYZ(base+j*(along+1)+i,px,py,pz)
    }
@@ -162,10 +162,11 @@ export function surf(mobile,flow,folds,uniforms){
    if(age>2.45)continue
    const seed=f*7.11+5*x+3*z
    const dx=sin(angle),dz=cos(angle)
-   const pulse=.92+.17*sin((elapsed-age)*.913+seed)
-   const power=min(width*.232,(.026+.083*strength)*gain*pulse)
+   const extra=max(0,elapsed-18)
+   const pulse=.97+.19*sin((t-age)*PI/3+seed+.69*extra)+.14*sin((t-age)*PI/9+seed*11+.51*extra)
+   const power=min(.255,width*.242,(.031+.098*strength)*gain*pulse)
    if(age<.88)lips.emit(x,z,dx,dz,width,power,age,seed,surface)
-   const travel=.19+power*.81
+   const travel=.18+power*.81
    const tx=x+dx*travel,tz=z+dz*travel
    const after=age-.42
    if(after>0)flow.deposit(tx,tz,dx,dz,width,after,power)
@@ -194,7 +195,7 @@ export function surf(mobile,flow,folds,uniforms){
    const index=4*(Math.floor(32+6.4*x)+64*Math.floor(32+6.4*z))
    const vx=(liquid[index]-128)/36,vz=(liquid[index+1]-128)/36
    const silt=clamp(liquid[index+3]/45),air=clamp(liquid[index+2]/66)
-   const lift=fract(elapsed*(.36+seed*.18)+seed*91)
+   const lift=fract(elapsed*(6+Math.floor(4*seed))/18+seed*91+max(0,elapsed-18)*seed*.052)
    for(let j=0;j<4;j++){
     const [a,b,c,d]=seeds[(i+j*61)%401]
     const q=fract(lift+.247*j)

@@ -1,6 +1,6 @@
 # Tide Pools | Real-time water specification
 
-[Open the inlet](https://mcbradd.github.io/Bradd_VFX/studies/lab/?study=water) · [Signed-in X trials](tide-trials.md) · [Shore dynamics](tide-surf.md) · [Light transport](tide-light.md) · [Rain and rock entry](tide-entry.md)
+[Current implementation and audit](tide-volume.md) � [Open the inlet](https://mcbradd.github.io/Bradd_VFX/studies/lab/?study=water) · [Signed-in X trials](tide-trials.md) · [Shore dynamics](tide-surf.md) · [Light transport](tide-light.md) · [Rain and rock entry](tide-entry.md)
 
 The shot should let a viewer follow one crest through the inlet, lose it behind a boulder and recognize it in the draining foam. The second test is quieter. Watch the stone after a wave leaves it. The film should catch a highlight while the wet band below stays dark. The foreground must show bottom relief as well as the reflection of the outcrop. These cues should survive pause, orbit, zoom and a change of lighting.
 

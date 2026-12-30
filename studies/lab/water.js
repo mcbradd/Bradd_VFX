@@ -403,8 +403,19 @@ export async function build(renderer){
    return (1-Math.exp(-a*.4))*(.6*Math.sin(a*.39)+.36*Math.sin(a*.91))
   }
   const sea=(t+shift(elapsed)+18)%18
-  level.value=g*(k===1?2.2:1.35)
-  const events=k===3?reef.events.map(([at,x,z,r,seed])=>({x,z,r,seed,age:t-at,y:level.value*flow.contact(at+shift(elapsed-t+at),x,z)})):[]
+  // Keep the preview take frame-accurate. Let later sets wax and wane
+  // continuously, including at wrap. Each stone samples its own entry time.
+  const intensity=s=>{
+   const a=Math.max(0,s-18)
+   return g*(k===1?2.2:1.35)*(1+.158*Math.sin(.424*a)+.083*Math.sin(.872*a))
+  }
+  level.value=intensity(elapsed)
+  const cycle=Math.round((elapsed-t)/18)
+  const events=k===3?reef.events.map(([start,x,z,r,seed])=>{
+   const at=start+(start>15?.23:.57)*Math.sin(cycle*(1.7+4*seed))
+   const moment=18*cycle+at
+   return {x,z,r,seed,age:t-at,y:intensity(moment)*flow.contact(at+shift(moment),x,z)}
+  }):[]
   flow.update(sea,events,level.value)
   rollers.update(sea,elapsed,level.value,events)
   impact(t,events,g)

@@ -198,11 +198,11 @@ for score,f,row,col,vx,vz in sorted(candidates,reverse=True):
     cx,cz=float(x[row,col]),float(z[row,col])
     if any(min(abs(f-m),216-abs(f-m))<8 and (cx-a)**2+(cz-b)**2<.69 for m,a,b,*_ in folds): continue
     angle=np.arctan2(vx,vz)
-    span=.32+min(.72,score*1.95)
+    span=.43+min(1.15,score*3.45)
     dx,dz=np.sin(angle),np.cos(angle)
     def clear(width):
         for forward in np.linspace(-.08,.51,8):
-            for side in np.linspace(-width/2,width/2,9):
+            for side in np.linspace(-width/2,width/2,23):
                 ix=int(64+12.8*(cx+dx*forward+dz*side))
                 iz=int(64+12.8*(cz+dz*forward-dx*side))
                 if depth[iz,ix]<.005: return False
