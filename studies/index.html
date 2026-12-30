@@ -39,9 +39,20 @@
       const launch=!hash&&!!shots[id]?.frames
       return {id:id>=0&&(hash||launch)?id:order[0],launch}
     }
-    const poster=new Image(1800,800)
-    poster.id='poster'
-    poster.fetchPriority='high'
+    let poster,previewTimer
+    // One retry for a missing thumbnail. Keep the scene link usable offline.
+    document.addEventListener('error',event=>{
+      const image=event.target
+      if(!image.matches?.('#strip img'))return
+      if(!image.dataset.retried){
+        image.dataset.retried='true'
+        image.src+='&retry=1'
+      }else{
+        image.hidden=true
+        const button=image.closest('button')
+        button.append(button.getAttribute('aria-label').slice(0,2))
+      }
+    },true)
     function fit(id,launch,stillCamera=false){
       const portrait=Math.min(1,Math.max(0,(1-innerWidth/innerHeight)*2))
       const shift=portrait*[0,.092,0,.136,.092,.07,.07,.07][id]
@@ -60,25 +71,53 @@
       const sizes=Math.ceil(width)+'px'
       if(poster.sizes!==sizes)poster.sizes=sizes
     }
-    function select(id,pass,launch,stillCamera=false){
+    function select(id,pass,launch,stillCamera=false,retry=false){
       const base=names[id]+'-pass'+pass
       const src=base+'.webp?v='+(id===7?1:id===3?32:21)
+      if(!retry&&poster?.dataset.source===src){
+        fit(id,launch,stillCamera)
+        return
+      }
+      // Never retain a previous shot or pass during a slow replacement.
+      const previous=poster
+      const image=poster=new Image(1800,800)
+      image.id='poster'
+      image.fetchPriority='high'
+      image.dataset.source=src
+      image.alt=shots[id].alt
       fit(id,launch,stillCamera)
-      if(poster.getAttribute('src')===src)return
-      poster.alt=shots[id].alt
-      if(pass===0){
+      function report(state){
+        if(image!==poster)return
+        clearTimeout(previewTimer)
+        image.dataset.state=state
+        image.style.visibility=state==='loaded'?'':'hidden'
+        document.dispatchEvent(new Event('previewchange'))
+      }
+      image.onload=()=>report('loaded')
+      let attempted=retry
+      image.onerror=()=>{
+        if(image!==poster)return
+        if(attempted)return report('failed')
+        attempted=true
+        const reduced=image.currentSrc!==image.src
+        image.removeAttribute('srcset')
+        image.src=reduced?src:src+'&retry=1'
+      }
+      report('loading')
+      previewTimer=setTimeout(()=>report('slow'),12000)
+      if(pass===0&&!retry){
         const widths=names[id]==='eclipse'?[450]:[450,576]
-        poster.srcset=[...widths.map(w=>base+'-'+w+'.webp '+w+'w'),src+' 1800w'].join(', ')
-      }else poster.removeAttribute('srcset')
-      poster.src=src
+        image.srcset=[...widths.map(w=>base+'-'+w+'.webp '+w+'w'),src+' 1800w'].join(', ')
+      }
+      image.src=retry?src+'&retry='+Date.now():src
+      previous?.replaceWith(image)
     }
-    poster.onerror=()=>{if(poster.srcset)poster.removeAttribute('srcset')}
     const initial=resolve()
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
     import('./stage.js?v=43').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
-    return {shots,names,order,resolve,initial,poster,fit,select}
+    return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
   <!-- Generated styles and controls. Edit the sources and run tools/pack-gallery.py. -->
@@ -158,8 +197,17 @@ h1 {font-size:min(11.65vw,20vh);letter-spacing:-.021em;line-height:.92;margin:.0
 #stage,#shade,#film,#poster {position:absolute;inset:0;height:100%;width:100%;pointer-events:none}
 #stage {z-index:-2;overflow:hidden}
 #poster {height:var(--frame);object-fit:cover;object-position:var(--focus) 43%}
-#film {opacity:0;transition:opacity .45s var(--ease)}
+#film {opacity:0}
 .ready #film {opacity:1}
+@media(prefers-reduced-motion:no-preference){.ready #film {transition:opacity .45s var(--ease)}}
+#previewStatus {
+  position:absolute;z-index:3;top:34%;left:65%;transform:translate(-50%,-50%);
+  display:grid;justify-items:center;gap:8px;color:#dedddb;font-size:13px;white-space:nowrap
+}
+#retryImage {min-height:44px;border:1px solid #ffffff75;border-radius:24px;padding:0 20px;color:white;background:#151619}
+@media(max-aspect-ratio:1/1){
+  #previewStatus {left:50%;top:29%}
+}
 #shade {
   z-index:-1;
   background:linear-gradient(180deg,rgba(4,5,7,.8),rgba(4,5,7,.42) 9%,transparent 23%,transparent 53%,rgba(4,5,6,.14) 68%,rgba(5,5,6,.78)),
@@ -555,7 +603,7 @@ dialog p + p {margin-top:14px}
 #sequence {min-height:32px;font:700 12px Manrope,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);background:#1210109e;border:1px solid #ffffff73;border-radius:20px;padding:0 13px;gap:6px}
 [data-retry] {display:none}
 #studio.inactive :is(.actions,.labLinks) [data-retry],
-#studio.delayed :is(.tag,#loadingShot) [data-retry] {display:inline-flex}
+#studio.delayed :is(.tag,#loadingShot,.labLinks) [data-retry] {display:inline-flex}
 #studio.delayed #sequence {display:none}
 #studio.delayed #hero .tag {display:flex}
 :is(.tag,#loadingShot) [data-retry] {
@@ -715,6 +763,10 @@ button.nativeMute {bottom:54px}
       <canvas id="film" aria-hidden="true"></canvas>
     </div>
     <div id="shade"></div>
+    <div id="previewStatus" role="status" hidden>
+      <span>Image unavailable</span>
+      <button type="button" id="retryImage">Retry image</button>
+    </div>
     <div id="gesture" aria-hidden="true" hidden>
       <svg viewBox="0 0 96 52">
         <path d="M22 21H5l6-6M5 21l6 6m63-6h17l-6-6m6 6-6 6"/>
@@ -1123,7 +1175,7 @@ function wake(){
   if(!raf&&ready){last=0;raf=requestAnimationFrame(loop)}
 }
 function syncPlay(){
-  $('#prompt').textContent=fallback?'Still preview. Compare the source, effects and finished frame.'
+  $('#prompt').textContent=fallback?'Compare the available stills or retry 3D for live controls.'
     :playing?details[index].action:'Motion paused. Compare the passes or open Explore scene to edit this frame.'
   if(directing())$('#prompt').textContent=directions[index][1]
   if(pass===4)$('#prompt').textContent=index===5?'Blue contours show each ray’s nearest approach. Gold marks crossings of the gas disc.':'The lines trace the triangles used to draw the moving surfaces.'
@@ -1162,13 +1214,29 @@ let retryTimer
 function clearDelay(){
   clearTimeout(retryTimer)
   if(document.activeElement.matches('[data-retry]')&&studio.classList.contains('delayed')){
-    $(opening?'#exit':'#inspect').focus({preventScroll:true})
+    focusPreviewControl()
   }
   studio.classList.remove('delayed')
 }
+const previewStatus=$('#previewStatus')
+const retryImage=$('#retryImage')
+function focusPreviewControl(){
+  const target=inspecting()?$('.passes [aria-pressed="true"]'):!$('#exit').hidden?$('#exit'):$('#inspect')
+  target.focus({preventScroll:true})
+}
+function previewChanged(){
+  const state=galleryEntry.poster.dataset.state
+  const failed=!ready&&(state==='failed'||state==='slow')
+  if(failed)previewStatus.querySelector('span').textContent=state==='slow'?'Still loading image…':'Image unavailable'
+  if(!failed&&document.activeElement===retryImage)focusPreviewControl()
+  previewStatus.hidden=!failed
+  if(fallback)updateNotes()
+}
+document.addEventListener('previewchange',previewChanged)
+retryImage.onclick=()=>galleryEntry.select(index,pass<=2?pass:0,opening,stillCamera,true)
 function handleFallback(){
   clearDelay()
-  const restorePassFocus=document.activeElement.matches('[data-pass="3"],[data-pass="4"],#comparison')
+  const focused=document.activeElement
   stillCamera=opening||cinema
   leaveOpening()
   hideGesture()
@@ -1179,15 +1247,15 @@ function handleFallback(){
   stage=null
   if(pass===3||pass===4)selectPass(0)
   studio.classList.add('inactive')
-  if(directing())setLabMode(false)
+  if(directing())setLabMode(false,pass)
   studio.classList.remove('ready')
   galleryEntry.select(index,pass,opening,stillCamera)
   $('.energy').hidden=true
-  if(restorePassFocus)$('[data-pass="0"]').focus({preventScroll:true})
-  updateNotes()
+  previewChanged()
   syncPlay()
+  if(focused!==document.body&&!focused.getClientRects().length)focusPreviewControl()
 }
-async function show(i,update=true,launch=false){
+async function show(i,update=true,launch=false,initialPass=0){
   clearDelay()
   hideGesture()
   leaveOpening()
@@ -1228,7 +1296,8 @@ async function show(i,update=true,launch=false){
   $('[data-pass="2"]').textContent=index===5?'Gas':index===6?'Light':index===2?'Trails':'Effects'
   $('[data-pass="4"]').textContent=index===5?'Rays':'Mesh'
   thumbs.forEach((button,j)=>order[j]===index?button.setAttribute('aria-current','true'):button.removeAttribute('aria-current'))
-  selectPass(0)
+  selectPass(initialPass)
+  previewChanged()
   if(update&&location.hash!=='#'+name){
     try{history.replaceState(null,'','#'+name)}catch{} // Some embedded viewers restrict history changes.
   }
@@ -1256,6 +1325,7 @@ async function show(i,update=true,launch=false){
     if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
     clearDelay()
     ready=true
+    previewChanged()
     $('#divider').hidden=pass!==3
     updateNotes()
     syncPlay()
@@ -1276,7 +1346,9 @@ function updateNotes(){
   $('[data-pass="4"]').hidden=false
   $('#steerName').textContent=directions[index][2]
   const selected=$('[data-pass="'+pass+'"]').textContent
-  $('#credit').textContent=fallback?'Still preview':!ready
+  const status=galleryEntry.poster.dataset.state
+  const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
+  $('#credit').textContent=fallback?still:!ready
     ?(pass>2?'Loading '+selected+'…':'Loading 3D…')
     :directing()?directions[index][0]:'Procedural 3D · WebGL 2'
 }
@@ -1297,13 +1369,13 @@ function updateReadouts(){
   $('#divider').style.setProperty('--split',comparison.value+'%')
   comparison.setAttribute('aria-valuetext',comparison.value+'% before')
 }
-function setLabMode(live){
+function setLabMode(live,view=0){
   lab.classList.toggle('live',live)
   $('#switchMode span').textContent=live?'Breakdown':'Explore scene'
   $('#switchMode use').setAttribute('href',live?'#layers':'#adjust')
   $('#back').setAttribute('aria-label',live?'Close scene controls':'Close breakdown')
   updateNotes()
-  selectPass(0)
+  selectPass(view)
 }
 function inspect(open,live=false){
   hideGesture()
@@ -1659,10 +1731,12 @@ for(const link of $$('a[href="films/"]'))link.addEventListener('click',()=>{
 })
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();token++;handleFallback()})
 canvas.addEventListener('webglcontextrestored',()=>{
+  const retryFocused=document.activeElement.matches('[data-retry]')
   fallback=false
   studio.classList.remove('inactive')
   $('.energy').hidden=false
-  show(index,false)
+  show(index,false,false,pass)
+  if(retryFocused)focusPreviewControl()
 })
 new ResizeObserver(()=>{sizeStage();render()}).observe(studio)
 // Keep trackpad gestures on the artwork, even inside a scrolling embed.
