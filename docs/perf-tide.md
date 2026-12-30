@@ -252,3 +252,45 @@ The new files cost 1,838,231 and 618,970 bytes, saving 560,965 bytes (18.6%) bef
 | Unrestricted localhost | 2,324 | 2,309 | 5/8 | 868 | 913 | 559,399 |
 
 Each cell reports a median except the pair count. The task sample extends to the probe read after the handoff. The two profiles use fresh Chrome processes with alternating order. All 18 lab interaction checks passed. Reduced motion, narrow, desktop and worker-disabled launches each fetched exactly the two new streams.
+
+## Tide Pools shader startup
+
+### Research and proposed change
+
+A fresh Tide renderer used four serial compileAsync calls. The first prepared the caustic receiver, the second the main view, then two calls prepared the world under separate clipping states. Texture uploads ran between the second and third. On the local RTX 4090 the receiver alone took about 160 ms to finish. The [Three renderer documentation](https://threejs.org/docs/pages/WebGLRenderer.html#method-compileAsync) describes asynchronous preparation. [KHR_parallel_shader_compile](https://developer.mozilla.org/en-US/docs/Web/API/KHR_parallel_shader_compile) supports polling completion. It makes no throughput guarantee.
+
+Independent review found a race in simply awaiting four compileAsync calls together. In the bundled Three r188 implementation, compile submits immediately, then compileAsync repeatedly checks the current program on each material. Later calls can replace that pointer before earlier variants finish. The caustic stage has private materials. First compare overlapping just that stage with the screen against the current release. Then compare submitting all four groups in the original order while tracking every native program separately.
+
+### Implementation and failure behavior
+
+* Use the four-group path only for an empty r188 renderer program list, a default target, no active clipping planes and the parallel extension. Keep serial compilation available. Bind each original target with the same camera, clipping and light source. Restore the renderer state in a finally block before any asynchronous polling.
+* Snapshot each handle from renderer.info.programs once. Test completion before link status. Drop completed handles from the temporary list. Keep the original four separate texture upload tasks. Preserve both initial draws, preview time alignment, mutation marker, frame scale, inputs, fade and rendering code.
+* A lost context invalidates handles. Keep the preview until restoration and prepare the replacement context again. A genuine compile exception or failed link retains the preview. Never retry a damaged renderer without a restoration. Require a fresh draw after loss at handoff and during the fade.
+* Reject a changed shader, missed variant, early upload, missing preview on eligible devices, reproducible screen change or impaired seeking. Check inspection controls and camera movement during playback and inspect both CPU and GPU timing. An improvement limited to the class marker cannot establish faster visible output by itself.
+
+### Results against c8a77e8
+
+Each comparison used eight alternating pairs of fresh 1920 × 1080 Chrome launches. Network-limited runs used 65 ms latency. Times are medians in milliseconds. Motion is the first playing event. Task duration includes work through the subsequent browser sample.
+
+| Trial | Ready before | Ready after | Faster pairs | Motion before | Motion after | Tasks before | Tasks after |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Two groups, 5 MB/s | 4,060 | 3,906 | 8/8 | 525 | 526 | 1,010 | 1,097 |
+| Two groups, localhost | 2,310 | 2,208 | 8/8 | 469 | 478 | 888 | 943 |
+| Four groups, 5 MB/s | 4,074 | 3,415 | 8/8 | 521 | 508 | 1,088 | 1,125 |
+| Four groups, localhost | 2,337 | 1,694 | 8/8 | 472 | 474 | 909 | 951 |
+
+The four-group network trial fetched one fewer preview segment in all eight pairs. Its 468,961-byte median transfer reduction depends on timing. Both arms requested the same 2,457,201 field bytes. This change adds loader code and does not make the scene assets smaller.
+
+Four separate instrumented pairs used identical program hashes and target and clipping sequences. The first 23 cached handles finished before the uploads. Seven further programs linked on first use in both builds. The interval from the first submission through uploads to the initial draw fell from 1,170 to 544 ms. Draw submission through the marker moved from 168 to 174 ms. Median first video callback moved from 507 to 534 ms. Browser task duration increased from 1,087 to 1,191 ms and the heap sample from 28.4 to 31.6 MB. These figures include instrumentation overhead. They do not establish peak driver memory or a CPU saving.
+
+The fixed 1080p playback test compared 450 samples plus wrap. It found 54 changed pixels in total, against 74 for a repeat of the reference. Median GPU intervals for the two controls were 1.80 and 1.85 ms, and 1.82 ms for the candidate. The 732-pose sweep across four modes found 256 changed pixels, against 277 on repeat. All 708 available light maps matched exactly. Twenty restoration states had ten screen differences, against six for the control. In all three comparisons every difference was at most one level per channel. No simulation field, lighting algorithm, lens, camera, shader source or pixel density changed.
+
+Run node tools/performance/tide-startup-recovery.mjs . from the Pages checkout. Supply the previous and new checkout paths to tide-orbit.mjs with long --pixels-only --packed-reference and to tide-restore.mjs with --packed-reference. Revisit the renderer internals before changing Three versions.
+
+### Compatibility and interaction checks
+
+On reduced-motion launches the four-group path reached the marker sooner in three of three pairs, from a median 3,882 to 3,241 ms. With the old field files forced, both pairs improved, from 4,187 to 3,592 ms. Without the parallel extension the serial fallback moved from 3,221 to 3,238 ms with one win in two pairs. The original sequence remains important for compatibility.
+
+All 16 startup cases passed. Five injected failures, one in each compilation group and one failed link, kept the preview. Resets during polling, world submission, texture upload, the first draw and the fade all reached a new default-framebuffer draw after restoration. Both deliberately delayed shader cases waited for readiness. Normal, serial, legacy and damaged-field cases reached live 3D. A separate test delayed the reef response and sought to 12.63 seconds on 1920 × 1080 and 390 × 844 screens. Both retained the requested time through handoff and rendered a different frame when moved to 0.52 seconds.
+
+The program log still shows unused variants. Test whether the clipped reflection can omit work for submerged objects that never appear in that pass. Setting visible to false is insufficient because the bundled compiler traverses hidden children. Use an isolated submission root and verify the exact set of rendered programs before considering that change.

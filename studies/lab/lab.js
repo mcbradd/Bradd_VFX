@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=launch14'):boiler?import('./boiler.js?v=rupture17'):id==='water'?import('./water.js?v=fields20'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+const load=walker?import('./surveyor.js?v=launch14'):boiler?import('./boiler.js?v=rupture17'):id==='water'?import('./water.js?v=batch22'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
@@ -327,8 +327,8 @@ async function run(){
   if(!document.hidden)wake()
  })
  canvas.addEventListener('webglcontextrestored',invalidate)
- // Keep the preview visible if the driver resets during Surveyor startup.
- const lost=()=>walker&&renderer.getContext().isContextLost()
+ // Keep the preview visible if the driver resets during Surveyor or Tide Pools startup.
+ const lost=()=>(walker||id==='water')&&renderer.getContext().isContextLost()
  async function recover(){
   while(lost()){
    await new Promise(resolve=>canvas.addEventListener('webglcontextrestored',resolve,{once:true}))
@@ -383,7 +383,22 @@ async function run(){
  // Warm shaders behind the video, then align the first visible draw with playback.
  canvas.hidden=false
  resize()
- await demo.warm?.(camera)
+ if(id==='water'){
+  // A reset invalidates the entire set of program handles, including ones
+  // that already linked. Restart only after a real context restoration.
+  let generation=0
+  const restored=()=>generation++
+  canvas.addEventListener('webglcontextrestored',restored)
+  try{
+   for(;;){
+    if(lost())await new Promise(resolve=>canvas.addEventListener('webglcontextrestored',resolve,{once:true}))
+    const before=generation
+    try{await demo.warm(camera)}
+    catch(error){if(!lost()&&generation===before)throw error}
+    if(!lost()&&generation===before)break
+   }
+  }finally{canvas.removeEventListener('webglcontextrestored',restored)}
+ }else await demo.warm?.(camera)
  if(lost())await recover()
  last=performance.now()
  frame(last)

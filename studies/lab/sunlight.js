@@ -41,6 +41,13 @@ export function sunlight(mobile,field,uniforms){
  const surface=new T.Mesh(new T.PlaneGeometry(10,10,segments,segments),lens)
  surface.frustumCulled=false;stage.add(surface)
  return {map:target.texture,
+ submit(renderer){
+  const previous=renderer.getRenderTarget()
+  try{
+   renderer.setRenderTarget(target)
+   renderer.compile(stage,camera)
+  }finally{renderer.setRenderTarget(previous)}
+ },
  async warm(renderer){
   renderer.setRenderTarget(target)
   await renderer.compileAsync(stage,camera)

@@ -2,7 +2,7 @@ import {surf} from './surf.js?v=stone1'
 import {shower} from './shower.js?v=pass6'
 import {shoreline,wetness} from './wetness.js?v=restore9'
 import {stoneMaterial,stonePalette} from './stone.js?v=1'
-import {sunlight} from './sunlight.js?v=2'
+import {sunlight} from './sunlight.js?v=batch22'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
 import {entry} from './entry.js?v=6'
 
@@ -439,6 +439,30 @@ function seaState(elapsed,g,k,reef,flow){
   return {sea,level:intensity(elapsed),events}
 }
 
+// Snapshot each native program once, including earlier variants that are no
+// longer current on their material. No cloned material acquires a cache entry.
+async function waitForPrograms(renderer,ext){
+ const gl=renderer.getContext()
+ const pending=renderer.info.programs.map(entry=>entry.program)
+ if(!pending.length||pending.some(p=>!p))throw Error('Missing Tide shader program')
+ let reset=false
+ const lost=()=>{reset=true}
+ gl.canvas.addEventListener('webglcontextlost',lost)
+ try{
+  while(pending.length){
+   if(reset||gl.isContextLost())throw Error('Tide shader context lost')
+   for(let i=pending.length-1;i>=0;i--){
+    const program=pending[i]
+    if(!gl.getProgramParameter(program,ext.COMPLETION_STATUS_KHR))continue
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Tide shader link failed')
+    pending.splice(i,1)
+   }
+   if(pending.length)await new Promise(resolve=>setTimeout(resolve,10))
+  }
+  if(reset||gl.isContextLost())throw Error('Tide shader context lost')
+ }finally{gl.canvas.removeEventListener('webglcontextlost',lost)}
+}
+
 export async function prepare(){
  const loader=new T.TextureLoader()
  const foam=loader.loadAsync('spume.webp').catch(()=>loader.loadAsync('spume.png'))
@@ -790,20 +814,44 @@ export async function build(renderer,prepared){
  })
  return {get sky(){return loaded?sky:null},coastDetail,
  async warm(camera){
-  // Link the screen, refraction and clipped reflection variants behind playback.
-  await caustics.warm(renderer)
-  await renderer.compileAsync(scene,camera)
-  // Upload the largest maps in separate tasks, so the preview remains responsive.
+  // Only the pinned, fresh renderer exposes the complete program list.
+  const ext=renderer.extensions.has('KHR_parallel_shader_compile')&&renderer.extensions.get('KHR_parallel_shader_compile')
+  const batch=ext&&T.REVISION==='188'&&Array.isArray(renderer.info.programs)&&
+   renderer.info.programs.length===0&&renderer.getRenderTarget()===null&&
+   renderer.clippingPlanes.length===0
+  if(batch){
+   const planes=renderer.clippingPlanes
+   try{
+    // Submit synchronously. Never leave a target or clip plane bound across a yield.
+    caustics.submit(renderer)
+    renderer.compile(scene,camera)
+    renderer.setRenderTarget(rt)
+    renderer.compile(world,camera,scene)
+    if(renderer.getContext().isContextLost())throw Error('Tide shader context lost')
+    renderer.clippingPlanes=clipPlane
+    renderer.compile(world,camera,scene)
+   }finally{
+    renderer.clippingPlanes=planes
+    renderer.setRenderTarget(null)
+   }
+   await waitForPrograms(renderer,ext)
+  }else{
+   await caustics.warm(renderer)
+   await renderer.compileAsync(scene,camera)
+  }
+  // Keep the original four separate yields for preview responsiveness.
   for(const map of [grain,spume,bed.material.map,bed.material.normalMap]){
    if(globalThis.scheduler?.yield)await scheduler.yield()
    renderer.initTexture(map)
   }
-  renderer.setRenderTarget(rt)
-  await renderer.compileAsync(world,camera,scene)
-  renderer.clippingPlanes=clipPlane
-  await renderer.compileAsync(world,camera,scene)
-  renderer.clippingPlanes=[]
-  renderer.setRenderTarget(null)
+  if(!batch){
+   renderer.setRenderTarget(rt)
+   await renderer.compileAsync(world,camera,scene)
+   renderer.clippingPlanes=clipPlane
+   await renderer.compileAsync(world,camera,scene)
+   renderer.clippingPlanes=[]
+   renderer.setRenderTarget(null)
+  }
  },
  target:V(0,.08,0),distance:4.48,angle:.13,elev:.46,
  update(t,g,k,elapsed=t){

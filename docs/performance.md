@@ -266,3 +266,7 @@ The [Redline wireframe and memory tests](perf-gallery.md#redline--retained-mesh-
 ## Iteration twenty
 
 See [Tide Pools field delivery](perf-tide.md#lossless-delivery-of-the-complete-tide-loop) for the reversible transforms, fallback tests and CPU tradeoff. The [homepage and Redline follow-up](perf-measurements.md#homepage-and-redline-on-pages--60584f3) separates normal playback and inspection costs.
+
+## Iteration twenty-one
+
+The [Tide Pools shader tests](perf-tide.md#tide-pools-shader-startup) compare submitting two and four groups, including driver loss, delayed completion and a repeated 1080p rendering control. The [six-route public baseline for this change](perf-measurements.md#six-route-retest-on-pages--7e5d9de) records the separate costs of painting the initial page and reaching live 3D.
