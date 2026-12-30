@@ -33,6 +33,18 @@ const {vertices:v,indices}=assemble()
 const {abs,sin,cos,PI,max,hypot}=Math
 assert(v.every(Number.isFinite)&&indices.every(i=>i*stride<v.length),'Corrupt render mesh')
 
+// Above the sloping engine cover and forward of the wing, both the
+// side profile and the thickness should narrow toward the dorsal tip.
+const fin=[]
+for(let i=0;i<v.length;i+=stride)
+  if(v[i+7]===3&&abs(v[i])<.07&&v[i+2]>-1.84&&v[i+1]>1.01)fin.push(i)
+const tip=fin.filter(i=>v[i+1]>1.16)
+assert(tip.length,'Missing dorsal tip')
+for(const [axis,minimum] of [[0,.04],[2,.5]]){
+  const span=ids=>max(...ids.map(i=>v[i+axis]))-Math.min(...ids.map(i=>v[i+axis]))
+  assert(span(fin)>minimum&&span(tip)<.5*span(fin),'Dorsal fin lost its taper')
+}
+
 // Each plane supports the measured spinning tire. Test each steering
 // position separately since a convex hull of the entire steering sweep
 // fills empty space behind the turned wheel.

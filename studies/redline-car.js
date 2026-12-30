@@ -2,8 +2,8 @@
 const {min,max,abs}=Math, stride=10
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
-// Rebuild with tools/compress_rosso.py after packing the original mesh.
-const meshDigest='008fa9171ba29763e3b40ac7709bc6d4f70be99a3b75c486895f83b3abcd680e'
+// Rebuild both geometry streams and this digest with tools/build-wheels.py.
+const meshDigest='780ecd93317bdae9a1b55f7040cc6b423fc1dd6825a002835f5c4e3b77a8b15c'
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
     const hash=await crypto.subtle.digest('SHA-256',buffer)
@@ -533,7 +533,7 @@ void main(){
  float spray=(1.-smoothstep(.075,.38,autoRaw.y+.064*dirt))*smoothstep(.66,.99,abs(autoRaw.x));
  vec3 base=vec3(.012,.013,.016),f0=vec3(.04);
  float rough=.52;
- bool spine=autoPart==3&&m==7&&abs(autoRaw.x)<.04&&autoRaw.y>.74;
+ bool spine=autoPart==3&&m==7&&abs(autoRaw.x)<.056&&autoRaw.y>.74;
  bool duct=autoPart==11||(autoPart==4&&m==7&&abs(autoRaw.z)<.92);
  bool bucket=autoPart==0&&m==3&&autoRaw.z>2.01&&autoRaw.y>.28;
  if(spine||duct||bucket){
