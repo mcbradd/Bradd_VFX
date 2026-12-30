@@ -12,7 +12,8 @@ async function inspect(parallel,tiles=true){
     await page.goto(new URL('site.css',site).href)
     const report=await page.evaluate(async ([parallel,tiles])=>{
       const html=await (await fetch('./')).text()
-      const app=await (await fetch(html.match(/site\.js\?v=\d+/)[0])).text()
+      const external=html.match(/site\.js\?v=\d+/)
+      const app=html.includes('data-source=')?html:await (await fetch(external[0])).text()
       const {createStage}=await import('./'+app.match(/stage\.js\?v=\d+/)[0])
       const canvas=document.createElement('canvas')
       canvas.width=800

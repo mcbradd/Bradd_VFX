@@ -258,3 +258,7 @@ See [Pressure startup and reference variability](perf-lab.md#pressure-rupture-ti
 ## Iteration eighteen
 
 The [Pressure live result](perf-measurements.md#pressure-on-pages--7b55463) includes the slower preview events as well as the interactive improvement. [Tide Pools](perf-tide.md#tide-pools-delivery-checks) covers texture delivery and the remaining simulation budget. The [Redline experiments](perf-gallery.md#redline-and-homepage--vertex-and-lighting-trials) explain why the gallery retains its existing rendering code.
+
+## Iteration nineteen
+
+The [Redline wireframe and memory tests](perf-gallery.md#redline--retained-mesh-memory-and-wireframe-inspection) include the discarded signed-normal trial, CPU backing stores, the fixed-label control, GPU buffer verification and recovery. The changes address retained memory for Redline and the homepage plus GPU work in wire inspection. They leave the film payload unchanged.

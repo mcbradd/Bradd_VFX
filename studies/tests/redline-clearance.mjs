@@ -18,8 +18,8 @@ const fetch=async url=>{
 
 // A data URL has no directory for the car's relative dynamics import.
 const linked=file.replace(/['"]\.\/redline-motion\.js[^'"]*['"]/,JSON.stringify('data:text/javascript;base64,'+motion.toString('base64')))
-const source=Buffer.from(linked.replaceAll('import.meta.url',JSON.stringify(import.meta.url))+'\nexport {assemble,stride,loadGeometry}').toString('base64')
-const {prepareCar,assemble,stride,loadGeometry}=await import('data:text/javascript;base64,'+source)
+const source=Buffer.from(linked.replaceAll('import.meta.url',JSON.stringify(import.meta.url))+'\nexport {assemble,stride,wireGeometry,loadGeometry}').toString('base64')
+const {prepareCar,assemble,stride,wireGeometry,loadGeometry}=await import('data:text/javascript;base64,'+source)
 const original=globalThis.fetch
 try{
   globalThis.fetch=fetch
@@ -30,6 +30,26 @@ try{
   assert.deepEqual(requests,['rosso.r10'],'Duplicate car preparation')
 }finally{globalThis.fetch=original}
 const {vertices:v,indices}=assemble()
+// Retain the same element order. The three wire edge coordinates can
+// exchange labels, but no corner can fetch a different packed attribute.
+assert.equal(indices.byteOffset,0)
+assert.equal(indices.buffer.byteLength,indices.byteLength)
+assert.deepEqual(indices,new Uint32Array(packed.buffer,packed.byteOffset+8,indices.length))
+const wire=wireGeometry(assemble())
+const words=new Uint32Array(v.buffer)
+assert.equal(wire.indices.length,indices.length)
+const wireBytes=wire.vertices.byteLength+wire.indices.byteLength
+assert(wireBytes<indices.length*stride*4)
+let mask=0
+for(let i=0;i<indices.length;i++){
+  const slot=wire.indices[i]
+  assert(slot*stride+stride<=wire.vertices.length)
+  for(let k=0;k<stride;k++)assert.equal(wire.vertices[slot*stride+k],words[indices[i]*stride+k])
+  mask|=1<<(slot%3)
+  if(i%3===2){assert.equal(mask,7);mask=0}
+}
+console.log('Verified wire corners',indices.length,'physical vertices',wire.vertices.length/stride,'bytes',wireBytes)
+
 // Six float components precede the four unsigned detail bytes. i is a float offset.
 const detail=new Uint8Array(v.buffer,v.byteOffset,v.byteLength)
 const finish=i=>detail[i*4+24],part=i=>detail[i*4+25]

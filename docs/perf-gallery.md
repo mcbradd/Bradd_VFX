@@ -98,3 +98,33 @@ Reject this implementation. The complete 615-pose comparison revealed the same 5
 ### Mirrored lights
 
 A separate trial evaluates the 24 mirrored car light positions in a 6 × 4 floating-point target per shutter sample for the road. It preserves the fragment arithmetic for the rays. Independent full-HD stage runs matched all 615 poses on both paths, including repeated references. Actual homepage autoplay produced one different hash in each of two 17-pose sets. Reversing launch order with repeated poses showed variation on an unchanged reference and between consecutive redraws. Establish deterministic asset and draw state on the home path before interpreting the difference. The extra pass and texture fetches also need separate GPU measurements. Do not ship either gallery experiment in the texture release.
+
+## Redline · retained mesh memory and wireframe inspection
+
+### Rejected normal compression
+
+The earlier 16-byte record changed 56 rendered poses. A separate 24-byte trial retained all float positions, shader source and material bytes. Its signed normalized shorts saved 849,120 vertex bytes. Every vertex component and all 615 poses on each of two backdrop paths matched in Chrome on NVIDIA D3D11. The independent review required a second renderer. On SwiftShader, transform feedback found 17,288 differing normal components out of 636,840. They were the exact components identified by the CPU reciprocal-rounding test. There were no negative endpoint values. Reject this format. A single machine and a passing film test can miss a backend-specific change.
+
+### Accepted design and review
+
+Keep the 28-byte records and shaders. The old index view retained an entire 5,492,744-byte decoded file after its vertex data had been converted. Copy just the 2,520,816 index bytes to a dedicated backing store. Two pairs of fresh Chrome sessions loaded the same module and mesh and forced collection twice before and after preparation, then checked 512 roof contacts. The increase in backing storage measured by Chrome fell from 11,436,595 to 8,464,667 bytes in both orders. The 2,971,928-byte difference persisted after roof sampling. The copy temporarily costs an extra index array during decoding. This saves retained storage and leaves file transfer and normal GPU uploads unchanged.
+
+Wireframe shading uses the vertex index modulo three to select a barycentric coordinate. Every triangle needs all three labels. Componentwise filtering followed by a minimum treats those labels symmetrically. Keep the original triangle sequence, winding and every fetched attribute. Reuse a vertex when it already has the required label. For each triangle, select the assignment reusing the most existing records. Use a separate vertex array and index buffer on first wire inspection only.
+
+The reviewer proposed retaining fixed corner labels to preserve the literal varying inputs. We measured both alternatives. Counts include padding and the separate element buffer.
+
+| Wire layout | Physical records | GPU bytes | Reduction |
+|---|---:|---:|---:|
+| Original expanded vertices | 630,204 | 17,645,712 | — |
+| Indexed with fixed labels | 431,979 | 14,616,228 | 17.2% |
+| Indexed with label reuse | 289,541 | 10,627,964 | 39.8% |
+
+The selected method saves another 3,988,264 bytes over fixed labels. It spends more CPU time assigning labels once. It also creates temporary lookup arrays on first use. All 630,204 corner fetches matched the seven original 32-bit words and each triangle used all three labels. The two VAOs retained independent bindings. The GPU readback test found no extra wire reallocation on subsequent draws.
+
+### Camera and device evidence
+
+* The existing 615-pose 1920 × 1080 gallery comparison matched every hash for the split and upgraded backdrops. Each path covers the directed film, orbit views and interactions.
+* A second comparison drew all 615 poses in wire mode between two regular draws. Both orders matched all 617 hashes per path. On SwiftShader the smaller ten-draw wire and return test also matched.
+* With the release served locally, run `node tools/performance/rosso-wire.mjs <local-site-url> <baseline-checkout> wire.json --full --reverse`. The baseline is ebfd50b. The actual GPU buffers and camera views matched two unchanged controls across 240 poses and after forced WebGL recovery. The tool verifies the same shader sources, element order and VAO attributes. The separate clearance test also checks the copied index bytes.
+* The original and new startup-path wire GPU medians after the first draw were 0.875 and 0.486 ms. For the upgraded path in reverse order they were 0.820 and 0.441 ms. The first synchronous frame readback took 169.7 vs 160.7 ms and 183.1 vs 160.6 ms respectively. These are single sweeps on the tested RTX 4090. They include browser and driver effects. The measured interval reductions apply to wire inspection only.
+* Recovery and fallback tests compare the original roof-contact digest across transport paths, synthetic parts 13–15, wheel clearance and module versions. The active camera inputs, rain, exposure, audio, shading and image resolution are unchanged. Revert the wire code and its versioned imports together if a driver exhibits repeatable edge differences.

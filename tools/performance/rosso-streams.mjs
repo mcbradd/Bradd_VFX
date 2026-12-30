@@ -6,6 +6,9 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 const base=new URL('../../studies/',import.meta.url)
 const read=name=>readFileSync(new URL(name,base))
 const source=read('redline-car.js').toString('utf8')
+const carURL=read('redline.js').toString('utf8').match(/redline-car\.js\?v=\d+/)?.[0]
+assert(carURL,'The Redline entry must version its car module')
+const expectedContacts='d51edc8507d06bf05f260923ae44ab647a5dafdc932b401a8d6e37e182dd0cf8'
 const mesh=read('rosso.mesh'),r10=read('rosso.r10'),legacy=read('rosso.bfx')
 const originalDigest=createHash('sha256').update(mesh).digest('hex')
 assert.equal(originalDigest,'df3221d2cda08d8c651fcb08498d2fd3952d584dff1e140ede1dd005d7b8d5ed')
@@ -65,7 +68,7 @@ try{
   }
   try{
     // The unmodified module is imported with a fresh cache key per scenario.
-    const car=await import(new URL('redline-car.js?v=39&test='+mode,base))
+    const car=await import(new URL(carURL+'&test='+mode,base))
     if(fail){
       await assert.rejects(car.prepareCar(),/Rosso 404/)
       fail=false
@@ -78,6 +81,7 @@ try{
     const contacts=car.roofContacts(512)
     assert.equal(contacts.length,512)
     const hits=createHash('sha256').update(JSON.stringify(contacts)).digest('hex')
+    assert.equal(hits,expectedContacts,'Roof contact drift in '+mode)
     reference??=hits
     assert.equal(hits,reference)
     const sequence=['candidate','retry'].includes(mode)?['rosso.r10']:

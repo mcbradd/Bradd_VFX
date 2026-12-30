@@ -3,7 +3,7 @@ import {createTireSweep,mudLayer,runoffGLSL} from './redline-mud.js?v=3'
 import {rainSurface} from './redline-rain.js?v=4'
 import {createSpace,createProgramBatch} from './space.js?v=15'
 import {redlinePlayback, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=17'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=39'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=41'
 import {fxLayers} from './redline-fx.js?v=26'
 import {createExposure} from './redline-post.js?v=12'
 

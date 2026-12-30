@@ -256,7 +256,8 @@ export function prepareCar(){
            packed[i+2]>=20270&&packed[i+2]<=20530&&packed[i+1]>2400)vertices[j+1]-=.065
         materials[j+6]=(packed[i+6]&0xffff)|0x10000
       }
-      geometry={vertices,indices}
+      // A view of the decoded mesh would keep the discarded source vertices alive.
+      geometry={vertices,indices:indices.slice()}
     }).catch(e=>{pending=null;throw e})
 }
 function assemble(){
@@ -1045,10 +1046,50 @@ function liveryAtlas(gl){
   return texture
 }
 
+// The wire shader reads gl_VertexID % 3 for its barycentric basis.
+// Each triangle needs each basis vector once. The edge minimum is symmetric,
+// so prefer assignments that already exist for the same source vertex.
+// Triangle order, winding and all fetched attributes stay unchanged.
+function wireGeometry({vertices,indices}){
+  const slots=new Uint32Array(vertices.length/stride*3)
+  const next=[0,1,2]
+  const order=new Uint32Array(indices.length)
+  function assign(key,color){
+    const i=key+color
+    if(!slots[i]){
+      slots[i]=next[color]+1
+      next[color]+=3
+    }
+    return slots[i]-1
+  }
+  for(let j=0;j<indices.length;j+=3){
+    const a=indices[j]*3,b=indices[j+1]*3,c=indices[j+2]*3
+    let best=-1,x=0,y=1
+    for(let i=0;i<3&&best<3;i++){
+      for(let k=0;k<3;k++){
+        if(k===i)continue
+        const score=Number(!!slots[a+i])+Number(!!slots[b+k])+Number(!!slots[c+3-i-k])
+        if(score>best){best=score;x=i;y=k}
+      }
+    }
+    order[j]=assign(a,x)
+    order[j+1]=assign(b,y)
+    order[j+2]=assign(c,3-x-y)
+  }
+  const words=new Uint32Array(vertices.buffer,vertices.byteOffset,vertices.length)
+  const mesh=new Uint32Array((Math.max(...next)-2)*stride)
+  for(let i=0;i<slots.length;i++){
+    if(!slots[i])continue
+    const from=Math.floor(i/3)*stride,to=(slots[i]-1)*stride
+    for(let k=0;k<stride;k++)mesh[to+k]=words[from+k]
+  }
+  return {vertices:mesh,indices:order}
+}
+
 export function carLayer(gl,scene,lighting,probe){
   let geometry,main,wire,atlas
 
-  function upload(buffer){
+  function upload({vertices:buffer,indices}){
     const vao=gl.createVertexArray()
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
@@ -1057,18 +1098,17 @@ export function carLayer(gl,scene,lighting,probe){
       gl.enableVertexAttribArray(i)
       gl.vertexAttribPointer(i,size,type,false,stride*4,start)
     }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+    gl.bindBuffer(gl.ARRAY_BUFFER,null)
     return vao
   }
   function prepare(){
     if(main)return
     atlas=liveryAtlas(gl)
     geometry=assemble()
-    main=upload(geometry.vertices)
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
-    const {indices,vertices}=geometry
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+    main=upload(geometry)
     gl.bindVertexArray(null)
-    gl.bindBuffer(gl.ARRAY_BUFFER,null)
   }
   function draw(gl,small,pass,u,m){
       if(u.runoffA && m){
@@ -1091,29 +1131,14 @@ export function carLayer(gl,scene,lighting,probe){
         gl.uniform1i(u.bodyDepth,4)
         gl.activeTexture(gl.TEXTURE1)
       }
-      const {vertices,indices}=geometry
+      const {indices}=geometry
       gl.enable(gl.DEPTH_TEST)
       gl.depthFunc(gl.LESS)
       gl.depthMask(true)
       gl.disable(gl.BLEND)
-      if(pass===4){
-        // Barycentric edges need three distinct vertices per triangle.
-        if(!wire){
-          const expanded=new Uint32Array(indices.length*stride)
-          const words=new Uint32Array(vertices.buffer)
-          for(let i=0;i<indices.length;i++)
-            for(let k=0;k<stride;k++)expanded[i*stride+k]=words[indices[i]*stride+k]
-          wire=upload(expanded)
-          gl.bindBuffer(gl.ARRAY_BUFFER,null)
-        }
-        gl.bindVertexArray(wire)
-        gl.drawArrays(gl.TRIANGLES,0,indices.length)
-      }else{
-        gl.bindVertexArray(main)
-        const size=indices.BYTES_PER_ELEMENT
-        const type=size===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
-        gl.drawElements(gl.TRIANGLES,indices.length,type,0)
-      }
+      if(pass===4&&!wire)wire=upload(wireGeometry(geometry))
+      gl.bindVertexArray(pass===4?wire:main)
+      gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0)
       gl.bindVertexArray(null)
       if(u.bodyDepth){
         gl.activeTexture(gl.TEXTURE4)
