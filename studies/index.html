@@ -116,7 +116,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    import('./stage.js?v=44').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=45').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -992,7 +992,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=53">
+  <script type="module" data-source="site.js?v=54">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1312,7 +1312,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage}=await import('./stage.js?v=44')
+    const {createStage}=await import('./stage.js?v=45')
     if(ticket!==token)return
     if(!stage){
       stage=createStage(canvas)

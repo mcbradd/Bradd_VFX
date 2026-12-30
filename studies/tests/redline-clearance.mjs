@@ -8,14 +8,24 @@ const motion=await readFile(new URL('../redline-motion.js',import.meta.url))
 const {redlineMotion,carToWorld,redlineRig}=await import('data:text/javascript;base64,'+motion.toString('base64'))
 const {radius:rollingRadius,halfBase,halfTrack,rearHalfTrack}=redlineRig
 const packed=await readFile(new URL('../rosso.mesh',import.meta.url))
-const fetch=async()=>new Response(packed)
+const compressed=await readFile(new URL('../rosso.bfx',import.meta.url))
+const requests=[]
+const fetch=async url=>{
+  const path=url.pathname.split('/').pop()
+  requests.push(path)
+  return new Response(path==='rosso.bfx'?compressed:packed)
+}
 
-const source=Buffer.from(file.replace('import.meta.url',JSON.stringify(import.meta.url))+'\nexport {assemble,stride}').toString('base64')
-const {prepareCar,assemble,stride}=await import('data:text/javascript;base64,'+source)
+const source=Buffer.from(file.replaceAll('import.meta.url',JSON.stringify(import.meta.url))+'\nexport {assemble,stride,loadGeometry}').toString('base64')
+const {prepareCar,assemble,stride,loadGeometry}=await import('data:text/javascript;base64,'+source)
 const original=globalThis.fetch
 try{
   globalThis.fetch=fetch
-  await prepareCar()
+  assert.deepEqual(Buffer.from(await loadGeometry()),packed,'Decoded Rosso geometry differs')
+  assert.deepEqual(requests,['rosso.bfx'],'Expected compressed geometry without raw fallback')
+  requests.length=0
+  await Promise.all([prepareCar(),prepareCar()])
+  assert.deepEqual(requests,['rosso.bfx'],'Duplicate car preparation')
 }finally{globalThis.fetch=original}
 const {vertices:v,indices}=assemble()
 const {abs,sin,cos,PI,max,hypot}=Math

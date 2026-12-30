@@ -105,12 +105,12 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage,loadScene}=await import('./studies/stage.js?v=44')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=45')
   if(ticket!==attempt)return
   // Fetch dependencies during driver warmup. The actual selection below
   // handles errors and reuses the same modules and car preparation.
   loadScene?.(3).catch(()=>{})
-  import('./studies/redline-car.js?v=19').then(m=>m.prepareCar()).catch(()=>{})
+  import('./studies/redline-car.js?v=20').then(m=>m.prepareCar()).catch(()=>{})
   // Let the decoder submit the first frame before synchronous scene setup.
   // A stalled or unavailable preview should never delay the scene indefinitely.
   if(playing&&!failed&&video.readyState<2&&resumeTime===null){

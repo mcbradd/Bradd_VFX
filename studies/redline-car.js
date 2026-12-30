@@ -2,9 +2,73 @@
 const {min,max,abs}=Math, stride=10
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
+// Rebuild with tools/compress_rosso.py after packing the original mesh.
+const meshDigest='a5a27f52d4d6fbce8c7876d872324479d926eb8600c8a25e5347476e269e4819'
+async function verifyMesh(buffer){
+  if(globalThis.crypto?.subtle){
+    const hash=await crypto.subtle.digest('SHA-256',buffer)
+    const digest=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
+    if(digest!==meshDigest)throw Error('Rosso mesh mismatch')
+  }
+  return buffer
+}
+
+// Reset the deadline as bytes arrive so a slow connection can still finish.
+async function readMesh(path,compressed){
+  const controller=new AbortController()
+  let timer
+  function progress(){
+    clearTimeout(timer)
+    timer=setTimeout(()=>controller.abort(),15000)
+  }
+  progress()
+  try{
+    const response=await fetch(new URL(path,import.meta.url),{signal:controller.signal})
+    if(!response.ok)throw Error('Rosso '+response.status)
+    if(!response.body||typeof TransformStream==='undefined')return await response.arrayBuffer()
+    const stream=response.body.pipeThrough(new TransformStream({
+      transform(chunk,out){progress();out.enqueue(chunk)}
+    }))
+    return await new Response(compressed?stream.pipeThrough(new DecompressionStream('gzip')):stream).arrayBuffer()
+  }finally{clearTimeout(timer)}
+}
+
+async function loadGeometry(){
+  if(typeof DecompressionStream!=='undefined'&&typeof TransformStream!=='undefined'&&globalThis.crypto?.subtle){
+    try{
+      const bytes=new Uint8Array(await readMesh('./rosso.bfx?v='+meshDigest.slice(0,12),true))
+      const [count,n]=new Uint32Array(bytes.buffer,0,2)
+      if(bytes.length!==8+n*4+count*14)throw Error('Invalid Rosso stream')
+      const buffer=new ArrayBuffer(bytes.length)
+      new Uint32Array(buffer,0,2).set([count,n])
+      const indices=new Uint32Array(buffer,8,n)
+      const base=8+n*4
+      const packed=new Int16Array(buffer,base)
+      // Reverse byte grouping and accumulate deltas modulo each field width.
+      let index=0
+      for(let i=0;i<n;i++){
+        const j=8+i
+        const code=bytes[j]|bytes[j+n]<<8|bytes[j+2*n]<<16|bytes[j+3*n]<<24
+        index+=(code>>>1)^-(code&1)
+        indices[i]=index
+      }
+      for(let k=0;k<7;k++){
+        let value=0
+        for(let i=0,j=base+2*k*count;i<count;i++,j++){
+          const code=bytes[j]|bytes[j+count]<<8
+          value+=(code>>>1)^-(code&1)
+          packed[i*7+k]=value
+        }
+      }
+      return await verifyMesh(buffer)
+    }catch(error){
+      console.warn('Loading the original Rosso mesh',error)
+    }
+  }
+  return verifyMesh(await readMesh('./rosso.mesh?v=1',false))
+}
 export function prepareCar(){
-  return pending??=fetch(new URL('./rosso.mesh?v=1',import.meta.url))
-    .then(r=>{if(!r.ok)throw Error('Rosso '+r.status);return r.arrayBuffer()})
+  return pending??=loadGeometry()
     .then(buffer=>{
       const [count,n]=new Uint32Array(buffer,0,2)
       if(buffer.byteLength!==8+n*4+count*14)throw Error('Invalid Rosso mesh')
