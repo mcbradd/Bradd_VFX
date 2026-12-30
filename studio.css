@@ -81,3 +81,6 @@
 }
 [data-suite=atelier] .reel i{color:var(--coal)}
 @media(max-width:380px){.hero-actions{flex-wrap:wrap}}
+[data-suite=portfolio] h1:has(+.discipline){margin-top:0}
+.discipline{font:600 clamp(14px,1.16vw,19px)/1.55 Studio,sans-serif;color:var(--secondary);margin-top:1.35em}
+.discipline .status-dot{display:none}
