@@ -38,6 +38,7 @@ for(const side of [-1,1]){
  addJoint('palm',.238,-.856)
  addJoint('fingers',.238,-.751)
  addJoint('thumb',.238,-.811,-.036)
+ addJoint('umbilical',.1755,-1.712,.182)
 }
 export const names=Object.keys(rest)
 export const index=Object.fromEntries(names.map((name,i)=>[name,i]))
@@ -78,6 +79,13 @@ export function pose(s,p){
  set('neck',blend(chest,helmet,.45),basis(sub(chest,helmet),upper[0]))
  set('head',helmet,orient([tilt,glance,.095*pull-.06*bow]))
  for(const side of [-1,1]){
+    // Keep the braid open as the helmet rolls relative to the pack.
+    // A middle guide sits on the outside of the two end fittings.
+    const start=position(joints.head,[side*.143,.044,.112])
+    const end=position(thorax,[side*.114,-.129,.206])
+    const half=orient([tilt*.46,(glance+bodyTurn)*.5,0])
+    const arch=transform(half,[side*.064,-.062,.043])
+    set('umbilical'+side,add(blend(start,end,.5),arch),half)
     const hip=position(pelvis,[side*.121,.036,0])
     const foot=side===1?r:l
     const ankle=add(foot,[0,-.113,0])

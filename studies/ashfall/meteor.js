@@ -145,6 +145,7 @@ void main() {
       float blur = .16+.36*smear*abs(dot(normal.xy,direction));
       opacity = smoothstep(.01,blur,rim)*(1.-overlap*(.28+.29*fracture));
     }
+    if(time>212. && type<.5)opacity*=smoothstep(0.,.34,inspection());
     pixel = vec4(c,opacity);
     return;
   }
@@ -263,7 +264,7 @@ function fillInstances(f, s) {
   const charge = .55 + .7*s.energy;
   const random = randomSequence(351);
   const lift = (u,v,z,radius) => [(u-640)*z/1152,(v-352)*z/1152,z,radius*z/1152];
-  if (f<=212) {
+  if (f<=212 || s.inspect>0.) {
     const compress = f>=181 && f<=188 ? .78 + .027*(f-181) : 1;
     const stretch = f>=176 && f<181 ? 1.04 : 1;
     geometry.push([...lift(x,y,depth,r),compress,stretch,1,(f-111)*.072,0,0,0,0]);
@@ -361,6 +362,31 @@ function fillInstances(f, s) {
     cloud(185+age*4.7,latch-57-age*2.4,78+age*1.7,64+age*1.1,2.399,.29*powder,.67);
     cloud(191,latch,66,119,2.375,.12*(1-smooth(0,6)),.95);
   }
+  // The moving lens follows the clast until it leaves the bottom edge.
+  // Continue the trajectory to a fixed landing on the inspection floor.
+  const shift = s.impactShift;
+  if (s.inspect>0.) {
+    const translate=(point,amount)=>{
+      for(let k=0;k<3;k++)point[k]+=amount*shift[k];
+    };
+    for (const p of volumes) translate(p,Math.max(0,Math.min(1,(5.8-p[2])/3.1)));
+    for (const p of geometry.slice(1)) translate(p,1);
+    const ball=geometry[0];
+    const age=f-181;
+    if (age<0) translate(ball,1);
+    else {
+      const bounce=Math.min(1,age/43);
+      const time=Math.min(1,age/49);
+      const roll=1-Math.exp(-Math.max(age-43,0)*.071);
+      const rest=.052*roll;
+      const contactY=-1.385-.17*bounce+1.415*bounce*bounce;
+      const hop=.071*Math.sin(Math.min(1,Math.max(0,(age-43)/8))*Math.PI);
+      const local=[-1.151+.58*time+rest,contactY-hop,-.98-.38*time-.068*roll];
+      for (let k=0;k<3;k++) ball[k]+=s.inspect*(s.anchor[k]+local[k]-ball[k]);
+      ball[3]+=(.151-ball[3])*s.inspect;
+      ball[7]=Math.min(f-111,113)*.072+roll*.66;
+    }
+  }
   volumes.sort((a,b)=>b[2]-a[2]);
   return {geometry,volumes};
 }
@@ -413,7 +439,13 @@ export async function createMeteor(api) {
 
   return function draw(s) {
     const f = Math.round(s.tapAge<4.3 ? 111+s.tapAge*24 : s.frame);
-    if (f<111 || f>214) return;
+    if (f<111 || (f>214 && s.inspect===0)) return;
+    const arrival=Math.min(1,Math.max(0,(f-158)/23));
+    const blend=s.inspect*arrival*arrival*(3-2*arrival);
+    const hit=[(196.9-640)*2.44/1152,(489.5-352)*2.44/1152,2.44];
+    const seat=[-1.151,-1.385,-.98];
+    s.impactShift=hit.map((v,i)=>(s.anchor[i]+seat[i]-v)*blend);
+    const solid=f<=212||s.inspect>0;
     const {geometry,volumes} = fillInstances(f,s);
     const before = gl.getParameter(gl.CURRENT_PROGRAM);
     const buffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
@@ -426,7 +458,7 @@ export async function createMeteor(api) {
     const [,u,v] = plume[Math.min(impactFrame,f)-111];
     const length = Math.hypot(u-x,v-y);
     gl.uniform2f(direction,(u-x)/length,(v-y)/length);
-    gl.uniform4fv(rock,f<=212?geometry[0].slice(0,4):[0,0,2,.1]);
+    gl.uniform4fv(rock,solid?geometry[0].slice(0,4):[0,0,2,.1]);
     gl.activeTexture(gl.TEXTURE0);
     const originalSurface = gl.getParameter(gl.TEXTURE_BINDING_2D);
     gl.bindTexture(gl.TEXTURE_2D,clast);
@@ -440,9 +472,9 @@ export async function createMeteor(api) {
     gl.enable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    if(f<=212)drawBatch([geometry[0]],true);
+    if(solid)drawBatch([geometry[0]],true);
     gl.disable(gl.BLEND);
-    drawBatch(f<=212?geometry.slice(1):geometry);
+    drawBatch(solid?geometry.slice(1):geometry);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);

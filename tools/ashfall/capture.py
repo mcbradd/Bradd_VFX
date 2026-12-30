@@ -24,7 +24,7 @@ with sync_playwright() as p:
  page.goto(base+'site.css')
  began=time.monotonic()
  info=page.evaluate("""async()=>{
-   const {createStage}=await import('./stage.js?v=8271')
+   const {createStage}=await import('./stage.js?v=8272')
    const c=document.createElement('canvas')
    c.width=1280;c.height=704
    const stage=createStage(c)

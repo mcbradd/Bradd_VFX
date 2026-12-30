@@ -51,7 +51,8 @@ for(let i=0;i<data.length;i+=13){
   weights.add(b)
   vertices.push(vertex)
   if(/^(palm|fingers|thumb)/.test(names[a])) glove[names[a].endsWith('-1')?-1:1].push(vertex)
-  if(names[a]==='head' && names[b]==='chest') hose.push(vertex)
+  if(names[b].startsWith('umbilical')) hose.push({...vertex,path:t*.5})
+  if(names[a].startsWith('umbilical')) hose.push({...vertex,path:.5+t*.5})
   if(vertices.length%3===0){
     const tri=vertices.slice(-3)
     const twiceArea=area(...tri.map(v=>v.position))
@@ -150,7 +151,7 @@ for(const [frame,p] of frames.entries()){
   const {origin,axes}=joints.head
   let min=Infinity
   for(const v of hose){
-    if(v.t<.2 || v.t>.8) continue
+    if(v.path<.2 || v.path>.8) continue
     const p=sub(skin(v,matrices),origin)
     const local=axes.map(axis=>dot(axis,p))
     min=Math.min(min,Math.hypot(local[0]/.157,local[1]/.158,local[2]/.166))

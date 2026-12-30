@@ -4,6 +4,7 @@
 const vertex=`
 layout(location=0) in vec4 major;
 layout(location=1) in vec3 minor;
+uniform vec3 impactShift;
 out vec3 normal;
 out vec3 radiance;
 out float opacity;
@@ -25,6 +26,7 @@ void main(){
  q.yz=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*q.yz;
  q.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xy;
  vec3 pos=lift(center+shift,depth)+q*depth/1152.;
+ pos+=impactShift;
  gl_Position=project(pos);
  opacity=minor.z/1024.;
  radiance=vec3(1.28,1.,.84)*minor.y/255.*(.55+.7*energy);
@@ -49,6 +51,7 @@ export async function createChips(api){
  const bytes=await r.arrayBuffer()
  const cuts=new Uint32Array(bytes,0,34)
  if(bytes.byteLength!==136+cuts[33]*14)throw Error('Incomplete shard measurements')
+ const shift=gl.getUniformLocation(pipeline,'impactShift')
  const mesh=gl.createVertexArray()
  gl.bindVertexArray(mesh)
  const shards=gl.createBuffer()
@@ -63,6 +66,7 @@ export async function createChips(api){
    const f=s.frame-181
    if(f<0||f>=33)return
    bind(pipeline,s)
+   gl.uniform3fv(shift,s.impactShift)
    gl.bindVertexArray(mesh)
    gl.bindBuffer(gl.ARRAY_BUFFER,shards)
    gl.vertexAttribPointer(0,4,gl.SHORT,false,14,14*cuts[f])

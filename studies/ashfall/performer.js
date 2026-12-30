@@ -98,7 +98,7 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-export async function createPerformer(api,poses){
+export async function createPerformer(api,tracking){
  const {gl,bind,program,texture}=api
  const shader=program(vertex,fragment)
  const starts=[0,16,32,64,96,156,216,276,336]
@@ -113,7 +113,7 @@ export async function createPerformer(api,poses){
     gl.vertexAttribPointer(i,count,gl.FLOAT,false,52,start*4)
  }
  gl.bindVertexArray(null)
- const [sheets,library]=await Promise.all([ready,texture('surfaces.webp?v=1')])
+ const [sheets,poses,library]=await Promise.all([ready,tracking,texture('surfaces.webp?v=1')])
  const u=Object.fromEntries(['albedo','library','joints','slot','rect'].map(k=>[k,gl.getUniformLocation(shader,k)]))
  const cache=[]
  const count=vertices.length/13

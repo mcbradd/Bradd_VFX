@@ -4,6 +4,7 @@
 const vs=`
 uniform vec4 section[65];
 uniform vec2 distanceRange;
+uniform vec3 impactShift;
 out vec3 uvw;
 out vec3 position;
 void main(){
@@ -17,6 +18,7 @@ void main(){
  float radius=length(p.zw)*z/1152.;
  vec2 shift=vec2(swirl*t*118.+(flow-.65)*13.*sin(t*8.+frame*.08),0.);
  position=lift(p.xy+shift+p.zw*radial.x,max(.2,z+radius*radial.y));
+ position+=impactShift*pow(1.-t,2.);
  uvw=vec3(radial.x,t,radial.y);
  gl_Position=project(position);
 }`
@@ -60,7 +62,7 @@ export async function createWake(api,field){
    }),texture('wake.webp?v=1')])
  if(data.length!==85*65*4)throw Error('Wrong wake calibration')
  const sections=Float32Array.from(data,x=>x/16)
- const u=Object.fromEntries(['density','turbulence','distanceRange','section'].map(k=>[k,gl.getUniformLocation(pipeline,k)]))
+ const u=Object.fromEntries(['density','turbulence','distanceRange','section','impactShift'].map(k=>[k,gl.getUniformLocation(pipeline,k)]))
  const mesh=gl.createVertexArray()
  gl.bindVertexArray(mesh)
  const faces=[]
@@ -80,6 +82,7 @@ export async function createWake(api,field){
    bind(pipeline,s)
    gl.uniform4fv(u.section,sections,offset,260)
    gl.uniform2f(u.distanceRange,z+.06,7.57)
+   gl.uniform3fv(u.impactShift,s.impactShift)
    gl.uniform1i(u.density,0)
    gl.uniform1i(u.turbulence,1)
    gl.activeTexture(gl.TEXTURE1)
