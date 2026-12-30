@@ -20,6 +20,7 @@ with sync_playwright() as pw:
         t.locator('#play').click()
         t.wait_for_function("document.querySelector('#seek').value>3")
         t.locator('#play').click()
+        t.wait_for_selector('#seek[max="31"]:enabled')
         t.locator('#seek').press('End')
         assert t.locator('#frame').inner_text()=='F 043'
         assert not errors,errors
@@ -31,3 +32,15 @@ with sync_playwright() as pw:
         link.click(timeout=5000)
         t.wait_for_url(base+'field/')
         t.close()
+
+    # A missing middle plate must leave a playable contiguous range.
+    t=b.new_page(viewport=dict(width=320,height=568),reduced_motion="reduce")
+    t.route("**/pilot-1.webp", lambda route: route.abort())
+    t.goto(base+'field/',wait_until='domcontentloaded')
+    t.get_by_text('Only 8 frames loaded', exact=False).wait_for()
+    assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    t.locator('#seek').press('End')
+    assert t.locator('#frame').inner_text()=='F 019'
+    t.locator('#play').click()
+    t.wait_for_function("document.querySelector('#seek').value<4")
+    t.close()

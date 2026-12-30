@@ -5,7 +5,7 @@ const seek = get('seek'), play = get('play'), split = get('split')
 const buttons = [...document.querySelectorAll('[data-mode]')]
 const keys = ['damaged','direct','aligned','lama']
 const plates = []
-let mode = 2, rows, playing = false, start, request
+let mode = 2, rows, playing = false, start, request, available = 0
 
 function draw() {
   const n = Number(seek.value)
@@ -25,7 +25,10 @@ function draw() {
 }
 
 function tick(now) {
-  const next = Math.max(0,Math.floor((now-start)*.016)) % rows.length
+  const elapsed = Math.max(0, Math.floor((now-start)*.016))
+  const next = elapsed % available
+  // Keep the loop clock local so newly decoded frames extend the current lap.
+  start += (elapsed - next) * 62.5
   if (next !== Number(seek.value)) {
     seek.value = next
     draw()
@@ -57,13 +60,28 @@ async function load(i) {
   await image.decode()
   plates[i] = image
 }
-try {
+function extend() {
+  while (available < rows.length && plates[available >> 3]) available += 8
+  seek.max = available - 1
+  get('rate').textContent = available === rows.length ? '16 FPS' : available + '/' + rows.length
+}
+
+async function boot() {
   const [data] = await Promise.all([fetch('pilot.json').then(r=>r.json()),load(0)])
   rows = data
+  extend()
   draw()
-  await Promise.all([1,2,3].map(load))
   play.disabled = seek.disabled = false
   if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) playback(true)
-} catch {
-  get('label').textContent = 'Plate unavailable · reload to retry'
+  // Decode in parallel, exposing only the contiguous range even on a slow link.
+  const results = await Promise.allSettled([1,2,3].map(i => load(i).then(extend)))
+  if (results.some(r => r.status === 'rejected')) {
+    get('rate').textContent = available + '/' + rows.length
+    const notice = document.createElement('p')
+    notice.textContent = 'Only ' + available + ' frames loaded. Reload to retry.'
+    seek.parentElement.after(notice)
+  }
 }
+boot().catch(() => {
+  get('label').textContent = 'Plate unavailable · reload to retry'
+})
