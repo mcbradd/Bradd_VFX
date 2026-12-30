@@ -92,7 +92,7 @@ vec3 lightSpace(vec3 p){
 }
 `
 
-export function suitPasses(gl,draw,vertex,fragment,pose){
+export function suitPasses(gl,draw,vertex,materials,pose){
   const shadowPose=new Float64Array(pose.length).fill(NaN)
   const ink=markings(gl)
   const size=matchMedia('(pointer: coarse)').matches?1024:2048
@@ -129,17 +129,17 @@ export function suitPasses(gl,draw,vertex,fragment,pose){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null)
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
     }},
-    {vertex,fragment,draw(gl,small,pass,u){
+    ...materials.map(({fragment,section})=>({vertex,fragment,draw(gl,small,pass,u){
       gl.uniform1i(u.castShadow,0)
       gl.activeTexture(gl.TEXTURE4)
       gl.bindTexture(gl.TEXTURE_2D,texture)
-      gl.uniform1i(u.suitShadow,4)
+      gl.uniform1i(u.suitShadow??null,4)
       gl.activeTexture(gl.TEXTURE5)
       gl.bindTexture(gl.TEXTURE_2D,ink)
-      gl.uniform1i(u.suitInk,5)
+      gl.uniform1i(u.suitInk??null,5)
       gl.activeTexture(gl.TEXTURE1)
-      draw(gl,small,pass)
-    }}
+      draw(gl,small,pass,section)
+    }}))
   ]
 }
 

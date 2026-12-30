@@ -67,7 +67,13 @@ export async function prepareMesh(name){
     for(let i=12;i<vertices.length;i++)vertices[i]+=vertices[i-12]
     for(let i=1;i<indices.length;i++)indices[i]+=indices[i-1]
   }
-  return gl=>uploadMesh(gl,vertices,indices)
+  // Pressure stores the glass first. Compute its boundary once in index
+  // units so indexed and expanded inspection geometry share the same split.
+  let glassEnd=0
+  if(name==='pressure'){
+    while(glassEnd<indices.length&&(vertices[indices[glassEnd]*12+9]&15)===1)glassEnd+=3
+  }
+  return gl=>uploadMesh(gl,vertices,indices,glassEnd)
 }
 
 // Older cached scene modules can still request this entry point on Pages.
@@ -76,7 +82,7 @@ export async function loadMesh(gl,name){
   return upload(gl)
 }
 
-function uploadMesh(gl,vertices,indices){
+function uploadMesh(gl,vertices,indices,glassEnd){
   function bind(data){
     const vao=gl.createVertexArray()
     gl.bindVertexArray(vao)
@@ -97,7 +103,9 @@ function uploadMesh(gl,vertices,indices){
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
   gl.bindVertexArray(null)
   let inspection
-  return (gl,small,pass)=>{
+  return (gl,small,pass,section)=>{
+    const first=section==='body'?glassEnd:0
+    const count=section==='glass'?glassEnd:indices.length-first
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LESS)
     if(pass===4){
@@ -113,10 +121,10 @@ function uploadMesh(gl,vertices,indices){
         inspection=bind(buffer)
       }
       gl.bindVertexArray(inspection)
-      gl.drawArrays(gl.TRIANGLES,0,indices.length)
+      gl.drawArrays(gl.TRIANGLES,first,count)
     }else{
       gl.bindVertexArray(normal)
-      gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0)
+      gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,first*indices.BYTES_PER_ELEMENT)
     }
     gl.bindVertexArray(null)
   }

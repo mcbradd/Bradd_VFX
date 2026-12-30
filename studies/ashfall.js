@@ -1,6 +1,6 @@
-import {suitPasses,lightProjection,finishes} from './models/finishes.js?v=5'
+import {suitPasses,lightProjection,finishes} from './models/finishes.js?v=6'
 import {createStudy} from './space.js?v=12'
-import {hardware,metalInputs,prepareMesh} from './models/loader.js?v=10'
+import {hardware,metalInputs,prepareMesh} from './models/loader.js?v=11'
 
 const scene=`
 uniform vec4 framing;
@@ -329,7 +329,9 @@ void pose(vec3 p,vec3 n,int j,out vec3 v,out vec3 normal){
  v.xy=pivot.xy+m*(v.xy-pivot.xy);normal.xy=m*normal.xy;
 }
 `
-const material=land+metalInputs+finishes+orientation+`
+// Keep the original part branch for derivative and shading parity. Each
+// section draws only its own indices, so the other path compiles away.
+const material=glass=>land+metalInputs+finishes+orientation+`
 out vec4 pixel;
 void main(){
  vec3 V=normalize(camera()-pos);
@@ -372,6 +374,7 @@ void main(){
  float shade=visibility(pos,N);
  vec3 c;
  if(part==1){
+   if(!${glass})return;
    vec3 terrain=landscape(pos,normalize(R+vec3(0.,.028,0.)));
    float polish=pow(sat(dot(R,normalize(vec3(.11,.56,.71)))),68.);
    float wear=cuts*.41+abrasion*.11;
@@ -389,6 +392,7 @@ void main(){
    c+=vec3(.24,.069,.006)*exp(-sq((R.y-.23+R.x*.14)*4.8))*(.32+.77*grit)*(.27+1.2*cloud(R*4.7));
    c+=vec3(.19,.062,.012)*pow(1.-nv,4.);
  }else{
+   if(${glass})return;
    bool enamel=part==0||part==4||part==15;
    bool cloth=part==5||part==9||part==13;
    bool hose=part==10;
@@ -735,7 +739,10 @@ export async function createAshfall(gl,field){
    gl.depthFunc(gl.ALWAYS)
    gl.drawArrays(gl.TRIANGLES,0,3)
   }},
-  ...suitPasses(gl,(ctx,small,pass)=>draw(ctx,small,pass),suit,material,pose),
+  ...suitPasses(gl,(...args)=>draw(...args),suit,[
+    {section:'glass',fragment:material(true)},
+    {section:'body',fragment:material(false)}
+  ],pose),
   {vertex:debris,fragment:cinder,draw(gl,small,pass){
    // Before the earliest launch every segment has zero heat. Independent
    // tap spray and the continuing vent layers still draw below.

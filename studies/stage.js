@@ -1,6 +1,6 @@
 // All studies share one context. Only compile a scene on its first visit.
 const scenes=[
-  async()=> (await import('./ashfall.js?v=27')).createAshfall,
+  async()=> (await import('./ashfall.js?v=28')).createAshfall,
   async()=> (await import('./undertow.js?v=23')).createUndertow,
   async()=> (await import('./flux.js?v=22')).createFlux,
   async()=> (await import('./redline.js?v=44')).createRedline,
