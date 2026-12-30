@@ -1,61 +1,66 @@
-# Ashfall | Field operator
+# Ashfall astronaut rebuild
 
-The shot and studio use the same skinned [astronaut GLB](../studies/ashfall/astronaut.glb). The camera can move around the operator because the garment, helmet and pack have depth on all sides. The earlier image cutouts, camera-aligned suit patches and procedural body lofts belong to historical builds.
+**Status — design and test plan.** The published suit failed character review. Keep it as a comparison baseline. The first production task is one moving shoulder-to-glove assembly in isolation. The rest of the character and the scene integration follow a successful test of that assembly.
 
-## Sculpt and surface transfer
+[Character construction](human-performance.md) · [Baking and delivery](humanoid-rendering.md) · [Indexed posts](character-posts.md) · [Shot timing](ashfall.md) · [Source calibration](ashfall-flight.md)
 
-Local cutouts from frames 0, 107 and 275 isolated the suit. The built-in image generator reconstructed front, rear and profile views using only frames 0, 107, 130, 275 and 330. The reconstructed views fill in surfaces hidden from the film camera.
+## Why the previous workflow stops here
 
-Local Atelier produced a 3,448,686-triangle sculpt and a 113,496-triangle UV body in the same coordinate space. The fit script adds 17,264 triangles of modeled [helmet and ear fittings](../tools/ashfall/fittings.py) and [life-support pack](../tools/ashfall/pack.py), bringing the assembly to 130,760 triangles.
+The [previous build record](https://github.com/mcbradd/Bradd_VFX/blob/e6204e43b40a925c8834f6c739db5b9578983505/docs/ashfall-operator.md) describes binding the generated UV body and adding a pack and helmet fittings. The build skipped the editable cage that should control how the suit bends. The recorded 98.86% bake hit rate counted texels where a ray found a surface. It said nothing about the flow through an elbow or whether the ray hit the correct part.
 
-[The baker](../tools/ashfall/surface-bake.py) rasterizes UV charts at texel centers and traces rays in both directions along the interpolated body normal. It picks the nearest compatible surface within 1.2% of the longest body dimension. The sculpt has inconsistent winding, so the baker orients each sampled normal toward the body normal. It separates mirrored tangent frames and pads chart edges by 16 pixels at 2048 or 32 at 4096.
+| Evidence from the rejected build | What must change |
+|---|---|
+| The [export](../studies/ashfall/astronaut.glb) contains one primitive, 130,760 triangles, 91,638 render vertices and 31 weighted joints. Eight joints are stretch helpers. | Preserve separate editable parts and explicit mount ownership. The number of runtime batches is an optimization decision. |
+| Across 361 recorded poses the forearm on side +1 had axial scale from 0.714 to 1.179. | Solve the reach with fixed limb lengths and body movement. Give the guard an unscaled mount. |
+| The [audit](../tools/ashfall/audit-operator.mjs) allowed edge ratios of 0.5–2.0. The same edge reached 0.5003 at frame 123 and 1.9998 at 326. | Identify each part and test its mechanical behavior, including fold direction, section shape and solid plate dimensions. |
+| At frame 0 the side +1 glove logged 3.2 mm to the nearest hatch surface and 14.25 mm in the pane field. | Define separate glass and jamb targets. Track named palm and finger pads over time. The previous minimum cannot prove a flat palm. |
+| Full-frame RGB error averaged 12.00% and the estimated astronaut region averaged 11.01% of full scale. | Keep the original masks for regression, then inspect tighter regions and motion. Both previous values exceed the 8% target. |
 
-The 4096 bake matched 8,174,982 of 8,269,576 covered texels (98.86%). Inspect `coverage.png` for missed areas in gray and hits in white. The baker leaves neutral normal, cavity and relief values at misses. Relief records signed projection distance for inspection.
+The film is the only visual reference. Use the existing extractions at 0, 107 and 275, cross-checking the actual frames around them. Treat generated rotations and the previous sculpt as hypotheses about hidden forms. Record each inferred seam, fitting and back surface. Use one physical asset in the inspector, directed camera and free orbit. Exclude projected footage, lens-dependent geometry, duplicate performers and painted-in reflections.
 
-[The finish script](../tools/ashfall/finish.py) registers `front.png` to the rest mesh using landmarks on individual panels. It transfers fine contrast from visible, color-matched surfaces to the original UV layout. The visor, hands and rear equipment stay outside the transfer. The fit script uses `paint.png` from the bake folder as its base color when present and falls back to the UV mesh texture otherwise.
+## First proof — shoulder, elbow, cuff and glove
 
-The baker supplies an OpenGL tangent-space normal map and 32-ray ambient occlusion. Cavity adjusts roughness. The shared linear texture stores occlusion in red, roughness in green and metallic in blue. The 2048 export reserves the bottom 1/32 of the atlas for eight equipment swatches. PNG and GLB coordinates start at the upper left. The normal map's green axis points toward decreasing GLB V. [Khronos glTF material conventions](https://github.com/KhronosGroup/glTF-Tutorials/blob/main/gltfTutorial/gltfTutorial_010_Materials.md)
+**Build the near left arm first.** Frame 0 exposes the whole chain from the striped shoulder plate through the compressed dark elbow to the cuff and fingers gripping the jamb. Use the far right palm on the glass and the planted feet as simultaneous reach constraints on the blockout. Test the right arm against its own flat contact after the left arm works.
 
-## Fit and motion
+Use four details in frame 0 to judge likeness before weathering. Check the stepped overlap of the shoulder shell over the upper arm, the wedge of exposed textile above the elbow cup, the tapered forearm guard with the recessed red stripe and the gap between the wrist lock and the back of the glove. Check the same shapes from the reverse angle under a neutral light.
 
-[The fit script](../tools/ashfall/fit-operator.py) assigns weights in the sculpt frame, smoothing across coincident points so UV seams move together. It fits the body to the metre-scale rest pose and rebuilds normals and tangents. Optional [weight relaxation](../tools/ashfall/relax-skin.py) samples the performance to penalize edge stretch, compression and extreme changes in triangle area.
+1. **Character artist.** Block a rib cage, clavicle, scapula, arm and hand in metres. Fit a small chest and pack proxy for clearance. Place the pane and jamb in a common lab frame. Record the assumed depth and fit to the visible edges. Resolve the reach with the bare rig. Reserve a cross-body reach for testing.
+2. **Modeler.** Create an editable underarm gusset and sleeve with continuous circumferential rows through the elbow. Show the inner fold and the outside arc in section. Build the shoulder plate, elbow cup, forearm guard, cuff lock, seal and five-digit glove as separate pieces where they meet. Mark the thumb base, palm heel and individual contact pads. Check fit under the plates.
+3. **Rigger.** Establish clavicle motion, upper-arm rotation, a stable elbow plane, forearm twist distribution, wrist orientation, thumb opposition and individual digit curls. Bind each flexible layer separately. Give the cup a guided rigid pivot and the guard a rigid forearm mount. Test without correctives first, then add only those required to recover the designed sections.
+4. **Runtime engineer.** Export just the proof. Show the same named parts, weights, pivots and any correctives in WebGL. Match poses before texturing. Run one paired high-to-low bake on a sleeve and guard only after the motion passes.
+5. **Independent reviewer.** Try to break the assembly with the held-out reach, a camera under the arm, an opposite twist, an interrupted release and random seeks. Mark the first stage where any fault appears. Return that stage for correction before duplicating the assembly.
 
-The 31 weighted joints follow 361 exposures at 24 fps from frame 0 through 360. The GLB uses Y up and a forward-facing positive Z axis. Eight limb joints use separate stretch leaves to keep their scale from propagating to the next joint. The [WebGL loader](../studies/ashfall/operator-buffer.js) checks the joint order. The [shot driver](../studies/ashfall/performer.js) uses the live pose palette from [rig.js](../studies/ashfall/rig.js).
+[Shoulder fitting](field-craft.md#post-31) · [Axial twist fixture](field-craft.md#post-18) · [Layer clearance](field-craft.md#post-37) · [Hand contact](field-tools.md#hand-contact) · [Joint topology](field-craft.md#post-38)
 
-## Rebuild from the private Atelier exports
+### Test card
 
-Run from the repository root with Node and Python 3.12. Install NumPy, SciPy, trimesh, Pillow, numba and embreex in the bake environment. Keep the source GLBs and intermediate maps outside the site. These PowerShell commands produce a separate operator export for inspection.
+The following are starting tolerances for this proof. Record any change against the physical scale and projected error. The motion limits are test inputs, subject to the range of the fitted suit.
 
-```powershell
-$bake = 'C:\Projects\AshEvidence\bake-env\Scripts\python.exe'
-$high = 'G:\Atelier\output\ashfall_film-sculpt_00001_.glb'
-$low = 'G:\Atelier\output\ashfall_film-uv_00001_.glb'
-$front = 'C:\Projects\AshEvidence\flight-suit\front.png'
-$maps = 'C:\Projects\AshEvidence\flight-4k'
-& $bake tools/ashfall/surface-bake.py --high $high --low $low --size 4096 --samples 32 --cage .012 --output $maps
-& $bake tools/ashfall/finish.py --mesh $low --reference $front --output "$maps\paint.png"
-& $bake tools/ashfall/fit-operator.py $low $maps C:\Projects\AshEvidence\operator.glb
-```
+| Exercise | Evidence and rejection criteria |
+|---|---|
+| Rest, 45°, 90° and 120° elbow flexion, straightening, then both directions of forearm twist while bent | Show section overlays, weight heatmaps and inner/outer wire views. Reject inverted or collapsed faces, self-intersection, a hollow elbow or a fold cutting through the guard. Compare sections to the designed pose. Flag over 5% area loss during isolated twist for inspection. |
+| Shrug, raised arm, reach across the chest, return to the pane | Check the mount basis for orthonormal axes and determinant +1. Undo translation and rotation only. Target ≤0.1 mm maximum vertex drift in the rest frame. A full matrix inverse could hide scaling or shear. Reject exposed cut edges, plate flex, snapped pivots or unintended intersections at any intermediate frame. |
+| Frames 0–15 on the hatch, 16–34 peeling away | Track the same material point on each pad from touchdown against a fixed anchor in glass or jamb coordinates. During confirmed loaded contact aim for ≤2 mm absolute normal gap and ≤2 mm total unintended tangential drift from that anchor. End the lock at the first deliberate roll or lift. Inspect pressure, fingertip lift order and clearance in profile. Mark occluded timings as estimates. |
+| Source cage, triangulated export and actual player | Compare corresponding posed points and silhouettes with fixed time, seed and lens. Target ≤1 pixel silhouette shift from export at 1280 × 704. Review the closest orbit separately. Reject missing parts, different pose after seeking or corrective loss. |
 
-The fit script defaults to 2048 embedded textures. To refine the weights, supply both `--relax` with a PyTorch-enabled Python executable and `--weights` with a private `.npy` output path. Reuse that file with `--weights` alone for subsequent exports of the same mesh.
+The review package contains the editable file, part manifest, test clip, runtime file, measurements and matched captures of original quad edges, exported triangles, clay, weights and final lighting. Include front, rear, both sides, the inside bend, the underside and the worst frame. **A wire overlay on the GLB alone cannot establish the source edge flow.**
 
-## Fitting checks
+## Extend the validated construction
 
-After adding `--relax $torch --weights weights.npy --training movement.npz` to the fitting command above, run the following with the same PyTorch interpreter. The first pass refines the four weights on each moving vertex. The second pass can also move the bind cage near the affected edges. Check the new positions against the sculpt and view the folds in motion.
+| Assembly | Independent pieces and attachment |
+|---|---|
+| Helmet and collar | Crown, stripe treatment, brow rim, smoked lens, gasket, chin rail, ear units and ports on the head frame. Collar ring on the thorax. Skin the intervening bellows for head turns and the bow. |
+| Torso and life support | Fitted chest and spine shells, harness, pack frame, oxygen unit, fan, fasteners and connectors. Support the mass from the torso. Seat socket ends rigidly and animate hose spans with constrained chains. |
+| Waist and legs | Abdominal folds, belt, buckle, individual pouches, hip gusset, thighs, knee cups and shin armor. Use independent rigid pouch and plate mounts over a skinned garment. Check squat, kneel, hip twist and forward fold. |
+| Boots | Flexible ankle gaiter, fitted heel and toe shells, layered sole and tread. Test heel lift, toe roll, ground penetration and foot drift relative to the platform. |
 
-```powershell
-& $torch tools/ashfall/condition.py movement.npz weights.npy conditioned.npy
-& $torch tools/ashfall/refit.py movement.npz conditioned.npy final.npz
-& $bake tools/ashfall/fit-operator.py $low $maps studies/ashfall/astronaut.glb --weights final.npz
-node tools/ashfall/audit-operator.mjs
-```
+Reuse the validated construction for the opposite arm and test its weights, handedness and different contact target independently. Fit all assemblies together in clay. Check chest and hips at the turn (80–109), head and hoses while looking up (132–161), release and recoil (180–212), settling hands (213–312) and the deep bow (313–360). Verify all 361 exposures, then sweep in-between poses and orbit above, behind and below. Fix failures before final sculpting.
 
-The audit measures every pose at film cadence. It reports the worst edge stretch and area change, invalid joints, motion across UV seams, boot placement and the initial contact against the pane. Crossing an edge threshold can happen within a fold. The audit does not measure self-intersections. Inspect arm clearance, pouch deformation, hose routing and the overlap of the helmet and collar at each change of direction.
+## High detail, export and scene integration
 
-## Review
-
-Both the 2048 stage export and the 4096 studio master pass the glTF validator with zero errors and zero warnings. The stage and web inspector share the 2048 export. The private Blender file retains the 4096 textures. The stage export has 91,638 vertices after splitting material coordinates and tangent frames.
-
-The independent GLB audit across 361 poses found no open edges, collapsed faces, unweighted joints or moving gaps at UV seams. The closest point on each glove stayed within 3.3 mm of the pressure rim through frame 12. Worst edge ratios were 0.5003 and 1.9998 in a fold at the neck. Nine Blender samples reproduced the WebGL joint matrices with maximum element error below 0.000001.
-
-The shot remains work in progress. At 1280 by 704, mean absolute RGB error over 361 frames was 12.00% of full scale overall and 11.01% inside the estimated astronaut region. The estimated mask includes some background. These values exceed the 8% target. Bake coverage measures contact with the source mesh, independently of similarity to the film.
+* Author high-resolution pieces individually after fit. Preserve silhouette, bevels, overlaps and panel breaks in geometry. Bake isolated matched pairs onto fixed delivery triangles following the [surface guide](humanoid-rendering.md). Keep a high-resolution master and compare smaller maps under moving light at native scale. Check the normal, roughness, metallic and occlusion response on cloth, rubber, enamel and exposed metal separately.
+* The current [loader](../studies/ashfall/operator-buffer.js) reads only `meshes[0].primitives[0]` and expects the old joint order and three maps. The [shader](../studies/ashfall/performer.js) infers visor and cloth from position and color. Replace those assumptions with explicit part and material data. Traverse the exported assemblies or deliberately batch compatible pieces with a reversible index table. Validate every expected part, material, inverse bind and corrective against the manifest. Fail on omissions.
+* Start with four normalized influences per flexible vertex and one rigid owner per solid. Compare the actual exported pose against the source after pruning. Replace the [stretch-based motion](../studies/ashfall/rig.js) with a fixed-length solve. Prove driver support before relying on a corrective. Keep the same actor and time sample in Clay, Mesh, Effects, Split and Final.
+* For the initial near comparison, use the previous 130,760 triangles, 15,327,556 transfer bytes and about 64 MiB for three mipmapped 2K RGBA8 textures as cost references. Profile the pose, draw calls, shader, overdraw and upload separately. Reduce distant bevels and texture resolution before sacrificing joint rows. Keep a reduction only if a matched capture and motion test pass at the transition. Document gains and regressions.
+* Budget **41.67 ms for the entire 24 fps frame**. Aim for the shot budget of 30 ms render time with room for scheduling and input. Measure the rest of the scene first. Test the actual assembly with smoke, fire and glass active. Log missed exposures, p95 frame intervals, GPU time where available, load time and memory on phone, tablet, laptop and workstation. Desktop viewport emulation leaves hardware performance unverified.
+* Integrate into the cutscene after the standalone asset passes. Recheck glass, jamb, suit, lab and camera clearance with one actor. Compare fixed film regions, silhouettes, landmarks, contact timing and motion separately against the [shot acceptance criteria](ashfall.md). Report worst frames and missing evidence. Keep each required domain below 8%. A single film angle supplies no ground truth for the back, so report its orbit review separately.

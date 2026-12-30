@@ -2,7 +2,7 @@
 
 The numbered sections follow the supplied posts. Each experiment isolates a failure that can be observed in a small scene. The measurements below come from original fixtures, public project documentation and one live asset inspection. Source footage supplied design references. Model speed, cost and production quality depend on the host and the shot.
 
-[Ashfall production methods](ashfall-methods.md) covers fitting a moving suit, volcanic ejecta, local glass fracture, smoke and sound.
+For character work, start with [deformation and part construction](human-performance.md) and [baking and real-time delivery](humanoid-rendering.md). The [Ashfall plan](ashfall-operator.md) applies the tests to a repair at a laboratory hatch. See [Ashfall production methods](ashfall-methods.md) for the scene and effects.
 
 ## Run the checks
 

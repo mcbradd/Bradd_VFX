@@ -2,7 +2,7 @@
 
 On 30 December 2026 the nine searches produced 374 recorded appearances. We opened all 281 distinct post pages. For posts without a retained author name, the link uses the numeric X status ID. X ranks and changes results over time. These counts refer to the captured set. A post page can describe a technique without supplying the source, a playable clip or a reproducible benchmark.
 
-Start with [human modeling and performance](human-performance.md) for implementation guidance, [skin and eye rendering](humanoid-rendering.md) for materials, and the [tool inventory](character-projects.md) for the upstream projects. The [Pilot measurements](salt-portrait.md) distinguish the release from the proposed experiments.
+Use the [modeling and deformation guide](human-performance.md) for joint construction and the [surfacing and delivery guide](humanoid-rendering.md) for high-to-low baking, materials and optimization. The [tool inventory](character-projects.md) records software leads. The [pilot measurements](salt-portrait.md) document a separate shot.
 
 ## How to use the results
 

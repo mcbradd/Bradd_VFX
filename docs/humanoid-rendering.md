@@ -1,61 +1,46 @@
-# Realistic human heads in interactive films
+# Character surfacing and real-time delivery
 
-The project note on real-time scene realism covers general lighting, material variation and subsurface scattering. The Salt Circuit pilot notes in the Pages repository give the shot-specific camera and fitting history. The guidance below applies to portrait reconstruction and inspection in a real-time player. Treat the proposed checks as production tests. The linked research establishes the underlying techniques.
+[Modeling and movement](human-performance.md) · [Post index](character-posts.md) · [Portrait measurements](salt-portrait.md)
 
-See [Human performance](human-performance.md) for the modeling sequence, bind-pose tests, skinning, blink and gaze controls, material proofs and current research. The [project inventory](character-projects.md) lists tools by intended use.
+Use a moving, fitted assembly for the first material test. Pair one hard edge with one flexible surface. Include a seam, a joint at full bend, a grazing highlight and a distant view. This exposes the costs of geometry, shading and texture sampling before a full-body bake.
 
-## 1. Establish scale and identity
+## Choose what carries each detail
 
-Start with a neutral head in consistent physical units. Preserve a copy before fitting the helmet. Use the pupil centers, inner and outer eye corners, brow ridge, nasal bridge and tip, nostrils, mouth corners, chin and jaw as separate landmarks. Fit their projected positions at the authored focal length, then inspect the silhouette from the front, three-quarter view and both profiles. Use the same scale for the eyeballs, adhesive seals, head padding and diffusion radius.
+| Question | Where the detail belongs | Failure to look for |
+|---|---|---|
+| Does it change the outline, separate in profile, occlude a neighbor or catch a cast shadow? | Physical geometry with the correct thickness, bevel, overlap and moving frame | A painted lip vanishes at grazing angles |
+| Does it form or disappear as the pose changes? | Deforming rows and a pose correction for the main fold. Add a driven wrinkle normal only if supported. | A crease stays carved into a straight arm |
+| Is the relief small and attached to a surface? | Sculpt and bake stitching, shallow embossing, fine creases and wear into that part's tangent space | Stitching bends across a gap, or dents turn into bumps |
+| Is it finer than a pixel at distance? | Filtered weave, pores or roughness variation. Fade or prefilter detail through mips. | Sparkle, crawling, or broadening highlights during a slow pan |
 
-A single camera view leaves the far side and depth ambiguous. Hold the lens fixed while adjusting anatomy. Check the cheek projection, nasal profile, upper lip and chin from a second angle before accepting the shape. A plausible reconstruction of an occluded feature is an artistic choice. Record it as such.
+[Mechanical profiles](https://x.com/N1n3VASthR33H/status/2137566948993212591) · [Sculpt diagnostics](https://x.com/06wj/status/2135712263835357438) · [Fiber scale](https://x.com/i/status/2138217979875864989)
 
-The [FLAME model](https://flame.is.tue.mpg.de/) separates identity, expression and articulated pose. Apply this separation even with a hand-authored or reconstructed head. Keep the skull and helmet rigid, rotate the jaw around its hinge, and animate the eyelids on their own controls. Reserve enough edge loops for the lid margins and lip closure. Test neutral, blink, gaze and jaw movements independently before combining them.
+## Bake one matched part at a time
 
-[Disney Research's facial performance capture](https://studios.disneyresearch.com/2015/07/27/real-time-high-fidelity-facial-performance-capture/) combines global facial motion with local shape changes. Use the same hierarchy for detailing. Resolve the skull and soft-tissue volumes first. Add folds that follow expression, then use filtered normals for pores. A wrinkle that stays equally deep through a blink and a relaxed gaze will read as a permanent groove.
+1. Keep the editable cage, detailed sculpt, triangulated delivery copy and projection cage under one part ID. Derive the high and low shapes from the same fitted forms. A dense generated surface can guide a sculpt. Inspect winding, fused layers and invented recesses before transferring any detail.
+2. Size UV islands by the closest projected area. Give unique markings, wear and asymmetric hand surfaces unique coverage. Separate hard shading breaks in UV space. Preserve smooth normals across ordinary texture splits. Inspect a checker on the moving elbow and the back of the hand. Test border padding at the smallest used mip.
+3. Freeze the delivery triangulation, vertex normals, UV orientation and tangent convention before baking. Preserve tangent handedness across mirrored islands. Match the destination shader, including its bitangent sign. Keep the editable source intact. [Blender glTF export](https://docs.blender.org/manual/en/5.3/addons/scene_gltf2.html)
+4. Isolate the matching high mesh. Adjust the [projection cage](https://docs.blender.org/manual/en/latest/render/cycles/baking.html) locally so rays reach the intended surface without passing through nearby folds. Check a hit-ID view, misses and projection distance at fingers, cuff returns, undercuts and thin lips. Correct wrong hits even where coverage reads 100%. Bake only self-occlusion that remains plausible in motion. Supply changing contact shadows in the scene.
+5. Inspect base color, tangent normals, roughness, metalness and occlusion individually before packing. Use sRGB for color and linear data for the other channels. For a shared ORM texture read red as occlusion, green as roughness and blue as metalness. Verify the authored values with known swatches after decoding in the actual shader. Check the [glTF material and texture conventions](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials).
+6. Move a white key over the high and low versions from both sides at identical exposure, then rotate only the camera. Compare native crops at rest and bent. Fix shadowing painted into color, mirrored normal seams, sliding detail and baked-in reflections before adding shot lighting. Recheck the compressed export at the same frames.
 
-## 2. Build the eye as an optical assembly
+[Relighting recovered color](https://x.com/k8ark/status/2136258466981560613) · [WebGL lighting study](https://x.com/williamzxng/status/2136133430761214103) · [Coating and substrate](https://x.com/i/status/2137603773811904673)
 
-[Disney Research's eye reconstruction](https://studios.disneyresearch.com/2014/11/19/high-quality-capture-of-eyes/) treats the sclera, cornea and iris as related surfaces with distinct optical behavior. Its [parametric eye model](https://studios.disneyresearch.com/wp-content/uploads/2019/03/Lightweight-Eye-Capture-Using-a-Parametric-Model.pdf) provides a practical reference for fitting an individual eye.
+## Match the material to the construction
 
-1. Fit each globe under the orbital rim. Model the corneal bulge and place the iris behind it. Keep the pupil centered on the iris. Preserve a softly varying sclera with darker edges under the lids.
-2. Place a narrow wet line along the lower lid. Let the upper lid wrap around the globe and meet the lower margin at closure. Inspect the inner and outer corners during the blink. Keep the lash roots attached to the lid and out of the cornea.
-3. Aim both eyes at a shared point in space. Check convergence at near and far targets. Let the upper lid follow vertical gaze subtly. Inspect each eye from the side for exposed gaps or protrusion.
-4. Evaluate the corneal highlight from the view direction, light direction and surface normal. A bright dot added to the iris color will travel with the pupil. Hold gaze fixed and rotate the key. Then hold the light fixed and move the gaze. The glint should follow the reflected source and disappear when the lid covers it.
-5. Render without the helmet visor, then restore it. Keep the two reflective surfaces distinct. Check that the visor does not obscure the eye line throughout the shot. At steep angles, inspect refraction and the alignment of the opening, visor rim and seal.
+**Suit.** Give woven cloth, elastomer seals, painted armor, exposed metal and the visor explicit material regions. Keep intact paint dielectric, reveal metal only at worn-through areas and control the reflected lobe with roughness. Inspect a chipped edge beside intact paint. Follow the cut of each panel with the weave. Add ash where the action deposits it. Check that it stays attached after motion.
 
-The [Three.js physical material](https://threejs.org/docs/pages/MeshPhysicalMaterial.html) exposes transmission, index of refraction, roughness and dielectric specular controls. Test the actual renderer with overlapping clear surfaces. If the transmission pass cannot show both layers reliably, use an opaque eye with a separate corneal specular response and a thin reflective visor. Check the result at grazing angles.
+**Helmet.** Use separate shell, rim, gasket, lens and liner. Check silhouette and aperture from below and behind. Move the environment against a held pose and watch the highlight follow the curvature. A smoked opaque lens needs a coherent reflection and thickness at its seat. For a visible face, compare the face with the visor off and on. Verify the combination of eye and visor highlights at a grazing angle.
 
-## 3. Separate color, surface relief and light
+**Visible faces.** Fit skull, jaw hinge and orbital depth before fitting the helmet. Keep the globe, corneal surface, lid margin, tear line, teeth and lips separately inspectable. Route concentric loops around lids and mouth through their closing arcs. Aim both eyes at one point. Test a blink across gaze changes, lip seal, smile and jaw opening in profile. Follow each expression through export. Keep the glint light-dependent. [Eye reconstruction](https://studios.disneyresearch.com/2014/11/19/high-quality-capture-of-eyes/) · [Moving eye and skin study](https://x.com/BK_7195/status/2136830435145752696)
 
-[USC's Digital Emily project](https://vgl.ict.usc.edu/Research/DigitalEmily/) and [Light Stage research](https://vgl.ict.usc.edu/LightStages/SIGGRAPHAsia-2012-Debevec-LightStages.pdf) describe acquisition of complementary facial reflectance and shape information. For a reconstructed portrait, inspect the color map under flat light. Remove baked highlights and directional shadows where possible. A light patch that stays on the cheek as the key moves gives away the capture lighting.
+For skin, test a small patch with pigment, surface relief and oiliness varied independently. Keep the specular response sharp while testing diffuse scattering at physical scale. Mask diffusion at eye, lip, hair and equipment boundaries. Inspect shadow edges, both sides of the nose and temporal stability at the target distance. Reduce or remove the scattering pass if its improvement disappears at that distance. [Skin patch study](https://x.com/handsomehuang01/status/2136930727887585737) · [Relighting across frames](https://x.com/_vztu/status/2135835354079129958)
 
-Use an sRGB base-color texture. Keep normals, roughness, metalness and occlusion in data space. Verify texture channel packing and the renderer's output transform with a known gray patch. The [Three.js color documentation](https://threejs.org/docs/pages/Color.html) describes the linear working space. The [texture documentation](https://threejs.org/docs/pages/Texture.html) covers texture color-space assignment.
+## Spend the frame budget where it shows
 
-For exposed skin, start with dielectric behavior and zero metalness. Vary roughness across the nose, cheeks, forehead, lips and eyelids. Preserve broad highlights and fine surface breakup. Keep pores subtle enough to survive a normal viewing distance. Inspect filtered texture levels for crawling and unexpected bright seams. A microfacet model changes the highlight with roughness, view and illumination. [Physically Based Rendering, roughness and microfacets](https://www.pbr-book.org/4ed/Reflection_Models/Roughness_Using_Microfacet_Theory)
+* **Count the delivered asset.** Record transferred bytes, decode and upload time, vertices after UV and normal splits, triangles, draw calls per pass, joint count, active morphs and texture residency including mipmaps. Three 2048² RGBA8 maps with a full mip chain occupy about 64 MiB before driver overhead. JPEG transfer size cannot estimate that allocation.
+* **Separate authoring from batching.** Preserve the part-to-index mapping. Batch only compatible materials, skeletons and passes. Reject a missing primitive, unbound material or lost correction. Compare source and player normals under the same light before changing exposure.
+* **Reduce one variable per trial.** First remove hidden surfaces proven invisible throughout the motion. Then reduce small bevels and distant geometry, filter expensive maps or try supported GPU compression. Protect contact contours, fold rows, sockets and visor curvature. Recheck the worst pose and silhouette at equal resolution. Switch levels by projected size with hysteresis and test both directions.
+* **Time the whole shot.** Measure the difference with and without the actor at a fixed camera, then test the full scene on each device class. Report CPU and GPU times where measurable, median and p95 frame intervals, missed exposures, first-load stalls and memory. Separate cold start, continuous play, orbit, seeking and diagnostic wire mode. Distinguish real hardware from resized desktop windows.
 
-## 4. Approximate skin scattering within the frame budget
-
-[NVIDIA's Efficient Rendering of Human Skin](https://research.nvidia.com/publication/2007-06_efficient-rendering-human-skin) and [GPU Gems 3, chapter 14](https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-14-advanced-techniques-realistic-real-time-skin) describe skin diffusion profiles, texture-space processing and a separate specular response. The chapter supplies a starting profile expressed as weighted Gaussians.
-
-- Compute diffuse irradiance in linear space. Apply a physically scaled diffusion profile and retain a sharper surface reflection. Avoid blurring the finished picture.
-- For a UV-space implementation, account for texel stretch and pad chart boundaries. For a screen-space approximation, scale the radius with camera distance and focal length. Reject samples across depth breaks and material boundaries. Keep eyelashes, eyes, teeth, hair, helmet and glass outside the diffusion mask.
-- Compare three versions under the same key and exposure. Use a diffuse baseline, a scattering pass and the combined result. Inspect the nose, cheek, ear and lip edges. Reduce the radius if the nose loses its shape or the cheek bleeds into the visor.
-- If the runtime budget permits only a local approximation, soften the diffuse terminator using a skin mask and curvature. Label this approximation in the shot notes. Measure GPU time at native resolution and check that the effect stays stable as the camera moves.
-
-## 5. Verify the portrait in the actual player
-
-Use the reference's presentation frame numbers, native dimensions and color conversion. Save the camera, lighting, pass, intensity and build revision with each capture. For Salt Circuit the pilot occupies frames 66–137. The original comparison method and eye bounds are in the Pages repository under `docs/salt-portrait.md`.
-
-| Test | Inspect | Failure to investigate |
-| --- | --- | --- |
-| Neutral face and clay pass | Brow, cheek, nose, jaw and shoulder silhouette | A reference fit that collapses in profile |
-| Front and three-quarter orbit | Gaze and the far eye's visibility | Divergent gaze, iris sliding or eyelid gaps |
-| Highest and lowest orbit | Helmet opening, chin guard, neck, shoulder edges and pack | Exposed cut plane, floating strap or intersecting seal |
-| Rotating key with a fixed pose | Cornea, skin and visor highlights | A highlight locked to the pupil or baked into the face |
-| Blink in forward and reverse seek | Upper-lid path, lash line and eye coverage | Open sliver, crossing lid or different pose after seeking |
-| Playback at authored speed | Head motion, eye line, pore stability and scarf contact | Jitter, texture crawl or a visible jump at the cut |
-
-Record whole-frame RGB mean absolute error and separate errors for the eyes, face, helmet and shoulder. Divide absolute channel differences by 255 and report the percentage. Use fixed source-defined regions for comparable runs. Add landmark offsets in pixels for the eye corners, nose and mouth. Save the worst frame for each region. A full-frame score can hide a small, prominent error, particularly when the sky fills most of the image.
-
-Test direct seek, reverse seek, orbit and reset on the same frame. Check whether the directed render returns to its original pixels after inspection. Finally, view the release build at playback speed. Record the device and browser, and distinguish paused capture results from continuous motion observations.
+Keep the same timestamps, lighting, seed and image transform for the source, uncompressed export and shipped version. Review the worst local error alongside the overall frame. If a reduction damages the silhouette or contact, restore that region first. [Matched passes](https://x.com/hol_0x_/status/2134258684486156424) · [Inspect the delivered mesh](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/field-craft.md#post-24) · [Near and far geometry study](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/field-craft.md#post-29)

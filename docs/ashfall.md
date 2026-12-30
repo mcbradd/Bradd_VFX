@@ -1,6 +1,6 @@
 # Ashfall | The broken hatch
 
-For the current character build, see [Field operator](ashfall-operator.md). This board records the original shot plan and earlier suit proposals.
+The [astronaut rebuild plan](ashfall-operator.md) governs all character work. Use this board for the shot timing, asset list and acceptance criteria. The original suit implementation has been retired as a modeling reference.
 
 [Play the shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Flight measurements](ashfall-flight.md) · [Production research](ashfall-methods.md) · [Hatch](ashfall-hatch.md) · [Fountain](ashfall-vent.md) · [Mix](ashfall-audio.md) · [Rig](ashfall-rig.md) · [Lab](ashfall-habitat.md) · [Ground](ashfall-ground.md) · [Build](ashfall-build.md)
 
@@ -48,7 +48,7 @@ Each row is a build unit. The methods column refers to the field guide entries i
 ## Production sequence and review
 
 1. **Ingest and challenge**. Lead locks source hash and beats. Flight specialist measures every exposed center. Sound specialist isolates PCM. Independent high-effort reviewer attacks timing, lens, device and orbit assumptions. Exit with a signed-off coordinate contract and a list of unresolved observations.
-2. **Block and fit**. In parallel the performer artist builds the suit volumes, the environment artist removes foreground contamination and reconstructs the relief, the destruction specialist fits the case and glazing, the FX specialist fits flight and wake. Lead owns program injection, positive-depth projection and frame order. Verify contacts at 0, 22, 180, 181, 197 and 330 before finishing.
+2. **Block and fit**. Establish the lab contact surfaces and prove the moving arm assembly in isolation. Follow the [character plan](ashfall-operator.md) through standalone review before assembling the shot. The environment, destruction and effects teams can work from the agreed lab coordinates. Check contacts at 0, 22, 180, 181, 197 and 330 after integration.
 3. **Light and simulate**. Add baked material detail, procedural thermal motion, jet, ash, fire, fragment spin, wake and source lighting. Cache immutable buffers, use indexed draws and bounded ray intervals. Reuse WebGL2 and the existing transport. Keep GL bindings explicit. No full-screen reference substitute in any pass. Sound specialist owns the shared transport change and shot-switch tests.
 4. **Adversarial review**. Check off-axis parallax, the underside of the fragment path, visor and limbs, depth ordering and persistent break. Review seek, energy extremes and an injected tap during an idle interval. Repeat corrections until the same reproducers pass. Do not infer structural similarity from average color or accept an absent event because the remaining frame scores well.
 5. **Release**. Pack the gallery, run its check, validate the camera workflow and Redline regression, verify previews and render a deterministic sequence. Reconcile latest Pages main, publish there, inspect the public bytes and replay the public URL. Check a physical phone, tablet, laptop and workstation separately. Record anything unverified.

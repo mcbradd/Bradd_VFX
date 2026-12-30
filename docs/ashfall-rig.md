@@ -1,6 +1,6 @@
 # Ashfall | The operator and the lab
 
-**Historical character notes.** The 23-joint suit, procedural body and lens-aligned color patches below describe an earlier build. See [Field operator](ashfall-operator.md) for the 31-joint sculpt and texture workflow.
+**Archive only.** This page records the retired 23-joint prototype. The later 31-joint build also failed character review. For all new work follow the [astronaut rebuild plan](ashfall-operator.md). The construction and test commands below apply only to the historical asset.
 
 [Play](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Free view](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) · [Equipment wall](ashfall-habitat.md) · [Footing](ashfall-ground.md)
 

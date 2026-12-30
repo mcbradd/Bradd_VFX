@@ -43,6 +43,8 @@ For a radiance-field or splat experiment, hold out several camera viewpoints. In
 
 For a mesh preview, use a glTF viewer and a color chart to check texture interpretation. For a portrait driven by a reference video, compare expression and crop stability. For portable shader code, compile the exact target variant. [model-viewer](https://github.com/google/model-viewer) · [LivePortrait](https://github.com/KlingAIResearch/LivePortrait) · [LYGIA](https://github.com/patriciogonzalezvivo/lygia)
 
+<a id="hand-contact"></a>
+
 ## 06 · Define hand contact before character polish
 
 **Trial.** The Handcraft catalog contained 64 unique takes, each with a left and right hand clip. All 299 events and 198 contact intervals were inside their frame ranges. All clip durations matched `(frames - 1) / 60` within one millisecond. This verifies metadata consistency. Check grip placement and penetration in the actual mesh in a separate pass. [Post 06](https://x.com/heynexushq/status/2135801829636157779) · [Handcraft](https://github.com/kevintngo/handcraft)
