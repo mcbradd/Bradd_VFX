@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090a0b">
-  <meta name="description" content="Explore five interactive short films by Bradd McBrearty. Turn the camera, pause on any frame and compare the lighting and effects with the underlying 3D scene.">
-  <title>Films — Bradd McBrearty</title>
+  <meta name="description" content="Technical art director Bradd McBrearty explores rendering beyond photorealism through five interactive experiments, from woodcut landscapes to miniature worlds.">
+  <title>Style Exploration — Bradd McBrearty</title>
   <link rel="icon" href="../favicon.svg">
   <link rel="preload" href="../barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
@@ -96,6 +96,25 @@
       content:'▶';display:grid;place-items:center;grid-column:1/-1;height:100%;
       background:#18191b;color:var(--fire);font-size:clamp(18px,3vw,44px);
     }
+    .intro h1 {font-size:clamp(30px,5.2vw,92px);white-space:nowrap}
+    .intro p {max-width:51ch;font-size:clamp(13px,1vw,17px)}
+    .films a {grid-template-rows:minmax(0,1fr) auto auto;row-gap:5px}
+    .films small {grid-column:1/-1;color:#ccc;line-height:1.35;font-size:clamp(13px,1vw,17px)}
+    section {min-height:630px}
+    @media(max-width:850px){
+      .intro {flex-direction:column;align-items:start;gap:6px}
+      .intro p {max-width:none;text-align:left;text-wrap:pretty}
+      .intro h1 {font-size:min(8vw,46px)}
+      section {min-height:710px}
+    }
+    @media(max-width:600px){
+      .films {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;align-content:start}
+      .films a:first-child {grid-column:1/-1;grid-row:auto}
+      .films a {align-content:start;grid-template-rows:auto auto auto;align-items:start}
+      .films img {aspect-ratio:16/10;height:auto;min-width:0}
+      .films span {margin-top:3px}
+      section {min-height:max-content;display:block}
+    }
   </style>
   <script>
     // The first request may fail before the parser reaches the end of the grid.
@@ -133,8 +152,8 @@
     </header>
     <section aria-labelledby="heading">
       <div class="intro">
-        <h1 id="heading">Films</h1>
-        <p>Pause any frame, orbit the camera and compare render passes.</p>
+        <h1 id="heading">Style Exploration</h1>
+        <p>As a technical art director, I wanted to see what rendering could do beyond photorealism. Each experiment starts with a different visual style. Pause a frame and compare passes to see how it works.</p>
       </div>
       <div class="films">
         <a href="../still-water/" id="still-water">
@@ -145,6 +164,7 @@
                    max(50vw, 126vh)">
           <h2>Still Water</h2>
           <span>0:15</span>
+          <small>How do I keep woodcut lines crisp as the heron takes flight?</small>
         </a>
         <a href="../last-orders/" id="last-orders">
           <img src="last-orders.webp" alt="" width="912" height="608"
@@ -154,6 +174,7 @@
                    max(23vw, 49vh)">
           <h2>Last Orders</h2>
           <span>0:15</span>
+          <small>Can lantern light give a rainy miniature a sense of warmth?</small>
         </a>
         <a href="../contour/" id="contour">
           <img src="contour.webp" alt="" width="912" height="608"
@@ -163,6 +184,7 @@
                    max(23vw, 49vh)">
           <h2>Contour</h2>
           <span>0:15</span>
+          <small>Which highlights make a faceted emerald look deep?</small>
         </a>
         <a href="../forest-delivery/" id="forest-delivery">
           <img src="forest-delivery.webp" alt="" width="912" height="608"
@@ -172,6 +194,7 @@
                    max(23vw, 49vh)">
           <h2>Forest Delivery</h2>
           <span>0:15</span>
+          <small>How do I separate a storybook frog from a forest of greens?</small>
         </a>
         <a href="../salt-circuit/" id="salt-circuit">
           <img src="salt-circuit.webp" alt="" width="1280" height="720"
@@ -181,6 +204,7 @@
                    max(23vw, 58vh)">
           <h2>Salt Circuit</h2>
           <span>0:19</span>
+          <small>How much dust sells speed without hiding the rover?</small>
         </a>
       </div>
     </section>
