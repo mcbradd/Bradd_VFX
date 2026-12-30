@@ -32,8 +32,11 @@ h2{font:400 clamp(24px,min(3vw,5.3dvh),78px)/1.12 Poster,Impact,sans-serif;text-
 #projects{display:grid;grid-template-rows:repeat(5,1fr);padding-inline:2.4vw}
 #projects a{position:relative;gap:1.6vw;padding-block:6px}
 #projects a+a,.links a{border-top:var(--rule)}
-#projects img{position:absolute;width:29%;height:72%;object-fit:cover}
-#projects a div{margin-left:34%}
+#projects a{--thumb:31%}
+#projects a>img,.portraits{position:absolute;width:var(--thumb);height:82%;object-fit:contain}
+.portraits{display:flex;align-items:center;justify-content:center;gap:1%}
+.portraits img{width:32%;height:100%;object-fit:contain}
+#projects a div{margin-left:36%}
 small{display:block;font:550 clamp(12px,1vw,20px)/1.3 Studio,sans-serif;color:#c6c6ca;margin-top:.55em}
 #projects svg,.links svg{margin-left:auto;flex:none;width:1.35em;height:1.35em}
 #projects a[href^="#"] svg{transform:rotate(45deg)}
@@ -45,7 +48,7 @@ body:has(dialog[open]){overflow:hidden}
 .top h2{font-size:clamp(30px,6vw,52px)}
 .top button{font:32px/1 Arial;border:var(--rule);border-radius:50%;height:44px;width:44px}
 .links a{padding:16px 0;gap:16px;font-size:clamp(16px,2vw,21px)}
-.links img{width:27%;aspect-ratio:1.8;object-fit:cover}
+.links img{width:27%;aspect-ratio:1.8;object-fit:contain}
 #scenes .links{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #scenes .links a{display:block;border:none;padding:0;font-size:15px}
 #scenes img{width:100%;height:clamp(54px,12dvh,130px)}
@@ -56,8 +59,8 @@ body:has(dialog[open]){overflow:hidden}
  .open:hover,#play:hover{background:var(--signal);color:#090a0b}
 }
 @media(prefers-reduced-motion:no-preference){
- a,button,img{transition:color .18s,background .18s,transform .24s}
- #projects a:hover img{transform:scale(1.05)}
+ a,button,img,.portraits{transition:color .18s,background .18s,transform .24s}
+ #projects a:hover>img,#projects a:hover .portraits{transform:scale(1.05)}
 }
 @media(max-width:1000px),(max-height:560px){
  header nav{font-size:13px}
@@ -74,8 +77,8 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-aspect-ratio:1/1),(max-width:700px) and (min-height:481px){
  main{grid-template-columns:100%;grid-template-rows:minmax(100px,39fr) minmax(200px,61fr)}
  #projects{padding-inline:var(--edge)}
- #projects img{width:26%;height:78%}
- #projects a div{margin-left:31%}
+ #projects a{--thumb:28%}
+ #projects a div{margin-left:32%}
  h2{font-size:clamp(21px,min(6.8vw,3.7dvh),48px)}
  #projects small{font-size:clamp(11px,2.8vw,16px);margin-top:4px}
  .caption h2{font-size:min(12vw,8dvh)}
