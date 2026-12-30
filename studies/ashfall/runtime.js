@@ -30,8 +30,69 @@ vec4 project(vec3 point){
 const fragment=`
 int view(){return pass==3?(gl_FragCoord.x<split*resolution.x?1:0):pass;}
 `
-export function runtime(gl){
+// Two normalised channels, no mip levels. The source PNG is the fallback.
+// tools/ashfall/pack-fields.py verifies the predictor and decoded digest.
+const dataMaps=new Map([
+ ['advection.png?v=2',[1520,1368,0,'77b8ca894ba7738f417dfd4bb3cea3dccd60deee1f952e44acb13dc7cc883dcc']],
+ ['relief.png?v=1',[512,1824,1,'b5bb87a5564e85fb3170d186fa0025d53af9a7c063e82394f1bc080a7de9ce20']],
+ ['hatch-uv.png?v=1',[779,1305,2,'d7346dad5cfdfa04d096ad6aa05ad469f8877a0913ba192d6175431213f816f4']]
+])
+export function runtime(gl,field){
+ function valid(){
+   return !gl.isContextLost()&&(!field||gl.isTexture(field))
+ }
  const locations=new Map()
+ // Start downloads on the original critical path. Share one decoder only
+ // while maps are pending, then release it before the first frame.
+ let worker
+ const pending=new Map()
+ function finish(id,pixels){
+   const job=pending.get(id)
+   if(!job)return
+   pending.delete(id)
+   clearTimeout(job.timer)
+   if(!pixels)job.controller.abort()
+   job.resolve(pixels)
+   if(!pending.size){
+     gl.canvas.removeEventListener('webglcontextlost',stop)
+     worker.terminate()
+     worker=null
+   }
+ }
+ function stop(){
+   for(const id of pending.keys())finish(id)
+ }
+ let serial=0
+ async function decodeMap(url,map){
+   const controller=new AbortController()
+   if(!worker){
+     const current=new Worker(new URL('./fields.js?v=1',import.meta.url))
+     worker=current
+     gl.canvas.addEventListener('webglcontextlost',stop)
+     current.onmessage=({data})=>{
+       if(worker===current)finish(data.id,data.pixels)
+     }
+     current.onerror=current.onmessageerror=event=>{
+       event.preventDefault()
+       if(worker===current)stop()
+     }
+   }
+   return new Promise(resolve=>{
+     const id=++serial
+     const job={resolve,controller,timer:setTimeout(()=>finish(id),30000)}
+     pending.set(id,job)
+     const path=new URL(url.replace('.png?', '.rg?'),import.meta.url)
+     fetch(path,{signal:controller.signal}).then(response=>{
+       if(!response.ok)throw Error('Missing Ashfall field')
+       return response.blob()
+     }).then(blob=>{
+       if(!pending.has(id))return
+       clearTimeout(job.timer)
+       job.timer=setTimeout(()=>finish(id),5000)
+       worker.postMessage({id,map,blob})
+     }).catch(()=>finish(id))
+   })
+ }
  function program(vertex,fs){
    const p=gl.createProgram()
    for(const [stage,body] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment+fs]]){
@@ -59,21 +120,78 @@ export function runtime(gl){
      if(u[k]!==null)gl.uniform1f(u[k],s[k])
  }
  const compact=gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096||navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches
+ function checkUpload(){
+   if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('Ashfall texture upload failed')
+ }
+ function tryRG(upload){
+   checkUpload()
+   try{upload()}catch(error){
+     if(!(error instanceof TypeError))throw error
+     checkUpload()
+     return false
+   }
+   const status=gl.getError()
+   if(gl.isContextLost())throw Error('Ashfall context lost')
+   if(status===gl.INVALID_OPERATION||status===gl.INVALID_ENUM)return false
+   if(status!==gl.NO_ERROR)throw Error('Ashfall field upload failed')
+   return true
+ }
  async function texture(url){
    const chart=/^(suit-|basalt|atmosphere)/.test(url)
    const mip=!chart&&!url.includes('.png')&&!url.startsWith('heat.')
    if((chart||url.startsWith('hatch-front.'))&&compact)url='compact/'+url.replace('?v=1','?v=2')
-   const r=await fetch(new URL(url,import.meta.url))
-   if(!r.ok)throw Error('Missing Ashfall texture '+url)
-   const im=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+   const map=dataMaps.get(url)
+   let pixels
+   if(map&&typeof DecompressionStream==='function'&&globalThis.crypto?.subtle){
+     try{pixels=await decodeMap(url,map)}catch{}
+   }
+   let im
+   async function bitmap(){
+     const response=await fetch(new URL(url,import.meta.url))
+     if(!response.ok)throw Error('Missing Ashfall texture '+url)
+     return createImageBitmap(await response.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+   }
+   if(!valid())throw Error('Ashfall context changed')
+   if(!pixels)im=await bitmap()
+   if(!valid()){
+     im?.close()
+     throw Error('Ashfall context changed')
+   }
    const t=gl.createTexture()
-   gl.bindTexture(gl.TEXTURE_2D,t)
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)
-   im.close()
-   for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
-   if(mip)gl.generateMipmap(gl.TEXTURE_2D)
-   gl.bindTexture(gl.TEXTURE_2D,null)
+   try{
+     gl.bindTexture(gl.TEXTURE_2D,t)
+     if(pixels){
+       const ok=tryRG(()=>{
+         const alignment=gl.getParameter(gl.UNPACK_ALIGNMENT)
+         gl.pixelStorei(gl.UNPACK_ALIGNMENT,1)
+         try{
+           gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,map[0],map[1],0,gl.RG,gl.UNSIGNED_BYTE,pixels)
+         }finally{gl.pixelStorei(gl.UNPACK_ALIGNMENT,alignment)}
+       })
+       if(!ok){
+         gl.bindTexture(gl.TEXTURE_2D,null)
+         im=await bitmap()
+         if(!valid()){
+           im.close()
+           throw Error('Ashfall context changed')
+         }
+         gl.bindTexture(gl.TEXTURE_2D,t)
+       }
+     }
+     if(im){
+       try{
+         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)
+         if(map)checkUpload()
+       }finally{im.close()}
+     }
+     for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
+     if(mip)gl.generateMipmap(gl.TEXTURE_2D)
+     gl.bindTexture(gl.TEXTURE_2D,null)
+   }catch(error){
+     gl.deleteTexture(t)
+     throw error
+   }
    return t
  }
  function begin(){

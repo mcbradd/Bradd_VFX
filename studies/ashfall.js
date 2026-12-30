@@ -1,4 +1,4 @@
-import {runtime} from './ashfall/runtime.js?v=2'
+import {runtime} from './ashfall/runtime.js?v=27p1'
 import {createPerformer} from './ashfall/performer.js?v=1'
 import {createValley} from './ashfall/valley.js?v=2'
 import {createHatch} from './ashfall/hatch.js?v=2'
@@ -8,7 +8,7 @@ import {createWake} from './ashfall/wake.js?v=1'
 import {createMeteor} from './ashfall/meteor.js?v=2'
 
 export async function createAshfall(gl,field){
- const api=runtime(gl)
+ const api=runtime(gl,field)
  const [valley,vent,performer,hatch,meteor,wake,chips]=await Promise.all([
    createValley(api,field),createVent(api),createPerformer(api),createHatch(api),createMeteor(api),createWake(api,field),createChips(api)
  ])

@@ -37,6 +37,7 @@ python tools/ashfall/heat.py $work
 python tools/ashfall/wake.py $work
 python tools/ashfall/chips.py $work
 python tools/ashfall/compact.py
+python tools/ashfall/pack-fields.py --check
 python tools/pack-gallery.py
 python tools/pack-gallery.py --check
 python tools/check-camera-controls.py
@@ -70,3 +71,7 @@ The first version used 4096-wide charts and a 3648-high relief texture on all de
 The public WIP uses two consecutive slow measurement windows before reducing resolution during directed Ashfall playback. An early tablet-layout test showed a 208 ms refresh gap and nine backing buffer sizes in a loop on the workstation. The probe now records resize times and browser long tasks. The soundtrack continues through stalls to preserve cue timing.
 
 At 24 fps a new exposure is due every 41.67 ms. The performance gate counts distinct sequence frames across a complete wrap, records slow refreshes and tests controls after playback. An offscreen synchronized GPU profile and responsive browser emulation cannot establish thermal performance or speaker output on a physical mobile device. The capture tool also checks deterministic reverse seeks, every view mode, manual trigger states, rear views and low-angle inspection. A failed visual or physical-device gate keeps the goal open.
+
+## Two-channel field assets
+
+After changing advection, relief or hatch registration, retain the RGB8 PNG with zero blue for fallback. Use Python with Pillow and NumPy to run `python tools/ashfall/pack-fields.py` and commit each changed .rg file. Refresh the matching PNG query string in the caller and in the runtime dataMaps table together. The packed path inherits the same query. Update each printed decoded digest in the table, then repeat with `--check`. Bump the worker URL for decoder changes and propagate runtime revisions through Ashfall, stage, site, homepage and capture. Repack the gallery. Verify both network paths and compare the full directed sequence, interactive views, compact assets and context restoration. Changing a digest without rebuilding its map forces the larger PNG path.
