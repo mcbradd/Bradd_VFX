@@ -10,6 +10,8 @@ with sync_playwright() as pw:
         t.on('pageerror',lambda e: errors.append(str(e)))
         t.goto(base+'field/',wait_until='domcontentloaded')
         t.wait_for_selector('#play:enabled',timeout=30000)
+        # The first playable subset has a smaller seek range on cold loads.
+        t.wait_for_selector('#seek[max="31"]:enabled',timeout=30000)
         t.screenshot(path=str(pathlib.Path(tempfile.gettempdir())/f'pilot{w}.jpg'))
         assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
         for i in range(5):
@@ -43,8 +45,9 @@ with sync_playwright() as pw:
         assert t.locator('#frame').inner_text()=='F 043'
         assert not errors,errors
         t.goto(base,wait_until='domcontentloaded')
-        if w<500: t.locator('[data-open="navigation"]').click()
-        link=t.locator('a[href="lab/"]:visible').first
+        # The portfolio redirects the old gallery landing to its scenes dialog.
+        t.wait_for_url(sys.argv[1].rstrip('/')+'/#scenes')
+        link=t.locator('#scenes[open] a[href="studies/lab/"]:visible')
         link.wait_for(timeout=7000)
         print(link.bounding_box())
         link.click(timeout=5000)
