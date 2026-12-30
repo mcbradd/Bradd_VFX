@@ -272,11 +272,16 @@ vec3 runner(vec3 p,vec3 normal,vec4 drive,float age,float footprint){
  float gain=smoothstep(0.,.19+.27*hash(seed+71.),age)*(1.-smoothstep(.54+.26*hash(seed+57.),1.,age))*r*r/variance;
  return vec3(cap,wake*trail,q.y*cap/r)*gain;
 }
-vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water){
+// A Gaussian meniscus has a signed surface gradient. Work in metres
+// before projecting to the panel tangent plane so the UV seams stay dry.
+vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water,float footprint,bool closeUp){
  vec3 normal=N*carBasis();
- float footprint=min(.05,length(fwidth(p)));
- vec3 a=runner(p,normal,runoffA,fract(time),footprint);
- vec3 b=runner(p+vec3(.053,.017,.081),normal,runoffB,fract(time+.5),footprint);
+
+ vec3 a=vec3(0.),b=vec3(0.);
+ if(closeUp){
+ a=runner(p,normal,runoffA,fract(time),footprint);
+ b=runner(p+vec3(.053,.017,.081),normal,runoffB,fract(time+.5),footprint);
+ }
  vec3 drops=a+b;
  // Small pinned beads share the same material coordinates at every angle.
  vec3 grid=p*79.+.26*sin(p.yzx*132.+p.zxy*93.);
@@ -286,9 +291,30 @@ vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water){
  float variance=.038+.09*sq(footprint*79.);
  float bead=.038/variance*exp(-dot(q,q)/variance);
  float wet=amount*(glass?1.2:1.)*(.4+.6*smoothstep(-.28,.36,N.y));
- water=wet*(.77*bead+1.18*drops.x+.69*drops.y);
- vec3 perturb=carBasis()*(q*bead*.98+vec3(0.,drops.z*.48,0.));
+ float pinned=bead*(.55+.65*hash(seed+16.));
+ water=sat(wet*(1.35*pinned+1.48*drops.x+.75*drops.y));
+ vec3 slope=q*pinned*3.25;
+ if(closeUp){
+   // Surface gradient of the moving thickness in the screen tangent basis.
+   vec3 dx=dFdx(p),dy=dFdy(p);
+   vec3 sx=cross(dy,normal),sy=cross(normal,dx);
+   float det=dot(dx,sx);
+   float height=.0026*drops.x+.0012*drops.y;
+   vec3 grad=dFdx(height)*sx+dFdy(height)*sy;
+   slope-=sign(det)*grad/max(abs(det),1.e-8);
+ }
+ vec3 perturb=carBasis()*slope;
  return normalize(N+wet*(perturb-N*dot(perturb,N)));
+}
+// GGX NDF with correlated Smith visibility and Schlick Fresnel.
+// The broad service lamps have a finite angular radius.
+float softbox(vec3 N,vec3 V,vec3 L,float alpha){
+ vec3 H=normalize(V+L);
+ float nv=max(dot(N,V),.001),nl=sat(dot(N,L)),nh=sat(dot(N,H));
+ float a2=alpha*alpha;
+ float d=a2/(3.14159*sq(1.+nh*nh*(a2-1.)));
+ float smith=.5/max(.001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
+ return nl*d*smith*(.04+.96*pow(1.-sat(dot(V,H)),5.));
 }
 void main(){
  if(pass==5){pixel=vec4(1.,float(autoFinish),float(autoPart),255.)/255.;return;}
@@ -311,7 +337,22 @@ void main(){
  int m=autoFinish;
  bool glass=m==4;
  float water=0.;
- if(m==1||glass)N=rainCoat(autoRaw,N,glass,water);
+ float footprint=min(.05,length(fwidth(autoRaw)));
+ bool closeUp=resolution.x>=900.&&mirrored==0;
+ float resolved=1.-smoothstep(.0018,.008,footprint);
+ vec3 enamel=N;
+ float flakes=.5;
+ if(m==1&&closeUp){
+   // Stamped undulation and smaller orange peel, attenuated below a pixel.
+   vec3 p=autoRaw;
+   vec3 bump=vec3(n(p*39.),n(p.zxy*43.+12.),n(p.yzx*37.+41.))-.5;
+   flakes=n(p*243.);
+   bump=.014*bump+.011*resolved*(vec3(flakes,n(p.yzx*198.),n(p.zxy*210.))-.5);
+   bump=carBasis()*bump;
+   enamel=normalize(N+bump-N*dot(N,bump));
+ }
+ N=enamel;
+ if(m==1||glass)N=rainCoat(autoRaw,N,glass,water,footprint,closeUp);
  vec3 R=reflect(-V,N);
  // Dark road spray collects above the rocker and behind each wheel.
  float dirt=n(autoRaw*vec3(9.,28.,8.));
@@ -331,11 +372,26 @@ void main(){
  vec3 strips=vec3(1.,.83,.73)*bandLight*(.14+.86*sq(R.z));
  vec3 c;
  if(m==1){
-   float diffuse=.013+.17*key+.034*up+.089*smoothstep(.57,.79,up)+.24*night(N,2.6).r;
-   c=vec3(.92,.005,.009)*diffuse+vec3(.36,.002,.007)*rim;
-   c+=(.062+.31*rim)*env+(.12+.48*rim)*sky+(.28+.5*rim)*strips;
+   float nv=sat(dot(N,V));
+   float fres=.04+.96*pow(1.-nv,5.);
+   float baseKey=sat(dot(enamel,normalize(vec3(.45,.79,.41))));
+   float diffuse=.009+.128*baseKey+.026*up+.066*smoothstep(.61,.85,up)+.17*night(enamel,2.6).r;
+   vec3 base=vec3(.84,.0026,.005)*diffuse*(1.+.29*(flakes-.5)*resolved);
+   vec3 coat=env+sky*.92+strips*2.45;
+   c=base*(1.-fres)+coat*(.038+.46*fres);
+   // Pigmented layer below the colorless dielectric clear coat.
+   c+=vec3(.22,.002,.004)*(.61*rim+.48*bandLight+.12*baseKey);
+   if(closeUp){
+     float spec=softbox(N,V,normalize(vec3(-.63,.53,.56)),.092+.22*rough);
+     float edge=softbox(N,V,normalize(vec3(.21,.72,-.66)),.062+.18*rough);
+     c+=vec3(.31,.43,.51)*spec+vec3(.61,.42,.37)*edge;
+   }
  }else if(glass){
-   c=vec3(.003,.006,.012)+(.041+.21*rim)*env+(.12+.33*rim)*sky+.14*strips;
+   vec3 cabinRay=refract(-V,N,.667)*carBasis();
+   float pillar=exp(-sq(18.*(abs(autoRaw.x+.35*cabinRay.x)-.33)));
+   float dash=smoothstep(-.64,-.35,cabinRay.y);
+   c=vec3(.003,.007,.011)*(.16+.84*dash)*(1.-.85*pillar)
+      +(.055+.53*rim)*env+(.068+.24*rim)*sky+.21*strips;
  }else if(m==5){
    c=vec3(.68,.87,1.)*(1.6+lamp*5.);
  }else if(m==8){
@@ -349,6 +405,20 @@ void main(){
    if(m==10){base=vec3(.014,.015,.021);gloss=.017;}
    if(m==11||m==6){base=vec3(.62,.214,.051);gloss=.25;}
    if(m==13){base=vec3(.97,.105,.012);gloss=.083;}
+   if(m==2&&autoPart>=14){
+     // Tooling rings follow the undeformed wheel coordinates.
+     vec2 yz=autoRaw.yz-wheelHub((autoPart-14)%4).yz;
+     float radial=length(yz);
+     float molded=sin(radial*648.)*(1.-smoothstep(.002,.006,footprint));
+     float grit=n(autoRaw*131.);
+     base*=.78+grit*.44+molded*.094;
+     gloss+=.022*rim+.009*grit;
+   }
+   if(m==3||m==12){
+     float weave=sin(580.*autoRaw.x+410.*autoRaw.z)*sin(556.*autoRaw.y-410.*autoRaw.z);
+     base*=1.+.27*weave*resolved;
+     gloss*=.72+.34*dirt;
+   }
    c=base*(.19+.55*key+.15*up)+gloss*(env+strips+sky+rim*vec3(.24,.27,.34));
  }
  if(m==1||glass){
@@ -371,7 +441,22 @@ void main(){
    c*=1.-.075*occlusion;
  }
  c*=fill;
- c+=vec3(.51,.84,1.)*water*(.102+.34*water+.12*bandLight);
+ // Air to water (n=1.333), reflection at the underlying coating,
+ // then water to air. Total internal reflection returns no through ray.
+ if(m==1||glass){
+   float fw=.02037+.97963*pow(1.-sat(dot(V,N)),5.);
+   vec3 transmitted=refract(-V,N,.75019);
+   vec3 returned=refract(reflect(transmitted,enamel),-N,1.333);
+   vec3 under=night(returned,rough*2.+.45);
+   if(closeUp&&dot(returned,returned)>.01){
+     under+=panels(autoWorld+.002*transmitted,returned);
+   }
+   vec3 surface=env+strips*2.+sky;
+   float hot=pow(sat(dot(R,normalize(vec3(-.45,.74,.5)))),95.);
+   vec3 wetColor=c*(.67+.17*sat(dot(enamel,-transmitted)))+
+     fw*surface+.14*under*(1.-fw)+vec3(.76,.88,1.)*hot*1.8;
+   c=mix(c,wetColor,water);
+ }
  if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*2.3;
  pixel=vec4(film(c),1.);
 }`

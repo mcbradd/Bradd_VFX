@@ -1,0 +1,37 @@
+"""Render the Redline landing still, responsive posters and 24 fps silent fallback."""
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import subprocess,base64,sys
+root=Path(__file__).resolve().parents[1]
+with sync_playwright() as p:
+ b=p.chromium.launch(channel='chrome')
+ page=b.new_page()
+ page.on("console",lambda m: print(m.text[:900]) if m.type=='error' else None)
+ page.goto(sys.argv[1].rstrip('/')+'/studies/site.css')
+ page.evaluate(r"""async()=>{
+ const html=await (await fetch('./')).text()
+ const {createStage}=await import('./'+html.match(/stage\.js\?v=\d+/)[0])
+ const canvas=document.createElement('canvas')
+ const stage=createStage(canvas)
+ if(!await stage.select(3))throw Error('Unavailable')
+ window.capture=([w,h,t,pass,movie])=>{
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  stage.draw(t,0,0,pass,.65,{shot:movie?t:-1,yaw:0,pitch:0,amount:.65,steering:.5,split:.5})
+  return canvas.toDataURL(movie&&w===768?'image/jpeg':'image/webp',movie&&w===768?.97:.87).split(',')[1]
+ }
+}""")
+ def frame(*args):
+    return base64.b64decode(page.evaluate("args=>capture(args)",list(args)))
+ for w in [450,576,864,1800]:
+    suffix='' if w==1800 else '-'+str(w)
+    (root/'studies'/('redline-pass0'+suffix+'.webp')).write_bytes(frame(w,round(w*4/9),0,0,False))
+ for k in [1,2]:
+    (root/'studies'/f'redline-pass{k}.webp').write_bytes(frame(1800,800,0,k,False))
+ (root/'start.webp').write_bytes(frame(1152,576,1.5,0,True))
+ if '--still' in sys.argv:sys.exit()
+ process=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-c:v','mjpeg','-i','pipe:0','-c:v','libx264','-crf','22','-preset','medium','-pix_fmt','yuv420p','-movflags','+faststart','-g','24',str(root/'start.mp4')],stdin=subprocess.PIPE)
+ for n in range(360):
+    process.stdin.write(frame(768,384,n/24,0,True))
+    if n%60==0:print(n,flush=True)
+ process.stdin.close()
+ assert process.wait()==0

@@ -185,7 +185,14 @@ void main(){
      vec3 cap=normalize(N*sqrt(1.-d*d)+T*unit.x+B*unit.y);
      float gleam=pow(sat(dot(cap,normalize(V+L))),39.);
      float caustic=exp(-sq(length(unit+vec2(dot(L,T),dot(L,B))*.71)*3.6));
-     c=c*(.35+.46*d)+vec3(.99,.95,.91)*(gleam*2.8+1.24*caustic+.4*pow(d,7.))*(.19+.81*lit);
+     // Looking through a water cap displaces the underlying petal ribs.
+     vec3 ray=refract(-V,cap,.75019);
+     float offset=.034*radius*dot(ray,B)/max(.3,abs(dot(ray,N)));
+     float focused=pow(.5+.5*cos((rib+offset)*58.),5.);
+     float waterF=.0204+.9796*pow(1.-sat(dot(cap,V)),5.);
+     vec3 sky=mix(vec3(.03,.012,.024),vec3(.67,.79,.93),sat(reflect(-V,cap).y));
+     c=mix(c*(.53+.38*d)*(1.+.28*(focused-veins)),sky,waterF)
+       +vec3(.99,.95,.91)*(gleam*2.8+1.24*caustic+.13*pow(d,7.))*(.19+.81*lit);
    }
  }else{
    vec3 gold=material==1?vec3(.86,.11,.017):vec3(1.,.49,.046);
