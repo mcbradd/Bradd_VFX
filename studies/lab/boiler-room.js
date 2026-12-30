@@ -1,5 +1,5 @@
 import {T,mesh,rand} from './common.js'
-import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure3'
+import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure4'
 const {PI}=Math
 
 function stanchion(root,m,x,z,yaw=0){

@@ -1,10 +1,10 @@
 import {warmDriver} from '../driver.js?v=1'
-import {entries} from './studies.js?v=pressure3'
+import {entries} from './studies.js?v=pressure4'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='smoke'?'?v=pressure3':key==='water'?'?v=stone1':'?v=foam1'
+const mediaVersion=key=>key==='smoke'?'?v=pressure4':key==='water'?'?v=stone1':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -35,7 +35,7 @@ preview.poster=id+'-stage.webp'+mediaVersion(id)
 preview.muted=true
 let launched=false
 let waterLaps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
-const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure3')).soundtrack(
+const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure4')).soundtrack(
  preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
 const readout=document.createElement('span')
 if(boiler){
@@ -126,7 +126,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=boiler?import('./boiler.js?v=pressure3'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=boiler?import('./boiler.js?v=pressure4'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(id==='fire'?true:boiler||id==='water'?renderer:id)

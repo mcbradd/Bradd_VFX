@@ -32,7 +32,7 @@ The 1 MiB file contains 64³ voxels in RGBA8 order, x changing fastest. Four per
 
 ## Cost and checks
 
-The CPU updates the plate vertices, normals, lighting uniforms and active streak count. The GPU deforms and integrates the gas and evaluates the spark trajectories. The interactive gas target uses 66% of the scene's linear resolution up to approximately 336,000 pixels and follows the player's adaptive resolution. Offline capture allows approximately 1.58 million gas pixels. Empty intervals return early. The renderer bounds the firebox by the active pressure interval, skips unoccupied portions of the rays and stops at near-total opacity. Short intervals use fewer samples. Most of the earlier plumes fade over the first 0.42 seconds of the blast. The roof layer persists.
+The CPU updates the plate weights, lighting uniforms and active streak count. The GPU bends the jacket and its normals, integrates the gas and evaluates the spark trajectories. The interactive gas target uses 66% of the scene's linear resolution up to approximately 336,000 pixels and follows the player's adaptive resolution. Offline capture allows approximately 1.58 million gas pixels. Empty intervals return early. The renderer bounds the firebox by the active pressure interval, skips unoccupied portions of the rays and stops at near-total opacity. Short intervals use fewer samples. Most of the earlier plumes fade over the first 0.42 seconds of the blast. The roof layer persists.
 
 | Ray interval | Interactive step limit | Capture step limit |
 | --- | ---: | ---: |
@@ -65,3 +65,16 @@ For the lateral stream compare the width at the seat, the lamp and the far wall 
 The lateral stream at 112 and 156 has a translucent, tapered shoulder. Keep the lamp visible through it. The furnace pulse below has a broad, bright base, a long rolling tail and a dimmer underside. Once it stops, leave a short orange updraft. Keep the three side leaks separate over the jacket bands, with a warmer near leak as the seam opens. Check their spacing at 280 and 333.
 
 The first flash at 334 comes from **both** ends of the lower jacket. At 336 the floor layer connects the outflows. By 344 the hot interior still lights a pair of broad, cooler rolls, with dark fragments passing between them. At 360 the rolls have overtaken the sides of the frame and a channel of light reveals the centre of the shell. [Feldman, O’Brien and Arikan](https://graphics.berkeley.edu/papers/Feldman-ASP-2003-08/Feldman-ASP-2003-08.pdf) distinguish the visible motion of soot and hot gases from the pressure wave. Use that separation to stage a fast flare, slower expansion of the opaque material and a delayed buoyant rise. Check the spread, bright area and debris silhouettes independently of average exposure.
+
+
+### Reading the inside of a roll
+
+Inspect frames 334–337 and 348–360 in Final, Effects and from behind the cylinder. The curve below the front plate is the leading edge of the first discharge. Give that edge a thin, expanding radial profile around the base of the barrel. Let a low flattened lobe carry it out along the deck. The two fronts share the same extinction field so the intersection stays continuous. Window the extra density to the first quarter second of the burst.
+
+At each step in the rolls, estimate how much material lies between the sample and the flash. Evaluate the view direction in the same rotated frame as the light direction. A weak [Henyey–Greenstein lobe](https://www.pbr-book.org/4ed/Volume_Scattering/Phase_Functions) makes the scattered contribution depend on the angle to the source. The hot gas still emits light on its own. Darken the dense head before the thin sheet and check the area and centre of each bright region separately. Hold a channel of lower optical thickness between the two cooling rolls so the metal is visible from the front. The centreline and width of that channel are world-space estimates from the film. They approximate the wake, without resolving fluid pressure against the moving sheet.
+
+Use the dynamic range of the saved film to check the result. At frame 335 the hot roots and cold foreground steam need to coexist. At 360 the top edges should pick up a cooler room light, while the cavity still glows. Check the four moving fragments for loss of contrast when changing the glow pyramid.
+
+### Ceiling light
+
+At frame 280 the chimney crop had an average luma of about 39 and standard deviation of 13, against 53 and 27 in the reference. The soot needs to stay dark while the outside edge of the roll lights up. As described in [PBRT on the transfer equation](https://www.pbr-book.org/4ed/Light_Transport_II_Volume_Rendering/The_Equation_of_Transfer), light scattered toward the eye contributes along the path, with the intervening medium attenuating the result. Approximate the return from the high fixture in the thinner folds and reuse the rising flow coordinates to carry the ridges into the ceiling layer. Keep fresh soot concentrated around the flue and advect the front of the bank away from the pipe. Verify both the bright fold and the dark trunk during onset. The bank and the column have separate review windows.

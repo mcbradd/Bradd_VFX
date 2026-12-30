@@ -1,6 +1,6 @@
-import {T,V,scene,key,environment} from './common.js'
-import {optics} from './boiler-post.js?v=pressure3'
-import {frontVent} from './boiler-motion.js?v=pressure3'
+import {T,V,scene,key} from './common.js'
+import {optics} from './boiler-post.js?v=pressure4'
+import {frontVent} from './boiler-motion.js?v=pressure4'
 import {failure} from './boiler-cues.js?v=8'
 
 // Seconds, camera in metres, yaw/pitch/roll in radians, focal length in pixels
@@ -17,16 +17,16 @@ const rail=[
  [2.33333,-0.16906,1.95901,5.85075,0.87364,-0.07814,0.02675,198.55631],
  [2.50000,-0.11721,1.96324,5.87391,0.83293,-0.08795,0.02827,195.55512],
  [3.00000,0.24414,1.98233,5.82519,0.82645,-0.08398,0.01612,190.55359],
- [3.50000,0.68638,1.97738,5.74123,0.83092,-0.08358,0.01062,188.47028],
- [4.00000,1.19304,1.97843,5.62269,0.86292,-0.09082,0.01648,194.76186],
- [4.50000,1.81002,2.00483,5.67993,0.85121,-0.08553,0.01537,206.86782],
- [5.00000,2.35300,1.95493,5.80000,0.81000,-0.06016,0.01540,218.27418],
- [5.50000,2.71300,1.79871,5.86700,0.78000,-0.01732,0.01535,225.88522],
- [6.00000,2.91900,1.60793,5.86600,0.75500,0.05041,0.02044,232.71188],
- [6.50000,3.04800,1.41388,5.83600,0.73500,0.10000,0.04318,237.16713],
- [7.00000,3.12800,1.23341,5.81800,0.68300,0.15607,0.03889,239.10830],
- [7.50000,3.22500,1.22463,5.80950,0.64700,0.22610,0.01711,239.77973],
- [8.00000,3.34000,1.24277,5.79800,0.64100,0.28492,-0.00594,237.69282],
+ [3.50000,0.62032,1.94502,5.72893,0.82704,-0.07754,0.00925,185.36674],
+ [4.00000,1.07072,1.92870,5.58170,0.84926,-0.07699,0.01256,187.59891],
+ [4.50000,1.56614,1.92921,5.59835,0.83272,-0.06855,0.00978,203.17689],
+ [5.00000,1.99206,1.86783,5.69840,0.79101,-0.04435,0.00842,219.24155],
+ [5.50000,2.31376,1.72301,5.74888,0.75278,-0.00727,0.00658,226.84138],
+ [6.00000,2.52328,1.54246,5.74119,0.72154,0.04554,0.00982,233.47700],
+ [6.50000,2.69024,1.39502,5.71203,0.69886,0.08460,0.03117,238.73129],
+ [7.00000,2.85408,1.25091,5.72013,0.66300,0.13268,0.03020,242.50650],
+ [7.50000,3.02244,1.19533,5.74129,0.64273,0.18973,0.01242,244.15521],
+ [8.00000,3.24716,1.19978,5.76512,0.64345,0.25356,-0.00729,240.66727],
  [8.50000,3.47000,1.22202,5.78800,0.64000,0.30411,-0.02192,236.81471],
  [9.00000,3.61000,1.16328,5.80500,0.64100,0.32032,-0.03163,237.13276],
  [9.50000,3.77500,1.05345,5.88000,0.64580,0.32584,-0.03527,238.15647],
@@ -93,8 +93,7 @@ function pose(camera,time,offset,tilt,zoom,state){
  return camera.position.distanceTo(target)
 }
 
-export async function direction(mist){
- await environment('industrial_workshop_foundry',.212,.08,1.47)
+export function direction(mist){
  scene.background=new T.Color(0x24262b)
  scene.fog=new T.FogExp2(0x505565,.027)
  // North clerestory. Bias in metres, small enough to retain threaded fittings.
@@ -125,10 +124,13 @@ export async function direction(mist){
    state=cue
    const {t,gain,variant,pulse,crack,strain}=state
    const rise=ease(.64,1.97,t)
+   const glint=ease(.047,.174,t)*(1-ease(.219,.428,t))
    flash.intensity=gain*pulse*284
    bounce.intensity=variant===1?0:gain*(crack*88+15*strain+232*pulse)
    rake.position.set(-1.05-.17*rise,1.51+.01*rise,4.04+.28*rise)
-   rake.intensity=variant===1?0:gain*rise*(3.76+.34*Math.sin(29*t)+.18*Math.cos(19*t))
+   rake.color.setHex(glint ? 0xffeedc : 0xff993f)
+   if(glint)rake.position.set(-.64,2.48,5.65)
+   rake.intensity=variant===1?0:gain*(.356*glint+rise*(3.76+.34*Math.sin(29*t)+.18*Math.cos(19*t)))
   },
   before(renderer,camera,yaw,pitch,zoom){
    inspecting=yaw!==0||pitch!==0||zoom!==1

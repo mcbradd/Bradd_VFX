@@ -14,7 +14,7 @@ export async function metals(){
  const loader=new T.TextureLoader()
  const [stone,iron,casting,tooling,oxide,dial,enamel]=await Promise.all([
   surface('damaged_concrete_floor',11,0x68645f),surface('rusty_metal_02',1.3,0x655f58),
-  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure3':'')))
+  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure4':'')))
  ])
  for(const tex of [casting,tooling,oxide,dial,enamel]){
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
@@ -25,7 +25,7 @@ export async function metals(){
   return mat(color,metalness,roughness,{map:casting,metalnessMap:oxide,roughnessMap:oxide,aoMap:oxide,
    normalMap:tooling,normalScale:new T.Vector2(strength,strength)})
  }
- const furnace={value:0},stress={value:0},wave={value:0}
+ const furnace={value:0},stress={value:0},wave={value:0},veil={value:0}
  const grate={value:new T.Vector3()}
  const returnLight={value:0},spill={value:0}
  stone.roughness=.69;stone.normalScale.setScalar(.82)
@@ -73,8 +73,8 @@ export async function metals(){
   s.vertexShader='varying vec3 floorPoint;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    floorPoint=(modelMatrix*vec4(transformed,1.)).xyz;`)
-  s.uniforms.furnace=furnace;s.uniforms.wave=wave;s.uniforms.grate=grate;s.uniforms.stress=stress
-  s.fragmentShader='varying vec3 floorPoint;uniform float furnace,wave,stress;uniform vec3 grate;\n'+s.fragmentShader
+  s.uniforms.furnace=furnace;s.uniforms.wave=wave;s.uniforms.veil=veil;s.uniforms.grate=grate;s.uniforms.stress=stress
+  s.fragmentShader='varying vec3 floorPoint;uniform float furnace,wave,stress,veil;uniform vec3 grate;\n'+s.fragmentShader
    .replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    // Dark, smoother tracks along the base and in the spill below the grate.
@@ -95,7 +95,7 @@ export async function metals(){
    // patch of concrete immediately beneath it.
    float shade=smoothstep(2.32,4.68,floorPoint.x);
    outgoingLight*=1.-.99*min(stress,1.)*(1.-shade)*smoothstep(.0,1.7,2.2-floorPoint.z);
-   vec3 reflected=reflect(-viewDir,normalize(vec3(gritN.x*.174,1.,gritN.y*.174)));
+   vec3 reflected=reflect(-viewDir,normalize(vec3(gritN.x*.247,1.,gritN.y*.247)));
    vec3 lobe=grate-floorPoint;
    float glint=max(dot(reflected,normalize(lobe)),0.);
    float fresnel=.04+.96*pow(1.-clamp(viewDir.y,0.,1.),5.);
@@ -123,6 +123,7 @@ export async function metals(){
    float pillar=length(floorPoint.xz-vec2(4.38,3.));
    float panel=length(max(abs(floorPoint.xz-vec2(-1.38,6.132))-vec2(.19,2.),0.));
    float clearance=min(min(foot,edge),min(pillar-.2,panel));
+   outgoingLight*=1.-veil*mix(.56,.683,wet);
    outgoingLight*=.16+.53*smoothstep(-.01,.28,clearance)+.31*smoothstep(.06,1.,clearance);
    #include <opaque_fragment>`)
  }
@@ -167,10 +168,15 @@ export async function metals(){
     totalEmissiveRadiance+=vec3(.23,.038,.006)*bloom*bloom;`)
  }
  return {stone,iron,plate,dial,shell,bankIron,
-  update({t,heat,puff,pulse,crack,strain,fireCentre,gain,variant}){
+  update({t,heat,puff,pulse,crack,strain,fireCentre,gain,variant,blast}){
    spill.value=variant===1?0:gain*ease(.69,2.03,t)*(1-.65*ease(4.2,7.3,t))
    grate.value.copy(fireCentre)
-   wave.value=variant===1?0:gain*pulse
+   // The deck catches the first discharge directly. The rolling soot
+   // screens the return well before the roof stops glowing.
+   const screen=ease(.288,.605,blast)*(1-ease(.798,1.104,blast))
+   const surge=ease(.009,.054,blast)*(1-ease(.051,.211,blast))
+   veil.value=variant===1?0:screen*Math.min(gain,1)
+   wave.value=variant===1?0:gain*pulse*(1.13+3.28*surge)*(1-.979*screen)
    returnLight.value=heat*(.066+.11*puff+.93*crack+3.4*pulse)
    furnace.value=heat*(.73+.53*puff+2.8*pulse)
    stress.value=heat>0?crack+.18*strain:0
@@ -312,7 +318,7 @@ export function batch(root,bake=false){
   // A handful of bolt meshes costs more to submit (twice with a
   // shadow pass) than to store alongside the parent casting. Preserve
   // instances for dense pieces and large repeated assemblies.
-  if(bake||list.length<6||list.length*geometry.attributes.position.count<1800){
+  if(bake||list.length<26||list.length*geometry.attributes.position.count<10300){
    const key=material.uuid+castShadow
    if(!byFinish.has(key))byFinish.set(key,[])
    byFinish.get(key).push(...list)

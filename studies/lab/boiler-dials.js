@@ -1,5 +1,5 @@
 import {T,mesh,mat,tau} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure3'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure4'
 const {PI,cos,sin}=Math
 
 function printedFace(map){
@@ -7,7 +7,7 @@ function printedFace(map){
  map.repeat.set(1.047,1.01)
  map.offset.set(-.004,-.006)
  map.needsUpdate=true
- const paint=mat(0xd0e4ee,.04,.72,{map})
+ const paint=mat(0xcee4ed,.04,.72,{map})
  const warning={value:0}
  paint.onBeforeCompile=s=>{
   s.uniforms.warning=warning
@@ -16,11 +16,11 @@ function printedFace(map){
    vec2 p=2.*vMapUv-1.;
    float r=length(p);
    float angle=atan(p.x,p.y);
-   float edge=smoothstep(.65,.905,r);
+   float edge=smoothstep(.675,.927,r);
    diffuseColor.rgb*=max(.01,1.-edge*(-.124+1.24*max(p.y,0.)));
-   float band=smoothstep(.443,.457,r)*(1.-smoothstep(.941,.952,r));
+   float band=smoothstep(.46,.477,r)*(1.-smoothstep(.941,.952,r));
    band*=smoothstep(.37,.41,warning)*smoothstep(.365,.373,angle)*(1.-smoothstep(warning,warning+.018,angle));
-   diffuseColor.rgb*=mix(vec3(1.),vec3(.837,.001,.001),band);`)
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.861,.006,.001),band);`)
  }
  return {paint,warning}
 }
@@ -50,13 +50,13 @@ function gauge(g,m,paint,glass){
  lens.scale.y=.052;lens.rotation.x=PI/2;lens.castShadow=false
 }
 function hand(m,g){
- const n=pivot(-.014,.001,.068,g)
+ const n=pivot(-.012,.001,.068,g)
  const shape=new T.Shape()
- shape.moveTo(-.0009,.155);shape.lineTo(-.0038,.044);shape.lineTo(-.0058,.019)
+ shape.moveTo(-.0009,.15);shape.lineTo(-.0038,.044);shape.lineTo(-.0058,.019)
  shape.quadraticCurveTo(-.009,.006,-.006,-.017)
  shape.lineTo(-.016,-.057);shape.quadraticCurveTo(0,-.061,.016,-.057)
  shape.lineTo(.006,-.017);shape.quadraticCurveTo(.009,.006,.0055,.019)
- shape.lineTo(.0038,.044);shape.lineTo(.0009,.155);shape.closePath()
+ shape.lineTo(.0038,.044);shape.lineTo(.0009,.15);shape.closePath()
  extrude(shape,.0023,m.black,0,0,0,n,.00032)
  shaft(.014,.006,m.black,0,0,.0018,n,32)
  shaft(.0103,.003,m.bronze,0,0,.0045,n)
@@ -81,12 +81,13 @@ function header(bank,m){
   turn([[.098,.126],[.093,.164],[.075,.176],[.045,.19],[.043,.209],[.002,.21]],m.cool,0,0,0,node)
   for(let i=0;i<6;i++)nut(.015,m.steel,.104*cos(i*PI/3),.104*sin(i*PI/3),.157,node)
   const spindle=pivot(0,0,.152,node)
-  spindle.rotation.x=x>0 ? .675 : .57
-  spindle.rotation.y=x>0 ? .12 : .23
-  shaft(.035,.42,m.steel,0,0,.21,spindle)
+  spindle.rotation.x=x>0 ? .68 : .55
+  spindle.rotation.y=x>0 ? .21 : .43
+  const reach=x>0 ? .465 : .54
+  shaft(.035,reach+.01,m.steel,0,0,reach*.5,spindle)
   shaft(.053,.065,m.cool,0,0,.095,spindle,16)
   bead(.052,.005,m.steel,0,0,.123,spindle)
-  const valve=wheel(.21,m,0,0,.41,spindle,3)
+  const valve=wheel(.21,m,0,0,reach,spindle,3)
   valve.rotation.x=-.51
   bar(.17,.12,.22,m.cool,0,-.713,-.129,node)
   stem(.106,.028,m.steel,0,-.713,0,node)
@@ -123,11 +124,13 @@ export function instruments(m){
   bar(3.8,2.060,.098,m.wall,-.89,y,-.282,back).castShadow=false
   bar(3.8,.011,.012,m.cool,-.89,y+1.031,-.232,back).castShadow=false
  }
- for(const x of [-.81,.658,.998]){
+ for(const x of [-.75,.658,.998]){
   bar(.082,7.72,.084,m.cool,x,1.91,-.20,back).castShadow=false
   for(let i=0;i<30;i++)rivet(.012,m.steel,x,-1.76+i*.24,-.157,back)
  }
- stem(.033,7.72,m.steel,-.803,1.91,-.197,back)
+ stem(.052,7.72,m.caseMetal,-.742,1.91,-.15,back)
+ bar(.144,5.28,.136,m.graphite,.972,.75,-.106,back)
+ bar(.019,5.24,.027,m.bronze,1.037,.75,-.041,back)
  // Bright inner edge of the service jamb and the heavy stand behind the manifold.
  bar(.16,5.63,.095,m.graphite,.841,.865,-.201,back)
  bar(.027,5.63,.038,m.caseMetal,.932,.865,-.178,back)
@@ -151,21 +154,26 @@ export function instruments(m){
    // A narrow glint along the inside of the lower rolled lip. The
    // lathe puts the bottom at the UV seam on every gauge.
    float arc=smoothstep(.22,.41,abs(vMapUv.x-.5));
-   outgoingLight+=vec3(.45,.392,.337)*arc*smoothstep(.13,.75,nWorld.y)*max(nWorld.x,0.);
+   outgoingLight+=vec3(.675,.588,.546)*arc*smoothstep(.13,.75,nWorld.y)*max(nWorld.x,0.);
    #include <opaque_fragment>`)
  }
  const housing=m.caseMetal.clone()
  housing.color.setHex(0x716358)
  housing.metalness=.69
  housing.roughness=1.08
- const dials=[.313,.159,.139].map((yaw,i)=>{
+ const dials=[.311,.144,.129].map((yaw,i)=>{
   const g=pivot((i-1)*.52,0,0,gauges)
   g.rotation.y=yaw
   if(i===0)g.position.set(-.4925,-.0006,-.026)
-  if(i===1)g.position.set(.009,-.0038,-.036)
-  if(i===2)g.position.set(.474,-.008,-.035)
-  g.scale.setScalar([1.049,1.05,1.031][i])
-  gauge(g,{...m,rim:bezel,caseMetal:housing},paint,glass);return g
+  if(i===1)g.position.set(.004,-.0038,-.027)
+  if(i===2)g.position.set(.47,-.008,-.033)
+  g.scale.setScalar([1.059,1.046,1.028][i])
+  const face=i===0 ? paint : paint.clone()
+  if(i>0){
+   face.onBeforeCompile=paint.onBeforeCompile
+   face.color.multiplyScalar(i===1 ? 1.15 : 1.17)
+  }
+  gauge(g,{...m,rim:bezel,caseMetal:housing},face,glass);return g
  })
  batch(back);batch(gauges)
  const hands=dials.map(g=>hand(m,g))
@@ -179,7 +187,7 @@ export function instruments(m){
  function update(t,air,low){
   warning.value=.37+1.99*T.MathUtils.clamp((t-.62)/.80,0,1)
   hands.forEach((n,i)=>{
-   const delay=i*.008-.034*ease(1.5,1.66,t)*(1-ease(1.72,1.94,t))
+   const delay=i*.004-.034*ease(1.5,1.66,t)*(1-ease(1.72,1.94,t))
    const k=T.MathUtils.clamp(10*(t-delay),0,poses.length-1)
    const lo=Math.floor(k),a=T.MathUtils.lerp(poses[lo],poses[Math.ceil(k)],k-lo)
    const tap=3.2*Math.exp(-13*t)*sin(59*t)

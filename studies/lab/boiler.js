@@ -1,15 +1,16 @@
-import {T,put,scene} from './common.js'
-import {atmosphere} from './boiler-fx.js?v=pressure3'
-import {direction} from './boiler-camera.js?v=pressure3'
-import {metals,ease} from './boiler-metal.js?v=pressure3'
-import {instruments} from './boiler-dials.js?v=pressure3'
-import {foundry} from './boiler-room.js?v=pressure3'
-import {vessel} from './boiler-vessel.js?v=pressure3'
+import {T,put,scene,environment} from './common.js'
+import {atmosphere} from './boiler-fx.js?v=pressure4'
+import {direction} from './boiler-camera.js?v=pressure4'
+import {metals,ease} from './boiler-metal.js?v=pressure4'
+import {instruments} from './boiler-dials.js?v=pressure4'
+import {foundry} from './boiler-room.js?v=pressure4'
+import {vessel} from './boiler-vessel.js?v=pressure4'
 import {score} from './boiler-cues.js?v=8'
 
 export async function build(renderer){
- const [m,mist,cue]=await Promise.all([metals(),atmosphere(),score()])
- const lens=await direction(mist)
+ const [m,mist,cue]=await Promise.all([metals(),atmosphere(),score(),
+  environment('industrial_workshop_foundry',.212,.08,1.47)])
+ const lens=direction(mist)
  const dials=instruments({...m,cool:m.bankIron}),hall=foundry(m),boiler=vessel(m)
  const lamp=(x,y,z,color,power,range)=>put(new T.PointLight(color,power,range),x,y,z,scene)
  const left=lamp(-2.39,3.48,1.55,0xffd29b,3.4,3.7)

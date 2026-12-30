@@ -1,6 +1,6 @@
 import {T,V,tau,mesh,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease,geometry} from './boiler-metal.js?v=pressure3'
-import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure3'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease,geometry} from './boiler-metal.js?v=pressure4'
+import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure4'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
 const blackbody=()=>new T.MeshBasicMaterial({color:0x000000})
@@ -186,11 +186,11 @@ function trim(root,front,m){
   turn([[.034,.008],[.034,.058],[.021,.058],[.021,.009]],m.steel,0,0,0,tap,16)
   shaft(.021,.006,m.black,0,0,.014,tap)
  }
- // A small deflection at the collar adds slight lateral travel
- // at the lip. Update the shared smoke origin in pre-rolling space.
+ // A little flex at the collar opposes the roll of the heavy drum.
+ // Update the shared smoke origin in pre-rolling space.
  const length=flue.y-collar.position.y
  return sway=>{
-  const angle=-.0096*sway
+  const angle=.0048*sway
   collar.rotation.z=angle
   flue.x=collar.position.x-length*sin(angle)
   flue.y=collar.position.y+length*cos(angle)
@@ -336,10 +336,9 @@ function bendingSkin(group,sign,mid,radius){
  for(const child of group.children){
   if(!child.isMesh)continue
   const {position,normal}=child.geometry.attributes
-  position.setUsage(T.DynamicDrawUsage)
-  normal.setUsage(T.DynamicDrawUsage)
-  const rest=position.array.slice()
-  const profile=new Float32Array(rest.length)
+  const rest=position.array
+  const radial=new Float32Array(rest.length),vertical=new Float32Array(rest.length)
+  const tilt=new Float32Array(rest.length),slope=new Float32Array(rest.length)
   for(let i=0;i<rest.length;i+=3){
    const y=sign*rest[i+1],z=rest[i+2]
    const v=Math.min(1,Math.max(0,1-y/hinge))
@@ -351,12 +350,22 @@ function bendingSkin(group,sign,mid,radius){
    const nx=normal.array[i],ny=normal.array[i+1]
    normal.array[i]=c*nx-s*ny;normal.array[i+1]=s*nx+c*ny
    const buckle=1+.19*cos(6*(z-mid))+.052*sin(14*z)
-   profile[i]=v*v*buckle
-   profile[i+1]=v<1?-2*sign*v*buckle/hinge:0
-   profile[i+2]=v*v*(-1.14*sin(6*(z-mid))+.728*cos(14*z))
+   const d=v*v*buckle
+   const dy=v<1?-2*sign*v*buckle/hinge:0
+   const dz=v*v*(-1.14*sin(6*(z-mid))+.728*cos(14*z))
+   radial[i]=vertical[i+1]=d
+   // Cofactors of the deformation gradient. The determinant cancels
+   // when the material normalizes its transformed normal.
+   const x=normal.array[i],yAxis=normal.array[i+1],nz=normal.array[i+2]
+   tilt[i+1]=-dy*x;tilt[i+2]=-dz*x
+   slope[i]=dy*x;slope[i+2]=dy*nz-dz*yAxis
   }
-  position.array.set(rest)
-  streams.push({position,normal,rest,basis:normal.array.slice(),profile})
+  const attr=data=>new T.BufferAttribute(data,3)
+  child.geometry.morphTargetsRelative=true
+  child.geometry.morphAttributes.position=[attr(radial),attr(vertical)]
+  child.geometry.morphAttributes.normal=[attr(tilt),attr(slope)]
+  child.updateMorphTargets()
+  streams.push(child.morphTargetInfluences)
   child.geometry.computeBoundingSphere()
   child.geometry.boundingSphere.radius+=.38
  }
@@ -368,17 +377,9 @@ function bendingSkin(group,sign,mid,radius){
   previousCurl=curl
   previous=bend
   const lift=sign*.49*curl
-  for(const {position,normal,rest,basis,profile} of streams){
-   const p=position.array,n=normal.array
-   if(bend===0){p.set(rest);n.set(basis)}
-   else for(let i=0;i<p.length;i+=3){
-    const dx=profile[i]*bend,dy=profile[i+1]*bend,dz=profile[i+2]*bend
-    p[i]=rest[i]+dx;p[i+1]=rest[i+1]+lift*dx
-    const x=basis[i],y=(basis[i+1]-dy*x)/(1+lift*dy),z=basis[i+2]-dz*(x+lift*y)
-    const scale=1/Math.sqrt(x*x+y*y+z*z+1e-20)
-    n[i]=x*scale;n[i+1]=y*scale;n[i+2]=z*scale
-   }
-   position.needsUpdate=normal.needsUpdate=true
+  for(const weights of streams){
+   weights[0]=bend
+   weights[1]=bend*lift
   }
  }
 }
@@ -505,23 +506,47 @@ function debris(m){
   return {r,delay:rand()*.23,v:V(front?rand()*5-3.2:1.2+rand()*4.4,rand()*4.7-1.57,front?1.85+rand()*3.67:rand()*4.82-1.5),
    origin:front?V(rand()*.67-.33,1.12,2.34):V(1.34,seamHeight,rand()*3.6-1.8)}
  })
- // Large pieces cross separate sight lines after the initial flash.
- // These are ballistic launches. They remain in world space when orbiting.
+ // The near fragments roll about fixed axes in free flight. Fit the
+ // three half-extents, launch quaternion and local angular velocity
+ // together so the thin edge reads on each pass through the light.
+ function fragment(origin,v,delay,size,orientation,omega,skid=false){
+  const r=Math.max(size.x,size.y,size.z)
+  const initial=new T.Quaternion(...orientation).normalize()
+  const rate=omega.length(),axis=omega.normalize()
+  const launch=flight(origin,v,skid?0:.33*r,2*r)
+  const hit=(v.y+Math.sqrt(v.y*v.y+19.62*origin.y))/9.81
+  return {origin,v,r,delay,move(obj,t){
+   let travel=launch(obj,t)
+   if(skid&&t>=hit){
+    // The thin low shard lands flat. Absorb the normal impulse and
+    // integrate the remaining tangential slip with exponential drag.
+    const slip=.88*(1-Math.exp(-3.2*(t-hit)))/3.2
+    obj.position.copy(origin).addScaledVector(v,hit+slip)
+    obj.position.y=0
+    travel=hit+.23*slip
+   }
+   obj.quaternion.setFromAxisAngle(axis,travel*rate).premultiply(initial)
+   obj.scale.copy(size)
+   if(obj.position.y<2.3*r)contact(obj,points.array)
+   else obj.updateMatrix()
+  }}
+ }
  const hero=[
-  [V(.715,1.349,2.124),V(2.296,1.922,5.52),.044,.055],
-  [V(1.095,1.15,2.162),V(1.803,1.929,4.395),.056,.044],
-  [V(1.243,1.236,1.791),V(4.834,1.756,5.817),.103,.062],
-  [V(1.35,.993,1.581),V(4.348,1.732,5.374),.067,.012]
+  fragment(V(.919,1.255,2.116),V(1.158,2.211,5.065),.055,V(.051,.037,.028),
+   [-.74368,-.17952,-.54458,.34373],V(-11.36,0,0)),
+  fragment(V(1.088,1.123,2.159),V(1.241,2.084,3.821),.044,V(.065,.038,.029),
+   [-.69833,.09441,-.54047,.45969],V(6.57,0,0)),
+  fragment(V(1.233,1.212,1.821),V(4.812,1.838,5.766),.062,V(.111,.085,.045),
+   [.14525,.67811,-.18852,.69536],V(14.162,-11.123,2.057)),
+  fragment(V(1.337,.988,1.682),V(4.474,1.738,5.333),.012,V(.065,.035,.023),
+   [-.09515,.96537,.0395,.2397],V(0,17.674,0),true)
  ]
- hero.forEach(([origin,v,r,delay],i)=>{flying[i]={origin,v,r,delay}})
  flying.forEach((piece,i)=>{
+  if(i<hero.length){flying[i]=hero[i];return}
   const {origin,v,r,delay}=piece
-  // The near crossings are fitted from their world-space departure points.
-  // Late secondary chips must start on the rising seam, even on a seek.
-  if(i>=hero.length){
-   if(i%3!==0)origin.y+=1.323*jointAngle(origin.z)
-   origin.applyMatrix4(releasePose(delay))
-  }
+  // Late secondary chips start on the rising seam, even on a seek.
+  if(i%3!==0)origin.y+=1.323*jointAngle(origin.z)
+  origin.applyMatrix4(releasePose(delay))
   piece.move=flight(origin,v,.33*r,2*r)
  })
  const matrix=new T.Object3D()
@@ -539,16 +564,18 @@ function debris(m){
     const track=crossings[i]
     move(matrix,Math.max(0,dt-1/96));track.a.copy(matrix.position)
     move(matrix,dt+1/96);track.b.copy(matrix.position)
+    move(matrix,dt);track.centre.copy(matrix.position)
     track.radius=r
+    chips.setMatrixAt(chips.count++,matrix.matrix)
+    continue
    }
-   const metal=i>=hero.length&&i%3===0
+   const metal=i%3===0
    const travel=move(matrix,dt)
    matrix.rotation.set(7*travel+i,v.y+3*travel,i*.53+v.x*travel)
    matrix.scale.set(metal?1.52*r:1.12*r,metal?r:.78*r,r)
    const chunks=metal?strips:chips
    if(matrix.position.y<2.3*r)contact(matrix,chunks.geometry.attributes.position.array)
    else matrix.updateMatrix()
-   if(i<hero.length)crossings[i].centre.copy(matrix.position)
    chunks.setMatrixAt(chunks.count++,matrix.matrix)
   }
   chips.instanceMatrix.needsUpdate=strips.instanceMatrix.needsUpdate=true

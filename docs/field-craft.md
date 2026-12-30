@@ -28,7 +28,9 @@ For a new effect, use an image reference for silhouette and value grouping. Nano
 
 **Follow the smoke.** Pause at 11.8 seconds and orbit above the furnace. Black smoke rises from the chimney and spreads sideways when it reaches the ceiling. Keep the white relief steam on a separate path so it cannot erase the column. [Ceiling jet research](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir84-2856.pdf#page=12) · [Volume and lighting notes](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure-effects.md)
 
-**Check the rocking.** Track a handwheel against the two fixed lamps from frames 318 to 333. Subtract camera motion before measuring the swing. Watch the lower frame in Clay as the barrel rises, then use Split to see how the jacket bends around the rivets. Check the area of the flash as well as the peak frame. A small white core can reach full brightness while most of the room stays dark. [Rig and deformation](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure-foundry.md) · [Film comparison](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure-fidelity.md)
+**Check the rocking.** Track a handwheel against the two fixed lamps from frames 318 to 333. Subtract camera motion before measuring the swing. Watch the lower frame in Clay as the barrel rises, then use Split to see how the jacket bends around the rivets. [Rig and deformation](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure-foundry.md) · [Film comparison](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/pressure-fidelity.md)
+
+**Read the flash.** Stop the film at 13.96 seconds and switch between Final and Effects. Follow the curved edge under the boiler down to the floor. The thin sheet lights first. Thicker rolls carry the soot outward. A small white core can reach full brightness while most of the room stays dark. Compare the bright area as well as the peak frame. For motion checks, [track nearby points](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html) on each fitting. Watch for a plume crossing the tracked patch. A moving cloud can make a fixed edge appear to shift.
 
 <a id="post-18"></a>
 
