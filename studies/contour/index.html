@@ -20,7 +20,7 @@
   <link rel="modulepreload" href="../realtime/scenes/contour.js?v=3">
   <link rel="preload" href="../realtime/data/contour/articulated-hand.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/contour/basalt.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=20">
+  <link rel="modulepreload" href="../realtime/player.js?v=21">
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/packed.js">
   <link rel="modulepreload" href="../realtime/scenes/contour/signet.js">
@@ -178,7 +178,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=20').catch(() => {
+      import('../realtime/player.js?v=21').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

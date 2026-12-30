@@ -1,4 +1,4 @@
-import {buildFoam} from './quay/foam.js'
+import {buildFoam} from './quay/foam.js?v=2'
 import {finish} from './quay/finish.js'
 import {atelier} from './quay/model.js'
 import {buildBoat} from './quay/boat.js'

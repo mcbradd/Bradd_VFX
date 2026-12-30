@@ -1,7 +1,9 @@
 /** Keyed, world-space whitewater ridges. Each measured wake has a rounded cross section. */
 export function buildFoam(A, parent, keys, night) {
   const {T}=A, N=43,S=8
-  const cap=44
+  // A fractional frame can include every ridge from both adjacent keys.
+  const ids=keys.map(([,curves])=>Object.keys(curves))
+  const cap=Math.max(...ids.map((list,i)=>new Set([...list,...(ids[i-1]||[])]).size))
   const positions=new Float32Array(cap*S*N*3),normals=new Float32Array(positions.length)
   const indices=[]
   for(let i=0;i<cap;i++)for(let j=0;j<N-1;j++)for(let k=0;k<S;k++){
@@ -27,7 +29,7 @@ export function buildFoam(A, parent, keys, night) {
     for(const id of new Set([...Object.keys(curvesA),...Object.keys(curvesB)])){
       const pa=curvesA[id]||curvesB[id],pb=curvesB[id]||curvesA[id]
       const strength=curvesA[id]?(curvesB[id]?1:1-weight):weight
-      if(strength<.015 || count===cap)continue
+      if(strength<.015)continue
       const sample=(j,axis)=>pa[j][axis]*(1-weight)+pb[j][axis]*weight
       const at=(i,axis)=>{
         const q=i*17/(N-1),j=Math.min(16,Math.floor(q)),t=q-j,t2=t*t
@@ -49,7 +51,11 @@ export function buildFoam(A, parent, keys, night) {
       }
       count++
     }
-    pos.needsUpdate=true;norm.needsUpdate=true
+    if(count)for(const attr of [pos,norm]){
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0,count*N*S*3)
+      attr.needsUpdate=true
+    }
     geo.setDrawRange(0,count*(N-1)*S*6)
   }
 }
