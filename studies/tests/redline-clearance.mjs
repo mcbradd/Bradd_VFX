@@ -33,25 +33,45 @@ const {vertices:v,indices}=assemble()
 const {abs,sin,cos,PI,max,hypot}=Math
 assert(v.every(Number.isFinite)&&indices.every(i=>i*stride<v.length),'Corrupt render mesh')
 
-// Measure the fin across the car. Its narrow ridge runs straight from
-// the canopy to the bearing surface under the wing. Dimensions in mm.
-const ridge=new Map(),wing=new Map(),width=new Map()
+// The center fin and middle stay form one closed, indexed shell (part 5).
+// A coincident seam or two individually closed solids must fail.
+const fin=new Map(),ridge=new Map(),wing=new Map(),width=new Map()
 for(let i=0;i<v.length;i+=stride){
-  if(v[i+7]!==3)continue
-  const aft=Math.round(-1000*v[i+2]),x=abs(v[i])*1000,h=v[i+1]*1000
-  if(x===0&&v[i+6]===7&&h>1000)wing.set(aft,h)
-  if(x===0||x>=56||aft<600||aft>1968||h<740)continue
-  if(h>1000)ridge.set(aft,max(ridge.get(aft)||0,h))
+  const aft=Math.round(-10000*v[i+2])/10,x=abs(v[i])*1000,h=v[i+1]*1000
+  if(v[i+7]===3&&v[i+6]===7&&x===0&&h>1000)wing.set(aft,h)
+  if(v[i+7]!==5)continue
+  fin.set(i/stride,new Set())
+  ridge.set(aft,max(ridge.get(aft)||0,h))
   width.set(aft,max(width.get(aft)||0,2*x))
 }
+assert(fin.size,'Missing fin')
+for(let i=0;i<indices.length;i+=3){
+  if(!fin.has(indices[i]))continue
+  for(let j=0;j<3;j++){
+    const a=indices[i+j],b=indices[i+(j+1)%3]
+    assert(fin.has(b)&&a!==b&&!fin.get(a).has(b),'Invalid fin edge')
+    fin.get(a).add(b)
+  }
+}
+const reached=new Set([fin.keys().next().value])
+for(const a of reached)for(const b of fin.get(a)){
+  assert(fin.get(b).has(a),'Open seam in fin')
+  reached.add(b)
+}
+assert.equal(reached.size,fin.size,'Disconnected center support')
+
+// Measure the flared foot and the straight canopy-to-wing ridge in mm.
 for(const aft of [1125,1425,1730,1903])
   assert(width.get(aft)>=100,'Missing flared fin base at '+aft)
 assert(ridge.has(640)&&ridge.has(1903),'Fin must bridge canopy and wing')
 for(const [aft,h] of ridge)if(aft<=1903)
   assert(abs(h-(1042+.051*(1903-aft)))<.1,'Bent fin ridge at '+aft)
-// Compare with the actual wing skin, including the rise aft of its low point.
-for(const aft of [1903,1947,1968]){
-  const underside=aft===1968?wing.get(1947)+(wing.get(2018)-wing.get(1947))*21/71:wing.get(aft)
+// Follow the actual underside through the full length of the center stay.
+const wingStations=[1903,1947,2018,2094,2154]
+for(const aft of [1903,1947,1968,2018,2056,2094,2120,2137,2141,2143.4]){
+  const next=wingStations.findIndex(z=>z>aft)
+  const a=wingStations[next-1],b=wingStations[next]
+  const underside=wing.get(a)+(wing.get(b)-wing.get(a))*(aft-a)/(b-a)
   assert(abs(ridge.get(aft)-underside)<.1,'Fin misses or pierces wing at '+aft)
 }
 

@@ -3,7 +3,7 @@ const {min,max,abs}=Math, stride=10
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
 // Rebuild both geometry streams and this digest with tools/build-wheels.py.
-const meshDigest='7bebe5c9acef00c35dc290d61ca76dad4eb4eb838a3564b1fc5150270af89ad3'
+const meshDigest='df3221d2cda08d8c651fcb08498d2fd3952d584dff1e140ede1dd005d7b8d5ed'
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
     const hash=await crypto.subtle.digest('SHA-256',buffer)
@@ -462,7 +462,10 @@ vec4 roadWear(vec3 p,float pixelSize,float joint){
 }
 
 void main(){
- if(pass==5){pixel=vec4(1.,float(autoFinish),float(autoPart),255.)/255.;return;}
+ // Paint the narrow ridge only as far as the wing's leading contact.
+ int m=autoFinish;
+ if(autoPart==5&&abs(autoRaw.x)<.0055&&autoRaw.y>1.04&&autoRaw.z> -1.903)m=1;
+ if(pass==5){pixel=vec4(1.,float(m),float(autoPart),255.)/255.;return;}
  if(pass==6){pixel=vec4(0.,0.,0.,1.);return;}
  vec3 V=normalize(camera()-autoWorld);
  vec3 N=normalize(autoNormal);
@@ -479,7 +482,6 @@ void main(){
    pixel=vec4(film(vec3(.39,.423,.443)*filling*(.23+.77*ao)),1.);return;
  }
 
- int m=autoFinish;
  bool glass=m==4;
  float water=0.;
  float footprint=min(.05,length(fwidth(autoRaw)));
@@ -533,7 +535,7 @@ void main(){
  float spray=(1.-smoothstep(.075,.38,autoRaw.y+.064*dirt))*smoothstep(.66,.99,abs(autoRaw.x));
  vec3 base=vec3(.012,.013,.016),f0=vec3(.04);
  float rough=.52;
- bool spine=autoPart==3&&m==7&&abs(autoRaw.x)<.056&&autoRaw.y>.74;
+ bool spine=m==7&&(autoPart==5||(autoPart==3&&abs(autoRaw.x)<.056&&autoRaw.y>.74));
  bool duct=autoPart==11||(autoPart==4&&m==7&&abs(autoRaw.z)<.92);
  bool bucket=autoPart==0&&m==3&&autoRaw.z>2.01&&autoRaw.y>.28;
  if(spine||duct||bucket){
