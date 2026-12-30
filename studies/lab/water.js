@@ -38,6 +38,9 @@ async function tide(){
  current.minFilter=current.magFilter=T.LinearFilter
  if(uv.length!==216*64*64*4)throw Error('Invalid tide cache')
  const packed=new Uint8Array(stride*2)
+ const wash=new Uint8Array(stride*2)
+ const residue=new T.DataTexture(wash,128,128,T.RGBAFormat)
+ residue.minFilter=residue.magFilter=T.LinearFilter
  const map=new T.DataTexture(packed,128,128,T.RGBAFormat)
  map.magFilter=map.minFilter=T.LinearFilter
  function sample(j,i,w){
@@ -97,14 +100,26 @@ async function tide(){
    // The blue channel holds submillimetre residuals for slow-motion playback.
    packed[o]=Math.floor(h);packed[o+1]=frame[j+1]
    packed[o+2]=Math.round(255*(h-packed[o]))
-   let high=h
+   let high=h,air=frame[j+1],peak=h,slow=0,mid=0,fast=0
    for(let k=1;k<=6;k++){
     const old=(216+i-3*k)%216
-    high=Math.max(high,data[old*stride+j]*(1-w)+data[(old+1)%216*stride+j]*w-k*4)
+    const r=old*stride+j,n=(old+1)%216*stride+j
+    const past=data[r]*(1-w)+data[n]*w
+    high=Math.max(high,past-k*4)
+    peak=Math.max(peak,past)
+    air=Math.max(air,(data[r+1]*(1-w)+data[n+1]*w)*(1-k/7))
+    // Heights reached by three drainage rates. The squared age is
+    // gravitational fall with increasing resistance on shallow ledges.
+    const fall=k*k/level
+    slow=Math.max(slow,past-fall)
+    mid=Math.max(mid,past-3.6*fall)
+    fast=Math.max(fast,past-6.2*fall)
    }
+   wash[o]=slow;wash[o+1]=mid;wash[o+2]=fast
+   wash[o+3]=Math.min(255,air+.65*(peak-h))
    packed[o+3]=high
   }
-  map.needsUpdate=true
+  residue.needsUpdate=map.needsUpdate=true
  }
  function contact(t,x,z){
   const u=63.5+x*12.8,v=63.5+z*12.8,f=t*12,i=Math.floor(f)
@@ -115,7 +130,7 @@ async function tide(){
   return (T.MathUtils.lerp(row(j),row(j+256),v%1)-128)/450
    +.009*Math.sin(5*x+9*z-17*phase+Math.sin(4*x-3*phase))+.005*Math.sin(-13*x+7*z-23*phase)
  }
- return {map,current,update,contact,deposit,liquid,column,surface}
+ return {map,residue,current,update,contact,deposit,liquid,column,surface}
 }
 
 // Replay crest launches from measured run-up, independent of playback rate.
@@ -159,7 +174,14 @@ export async function build(renderer){
  scene.fog=new T.FogExp2(0xb7cee1,.038)
  const mobile=matchMedia('(pointer: coarse)').matches
  if(mobile)sun.shadow.mapSize.set(1024,1024)
- const level={value:1}
+ const level={value:1},washTime={value:0}
+ // Same islands on the two materials, independent of the viewing direction.
+ const lace=`
+ vec3 contactLace(sampler2D bubbles,vec3 p,float t){
+  vec2 st=p.xz+vec2(.58,-.73)*p.y;
+  vec2 eddy=.024*vec2(sin(13.*st.y+t*2.094395),cos(17.*st.x-t*2.792527));
+  return texture2D(bubbles,(st+eddy)*1.52).rgb;
+ }`
  for(const group of [a,b])group.traverse(o=>{
   if(!o.isMesh)return
   const material=o.material
@@ -167,6 +189,9 @@ export async function build(renderer){
   material.onBeforeCompile=s=>{
    s.uniforms.tideMap={value:flow.map}
    s.uniforms.level=level
+   s.uniforms.residue={value:flow.residue}
+   s.uniforms.washTime=washTime
+   s.uniforms.suds={value:spume}
    s.vertexShader='varying vec3 rockP;\n'+s.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
     vec4 localPos=vec4(transformed,1.);
@@ -174,15 +199,60 @@ export async function build(renderer){
      localPos=instanceMatrix*localPos;
     #endif
     rockP=(modelMatrix*localPos).xyz;`)
-   s.fragmentShader='uniform sampler2D tideMap; uniform float level; varying vec3 rockP;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+   s.fragmentShader=lace+`
+    vec3 froth3D(sampler2D tex,vec3 p,vec3 weights){
+     return texture2D(tex,p.zy).rgb*weights.x+
+            texture2D(tex,p.xz).rgb*weights.y+
+            texture2D(tex,p.xy).rgb*weights.z;
+    }
+   `+'uniform sampler2D tideMap,residue,suds; uniform float washTime; uniform float level; varying vec3 rockP;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    vec4 shore=texture2D(tideMap,rockP.xz*.1+.5);
+    vec2 atRock=rockP.xz*.1+.5;
+    vec4 shore=texture2D(tideMap,atRock);
     float line=(shore.a*255.-128.)*level/450.;
     float damp=1.-smoothstep(.01,.23,rockP.y-max(line,shore.g*.1*min(level,1.))-.08*diffuseColor.g);
     diffuseColor.rgb*=mix(vec3(.93,.91,.84),vec3(.34,.44,.39),damp);
     float film=1.-smoothstep(.0,.115,rockP.y-line-.045*diffuseColor.g);
     roughnessFactor=mix(roughnessFactor,.27+.19*roughnessFactor,damp);
     roughnessFactor=mix(roughnessFactor,.095+.33*roughnessFactor,film);
+    vec3 face=normalize(cross(dFdx(rockP),dFdy(rockP)));
+    vec3 up=vec3(0.,1.,0.)-face*face.y;
+    float grade=clamp(up.y,0.,1.);
+    float phase=washTime*.34906585;
+    float outer=smoothstep(3.65,4.9,max(abs(rockP.x),abs(rockP.z)));
+    float offshore=.069*sin(2.3*rockP.z-11.*phase+.6*rockP.x)+.036*sin(3.4*rockP.z-15.*phase-1.2*rockP.x);
+    float waterY=mix((255.*shore.r+shore.b-128.)/450.,offshore,outer);
+    waterY+=.009*sin(dot(rockP.xz,vec2(5.,9.))-17.*phase+sin(rockP.x*4.-phase*3.))+.005*sin(dot(rockP.xz,vec2(-13.,7.))-23.*phase);
+    waterY*=level;
+    float above=rockP.y-waterY;
+    float sudsMask=0.;
+    if(above>-.055 && above<.85 && level>0.){
+     vec4 trail=texture2D(residue,atRock);
+     vec3 heights=mix((trail.rgb*255.-128.)*level/450.,vec3(.055,.036,.018)*level,outer);
+     vec3 rim=contactLace(suds,rockP,washTime);
+     // Follow the projected gravity vector. Crossfade two offsets to
+     // avoid a visible reset, including on the 18-second preview seam.
+     float a=fract(washTime/1.5),b=fract(a+.5);
+     vec3 travel=up*(.155+.14*grade);
+     vec3 pa=rockP+travel*a,pb=rockP+travel*b;
+     vec3 weights=face*face;
+     vec3 drain=mix(froth3D(suds,pa*1.56,weights),froth3D(suds,pb*1.56,weights),abs(2.*a-1.));
+     float speed=clamp(grade*.76+.36*drain.g,0.,1.)*2.;
+     float falling=mix(mix(heights.r,heights.g,min(speed,1.)),heights.b,max(speed-1.,0.));
+     float patchiness=texture2D(suds,rockP.xz*.51+vec2(.21,-.18)*rockP.y).r;
+     float supply=clamp(.29+1.18*max(trail.a,shore.g)+2.4*max(0.,line-waterY),0.,1.);
+     supply*=.34+.66*smoothstep(.22,.88,patchiness);
+     float reach=max(waterY,falling)+supply*(.018+.096*rim.r+.12*drain.g);
+     float residueEdge=1.-smoothstep(-.062,.014,rockP.y-reach+.025*(.5-drain.b));
+     float seam=1.-smoothstep(.0,.052,abs(above));
+     float beads=smoothstep(.42,1.04,.52*drain.r+.69*drain.g+.31*rim.g+.22*supply);
+     float holes=froth3D(suds,rockP*3.23,weights).r;
+     beads*=.25+.75*smoothstep(.23,.8,holes);
+     sudsMask=smoothstep(-.055,-.008,above)*max(seam*(.023+.48*rim.g)*(.32+.68*patchiness),residueEdge*beads*(.37+.51*supply));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.855,.83),sudsMask);
+     roughnessFactor=mix(roughnessFactor,.54,sudsMask);
+    }
+    totalEmissiveRadiance+=vec3(.047,.076,.078)*sudsMask;
    `)
   }
  })
@@ -281,7 +351,7 @@ export async function build(renderer){
  void main(){
   wp=position;wp.y=field(wp.xz).x;
   gl_Position=clip=projectionMatrix*viewMatrix*vec4(wp,1.);
- }`,waves+`
+ }`,waves+lace+`
  uniform sampler2D base,depthMap,mirrorMap,rainMap,spume,coast,current,focused,column;
  uniform mat4 reflection,inv,projectionMatrix;
  uniform vec3 lightDir;
@@ -375,8 +445,12 @@ export async function build(renderer){
   vec2 q=p+.017*chop;
   vec3 detail=mix(texture2D(spume,(q+offset.zw)*.72).rgb,texture2D(spume,(q+offset.xy)*.72+.4).rgb,blend);
   float energy=field(p).y*(kind==1.?1.6:1.25);
-  float contact=1.-smoothstep(.005,.115,gap);
-  float cover=energy+.38*contact;
+  vec3 rim=contactLace(spume,wp,clock);
+  float contact=1.-smoothstep(.003,.045+.14*rim.r,gap);
+  // As the wet line retreats, carry the last patches out onto the surface.
+  float lastWash=(texture2D(tideMap,.5+p*.1).a*255.-128.)*gain/450.;
+  float returnFlow=smoothstep(.008,.13,lastWash-wp.y);
+  float cover=energy+contact*(.016+.29*rim.g+.11*rim.b+returnFlow*.38*detail.r);
   float threads=smoothstep(.46,.86,detail.r+.19*chop.x);
   float film=smoothstep(.12,.78,cover*(.52+1.26*threads)+.24*detail.g);
   float froth=film*(.28+.84*detail.g+.23*threads)+detail.b*min(1.,cover*2.);
@@ -416,6 +490,7 @@ export async function build(renderer){
    const moment=18*cycle+at
    return {x,z,r,seed,age:t-at,y:intensity(moment)*flow.contact(at+shift(moment),x,z)}
   }):[]
+  washTime.value=sea
   flow.update(sea,events,level.value)
   rollers.update(sea,elapsed,level.value,events)
   impact(t,events,g)
