@@ -6,7 +6,7 @@ const studio=$('#studio'), canvas=$('#film')
 const {shots,names,order}=galleryEntry
 const details=[
   {
-    detail:'The hatch is finally in place. Keep an eye on the volcano.',
+    detail:'He presses the window into place. Keep an eye on the volcano.',
     action:'Tap to launch a volcanic bomb. Drag to orbit the astronaut.'
   },{
     detail:'Follow the wave of light from the eye to the fins and tendrils. Below, a trail of bubbles marks the diver’s last few breaths.',
