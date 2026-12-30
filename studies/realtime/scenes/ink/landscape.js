@@ -1,4 +1,4 @@
-import {Carving, at, clamp, grey, ink, lakeDepth, lerp, paper, random} from './carving.js?v=2'
+import {Carving, at, clamp, grey, ink, lakeDepth, lerp, paper, random} from './carving.js?v=3'
 
 const distant = [[-1300,206],[-700,169],[-200,215],[24,226],[156,238],[247,195],[320,187],[377,167],[407,155],[445,169],[492,174],[552,195],[590,180],[599,182],[638,202],[696,217],[786,207],[880,235],[1100,170],[1900,191]]
 const near = [[-1300,298],[230,343],[455,321],[570,284],[625,248],[671,224],[697,213],[729,192],[751,188],[779,165],[796,155],[820,149],[837,155],[850,152],[890,173],[907,171],[947,184],[1000,178],[1090,144],[1320,218],[1900,179]]
@@ -54,10 +54,11 @@ function vegetation(b,branches,sedges,roof,rng) {
   // Distinct soil banks descend to their shoreline. Their hidden slopes
   // continue behind the conifers, providing solid land when viewed from above.
   const shore=[[-1600,425],[-200,425],[30,405],[143,399],[293,396],[375,395],[371,392],[352,388],[295,381],[330,373],[447,371],[543,365],[610,358],[735,356],[898,357],[1100,362],[1900,383]]
+  const shoreline=shore.filter((v,i,a)=>!i||v[0]>a[i-1][0]).sort((a,b)=>a[0]-b[0])
   for(const [profile,front] of [[bank,false],[shore,true]]) {
     let old
     for(let x=-6200;x<=6200;x+=6) {
-      const ground=front?height(lip,x):360, summit=front?height(shore.filter((v,i,a)=>!i||v[0]>a[i-1][0]).sort((a,b)=>a[0]-b[0]),x)-24:height(profile,x)
+      const ground=front?height(lip,x):360, summit=front?height(shoreline,x)-24:height(profile,x)
       const foot=front?Math.max(summit+2,ground):361+Math.sin(x*.002)*4
       const d=lakeDepth(foot)
       const row=[[x,summit+9,d-110],[x,summit+Math.sin(x*.13)*1.4,d-52],[x,foot,d],[x,foot+2,d-20]]
@@ -164,10 +165,33 @@ function vegetation(b,branches,sedges,roof,rng) {
   }
 }
 export function landscape(T,branches,sedges,roof,material) {
-  const b=new Carving(),rng=random(19842)
+  // End a batch only between whole strokes. Shared vertices on the
+  // continuous mountain and shore strips must keep their original normals.
+  const land=new T.Group(),rng=random(19842)
+  class Landscape extends Carving {
+    flush() {
+      if(!this.indices.length)return
+      land.add(new T.Mesh(this.geometry(T),material))
+      this.resetBuffers()
+    }
+    tube(points,color,kind,sides=8,smooth=1) {
+      const vertices=((points.length-1)*smooth+1)*sides+2
+      if(this.kinds.length+vertices>65535)this.flush()
+      super.tube(points,color,kind,sides,smooth)
+    }
+  }
+  // Landscape pigments and material roles are authored as whole bytes.
+  const b=new Landscape({packed:true})
   range(b,rng,distant,353,26,[100,97,91],false)
   range(b,rng,near,352,82,[28,25,23],true)
   vegetation(b,branches,sedges,roof,rng)
   b.lens(695.3,115.8,-128,59.0,58.7,13,[228,40,22],6,80)
-  return new T.Mesh(b.geometry(T),material)
+  b.flush()
+  // Use one sort center so coplanar ink keeps the original submission order
+  // in the primary camera and the reflected view.
+  const bounds=new T.Box3()
+  for(const mesh of land.children)bounds.expandByObject(mesh)
+  const sphere=bounds.getBoundingSphere(new T.Sphere())
+  for(const mesh of land.children)mesh.boundingSphere=sphere
+  return land
 }

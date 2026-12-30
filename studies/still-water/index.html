@@ -17,14 +17,14 @@
   </script>
   <link rel="modulepreload" href="../realtime/vendor/three.core.js">
   <link rel="modulepreload" href="../realtime/vendor/three.module.js">
-  <link rel="modulepreload" href="../realtime/scenes/still-water.js?v=3">
+  <link rel="modulepreload" href="../realtime/scenes/still-water.js?v=4">
   <link rel="preload" href="../realtime/data/still-water/measurements.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=18">
+  <link rel="modulepreload" href="../realtime/player.js?v=19">
   <!-- Film dependencies -->
-  <link rel="modulepreload" href="../realtime/scenes/ink/animals.js?v=2">
-  <link rel="modulepreload" href="../realtime/scenes/ink/carving.js?v=2">
-  <link rel="modulepreload" href="../realtime/scenes/ink/landscape.js?v=2">
-  <link rel="modulepreload" href="../realtime/scenes/ink/water.js?v=2">
+  <link rel="modulepreload" href="../realtime/scenes/ink/animals.js?v=3">
+  <link rel="modulepreload" href="../realtime/scenes/ink/carving.js?v=3">
+  <link rel="modulepreload" href="../realtime/scenes/ink/landscape.js?v=3">
+  <link rel="modulepreload" href="../realtime/scenes/ink/water.js?v=3">
   <link rel="modulepreload" href="../../sound.js">
   <link rel="modulepreload" href="../realtime/clock.mjs">
   <link rel="modulepreload" href="../realtime/inspection.mjs">
@@ -176,7 +176,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=18').catch(() => {
+      import('../realtime/player.js?v=19').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

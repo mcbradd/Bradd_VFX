@@ -22,7 +22,7 @@
   <link rel="preload" href="../realtime/data/last-orders/palette.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/foam.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/tile.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=18">
+  <link rel="modulepreload" href="../realtime/player.js?v=19">
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/scenes/quay/foam.js">
   <link rel="modulepreload" href="../realtime/scenes/quay/finish.js">
@@ -180,7 +180,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=18').catch(() => {
+      import('../realtime/player.js?v=19').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

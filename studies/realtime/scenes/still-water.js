@@ -1,7 +1,7 @@
-import {movingCast} from './ink/animals.js?v=2'
-import {finish,lakeDepth,pitch} from './ink/carving.js?v=2'
-import {landscape} from './ink/landscape.js?v=2'
-import {crests,lake,margin,mist} from './ink/water.js?v=2'
+import {movingCast} from './ink/animals.js?v=3'
+import {finish,lakeDepth,pitch} from './ink/carving.js?v=3'
+import {landscape} from './ink/landscape.js?v=3'
+import {crests,lake,margin,mist} from './ink/water.js?v=3'
 
 export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   const response=await fetch(assetURL('data/still-water/measurements.json'),{signal})
@@ -71,7 +71,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   }
   function dispose() {
     motion.dispose()
-    for(const mesh of [land,fog,border.scene.children[0],water])mesh.geometry.dispose()
+    for(const mesh of [...land.children,fog,border.scene.children[0],water])mesh.geometry.dispose()
     for(const w of waveSets)w.dispose()
     surface.dispose();fog.material.dispose();border.material.dispose();water.dispose()
   }

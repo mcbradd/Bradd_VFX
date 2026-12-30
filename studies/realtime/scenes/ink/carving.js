@@ -47,7 +47,13 @@ function circle(sides) {
 }
 
 export class Carving {
-  constructor() { this.xyz = []; this.rgb = []; this.kinds = []; this.rims = []; this.indices = [] }
+  constructor({packed=false}={}) {
+    this.packed=packed
+    this.resetBuffers()
+  }
+  resetBuffers() {
+    this.xyz=[]; this.rgb=[]; this.kinds=[]; this.rims=[]; this.indices=[]
+  }
   // A fixed-topology pose writes only XYZ in the same order as the
   // original carving, including the hull vertices and both cap poles.
   rewrite(position) { this.target=position.array; this.cursor=0 }
@@ -59,7 +65,8 @@ export class Carving {
       return i/3
     }
     this.xyz.push(p[0]-480,272-p[1],p[2])
-    this.rgb.push(color[0]/255,color[1]/255,color[2]/255)
+    if(this.packed)this.rgb.push(color[0],color[1],color[2])
+    else this.rgb.push(color[0]/255,color[1]/255,color[2]/255)
     this.rims.push(rim);this.kinds.push(kind)
     return this.kinds.length-1
   }
@@ -107,9 +114,9 @@ export class Carving {
   geometry(T) {
     const g = new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.xyz,3))
-    g.setAttribute('color',new T.Float32BufferAttribute(this.rgb,3))
+    g.setAttribute('color',this.packed?new T.Uint8BufferAttribute(this.rgb,3,true):new T.Float32BufferAttribute(this.rgb,3))
     g.setAttribute('rim',new T.Float32BufferAttribute(this.rims,1))
-    g.setAttribute('kind',new T.Float32BufferAttribute(this.kinds,1))
+    g.setAttribute('kind',this.packed?new T.Uint8BufferAttribute(this.kinds,1):new T.Float32BufferAttribute(this.kinds,1))
     g.setIndex(this.indices)
     g.computeVertexNormals()
     return g
