@@ -1,70 +1,27 @@
 <!doctype html>
-<html lang="en"><head>
+<html data-suite="reel" lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bradd McBrearty — Technical Art Direction</title>
 <meta name="description" content="Play eight real-time VFX scenes, inspect five films and explore technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=5" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=25">
+<link rel="modulepreload" href="home.js?v=31">
 <link rel="modulepreload" href="studies/stage.js?v=52">
 <link rel="modulepreload" href="studies/redline.js?v=45">
-<style>
-@font-face{font-family:Manrope;src:url(studies/manrope.woff2);font-display:swap}@font-face{font-family:Barlow;src:url(studies/barlow.woff2);font-display:swap}
-*{box-sizing:border-box}body{margin:0;background:#0c0d0e;color:#faf9f7;font:15px Manrope,Arial,sans-serif;--pad:clamp(20px,2.8vw,76px);--bar:clamp(62px,9svh,96px);--rule:1px solid #ffffff20}a,button{color:inherit;text-decoration:none}button{cursor:pointer;border:0;font:inherit}h1,h2,h3{margin:0}a:focus-visible,button:focus-visible{outline:2px solid #ff6258;outline-offset:-2px}header,.word,header nav,.line,.caption,.controls,.open,.status,.project{display:flex;align-items:center}
-header{height:var(--bar);border-bottom:var(--rule);padding:0 var(--pad);gap:24px}header nav{margin-left:auto;gap:28px;font-weight:600}header a:hover,.line a:hover,.shots a:hover{color:#ff6960}.word{font-size:clamp(18px,1.5vw,28px);font-weight:800;letter-spacing:-.05em;gap:22px}.word i{display:block;background:#ff4339;transform:skew(-25deg);width:.38em;height:1.2em;box-shadow:.55em 0 #ff4339;margin-left:4px}h1{color:#bbb;font-size:14px;font-weight:500;border-left:var(--rule);padding:4px 0 4px 24px}
-main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,31vw,680px);height:calc(100svh - var(--bar));min-height:508px}
-.show,.index,.quick,.list{min-height:0;min-width:0;display:grid}.show{grid-template-rows:minmax(0,1fr) clamp(115px,20svh,220px)}
-.screen{position:relative;isolation:isolate;background:#080808;overflow:hidden}
-video,canvas,.screen:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{cursor:grabbing}
-.screen:after{content:'';pointer-events:none;background:linear-gradient(0deg,#050608db,transparent 30%)}
-.caption,.status{position:absolute;z-index:1;left:var(--pad)}
-.caption{bottom:clamp(14px,3.5svh,55px);right:var(--pad);justify-content:space-between;pointer-events:none}.controls{gap:10px;pointer-events:auto}.caption h2{font:700 clamp(55px,min(7vw,11vh),155px)/.85 Barlow,Impact,sans-serif;letter-spacing:-.025em;text-transform:uppercase}
-.status{top:clamp(14px,3svh,42px);gap:9px;background:#101012c9;border:1px solid #fff4;padding:8px 13px;border-radius:24px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;pointer-events:none}
-.status b{width:7px;height:7px;background:#ff4339;border-radius:50%}
-#play,.open{height:48px;border-radius:32px}#play{width:48px;background:#111b;border:1px solid #fff8}#play svg{display:block;margin:auto}.open{padding:0 20px;gap:16px;background:#fff;color:#101112;font-size:14px;font-weight:750}.open span{font-size:18px}#play:hover,.open:hover{background:#ff5147;color:black}
-.index,.quick{grid-template-rows:auto minmax(0,1fr);padding:0 var(--pad) clamp(14px,2.4svh,35px)}.index{border-left:var(--rule);padding-inline:clamp(16px,2vw,42px)}.line{justify-content:space-between;height:clamp(42px,6.7svh,75px);font-size:13px;color:#aaa}.quick .line a{display:flex;align-items:center;height:100%;white-space:nowrap}.quick .line h2{margin-right:auto}.quick .line a+a{margin-left:clamp(12px,2vw,32px)}.line h2{font-size:clamp(18px,1.5vw,28px);color:white;letter-spacing:-.04em}.line span{font-size:11px;letter-spacing:.15em}
-.list{grid-template-rows:repeat(8,minmax(0,1fr))}.project{border-top:var(--rule);gap:clamp(12px,1.25vw,26px)}.project img{width:29%;height:74%;object-fit:cover;border-radius:4px}.project span{margin-left:auto;font-size:18px;color:#aaa}.project:hover h3,.project:hover span{color:#ff6159}.project:hover img{filter:brightness(1.2)}h3{font-size:clamp(16px,1.33vw,31px);line-height:1.17;letter-spacing:-.04em}small{display:block;color:#b6b6b9;font-size:clamp(11px,.91vw,18px);margin-top:5px}
-.shots{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(5px,.8vw,22px);min-height:0}.shots a{display:grid;min-height:0;min-width:0;grid-template-rows:minmax(0,1fr) auto;gap:6px;color:#ddd;font-size:clamp(11px,1vw,18px);font-weight:600}.shots img{width:100%;height:100%;object-fit:cover;border-radius:3px}.shots a:first-child img{outline:2px solid #ff5148;outline-offset:1px}.shots a:hover img{outline:2px solid white}
-@media(max-width:1050px){.shots a{font-size:10px}.open{padding:0 14px;gap:8px}.project{gap:10px}.index{padding-inline:15px}}
-@media(max-width:880px) and (orientation:portrait),(max-aspect-ratio:1/1){
- body{--pad:4vw;--bar:clamp(56px,8svh,84px)}
- header{gap:0;display:grid;grid-template-columns:1fr auto;align-content:center}header nav{grid-area:1/2/3;gap:14px;font-size:13px}header nav a:first-child{display:none}h1{padding:2px 0 0 32px;border:0;font-size:11px}.word{font-size:17px;gap:18px}.word i{width:6px}
- main{grid-template-columns:100%;grid-template-rows:55% 45%;min-height:420px}
- .show{grid-template-rows:1fr clamp(72px,12svh,145px)}.quick,.index{padding:0 var(--pad);border:0}.index{padding-bottom:max(8px,env(safe-area-inset-bottom))}
- .line{height:clamp(30px,4.6svh,50px);font-size:12px}.line h2{font-size:16px}.shots{gap:5px}.shots span{display:none}.shots a{display:block}.shots img{display:block}
- .list{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,minmax(0,1fr));column-gap:4vw}.project{gap:2vw}.project span{display:none}.project img{width:32%;height:72%}h3{font-size:clamp(13px,3.5vw,20px)}small{font-size:11px}
- .caption h2{font-size:clamp(35px,11vw,75px)}.caption{bottom:14px}.status{top:13px;padding:5px 9px;font-size:9px}.controls{gap:6px}.open,#play{height:38px;font-size:12px}#play{width:38px}.open{padding:0 12px;gap:6px}
-}
-@media(max-width:680px),(orientation:portrait) and (max-height:750px){small{display:none}}
-@media(orientation:landscape) and (max-height:570px),(orientation:landscape) and (max-width:815px){
- body{--pad:2vw;--bar:42px}header{gap:14px}.word{font-size:15px}header nav{font-size:12px;gap:15px}h1{font-size:11px;padding-left:14px}
- main{min-height:272px;grid-template-columns:1fr 34%}.show{grid-template-rows:1fr 20svh}.line{height:26px;font-size:11px}.line h2{font-size:14px}.index,.quick{padding:0 var(--pad) 6px}.project{gap:8px}.project img{width:21%}.project span{font-size:13px}h3{font-size:clamp(11px,1.6vw,16px)}small,.shots span{display:none}.shots a{display:block}.shots img{display:block}.caption h2{font-size:9svh}.open,#play{height:34px;font-size:12px}#play{width:34px}.status{font-size:9px;padding:4px 9px;top:8px}.caption{bottom:9px}
-}
-@media(max-width:670px) and (orientation:landscape){h1,.project span{display:none}}
-@media(orientation:portrait) and (max-width:679px){
- .show{grid-template-rows:minmax(0,1fr) clamp(108px,16svh,175px)}
- .shots{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px}
- .shots a{position:relative}
- .shots span{display:block;position:absolute;inset:auto 0 0;padding:10px 0 2px;background:linear-gradient(transparent,#000e);text-align:center;color:white;font-size:clamp(11px,3vw,14px);font-weight:700;text-shadow:0 1px 3px #000}
-}
-@media(orientation:portrait) and (min-width:680px){
- .shots a{display:grid;font-size:clamp(11px,1.6vw,16px)}.shots span{display:block}
-}
-</style>
-</head><body>
-<header><a class="word" href="./"><i></i>Bradd McBrearty</a><h1>Technical Art Direction</h1>
-<nav><a href="portfolio/work/">Credits</a><a href="portfolio/about/">About</a><a href="mailto:bradd.mcbrearty@gmail.com">Contact ↗</a></nav></header>
+<link rel="stylesheet" href="folio.css?v=31">
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=31"></head><body>
+<header><a class="word" href="./">Bradd McBrearty</a><h1>Technical Art Direction</h1>
+<nav><a href="#projects">Projects</a><a href="portfolio/work/">Credits</a><a href="portfolio/about/">About</a><a class="contact" href="portfolio/contact/">Contact <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a></nav></header>
 <main>
 <section class="show" aria-label="Featured 3D scene">
 <div class="screen">
 <video muted playsinline loop poster="start.webp?v=5" preload="none" aria-hidden="true"></video>
 <canvas id="surface" aria-label="Redline, a moving 3D race car. Drag to orbit."></canvas>
-<div class="status"><b></b><span id="mode">Redline</span></div>
-<div class="caption"><h2>Redline</h2>
+
+<div class="caption"><h2>Redline</h2><div class="status"><b></b><span id="mode">Preview</span><span class="orbit">Drag to orbit</span></div>
 <div class="controls">
 <button id="play" aria-label="Pause animation" hidden><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
-<a class="open" href="studies/?shot=redline">Explore scene <span>↗</span></a>
+<a class="open" href="studies/?shot=redline">Explore scene <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
 </div></div>
 </div>
 <script>
@@ -100,7 +57,7 @@ canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{
  preview(!reduce.matches)
 }
 </script>
-<div class="quick"><div class="line"><h2>VFX scenes</h2><a href="studies/lab/">Effects lab &#8599;</a><a href="studies/">All scenes ↗</a></div><nav class="shots" aria-label="Open a VFX scene">
+<div class="quick"><div class="line"><h2>VFX scenes</h2><a href="studies/lab/">Effects lab &#8599;</a><a href="studies/">All scenes <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div><nav class="shots" aria-label="Open a VFX scene">
 <a href="studies/#redline" aria-label="Redline"><img src="studies/redline-sm.webp?v=33" alt=""><span>Redline</span></a>
 <a href="studies/#ashfall" aria-label="Ashfall"><img src="studies/ashfall-sm.webp" alt=""><span>Ashfall</span></a>
 <a href="studies/#undertow" aria-label="Undertow"><img src="studies/undertow-sm.webp" alt=""><span>Undertow</span></a>
@@ -109,13 +66,13 @@ canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{
 <a href="studies/#eclipse" aria-label="Eclipse"><img src="studies/eclipse-sm.webp" alt=""><span>Eclipse</span></a>
 <a href="studies/#bloom" aria-label="Bloom"><img src="studies/bloom-sm.webp" alt=""><span>Bloom</span></a>
 <a href="studies/#orrery" aria-label="Orrery"><img src="studies/orrery-sm.webp" alt=""><span>Orrery</span></a>
-</nav></div></section><section class="index" aria-label="Project directory"><div class="line"><h2>Projects</h2><span>01 — 08</span></div><div class="list">
-<a class="project" href="studies/"><img src="p0.webp" alt=""><div><h3>VFX studies</h3><small>8 interactive scenes</small></div><span aria-hidden="true">↗</span></a>
-<a class="project" href="studies/films/"><img src="p1.webp" alt=""><div><h3>Short films</h3><small>5 films & shot breakdowns</small></div><span aria-hidden="true">↗</span></a>
-<a class="project" href="game/"><img src="p2.webp" alt=""><div><h3>Overlords &amp; Outlaws</h3><small>Playable strategy game</small></div><span aria-hidden="true">↗</span></a>
-<a class="project" href="terrain/"><img src="p3.webp" alt=""><div><h3>Terrain workbench</h3><small>Maps & 3D asset library</small></div><span aria-hidden="true">↗</span></a>
-<a class="project" href="eskate/"><img src="p4.webp" alt=""><div><h3>BnB Eskate</h3><small>3D board configurator</small></div><span aria-hidden="true">↗</span></a>
-<a class="project" href="classroom/"><img src="p5.webp" alt=""><div><h3>Room to Wonder</h3><small>First-person classroom</small></div><span aria-hidden="true">↗</span></a>
-<a class="project" href="atelier/"><img src="p6.webp" alt=""><div><h3>Local Atelier</h3><small>ComfyUI workflows</small></div><span aria-hidden="true">↗</span></a>
-<a class="project" href="portfolio/"><img src="p7.webp" alt=""><div><h3>Art direction &amp; AI</h3><small>Case studies & production art</small></div><span aria-hidden="true">↗</span></a>
-</div></section></main><script type="module" src="home.js?v=25"></script></body></html>
+</nav></div></section><section id="projects" class="index" aria-label="Project directory"><div class="line"><h2>Projects</h2><a href="portfolio/work/">Production credits <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div><div class="list">
+<a class="project" href="studies/"><img src="p0.webp" alt=""><div><h3>VFX studies</h3><small>8 interactive scenes</small></div><span aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
+<a class="project" href="studies/films/"><img src="p1.webp" alt=""><div><h3>Short films</h3><small>5 films & shot breakdowns</small></div><span aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
+<a class="project" href="game/"><img src="p2.webp" alt=""><div><h3>Overlords &amp; Outlaws</h3><small>Playable strategy game</small></div><span aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
+<a class="project" href="terrain/"><img src="p3.webp" alt=""><div><h3>Terrain workbench</h3><small>Maps & 3D asset library</small></div><span aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
+<a class="project" href="eskate/"><img src="p4.webp" alt=""><div><h3>BnB Eskate</h3><small>3D board configurator</small></div><span aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
+<a class="project" href="classroom/"><img src="p5.webp" alt=""><div><h3>Room to Wonder</h3><small>First-person classroom</small></div><span aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
+<a class="project" href="atelier/"><img src="p6.webp" alt=""><div><h3>Local Atelier</h3><small>ComfyUI workflows</small></div><span aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
+<a class="project" href="portfolio/"><img src="p7.webp" alt=""><div><h3>Art direction &amp; AI</h3><small>Case studies & production art</small></div><span aria-hidden="true"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
+</div></section></main><footer><a class="word" href="./">Bradd McBrearty</a><a href="mailto:bradd.mcbrearty@gmail.com">bradd.mcbrearty@gmail.com</a><a href="#">Back to top ↑</a></footer><script type="module" src="home.js?v=31"></script></body></html>

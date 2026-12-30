@@ -1,0 +1,83 @@
+@font-face{font-family:Studio;src:url(studies/manrope.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:Poster;src:url(atelier/salt-circuit/fonts/anton.woff2);font-display:swap}
+:root{--signal:#ff493d;--chalk:#faf9f6;--coal:#090a0b;--panel-bg:#17181b;--hair:#35363a;--secondary:#bcbcc2;--fire:var(--signal);scrollbar-color:#75757b var(--coal)}
+::selection{background:var(--signal);color:#090a0b}
+:is(button,a,input,summary):focus-visible{outline:3px solid #ff776f;outline-offset:3px}
+:where(a,button){text-underline-offset:.22em}
+@media screen{
+ :root:is([data-suite=portfolio],[data-suite=atelier],[data-suite=report],[data-suite=missing]){
+  color-scheme:dark;--paper:var(--coal);--white:var(--panel-bg);--ink:var(--chalk);--line:var(--hair);--red:var(--signal);--rust:#ff756b;--accent:var(--signal);--muted:var(--secondary);--text:var(--chalk);--bg:var(--coal);--panel:var(--panel-bg);--sans:Studio,sans-serif;--serif:Poster,sans-serif;
+  background:var(--coal);color:var(--chalk)
+ }
+ .word,header .brand[href="/Bradd_VFX/"],.site-header .wordmark{
+  display:inline-flex;gap:13px;align-items:center;font:800 clamp(16px,1.35vw,26px)/1.2 Studio,sans-serif;letter-spacing:-.035em;text-transform:none;transform:none;white-space:nowrap
+ }
+ header .brand[href="/Bradd_VFX/"] i,.word :is(i,em),.brand-dot,.wordmark-role{display:none}
+ .word:before,.site-header .wordmark:before,header .brand[href="/Bradd_VFX/"]:before{
+  content:"";display:block;width:2.35em;height:1.3em;background:url(bm.svg) center/contain no-repeat;flex:none
+ }
+ .identity .monogram{color:var(--signal)}
+ [data-suite=portfolio] .site-header{padding-inline:5vw;height:clamp(74px,6vw,102px)}
+ .site-header nav a{font:650 14px Studio,sans-serif}
+ .site-header nav a:hover,.wordmark:hover{color:var(--rust)}
+ .site-header .nav-contact{border-radius:40px;border-color:#ffffff55;padding-inline:20px}
+ [data-suite=portfolio] :is(h1,h2,.serif){letter-spacing:-.012em;line-height:1.09;text-transform:uppercase;font-weight:400;text-wrap:balance}
+ [data-suite=portfolio] em{font-style:normal;color:var(--rust)}
+ [data-suite=portfolio] .hero-copy h1{font-size:clamp(38px,5.15vw,88px);white-space:normal}
+ .page-intro h1,.contact-intro h1{font-size:clamp(40px,6vw,94px);max-width:1200px}
+ [data-suite=portfolio] h2{font-size:clamp(32px,4vw,66px)}
+ [data-suite=portfolio] h3{font-weight:700;line-height:1.2}
+ [data-suite=portfolio] :is(.button,.filter-bar button,.revision-controls button){border-radius:40px;font-weight:700}
+ [data-suite=portfolio] .button:hover,.button.orange{background:var(--signal);color:var(--coal)}
+ .hero-art{background:radial-gradient(ellipse at 52% 42%,#504039,#17181b 73%)}
+ .art-caption,.art-coordinate,.portrait-label,.portrait-copy>p:not(.eyebrow):not(.portrait-label),.about-copy p,.essay-criterion p,.case-prose p,.revision-note{color:var(--secondary)}
+ .craft-band,.dark-section,.decision-banner,.portrait-panel,.teaching-band,.revision,.evidence-panel,.audit-bars,.paired-grid,.seed-art,.philosophy,.sample{background:var(--panel-bg);color:var(--chalk)}
+ .skip:focus{background:var(--coal);color:var(--chalk)}
+ .portrait-frame,.revision-pair img,.gallery-dialog img{background:#212124}
+ .hero-bio,.small-note,.case-prose p,.about-copy p{font-size:clamp(15px,1.1vw,19px)}
+ .entry small,.recipe small,.take small,.premiere small,.stem small,.strip small{color:var(--secondary)}
+ [data-suite=atelier] :is(.stage,.gallery,dialog){color:var(--chalk);background:var(--panel-bg)}
+ [data-suite=atelier] .inspect-film:hover{color:var(--rust)}
+ [data-suite=studies] :is(.collection h1,.films h2,.screen~.caption h2,.bar~section h1){font-family:Poster,sans-serif}
+ [data-suite=studies] :is(.return,.identity):hover{color:#ff756b}
+ [data-suite=report] body,[data-suite=missing] body{font-family:Studio,sans-serif;color:var(--chalk);background:var(--coal)}
+ [data-suite=report] main{padding:4vw max(22px,3vw);max-width:1150px;overflow-wrap:anywhere}
+ [data-suite=report] table{display:block;overflow:auto}
+ [data-suite=report] a:not([aria-label]),[data-suite=missing] a{color:#ff847b}
+ :is([data-suite=missing],[data-suite=report]) h1{font:400 clamp(38px,5vw,80px)/1.1 Poster;text-transform:uppercase}
+ [data-suite=missing] main{padding:26px}
+ a[aria-label="Back to portfolio"]{
+  position:fixed;left:0;top:42%;z-index:9999;font:750 12px Studio,sans-serif!important;color:var(--chalk)!important;background:#090a0bf5!important;text-decoration:none;padding:12px 7px!important;writing-mode:vertical-rl;transform:rotate(180deg);border-radius:7px 0 0 7px;letter-spacing:.03em
+ }
+ a[aria-label="Back to portfolio"]:hover{color:var(--signal)!important}
+ a[aria-label="Back to portfolio"]:before{content:"";display:inline-block;background:url(bm.svg) center/contain no-repeat;vertical-align:middle;width:18px;height:24px;transform:rotate(-90deg);margin-bottom:4px}
+}
+@media screen and (max-width:1100px){
+ .site-header nav{gap:16px}
+ .site-header nav a{font-size:12px}
+}
+@media screen and (max-width:740px){
+ .site-header nav a{font-size:18px}
+ [data-suite=portfolio] h1{font-size:clamp(34px,9vw,60px);overflow-wrap:anywhere}
+ [data-suite=portfolio] .hero-copy h1{font-size:10vw}
+ [data-suite=portfolio] h2{font-size:clamp(29px,7.5vw,52px)}
+ [data-suite=portfolio] h3{font-size:22px}
+ [data-suite=portfolio] .site-header{height:68px}
+ .word,header .brand[href="/Bradd_VFX/"],.site-header .wordmark{font-size:15px;gap:8px}
+ [data-suite=report] main{padding-left:35px}
+}
+@media screen and (max-width:520px){
+ [data-suite=studies] header .word:before,[data-suite=atelier] header .brand[href="/Bradd_VFX/"]:before{width:1.8em}
+}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
+@media screen{
+ [data-suite=report] .grid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+ [data-suite=report] .muted{color:var(--secondary)}
+ [data-suite=report] .card{border-color:var(--hair)}
+ [data-suite=report] .card img{background:var(--panel-bg)}
+ [data-suite=studies] :is(.collection h1,.films h2){font-weight:400;letter-spacing:0;line-height:1.12}
+ [data-suite=eskate] footer a[href="../"]{display:inline-flex;align-items:center;gap:10px}
+ [data-suite=eskate] footer a[href="../"]:before{content:"";width:34px;height:20px;background:url(bm.svg) center/contain no-repeat}
+}
+[data-suite=atelier] .reel i{color:var(--coal)}
+@media(max-width:380px){.hero-actions{flex-wrap:wrap}}

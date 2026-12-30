@@ -66,25 +66,25 @@ function sceneTime(){
 function sync(){
  if(resumeTime!==null){
   resumeTime=sceneTime()
-  resumeStart=playing&&!document.hidden?performance.now():null
+  resumeStart=playing&&!suspended()?performance.now():null
  }
  const request=++previewRequest
  cancelAnimationFrame(raf);raf=0;last=0;pacer.reset()
- if(playing&&!document.hidden){
+ if(playing&&!suspended()){
   if(live)raf=requestAnimationFrame(frame)
   else {
    if(!video.hasAttribute('src')) video.src='start.mp4?v=5'
    if(video.error)video.load()
    if(resumeTime!==null)video.currentTime=(resumeTime+13.5)%15
    video.play().catch(()=>{
-    if(request!==previewRequest||live||document.hidden)return
+    if(request!==previewRequest||live||suspended())return
     if(resumeTime!==null)resumeTime=sceneTime()
     resumeStart=null;blocked=true;playing=false;label()
    })
   }
  }else{
   video.pause()
-  if(live&&!document.hidden&&(poseChanged||dirty))raf=requestAnimationFrame(frame)
+  if(live&&!suspended()&&(poseChanged||dirty))raf=requestAnimationFrame(frame)
  }
  label()
 }
@@ -122,11 +122,11 @@ function fallback(){
 }
 function requestPose(){
  poseChanged=true
- if(live&&!raf&&!document.hidden)raf=requestAnimationFrame(frame)
+ if(live&&!raf&&!suspended())raf=requestAnimationFrame(frame)
 }
 function frame(now){
  raf=0
- if(!live||document.hidden)return
+ if(!live||suspended())return
  const advance=playing&&pacer.accept(now)
  if(advance){
   if(last){
@@ -221,6 +221,15 @@ play.hidden=false
 play.onclick=()=>{blocked=false;playing=!playing;sync()}
 reduce.onchange=()=>{blocked=false;playing=!reduce.matches;sync()}
 document.addEventListener('visibilitychange',sync)
+// Scrolling into the directory suspends rendering without changing play intent.
+let offscreen=false
+function suspended(){return document.hidden||offscreen}
+new IntersectionObserver(([entry])=>{
+ if(offscreen===!entry.isIntersecting)return
+ offscreen=!entry.isIntersecting
+ sync()
+}).observe(canvas)
+
 window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
 new ResizeObserver(()=>{
  dirty=true;scale=1;pacer.reset()
