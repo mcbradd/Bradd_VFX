@@ -240,15 +240,17 @@ export async function build(renderer){
      float speed=clamp(grade*.76+.36*drain.g,0.,1.)*2.;
      float falling=mix(mix(heights.r,heights.g,min(speed,1.)),heights.b,max(speed-1.,0.));
      float patchiness=texture2D(suds,rockP.xz*.51+vec2(.21,-.18)*rockP.y).r;
-     float supply=clamp(.29+1.18*max(trail.a,shore.g)+2.4*max(0.,line-waterY),0.,1.);
-     supply*=.34+.66*smoothstep(.22,.88,patchiness);
-     float reach=max(waterY,falling)+supply*(.018+.096*rim.r+.12*drain.g);
+     // A low-energy wash also leaves clumps where the face has just emerged.
+     float drawdown=smoothstep(.0,.065,max(0.,line-waterY));
+     float supply=clamp(.48+1.18*max(trail.a,shore.g)+.36*drawdown,0.,1.);
+     supply*=.44+.56*smoothstep(.22,.88,patchiness);
+     float reach=max(waterY,falling)+supply*(.026+.106*rim.r+.135*drain.g);
      float residueEdge=1.-smoothstep(-.062,.014,rockP.y-reach+.025*(.5-drain.b));
      float seam=1.-smoothstep(.0,.052,abs(above));
      float beads=smoothstep(.42,1.04,.52*drain.r+.69*drain.g+.31*rim.g+.22*supply);
      float holes=froth3D(suds,rockP*3.23,weights).r;
      beads*=.25+.75*smoothstep(.23,.8,holes);
-     sudsMask=smoothstep(-.055,-.008,above)*max(seam*(.023+.48*rim.g)*(.32+.68*patchiness),residueEdge*beads*(.37+.51*supply));
+     sudsMask=smoothstep(-.055,-.008,above)*max(seam*(.023+.48*rim.g)*(.32+.68*patchiness),residueEdge*beads*(.44+.45*supply));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.855,.83),sudsMask);
      roughnessFactor=mix(roughnessFactor,.54,sudsMask);
     }
