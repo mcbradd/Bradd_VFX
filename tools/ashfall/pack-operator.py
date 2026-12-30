@@ -14,7 +14,8 @@ parser.add_argument('--check',action='store_true',help='verify without writing')
 args=parser.parse_args()
 if not __debug__:raise ValueError("Validation requires Python assertions")
 target=Path(__file__).resolve().parents[2]/'studies'/'ashfall'
-data=(args.source or target/'astronaut.glb').read_bytes()
+source=args.source or target/'astronaut.glb'
+data=source.read_bytes()
 size=struct.unpack_from('<I',data,12)[0]
 doc=json.loads(data[20:size+20])
 payload=memoryview(data)[size+28:]
@@ -67,7 +68,6 @@ def predict(arr,mode):
     if mode=='raw':return lanes(words)
     prev=np.roll(words,1,axis=0)
     prev[0]=0
-    if mode=='xor':return lanes(words^prev)
     d=words-prev
     return lanes((d<<1)^(0-(d>>31)))
 def compress(parts):
@@ -75,41 +75,110 @@ def compress(parts):
     block[9]=255
     return block
 
-# Keep every original index and attribute record in its original order.
-# A zero code appends the next record to the table. A positive distance
-# selects a previously appended record, counted back from the frontier.
+
+# Reorder only the encoded mantissas. Stable LSD radix sort in the browser
+# restores the same prefix order, including ties and signed zeros.
+def vector(arr,k):
+    w=arr.view('<u4')
+    xyz=w[:,:3].copy()
+    top=xyz>>23
+    order=np.lexsort(top.T)
+    low=xyz[order]&0x7fffff
+    yield lanes(top.astype('<u2'))
+    yield low.view('u1').reshape(n,3,4)[:,:,:3].transpose(1,2,0).tobytes()
+    if k==2:
+        assert np.all((w[:,3]&0x7fffffff)==0x3f800000)
+        yield np.packbits(w[:,3]>>31,bitorder='little').tobytes()
+
+def elements():
+    tri=ids.reshape(-1,3)
+    prev=np.roll(tri,1,axis=0)
+    matches=tri[:,:,None]==prev[:,None,:]
+    flags=np.where(matches.any(axis=2),np.argmax(matches,axis=2)+1,0)
+    flags[0]=0
+    d=ids-np.r_[np.uint32(0),ids[:-1]]
+    compact=d[flags.ravel()==0]
+    code=(flags[:,0]+flags[:,1]*4+flags[:,2]*16).astype('u1')
+    return code.tobytes(),lanes((compact<<1)^(0-(compact>>31))),len(compact)
+
 blocks=[]
 counts=[]
-for k,arr in enumerate(arrays+[ids.view('u1').reshape(-1,4)]):
-    if k in (0,1,4,5):
-        unique,dist=distinct(arr)
-        if len(unique)<n:
-            arr=unique
+for k,arr in enumerate(arrays):
+    if k in (0,3,4,5):
+        table,dist=distinct(arr)
+        if len(table)<n:
             blocks.append(lanes(dist))
-    mode='zig' if k in (0,3) else 'xor' if k==6 else 'raw'
-    blocks.append(predict(arr,mode))
+            arr=table
+    if k in (1,2):
+        blocks.extend(vector(arr,k))
+    else:
+        blocks.append(predict(arr,'zig' if k in (0,3) else 'raw'))
     counts.append(len(arr))
-header=struct.pack('<4sII7I',b'S32A',n,count,*counts)
+code,delta,num=elements()
+blocks.extend([code,delta])
+counts.append(num)
+header=struct.pack('<4sII7I',b'S37A',n,count,*counts)
 encoded=compress([header,*blocks])
 decoded=gzip.decompress(encoded)
 assert decoded[:40]==header
 offset=40
-for k,(rows,width) in enumerate(zip(counts,[3,3,4,2,1,4,1])):
-    if rows!=n and k!=6:
-        codes=np.frombuffer(decoded,dtype='u1',count=n*2,offset=offset).reshape(2,n).T.copy().view('<u2').ravel()
-        offset+=n*2
-        seen=np.cumsum(codes==0,dtype=np.int64)
-        indices=seen-(codes==0)-codes
-        assert seen[-1]==rows and np.all(indices>=0)
-    values=np.frombuffer(decoded,dtype='u1',count=rows*width*4,offset=offset).reshape(width*4,rows).T.copy().view('<u4')
-    offset+=rows*width*4
-    if k in (0,3):
-        delta=(values>>1)^(0-(values&1))
-        values=np.cumsum(delta,axis=0,dtype='<u4')
-    if k==6:values=np.bitwise_xor.accumulate(values,axis=0)
-    if rows!=n and k!=6:values=values[indices]
+
+def read(size):
+    global offset
+    value=decoded[offset:offset+size]
+    assert len(value)==size
+    offset+=size
+    return value
+
+def restore_vector(k):
+    prefix=np.frombuffer(read(n*6),'u1').reshape(6,n).T.copy().view('<u2').astype('<u4')
+    assert np.all(prefix<=511)
+    low=np.frombuffer(read(n*9),'u1').reshape(3,3,n).astype('<u4')
+    mantissa=(low[:,0]|(low[:,1]<<8)|(low[:,2]<<16)).T
+    assert np.all(mantissa<0x800000)
+    order=np.arange(n)
+    for axis in range(3):
+        order=order[np.argsort(prefix[order,axis],kind='stable')]
+    vec=prefix<<23
+    vec[order]|=mantissa
+    if k==2:
+        sign=np.unpackbits(np.frombuffer(read((n+7)//8),'u1'),bitorder='little')[:n].astype('<u4')
+        vec=np.column_stack((vec,0x3f800000|(sign<<31)))
+    return vec
+
+for k,(rows,width) in enumerate(zip(counts,[3,3,4,2,1,4])):
+    if k in (1,2):
+        values=restore_vector(k)
+    else:
+        if rows!=n:
+            codes=np.frombuffer(read(n*2),dtype='u1').reshape(2,n).T.copy().view('<u2').ravel()
+            seen=np.cumsum(codes==0,dtype=np.int64)
+            indices=seen-(codes==0)-codes
+            assert seen[-1]==rows and np.all(indices>=0)
+        values=np.frombuffer(read(rows*width*4),dtype='u1').reshape(width*4,rows).T.copy().view('<u4')
+        if k in (0,3):
+            delta=(values>>1)^(0-(values&1))
+            values=np.cumsum(delta,axis=0,dtype='<u4')
+        if rows!=n:values=values[indices]
     assert values.tobytes()==raw[k],k
-assert offset==len(decoded)
+
+flags=np.frombuffer(read(count//3),'u1')
+assert flags[0]==0 and np.all(flags<64)
+selectors=np.stack([(flags>>s)&3 for s in (0,2,4)],axis=1).ravel()
+assert np.count_nonzero(selectors==0)==num
+zig=np.frombuffer(read(num*4),'u1').reshape(4,num).T.copy().view('<u4').ravel()
+delta=(zig>>1)^(0-(zig&1))
+output=np.empty(count,dtype='<u4')
+last=cursor=0
+for i,ref in enumerate(selectors.tolist()):
+    if ref:
+        last=int(output[i-i%3-4+ref])
+    else:
+        last=(last+int(delta[cursor]))&0xffffffff
+        cursor+=1
+    assert last<n
+    output[i]=last
+assert output.tobytes()==raw[-1] and offset==len(decoded)
 photos=b''.join(images)
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -119,7 +188,7 @@ runtime=target/'operator-buffer.js'
 script=runtime.read_text(encoding='utf-8')
 assert script.startswith('const layout=')
 assert "const widths=[3,3,4,2,4,4]" in script and "const types=[5126,5126,5126,5126,5121,5126]" in script
-assert "download('./operator.geo?v=3'" in script and "download('./operator.maps?v=3'" in script
+assert "download('./operator.geo?v=37'" in script and "download('./operator.maps?v=3'" in script
 line='const layout='+json.dumps(meta,separators=(',',':'))
 outputs=[('operator.geo',encoded),('operator.maps',photos)]
 if 'edges' in doc.get('extras',{}):
@@ -134,5 +203,5 @@ for name,blob in outputs:
 if args.check:
     if script.splitlines()[0]!=line:raise ValueError('Runtime constants differ from astronaut.glb')
 else:
-    runtime.write_text(line+'\n'+script.split('\n',1)[1],encoding='utf-8',newline='\n')
+    runtime.write_text(line+'\n'+script.split('\n',1)[1],encoding='utf-8',newline='\r\n' if b'\r\n' in runtime.read_bytes() else '\n')
 print('Suit',len(data),'geometry',len(encoded),'maps',len(photos),'total',len(encoded)+len(photos),'points',n,'corners',count)

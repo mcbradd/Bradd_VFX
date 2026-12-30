@@ -1,4 +1,4 @@
-import {names,skinBuffer} from './operator-buffer.js?v=5'
+import {names,skinBuffer} from './operator-buffer.js?v=537'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
