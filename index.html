@@ -42,6 +42,15 @@ canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{
  main{min-height:272px;grid-template-columns:1fr 34%}.show{grid-template-rows:1fr 20svh}.line{height:26px;font-size:11px}.line h2{font-size:14px}.index,.quick{padding:0 var(--pad) 6px}.project{gap:8px}.project img{width:21%}.project span{font-size:13px}h3{font-size:clamp(11px,1.6vw,16px)}small,.shots span{display:none}.shots a{display:block}.shots img{display:block}.caption h2{font-size:9svh}.open,#play{height:34px;font-size:12px}#play{width:34px}.status{font-size:9px;padding:4px 9px;top:8px}.caption{bottom:9px}
 }
 @media(max-width:670px) and (orientation:landscape){h1,.project span{display:none}}
+@media(orientation:portrait) and (max-width:679px){
+ .show{grid-template-rows:minmax(0,1fr) clamp(108px,16svh,175px)}
+ .shots{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:6px}
+ .shots a{position:relative}
+ .shots span{display:block;position:absolute;inset:auto 0 0;padding:10px 0 2px;background:linear-gradient(transparent,#000e);text-align:center;color:white;font-size:clamp(11px,3vw,14px);font-weight:700;text-shadow:0 1px 3px #000}
+}
+@media(orientation:portrait) and (min-width:680px){
+ .shots a{display:grid;font-size:clamp(11px,1.6vw,16px)}.shots span{display:block}
+}
 </style>
 </head><body>
 <header><a class="word" href="./"><i></i>Bradd McBrearty</a><h1>Technical Art Direction</h1>
