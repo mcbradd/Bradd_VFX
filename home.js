@@ -78,7 +78,7 @@ function sync(){
  if(playing&&!suspended()){
   if(live)raf=requestAnimationFrame(frame)
   else {
-   if(!video.hasAttribute('src')) video.src=previewURL
+   if(!video.hasAttribute('src')) video.attachPreview()
    if(video.error)video.load()
    if(resumeTime!==null)video.currentTime=(resumeTime+13.5)%15
    video.play().catch(()=>{
@@ -162,7 +162,7 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage,loadScene}=await import('./studies/stage.js?v=73')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=74')
   if(ticket!==attempt)return
   // Overlap module discovery with driver startup. Let Redline request
   // the mesh only after the scene and a working WebGL context exist.
@@ -200,7 +200,8 @@ async function boot(){
   video.pause();resumeTime=null;live=true;canvas.classList.add('active')
   // Pause alone lets an unseen video finish downloading. Keep complete
   // buffers for instant fallback, and reopen partial ones only on loss.
-  if(video.networkState===video.NETWORK_LOADING&&video.hasAttribute('src')){
+  if(video.releaseStream||video.networkState===video.NETWORK_LOADING&&video.hasAttribute('src')){
+   video.releaseStream?.()
    previewReleased=true
    video.removeAttribute('src')
    video.load()
@@ -216,6 +217,7 @@ video.addEventListener('seeked',()=>{
  const delta=Math.abs((video.currentTime+1.5)%15-resumeTime)
  if(Math.min(delta,15-delta)<.1)resumeTime=null
 })
+video.retryPreview=sync
 play.hidden=false
 play.onclick=()=>{blocked=false;playing=!playing;sync()}
 reduce.onchange=()=>{blocked=false;playing=!reduce.matches;sync()}

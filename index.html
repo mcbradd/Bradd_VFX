@@ -5,9 +5,9 @@
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=22" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=55">
-<link rel="modulepreload" href="studies/stage.js?v=73">
-<link rel="modulepreload" href="studies/redline.js?v=66">
+<link rel="modulepreload" href="home.js?v=56">
+<link rel="modulepreload" href="studies/stage.js?v=74">
+<link rel="modulepreload" href="studies/redline.js?v=67">
 <link rel="stylesheet" href="folio.css?v=49">
 <link rel="stylesheet" href="sound.css">
 <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35"><script defer src="/Bradd_VFX/navigation.js"></script></head><body>
@@ -28,6 +28,11 @@
 </div>
 <script>
 {
+ if(window.DecompressionStream&&window.TransformStream&&globalThis.crypto?.subtle){
+   const mesh=document.createElement('link')
+   Object.assign(mesh,{rel:'preload',as:'fetch',crossOrigin:'anonymous',fetchPriority:'low',href:'studies/rosso.bfx?v=df3221d2cda0'})
+   document.head.append(mesh)
+ }
  // Keep the preview controllable even while the renderer downloads.
  const video=document.querySelector('video'),play=document.querySelector('#play')
  const reduce=matchMedia('(prefers-reduced-motion:reduce)')
@@ -36,6 +41,64 @@
  const constrained=link?.saveData||(link?.effectiveType&&link.effectiveType!=='4g')||(link?.downlink??10)<5
  const large=matchMedia('(min-width: 960px) and (pointer: fine)').matches
  video.dataset.preview=large&&!constrained?'start-hd.mp4?v=23':'start.mp4?v=23'
+ // Keep a continuous timeline but fetch only the keyframe groups we play.
+ // tools/pack-preview.py verifies the decoded frames against the native files.
+ function attachPreview(){
+   const hd=video.dataset.preview.startsWith('start-hd')
+   const [folder,count,level]=hd?['start-hd-6daffe9d',18,'1f']:['start-ce50cbb9',16,'1e']
+   const codec='video/mp4; codecs="avc1.6400'+level+'"'
+   if(link?.saveData||link?.effectiveType&&link.effectiveType!=='4g'||!window.MediaSource?.isTypeSupported(codec)){
+     video.src=video.dataset.preview
+     return
+   }
+   const media=new MediaSource(),url=URL.createObjectURL(media)
+   const controller=new AbortController(),{signal}=controller
+   let source,index=0,busy=false
+   function release(){
+     controller.abort()
+     URL.revokeObjectURL(url)
+     delete video.releaseStream
+   }
+   function native(){
+     if(signal.aborted)return
+     const t=video.currentTime,resume=!video.paused
+     release()
+     video.src=video.dataset.preview
+     if(t)video.currentTime=t
+     if(video.retryPreview)video.retryPreview()
+     else if(resume)preview(true)
+   }
+   async function pump(){
+     if(signal.aborted||busy||!source||source.updating||media.readyState!=='open')return
+     try{
+       if(index===count)return media.endOfStream()
+       if(index&&(video.paused||video.buffered.length&&video.buffered.end(0)-video.currentTime>1.1))return
+       busy=true
+       const response=await fetch('assets/'+folder+'/'+index+'.m4s',{signal})
+       if(!response.ok)throw Error('Preview unavailable')
+       const bytes=await response.arrayBuffer()
+       if(signal.aborted)return
+       index++
+       source.appendBuffer(bytes)
+     }catch{native()}finally{busy=false}
+   }
+   media.addEventListener('sourceopen',()=>{
+     try{
+       source=media.addSourceBuffer(codec)
+       // Both masters contain two frames of H.264 reordering at 24 fps.
+       source.timestampOffset=-2/24
+       media.duration=15
+       source.addEventListener('updateend',pump,{signal})
+       source.addEventListener('error',native,{signal})
+       pump()
+     }catch{native()}
+   },{once:true,signal})
+   video.addEventListener('error',native,{signal})
+   for(const event of ['timeupdate','play','waiting'])video.addEventListener(event,pump,{signal})
+   video.releaseStream=release
+   video.src=url
+ }
+ video.attachPreview=attachPreview
  let request=0
  function preview(on){
    const id=++request
@@ -45,9 +108,10 @@
    play.querySelector('path').setAttribute('d',on?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
    if(!on||document.hidden)return video.pause()
    video.muted=true
-   if(!video.hasAttribute('src'))video.src=video.dataset.preview
+   if(!video.hasAttribute('src'))attachPreview()
+   const src=video.src
    video.play().catch(()=>{
-     if(id!==request)return
+     if(id!==request||src!==video.src)return
      preview(false)
      play.dataset.motion='blocked'
    })
@@ -116,7 +180,7 @@
 </div></dialog>
 <dialog id="originalReel" aria-labelledby="reel-title">
   <div class="top"><h2 id="reel-title">Original reel</h2><button aria-label="Close original reel" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
-  <div class="reelMedia"><video controls playsinline preload="none" poster="studies/ashfall.webp" src="studies/reel.mp4" aria-label="Bradd McBrearty VFX reel"></video></div>
+  <div class="reelMedia"><video controls playsinline preload="none" data-poster="studies/ashfall.webp" src="studies/reel.mp4" aria-label="Bradd McBrearty VFX reel"></video></div>
 </dialog>
 <script type="module">
 import {bindVideo} from './sound.js'
@@ -126,6 +190,7 @@ bindVideo(document.querySelector('#originalReel video'))
 const reel = document.querySelector('#originalReel')
 const clip = reel.querySelector('video')
 document.querySelector('#watchReel').onclick = () => {
+  if(!clip.poster)clip.poster=clip.dataset.poster
   reel.showModal()
   syncScenes()
   clip.play().catch(()=>{}) // Leave the native play control available.
@@ -213,4 +278,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=55"></script></body></html>
+<script type="module" src="home.js?v=56"></script></body></html>
