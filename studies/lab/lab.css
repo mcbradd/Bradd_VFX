@@ -80,3 +80,43 @@ aside{border-left:var(--rule);padding:0 2vw;display:grid;grid-template-rows:60px
 #desk .line{min-height:25px}
 #list{min-height:560px}
 @media(max-width:900px){#list{min-height:120px}}
+
+/* Give Pressure the same gate in the movie and the interactive view. */
+.pressure main{height:auto;min-height:calc(100svh - var(--bar))}
+.pressure .show{grid-template-rows:auto auto auto;align-content:start}
+.pressure #screen{
+ width:min(100%,max(620px,calc((100svh - var(--bar) - 263px)*118/67)));
+ height:auto;min-height:0;aspect-ratio:118/67;justify-self:center;background:#090a0b
+}
+.pressure #screen:after{display:none}
+.pressure #preview{object-fit:contain}
+.pressure .caption{
+ position:static;flex-direction:row;align-items:center;justify-content:flex-start;
+ gap:20px;padding:14px var(--pad);border-bottom:var(--rule)
+}
+.pressure .caption h2{font-size:clamp(32px,3vw,50px)}
+.pressure #status{position:static;border:0;padding:0;letter-spacing:.065em;color:#c8c8ca;background:none}
+.pressure .controls{margin-left:auto}
+.pressure .controls button{height:42px;width:42px}
+.pressure .controls #launch{width:auto}
+.pressure .caption:has(#launch:not([hidden])) #play{background:#101012;color:white;order:-1}
+.pressure #desk{padding-block:12px}
+.pressure #desk .line{margin-bottom:-3px}
+.pressure.capture #screen{width:1888px;height:1072px}
+.pressure.capture main{display:block}
+@media(max-width:900px){
+ .pressure #screen{width:100%}
+ .pressure .caption{padding-block:12px}
+}
+@media(max-width:590px),(min-width:901px) and (max-width:975px){
+ .pressure .caption{display:grid;grid-template-columns:1fr auto;gap:4px 6px}
+ .pressure .caption h2,.pressure .caption:has(#launch:not([hidden])) h2{font-size:30px}
+ .pressure .controls{grid-area:1 / 2 / 3 / 3}
+ .pressure .caption:has(#launch:not([hidden])){gap:4px 6px}
+ .pressure .controls #launch{padding:0 14px;font-size:13px}
+ .pressure #status{font-size:9px;letter-spacing:0}
+ .pressure #status:before{width:5px;height:5px;margin-right:5px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .pressure #screen{width:min(100%,calc((100svh - var(--bar) - 66px) * 118/67))}
+}

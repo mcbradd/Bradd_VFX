@@ -14,7 +14,9 @@ Poly Haven CC0 assets. HDR environment maps and glTF meshes use the 1k releases.
 
 ## Pressure
 
-The boiler, dials, fittings, room and shell fragments are original procedural geometry and graphics. Local Atelier generated the enamel color, normal and packed material maps with the enamel preset. The foundry HDR, damaged concrete and rusty metal use the Poly Haven assets credited above. The cloud atlas is an original offline density bake. See [the shot specification](../../docs/pressure.md) for the recipe and rendering references.
+The gauge bank, foundry, vessel, fracture pieces and dial graphics are original procedural work. [pressure-iron.py](../../tools/pressure-iron.py) generates the casting colour, tooling normal, packed oxide map and printed dial. The lettering uses a local installation of Arial Narrow Bold. The rolled plate also uses `boiler-normal.webp` from the Local Atelier enamel preset. The foundry HDR, damaged concrete floor and rusty metal come from Poly Haven, credited above.
+
+[pressure-media.py](../../tools/pressure-media.py) generates the 64³ turbulence texture used for steam, soot and fire. The older cloud atlas (`boiler-cloud.png`) and enamel colour and packed maps (`boiler-color.webp` and `boiler-orm.webp`) remain in the archive. The current shot does not load them. The movie, poster and menu thumbnail are captures of the [realtime study](../../docs/pressure.md). The supplied reference footage and sound remain private.
 
 ## Tide Pools
 

@@ -1,8 +1,9 @@
-import {entries} from './studies.js?v=6'
+import {entries} from './studies.js?v=7'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
+const mediaVersion=key=>key==='smoke'?'?v=7':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -10,15 +11,26 @@ get('type').textContent=type
 get('number').textContent='STUDY '+String(index+1).padStart(2,'0')
 get('lede').textContent=lead;get('try').textContent=action;get('guide').textContent=notes
 get('sources').innerHTML=sources.map(n=>'<a href="guide.html#post-'+String(n).padStart(2,'0')+'">Source '+n+'</a>').join(' &nbsp; ')
-get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img alt="" src="'+key+'.webp?v=foam1"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
+get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img alt="" src="'+key+'.webp'+mediaVersion(key)+'"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const boiler=id==='smoke'
+const capture=boiler&&params.has('capture')
+if(boiler){
+ document.body.classList.add('pressure')
+ const caption=document.querySelector('.caption')
+ caption.querySelector('h2').after(get('status'))
+ get('screen').after(caption)
+ if(capture){
+  document.body.classList.add('capture')
+  get('time').step='any'
+ }
+}
 const duration=boiler?361/24:18
 const start=boiler?0:2.4
 get('time').max=Math.floor(duration*100)
 const preview=get('preview')
-preview.poster=id+'-stage.webp?v=foam1'
+preview.poster=id+'-stage.webp'+mediaVersion(id)
 preview.muted=true
 let launched=false
 preview.ontimeupdate=()=>{
@@ -30,7 +42,7 @@ preview.ontimeupdate=()=>{
 function previewPlayback(){
  if(launched)return
  if(active){
-   if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4?v=foam1'
+   if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4'+mediaVersion(id)
    preview.play().catch(()=>{if(!launched)play(false)})
  }else preview.pause()
 }
@@ -69,10 +81,11 @@ get('gain').oninput=e=>{gain=e.target.value/100;dirty=true}
 async function run(){
  const {T,V,scene,world,fx,mat}=await import('./common.js')
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ if(boiler)renderer.userData={capture}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=boiler?import('./boiler.js'):id==='water'?import('./water.js?v=foam1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=boiler?import('./boiler.js?v=7'):id==='water'?import('./water.js?v=foam1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const demo=await (await load).build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}
@@ -103,8 +116,9 @@ async function run(){
  let scaleFactor=1,late=0,stable=0
  function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
- renderer.setPixelRatio(scaleFactor*Math.min(devicePixelRatio,1.7,Math.sqrt((id==='fire'||id==='smoke'?780000:id==='water'&&matchMedia('(pointer: coarse)').matches?720000:1350000)/(w*h))))
- renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
+ const limit=boiler?1240000:id==='fire'?780000:id==='water'&&matchMedia('(pointer: coarse)').matches?720000:1350000
+ renderer.setPixelRatio(capture?1:scaleFactor*Math.min(boiler?Math.max(devicePixelRatio,1.25):devicePixelRatio,1.7,Math.sqrt(limit/(w*h))))
+ renderer.setSize(w,h,false);camera.aspect=boiler?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
  dirty=true
  }
  new ResizeObserver(resize).observe(canvas)
@@ -157,7 +171,7 @@ async function run(){
 function launch(){
  if(launched)return
  launched=true
- if(active)time=(start+preview.currentTime)%duration
+ if(active&&preview.hasAttribute('src'))time=(start+preview.currentTime)%duration
  preview.pause()
  get('status').textContent='Loading 3D'
  get('launch').textContent='Loading…'
