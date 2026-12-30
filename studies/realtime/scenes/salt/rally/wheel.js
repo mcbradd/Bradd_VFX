@@ -1,13 +1,9 @@
-import {workshop} from './workshop.js?v=2'
+import {workshop} from './workshop.js?v=3'
 
 /* Revolved carcass, modeled sidewall bands, raised split shoulder lugs and a perforated rim. */
-export function wheel(T,m,external=1,rolling=false) {
+export function wheel(T,m,external=1) {
   const model=new T.Group(),w=workshop(T,model)
   w.lathe([[-.205,.30],[-.216,.37],[-.21,.46],[-.193,.52],[-.161,.566],[-.115,.589],[0,.603],[.115,.589],[.161,.566],[.193,.52],[.21,.46],[.216,.37],[.205,.30],[-.205,.30]],m.rubber)
-  if(rolling){
-    // Exposure-integrated carcass for the more distant, rapidly traversing vehicle.
-    w.lathe([[-.214,.39],[-.202,.50],[-.172,.576],[-.118,.619],[0,.635],[.118,.619],[.172,.576],[.202,.50],[.214,.39]],m.sidewall)
-  }
   for(const side of [-1,1]){
     for(const [r,t] of [[.325,.009],[.369,.004],[.391,.002],[.408,.002],[.473,.002],[.491,.002]]){
       const x=side*(r>.46?.207:.216)

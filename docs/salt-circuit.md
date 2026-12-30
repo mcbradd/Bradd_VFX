@@ -9,11 +9,11 @@ The initial inventory covered the master, hero vehicles and rigging, salt flat a
 | Frames | Models and rigging | Materials, lighting and effects |
 |---|---|---|
 | 0–65 | Two parabolic receivers, yokes, foundations, towers, tidal bar and jointed walker | Surveyed facades, red suit, reflective brine, damp sediment, crystal lip and windblown dust |
-| 66–137 | Pressure helmet, visor, corneas, lids, neck bellows, scarf, collar, hoses and shoulder harness | Weathered orange enamel, glass, skin, machined rings and canvas |
+| 66–137 | Sculpted head, pressure helmet, visor, animated lids, scarf, collar, pack, jacket and shoulder harness | Weathered orange enamel, glass, skin, machined rings and canvas |
 | 138–214 | Pixal scout shell, aperture, claw and feet, camera turntable and studio cove | Enamel, joint metals, rubber, contact shadows, area lights and floor bounce |
 | 215–252 | Animated discharge, particle trajectories, ring and energy core | Hot debris, blue light, reflection and bloom |
 | 253–338 | Caged rover, hood, grille, windows, segmented tread, steering, axle travel, telescoping shocks, salt ruts and mesas | Tire and paint relief, metal roughness, occlusion, salt deposits, rust powder, airborne particles and tracking lens |
-| 339–446 | Front-facing chase vehicle, tracking camera, receding terrain and paired wakes | Sunset volume, solar scatter, furrows, mineral streaks and dust extinction |
+| 339–446 | Shared rover driving away from the camera, tracking camera, receding terrain and paired wakes | Sunset volume, solar scatter, furrows, mineral streaks and dust extinction |
 
 Runtime modules live under [scenes/salt](../studies/realtime/scenes/salt). The matching mesh, motion, material and light data are under [data/salt-circuit](../studies/realtime/data/salt-circuit). The original meshes and tracked takes remain the basis of the production. The film constructs additional geometry, textures and rigs locally. The browser never needs the reference video for playback.
 
@@ -38,7 +38,22 @@ The check uses the actual Chrome WebGL canvas, a digest-pinned master, FFmpeg, N
 
 Inspect the per-channel CSV and alternate views. The tool tests a sample of orbit, reset and split behavior for every shot and verifies the discharge blacks out at zero intensity. It measures directed presentation frames by seeking. Continuous playback interpolates some poses. Repeated samples in this edit are correlated. These are calibration results, with no claim of independent holdout performance, feature-level equivalence, physical display timing or fidelity of hidden surfaces.
 
-## Release candidate measurements
+## Revised models
+
+See the [skinned walker](salt-walker.md), [helmet and portrait](salt-portrait.md) and [shared rally chassis](salt-body.md) for build and inspection notes. The pursuit shot shows the rear as the rover drives away. That change and the redesigned silhouettes increase pixel error versus the original edit. The figure and vehicle also need inspection from outside the directed camera.
+
+Chrome 159 with D3D11 measured 4.7883% across all 447 frames of the revised film. Every frame stayed below 8% on this machine. The smallest margin is 0.0296 percentage points. Recheck after changes to the lighting, lens or renderer.
+
+| Shot | Mean | Peak | Peak frame |
+|---|---:|---:|---:|
+| Station | 3.8215% | 4.1824% | 65 |
+| Pilot | 7.2457% | 7.8531% | 78 |
+| Studio | 2.3169% | 2.7100% | 214 |
+| Discharge | 0.2835% | 0.4433% | 236 |
+| Rover | 7.1798% | 7.9704% | 335 |
+| Pursuit | 5.1835% | 6.2358% | 411 |
+
+## Earlier release measurements at 6314ad2
 
 Chrome 159 on the Windows workstation with D3D11 returned 4.2607% across 447 frames. None reached 8%. Each peak below is a full-frame measurement. The individual shot notes retain earlier material and feature diagnostics. For example, sampled walker and suit errors reached 12.07% and 10.42% even though the overall shots passed.
 

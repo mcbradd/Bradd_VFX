@@ -1,5 +1,9 @@
 # Salt Circuit rally reconstruction
 
+[Rover body](salt-body.md) covers the shared vehicle and forward departure. Both shots now use the same full-resolution rig.
+
+## Original reconstruction and measurements before the model revision
+
 The original reel uses 1280 × 720 display RGB at 24 fps. The rover enters on frame 253 and the pursuit enters on 339. The directed edit ends on frame 446. The two cuts have different truck silhouettes and wheel proportions. Treat each as an independently observed vehicle.
 
 ## Source and assets

@@ -14,6 +14,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1] / "studies/realtime/data"
 INPUTS = {
+    "salt-circuit/station/flats/surveyor/suit.bin": 3,
     "salt-circuit/station/*/surface.bin": 3,
     "forest-delivery/*/mesh.bin": 3,
     "contour/articulated-hand.bin": 0,
@@ -44,8 +45,8 @@ def main():
         except ImportError:
             parser.error("Install zopfli==0.4.3 for release builds or use --fast")
     jobs = [(p, stride) for pattern, stride in INPUTS.items() for p in sorted(ROOT.glob(pattern))]
-    if len(jobs) != 8:
-        raise ValueError("Expected eight film buffers")
+    if len(jobs) != 9:
+        raise ValueError("Expected nine film buffers")
     for path, stride in jobs:
         header, planes = pack(path.read_bytes(), stride)
         target = path.with_suffix(".bfx")

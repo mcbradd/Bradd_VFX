@@ -1,10 +1,10 @@
 import {packedBuffer} from '../../../packed.js'
-import {finishes} from './workshop.js?v=2'
+import {finishes} from './workshop.js?v=3'
 import {surfaceGrain} from './grain.js?v=1'
-import {coat} from './finish.js?v=3'
-import {vehicle} from './vehicle.js?v=2'
-import {terrain,sky} from './desert.js?v=3'
-import {dust} from './dust.js?v=2'
+import {coat} from './finish.js?v=4'
+import {vehicle} from './vehicle.js?v=3'
+import {terrain,sky} from './desert.js?v=4'
+import {dust} from './dust.js?v=3'
 
 function sample(rows,frame,extend=false){
  let hi=rows.findIndex(a=>a[0]>=frame)
@@ -34,17 +34,31 @@ function mineralScatter(T,scene,m,far,clasts,u){
  return batch
 }
 
+// Linear, high-dynamic-range reflection probe. Model the sky dome,
+// sunlit salt and a broken dark ridge so curved trim reads at grazing angles.
 function envMap(T,far){
- const w=180,h=90,bytes=new Uint8Array(w*h*4)
- const colors=far?[[.18,.25,.34],[.66,.47,.36],[.56,.52,.47]]:[[.37,.55,.65],[.85,.82,.77],[.61,.55,.47]]
+ const w=512,h=256,data=new Uint16Array(w*h*4)
+ const sky=far?[.09,.135,.22]:[.105,.245,.34]
+ const horizon=far?[.61,.32,.21]:[.74,.82,.86]
+ const playa=far?[.29,.25,.24]:[.49,.43,.415]
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const a=y/(h-1),k=a<.50?0:1,t=a<.5?a*2:(a-.5)*2
-   const j=(y*w+x)*4
-   for(let c=0;c<3;c++)bytes[j+c]=255*(colors[k][c]*(1-t)+colors[k+1][c]*t)
-   bytes[j+3]=255
+   const elevation=((y+.5)/h-.5)*Math.PI,phi=((x+.5)/w-.5)*2*Math.PI
+   const ridge=.033+.016*Math.sin(7*phi)+.012*Math.sin(17*phi)+.006*Math.sin(48*phi)
+   const cloud=Math.max(0,Math.sin(6*phi+2*elevation)*Math.cos(elevation*9+phi))
+   const glint=Math.exp(42*(Math.cos(phi-(far?-1.5:-2.59))*Math.cos(elevation-(far?.08:.71))-1))
+   for(let c=0;c<3;c++){
+     const air=sky[c]+(horizon[c]-sky[c])*Math.exp(-Math.abs(elevation)*3.7)
+     const light=elevation>ridge?air*(1+.24*cloud)+glint*[3.2,2.7,2.15][c]:
+       elevation>-.025?[.16,.104,.088][c]:playa[c]*(1+.63*Math.exp(6*elevation))
+     data[(y*w+x)*4+c]=T.DataUtils.toHalfFloat(light)
+   }
+   data[(y*w+x)*4+3]=0x3c00
  }
- const tex=new T.DataTexture(bytes,w,h);tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.SRGBColorSpace
- tex.needsUpdate=true;return tex
+ const tex=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType)
+ tex.mapping=T.EquirectangularReflectionMapping
+ tex.minFilter=tex.magFilter=T.LinearFilter
+ tex.needsUpdate=true
+ return tex
 }
 
 async function roverDensity(signal){
@@ -63,14 +77,14 @@ async function roverDensity(signal){
 
 export async function createRally({THREE:T,renderer,assetURL,signal},far){
  const folder='data/salt-circuit/rally/'
- const assets=['camera.json','storm-ridge.bin',(far?'pursuit':'rover')+'-visibility.bin','clasts.json','crust.png',(far?'pursuit':'rover')+'-finish.png','emission.json','strata.bin'].map(async name=>{
+ const assets=['camera.json','storm-ridge.bin','rover-visibility.bin','clasts.json','crust.png','rover-finish.png','emission.json','strata.bin','lacquer.png'].map(async name=>{
    if(name.endsWith('-visibility.bin'))return packedBuffer(assetURL(folder+name),signal)
    const r=await fetch(assetURL(folder+name),{signal});if(!r.ok)throw Error('Rally '+name+' '+r.status)
-   return name.endsWith('json')?r.json():name.endsWith('.png')?createImageBitmap(await r.blob(),{colorSpaceConversion:'none'}):r.arrayBuffer()
+   return name.endsWith('json')?r.json():name.endsWith('.png')?createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}):r.arrayBuffer()
  })
  // Loading a slow optional accelerator must never hold up playback.
  const kernel=far?null:roverDensity(signal)
- const [data,storm,visibility,clasts,crustImage,pigmentImage,emission,strata]=await Promise.all(assets)
+ const [data,storm,visibility,clasts,crustImage,pigmentImage,emission,strata,lacquerImage]=await Promise.all(assets)
  const tex=new T.DataTexture(new Uint8Array(storm),1280,362,T.RGFormat,T.UnsignedByteType)
  tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true;tex.unpackAlignment=1
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,16/9,.085,3500)
@@ -90,17 +104,24 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
  const pigment=new T.Texture(pigmentImage);pigment.flipY=false
  pigment.minFilter=pigment.magFilter=T.LinearFilter;pigment.generateMipmaps=false;pigment.needsUpdate=true
  uniforms.coatCorrection={value:pigment}
+ const lacquer=new T.Texture(lacquerImage)
+ lacquer.wrapS=lacquer.wrapT=T.RepeatWrapping
+ lacquer.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+ lacquer.needsUpdate=true
+ uniforms.lacquer={value:lacquer}
  const grain=surfaceGrain(T)
  uniforms.surfaceGrain={value:grain}
- const m=finishes(T);coat(T,m,uniforms,far)
- const rig=vehicle(T,m,data.base,far);scene.add(rig.root)
- const tireScale=far?.71:1
- if(far){
-   rig.body.scale.y=.90
-   for(const {tire,steer,xSide} of rig.wheels){
-     tire.scale.set(1,tireScale,tireScale);steer.position.y=.437;steer.position.x=xSide*rig.W
-   }
+ const m=finishes(T)
+ for(const finish of [m.enamel,m.edge,m.fold]){
+   finish.clearcoat=.48
+   finish.clearcoatRoughness=.19
  }
+ coat(T,m,uniforms,far)
+ m.tailLamp=new T.MeshPhysicalMaterial({color:0x9a0911,emissive:0xff1406,
+   emissiveIntensity:far?.76:.27,roughness:.19,clearcoat:.95,clearcoatRoughness:.12})
+ // One production rig for both cameras, including axle spacing and tire radii.
+ const rig=vehicle(T,m,data.base)
+ scene.add(rig.root)
  const items=[]
  rig.root.traverse(o=>{if(o.isMesh){o.layers.enable(1);items.push([o,o.material])}})
  const min=mineralScatter(T,scene,m,far,clasts,uniforms);items.push([min,min.material])
@@ -122,7 +143,8 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
  scene.environment=envMap(T,far);scene.environmentIntensity=far?.64:.70
  terrain(T,scene,far,data,uniforms,new Uint8Array(strata));sky(T,scene,uniforms)
  function track(t){
-  if(far)return {x:0,z:-t*emission.speed,yaw:.014*Math.sin(t*.85)}
+  // Local +Z is the nose. Film the departing rover from behind.
+  if(far)return {x:0,z:-t*emission.speed,yaw:Math.PI}
   const v=sample(data.road,253+t*24,true)
   return {x:v[0],z:v[1],yaw:v[2]}
  }
@@ -138,11 +160,10 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
    // stage and wheel integrators follow their own uninterrupted 24 Hz time.
    const i=!continuous&&n%3===1?n-1:n,t=i/24,edit=cut+i,pos=track(t)
    const moving=edit!==lastFrame
-   rig.root.position.set(pos.x,0,pos.z);rig.root.rotation.y=pos.yaw;rig.root.updateMatrixWorld(true);uniforms.toRig.value.copy(rig.root.matrixWorld).invert()
+   rig.root.position.set(pos.x,far?-.046:0,pos.z);rig.root.rotation.y=pos.yaw;rig.root.updateMatrixWorld(true);uniforms.toRig.value.copy(rig.root.matrixWorld).invert()
    const bounce=.007*Math.sin(t*12.8+.5)+.005*Math.sin(t*20.4)
-   // The chase camera sees the grille. The truck recedes towards -Z in this cut.
-   // Roll from signed wheel travel so the contact patch stays stationary.
-   rig.update(t,far?pos.z/tireScale:pos.z,far?.018*Math.sin(t*2):.055*Math.sin(t*1.6+.6),bounce)
+   // Positive angular motion around local X cancels forward travel at the tread.
+   rig.update(t,far?t*emission.speed:pos.z,far?0:.055*Math.sin(t*1.6+.6),bounce)
    orbitTarget.set(pos.x,far?.92:1.1,pos.z)
    if(far){
      const [x,top,w]=sample(data.pursuit,edit)
@@ -205,7 +226,7 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
   const geometry=new Set(),materials=new Set([...Object.values(m),clay,wire,effects,...diagnostic.values(),depth])
   scene.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)materials.add(o.material)})
   for(const g of geometry)g.dispose();for(const a of materials)a.dispose()
-  scene.environment.dispose();grain.dispose();target.dispose();depthPass.dispose();powder.dispose();tex.dispose();vol.dispose();crust.dispose();crustImage.close();pigment.dispose();pigmentImage.close()
+  scene.environment.dispose();grain.dispose();lacquer.dispose();lacquerImage.close();target.dispose();depthPass.dispose();powder.dispose();tex.dispose();vol.dispose();crust.dispose();crustImage.close();pigment.dispose();pigmentImage.close()
  }
  return {scene,camera,orbitTarget,eyeFloor:far?.74:.50,wheels:rig.wheels,depthPass,update,render,dispose}
 }

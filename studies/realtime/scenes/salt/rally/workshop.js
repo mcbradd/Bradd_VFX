@@ -21,53 +21,6 @@ export function workshop(T, parent) {
     g.computeVertexNormals()
     append(g,material)
   }
-  function slab(poly, thick, material) {
-    const a=poly.map(v)
-    const norm=a[1].clone().sub(a[0]).cross(a.at(-1).clone().sub(a[0])).normalize()
-    const axis=a[1].clone().sub(a[0]).normalize(), other=norm.clone().cross(axis)
-    const flat=a.map(p=>new T.Vector2(p.dot(axis),p.dot(other)))
-    const faces=T.ShapeUtils.triangulateShape(flat,[]).flat()
-    const painted=['enamel','edge','fold','rim'].includes(material.name)
-    if(painted&&faces.length){
-      const out=v(thick).normalize().negate()
-      const g=new T.BufferGeometry(),pv=[],nv=[]
-      const bd=(P)=>{
-        let min=1e6
-        for(let k=0;k<a.length;k++){
-          const d=a[(k+1)%a.length].clone().sub(a[k]);const t=Math.max(0,Math.min(1,P.clone().sub(a[k]).dot(d)/Math.max(1e-10,d.lengthSq())))
-          min=Math.min(min,P.distanceTo(a[k].clone().addScaledVector(d,t)))
-        }
-        return min
-      }
-      const height=P=>.011*(1.-Math.exp(-bd(P)/.037))
-      function vertex(P,N){
-        const pt=P.clone().addScaledVector(out,height(P))
-        const h1=height(P.clone().addScaledVector(axis,.003))-height(P.clone().addScaledVector(axis,-.003))
-        const h2=height(P.clone().addScaledVector(other,.003))-height(P.clone().addScaledVector(other,-.003))
-        const n=N.clone().addScaledVector(axis,-h1/.006).addScaledVector(other,-h2/.006).normalize()
-        pv.push(...pt.toArray());nv.push(...n.toArray())
-      }
-      for(let k=0;k<faces.length;k+=3){
-        let [A,B,C]=faces.slice(k,k+3).map(i=>a[i])
-        let n=B.clone().sub(A).cross(C.clone().sub(A)).normalize()
-        if(n.dot(out)<0){[B,C]=[C,B];n.negate()}
-        const sub=Math.max(2,Math.min(12,Math.ceil(Math.max(A.distanceTo(B),A.distanceTo(C),B.distanceTo(C))/.11)))
-        const local=(i,j)=>A.clone().multiplyScalar(1-(i+j)/sub).addScaledVector(B,i/sub).addScaledVector(C,j/sub)
-        for(let j=0;j<sub;j++)for(let i=0;i<sub-j;i++){
-          vertex(local(i,j),n);vertex(local(i+1,j),n);vertex(local(i,j+1),n)
-          if(i+j<sub-1){vertex(local(i+1,j),n);vertex(local(i+1,j+1),n);vertex(local(i,j+1),n)}
-        }
-      }
-      g.setAttribute('position',new T.Float32BufferAttribute(pv,3));g.setAttribute('normal',new T.Float32BufferAttribute(nv,3));append(g,material)
-    }else face(poly,material,faces)
-    const inner=poly.map(p=>p.map((q,i)=>q+thick[i]))
-    face(inner,material,faces.slice().reverse())
-    for(let i=0;i<poly.length;i++){const j=(i+1)%poly.length;face([poly[i],poly[j],inner[j],inner[i]],material)}
-  }
-  function box(c,d,m,angle=[0,0,0]) {
-    const mat=new T.Matrix4().compose(v(c),new T.Quaternion().setFromEuler(new T.Euler(...angle)),new T.Vector3(1,1,1))
-    append(new T.BoxGeometry(...d),m,mat)
-  }
   function rod(a,b,r,m,segments=12,r2=r) {
     const dir=v(b).sub(v(a))
     if(dir.lengthSq()<1e-10)return
@@ -79,6 +32,71 @@ export function workshop(T, parent) {
     g.rotateZ(-Math.PI/2)
     append(g,m)
   }
+  // Rows share their vertices. Adjacent strips deliberately split only at a
+  // formed crease or a material boundary. No coincident backing faces.
+  function skin(rows, material, reverse=false) {
+    const cols=rows[0].length
+    const indices=[]
+    for(let j=1;j<rows.length;j++){
+      for(let i=1;i<cols;i++){
+        const a=(j-1)*cols+i-1, b=a+1, c=a+cols, d=c+1
+        indices.push(...(reverse?[a,c,b,b,c,d]:[a,b,c,b,d,c]))
+      }
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(2),3))
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    append(g,material)
+  }
+
+  // A rounded fastener or housing is the Minkowski sum of a box and a sphere.
+  // The middle of each face stays flat and the edge normals remain continuous.
+  function housing(center, size, radius, material, angles=[0,0,0]) {
+    const half=size.map(s=>s*.5)
+    const r=Math.min(radius,...half)
+    const inner=half.map(s=>s-r)
+    const steps=r<.016?2:3
+    const samples=half.map((s,k)=>{
+      const h=inner[k], values=[]
+      for(let i=0;i<=steps;i++)values.push(-s+i*r/steps)
+      if(h>0)for(let i=0;i<=steps;i++)values.push(h+i*r/steps)
+      else for(let i=1;i<=steps;i++)values.push(i*r/steps)
+      return values
+    })
+    const transform=new T.Matrix4().compose(v(center),
+      new T.Quaternion().setFromEuler(new T.Euler(...angles)),new T.Vector3(1,1,1))
+    const position=[],normal=[],indices=[]
+    for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){
+      const x=(axis+1)%3, y=(axis+2)%3, base=position.length/3
+      const sx=samples[x],sy=samples[y]
+      for(const py of sy)for(const px of sx){
+        const point=[0,0,0]
+        point[axis]=sign*half[axis]
+        point[x]=px
+        point[y]=py
+        const core=point.map((a,i)=>T.MathUtils.clamp(a,-inner[i],inner[i]))
+        const n=v(point).sub(v(core)).normalize()
+        position.push(...v(core).addScaledVector(n,r).toArray())
+        normal.push(...n.toArray())
+      }
+      for(let j=1;j<sy.length;j++)for(let i=1;i<sx.length;i++){
+        const a=base+(j-1)*sx.length+i-1,b=a+1,c=a+sx.length,d=c+1
+        indices.push(...(sign>0?[a,b,c,b,d,c]:[a,c,b,b,c,d]))
+      }
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(position,3))
+    g.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
+    g.setIndex(indices)
+    append(g,material,transform)
+  }
+
+  function pipe(points, radius, material, closed=false, segments=10) {
+    const path=new T.CatmullRomCurve3(points.map(v),closed,'centripetal')
+    append(new T.TubeGeometry(path,Math.max(12,points.length*4),radius,segments,closed),material)
+  }
+
   function finish(){
     for(const [mat,chunk] of bins){
       const g=new T.BufferGeometry()
@@ -88,7 +106,7 @@ export function workshop(T, parent) {
     }
     bins.clear()
   }
-  return {append,face,slab,rod,box,lathe,finish}
+  return {append,face,rod,lathe,skin,housing,pipe,finish}
 }
 
 export function finishes(T) {

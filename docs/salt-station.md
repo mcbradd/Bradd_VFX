@@ -1,5 +1,9 @@
 # Salt Circuit opening shots
 
+[Walker](salt-walker.md) and [portrait](salt-portrait.md) cover the replacement models.
+
+## Original reconstruction and measurements before the model revision
+
 The original reel in `ComfUI_Codex/site/media/reel.mp4` is 1280 × 720 at 24 fps. The station covers frames 0–65 and the pilot covers 66–137. The original reconstruction notes and generator live in `ComfUI_Codex/scripts/reconstruct/station`. The Pages runtime extends the generated meshes in `studies/realtime/scenes/salt`.
 
 ## Station

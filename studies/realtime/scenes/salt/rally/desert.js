@@ -42,7 +42,7 @@ export function terrain(T,scene,far,data,u,strata){
      // Rust-rich sediment collects along the raised margins of older tracks.
      // Keep coverage tied to world coordinates as the camera overtakes the truck.
      float salt=clamp(terrainLuma-.815,-.30,.22);
-     rgb=vec3(.851,.844,.837)+salt*vec3(.42,.47,.52)+fine*.024;
+     rgb=vec3(.862,.859,.859)+salt*vec3(.42,.47,.52)+fine*.024;
      float iron=smoothstep(.39,.73,vein*.58+ore*.35+bl*.15);
      float seam=g.x+.24*g.y+2.74+.33*(bl-.5);
      float silt=exp(-seam*seam*5.)*(1.-smoothstep(1.7,3.5,abs(g.y-.35)));
@@ -92,7 +92,7 @@ export function terrain(T,scene,far,data,u,strata){
    float openBay=(1.-smoothstep(.55,1.36,abs(local.x)))*(1.-smoothstep(.74,1.73,abs(local.z)));
    float trailing=1.-smoothstep(-2.,.6,local.z);
    openBay=max(openBay,trailing*.84);
-   vec3 umbra=mix(vec3(.243,.237,.289)+vec3(.53,.41,.33)*openBay,vec3(.417,.426,.487),chase);
+   vec3 umbra=mix(vec3(.243,.237,.289)+vec3(.62,.50,.41)*openBay,vec3(.417,.426,.487),chase);
    rgb=mix(rgb,rgb*umbra,sh);
    rgb+=vec3(.017,.009,-.008)*sin(lightAngle);
    // Integrate the same animated dust field along the incident light.

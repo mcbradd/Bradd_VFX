@@ -1,4 +1,4 @@
-import {noiseGLSL} from './desert.js?v=3'
+import {noiseGLSL} from './desert.js?v=4'
 
 /** Separate factory finishes share the same measured world-space occlusion volumes. */
 export function coat(T,m,u,far){
@@ -17,7 +17,7 @@ export function coat(T,m,u,far){
      vLocalNormal=normal; vPartBasis=mat3(modelViewMatrix);`)
      shader.fragmentShader=`varying vec3 vRallyWorld,vRallyLocal,vLocalNormal; varying mat3 vPartBasis;
        uniform mat4 shadowMatrix,toRig;
-       uniform sampler2D tireShadow,coatCorrection,surfaceGrain;
+       uniform sampler2D tireShadow,coatCorrection,surfaceGrain,lacquer;
        vec3 pigmentAt(vec3 P){
          vec3 q=clamp((P-vec3(-1.68,-.12,-2.9))/vec3(3.36,2.64,5.82),0.,1.);
          q.x=abs(q.x-.5)*2.;q*=vec3(20.,16.,29.);
@@ -28,7 +28,7 @@ export function coat(T,m,u,far){
          return exp2(mix(a,b,fract(q.z))*5.-2.5);
        }
        uniform highp sampler3D visibilityField;
-       uniform float lightAngle;
+       uniform float lightAngle,chase;
        ${noiseGLSL}
        float contactShadow(vec3 P){
          vec4 clip=shadowMatrix*vec4(P,1);vec3 q=clip.xyz/clip.w*.5+.5;
@@ -48,7 +48,7 @@ export function coat(T,m,u,far){
        float hemi=mix(vis.y,vis.x,clamp(worldN.y*.39+.63,0.,1.));
        float sunBlock=contactShadow(vRallyWorld+worldN*.012);
        vec3 fittedPigment=pigmentAt((toRig*vec4(vRallyWorld,1.)).xyz);
-       diffuseColor.rgb*=fittedPigment;
+       diffuseColor.rgb*=mix(vec3(1.),clamp(fittedPigment,vec3(.35),vec3(2.)),.55);
        ${rubber||paint||trim?`
          // Blend three object-space projections to avoid seams at the shoulder.
          vec3 localNormal=normalize(vLocalNormal);
@@ -81,6 +81,21 @@ export function coat(T,m,u,far){
        ${paint?`
          vec2 fineUV=vRallyLocal.xz*1220.+vRallyLocal.y*855.;
          float grain=mix(grainTex.a,.5,smoothstep(.65,2.4,length(fwidth(fineUV))));
+         // Project the baked enamel in the part frame. The metal channel
+         // reveals a cooler substrate wherever the lacquer has chipped.
+         vec3 metalUV=vRallyLocal*1.65+vec3(.17,.63,.33);
+         metalUV+=.062*sin(metalUV.yzx*4.6+metalUV.zxy*2.3);
+         vec4 a=texture2D(lacquer,metalUV.yz);
+         vec4 b=texture2D(lacquer,metalUV.xz);
+         vec4 c=texture2D(lacquer,metalUV.xy);
+         vec4 finish=a*weights.x+b*weights.y+c*weights.z;
+         vec3 embossed=weights.x*vec3(0.,a.rg-.5)+weights.y*vec3(b.r-.5,0.,b.g-.5)+weights.z*vec3(c.rg-.5,0.);
+         normal=normalize(normal+vPartBasis*embossed*.72);
+         float wear=(1.-smoothstep(.85,1.45,surface.y))*.56+.18;
+         float chip=smoothstep(.12,.88,finish.a)*wear;
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.155,.143),chip);
+         metalnessFactor=mix(metalnessFactor,.76,chip);
+         roughnessFactor=clamp(roughnessFactor*.58+finish.b*.32,.18,.78);
          roughnessFactor*=.96+grain*.10;
          diffuseColor.rgb*=.975+.045*grain;
          ${far?'diffuseColor.rgb*=vec3(1.35,1.16,1.08);':''}
@@ -103,30 +118,32 @@ export function coat(T,m,u,far){
        float grazing=pow(1.-abs(dot(worldN,normalize(cameraPosition-vRallyWorld))),2.);
        float powderReflect=(.018+.103*radialFraction)*pow(clamp(exposed,0.,1.),1.1)+.145*max(0.,worldN.y);
        float topEdge=smoothstep(.46,.565,radius)*smoothstep(.12,.73,worldN.y);
-       powderReflect+=topEdge*.068;
+       powderReflect+=topEdge*.096;
        outgoingLight+=vec3(.93,.98,1.)*(powderReflect+.049*grazing)*(.42+.58*hemi)*(1.-.79*sunBlock);
+       outgoingLight*=mix(vec3(1.),vec3(.74,.81,.89),smoothstep(.45,.59,radius)*(1.-topEdge));
        // Opposite wheels sit in the cast shadow of the armored body.
        vec3 tirePoint=(toRig*vec4(vRallyWorld,1.)).xyz;
-       float occluded=${far?'0.':'smoothstep(.5,1.,tirePoint.x)'};
+       float occluded=smoothstep(.12,.85,dot(tirePoint.xz,vec2(cos(lightAngle),-sin(lightAngle))))*(1.-chase);
        outgoingLight*=1.-occluded*(.63+.24*sunBlock);
        #include <opaque_fragment>`)
      if(name==='bead')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-       outgoingLight+=vec3(.12,.13,.14)*(.35+.65*hemi)*(1.-.88*sunBlock);
+       outgoingLight+=vec3(.146,.155,.162)*(.35+.65*hemi)*(1.-.88*sunBlock);
        ${far?'':'outgoingLight*=1.-.78*smoothstep(.55,.91,surface.x);'}
        #include <opaque_fragment>`)
      if(paint)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
        float litFace=clamp(worldN.y*.72+.27,0.,1.);
+       outgoingLight*=vec3(1.19,.855,.60);
        outgoingLight*=mix(vec3(.96,.95,.91),vec3(1.09,1.02,.98),litFace);
        ${far?'':`
          float door=smoothstep(.51,.76,abs(surface.x))*(1.-smoothstep(.34,.72,abs(surface.z)));
          float rocker=smoothstep(1.02,1.20,surface.y)*(1.-smoothstep(1.33,1.53,surface.y));
          float hood=smoothstep(.82,1.24,surface.z)*smoothstep(1.30,1.48,surface.y);
          float post=smoothstep(1.55,1.74,surface.y)*smoothstep(.28,.51,surface.z);
-         outgoingLight*=1.+door*vec3(.10,.12,.21)+rocker*vec3(.02,.09,.12);
-         outgoingLight*=mix(vec3(1.),vec3(.88,.85,.82),hood);
+         outgoingLight*=1.+door*vec3(.15,.30,.26)+rocker*vec3(.045,.15,.15);
+         outgoingLight*=mix(vec3(1.),vec3(.96,.9,.77),hood);
          // The curved screen pillar and hood have a satin lacquer, with broad glare.
          float glare=max(hood,post);
-         outgoingLight=mix(outgoingLight,min(outgoingLight,vec3(.89,.33,.14)),glare*.80);
+         outgoingLight=mix(outgoingLight,min(outgoingLight,vec3(.94,.29,.11)),glare*.66);
        `}
        #include <opaque_fragment>`)
      if(['arch','underside','hub','frame','vent'].includes(name)&&!far)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -138,7 +155,7 @@ export function coat(T,m,u,far){
        #include <opaque_fragment>`)
      if(glass)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
        vec3 V=normalize(cameraPosition-vRallyWorld);float fres=pow(1.-abs(dot(worldN,V)),3.);
-       outgoingLight=outgoingLight*vec3(.76,.83,.93)+vec3(.011,.020,.032)*(.19+.60*fres);
+       outgoingLight=outgoingLight*vec3(.71,.90,1.21)+vec3(.011,.020,.032)*(.19+.60*fres);
        diffuseColor.a=clamp(diffuseColor.a+fres*.34,.1,.94);
        #include <opaque_fragment>`)
    }

@@ -1,421 +1,132 @@
-import {workshop} from './workshop.js?v=2'
-import {wheel} from './wheel.js?v=2'
+import {workshop} from './workshop.js?v=3'
+import {wheel} from './wheel.js?v=3'
+import {buildBody} from './body.js?v=1'
 
-function samplePlane(p,u,v,x){
-  const [theta,D,side,H,tilt,f]=p
-  const c=Math.cos(theta),s=Math.sin(theta),ct=Math.cos(tilt),st=Math.sin(tilt)
-  const origin=[-s*D+c*side,H,c*D+s*side]
-  const a=(u-640)/f,b=(360-v)/f
-  const dir=[a*c+b*st*s+ct*s,b*ct-st,a*s-b*st*c-ct*c]
-  const t=(x-origin[0])/dir[0]
-  return [x,origin[1]+t*dir[1],origin[2]+t*dir[2]]
+function differential(T,w,m,z,radius){
+  // Formed carrier, flange, bolted inspection cover and CV boot.
+  const side=Math.sign(z)
+  const center=[0,radius,z]
+  const housing=new T.SphereGeometry(1,32,24)
+  housing.scale(.226,.175,.176)
+  housing.translate(...center)
+  w.append(housing,m.hub)
+  w.rod([0,radius,z+side*.099],[0,radius,z+side*.191],.164,m.frame,32)
+  w.rod([0,radius,z+side*.191],[0,radius,z+side*.207],.154,m.steel,32)
+  w.rod([0,radius,z+side*.207],[0,radius,z+side*.215],.132,m.hub,32)
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5, x=.143*Math.cos(a), y=radius+.143*Math.sin(a)
+    w.rod([x,y,z+side*.205],[x,y,z+side*.222],.012,m.chrome,6)
+  }
+  for(let i=-2;i<=2;i++)w.housing([i*.032,radius,z+side*.225],[.013,.205,.019],.006,m.frame)
+  w.rod([0,radius,z-side*.12],[0,.805,z-side*.46],.071,m.steel,24)
+  w.rod([0,.805,z-side*.38],[0,.809,z-side*.48],.090,m.hub,24)
+  w.rod([0,.805,z-side*.46],[0,.823,z-side*1.16],.047,m.frame,24)
 }
 
-function desertBody(T,m,group,p) {
-  const w=workshop(T,group)
-  const point=([u,v,x])=>samplePlane(p,u,v,-x)
-  const mirror=q=>[-q[0],q[1],q[2]]
-  function panels(contour,mat,thick=.025) {
-    const a=contour.map(point)
-    w.slab(a,[thick,0,0],mat)
-    w.slab(a.map(mirror),[-thick,0,0],mat)
+function suspension(T,m,root,top,bottom){
+  const shock=new T.Group()
+  shock.name='Suspension damper'
+  root.add(shock)
+  const mount=workshop(T,shock)
+  const length=top.distanceTo(bottom)
+  mount.rod([0,0,0],[0,length,0],.030,m.chrome,18)
+  mount.rod([0,length*.33,0],[0,length*.95,0],.049,m.hub,20)
+  for(const h of [.28,.91]){
+    mount.rod([0,length*h-.015,0],[0,length*h+.015,0],.099,m.steel,24)
+    mount.rod([0,length*h-.006,0],[0,length*h+.006,0],.102,m.chrome,24)
   }
-  function bridge(contour,mat) {
-    const a=contour.map(point)
-    for(let i=1;i<a.length;i++)w.face([a[i-1],a[i],mirror(a[i]),mirror(a[i-1])],mat)
+  for(const h of [0,1]){
+    mount.rod([-.040,length*h,0],[.040,length*h,0],.047,m.frame,24)
+    mount.rod([-.047,length*h,0],[.047,length*h,0],.021,m.chrome,12)
   }
-  function surround(outer,inner,mat){
-    for(let i=0;i<outer.length;i++){
-      const j=(i+1)%outer.length
-      panels([outer[i],outer[j],inner[j],inner[i]],mat,.009)
-    }
+  const path=[]
+  for(let i=0;i<=160;i++){
+    const t=i/160,a=t*Math.PI*2*10
+    path.push(new T.Vector3(.078*Math.cos(a),length*(.30+.59*t),.078*Math.sin(a)))
   }
-  function crossBand(q,len,mat){
-    const a=point(q),b=mirror(a)
-    w.face([a,b,[b[0],b[1]-len,b[2]],[a[0],a[1]-len,a[2]]],mat)
-  }
-  // Separate protective skin sections follow the same die breaks on either side.
-  const rear=[[387,317,.74],[390,308,.75],[476,305,.78],[492,300,.77],[523,264,.66],[557,243,.64],[588,233,.56],[580,249,.71],[554,324,.84],[571,403,.82],[563,418,.80],[512,408,.81],[478,334,.80],[464,322,.79]]
-  panels(rear,m.enamel)
-  panels([[510,408,.81],[563,418,.80],[574,454,.70],[547,454,.68],[524,433,.77]],m.fold)
-  bridge(rear.slice(0,8),m.enamel)
-  // Fold the outer fender into a dark liner and close the tail around the wing supports.
-  const lip=rear.slice(0,3).map(point)
-  for(const side of [-1,1]){
-    const edge=lip.map(([x,y,z])=>[x*side,y,z])
-    const underside=edge.map(([x,y,z],i)=>[x*.92,y-(i===0?.079:.098),z])
-    for(let i=1;i<edge.length;i++){
-      const a=edge[i-1],b=edge[i],c=underside[i],d=underside[i-1]
-      w.face([a,b,c,d],m.fold)
-      w.face([d,c,[c[0]*.68,c[1],c[2]],[d[0]*.68,d[1],d[2]]],m.arch)
-    }
-    w.rod([side*.53,1.59,-2.39],[side*.53,1.59,-1.40],.038,m.frame)
-    w.rod([side*.53,1.59,-1.40],[side*.59,1.34,-1.17],.045,m.frame)
-    w.box([side*.55,1.55,-2.23],[.19,.13,.44],m.cabin)
-  }
-  w.box([0,1.55,-2.425],[1.28,.135,.18],m.hub)
-  w.box([0,1.58,-1.875],[1.23,.155,.95],m.arch)
-  const upperDoor=[[578,307,.79],[705,313,.82],[700,336,.85],[568,328,.86],[558,325,.845]]
-  panels(upperDoor,m.edge)
-  panels([[558,325,.845],[568,329,.86],[700,337,.85],[695,395,.84],[678,433,.81],[571,408,.82],[558,346,.85]],m.enamel)
-  panels([[571,411,.82],[679,434,.81],[670,456,.70],[579,452,.70],[563,420,.79]],m.fold)
-  panels([[575,416,.825],[613,425,.81],[648,449,.744],[585,443,.75]],m.enamel)
-  bridge([[547,455,.68],[579,453,.70],[667,461,.69],[695,434,.70]],m.underside)
-  const outer=[[576,305,.795],[583,252,.705],[589,245,.65],[652,244,.64],[665,249,.659],[707,308,.79],[692,314,.817],[605,311,.81]]
-  const seal=[[580,301,.803],[588,253,.711],[594,249,.686],[655,250,.675],[662,255,.69],[700,306,.785],[687,311,.802],[606,308,.814]]
-  const glass=[[585,300,.800],[592,256,.714],[598,254,.704],[653,255,.696],[658,258,.699],[693,303,.785],[685,307,.8],[610,306,.811]]
-  surround(outer,seal,m.edge);surround(seal,glass,m.frame)
-  panels(glass,m.glass,.002)
-  panels([[592,302,.808],[598,254,.711],[604,254,.709],[599,305,.815]],m.frame,.002)
-  panels([[555,264,.809],[535,267,.810],[523,291,.847],[548,292,.846]],m.frame)
-  for(let i=0;i<6;i++)panels([[534-i*1.5,269+i*3,.878],[553-i*1.2,269+i*3,.880],[552-i*1.2,270+i*3,.885],[534-i*1.5,270+i*3,.885]],m.steel,.002)
-  const roof=[[558,242,.63],[578,231,.58],[601,227,.56],[671,228,.55],[689,231,.55],[697,241,.54],[731,303,.61],[722,310,.72],[677,251,.64],[665,244,.64],[591,244,.67]]
-  panels(roof,m.enamel);bridge(roof.slice(0,5),m.enamel)
-  panels([[651,240,.665],[674,234,.61],[689,240,.552],[725,301,.635],[721,314,.750],[707,308,.80],[665,251,.693]],m.enamel)
-  panels([[666,251,.704],[672,252,.686],[716,306,.78],[712,309,.802]],m.edge,.008)
-  const windshield=[[689,239,.546],[727,307,.649]]
-  const screen=[point(windshield[0]),point(windshield[1])]
-  const topInner=point([696,243,.523]),bottomInner=point([730,301,.609])
-  w.face([screen[0],mirror(screen[0]),mirror(topInner),topInner],m.frame)
-  w.face([screen[1],mirror(screen[1]),mirror(bottomInner),bottomInner],m.frame)
-  for(const side of [q=>q,mirror])w.face([screen[0],screen[1],bottomInner,topInner].map(side),m.frame)
-  bridge([[696,243,.523],[730,301,.609]],m.windshield)
-  // A dark headliner, dashboard, shaped seat cushions and a six-point cabin cage
-  // sit behind both sets of physical windows and remain visible through the rear glass.
-  w.box([0,2.123,-.02],[1.11,.054,.99],m.cabin)
-  w.box([0,1.633,.69],[1.28,.16,.43],m.cabin,[-.08,0,0])
-  const wiper=point([744,303,.42])
-  w.rod(wiper,[wiper[0]+.24,wiper[1]+.053,wiper[2]-.02],.008,m.frame)
-  w.rod([wiper[0]+.04,wiper[1]+.04,wiper[2]-.005],[wiper[0]+.44,wiper[1]+.058,wiper[2]-.03],.011,m.vent)
-  w.box([0,1.16,-.39],[1.24,.13,1.37],m.frame)
-  w.slab([[-.57,1.50,-.76],[.57,1.5,-.76],[.50,2.03,-.64],[-.5,2.03,-.64]],[0,0,-.027],m.cabin)
-  for(const side of [-1,1]){
-    const x=.31*side
-    w.box([x,1.27,-.19],[.46,.13,.55],m.seat)
-    w.box([x,1.58,-.48],[.40,.58,.17],m.seat,[.15,0,0])
-    w.box([x,1.90,-.50],[.26,.23,.13],m.cabin,[.10,0,0])
-    for(const off of [-.092,.092])w.rod([x+off,1.82,-.419],[x+off,1.40,-.348],.018,m.frame,6)
-    w.rod([side*.55,1.59,-.57],[side*.48,2.085,-.35],.023,m.hub)
-    w.rod([side*.48,2.08,-.35],[side*.44,2.08,.39],.024,m.steel)
-    w.rod([side*.44,2.08,.39],[side*.56,1.60,.91],.023,m.frame)
-    w.rod([side*.51,2.07,-.50],[-side*.42,1.45,-.50],.023,m.hub)
-    const screenRod=(a,b,r,mat)=>{
-      const near=point(a),far=point(b);near[0]*=side;far[0]*=side
-      w.rod(near,far,r,mat,12)
-    }
-    screenRod([640,254,.52],[674,301,.53],.011,m.chrome)
-    screenRod([625,256,.55],[614,298,.58],.009,m.steel)
-    screenRod([637,254,.53],[658,277,.53],.008,m.chrome)
-    w.rod([side*.36,1.738,.90],[side*.53,1.742,.89],.009,m.frame,8)
-  }
-  const steering=new T.TorusGeometry(.136,.014,9,36)
-  steering.rotateX(-.41);steering.translate(-.31,1.72,.48);w.append(steering,m.frame)
-  w.rod([-.31,1.72,.5],[-.31,1.58,.73],.023,m.hub)
-  for(const s of [-1,1]){
-    const a=point([704,249,.48]),b=point([736,299,.54]); a[0]*=s;b[0]*=s
-    w.rod(a,b,.015,m.frame)
-  }
-  const archLine=[[709,391,.79],[723,361,.78],[739,342,.77],[751,334,.75],[766,332,.75],[798,333,.75],[826,337,.74],[847,341,.73],[861,346,.72],[875,358,.68],[888,379,.64]]
-  const cowl=[[696,396,.85],[699,328,.85],[718,309,.78],[784,305,.79],[813,315,.78],[860,325,.76],[882,341,.65],[947,352,.33],[947,398,.33],...archLine.slice().reverse()]
-  panels(cowl,m.enamel)
-  // The crease breaks over a crowned hood with a curved front lip.
-  const hood=[[719,309,.78],[786,304,.78],[813,312,.77],[862,322,.74],[883,337,.65],[922,344,.46],[947,350,.33]].map(point)
-  const crest=hood.map(([x,y,z])=>[0,y+.018,z+.012])
-  for(let i=1;i<hood.length;i++){
-    w.face([hood[i-1],hood[i],crest[i],crest[i-1]],m.enamel)
-    w.face([mirror(hood[i-1]),mirror(hood[i]),crest[i],crest[i-1]],m.enamel)
-  }
-  // Recessed wheelhouse. The flange meets the cowl at the visible cut line.
-  // The liner is a single inward-facing shell around the wheel, with a separate
-  // rolled outer flange. Close the inner face so the sky cannot show through it.
-  const liner=archLine.map(point)
-  const innerEdge=liner.map(([x,y,z])=>[x*.55,y-.04,z])
-  for(const side of [-1,1]){
-    const sidePoint=([x,y,z])=>[x*side,y,z]
-    const outer=liner.map(sidePoint),inside=innerEdge.map(sidePoint)
-    const rim=outer.map(([x,y,z])=>[x*.97,y-.019,z])
-    for(let k=1;k<outer.length;k++){
-      w.face([outer[k-1],outer[k],rim[k],rim[k-1]],m.fold)
-      w.face([rim[k-1],rim[k],inside[k],inside[k-1]],m.arch)
-    }
-    const back=inside.map(([x,y,z])=>[x,y-.51,z])
-    for(let k=1;k<inside.length;k++)w.face([inside[k-1],inside[k],back[k],back[k-1]],m.cabin)
-  }
-
-  panels([[881,344,.656],[945,355,.34],[946,395,.34],[893,379,.625]],m.frame)
-  panels([[889,349,.64],[937,358,.38],[937,386,.378],[900,376,.60]],m.hub)
-  for(const s of [-1,1]){
-    const center=point([910,366,.523]);center[0]*=s
-    w.rod(center,[center[0]+.005*s,center[1],center[2]+.012],.048,m.hub,24)
-  }
-  bridge([[948,352,.328],[949,394,.326]],m.vent)
-  for(let i=0;i<14;i++)bridge([[949,354+i*2.75,.327],[949,354.8+i*2.75,.327]],m.frame)
-  panels([[889,378,.64],[947,397,.33],[945,428,.32],[914,487,.326],[880,495,.42],[901,460,.47],[911,434,.54],[899,422,.63]],m.fold)
-  bridge([[947,397,.33],[944,429,.32],[925,465,.32],[913,488,.326],[881,495,.42]],m.fold)
-  // Close the undertray from the fascia to the crossmember.
-  const pan=point([881,495,.42])
-  w.face([pan,mirror(pan),[.34,.76,1.45],[-.34,.76,1.45]],m.underside)
-  w.box([0,.75,1.49],[.68,.047,.25],m.arch)
-  bridge([[964,411,.18],[964,418,.18]],m.vent)
-  for(const side of [-1,1]){
-    const port=point([956,417,.247]); port[0]*=side
-    w.box(port,[.046,.091,.015],m.vent,[-.21,0,0])
-    const bolt=point([971,450,.13]);bolt[0]*=side
-    w.rod(bolt,[bolt[0],bolt[1],bolt[2]+.01],.012,m.steel,8)
-  }
-  // The two hood crease lines fall into a continuous rolled-over fascia.
-  const cath=[[725,309,.695],[778,307,.72],[814,315,.711],[878,329,.667],[935,344,.40]]
-  panels([cath[0],cath[1],cath[2],cath[3],cath[4],[937,347,.397],[879,331,.665],[815,317,.70],[779,310,.72]],m.edge,.005)
-  const badge=point([902,329,.24])
-  w.rod(badge,[badge[0],badge[1]+.009,badge[2]],.036,m.steel,12)
-  // Thin smoked reflectors set into the lamp pods catch the direct sun.
-  for(const side of [-1,1]){
-    const q=point([914,365,.514]);q[0]*=side
-    const lamp=new T.SphereGeometry(.044,24,14);lamp.scale(.86,.94,.19);lamp.translate(q[0],q[1],q[2]+.015);w.append(lamp,m.chrome)
-    const dot=new T.SphereGeometry(.034,18,12);dot.scale(.78,.87,.21);dot.translate(q[0],q[1],q[2]+.025);w.append(dot,m.lamp)
-  }
-  // Roof intake, a proper duct with an inset black throat and intake slots.
-  const intake=[[580,229,.41],[599,215,.39],[631,207,.37],[668,204,.35],[663,227,.40]]
-  panels(intake,m.frame);bridge(intake,m.frame)
-  bridge([[668,205,.35],[663,226,.39]],m.vent)
-  panels([[583,227,.44],[597,216,.421],[632,208,.403],[666,205,.386],[661,225,.435]],m.hub,.012)
-  panels([[582,228,.444],[663,225,.438],[665,228,.432],[581,231,.437]],m.vent,.011)
-  const intakeFront=point([669,218,.35])
-  for(let i=-3;i<=3;i++){
-    const xx=i*.084
-    w.box([xx,intakeFront[1],intakeFront[2]+.012],[.022,.044,.018],m.hub)
-  }
-  for(const side of [-1,1]){
-    const refl=a=>[a[0]*side,a[1],a[2]]
-    for(const [u,v,x,radius] of [[568,338,.916,.029],[545,405,.913,.027],[719,326,.90,.031],[710,343,.896,.027]]){
-      const pt=point([u,v,x]);w.rod(refl(pt),refl([pt[0]-.008,pt[1],pt[2]]),radius,m.hub,18)
-      const pt2=refl([pt[0]-.010,pt[1],pt[2]])
-      w.box(pt2,[.009,.009,radius*.91],m.chrome,[0,0,.04])
-    }
-    for(const [u,v,x,rad] of [[568,338,.87,.024],[544,405,.858,.022],[546,433,.77,.015],[720,325,.83,.020]]){
-      const a=point([u,v,x]);w.rod(refl(a),refl([a[0]-.009,a[1],a[2]]),rad,m.frame,16)
-    }
-    w.rod(refl(point([687,316,.80])),refl(point([676,303,.94])),.020,m.frame)
-    const mir=refl(point([663,300,.98]));w.box(mir,[.099,.088,.17],m.frame,[0,side*.1,0])
-    const cap=new T.SphereGeometry(1,26,16);cap.scale(.055,.053,.105);cap.translate(...mir);w.append(cap,m.frame)
-    w.rod(refl(point([679,317,.86])),refl(point([669,307,.97])),.026,m.frame,12)
-    for(const tube of [
-      [[-.65,1.59,-1.11],[-.50,1.98,-1.75]],[[-.50,1.98,-1.75],[-.51,1.67,-2.14]],
-      [[-.6,1.61,-2.0],[-.55,1.92,-1.76]],[[-.69,.73,-1.08],[-.69,.73,1.11]],
-      [[-.61,.74,-1.15],[-.65,1.18,-.78]],[[-.70,.71,.93],[-.64,1.13,.71]]
-    ])w.rod(refl(tube[0]),refl(tube[1]),.042,m.frame)
-  }
-  // Fastened rear wing, with an internal air gap and reinforced lower rail.
-  const wing=[[419,264,.70],[450,260,.71],[483,260,.64],[474,278,.64],[418,282,.70]]
-  panels(wing,m.hub);bridge(wing,m.frame)
-  const rootLip=point([419,264,.70]),tip=point([483,260,.64])
-  w.face([rootLip,tip,mirror(tip),mirror(rootLip)],m.hub)
-  w.box([0,1.846,-1.891],[1.24,.072,.59],m.cabin)
-  w.box([0,1.895,-2.19],[1.30,.082,.068],m.frame)
-  for(const side of [-1,1]){
-    w.rod([side*.54,1.60,-2.10],[side*.55,1.92,-2.01],.034,m.frame)
-    w.rod([side*.58,1.62,-2.22],[side*.58,1.93,-2.18],.028,m.hub)
-    w.rod([side*.58,1.69,-1.55],[side*.49,2.034,-1.35],.031,m.frame)
-    w.rod([side*.51,1.93,-1.72],[side*.47,2.045,-1.39],.040,m.frame)
-    w.rod([side*.47,2.045,-1.39],[side*.51,1.94,-1.21],.040,m.frame)
-    w.rod([side*.51,1.94,-1.21],[side*.53,1.70,-1.06],.036,m.frame)
-  }
-  w.box([0,1.085,-.14],[1.09,.47,1.63],m.arch)
-  w.box([0,.84,-.04],[1.03,.11,2.65],m.underside)
-  w.finish()
+  mount.append(new T.TubeGeometry(new T.CatmullRomCurve3(path),160,.013,9,false),m.spring)
+  mount.finish()
+  return {bottom,top,shock,length}
 }
 
-function pursuitBody(T,m,group){
-  const w=workshop(T,group),cx=-1.17834,H=2.31881,D=21.9361
-  // Native frontal landmarks constrain both halves of the separate chase chassis.
-  // Body y is in its unsprung rest coordinates. Depth, tube gauge and the back of
-  // the two-seat cage are metrics inferred from the suspension and contact plane.
-  function point([u,v,z]){
-    const a=(u-640)/1000,b=(360-v)/1000
-    const dx=.039+a,dy=.002+b,dz=-1+a*.039
-    const t=(z-D)/dz
-    return [cx+dx*t,(H+dy*t)/.90,z]
-  }
-  const mirror=q=>[-q[0],q[1],q[2]]
-  function panel(poly,mat){
-    const a=poly.map(point)
-    w.slab(a,[.012,-.018,-.012],mat)
-    w.slab(a.map(mirror),[-.012,-.018,-.012],mat)
-  }
-  function bridge(rows,mat){
-    const a=rows.map(point)
-    for(let j=1;j<a.length;j++)w.face([a[j-1],a[j],mirror(a[j]),mirror(a[j-1])],mat)
-  }
-  function tube(a,b,r,mat){
-    const p=point(a),q=point(b);w.rod(p,q,r,mat);w.rod(mirror(p),mirror(q),r,mat)
-  }
-  function bar(a,r,mat){
-    const q=point(a);w.rod(q,mirror(q),r,mat)
-  }
-  w.box([0,.77,-.10],[1.20,.28,2.67],m.frame)
-  // The chase landmarks locate the roof and shoulder rails. Carry the posts
-  // from those exact joints down to outriggers welded to the floor.
-  const posts=[[620,410,-1.10],[623,402,-.51],[618,406,.72]].map(point)
-  for(const [x,,z] of posts)w.box([0,.843,z],[2*Math.abs(x)+.085,.124,.15],m.hub)
-  w.box([0,1.085,-1.021],[1.17,.39,1.02],m.arch)
-  w.box([0,1.288,-1.047],[1.18,.056,.94],m.fold)
-  w.box([0,1.322,-1.075],[.82,.028,.71],m.vent)
-  for(let i=0;i<6;i++)w.box([0,1.345,-1.355+i*.11],[.72,.023,.049],m.steel,[.20,0,0])
-  w.box([0,1.245,.614],[1.49,.255,.28],m.cabin)
-  w.box([0,1.03,.614],[1.09,.27,.17],m.frame)
-  w.rod([-.54,2.055,-.50],[.54,2.055,-.50],.036,m.frame)
-  bar([620,410,-1.10],.045,m.frame)
-  bar([623,402,-.51],.042,m.frame)
-  for(const side of [-1,1]){
-    const [rear,middle,front]=posts.map(([x,y,z])=>[side*x,y,z])
-    for(const joint of [rear,middle,front]){
-      const [x,,z]=joint
-      w.rod([x,.835,z],joint,.045,m.frame)
-      w.box([x,.916,z],[.126,.135,.135],m.steel)
-    }
-    const foot=[middle[0],.88,middle[2]]
-    w.rod(foot,rear,.038,m.hub)
-    w.rod(foot,front,.043,m.frame)
-    w.rod(rear,middle,.037,m.frame)
-    w.rod(middle,front,.039,m.frame)
-    w.rod([rear[0],.91,rear[2]],foot,.047,m.frame)
-    w.rod(foot,[front[0],.91,front[2]],.047,m.frame)
-    w.rod(rear,[side*-.39,.83,-1.77],.045,m.frame)
-    w.rod(front,[side*-.603,1.07,1.39],.044,m.hub)
-    w.rod([side*-.603,1.07,1.39],[side*-.40,.80,1.38],.055,m.frame)
-    w.rod([side*-.46,1.928,-.52],[side*-.46,2.055,-.50],.035,m.frame)
-    w.rod([side*-.44,1.98,-.45],[side*-.46,2.055,-.50],.032,m.frame)
-    w.rod([side*-.126,1.531,-.45],[side*-.37,1.531,-.45],.034,m.frame)
-    w.slab([rear,[side*-.61,1.30,-1.49],[side*-.60,.98,-1.43],
-      [side*-.675,.91,-.50],[side*-.685,1.39,-.51]],[.035*side,0,0],m.enamel)
-    for(const offset of [-.14,.14])w.box([side*.30+offset,.974,-.126],[.071,.176,.62],m.hub)
-    w.box([side*.30,1.108,-.125],[.45,.153,.61],m.seat)
-    w.box([side*.30,1.39,-.35],[.42,.65,.20],m.cabin,[.16,0,0])
-    w.box([side*.30,1.83,-.41],[.25,.25,.17],m.frame)
-    w.rod([side*.34,1.16,-.33],[side*.43,1.84,-.41],.029,m.vent)
-  }
-  for(const [a,b] of [
-    [[618,406,.72],[625,386,.31]],[[625,386,.31],[629,383,-.16]],
-    [[629,383,-.16],[630,383,-.73]],[[630,383,-.73],[620,410,-1.10]],
-    [[623,402,-.51],[633,388,-.52]],[[634,386,-.45],[648,404,-.45]]
-  ])tube(a,b,.035,m.frame)
-  bar([629,383,-.16],.033,m.hub);bar([630,383,-.73],.033,m.frame)
-  bar([627,388,.23],.028,m.frame)
-  panel([[619,403,.76],[622,397,.62],[625,398,.61],[623,405,.84]],m.vent)
-  w.box([0,2.14,-.16],[.62,.14,.38],m.enamel)
-  w.box([0,2.12,.042],[.54,.100,.018],m.vent)
-  panel([[620,405,.75],[629,403,.72],[637,407,.99],[646,419,1.72],[651,421,1.83],[647,426,1.86],[638,424,1.77],[627,416,1.31],[616,414,.98]],m.enamel)
-  panel([[600,410,-.12],[619,405,.75],[616,414,.98],[630,420,1.51],[624,421,1.47],[612,417,1.02],[602,431,.54]],m.enamel)
-  panel([[600,411,-.12],[602,431,.54],[605,434,.52],[604,418,.16]],m.fold)
-  panel([[614,414,.97],[626,417,1.29],[633,422,1.63],[629,422,1.54],[620,419,1.23]],m.frame)
-  panel([[619,415,1.11],[623,416,1.21],[625,418,1.29],[622,417.5,1.22]],m.chrome)
-  bridge([[627,403,.68],[634,405,.82],[644,416,1.52],[649,420,1.78]],m.steel)
-  bridge([[646,418,1.65],[650,419,1.82],[646,423,1.91]],m.enamel)
-  bridge([[645,423,1.88],[645,428,1.88]],m.vent)
-  bridge([[643,429,1.87],[642,432,1.85]],m.edge)
-  tube([640,430,1.78],[641,456,1.86],.035,m.spring)
-  tube([644,431,1.82],[646,456,1.88],.048,m.enamel)
-  bar([640,430,1.80],.052,m.enamel)
-  bar([645,456,1.88],.034,m.hub)
-  w.box([0,.75,1.76],[.25,.36,.17],m.frame)
-  w.box([0,.95,1.78],[.19,.04,.14],m.chrome)
-  for(const [a,b] of [
-   [[621,447,1.29],[643,440,1.45]],[[614,451,1.32],[643,444,1.52]],
-   [[621,447,1.29],[639,453,.64]]
-  ])tube(a,b,.038,m.steel)
-  tube([629,428,1.39],[617,449,1.32],.049,m.chrome)
-  for(const side of [-1,1]){
-   const a=new T.Vector3(...point([629,428,1.39])),b=new T.Vector3(...point([617,449,1.32]))
-   a.x*=side;b.x*=side
-   const axis=b.clone().sub(a),i=new T.Vector3(0,0,1).cross(axis).normalize(),j=axis.clone().cross(i).normalize()
-   const pts=[]
-   for(let k=0;k<100;k++){
-     const q=k/99,phi=2*Math.PI*8*q
-     pts.push(a.clone().addScaledVector(axis,q).addScaledVector(i,.065*Math.cos(phi)).addScaledVector(j,.065*Math.sin(phi)))
-   }
-   w.append(new T.TubeGeometry(new T.CatmullRomCurve3(pts),100,.012,6,false),m.chrome)
-  }
-  tube([619,406,.70],[610,400,.75],.022,m.hub)
-  const mirrorHousing=point([609.5,400,.75])
-  for(const side of [-1,1]){
-    const g=new T.SphereGeometry(1,18,12);g.scale(.095,.052,.075)
-    g.translate(side*mirrorHousing[0],mirrorHousing[1],mirrorHousing[2]);w.append(g,m.frame)
-  }
-  bridge([[617,454,.96],[616,458,1.47],[631,461,1.85],[644,461,1.93]],m.underside)
-  w.finish()
-}
-
-export function vehicle(T,m,p,far) {
-  const root=new T.Group(),body=new T.Group();root.add(body)
-  if(far)pursuitBody(T,m,body)
-  else desertBody(T,m,body,p)
+export function vehicle(T,m,p) {
+  const root=new T.Group(),body=new T.Group()
+  body.name='Salt Circuit rover'
+  root.add(body)
   const wheels=[],links=[]
-  const arms=workshop(T,body)
-  const L=far?1.32:p[6],W=far?1.15:p[7]-.164
-  // Crossmembers carry the two pivot rows. Boxed side rails overlap the
-  // undertray, leaving the tire and spring envelopes outside the frame.
-  const pivotY=far?.64:.85
+  const work=workshop(T,body)
+  const doors=buildBody(T,m,body,work)
+  const L=p[6],W=p[7]-.164
   for(const zSide of [-1,1]){
-    const axle=zSide*L
-    for(const dz of [-.25,.23]){
-      const z=zSide*(L+.22)+dz
-      arms.box([0,pivotY+.105,z],[.80,.265,.125],m.frame)
+    const axle=L*zSide, radius=zSide<0?.677:.643
+    const centerY=radius+(zSide<0?.025:.013)
+    differential(T,work,m,axle,centerY)
+    for(const dz of [-.250,.250]){
+      const setback=zSide>0&&dz>0?.135:0
+      work.housing([0,.908,axle+dz-setback],[.861,.182,.113],.021,m.frame)
     }
-    arms.box([0,far?.62:.80,axle],[.86,.104,.130],m.hub)
-    for(const side of [-1,1]){
-      const x=side*.4
-      arms.box([x,pivotY+.094,zSide*(L-.07)],[.12,.19,1.19],m.frame)
-      arms.box([x,(.62+pivotY)/2,axle],[.11,pivotY-.49,.14],m.hub)
-      arms.rod([x,.63,axle],[x,pivotY+.11,axle+zSide*.46],.046,m.steel)
-      if(!far){
-        const tower=[side*(zSide>0?.64:.57),1.46,zSide*(zSide>0?1.79:1.61)]
-        arms.rod([x,pivotY+.14,axle-.34],tower,.058,m.frame)
-        arms.rod([x,pivotY+.14,axle+.34],tower,.058,m.frame)
+    work.housing([0,.847,axle],[.802,.106,.139],.028,m.hub)
+    for(const xSide of [-1,1]){
+      const steer=new T.Group()
+      const tire=wheel(T,m,xSide)
+      steer.name=(zSide>0?'Front':'Rear')+(xSide>0?' right':' left')+' wheel'
+      steer.position.set(xSide*W,centerY,axle)
+      tire.scale.set(1.04,radius/.65,radius/.65)
+      steer.add(tire)
+      root.add(steer)
+      wheels.push({steer,tire,xSide,zSide,radius})
+      const x=xSide*.398
+      work.housing([x,.956,axle-zSide*.211],[.119,.176,.948],.022,m.frame)
+      const tower=[xSide*(zSide>0?.634:.574),1.46,zSide*(zSide>0?1.794:1.605)]
+      for(const dz of [-.286,.286]){
+        work.rod([x,.985,axle+dz*.85],tower,.051,m.frame)
+        work.rod([x,.885,axle+dz*.85],[xSide*.379,.809,axle+dz*.85],.055,m.hub)
       }
+      work.rod([x,.97,axle],[xSide*.532,1.404,axle-zSide*.37],.038,m.steel)
+      work.rod([xSide*.532,1.404,axle-zSide*.37],tower,.038,m.steel)
+      for(const level of [0,1]){
+        const y=centerY-.113+level*.235
+        for(const dz of [-.24,.24]){
+          const baseY=.775+level*.238
+          work.rod([x,baseY,axle+dz],[xSide*(W-.144),y,axle],.036,m.steel,16)
+          work.rod([x-.037*xSide,baseY,axle+dz],[x+.046*xSide,baseY,axle+dz],.053,m.hub,16)
+          work.rod([x+.046*xSide,baseY,axle+dz],[x+.057*xSide,baseY,axle+dz],.030,m.chrome,8)
+        }
+        work.rod([xSide*(W-.182),y,axle],[xSide*(W-.116),y,axle],.059,m.hub,18)
+      }
+      work.rod([xSide*.144,centerY,axle],[xSide*(W-.160),centerY,axle],.045,m.frame,20)
+      for(const x0 of [.225,W-.311]){
+        for(let k=0;k<6;k++){
+          const a=xSide*(x0+k*.018), b=xSide*(x0+k*.018+.014)
+          work.rod([a,centerY,axle],[b,centerY,axle],.064-k*.003,m.hub,16)
+        }
+      }
+      // An upright carries the wheel hub. Steering and tire roll are separate pivots.
+      const hub=workshop(T,steer)
+      hub.housing([-xSide*.156,0,0],[.085,.306,.135],.035,m.hub)
+      hub.rod([-xSide*.201,0,0],[-xSide*.098,0,0],.088,m.frame,24)
+      hub.rod([-xSide*.205,0,0],[-xSide*.177,0,0],.061,m.steel,24)
+      hub.finish()
+      const lower=[xSide*(W-.245),centerY-.114,axle-zSide*.054]
+      work.rod([xSide*(W-.144),centerY-.113,axle],lower,.041,m.hub)
+      links.push(suspension(T,m,root,new T.Vector3(...tower),new T.Vector3(...lower)))
     }
   }
-  for(const xSide of [-1,1])for(const zSide of [-1,1]){
-    const steer=new T.Group(),tire=wheel(T,m,xSide,far)
-    const radius=far?.65:zSide<0?.677:.643
-    steer.position.set(xSide*W,radius+(far?0:zSide<0?.025:.013),L*zSide);steer.add(tire);root.add(steer)
-    if(!far)tire.scale.set(1.04,radius/.65,radius/.65)
-    wheels.push({steer,tire,xSide,zSide,radius})
-    for(const level of [0,1]){
-      const y=.52+level*.21
-      for(const dz of [-.25,.23]){
-        const baseY=far?y+.12:y+.33
-        arms.rod([xSide*.40,baseY,zSide*(L+.22)+dz],[xSide*(W-.07),y,zSide*L],.038,m.steel)
-        arms.rod([xSide*.36,baseY,zSide*(L+.22)+dz],[xSide*.45,baseY,zSide*(L+.22)+dz],.058,m.hub)
-      }
-    }
-    arms.rod([xSide*.40,far?.62:.80,zSide*L],[xSide*(W-.12),.65,zSide*L],.042,m.frame)
-    if(far)continue
-    const top=new T.Vector3(xSide*(zSide>0?.64:.57),1.46,zSide*(zSide>0?1.79:1.61))
-    const bottom=new T.Vector3(xSide*(W-.24),zSide>0?.53:.57,zSide*(zSide>0?1.72:1.48))
-    const shock=new T.Group();root.add(shock)
-    const mount=workshop(T,shock),length=top.distanceTo(bottom)
-    mount.rod([0,0,0],[0,length,0],.035,m.chrome)
-    mount.rod([0,length*.36,0],[0,length,0],.048,m.hub)
-    for(const h of [.30,.92]){
-      mount.rod([0,length*h-.015,0],[0,length*h+.015,0],.105,m.steel,24)
-      mount.rod([0,length*h-.006,0],[0,length*h+.006,0],.109,m.chrome,24)
-    }
-    const path=[]
-    for(let i=0;i<=126;i++){
-      const a=i/126*Math.PI*2*9
-      path.push(new T.Vector3(.079*Math.cos(a),length*(.32+.60*i/126),.079*Math.sin(a)))
-    }
-    mount.append(new T.TubeGeometry(new T.CatmullRomCurve3(path),144,.015,8,false),m.spring)
-    mount.finish();links.push({bottom,top,shock,length})
-  }
-  arms.finish()
-  return {root,body,wheels,links,W,L,update(t,travel,steering,bounce){
+  work.finish()
+  const up=new T.Vector3(0,1,0)
+  const delta=new T.Vector3()
+  return {root,body,wheels,links,doors,W,L,update(t,travel,steering,bounce){
     body.position.y=bounce
-    for(const {steer,tire,zSide,radius} of wheels){steer.rotation.y=zSide>0?steering:0;tire.rotation.x=travel/radius}
+    for(const {steer,tire,zSide,radius} of wheels){
+      steer.rotation.y=zSide>0?steering:0
+      tire.rotation.x=travel/radius
+    }
     for(const {bottom,top,shock,length} of links){
-      const delta=top.clone().sub(bottom);delta.y+=bounce
-      shock.position.copy(bottom);shock.scale.y=delta.length()/length
-      shock.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize())
+      delta.subVectors(top,bottom)
+      delta.y+=bounce
+      shock.position.copy(bottom)
+      shock.scale.y=delta.length()/length
+      shock.quaternion.setFromUnitVectors(up,delta.normalize())
     }
   }}
 }

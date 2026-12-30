@@ -74,8 +74,8 @@ export function cloudVolume(T,scene,u,far,pending){
             textureLod(smokeField,uv+sun*.85/volSize,0.).r*.53;
          float direct=exp(-shadow*intensity*(chase>.5?3.08:3.50));
          float lit=clamp(.06+direct*(.41+.64*n)+(n-curl(q+sun*.61))*1.34,0.,1.);
-         vec3 low=chase>.5?vec3(.195,.060,.020):vec3(.46,.022,.004);
-         vec3 high=chase>.5?vec3(.99,.66,.39):vec3(1.,.51,.14);
+         vec3 low=chase>.5?vec3(.195,.060,.020):vec3(.39,.015,.003);
+         vec3 high=chase>.5?vec3(.99,.66,.39):vec3(1.,.56,.195);
          vec3 code=mix(low,high,pow(lit,.93));
          float branch=smoothstep(.09,.52,P.y);
          float airy=clamp(aerial*(chase>.5?.56:1.)+branch*(chase>.5?.07:.17),0.,1.);
@@ -85,11 +85,13 @@ export function cloudVolume(T,scene,u,far,pending){
            float oxide=(1.-smoothstep(.13,.70,P.y))*smoothstep(.36,1.48,-local.x);
            float lee=smoothstep(.22,.88,local.x)*(1.-smoothstep(.08,.48,P.y));
            float warm=oxide*(.55+.45*n);
-           code=mix(code,vec3(1.,.34,.045),warm*.63);
+           code=mix(code,vec3(1.,.34,.045),warm*.39);
            code*=mix(vec3(1.),vec3(.46,.23,.13),lee*.80);
            airy*=1.-.65*oxide;
            float band=1.-smoothstep(.44,1.50,P.y);
-           code+=vec3(.105,.021,.008)*band*(.35+.65*n);
+           code+=vec3(.137,.021,.008)*band*(.35+.65*n);
+           // Retain the deep, self-shadowed core at the contact patch.
+           code*=mix(vec3(1.),vec3(.69,.48,.38),oxide*(1.-smoothstep(.07,.21,P.y))*(1.-lit));
          }
          code=mix(code,chase>.5?vec3(.89,.82,.77):vec3(.91,.81,.76),airy);
          if(mode==1)code=vec3(.34+.43*lit);
