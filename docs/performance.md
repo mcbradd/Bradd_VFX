@@ -159,3 +159,18 @@ All 25 paired 1920 × 1080 RGB readbacks matched exactly on an RTX 4090, includi
 ### Redline contact regression
 
 The 28-byte vertex record stores its part ID at byte 25. A remaining float index crossed into the next record. Original and corrected production data produced identical sets of 512 and 2,048 contacts with both mesh transports. A synthetic wheel above a roof exposes the bug that the real car masked. Run `node tools/performance/roof-contacts.mjs` to verify the boundary at part 14.
+
+## GPU timing after iteration four
+
+Chrome on the local RTX 4090, with the original f123f12 and candidate bf4b605 at a 1920 × 1080 viewport. One fresh browser per route and revision recorded 19.5 seconds of playback after a 600 ms settling period. Some unrelated browser fixture and camera tests ran on the same machine. No disjoint queries were reported. WebGL 2 timer queries span the first draw through the end of its animation callback. These durations include GPU waits within that interval and exclude earlier uploads, compositing, startup and other callbacks. Disjoint and unresolved queries earn no credit. The application retains its adaptive rendering behavior. Compare the buffer areas before interpreting the time change. Different Pressure and Surveyor art and motion also affect the results.
+
+| Route | Median GPU ms | p95 GPU ms | Mean buffer pixels | Draw calls per sample | Samples | Discarded or pending |
+|---|---:|---:|---:|---:|---:|---:|
+| Homepage | 4.79 → 4.53 | 7.65 → 7.83 | 1,070,700 → 1,070,700 | 62.03 → 65.50 | 1170 → 1170 | 0 → 0 |
+| Redline | 4.33 → 2.89 | 8.68 → 6.28 | 1,595,552 → 1,595,552 | 61.97 → 64.25 | 1163 → 1159 | 0 → 0 |
+| Tide Pools | 3.32 → 3.06 | 5.18 → 4.09 | 1,010,975 → 1,010,975 | 20.00 → 20.00 | 1170 → 1170 | 0 → 0 |
+| Pressure | 4.50 → 4.48 | 6.23 → 6.41 | 1,239,203 → 1,239,203 | 152.87 → 157.72 | 1170 → 1159 | 0 → 0 |
+| Ashfall | 4.45 → 4.49 | 5.68 → 6.27 | 2,073,600 → 2,073,600 | 7.68 → 7.68 | 1170 → 1170 | 0 → 0 |
+| Surveyor | 4.73 → 4.77 | 7.04 → 7.49 | 849,325 → 849,325 | 265.64 → 390.70 | 1170 → 1167 | 0 → 0 |
+
+Use `node tools/performance/gpu-time.mjs <output-folder> <site-root>` with Playwright, Chrome and EXT_disjoint_timer_query_webgl2. The timestamps measure a frame interval on the GPU beginning at the first instrumented submission. Buffer area is measured on the context, excluding intermediate targets. No scene demonstrated a 90% reduction. Redline showed the largest change in median GPU time, about 33%. One playback sample per build cannot establish a repeatable gain.

@@ -64,3 +64,29 @@ Profile exact lossless compression of the 64³ RGBA turbulence field, HDR scanli
 Use the frozen site on port 8411 and candidate on port 8412 with identical GPU, Chrome, DPR, working set and camera state. Match raw canvas RGB bytes at a forced 1920 × 1080 gate in a test harness, then exercise the adaptive native renderer separately. Record native dimensions, time, pass, controls and renderer. Compare same-build repeats before treating small differences as regressions. Inspect localized, temporal and edge changes. Sampled poses cover the directed sequence, rupture, steam, aperture, all five passes and four variants, eight azimuths, both pitch and zoom limits, route and piston views, extreme terrain, reversed seeks and pauses. These samples cover selected poses. Continuous camera coverage requires an analytic argument for any discarded detail.
 
 Run tools/check-lab.py, tools/check-surveyor.py, tools/check-pressure.py and tools/check-pressure-media.py. Check mobile layout, touch and keyboard controls, context loss recovery, hidden tabs, preview failure and sound. Compare p50 and p95 frame time, GPU time where supported, peak memory, transfer and startup on the same physical GPU. Reject a dropped frame, altered control, mismatched pixel or changed sound clock pending investigation. Keep the original response ledger and rerun the same cases after each measured change.
+
+## Fifth iteration · lossless lighting and turbulence delivery
+
+Pressure and Surveyor use 1024 × 512 Radiance environment maps. Pressure also uploads a 64³ turbulence field. These assets are visible in lighting, reflections and smoke. The optimization preserves every sample, wrap mode, filter, environment rotation, intensity and color space. It changes the bytes sent over the network. It does not shrink the GPU textures, reduce shader samples or remove any geometry.
+
+### Implementation and counterexamples
+
+1. Retain the masters. Decode the Radiance scanlines offline. Store R minus G, G, B minus G and exponent as separate planes of horizontal differences, resetting every row. All arithmetic wraps modulo 256. Store the turbulence field as differences from 256 bytes earlier, including at slice boundaries. Gzip each stream separately.
+2. Read into a bounded buffer and require the exact output length. Reconstruct interleaved RGBE with the original header or the raw turbulence bytes. Verify SHA-256 over that representation. A valid gzip checksum is insufficient to detect a stream generated from the wrong scene version.
+3. Use the vendored HDRLoader.createDataTexture. Its native parser and texture configuration preserve conversion to half floats, clamping, linear filtering, orientation, and mipmap policy. A flat RGBE file beginning with an apparent scanline marker can be misread as RLE. Reject that case at pack time. Keep one common.js module instance so scene state is shared. A cached common module without the optional decoder must still allow the original flow request.
+4. On a missing capability, invalid data, network failure or stalled request, retain the original asset path. A failed attempt can cost extra bytes or up to twelve seconds of waiting. Packed transport also adds transient CPU memory for reconstruction. Neither expense is a saving.
+5. To regenerate, run `python tools/pack-lighting.py` with NumPy installed, review the printed hashes against common.js, then run `python tools/pack-lighting.py --check`. The check compares inflated payloads so a different zlib version can produce different valid gzip streams.
+
+### Evidence
+
+| Asset | Master gzip bytes | Packed bytes | Reduction |
+| --- | ---: | ---: | ---: |
+| Foundry lighting | 1,476,672 | 1,135,264 | 23.1% |
+| Coastal lighting | 1,100,387 | 840,529 | 23.6% |
+| Boiler flow | 991,945 | 794,235 | 19.9% |
+
+The reference column measures offline gzip on the original files. Browser transfer includes response headers and can differ. These are individual asset reductions. They do not establish a scene-wide reduction.
+
+Run `node tools/performance/lighting.mjs <site-root>` with Playwright and Chrome. The fixture compares all 2,097,152 half-float components per environment and all 1,048,576 flow bytes against the real source loaders. It checks texture settings and the actual atmosphere uniform in eight conditions. Normal, missing, damaged, wrong content with valid gzip, truncated, overlong, missing decompression support and missing hashing support all passed locally. The fallback cases requested each original once.
+
+The 1080p comparison matched all 39 Pressure frames exactly. Across 32 Surveyor frames the strict RGB comparison flagged 64 pixels with a maximum channel difference of one level. Repeating the unmodified reference flagged 57 pixels at the same maximum difference. This is consistent with renderer variance, and does not establish exact pixel identity. The desktop lab run passed eight studies before Arc failed its replay hash. The reference also failed an Arc reset hash. The candidate passed an isolated Arc rerun, and both builds passed Arc with the software renderer at desktop and mobile sizes. All nine mobile cases passed in a separate hardware run.

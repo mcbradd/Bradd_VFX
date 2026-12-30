@@ -25,8 +25,57 @@ export function key(color,intensity,position,area=7){
 }
 const textures=new T.TextureLoader()
 let loader
+const digests={
+ industrial_workshop_foundry:'2b2eeb970d19a57c88088deb93c8448f2fa276db6bfb1bb8c218815212978e21',
+ coastal_rocks:'4803ec6064bf0ae18647e0fbf4c07429053b5b42d5f9f7e7706c167c0d66559c',
+ 'boiler-flow':'0df7e369a048b4d84fc23cb7827d15eabc43f46613fc3dbf52a5386c7fda3454'
+}
+// The packed files are optional. Only hand the renderer verified full-size data.
+export async function unpackLighting(name){
+ const expected=digests[name]
+ if(!expected||!globalThis.crypto?.subtle||!globalThis.DecompressionStream)return null
+ const controller=new AbortController()
+ const deadline=setTimeout(()=>controller.abort(),12000)
+ try{
+  const url=new URL('./assets/'+name+'.delta.gz?v='+expected.slice(0,12),import.meta.url)
+  const response=await fetch(url,{signal:controller.signal})
+  if(!response.ok||!response.body)return null
+  const flow=name==='boiler-flow',pixels=flow?64**3:1024*512
+  const bytes=new Uint8Array(pixels*4)
+  const reader=response.body.pipeThrough(new DecompressionStream('gzip')).getReader()
+  let offset=0
+  while(true){
+   const {done,value}=await reader.read()
+   if(done)break
+   bytes.set(value,offset)
+   offset+=value.length
+  }
+  if(offset!==bytes.length)return null
+  let out=bytes
+  if(flow){
+   // One row of 64 RGBA texels. Differences wrap modulo 256.
+   for(let i=256;i<bytes.length;i++)bytes[i]+=bytes[i-256]
+  }else{
+   // Preserve HDRLoader's exact RGBE to half-float conversion.
+   const header=new TextEncoder().encode('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 512 +X 1024\n')
+   out=new Uint8Array(header.length+bytes.length)
+   out.set(header)
+   let r=0,g=0,b=0,e=0
+   for(let i=0,j=header.length;i<pixels;i++,j+=4){
+    if(!(i%1024))r=g=b=e=0
+    r+=bytes[i];g+=bytes[i+pixels];b+=bytes[i+2*pixels];e+=bytes[i+3*pixels]
+    out[j]=r+g;out[j+1]=g;out[j+2]=b+g;out[j+3]=e
+   }
+  }
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',out))
+  return Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')===expected?out:null
+ }catch{return null}
+ finally{clearTimeout(deadline);controller.abort()}
+}
 export async function environment(name,intensity=1,brightness=1,rotation=0){
- const tex=await new HDRLoader().loadAsync('assets/'+name+'.hdr')
+ const loader=new HDRLoader()
+ const data=await unpackLighting(name)
+ const tex=data?loader.createDataTexture(data.buffer):await loader.loadAsync('assets/'+name+'.hdr')
  tex.mapping=T.EquirectangularReflectionMapping
  scene.background=scene.environment=tex
  scene.environmentIntensity=intensity;scene.backgroundIntensity=brightness

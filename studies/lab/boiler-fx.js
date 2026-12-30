@@ -1,3 +1,4 @@
+import * as shared from './common.js'
 import {T,V,shader} from './common.js'
 import {vesselInverse,frontVent,flue,seamHeight} from './boiler-motion.js?v=pressure8r'
 import {cinders} from './boiler-cinders.js?v=pressure8r'
@@ -1077,9 +1078,12 @@ void main(){
 }`
 
 export async function atmosphere(){
- const data=await fetch(new URL('./assets/boiler-flow.rgba',import.meta.url))
- if(!data.ok)throw new Error(`Boiler flow request failed (${data.status})`)
- const bytes=new Uint8Array(await data.arrayBuffer())
+ let bytes=await shared.unpackLighting?.('boiler-flow')
+ if(!bytes){
+  const data=await fetch(new URL('./assets/boiler-flow.rgba',import.meta.url))
+  if(!data.ok)throw new Error(`Boiler flow request failed (${data.status})`)
+  bytes=new Uint8Array(await data.arrayBuffer())
+ }
  if(bytes.byteLength!==64**3*4)throw new Error('Missing or incomplete boiler turbulence field')
  const field=new T.Data3DTexture(bytes,64,64,64)
  field.format=T.RGBAFormat
