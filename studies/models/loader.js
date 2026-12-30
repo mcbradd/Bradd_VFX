@@ -11,23 +11,31 @@ async function unpack(file){
 // The four streams share a revision and the first eight bytes of the
 // original indexed mesh digest. Keep the fallback independent of these files.
 async function pressureMesh(){
-  const count=368417,triangles=531414,version=1
+  const count=368417,triangles=531414,version=2
   const digest=[0x14,0x72,0x9c,0x23,0x32,0x90,0x22,0x91]
   const out=new Uint8Array(8+12*(count+triangles))
   const header=new Uint32Array(out.buffer,0,2)
   header[0]=count|0x80000000
   header[1]=triangles
+  const cuts=[0,117100,208000,297500,count]
   const controller=new AbortController()
   async function readPart(i){
-    const stream=await meshStream('pressure-'+i+'.pred?v='+version,controller.signal)
+    const stream=await meshStream('pressure-'+i+'.repeat?v='+version,controller.signal)
     const reader=stream.getReader()
     const expected=[...out.subarray(0,8),version,i,...digest]
-    const start=8+12*Math.floor(i*count/3)
-    const stride=i===3?4:12
-    const lanes=i===3?2:12
-    const records=i===3?3*triangles:Math.floor((i+1)*count/3)-Math.floor(i*count/3)
-    const end=start+records*stride
+    let start=8+12*cuts[i],stride=12,lanes=12
+    let end=8+12*cuts[i+1]
     let prefix=0,lane=0,dst=start
+    function advance(){
+      if(++lane===lanes&&i===3&&stride===12){
+        start=end
+        end=out.length
+        lanes=2
+        stride=4
+        lane=0
+      }
+      dst=start+lane
+    }
     while(true){
       const {value,done}=await reader.read()
       if(done)break
@@ -39,7 +47,7 @@ async function pressureMesh(){
         if(lane>=lanes)throw Error('Oversized suit part')
         const stop=Math.min(value.length,j+Math.ceil((end-dst)/stride))
         for(;j<stop;j++,dst+=stride)out[dst]=value[j]
-        if(dst>=end)dst=start+(++lane)
+        if(dst>=end)advance()
       }
     }
     if(lane!==lanes)throw Error('Incomplete suit part')
@@ -78,9 +86,20 @@ function restorePressure(out,count,triangles){
     while(frontier<=last){
       const prior=first<frontier?first:frontier-1
       const pos=6*frontier,ref=6*prior
-      for(let k=0;k<3;k++){
-        const code=positions[pos+k]
-        positions[pos+k]=((code>>>1)^-(code&1))+(prior<0?0:positions[ref+k])
+      // A reserved high bit marks an identical earlier position. The
+      // normal and material fields still use the first triangle predictor.
+      if(positions[pos+2]===0x8000){
+        const low=positions[pos],middle=positions[pos+1]
+        const distance=(low&255)|(middle<<8)|((low>>>8)<<16)
+        if(middle>255||!distance||distance>frontier)throw Error('Invalid suit position')
+        const source=pos-6*distance
+        for(let k=0;k<3;k++)positions[pos+k]=positions[source+k]
+      }else{
+        if(positions[pos+2]&0x8000)throw Error('Invalid suit position marker')
+        for(let k=0;k<3;k++){
+          const code=positions[pos+k]
+          positions[pos+k]=((code>>>1)^-(code&1))+(prior<0?0:positions[ref+k])
+        }
       }
       const base=8+12*frontier,source=8+12*prior
       for(let k=6;k<12;k++){
@@ -122,6 +141,46 @@ export async function loadMesh(gl,name){
   return upload(gl)
 }
 
+// Each triangle needs one of each edge basis. Their minimum is symmetric.
+// Reuse an existing record where possible without moving any corner.
+function pressureWire(vertices,indices){
+  const slots=new Uint32Array(vertices.length/4)
+  const next=[0,1,2]
+  const order=new Uint32Array(indices.length)
+  function assign(key,color){
+    const slot=key+color
+    if(!slots[slot]){
+      slots[slot]=next[color]+1
+      next[color]+=3
+    }
+    return slots[slot]-1
+  }
+  for(let j=0;j<indices.length;j+=3){
+    const a=indices[j]*3,b=indices[j+1]*3,c=indices[j+2]*3
+    let score=-1,x=0,y=1
+    for(let i=0;i<3&&score<3;i++){
+      for(let k=0;k<3;k++){
+        if(i===k)continue
+        const reuse=Number(!!slots[a+i])+Number(!!slots[b+k])+Number(!!slots[c+3-i-k])
+        if(reuse>score){score=reuse;x=i;y=k}
+      }
+    }
+    order[j]=assign(a,x)
+    order[j+1]=assign(b,y)
+    order[j+2]=assign(c,3-x-y)
+  }
+  const original=new Uint32Array(vertices.buffer,vertices.byteOffset,vertices.byteLength/4)
+  const packed=new Uint32Array((Math.max(...next)-2)*3)
+  for(let i=0;i<slots.length;i++){
+    if(!slots[i])continue
+    const from=i-i%3,to=(slots[i]-1)*3
+    packed[to]=original[from]
+    packed[to+1]=original[from+1]
+    packed[to+2]=original[from+2]
+  }
+  return {vertices:packed,indices:order}
+}
+
 function uploadMesh(gl,vertices,indices,glassEnd){
   function bind(data){
     const vao=gl.createVertexArray()
@@ -149,6 +208,12 @@ function uploadMesh(gl,vertices,indices,glassEnd){
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LESS)
     if(pass===4){
+      if(!inspection&&glassEnd){
+        const wire=pressureWire(vertices,indices)
+        inspection=bind(wire.vertices)
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,wire.indices,gl.STATIC_DRAW)
+      }
       if(!inspection){
         const buffer=new Uint32Array(indices.length*3)
         const xyz=new Uint32Array(vertices.buffer,vertices.byteOffset,vertices.byteLength/4)
@@ -161,7 +226,8 @@ function uploadMesh(gl,vertices,indices,glassEnd){
         inspection=bind(buffer)
       }
       gl.bindVertexArray(inspection)
-      gl.drawArrays(gl.TRIANGLES,first,count)
+      if(glassEnd)gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,first*indices.BYTES_PER_ELEMENT)
+      else gl.drawArrays(gl.TRIANGLES,first,count)
     }else{
       gl.bindVertexArray(normal)
       gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,first*indices.BYTES_PER_ELEMENT)

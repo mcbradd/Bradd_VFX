@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. Ashfall uses the hash route. Keep those links in the audit, including that hash. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iteration 26
+
+[Ashfall suit delivery and wireframe inspection](perf-iteration26.md#ashfall-suit-delivery-and-wireframe-inspection) covers the lossless mesh format, first inspection, camera comparison and launch tests. The same investigation records the [Surveyor buffer tradeoff](perf-iteration26.md#surveyor-preview) and [Pressure compiler and depth failures](perf-iteration26.md#pressure-volume-stages).
+
 ## Iterations 24 and 25
 
 The [Pressure and Redline trials](perf-trials.md) explain why a faster compiler trace and fewer vertex submissions did not justify a renderer change. The [transfer budgets](perf-trials.md#what-the-current-transfer-budgets-require) quantify the minimum scope of delivery changes on each route.
