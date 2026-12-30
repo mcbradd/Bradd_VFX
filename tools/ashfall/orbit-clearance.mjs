@@ -5,6 +5,8 @@
 import {readFileSync} from 'node:fs'
 import {stageSpace} from '../../studies/ashfall/stage-space.js'
 
+import {channelProfile} from '../../studies/ashfall/ground.js'
+
 const poses=JSON.parse(readFileSync(new URL('../../studies/ashfall/pose.json',import.meta.url)))
 if(poses.length!==361)throw Error('Expected 361 measured poses')
 const {sin,cos,min,max,abs,hypot,PI,floor}=Math
@@ -45,21 +47,21 @@ function vertex(x,z,r){
   const detail=(rough+crag)*.18+.064*Math.exp(-stream*7)
   // Mirror channelsAt and the bank displacement in ground.js. Only the
   // boot contact weight changes during the shot.
-  const bend=rock(1.3,3)*.44
-  const line=1.78+.52*cos(1.66*(z-1.48))+.102*(z-5)+bend
-    +.48*(1-smooth(2.1,4,z))-.58*smooth(5.2,8.2,z)+.42*smooth(14,20,z)
-  const branch=x-1.13+.34*sin(z*1.83-2.82)+bend
-  const split=abs(branch)+.149+max(0,z-3.38)
-  const river=mix(stream,min(abs(x-line),split),smooth(.5,2,z))
-  const basin=-.135*z+.29-.29*smooth(8,15,z)
-  const bed=1-smooth(.3,1.1,river)
+  const [x0,w0,x1,w1]=channelProfile(z)
+  const bend=rock(1.3,3)*.12
+  const river=mix(stream,max(0,min(abs(x-x0+bend)-w0,abs(x-x1-bend)-w1)+.16),smooth(.6,1.93,z))
+  const basin=-.135*z+.29+.23*smooth(6.6,13,z)
+  const bed=1-smooth(.21,.82,river)
   const shelf=smooth(.25,1.24,river)
   const cliff=smooth(.1,1.55,river)
   const lip=smooth(.35,.75,river)*(1-smooth(.8,1.85,river))
   const raised=.33*cliff+.12*lip+.31*crag+.49*rough
-  const wall=raised*(.38+.62*smooth(1.7,3,x))
-    +smooth(1.4,4.6,river)*(.24+.72*crag+.95*rock(.48,1))
-  const bankWeight=smooth(1.55,3.1,z)*(1-smooth(15,21,r))
+  const wall=raised*(.30+.67*smooth(1.19,3,x))
+    +smooth(1.4,4.6,river)*(.24+.55*crag+.8*rock(.48,1))
+    +smooth(1.55,3.3,x)*smooth(4.,7.6,r)*(.062+.28*rough)
+    -.21*smooth(1.35,3.15,-x)*smooth(3.6,8.,r)
+    -.265*smooth(1.74,3.61,x)*smooth(4.9,7.31,z)
+  const bankWeight=smooth(1.15,2.48,z)*(1-smooth(15,21,r))
   const bankHeight=basin-wall*(1-bed)-.05*shelf
   return {x,z,r,pad,base,detail,bankWeight,bankHeight}
 }

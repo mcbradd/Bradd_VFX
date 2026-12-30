@@ -148,6 +148,11 @@ def shoulder(f,s):
     flex+=7*wave(f,32,49,76,95)+9*wave(f,170,189,193,210)
     swing+=3*wave(f,35,54,78,98)+25*smooth(310,331,f)
     spread-=5*smooth(310,331,f)
+    if s>0:
+        # The near elbow comes forward as the wrist clears the belt.
+        axial-=10*wave(f,201,225,300,325)
+        swing+=6*wave(f,211,232,295,330)
+        flex+=6*wave(f,211,235,302,329)
     m=mirror(s)
     # Flexion is forward around -X in body space, -Z on the sleeve pattern.
     return m.T@rz(s*spread)@rx(-swing)@ry(-s*axial)@m,flex,roll
@@ -167,6 +172,9 @@ def evaluate(f,arm,drivers=()):
     def axes(k):return world[k][:3,:3]
     turn_body=-74.5+62*smooth(75,110,f)-42*smooth(155,198,f)-3*smooth(240,279,f)+8*smooth(295,329,f)
     turn_body-=15*wave(f,89,107,110,134)-2*wave(f,236,260,288,313)
+    # Carry the near shoulder into profile when the astronaut looks
+    # back at the hatch. Hold the tilt long enough for the second blast.
+    turn_body-=7*wave(f,90,105,119,143)+12*wave(f,201,227,304,334)
     walkback=smooth(24,101,f)
     take=1-smooth(15,41,f)
     recoil=wave(f,174,199,210,259)
@@ -180,30 +188,44 @@ def evaluate(f,arm,drivers=()):
     # Push the hips back as the shoulders drop, with the boots still planted.
     root[0]+=89*wave(f,230,261,274,301)+66*bow
     root[2]-=44*bow
-    height=1012-11*recoil-29*bow
-    for name,s in SIDES.items():
-        delta=(root+pelvis@np.array([121*s,0,0])-boots[name])[[0,2]]
-        height=min(height,132+np.sqrt(883**2-delta@delta))
-    root[1]=height
-    place('hips',pelvis,root)
     lean=8.4*take-12*recoil-4.4*up+38*bow-2.3*(1-take)
     lean-=4.5*wave(f,164,181,192,202)
     lean+=5*wave(f,192,208,223,242)
     waist=ry(blend(hip_yaw,turn_body,.56))@rx(lean)@rz(gait*1.5)
     chest=ry(turn_body)@rx(lean*1.23)@rz(gait*2.1-2.7*recoil)
+    # The carrier spans the waist and hip belts. Bow from the hips,
+    # limiting lumbar flexion so the hard returns pass over the flaps.
+    # Settle the pelvis back over the planted feet during the reach.
+    natural=waist
+    carried=spin(waist,chest,.82)
+    support=spin(pelvis,carried,.94)
+    shift=200*(pelvis-support)@Y+250*(natural-carried)@Y
+    root+=shift*(take+.71*bow)
+    waist=carried
+    pelvis=support
+    height=1012-11*recoil-29*bow+shift[1]*(take+.71*bow)
+    for name,s in SIDES.items():
+        delta=(root+pelvis@np.array([121*s,-20,0])-boots[name])[[0,2]]
+        height=min(height,132+np.sqrt(883**2-delta@delta))
+    root[1]=height
+    place('hips',pelvis,root)
     place('waist',pelvis.T@waist)
     place('chest',waist.T@chest)
     glance=-79+72*smooth(82,108,f)+7*smooth(109,135,f)-70*smooth(150,184,f)
     glance+=12*wave(f,38,55,78,90)
     glance+=15*wave(f,201,227,278,303)+26*bow
     limit=37-11*bow
-    glance=np.clip(glance,turn_body-limit,turn_body+limit)
     tilt=16+3*take-29*wave(f,32,81,105,128)-46*up-25*recoil+48*bow
     tilt+=5*wave(f,239,264,287,310)
+    # Tuck the chin during the upward glance. Let the returning gaze
+    # lead the chest toward the window through the recovery.
+    tilt+=8*wave(f,76,103,117,142)-7*wave(f,193,219,292,314)
+    glance-=11*wave(f,197,221,285,309)
+    glance=np.clip(glance,turn_body-limit,turn_body+limit)
     head=ry(glance)@rx(tilt)@rz(4*recoil-3*bow)
     neck=spin(chest,head,.49)
     place('neck',chest.T@neck)
-    place('head',neck.T@head, np.array([0.,156.+5*up-6*take,-24.*take]))
+    place('head',neck.T@head, np.array([0.,151.+up-take,-24.*take]))
     for prefix,s in SIDES.items():
         hip=root+pelvis@tracks['thigh'+prefix][0]
         thigh,shin=solve_leg(hip,boots[prefix],hip_yaw,s)

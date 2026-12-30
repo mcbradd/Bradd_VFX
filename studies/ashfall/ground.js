@@ -1,3 +1,49 @@
+// Station along the valley, centre and half width of each channel in metres.
+// The secondary spill winds through the clinker on the east bank. Both beds
+// are part of the same relief from every viewpoint, including under the lab.
+const beds=[
+ [0,2.82,.26,3.48,.13],[1.20,2.52,.33,2.98,.14],[1.6,1.88,.53,2.81,.11],
+ [1.96,2.15,.51,2.79,.11],[2.25,2.22,.55,2.87,.11],[2.64,1.96,.52,2.59,.09],
+ [3.,1.73,.41,2.28,.11],[3.30,1.46,.37,1.95,.13],[3.58,.99,.32,1.63,.16],
+ [3.98,.66,.204,1.41,.18],[4.36,.62,.157,1.51,.13],[4.74,.789,.151,1.92,.18],
+ [5.04,.946,.139,2.36,.19],[5.32,.903,.143,2.64,.18],[5.83,.69,.17,2.79,.24],
+ [6.12,.785,.14,2.63,.19],[6.65,1.23,.15,2.27,.15],[7.,1.369,.18,2.13,.16],
+ [7.45,1.31,.19,2.34,.135],[8.,1.61,.18,2.70,.19],[8.54,1.89,.22,3.35,.19],
+ [8.98,1.63,.19,3.75,.155],[9.53,1.24,.18,3.62,.13],[10.35,1.56,.218,3.91,.22],
+ [11.27,2.03,.29,4.45,.23],[12.57,1.7,.29,4.31,.28],[14.9,2.9,.28,4.94,.31],
+ [17.,3.62,.22,4.73,.10],[20.,3.36,.08,4.57,.09]
+]
+const width=1024
+function makeBeds(){
+ const data=new Float32Array(4*width)
+ let j=0
+ for(let i=0;i<width;i++){
+   const z=i*20/(width-1)
+   while(z>beds[j+1][0])j++
+   const a=beds[j],b=beds[j+1],c=beds[Math.max(0,j-1)],d=beds[Math.min(beds.length-1,j+2)]
+   const span=b[0]-a[0],u=(z-a[0])/span
+   for(let k=1;k<=4;k++){
+     const v=(b[k]-c[k])/(b[0]-c[0]),w=(d[k]-a[k])/(d[0]-a[0])
+     data[4*i+k-1]=a[k]+(b[k]-a[k])*u*u*(3-2*u)+span*u*(1-u)*((1-u)*v-u*w)
+   }
+ }
+ return data
+}
+const bedData=makeBeds()
+// Match the two nearest-filter samples read in the vertex and fragment stages.
+export function channelProfile(z){
+ const u=Math.max(0,Math.min(width-1,z*(width-1)/20))
+ const i=Math.min(width-2,Math.floor(u)),v=u-i
+ return [0,1,2,3].map(k=>bedData[i*4+k]*(1-v)+bedData[i*4+4+k]*v)
+}
+const channels=`
+uniform highp sampler2D beds;
+vec4 profile(float z){
+ float u=clamp(z*(1023./20.),0.,1023.);
+ int i=min(1022,int(u));
+ return mix(texelFetch(beds,ivec2(i,0),0),texelFetch(beds,ivec2(i+1,0),0),u-float(i));
+}
+`
 // The ground is modelled in metres around the feet. A common surface drives
 // the apron, loose clinker and the footing so that their contact stays fixed.
 const vertex = `
@@ -5,6 +51,7 @@ layout(location=0) in vec3 mesh;
 layout(location=1) in vec4 placement;
 layout(location=2) in vec4 detail;
 uniform sampler3D field;
+${channels}
 uniform int part;
 out vec3 asset;
 out vec3 stagePoint;
@@ -31,18 +78,11 @@ float stream(vec2 q) {
 // The meanders and embankment share a distance field. The wider
 // bends in the distance sit behind the throat of the valley, beside the cone.
 float channelsAt(vec2 q){
- float z=q.y;
- float bend=rock(q*1.3,3.)*.44;
- float x=1.78+.52*cos(1.66*(z-1.48))+.102*(z-5.)+bend;
- x+=.48*(1.-smoothstep(2.1,4.,z));
- x-=.58*smoothstep(5.2,8.2,z);
- x+=.42*smoothstep(14.,20.,z);
- float mainLine=q.x-x;
- float branch=q.x-1.13+.34*sin(z*1.83-2.82)+bend;
- float split=abs(branch)+.149+max(0.,z-3.38);
- float approach=smoothstep(.5,2.,z);
- float valley=min(abs(mainLine),split);
- return mix(stream(q),valley,approach);
+ vec4 banks=profile(q.y);
+ float bend=rock(q*1.3,3.)*.12;
+ float thalweg=abs(q.x-banks.x+bend)-banks.y;
+ float overflow=abs(q.x-banks.z-bend)-banks.w;
+ return mix(stream(q),max(0.,min(thalweg,overflow)+.16),smoothstep(.6,1.93,q.y));
 }
 float height(vec2 q) {
  float radius=length(q);
@@ -58,16 +98,22 @@ float height(vec2 q) {
  y+=.064*exp(-stream(q)*7.)*foot;
  // Hold the measured floor under the lab and both boots.
  float river=channelsAt(q);
- float nearBank=smoothstep(1.55,3.1,q.y)*foot;
- float basin=-.135*q.y+.29-.29*smoothstep(8.,15.,q.y);
- float bed=1.-smoothstep(.3,1.1,river);
+ float nearBank=smoothstep(1.15,2.48,q.y)*foot;
+ float basin=-.135*q.y+.29+.23*smoothstep(6.6,13.,q.y);
+ float bed=1.-smoothstep(.21,.82,river);
  float shelf=smoothstep(.25,1.24,river);
  float cliff=smoothstep(.1,1.55,river);
  float lip=smoothstep(.35,.75,river)*(1.-smoothstep(.8,1.85,river));
  float raised=.33*cliff+.12*lip+.31*crag+.49*rough;
- float wall=raised*(.38+.62*smoothstep(1.7,3.,q.x));
+ float wall=raised*(.30+.67*smoothstep(1.19,3.,q.x));
  // Leave the throat open and break up the distant benches on either side.
- wall+=smoothstep(1.4,4.6,river)*(.24+.72*crag+.95*rock(q*.48,1.));
+ wall+=smoothstep(1.4,4.6,river)*(.24+.55*crag+.8*rock(q*.48,1.));
+ // Crusted shelves climb towards the eastern wall. Keep the lower flank
+ // of the volcano clear of the apron and let the west cut fall away.
+ wall+=smoothstep(1.55,3.3,q.x)*smoothstep(4.,7.6,radius)*(.062+.28*rough);
+ wall-=.21*smoothstep(1.35,3.15,-q.x)*smoothstep(3.6,8.,radius);
+ // A lower saddle exposes the talus at the foot of the cone.
+ wall-=.265*smoothstep(1.74,3.61,q.x)*smoothstep(4.9,7.31,q.y);
  float apron=1.-smoothstep(15.,21.,radius);
  y=mix(y,basin-wall*(1.-bed),nearBank*apron);
  y-=.05*shelf*nearBank*apron;
@@ -110,6 +156,7 @@ void main(){
 
 const fragment = `
 uniform sampler3D field;
+${channels}
 uniform int part;
 in vec3 asset;
 in vec3 stagePoint;
@@ -129,6 +176,36 @@ float relief(vec2 uv){
 float boxField(vec2 p,vec2 size) {
  vec2 a=abs(p)-size;
  return length(max(a,0.))+min(0.,max(a.x,a.y));
+}
+// Evaluate a branch in its own flow coordinates. Interpolating the
+// signed offsets across the divide would create a third glowing seam.
+vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float detail){
+   float t=frame*.016*flow;
+   float a=fract(t*.71),b=fract(a+.5);
+   vec2 uvFlow=vec2(v*14.,q.y*2.65);
+   float e=fieldAt(vec3(uvFlow+vec2(0.,a*3.),2.));
+   float core=fieldAt(vec3(uvFlow+vec2(0.,b*3.),2.));
+   float folds=mix(e,core,abs(2.*a-1.));
+   // A pair of softened noise contours splits the crust into islands.
+   // Advect both samples down-slope, blending at the phase wrap.
+   vec2 cell=uvFlow*vec2(.81,3.1)+vec2(2.*seam,1.4*grit);
+   float lx=fieldAt(vec3(cell+vec2(0.,a*5.3),9.));
+   float ly=fieldAt(vec3(cell+vec2(0.,b*5.3),9.));
+   float rafts=mix(lx,ly,abs(2.*a-1.));
+   float crossFlow=v+.078*seam+.041*grit+.064*(rough-.5)+.09*(folds-.5);
+   float d=abs(crossFlow);
+   float riverEdge=width-d;
+   float band=smoothstep(-.09,.07,riverEdge);
+   float side=exp(-abs(riverEdge)*5.);
+   float vein=abs(folds*.76+rafts*.24+.29*grit-.49);
+   float ropes=exp(-vein*16.);
+   float crust=smoothstep(.32,.64,folds*.41+grit*.17+.24*rough+.32*rafts);
+   float lip=exp(-abs(riverEdge)*26.);
+   float strand=exp(-abs(riverEdge-.066-.11*(rafts-.5))*39.);
+   float hot=band*(.042+.085*folds+.81*ropes)*(1.-.97*crust);
+   hot*=.46+.64*rafts;
+   hot+=(.65*lip+.27*strand)*(.19+.71*rafts+.39*detail-.34*crust);
+   return vec2(max(0.,hot),side);
 }
 float boot(vec2 r){
  float spread=dot(r,r*vec2(53.,26.));
@@ -186,53 +263,60 @@ void main(){
    c+=vec3(.57,.25,.132)*pow(rim,6.)*edge;
    c+=vec3(.067,.054,.049)*shadow*edge;
    c+=vec3(.39,.19,.088)*smoothstep(.62,.83,detail)*rim*shadow;
+   float slab=fieldAt(vec3(q*3.24,9.));
+   float chipRim=pow(max(dot(n,normalize(vec3(.29,-.32,.93))),0.),7.);
+   c+=vec3(.72,.38,.19)*chipRim*(.24+.86*detail);
+   c*=.83+.42*slab;
    c*=1.-clamp(occlusion,0.,.87);
    c*=.54+.56*smoothstep(.06,.55,river);
    float crack=abs(fieldAt(vec3(q*1.67,5.))-.5+.16*grit);
    float sparks=exp(-abs(chip-.55)*43.)*smoothstep(.55,.69,detail);
    c+=vec3(.67,.21,.056)*sparks*exp(-river*1.63);
    float fissures=exp(-crack*55.)*smoothstep(.5,.8,chip);
-   float width=.122+.125*dark+.13*grit;
-   float channel=width-river+.092*(rough-.5)+grit*.077;
-   float mask=smoothstep(.04,.56,footing)*smoothstep(2.,3.2,distance);
-   float band=smoothstep(-.035,.045,channel)*mask;
-   float side=exp(-abs(channel)*4.6)*mask;
-   // Two phases of elongated streaks pull apart as the crust cools.
-   float t=frame*.013*flow;
-   float v=river;
-   float along=q.y+q.x*.28;
-   float bend=fieldAt(vec3(q*4.1,8.))-.5;
-   v+=.063*bend+.026*grit+.033*(rough-.5);
-   vec2 uvFlow=vec2(v*19.,along*2.65);
-   float a=fract(t*.71);
-   float b=fract(a+.5);
-   float e=fieldAt(vec3(uvFlow+vec2(0.,a*3.),2.));
-   float core=fieldAt(vec3(uvFlow+vec2(0.,b*3.),2.));
-   float folds=mix(e,core,abs(2.*a-1.));
-   float wave=abs(sin(v*36.+(folds-.5)*3.3+grit*.72));
-   float ropes=exp(-wave*3.2);
-   float crust=smoothstep(.31,.71,folds*.63+grit*.14+.23*rough+.14*dark);
-   float lip=exp(-abs(channel)*28.);
-   float slag=smoothstep(.22,.61,rough+.42*bend+.23*grit);
-   float ash=smoothstep(44.,94.,frame);
-   float hot=band*(.059+.21*folds+1.24*ropes)*(1.-.74*crust)*(.38+.62*slag)+.46*lip*mask;
-   hot*=1.-.32*ash;
-   hot+=fissures*.21*smoothstep(1.25,4.,distance);
-   if(part==1)hot*=.15;
+   // The banks and the relief share two cubic channels. Molten threads
+   // diverge around cooling slabs and overlap again below the falls.
+   vec4 banks=profile(q.y);
+   float seam=fieldAt(vec3(q*4.1,8.))-.5;
+   float bend=.12*(fieldAt(vec3(q*1.3,3.))-.5);
+   vec2 offset=vec2(q.x-banks.x+bend,q.x-banks.z-bend);
+   float edgeBlend=smoothstep(.6,1.93,q.y);
+   float mask=smoothstep(.04,.56,footing)*smoothstep(1.8,2.5,distance);
+   float ash=smoothstep(43.,93.,frame);
+   // The overflow cools first. Blend emissive intensity only within
+   // the narrow strip where both branches meet on the same bank.
+   vec2 v=mix(vec2(river),offset,edgeBlend);
+   vec2 width=mix(vec2(.18),banks.yw,edgeBlend);
+   vec2 bank=abs(offset)-banks.yw;
+   float divide=smoothstep(-.075,.075,bank.x-bank.y);
+   float supply=1.02+.052*smoothstep(5.,10.,distance);
+   vec2 glow=vec2(0.);
+   if(divide<1.)glow+=(1.-divide)*supply*molten(v.x,width.x,q,seam,grit,rough,detail);
+   if(divide>0.)glow+=divide*mix(1.10,.18,ash)*molten(v.y,width.y,q,seam,grit,rough,detail);
+   float hot=glow.x*mask;
+   float side=glow.y*mask;
+   hot+=fissures*.31*smoothstep(1.25,4.,distance);
+   if(part==1)hot*=.12;
    hot*=.36+1.08*energy;
-   c+=vec3(.8,.189,.029)*side*(.16+.67*rim+.36*shadow)*(.44+energy);
-   c+=vec3(1.72,.45,.031)*hot+vec3(.41,.98,.27)*hot*hot;
-   // Suspended ash builds through the eruption and clears near the bed.
-   float fog=smoothstep(5.,10.,distance);
-   c*=mix(1.13,.76,ash);
-   c+=vec3(.135,.065,.026)*fog*(1.-.65*ash);
+   c+=vec3(.96,.268,.061)*side*(.11+.37*rim+.18*shadow)*(.44+energy);
+   c+=vec3(1.45,.49,.080)*hot+vec3(.39,.75,.34)*hot*hot;
+   float fog=smoothstep(4.5,11.,distance);
+   c*=mix(1.08,.88,ash);
+   c+=vec3(.105,.044,.019)*fog*(1.-.19*ash);
    embers=hot;
  }
  float atmospheric=smoothstep(5.,15.,distance);
  float air=fieldAt(p*2.7);
  float bank=1.-smoothstep(.2,2.3,river);
+ // Warm banks of low-lying dust catch the light between the flows.
+ float dust=smoothstep(5.,10.5,distance)*(.36+.54*air);
+ c+=vec3(.113,.049,.024)*dust;
  vec3 haze=vec3(.65,.32,.15)*(.47+.43*air+.27*bank);
- c=mix(c,haze,atmospheric*.66);
+ c=mix(c,haze,atmospheric*.67);
+ // Light, low-lying wisps collect in hollows. Confine them to the
+ // basalt surface, away from the plinth and moving boots.
+ float ashBed=smoothstep(2.7,5.,distance)*(1.-smoothstep(5.8,9.4,distance));
+ float vapor=fieldAt(vec3(q*1.21+vec2(frame*.0008,0.),15.));
+ c+=vec3(.21,.107,.06)*ashBed*smoothstep(.24,.78,vapor)*smoothstep(1.19,2.8,river);
  int mode=view();
  if(mode==1)c=vec3(.36,.325,.3)*(.42+.74*light)*(1.-occlusion*.34);
  if(mode==4){
@@ -324,7 +408,7 @@ export function createGround(api,noise){
  const shader=program(vertex,fragment);
  let uniforms
  api.afterLinks(()=>{
-   uniforms=Object.fromEntries(['part','field'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+   uniforms=Object.fromEntries(['part','field','beds'].map(k=>[k,gl.getUniformLocation(shader,k)]));
  })
  function mesh(data,instances){
    const vao=gl.createVertexArray();
@@ -347,9 +431,17 @@ export function createGround(api,noise){
    gl.bindVertexArray(null);
    return {vao,count:data.indices.length,instances:instances?instances.length/8:1};
  }
+ const beds=gl.createTexture();
+ gl.bindTexture(gl.TEXTURE_2D,beds);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,width,1,0,gl.RGBA,gl.FLOAT,bedData);
+ for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.NEAREST);
+ gl.bindTexture(gl.TEXTURE_2D,null);
  const meshes=[mesh(makeGroundMesh()),mesh(clinkerMesh(),stones()),mesh(footings())];
  return s=>{
    bind(shader,s);
+   gl.activeTexture(gl.TEXTURE1);
+   gl.bindTexture(gl.TEXTURE_2D,beds);
+   gl.uniform1i(uniforms.beds,1);
    gl.activeTexture(gl.TEXTURE2);
    gl.bindTexture(gl.TEXTURE_3D,noise);
    gl.uniform1i(uniforms.field,2);

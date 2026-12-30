@@ -236,7 +236,7 @@ const resize=()=>{boxKey='';renderer.setSize(canvas.clientWidth,canvas.clientHei
 new ResizeObserver(resize).observe(canvas)
 resize()
 try{
- const g=await new GLTFLoader().loadAsync('./arm.glb?v=6408')
+ const g=await new GLTFLoader().loadAsync('./arm.glb?v=64283')
  state=g.parser.json.extras
  state.mask=atob(state.edges)
  actor=g.scene

@@ -41,16 +41,31 @@ summary=Counter()
 full='hips' in order
 groups=['Pressure_Sleeve','Glove_Liner']
 opposing=['Cup_Shell','Cup_Bezel','Cup_Impact']+[n for n in parts if n.startswith(('Shell_UpperArmPlate','Bracer_Plate','Bracer_Cheek','Bracer_OuterCheek','Bracer_Channel','Bracer_Splint','Bracer_WristSleeve','Shell_UpperArmLiner','Glove_Shell'))]
+interfaces=[]
 if full:
-    # Include both sides of the full take. This pass is a self-intersection
-    # test. The isolated arm sweep below adds selected cross-part checks.
+    # Check moving interfaces in addition to individual meshes. A clear
+    # rest pose does not guarantee the two rows of bags clear on a bow.
+    def pieces(prefix, suffix=None):
+        result=[n for n in parts if n.startswith(prefix) and (not suffix or n.endswith(suffix))]
+        assert result, (prefix,suffix)
+        return result
+    cargo=pieces('Cargo_', ('_Bag','_Flap'))
+    cheek=pieces(('L_Shell_','R_Shell_'), ('FrontCheek','FrontLip'))
+    interfaces=[
+        (pieces(('Breast_Return','Breast_Rib','Sternum_Bridge','Breast_Hem')),cargo),
+        (cargo,pieces('Hip_', ('_Bag','_Flap'))),
+        (cheek,pieces(('Yoke_Web','Yoke_Pad','Breast_Flare','Helmet_BreathingHose'))),
+        (cheek,['L_Pressure_Sleeve','R_Pressure_Sleeve']),
+    ]
     groups=['L_Pressure_Sleeve','R_Pressure_Sleeve','L_Glove_Liner','R_Glove_Liner',
             'LegPressureL','LegPressureR','Helmet_Bellows','Helmet_BreathingHose_L','Helmet_BreathingHose_R']
     opposing=[]
+pairs=[(a,b) for left,right in interfaces for a in left for b in right]
+tracked=sorted(set(groups+opposing).union(n for pair in pairs for n in pair))
 rigid=[k for k in parts if parts[k]["rigid"]]
 for frame in range(len(data['tracks'])):
     m=pose(frame)
-    trees={k:tree(k,m) for k in groups+opposing}
+    trees={k:tree(k,m) for k in tracked}
     # Rigid transforms preserve intersections, so one pose covers each hard part.
     for k in groups+(rigid if frame==0 else []):
         t=geometry[k][1]
@@ -58,7 +73,13 @@ for frame in range(len(data['tracks'])):
         hits=[(a,b) for a,b in bvh.overlap(bvh) if a<b and not set(t[a]).intersection(t[b])]
         if hits:
             failures.append((frame,k,len(hits),hits[0]));summary[k]+=1
-    if full:continue
+    if full:
+        for a,b in pairs:
+            count=len(trees[a].overlap(trees[b]))
+            if count:
+                failures.append((frame,a,b,count))
+                summary[a+' vs '+b]+=1
+        continue
     for k in ['Bracer_Cheek','Bracer_OuterCheek','Bracer_Channel','Bracer_Splint','Bracer_Plate6']:
         for other in ['Cup_Shell','Cup_Bezel','Cup_Impact']:
             hit=trees[k].overlap(trees[other])
@@ -68,6 +89,6 @@ for frame in range(len(data['tracks'])):
         count=len(trees[k].overlap(trees[groups[0]]))
         if count:
             failures.append((frame,k,count));summary[k]+=1
-print('Checked',len(trees),'pieces at',len(data['tracks']),'exposures. Penetrations',summary,'first',failures[:6])
-(work/'clearance.json').write_text(json.dumps(dict(parts=groups+opposing,rigid_at_first_frame=len(rigid),frames=len(data['tracks']),summary=summary,failures=failures),indent=2))
+print('Checked',len(trees),'pieces,',len(pairs),'suit pairs at',len(data['tracks']),'exposures. Penetrations',summary,'first',failures[:6])
+(work/'clearance.json').write_text(json.dumps(dict(parts=tracked,interfaces=pairs,rigid_at_first_frame=len(rigid),frames=len(data['tracks']),summary=summary,failures=failures),indent=2))
 if failures:raise RuntimeError('Pose collisions, see clearance.json')

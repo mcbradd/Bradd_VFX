@@ -2,6 +2,12 @@
 
 [Production register](ashfall.md) · [Measurement notes](ashfall-flight.md)
 
+### Current production findings
+
+* [Suit and test evidence](ashfall-take.md) covers the arm panels, the folded pressure hood and the chest carrier. Test the lower breastplate against the upper pockets and the upper pockets against the hip bags over the whole clip. In this pass the rest fit missed 61 exposures with chest contact and 77 with overlapping bags. Shifting the bend to the hip joints and keeping the two belt rows aligned cleared the measured pairs without scaling rigid parts. Preserve the wrist targets and solve the legs again after adjusting pelvic support.
+* [The valley](ashfall-ground.md) uses two channel curves shared across the terrain, surface emission and camera test. Inspect the shallow saddle from a rear orbit as well as the film camera. Verify that the camera can clear the ridge before adding clinker fragments.
+* [Projectile](../studies/ashfall/meteor.js) and [eruption](../studies/ashfall/vent.js) checks use the native frame clock. Check the area and center of the hot tip separately from the projectile window. A small average color difference can still accompany a displaced tip at the pane.
+
 ### A. Space and exposure
 
 Start with [Field craft, beat matching](field-craft.md#post-10) and the [gallery timing work](perf-gallery.md). Shoot in the existing WebGL2 context. Route the same time, depth convention, pose and camera through diagnostic and shaded passes. One 24 Hz exposure can be presented more than once on a faster panel. At a seek do not integrate forward from the last rendered frame. Quantize at the same source instant for every department. Decode the source matrix explicitly and sample color once in display space. Keep masks, depth and density linear. Avoid applying the gallery's generic film curve a second time to exposed materials.

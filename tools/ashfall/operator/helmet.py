@@ -281,11 +281,11 @@ def collar(mesh):
     def fold(y, depth):
         u = np.clip((y-1530)/160,0,1)
         base = (1-u)**2
-        rx = 83 + 39*base + 10*u**3
-        rz = 91 + 40*base + 16*u**3
+        rx = 86 + 42*base + 7*u**3
+        rz = 93 + 42*base + 14*u**3
         bias = np.sin(2*t+.85*u) + .38*np.sin(5*t-3*u)
         lateral = (np.sin(t+.48)+.34*np.cos(3*t-4*u))*np.sin(u*np.pi)
-        radius = depth*(.84+.23*bias+.20*np.sin(4*t+19*u))+2*bias
+        radius = depth*(.92+.23*bias+.18*np.sin(4*t+19*u))+2*bias
         drift = -19*z*(1-u)+4*bias+14*lateral+2.4*np.sin(2*t-15*u)
         rows.append(np.stack([(rx+radius)*x, y+drift,
                               (rz+radius)*z+9+8*base],axis=-1))

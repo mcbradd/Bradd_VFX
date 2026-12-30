@@ -1,4 +1,4 @@
-import {names,skinBuffer,boneCount,weightCount,tableBytes} from './operator-buffer.js?v=6418'
+import {names,skinBuffer,boneCount,weightCount,tableBytes} from './operator-buffer.js?v=64283'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -165,11 +165,11 @@ void main(){
    vec2 d=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.);
    shade+=.25*texture(depthField,lightCoord+vec3(stepUV*d,0.));
  }
- vec3 h=(.09+.91*shade)*brdf(n,eye,normalize(key),diffuse,f0,rough)*mix(vec3(5.55,3.15,1.58),vec3(3.2,3.12,3.04),studio);
- h+=brdf(n,eye,normalize(fill),diffuse,f0,rough)*mix(vec3(.81,.604,.549),vec3(1.18,1.22,1.31),studio);
- h+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*mix(vec3(4.38,1.93,.91),vec3(2.76,1.65,.9),studio);
+ vec3 h=(.09+.91*shade)*brdf(n,eye,normalize(key),diffuse,f0,rough)*mix(vec3(6.18,3.38,1.68),vec3(3.2,3.12,3.04),studio);
+ h+=brdf(n,eye,normalize(fill),diffuse,f0,rough)*mix(vec3(.63,.437,.378),vec3(1.18,1.22,1.31),studio);
+ h+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*mix(vec3(6.9,3.38,1.32),vec3(2.76,1.65,.9),studio);
  float bounce=pow(max(.0,n.y),2.);
- vec3 sky=mix(vec3(.122,.079,.062),vec3(.24,.253,.29),studio)*(.84-.16*n.y);
+ vec3 sky=mix(vec3(.087,.054,.047),vec3(.24,.253,.29),studio)*(.84-.16*n.y);
  sky+=mix(vec3(.37,.071,.009),vec3(.13,.12,.107),studio)*bounce;
  vec3 lit=h*(.29+.71*ao)+diffuse*sky*ao*(.78+.22*shade);
  lit+=reflectance*fresnel(f0,facing)*ao*(.15+.72*(1.-rough)+.16*metal);
@@ -181,9 +181,9 @@ void main(){
  // Filtered fill from the warm instrument wall and the broad studio cards.
  // The extra grazing response helps separate the folded edges from the seals.
  float welt=pow(1.-facing,3.)*smoothstep(-.28,.76,dot(n,normalize(key)));
- lit+=(1.-studio)*vec3(.45,.217,.102)*welt*(.34+.66*shade)*ao;
+ lit+=(1.-studio)*vec3(.89,.381,.144)*welt*(.34+.66*shade)*ao;
  lit+=studio*vec3(.38,.427,.52)*welt*.23*ao*(1.-.82*textile);
- lit+=diffuse*ao*(1.-studio)*vec3(.103,.057,.041);
+ lit+=diffuse*ao*(1.-studio)*vec3(.079,.043,.029);
  lit*=mix(vec3(.695,.581,.506)+vec3(.26,.26,.26)*smoothstep(.06,.49,max(color.g,color.b)),vec3(1.),studio);
  vec3 c=pow(max(vec3(0.),lit*(1.+lit*.18)/(1.+lit*.72)),vec3(.454545));
  float shell=smoothstep(1.62,1.68,-rest.y)*(1.-studio);
@@ -192,7 +192,13 @@ void main(){
  float grazing=pow(1.-facing,3.)*max(0.,dot(n,normalize(key)));
  c+=shell*(enamel*vec3(.018,.014,.011)*(.47+.52*ao)+
        vec3(.41,.21,.084)*grazing*(.36+.64*shade));
- c*=1.-.107*shell;
+ // Raking light is strongest along clear, exposed armor bevels.
+ // Preserve the dark, absorbent folds of the pressure hood and sleeves.
+ float backlight=pow(max(0.,dot(n,normalize(rim))),2.);
+ float edge=smoothstep(.48,1.,1.-facing);
+ c+=vec3(.56,.289,.104)*(1.-studio)*backlight*(.24+.76*edge)*ao*(.35+.65*shade);
+ c*=1.-(1.-studio)*(.085+.17*textile)*(1.-grazing);
+ c*=1.-.087*shell;
  c.r+=shell*.048*smoothstep(.12,.38,color.r-color.g);
  if(visor>.001){
    // The smoked shield picks up the bright sky and the real pressure
@@ -211,7 +217,7 @@ void main(){
      float rail=exp(-60.*seam)+.54*exp(-68.*abs(abs(pane.y)-.568));
      float arc=pow(1.-facing,3.);
      float sky=1.-smoothstep(-.69,-.25,reflectRay.y);
-     vec3 horizon=mix(vec3(.013,.009,.012),vec3(.125,.149,.170),sky);
+     vec3 horizon=mix(vec3(.013,.009,.012),vec3(.098,.101,.11),sky);
      horizon+=pow(max(0.,dot(reflectRay,normalize(key))),36.)*vec3(.96,.55,.28);
      vec3 window=vec3(.013,.009,.008)+vec3(.095,.061,.047)*rail;
      window+=vec3(.038,.045,.049)*sky*smoothstep(-.20,.06,pane.y);
@@ -230,9 +236,9 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='0c33a51272473f8a75b82338dadf7a641532c5ef8a19f1a14d83c32884d704fe',takePackedSHA='0d85cb676564b35b9e486d2517a1e688ba9f9de052ed6ddec2022cb93c1e05d8'
-const takeBytes=3534912,takePayload=1724834,takeWire=821907
-const takeRows=350,takeColumns=1228
+const takeSHA='a7b3c1e5919a0353f2cf942083bc6c5f3f9a01d0fb0bf35828ae6434aff993f7',takePackedSHA='a58cb2e540a61a55dec54e6d3d8c3a9089d472363016861ef4683ad16398644e'
+const takeBytes=3534912,takePayload=1733234,takeWire=861309
+const takeRows=350,takeColumns=1234
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
 function restoreTake(data){
@@ -408,7 +414,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
    caster=program(castVertex,'void main(){}')
    return {program:shader,compact:false}
  }:null
- const geometry=studio?fetch(new URL('./operator.loops?v=6408',import.meta.url),{signal})
+ const geometry=studio?fetch(new URL('./operator.loops?v=64283',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
     .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m),select)}):skinBuffer(gl,shader,names,current,null,select)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,

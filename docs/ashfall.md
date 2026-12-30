@@ -4,6 +4,8 @@ The [astronaut rebuild plan](ashfall-operator.md) governs all character work. Us
 
 [Play the shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Flight measurements](ashfall-flight.md) · [Production research](ashfall-methods.md) · [Hatch](ashfall-hatch.md) · [Fountain](ashfall-vent.md) · [Mix](ashfall-audio.md) · [Rig](ashfall-rig.md) · [Lab](ashfall-habitat.md) · [Ground](ashfall-ground.md) · [Build](ashfall-build.md)
 
+[Current WIP measurements](ashfall-take.md#evidence-and-open-issues) · [Inspect the torso and shoulders](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html#armor)
+
 ## Direction and timing
 
 One person tests a glazed hatch in the middle of a lava field. The painstaking release of both gloves buys time for the audience to see the hazard before the character notices it. The punch line needs the hard impact, momentary hang, undignified drop and a quiet stretch long enough for the astronaut to survey the damage. Keep the second eruption visible behind the bowed head. Stage the slapstick around the contrast between the small satisfied voice and the immense blast. The spectator should see the missile before the astronaut has time to react. The distant vent stays in the composition while the eye follows the rock. The broken pane must stay readable after the rock falls. The last flare should attract attention only after the defeat registers. No cuts, added music, titles, extra performers or camera shake that obscures the action.

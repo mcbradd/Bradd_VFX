@@ -17,6 +17,14 @@ def _shoulder(angle, s, offset):
     # Unroll the pressing along the arm, then fold its cheeks along two
     # straight brake lines. Keep the crown open on the body side of the
     # shoulder so the moving arm can pass under the webbing.
+    # The negative-X cheek rolls toward the front of both mirrored arms.
+    # Continue the last fold at its own radius so the lining stays clear
+    # of the upper sleeve and the mounting pin keeps its original seat.
+    if angle < -46:
+        x, y, z = _shoulder(-46, s, offset)
+        turn = math.radians(angle + 46)
+        c, sn = math.cos(turn), math.sin(turn)
+        return np.array([c*x + sn*z, y, c*z - sn*x])
     stations = [0, 34, 68, 102, 136, 170, 204]
     y = np.interp(s, stations, [83, 66, 36, 3, -31, -65, -99])
     z = np.interp(s, stations, [32, 62, 82, 90, 92, 92, 89])
@@ -175,13 +183,23 @@ def _upper(mesh):
     # One dorsal cap. Its lip cuts diagonally from the short front cheek
     # to the pin over the bicep, exposing the gusset all the way to the yoke.
     def brow(a):
+        if a < -35:
+            return np.interp(-a, [35, 46, 78], [14, 25, 45])
         return np.interp(abs(a), [0, 19, 35, 46], [0, 0, 14, 36])
 
     def hem(a):
+        if a < -35:
+            return np.interp(-a, [35, 46, 78], [145, 128, 86])
         return np.interp(abs(a), [0, 19, 26, 35, 46], [202, 202, 191, 145, 103])
 
-    _panel(mesh, 'Shell_DeltoidBacking', 'graphite', _shoulder, (-46, 46),
-           (brow, hem), (-3, 1), (24, 12))
+    _panel(mesh, 'Shell_DeltoidBacking', 'graphite', _shoulder, (-78, 46),
+           (brow, hem), (-3, 1), (32, 12))
+    # The short trapezoid ends high on the deltoid. Its lower diagonal
+    # follows the main pressing, exposing the folded cloth below the pin.
+    _panel(mesh, 'Shell_FrontCheek', 'ceramic', _shoulder, (-77.5, -46.5),
+           (lambda x: brow(x)+2, lambda x: hem(x)-5), (1, 5), (7, 7), 1.6)
+    _panel(mesh, 'Shell_FrontLip', 'edge', _shoulder, (-77.5, -46.5),
+           (lambda x: hem(x)-9, lambda x: hem(x)-2), (1, 5.3), (7, 1), .7)
     for side in [-1, 1]:
         def span(a, b):
             return (a, b) if side > 0 else (-b, -a)

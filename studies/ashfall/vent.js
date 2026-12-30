@@ -1,5 +1,6 @@
-import { ventPoint } from './flight-world.js?v=6408';
-// The rim moves with the tracked camera. All distances here are source pixels.
+import { ventPoint } from './flight-world.js?v=64283';
+// Local distances at the throat are 1.28 cm. The same world-space spray
+// is used for the moving shot, interactive orbit and manual launch.
 const vertex = `
 layout(location=0) in vec3 p;
 layout(location=1) in vec4 ventAnchor;
@@ -7,15 +8,25 @@ layout(location=2) in vec4 shape;
 layout(location=3) in vec4 emission;
 out vec3 local;
 out vec3 location;
+out vec3 toEye;
+out vec3 chord;
 flat out vec4 kind;
+flat out float opacity;
 
 void main(){
   kind=emission;
+  opacity=ventAnchor.w;
   local=p;
   float a=shape.w;
   vec3 point=p*shape.xyz;
   point.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*point.xy;
   location=ventAnchor.xyz+point;
+  vec3 axis=vec3(sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch));
+  toEye=focus+axis*distanceToTarget-location;
+  chord=toEye;
+  toEye.xy=mat2(cos(a),-sin(a),sin(a),cos(a))*toEye.xy;
+  toEye/=shape.xyz;
+  chord/=length(toEye);
   gl_Position=project(location);
 }
 `;
@@ -23,7 +34,10 @@ void main(){
 const fragment = `
 in vec3 local;
 in vec3 location;
+in vec3 toEye;
+in vec3 chord;
 flat in vec4 kind;
+flat in float opacity;
 
 out vec4 color;
 uniform float elapsed;
@@ -43,46 +57,68 @@ float noise(vec2 p){
 void main(){
   int layer=view();
   vec3 normal=normalize(local);
-  vec3 ray=vec3(sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch));
-  float face=max(0.,dot(normal,normalize(focus+ray*distanceToTarget-location)));
+  float face=clamp(dot(normal,normalize(toEye)),0.,1.);
   if(kind.w<1.5){
     if(layer==1) color=vec4(vec3(.3+.26*face),1.);
     else if(layer==4) color=vec4(.95,.51,.22,1.);
-    else if(kind.w<.5) color=vec4(kind.rgb,1.);
+    else if(kind.w<.5) color=vec4(kind.rgb,pow(face,1.36)*opacity);
     else {
       vec3 faceNormal=normalize(cross(dFdx(location),dFdy(location)));
       float light=abs(dot(faceNormal,vec3(.65,-.62,-.36)));
-      color=vec4(kind.rgb*(.45+.63*light),1.);
+      color=vec4(kind.rgb*(.68+.42*light),(.52+.45*face)*opacity);
     }
     return;
   }
   if(layer==1||layer==4) discard;
-  vec2 uv=(location.xy-rim.xy)/.0128;
-  float h=max(0.,-uv.y);
-  float cutoff=1.-smoothstep(-3.,13.,uv.y);
+  // Midpoint of the near and far intersections in unit sphere space.
+  // The ray and its chord are in object and world coordinates respectively.
+  float travel=dot(local,normalize(toEye));
+  vec3 axis=local-travel*normalize(toEye);
+  vec3 offset=(location-rim-chord*travel)/.0128;
+  float h=max(0.,21.-offset.y);
+  float cutoff=1.-smoothstep(22.,37.,offset.y);
   if(kind.w<2.5){
-    float intensity=pow(face,2.7)*cutoff*min(.91,kind.r*1.38);
-    color=vec4(kind.rgb,intensity);
+    color=vec4(kind.rgb,pow(face,5.)*cutoff*min(1.,kind.r*.98));
     return;
   }
-  // Coherent turbulence at the moving surface of the hot gas, with
-  // smaller eddies trailing behind the leading edge of each jet.
-  vec2 coord=uv*vec2(.103,.063)+vec2(.26*wind*elapsed,elapsed*.52);
-  coord+=vec2(.08,.04)*(location.z-rim.z)/.0128;
-  vec2 warp=vec2(noise(coord*.42),noise(coord.yx*.64))-.5;
-  coord+=warp*1.23;
-  float detail=noise(coord)*.5+noise(coord*3.47)*.29+noise(coord*9.8)*.21;
-  float edge=smoothstep(.08,.88,face+1.3*(detail-.5));
-  float heat=kind.x*(.58+detail*.93)*(1.-smoothstep(18.,106.,h)*.24);
-  float brightness=heat*(.61+.65*face);
-  vec3 hot=vec3(1.,.92,.57);
-  vec3 warm=vec3(1.,.39,.031);
-  vec3 dark=vec3(.59,.104,.01);
-  vec3 c=mix(dark,warm,smoothstep(.03,.54,brightness));
-  c=mix(c,hot,smoothstep(.5,1.1,brightness));
-  c+=vec3(.14,.14,.21)*smoothstep(.91,1.29,brightness);
-  float alpha=kind.y*edge*cutoff*(.62+detail*.91)*smoothstep(.03,.34,kind.x);
-  alpha*=smoothstep(.17,.46,detail+.19*face);
+  // The two molten fans stretch away from the throat and break into
+  // ligaments. Transport the holes in the sheets along each fan's axis.
+  vec2 uv=offset.xy+vec2(.031,.017)*offset.z;
+  uv+=vec2(-kind.z,1.)*elapsed*2.35;
+  uv.x+=(.5-wind)*h*.36;
+  vec2 flowUV=uv*vec2(.084,.066);
+  vec2 warp=vec2(noise(flowUV*.7),noise(flowUV.yx*.76+4.))-.5;
+  flowUV+=warp*.88;
+  float sheet=noise(flowUV)*.66+noise(flowUV*2.63)*.24+noise(flowUV*6.23)*.1;
+  float edge=smoothstep(.07,.62,face);
+  if(kind.w>4.5){
+    float density=smoothstep(.32,.82,sheet+.29*(face-.58))*(.51+noise(uv*.56));
+    float light=1.-smoothstep(4.,116.,h);
+    vec3 ash=mix(vec3(.184,.069,.042),vec3(.74,.236,.032),light*light);
+    color=vec4(ash,kind.y*cutoff*edge*density);
+    return;
+  }
+  float rise=clamp(.43-.74*axis.y,0.,1.);
+  float taper=1.-smoothstep(.03,1.,rise);
+  float thickness=.29+.43*taper;
+  float width=abs(axis.x+.55*warp.x+.43*(sheet-.5));
+  float jet=1.-smoothstep(thickness*.54,thickness+.32,width);
+  jet*=1.-smoothstep(.74,1.05,rise+.37*warp.y);
+  float crust=1.-smoothstep(.019,.197,abs(sheet-.488));
+  float vein=1.-smoothstep(.006,.202,abs(axis.x+.58*warp.x+.48*(sheet-.5)));
+  crust=max(crust,vein);
+  float melt=mix(crust,1.,1.-smoothstep(.07,.39,rise));
+  float core=kind.w<3.5?1.:0.;
+  float body=mix(jet,face,core);
+  float power=kind.x*(.16+.86*body+.27*sheet);
+  power*=mix(.55+.53*melt,1.,core);
+  power*=mix(1.09,.84,smoothstep(.18,1.,rise));
+  vec3 c=mix(vec3(.84,.199,.018),vec3(1.,.53,.084),smoothstep(.08,.68,power));
+  c=mix(c,vec3(1.,.901,.585),smoothstep(.58,1.06,power));
+  c+=vec3(0.,.045,.104)*smoothstep(1.08,1.48,power);
+  float alpha=kind.y*edge*cutoff;
+  if(core>.5) alpha*=smoothstep(.17,.84,face+.67*(sheet-.5));
+  alpha*=mix(smoothstep(.01,.54,body)*(.51+.49*melt),smoothstep(.01,.98,face),core);
   color=vec4(c,alpha);
 }
 `;
@@ -125,104 +161,156 @@ function interpolate(rows,t) {
   return a.slice(1).map((value,j)=>value+(b[j+1]-value)*factor);
 }
 
-// Age, plume half-width, height, hot core strength, scattered light.
+// Age in exposures, fan radius and height in local units, pressure, light.
+// On the first shot the sheets move outward and fall over the rim. The
+// final pulse is narrower, with a longer-lived vertical spray.
 const first = [
-  [0,18,19,.98,.58],[1,28,28,1,.76],[2,34,37,1,.85],
-  [4,43,54,1,.96],[7,44,62,1,.98],[11,56,78,1,.97],
-  [16,68,91,1,.97],[24,72,102,.98,.91],[32,73,103,.84,.82],
-  [40,67,95,.68,.65],[48,61,83,.56,.51],[55,56,71,.48,.42],
-  [63,48,58,.26,.34],[73,42,45,.16,.21],[88,36,36,0,0]
+  [0,9,18,1,.72],[1,23,33,1,.89],[2,28,43,1,.95],[6,35,62,1,1],
+  [10,44,81,1,1],[16,51,91,1,1],[24,60,96,.96,.96],
+  [34,68,92,.89,.84],[44,79,82,.74,.72],[52,87,65,.54,.62],
+  [61,96,32,.28,.48],[67,98,14,.09,.38],[83,96,5,0,0]
 ];
 const second = [
-  [0,15,18,.96,.53],[3,25,31,.95,.83],[7,35,47,.91,.94],
-  [12,45,62,.89,.98],[18,51,72,.83,.99],[24,54,76,.79,.94],[29,54,72,.69,.89]
+  [0,11,24,1,.68],[3,21,42,1,.89],[7,32,63,.99,.98],
+  [12,38,77,.97,1],[18,42,82,.95,.96],[24,45,75,.93,.91],[29,47,67,.91,.85]
 ];
 
 function populate(s,age,late) {
-  // Break through on the high, sunlit side of the vent, then spread.
-  const x=(late?5:12)*Math.exp(-Math.max(0,age)*.19);
-  const y=13;
-  const random = randomSeed(839);
-  const solids = [], fire = [];
+  const solids = [], fire = [], sparks = [];
+  const x=late?-3:11+3*Math.exp(-age*.13);
+  const y=late?27:24;
   const light = .54+.72*s.energy;
   const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
-  const add = (batch, u,v,z, rx,ry,rz, a, c) => {
+  const add = (batch, u,v,z, rx,ry,rz, a, c, opacity=1) => {
     const scale=.0128;
-    batch.push([origin[0]+u*scale,origin[1]+v*scale,
-      origin[2]+z*scale,0,rx*scale,ry*scale,rz*scale,a,...c]);
+    batch.push(origin[0]+u*scale,origin[1]+v*scale,
+      origin[2]+z*scale,opacity,rx*scale,ry*scale,rz*scale,a,...c);
   };
-  if (age<0 || age>88) return {solids,fire};
   const [width,height,hot,halo]=interpolate(late?second:first,age);
-  const spread=width;
   const sway=(s.wind-.5)*.54;
   const shine=light*halo;
+  const rise=Math.min(1,age/12);
+  const cool=Math.min(1,Math.max(0,(age-(late?16:21))/(late?13:22)));
+  const fall=late?0:Math.min(1,Math.max(0,(age-23)/32));
+  const spread=width*(1-.38*fall);
+  const core=hot*light;
+  const jet=(base,z,slope,h,r,heat,alpha,type=4)=>{
+    const angle=Math.atan(slope);
+    add(fire,x+base+.43*slope*h,y-h*.43,z,r,.74*h/Math.cos(angle),r*.71,angle,
+      [heat,alpha,slope,type]);
+  };
+
+  // Rolling dark scoria behind the spray. The wide orange bounce is
+  // strongest in the throat and dies off across the back wall.
+  if (!late) for(const side of [-1,1]){
+    const speed=side===1?1.05:.89;
+    for(let i=0;i<3;i++){
+      const drift=Math.sin(.16*age+i*2)*4;
+      const h=height*speed*(1.11+.11*i);
+      jet(side*width*(.17+.38*fall)+drift,9+i*4,side*(.22+i*.15)+sway,h,
+        spread*(.47+.18*fall),0,rise*(1-fall*.41)*.58*Math.min(1,halo*2.7),5);
+    }
+  }
   if (shine>0) {
-    add(fire,x,y-height*.44,0,spread*1.93,height*1.36,56,0,
-      [.81*shine,.24*shine,.035*shine,2]);
-    add(fire,x,y-height*.34,2,spread*1.53,height*.94,39,0,
-      [shine,.41*shine,.072*shine,2]);
-    add(fire,x,y-7,-1,spread*1.13,Math.min(29,height*.64),30,0,
-      [shine,shine*.62,shine*.09,2]);
+    add(fire,x,y-height*.34,0,spread*1.82+24,height*1.56+24,40,0,
+      [1.03*shine,.346*shine,.044*shine,2]);
+    add(fire,x,y-height*.19,1,spread*1.41+12,height*.99+11,29,0,
+      [1.28*shine,.49*shine,.059*shine,2]);
+    add(fire,x,y-3,-1,spread*1.17,height*.51,21,0,
+      [shine,.58*shine,.12*shine,2]);
   }
   if (hot>.01) {
-    const pulse = Math.sin(age*.23)*.04+1;
-    const flame = hot*light*pulse;
-    const core=late ? 1.04 : Math.max(.94,1.65-age*.022);
-    add(fire,x,y-3,-4,spread*.85,Math.max(7,height*.55),28,0,[flame*core*1.59,1,0,3]);
-    for (let i=0; i<8; i++) {
-      const tilt=(i-3.5)*.065+sway;
-      const h=height*(.28+.49*random());
-      const z=(random()-.5)*35;
-      add(fire,x+tilt*h*.48,y-h*.44,z,spread*.16,h*.58,11,tilt,
-        [flame*core,.73,0,3]);
+    const flare=1.25*core*(1-.29*cool);
+    add(fire,x,y-3,-7,spread*1.11,height*(.52-.31*fall),21,0,[flare,1,0,3]);
+    add(fire,x,y-6,-9,spread*.89,height*(.39-.26*fall),16,0,[flare,1,0,3]);
+    const vertical=late ? Math.max(.12,1-age/23) : Math.max(0,1.27-age/17);
+    const column=Math.min(20+age*12,height*(late?1.27:1.42));
+    const random=randomSeed(late?511:839);
+    const fans=[];
+    for (const side of [-1,1]) {
+      const h=height*(side===1?1.02:.87)*(1+Math.sin(age*.17+side)*.039);
+      const launch=width*((late?.16:.24)+.42*fall);
+      const slope=side*(width*(late?1.22:.99)-launch)/h+sway;
+      const radius=width*(.43-.18*fall);
+      const decay=side<0 ? 1-.69*fall : 1-.18*fall;
+      const heat=light*(.91+.12*hot-.19*cool);
+      jet(side*launch,0,slope,h,radius*1.77,.71*core,.71*decay*hot,3);
+      fans.push([side*launch,-4,slope,h*1.1,radius,heat,decay*Math.min(1,hot*2.4)]);
+      // Narrow fingers survive above the perforated sheets.
+      for(let i=0;i<5;i++){
+        const lean=slope+side*(random()-.42)*.38;
+        const offset=side*launch+(random()-.5)*radius*.85;
+        const reach=h*(.65+.53*random()+.075*Math.sin(age*.19+i));
+        const r=radius*(.075+.145*random());
+        jet(offset,-3+random()*17,lean,reach,r,heat,.53*decay*Math.min(1,hot*1.62));
+      }
     }
-    for (let i=0; i<26; i++) {
-      const side = i%2===0 ? -1 : 1;
-      const tilt=side*(.41+random()*.58)+sway;
-      const h=height*(.48+random()*.67);
-      const offset=side*spread*(.07+.18*random());
-      const angle=Math.atan(tilt*spread/height);
-      const radius=spread*(.07+.098*random());
-      const center=x+offset+h*.52*Math.tan(angle);
-      const z=(random()-.5)*42;
-      const shift=Math.sin(i*1.43+age*.24)*.074*spread;
-      const strength=flame*(.62+random()*.6);
-      add(fire,center+shift,y-h*.47,z,radius,h*.56,radius*.97,angle,
-        [strength,.48+.24*random(),0,3]);
+    const axis=(late?0:-.12)+sway;
+    jet(0,2,axis,column*(late?.61:.89),late?14:22,1.21*core,vertical,3);
+    for(let i=-2;i<=2;i++){
+      jet(i*2,-2,axis+i*.062,column*(.91-.12*Math.abs(i)),3.3,
+        core,.76*vertical);
     }
+    for(const fan of fans) jet(...fan);
+    add(fire,x,y-2,-14,spread*1.18,height*(.48-.31*fall),21,0,[flare,.74,0,3]);
   }
-  const r=randomSeed(late?236:937);
-  for (let i=0; i<1400; i++) {
-    const slag=i<49 && !late;
-    const start=r()*(slag?28:late?22:41);
-    const speed=slag?3.3+3.55*r():1.1+4.62*r();
-    const sign=r()>.5?1:-1;
-    const vx=sign*speed*(slag?.64+.55*r():.17+.83*r());
-    const vy=(slag?4.8+3.55*r():2.5+5.4*r())*(late?1.05:1);
-    const grav=slag?.1:.17;
-    const t=age-start;
-    const z=(r()-.5)*(37+t*.8);
-    const radius=(slag?.79+3.1*r():.28+.43*r());
-    const launch=slag?sign*22:(r()-.5)*24;
-    const glow=r();
 
-    if (t<0 || t>2*vy/grav || t>46) continue;
-    const dx=launch+vx*t+sway*t*.84;
+  // Each ejection inherits its own launch velocity. The dark fragments
+  // are thrown in two heavy clumps, the glowing fines in a broad spray.
+  const r=randomSeed(late?236:937);
+  for(let i=0;i<(late?520:2040);i++){
+    const slag=!late && i<25;
+    const ash=!late && !slag && i<1060;
+    const side=r()>.5?1:-1;
+    const start=slag?r()*8:ash?r()*22:r()*(late?22:45);
+    const vx=side*(slag?1.84+1.32*r():ash?1.3+1.91*r():.14+(late?2.76:3.43)*r());
+    const vy=slag?5.3+2.41*r():ash?5.2+4.27*r():4.32+5.5*r();
+    const grav=slag?.17:ash?.202:.31;
+    const t=age-start;
+    const z=(r()-.5)*(29+t*.81);
+    const radius=slag?1.2+2.12*r():ash?.62+.56*r():.74+.76*r();
+    const launch=side*(slag?17:ash?15*r():10*r());
+    const glow=r();
+    if (t<0 || t>2*vy/grav) continue;
+    const dx=launch+(vx+sway*.84)*t;
     const dy=-vy*t+.5*grav*t*t;
-    if(y+dy>-.001*dx*dx) continue;
     const angle=Math.atan2(vx,vy-grav*t);
-    const warm=Math.min(1,(1-t/65)*light)*Math.max(0,1-Math.max(0,age-35)/32);
-    const color=slag ? [.093,.043,.032,1] : [1,.48+glow*.47,.09+glow*.42,0];
-    if (!slag && warm<.05) continue;
-    if (!slag) {
-      color[0]*=warm;
-      color[1]*=warm;
-      color[2]*=warm;
+    if (slag||ash){
+      const ember=slag&&glow>.95;
+      const color=ember?[1,.72,.21,0]:[.205,.079,.042,1];
+      const opacity=(slag?.95:.5)*Math.min(1,(83-age)/12);
+      add(solids,x+dx,y+dy,z,radius,radius*(slag?1.44:1.17),radius,slag?i+t*.19:angle,color,opacity);
+    } else {
+      const warm=Math.min(1,light*(1-t/92))*Math.min(1,Math.max(0,(70-age)/28));
+      if(warm<.08)continue;
+      const opacity=Math.min(1,t/6)*Math.max(0,1-t/45)*(.57+.43*glow);
+      add(sparks,x+dx,y+dy,z,radius,radius*(1.33+glow*1.74),radius,angle,
+        [1,.68+glow*.31,.27+glow*.38,0],opacity*warm);
     }
-    add(solids,x+dx,y+dy,z,radius,slag?radius*1.4:radius*(1.72+glow*2.4),radius,
-      slag?i+t*.19:angle,color);
   }
-  return {solids,fire};
+  // The first pressure wave tears loose narrow streams of incandescent
+  // droplets. Their initial direction is coherent even as they cool.
+  const trail=randomSeed(1932);
+  for(let i=0;i<29;i++){
+    const center=i<13;
+    const side=i%2===0?1:-1;
+    const speed=(late?.89:1)*(center?7.6+2.2*trail():7.8+2.4*trail());
+    const vx=center?(trail()-.64)*1.16:side*(2.48+trail()*1.62);
+    const base=(center?.14:.55)*vx*3;
+    for(let j=0;j<19;j++){
+      const t=age-j*(center?1.83:.98)-trail()*2.5;
+      const size=.59+trail()*.68;
+      const dx=base+(vx+sway+(trail()-.5)*.29)*t;
+      const dy=.146*t*t-speed*t;
+      const z=trail()*12-6;
+      if(t<0||t>34)continue;
+      const opacity=Math.min(1,((center?34:23)-t)/16)*Math.min(1,t/4)*light*(center?.88:.66);
+      if(opacity<=0)continue;
+      add(sparks,x+dx,y+dy,z,size,size*2.4,size,Math.atan2(vx,speed-.292*t),
+        [1,.87,.53,0],opacity);
+    }
+  }
+  return {solids,fire,sparks};
 }
 
 export async function createVent(api) {
@@ -255,28 +343,33 @@ export async function createVent(api) {
   return function draw(s) {
     const late=s.frame>=331 && s.tapAge>=4.3;
     const age=s.tapAge<4.3 ? s.tapAge*24 : s.frame-(late?331:111);
-    const {solids:chips,fire}=populate(s,age,late);
+    if (age<0||age>83) return;
+    const {solids:chips,fire,sparks}=populate(s,age,late);
     const oldProgram=gl.getParameter(gl.CURRENT_PROGRAM);
     const oldArray=gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     const buffer=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
     bind(shader,s);
-    gl.uniform1f(elapsed,age*s.flow/.65);
+    gl.uniform1f(elapsed,age*s.flow/.65+(late?38:0));
     gl.uniform3fv(rim,s.anchor.map((v,i)=>v+ventPoint[i]));
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,instance);
     gl.enable(gl.CULL_FACE);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(chips.flat()),gl.DYNAMIC_DRAW);
-    gl.drawArraysInstanced(gl.TRIANGLES,0,solids.length/3,chips.length);
-    if (fire.length) {
-      gl.depthMask(false);
-      gl.enable(gl.BLEND);
-      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(fire.flat()),gl.DYNAMIC_DRAW);
-      gl.drawArraysInstanced(gl.TRIANGLES,solids.length/3,volume.length/3,fire.length);
-      gl.blendFunc(gl.ONE,gl.ZERO);
-      gl.disable(gl.BLEND);
-      gl.depthMask(true);
-    }
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    // The opaque terrain clips all three batches. Draw the dark ash
+    // first so that the luminous spray veils it near the outlet.
+    const batch=(data,start,count)=>{
+      if(!data.length)return;
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+      gl.drawArraysInstanced(gl.TRIANGLES,start,count,data.length/12);
+    };
+    batch(chips,0,solids.length/3);
+    batch(fire,solids.length/3,volume.length/3);
+    batch(sparks,0,solids.length/3);
+    gl.blendFunc(gl.ONE,gl.ZERO);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
     gl.disable(gl.CULL_FACE);
     gl.bindVertexArray(oldArray);
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);

@@ -93,7 +93,7 @@ input[type=range]{touch-action:none}
  aside input{height:24px}
 }
 </style>
-<header><a href="../?shot=ashfall"><strong>←</strong> Ashfall</a><a href="arm.html">Arm study <strong>↗</strong></a><a href="operator.blend?v=6408" download>Blender <strong>↓</strong></a><a href="astronaut.glb?v=6408" download>GLB <strong>↓</strong></a></header>
+<header><a href="../?shot=ashfall"><strong>←</strong> Ashfall</a><a href="arm.html">Arm study <strong>↗</strong></a><a href="operator.blend?v=64283" download>Blender <strong>↓</strong></a><a href="astronaut.glb?v=64283" download>GLB <strong>↓</strong></a></header>
 <main>
 <div><small>Ashfall</small><h1>Pressure suit</h1>
 <nav aria-label="Camera"><button data-view="full">Full suit</button><button data-view="head">Helmet</button><button data-view="armor">Armor</button><button data-view="hand">Gloves</button><button data-view="elbow">Elbow</button><button data-view="pack">Life support</button></nav></div>
@@ -110,7 +110,7 @@ input[type=range]{touch-action:none}
 <footer><button id="play" aria-label="Play">▶</button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button id="reset">Reset</button></footer>
 <script type="module">
 import {runtime} from './runtime.js?v=6408'
-import {createPerformer} from './performer.js?v=6418'
+import {createPerformer} from './performer.js?v=64283'
 import {smooth} from './stage-space.js?v=6408'
 const find=s=>document.querySelector(s)
 const canvas=find('canvas'),light=find('#light'),zoom=find('#zoom'),timeline=find('#timeline')
@@ -118,7 +118,7 @@ const play=find('#play'),status=find('#status')
 const cameras={
  full:[.38,.04,3.78],
  head:[1.04,.045,.985],
- armor:[-.17,.005,1.602],
+ armor:[-.31,.105,1.602],
  hand:[.75,.13,.68],
  elbow:[.76,.07,.76],
  pack:[2.42,.12,1.55]
@@ -180,7 +180,7 @@ function render(now){
  const s={frame,pass,energy:.65,split:.5,anchor:[0,0,0],boots:[0,0,0,0],inspect:1,
    yaw:0,pitch:0,pivot:0,wind:.5,flow:.65,tapAge:100,orbitBasis:basis(rotation),magnification:+zoom.value/100}
  const head=draw.point(frame,'head',0,-1.775,0)
- const center=view==='head'?head:view==='armor'?draw.point(frame,'chest',0,-1.475,-.05)
+ const center=view==='head'?head:view==='armor'?draw.point(frame,'chest',0,-1.456,-.05)
    :view==='hand'?draw.point(frame,'Lhand',.239,-.806,0)
    :view==='elbow'?draw.point(frame,'Lfore',.239,-1.178,0)
    :view==='pack'?draw.point(frame,'chest',0,-1.36,.23):draw.point(frame,'hips',0,-.996,0)
@@ -190,6 +190,9 @@ function render(now){
  const lens=Math.min(1,.55*aspect)*(1+.48*(1-smooth(.54,1.16,aspect)))
  // Zoom the lens without moving the eye through the selected part.
  s.distance=cameras[view][2]*lens*Math.max(1,(view==='full'?.55:.91)/aspect)
+ // Keep both shoulder tips in the portrait crop while bringing
+ // the chest arch and strap anchors up above the controls.
+ if(view==='armor')s.magnification*=1+.082*(1-smooth(.76,1.07,aspect))
  if(view==='full')s.distance*=1.05+.11*Math.abs(s.orbitBasis[5])
  s.lightAngle=Number(light.value)*Math.PI/180
  api.begin(s)
@@ -291,6 +294,7 @@ canvas.onkeydown=e=>{
 new ResizeObserver(refresh).observe(canvas)
 const inspectHelmet=location.hash==='#helmet'
 if(inspectHelmet)timeline.value=0
+if(location.hash==='#armor')light.value=57
 camera(inspectHelmet?'head':location.hash==='#armor'?'armor':'full')
 surface(0)
 play.disabled=true

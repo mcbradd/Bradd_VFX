@@ -73,12 +73,14 @@ void main(){
  float ao=trim.y*mix(.55,1.,smoothstep(0.,.58,point.y));
  float glint=.5*spec+.18*grazing+.14*ledge;
  // Anodized graphite, steel, porcelain, bronze, rubber, hazard paint,
- // amber indicator, smoked port, chalk, copper, light, intake.
- const vec3 paint[12]=vec3[12](
+ // amber indicator, smoked port, chalk, copper, light, intake,
+ // blue enamel, bronze port trim and the carbon steel backstop.
+ const vec3 paint[15]=vec3[15](
    vec3(.147,.17,.20),vec3(.34,.377,.42),vec3(.61,.56,.47),
    vec3(.49,.26,.115),vec3(.054,.055,.069),vec3(.86,.37,.082),
    vec3(1.,.45,.05),vec3(.047,.073,.10),vec3(.78,.732,.615),
-   vec3(.36,.159,.063),vec3(.86,.86,.75),vec3(.038,.047,.058));
+   vec3(.36,.159,.063),vec3(.86,.86,.75),vec3(.038,.047,.058),
+   vec3(.014,.042,.114),vec3(.46,.396,.327),vec3(.056,.033,.021));
  vec3 base=paint[material];
  vec3 illum=vec3(.36,.296,.28)+vec3(.76,.485,.29)*sun
    +vec3(.32,.35,.396)*sky+vec3(.43,.093,.026)*ground;
@@ -111,6 +113,28 @@ void main(){
    c+=vec3(.13,.084,.056)*pow(max(0.,1.-abs(r.y-.46*r.x+.11)),16.);
    c*=.72+.21*sin(point.y*14.);
  }
+ // The stiles carry dark blue enamel with narrow polished edges.
+ // The bronze channel picks up warm light above the upper seal.
+ if(material==12){
+   float roll=pow(max(0.,dot(normalize(vec3(.84,-.03,-.54)),n)),28.);
+   float ridge=point.x<0.?-.46:.36;
+   float line=exp(-abs(point.x-ridge)*159.);
+   c=base*(.53+.47*sun+.37*roll)*wear*ao;
+   c+=vec3(.039,.046,.061)*line*ao;
+   float rim=point.x<0.?-.451:.371;
+   c+=vec3(.55,.263,.121)*exp(-abs(point.x-rim)*539.)*ao;
+   c+=vec3(.11,.096,.092)*spec+vec3(.37,.214,.119)*ledge*(.14+.89*sun);
+   c+=vec3(.055,.064,.085)*grazing;
+ }else if(material==13){
+   c*=.58+.36*smoothstep(1.1,2.16,point.y);
+   float glimmer=exp(-abs(point.y-2.156+.07*point.x)*86.);
+   c+=vec3(.27,.154,.079)*glimmer;
+   c+=vec3(.39,.272,.147)*ledge*(.51+.49*sun);
+   c+=vec3(.12,.072,.034)*spec;
+ }
+ // The backstop and its fasteners only receive bounced light.
+ if(material==14)
+   c=(base+vec3(.029,.027,.021)*(sun+ledge*.66))*wear*ao;
  if(material==6||material==10)c=base*(.75+.49*energy);
  if(mode==1)c=vec3(.41,.39,.36)*(.52+.65*sun+.33*sky+.16*ledge)*ao;
  if(mode==2)c*=material==6||material==10?.69:.073;
@@ -302,7 +326,47 @@ export function fabrication(){
  for(let i=0;i<3;i++)plate(-.86,1.57-i*.036,.11-i*.023,.011,-.095,-.092,i?1:6)
  for(let j=0;j<3;j++)for(let i=0;i<3;i++)
    plate(-.90+.045*i,1.404-.037*j,.033,.024,-.116,-.101,i===2&&j===2?5:0,.004)
- // Back wall: insulated pressure panels and external cable trunk.
+ // U-channel around the retracting grip. Keep the barrel pocket
+ // open between the two stops, including room for the lower shoe.
+ for(const [y,h] of [[1.833,.762],[1.074,.294]]){
+   plate(-.482,y,.073,h,-.047,.047,12,.005,.002)
+ }
+ for(const x of [-.522,-.442]){
+   plate(x,1.578,.012,1.282,-.044,.043,12,.005,.002)
+ }
+ // Steel wear strip on the inner cheek of the receiver.
+ plate(-.436,1.577,.009,1.269,-.013,.041,1,.002,.001)
+ for(const y of [.913,2.219]){
+   plate(-.482,y,.108,.068,-.046,.065,1,.01,.004)
+   plate(-.482,y-.024,.108,.006,.064,.066,0)
+   bolt(-.509,y,.065,.008)
+ }
+ // The outboard guide runs on two saddles, clear of the return
+ // flange. A bright inboard rib catches the glow from the valley.
+ plate(.344,1.606,.065,1.074,-.093,.034,12,.01,.002)
+ plate(.311,1.606,.013,1.015,.025,.038,13,.003,.001)
+ for(const y of [1.089,2.09]){
+   plate(.323,y,.134,.081,-.071,.055,1,.011,.005)
+   plate(.331,y-.029,.116,.009,.053,.056,0)
+   bolt(.348,y,.055,.009)
+ }
+ // Extruded flashings follow the slope of the upper and lower
+ // casement. The two short angled faces catch separate reflections.
+ function flashing(x,y,u,v,h,z,m){
+   casting([[x,y],[u,v],[u,v+h],[x,y+h]],-.067,z,m,.003,.987)
+ }
+ flashing(-.43,2.168,.139,2.125,.065,.025,13)
+ flashing(-.43,2.176,.139,2.133,.008,.027,1)
+ flashing(-.43,2.222,.139,2.179,.012,.027,0)
+ flashing(-.43,.965,.135,1.006,.046,.022,13)
+ flashing(-.43,1.003,.135,1.044,.007,.025,1)
+ // Reinforcement and socket heads inside the sealed instrument.
+ // They stand proud of the backstop, 65 mm behind the pane.
+ for(const x of [-.086,-.067])plate(x,1.59,.009,.621,-.082,-.069,14,.003,.001)
+ for(const y of [1.451,1.748]){
+   round(-.122,y,.017,-.081,-.069,14,12,.003)
+   round(-.122,y,.008,-.07,-.065,14,6)
+ }
  // Hinged latch. Stop the post below the thumb web. Dimensions
  // match operator/fit.py and are fixed in the laboratory frame.
  const handle=vertices.length
@@ -313,6 +377,7 @@ export function fabrication(){
  round(-.250,.129,.0212,1.265,1.438,4,32,.001)
  round(-.250,.129,.024,1.280,1.288,3,32,.001)
  for(let i=handle+5;i<vertices.length;i+=6)vertices[i]*=-1
+ // Back wall: insulated pressure panels and external cable trunk.
  transform=(x,y,z)=>[-1.13-x,y,-2.2-z]
  for(const x of [-1.485,-.755,.755,1.485])rail(x,1.223,.102,1.92,-.006)
  for(const x of [-1.12,1.12]){

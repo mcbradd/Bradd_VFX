@@ -203,7 +203,7 @@ def _breast(mesh):
            lambda x, y, z: front(x, y, z-.56*(y-1518)), 102, 150, 3)
     _plate(mesh, 'Sternum_Manifold', 'edge', _block(0, 1389, 143, 91, 8),
            front, 189, 207, 3)
-    for i, y in enumerate((1300, 1313, 1326)):
+    for i, y in enumerate((1287, 1300, 1313, 1326)):
         _arc(mesh, f'Breast_Bellows_{i}', 'rubber', 'chest', (-41, 41),
              lambda u: y-8*(2*u-1)**2, lambda u: y+12-8*(2*u-1)**2,
              -3, 13, (12, 2), 3, 5)
@@ -216,9 +216,12 @@ def _breast(mesh):
         _plate(mesh, 'Breast_Flare_'+side, 'ivory',
                [(73, 1346), (145, 1417), (141, 1460), (149, 1513),
                 (116, 1540), (63, 1503), (63, 1448)], wing, -27, 0, 4)
+        # Roll the lower arch into the rib flange. Both cap fans
+        # start on the outside wall, clear of the re-entrant edge.
         _plate(mesh, 'Breast_Return_'+side, 'ceramic',
-               [(171, 1313), (165, 1362), (145, 1414), (73, 1343),
-                (69, 1337), (91, 1325), (113, 1295), (160, 1300)],
+               [(165, 1362), (145, 1414), (73, 1343), (65, 1336),
+                (80, 1330), (93, 1321), (104, 1306), (112, 1284),
+                (155, 1290), (168, 1299), (171, 1313)],
                wing, -45, 0, 4)
         _plate(mesh, 'Breast_Gasket_'+side, 'graphite',
                [(74, 1339), (147, 1412), (142, 1417), (69, 1344)],
@@ -232,7 +235,7 @@ def _breast(mesh):
         _plate(mesh, 'Breast_Louver_'+side, 'edge',
                [(108, 1449), (136, 1476), (133, 1479), (105, 1452)],
                wing, 3, 6, .35)
-        for i, (x, y) in enumerate([(85, 1425), (88, 1492), (116, 1311), (155, 1352)]):
+        for i, (x, y) in enumerate([(85, 1425), (88, 1492), (118, 1299), (155, 1352)]):
             _stud(mesh, f'Breast_Rivet_{side}_{i}', wing(x, y, 0), sign*36, 3)
 
         # Carry the lateral return around the ribs, dropping away at
@@ -242,7 +245,9 @@ def _breast(mesh):
             radial = np.hypot(131*sin(a), 29*cos(a))
             x = 152+(29+131*z/radial)*sin(a)-6*v
             depth = (131+29*z/radial)*cos(a)-12*v
-            return np.array([sign*x, 1302+21*u+v*(78-30*sin(pi*u)), depth])
+            # Carry the deeper front hem into the existing underarm cut.
+            drop = 10*(1-u)**2*(1-v)
+            return np.array([sign*x, 1302+21*u+v*(78-30*sin(pi*u))-drop, depth])
         _tile(mesh, 'Breast_Rib_'+side, 'ceramic', 'chest', rib, 190, 65,
               -5, 4, (12, 3), 1.5)
         _tile(mesh, 'Breast_Hem_'+side, 'edge', 'chest',
@@ -332,12 +337,15 @@ def _pouch(mesh, name, owner, a, y, width, height, color, style):
 
 
 def _load(mesh):
-    _belt(mesh, 'Cargo_Webbing', 'waist', 1226, 125, 10)
+    # Keep the flap tops under the rigid returns and leave room
+    # for the lower bags to move with the hips.
+    cargo_y = 1213
+    _belt(mesh, 'Cargo_Webbing', 'waist', cargo_y, 117, 10)
     _belt(mesh, 'Hip_Webbing', 'hips', 1084, 62, 9)
     for i, angle in enumerate([-99, -75, -51, -27, -3, 21, 45, 69, 93, 117]):
         width = [67, 69, 74, 78, 81, 79, 76, 71, 67, 68][i]
-        _pouch(mesh, f'Cargo_{i:02d}', 'waist', angle, 1226+(i%3-1)*2, width,
-               134 if 2 <= i <= 7 else 128, 'graphite' if i in (0, 3, 7) else 'stitch',
+        _pouch(mesh, f'Cargo_{i:02d}', 'waist', angle, cargo_y+(i%3-1)*2, width,
+               124 if 2 <= i <= 7 else 118, 'graphite' if i in (0, 3, 7) else 'stitch',
                [1, 3, 2, 0, 1, 2, 0, 3, 1, 0][i])
     for i, angle in enumerate([-131, -103, -76, -46, 46, 76, 103, 131]):
         _pouch(mesh, f'Hip_{i:02d}', 'hips', angle, 1077, 64 if i in (3, 4) else 72,
@@ -377,7 +385,7 @@ def _harness(mesh):
     # Stations on the shoulder from breastplate to pack. The outside
     # selvedge rolls down the deltoid as the web passes over the crest.
     path = np.array([
-        (113, 1498, 151), (123, 1516, 141), (131, 1534, 125),
+        (109, 1491, 157), (121, 1513, 144), (131, 1533, 126),
         (137, 1550, 105), (140, 1561, 82), (141, 1569, 56),
         (141, 1574, 29), (140, 1575, 2), (138, 1572, -26),
         (135, 1565, -53), (132, 1554, -79), (129, 1539, -101),
@@ -393,8 +401,11 @@ def _harness(mesh):
             t = f-i
             inner = 16*max(0, 1-abs(f-4.3)/2.7)
             outer = 13*min(1, max(0, (f-3)/2), max(0, (12-f)/2))
-            x = (u-.5)*66+(1-u)*inner-u*outer
-            bank = .26+.41*max(0, 1-f/5)
+            # Narrow the breast ends over the sloped ceramic wings.
+            # The web retains its original width over the shoulder.
+            width = 66-10*max(0, 1-f/3)
+            x = (u-.5)*width+(1-u)*inner-u*outer
+            bank = .26+.48*max(0, 1-f/5)
             p = path+[x, 0, 0]+outside*(z-bank*x-.004*x*x)
             return (p[i]*(1-t)+p[i+1]*t)*[sign, 1, 1]
         _tile(mesh, 'Yoke_Web_'+side, 'leather', 'chest', strap, 66, 370, -15, 6, (5, 14), 4)
