@@ -270,3 +270,7 @@ See [Tide Pools field delivery](perf-tide.md#lossless-delivery-of-the-complete-t
 ## Iteration twenty-one
 
 The [Tide Pools shader tests](perf-tide.md#tide-pools-shader-startup) compare submitting two and four groups, including driver loss, delayed completion and a repeated 1080p rendering control. The [six-route public baseline for this change](perf-measurements.md#six-route-retest-on-pages--7e5d9de) records the separate costs of painting the initial page and reaching live 3D.
+
+## Iteration twenty-one follow-up
+
+The [Tide Pools production measurements](perf-measurements.md#tide-pools-on-pages--456af28) include CPU, memory, transfer and GPU changes, plus the next reflection experiment. The [Redline garage shading trial](perf-gallery.md#redline-garage-shading-trial) records the single differing pixel seen during startup.

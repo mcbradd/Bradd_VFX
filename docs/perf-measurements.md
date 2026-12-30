@@ -215,3 +215,27 @@ One instrumented cold launch per route on 7e5d9de recorded overlapping native D3
 Try isolating garage shading on the existing floating-point tile only after confirming program attribution. Preserve faced-ray coverage, tile edges, the mirror and camera movement. Count additional draws and compare both startup and settled playback. Reject a program split that degrades either path or defers work into input.
 
 In two preliminary Tide Pools pairs, submitting the isolated caustic receiver and main scene without waiting between them cut local marker time from 4.078 to 3.866 s and from 4.141 to 3.871 s. The test restores the original target before the main scene submission. The two world passes share materials and must keep separate readiness checks. This experiment is unpublished. Require repeated pairs, identical shader and target state, full playback, orbit and recovery comparisons, fallback without parallel compilation, and input checks before adoption.
+
+## Tide Pools on Pages · 456af28
+
+All seven changed files matched the public site. Three cold 1920 × 1080 launches reached the live marker in 1.699, 1.704 and 1.694 s. The median improved 36.5% against iteration twenty and 29.2% against the initial 2.400 s. The smaller improvement in controlled pairs is the better estimate of the scheduling effect. Median first-byte time fell from 177 to 93 ms between public samples. The live class follows draw submission and precedes the end of the fade. It does not prove the exact presentation time.
+
+| Production measure | Initial | Iteration 20 | Iteration 21 |
+|---|---:|---:|---:|
+| Lighthouse score | 100 | 85 | 90 |
+| Largest contentful paint ms | 608 | 1,633 | 486 |
+| Total blocking time ms | 5 | 245 | 260 |
+| Lighthouse transfer MB | 21.16 | 11.42 | 10.96 |
+| Playing event ms | 552 | 515 | 515 |
+| Live marker ms | 2,400 | 2,675 | 1,699 |
+| Startup task duration ms | 544 | 863 | 977 |
+| Next four seconds of tasks ms | 973 | 1,356 | 1,319 |
+| JS heap at sample MB | 17.43 | 18.70 | 15.73 |
+| Transferred four seconds after marker MB | 19.97 | 10.95 | 10.95 |
+| GPU median ms | 3.32 | 3.79 | 3.82 |
+
+The current 1,110 GPU intervals had no discarded or pending queries. The original GPU baseline came from a local checkout. Both recent public runs used matching adaptive buffer sizes. The 459,194-byte reduction in Lighthouse transfer did not persist four seconds after handoff. Asset content was unchanged. Browser task duration through startup increased 13.2% over the previous sample. The 90% target remains open.
+
+### Unpublished reflection trial
+
+The water renderer hides the bed, gravel and suspended particles from every clipped reflection. The compiler traverses hidden children, so the candidate submits the other world roots individually with the same target, lights, camera and material identities. The fallback submits the original hierarchy if the roots or lighting change. A diagnostic sweep of playback and inspection modes found 30 startup links on the current build and 27 on the candidate. Totals including interaction were 39 and 36. The actual source sets used for drawing matched. This result establishes which programs were used in the sweep. It cannot prove equal images, less total CPU time or identical behavior on other devices.
