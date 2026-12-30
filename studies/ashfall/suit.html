@@ -192,7 +192,7 @@ function render(now){
  s.distance=cameras[view][2]*lens*Math.max(1,(view==='full'?.55:.91)/aspect)
  // Keep both shoulder tips in the portrait crop while bringing
  // the chest arch and strap anchors up above the controls.
- if(view==='armor')s.magnification*=1+.082*(1-smooth(.76,1.07,aspect))
+ if(view==='armor')s.magnification*=Math.min(1.082,.837/Math.min(.91,aspect))
  if(view==='full')s.distance*=1.05+.11*Math.abs(s.orbitBasis[5])
  s.lightAngle=Number(light.value)*Math.PI/180
  api.begin(s)
