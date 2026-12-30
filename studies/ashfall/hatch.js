@@ -671,9 +671,12 @@ export async function createHatch(api,meshes){
  gl.vertexAttribPointer(0,4,gl.SHORT,false,0,0)
  gl.bindVertexArray(array)
  gl.bindBuffer(gl.ARRAY_BUFFER,previous)
- const pads=gl.getUniformLocation(casing,'handContact[0]')
- const casingAge=gl.getUniformLocation(casing,'since')
- const debrisAge=gl.getUniformLocation(debris,'since')
+ let pads,casingAge,debrisAge
+ api.afterLinks(()=>{
+   pads=gl.getUniformLocation(casing,'handContact[0]')
+   casingAge=gl.getUniformLocation(casing,'since')
+   debrisAge=gl.getUniformLocation(debris,'since')
+ })
  function draw(s,deferSpray=false,operator){
    const age=s.tapAge<4.3?24*s.tapAge-70:s.frame-181
    const old=gl.getParameter(gl.CURRENT_PROGRAM), oldVAO=gl.getParameter(gl.VERTEX_ARRAY_BINDING)

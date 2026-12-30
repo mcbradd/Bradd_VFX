@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iteration 45
+
+[Ashfall hatch startup and six-route tests](perf-iteration45.md) covers GPU waits, map lifetimes, Redline startup cost, Pressure visibility, Tide Pools filtering and Surveyor terrain.
+
 ## Iteration 44
 
 [Ashfall plume sampling and six-route research](perf-iteration44.md) covers transparent samples, GPU attribution, visibility, compiler traces, camera controls and asset budgets.

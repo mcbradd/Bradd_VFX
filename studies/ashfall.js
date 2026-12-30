@@ -3,7 +3,7 @@ import {stageSpace} from './ashfall/stage-space.js?v=64301'
 import {runtime} from './ashfall/runtime.js?v=6408'
 import {createPerformer} from './ashfall/performer.js?v=64414'
 import {createValley} from './ashfall/valley.js?v=64414'
-import {createHatch} from './ashfall/hatch.js?v=64414'
+import {createHatch} from './ashfall/hatch.js?v=6441445'
 import {createVent} from './ashfall/vent.js?v=64414'
 import {createMeteor} from './ashfall/meteor.js?v=64283'
 
