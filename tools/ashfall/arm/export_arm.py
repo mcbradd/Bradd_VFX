@@ -3,7 +3,8 @@ import argparse, io, pickle
 from PIL import Image
 from model import *
 
-def glb(path,items,images=None):
+def glb(path,items,images=None,*,animation=None,meta=None):
+    full=animation is not None
     scene=BinaryScene()
     acc=scene.accessor
     data={}
@@ -24,15 +25,15 @@ def glb(path,items,images=None):
     def field(k):return np.concatenate([q[k] for q in items])
     data['POSITION']=acc((field('verts')/1000).astype('f'),'VEC3',34962,True)
     data['NORMAL']=acc(field('normals').astype('f'),'VEC3',34962)
-    data['JOINTS_0']=acc(field('bones'),'VEC4',34962)
-    data['WEIGHTS_0']=acc(field('weights').astype('f'),'VEC4',34962)
     uv=field('uv').copy()
     uv[:,1]=1-uv[:,1]
     tangent=field('tangents').copy()
     # The glTF sampler takes its image origin at the top. Tangent-space
     # +Y still follows the sculpt's positive bitangent, see surface test.
-    data['TEXCOORD_0']=acc(uv.astype('f'),'VEC2',34962)
     data['TANGENT']=acc(tangent.astype('f'),'VEC4',34962)
+    data['TEXCOORD_0']=acc(uv.astype('f'),'VEC2',34962)
+    data['JOINTS_0']=acc(field('bones'),'VEC4',34962)
+    data['WEIGHTS_0']=acc(field('weights').astype('f'),'VEC4',34962)
     primitive=dict(attributes=data,indices=acc(np.concatenate(ix).ravel().astype('H' if total<65536 else 'I'),'SCALAR',34963),material=0)
     ibm=np.tile(np.eye(4),(len(keys),1,1))
     nodes=[]
@@ -45,25 +46,33 @@ def glb(path,items,images=None):
         children=[keys.index(k) for k,b in joints.items() if b['parent']==key]
         if children:node['children']=children
         nodes.append(node)
-    nodes.append(dict(name='Operator_Left',mesh=0,skin=0))
-    rig=dict(name='EVA arm',joints=list(range(len(keys))),skeleton=0,
+    nodes.append(dict(name='Operator' if full else 'Operator_Left',mesh=0,skin=0))
+    rig=dict(name='EVA' if full else 'EVA arm',joints=list(range(len(keys))),skeleton=0,
              inverseBindMatrices=acc(ibm.astype('f'),'MAT4'))
-    frames=int(CUES[-1,0])+1
-    frameset=[pose(control(i)) for i in range(frames)]
+    frameset=animation if full else [pose(control(i)) for i in range(int(CUES[-1,0])+1)]
+    frames=len(frameset)
     times=acc(np.arange(frames,dtype='f')/24,'SCALAR',bounds=True)
     samplers=[];channels=[]
     for k,key in enumerate(keys):
         for i,prop,kind in [(0,'translation','VEC3'),(1,'rotation','VEC4')]:
             v=np.array([t[key][i] for t in frameset]).astype('f')
-            if not np.any(np.ptp(v,axis=0)>1e-7):continue
+            if full:
+                if i:
+                    signs=np.where((v[1:]*v[:-1]).sum(1)<0,-1.,1.)
+                    v[1:]*=np.cumprod(signs)[:,None]
+                # A hold may differ from the rest pose for an entire take.
+                if not np.any(np.ptp(v,axis=0)>1e-7):
+                    nodes[k][prop]=(v[0] if i else v[0]/1000).tolist()
+                    continue
+            elif not np.any(np.ptp(v,axis=0)>1e-7):continue
             if not i:v/=1000
             channels.append(dict(sampler=len(samplers),target=dict(node=k,path=prop)))
             samplers.append(dict(input=times,output=acc(v,kind)))
-    a=dict(name='Contact and range of motion',channels=channels,samplers=samplers)
+    a=dict(name='Ashfall' if full else 'Contact and range of motion',channels=channels,samplers=samplers)
     pbr=dict(metallicFactor=0,roughnessFactor=.6)
     mat=dict(name='Ashfall | pressure suit',pbrMetallicRoughness=pbr)
-    extras=dict(parts=ranges,edges=base64.b64encode(bytes(mask)).decode(),joints=joints,poses=CUES.tolist())
-    doc=dict(asset=dict(version='2.0',generator='Ashfall arm production'),nodes=nodes,meshes=[dict(primitives=[primitive])],
+    extras=dict(parts=ranges,edges=base64.b64encode(bytes(mask)).decode(),joints=joints,poses=meta if full else CUES.tolist())
+    doc=dict(asset=dict(version='2.0',generator='Ashfall' if full else 'Ashfall arm production'),nodes=nodes,meshes=[dict(primitives=[primitive])],
              skins=[rig],scene=0,scenes=[dict(nodes=[0,len(keys)])],animations=[a],materials=[mat],extras=extras)
     if images:
         doc['images']=[];doc['textures']=[]

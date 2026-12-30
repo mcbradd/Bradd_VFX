@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {names} from '../../studies/ashfall/rig.js'
-import {skinBuffer as after} from '../../studies/ashfall/operator-buffer.js'
+import {names,skinBuffer as after} from '../../studies/ashfall/operator-buffer.js'
 
 const root=new URL('../../studies/ashfall/',import.meta.url)
 const read=name=>fs.readFileSync(new URL(name,root))

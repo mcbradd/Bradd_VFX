@@ -1,0 +1,238 @@
+"""The Ashfall take in right-handed Y-up millimetres. No animated scale."""
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'arm'))
+import numpy as np
+from scipy.spatial.transform import Rotation as R
+import model
+
+I=np.eye(3)
+X,Y,Z=I
+def turn(axis,deg): return R.from_rotvec(np.radians(deg)*axis).as_matrix()
+def rx(a):return turn(X,a)
+def ry(a):return turn(Y,a)
+def rz(a):return turn(Z,a)
+def unit(a):return a/np.linalg.norm(a)
+def blend(a,b,t):return a+(b-a)*t
+def spin(a,b,t):return a@R.from_rotvec(R.from_matrix(a.T@b).as_rotvec()*t).as_matrix()
+def smooth(a,b,f):
+    t=max(0,min(1,(f-a)/(b-a)))
+    return t*t*(3-2*t)
+def wave(f,a,b,c,d):return smooth(a,b,f)*(1-smooth(c,d,f))
+
+# In the laboratory basis U points across the pane, N points into the exterior.
+U=unit(np.array([.31,0,-.951]))
+N=unit(np.array([.951,0,.31]))
+LAB=np.array([-1280.,0.,940.])
+def lab(u,h,d):return LAB+U*u+Y*h+N*d
+def section(p):return (p-LAB)@np.stack([U,Y,N]).T
+SIDES={'L':1,'R':-1}
+def socket(s):return np.array([239.*s,1506.,0.])
+def mirror(s):return np.array([[0.,0.,s],[0,1.,0],[-1.,0,0]])
+
+def skeleton():
+    model.joint('hips',None,(0,1020,0))
+    model.joint('waist','hips',(0,1220,0))
+    model.joint('chest','waist',(0,1470,0))
+    model.joint('neck','chest',(0,1610,0))
+    model.joint('head','neck',(0,1775,0))
+    for suffix,s in SIDES.items():
+        model.joint('thigh'+suffix,'hips',(121*s,1000,0))
+        model.joint('shin'+suffix,'thigh'+suffix,(135*s,557,18))
+        model.joint('knee'+suffix,'thigh'+suffix,(135*s,557,18))
+        model.joint('foot'+suffix,'shin'+suffix,(145*s,112,0))
+def register(arm):
+    for prefix,s in SIDES.items():
+        m=mirror(s)
+        for k,j in arm.items():
+            parent=prefix+j['parent'] if j['parent'] else 'chest'
+            model.joint(prefix+k,parent,socket(s)+m@j['origin'],s*m@j['axis'],j['degrees'])
+    assert len(model.joints)<256
+
+def walk(f):
+    def step(a,b,p,q):
+        u=smooth(a,b,f)
+        return blend(np.array(p),np.array(q),u)+Y*74*np.sin(u*np.pi)
+    l=step(24,54,[-630.,112,1260],[-332.,112,850]) if f<55 else step(55,86,[-332.,112,850],[-30.,112,25])
+    r=step(40,71,[-750.,112,820],[-405.,112,490]) if f<74 else step(74,100,[-405.,112,490],[-430.,112,-25])
+    return {'L':l,'R':r}
+
+def bend(a,b,pole,l,r):
+    d=np.linalg.norm(b-a)
+    assert abs(l-r)<d<=l+r+1.e-5,(a,b,d)
+    axis=(b-a)/d
+    dx=(l*l-r*r+d*d)/(2*d)
+    return a+axis*dx+unit(pole-axis*(pole@axis))*np.sqrt(max(0,l*l-dx*dx))
+
+def frame(y,x):
+    z=unit(np.cross(x,y))
+    return np.stack([np.cross(y,z),y,z],axis=1)
+
+def solve_leg(hip,ankle,yaw,s):
+    u=np.array([14.*s,-443,18])
+    v=np.array([10.*s,-445,-18])
+    knee=bend(hip,ankle,ry(yaw+s*9)@Z,np.linalg.norm(u),np.linalg.norm(v))
+    hinge=unit(np.cross(ankle-knee,knee-hip))
+    if hinge[0]<0 and abs(yaw)<45:hinge*=-1
+    # Cross order points toward local +X when the lower leg folds back.
+    hint=ry(yaw+s*9)@X
+    if hinge@hint<0:hinge*=-1
+    thigh=frame(unit(hip-knee),hinge)@frame(-unit(u),X).T
+    shin=frame(unit(knee-ankle),hinge)@frame(-unit(v),X).T
+    return thigh,shin
+
+# Two independently oriented hand constraints. The near hand encloses a
+# vertical 42.4 mm grip on the metal return, the far hand opens on glass.
+BAR=lab(-178,1389,129)
+def contact(s):
+    if s>0:
+        palm=np.stack([-Y,N,-U],axis=1)
+        return BAR-palm@np.array([0,-67,-54]),palm
+    reach=unit(.71*Y-.705*U)
+    palm=np.stack([np.cross(reach,N),-reach,N],axis=1)
+    return lab(85,1600,41.76),palm
+
+def hold(origin,orientation,s):
+    m=mirror(s)
+    wrist,palm=contact(s)
+    pole=np.array([.12,-.91,.28]) if s>0 else np.array([.12,-.36,-1])
+    elbow=bend(origin,wrist,pole,328,299)
+    upper=m.T@orientation.T@unit(elbow-origin)
+    fore=m.T@orientation.T@unit(wrist-elbow)
+    angle=np.degrees(np.arccos(np.clip(upper@fore,-1,1)))
+    y=-upper
+    x=-unit(fore-y*(fore@y))
+    rotation=np.stack([x,y,np.cross(x,y)],axis=1)
+    hand=(rotation@rz(-angle)).T@m.T@orientation.T@palm
+    twist=np.degrees(np.arctan2(hand[0,2]-hand[2,0],hand[0,0]+hand[2,2]))
+    return rotation,angle,np.clip(twist,-64,64),hand
+
+def peel(basis,rotation,angle,wrist,shift):
+    # Re-solve about the established elbow plane after rolling off the glass.
+    # The wrist correction keeps the hand's world orientation unchanged.
+    fore=rotation@rz(-angle)
+    a=rotation@(-328*Y)
+    b=a+fore@(-299*Y)+basis.T@shift
+    c=bend(np.zeros(3),b,a,328,299)
+    y=-unit(c)
+    x=-unit(b-c-y*((b-c)@y))
+    r=np.stack([x,y,np.cross(x,y)],axis=1)
+    bend_angle=np.degrees(np.arccos(unit(c)@unit(b-c)))
+    return r,bend_angle,(r@rz(-bend_angle)).T@fore@wrist
+
+def shoulder(f,s):
+    # Upper arm swing, lateral spread, axial turn, elbow bend and wrist roll.
+    keys=np.array([
+        [0,18,18,0,65,0],[22,19,19,0,55,0],[31,-9,15,6,30,0],
+        [39,-16,15,8,23,7],[55,-7,14,3,21,3],[70,-10,17,7,32,6],
+        [87,-6,16,9,31,12],[105,-2,18,13,27,17],
+        [124,0,19,6,19,11],[147,-7,18,4,13,9],[167,-4,15,6,19,6],
+        [179,-9,16,6,30,8],[189,-18,25,9,62,14],[201,-9,22,10,79,18],
+        [211,-7,22,12,72,15],[230,-4,18,9,45,8],[253,-6,15,8,28,5],
+        [280,-8,16,7,23,7],[307,-6,16,8,24,10],[333,7,16,8,26,8],
+        [360,13,15,7,24,7]],float)
+    if s<0:
+        keys[:,1]+=np.array([0,5,20,24,12,5,12,10,2,0,3,5,7,3,4,4,3,1,0,-2,-3])
+        keys[:,2]*=.93
+        keys[:,3]*=.4
+    i=np.clip(np.searchsorted(keys[:,0],f),1,len(keys)-1)
+    a,b=keys[i-1],keys[i]
+    _,swing,spread,axial,flex,roll=blend(a,b,smooth(a[0],b[0],f))
+    if s<0:
+        flex+=12*wave(f,177,196,215,240)
+        roll-=25*wave(f,172,199,219,247)
+    spread-=3.7*wave(f,79,105,166,186)
+    m=mirror(s)
+    # Flexion is forward around -X in body space, -Z on the sleeve pattern.
+    return m.T@rz(s*spread)@rx(-swing)@ry(-s*axial)@m,flex,roll
+
+def evaluate(f,arm,drivers=()):
+    tracks={};world={}
+    for k,j in model.joints.items():
+        o=np.array(j['origin'])
+        if j['parent']:o-=model.joints[j['parent']]['origin']
+        tracks[k]=(o,np.array([0.,0.,0.,1.]))
+    def place(k,m,offset=None):
+        v=np.eye(4);v[:3,:3]=m;v[:3,3]=tracks[k][0] if offset is None else offset
+        parent=model.joints[k]['parent']
+        world[k]=world[parent]@v if parent else v
+        tracks[k]=(v[:3,3].copy(),R.from_matrix(m).as_quat())
+    def locate(k):return world[k][:3,3]
+    def axes(k):return world[k][:3,:3]
+    turn_body=-74.5+55*smooth(58,111,f)-52*smooth(155,203,f)+21*smooth(244,305,f)
+    walkback=smooth(24,101,f)
+    take=1-smooth(15,41,f)
+    recoil=wave(f,174,199,210,259)
+    bow=smooth(307,337,f)
+    up=wave(f,83,140,158,179)
+    gait=np.sin(.19*(f-24))*wave(f,24,37,81,100)
+    hip_yaw=turn_body*.77
+    pelvis=ry(hip_yaw)
+    boots=walk(f)
+    root=np.array([-666.+436.*walkback,0.,1070.*(1-walkback)])+pelvis@X*(gait*23)
+    height=1012-11*recoil-12*bow
+    for name,s in SIDES.items():
+        delta=(root+pelvis@np.array([121*s,0,0])-boots[name])[[0,2]]
+        height=min(height,132+np.sqrt(883**2-delta@delta))
+    root[1]=height
+    place('hips',pelvis,root)
+    lean=8.4*take-14*recoil-4.4*up+17.5*bow-2.3*(1-take)
+    waist=ry(blend(hip_yaw,turn_body,.56))@rx(lean)@rz(gait*1.5)
+    chest=ry(turn_body)@rx(lean*1.23)@rz(gait*2.1-2.7*recoil)
+    place('waist',pelvis.T@waist)
+    place('chest',waist.T@chest)
+    glance=-81+59*smooth(67,97,f)+26*smooth(109,135,f)-91*smooth(142,182,f)+14*smooth(215,262,f)-11*bow
+    limit=34-14*bow
+    glance=np.clip(glance,turn_body-limit,turn_body+limit)
+    tilt=4.3-30*up-10*recoil+28*bow
+    head=ry(glance)@rx(tilt)@rz(4*recoil-3*bow)
+    neck=spin(chest,head,.36)
+    place('neck',chest.T@neck)
+    place('head',neck.T@head)
+    for prefix,s in SIDES.items():
+        hip=root+pelvis@tracks['thigh'+prefix][0]
+        thigh,shin=solve_leg(hip,boots[prefix],hip_yaw,s)
+        place('thigh'+prefix,pelvis.T@thigh)
+        place('shin'+prefix,thigh.T@shin)
+        place('knee'+prefix,spin(I,thigh.T@shin,.5))
+        foot_yaw=(-53 if s>0 else -68)*(1-smooth(55 if s>0 else 74,86 if s>0 else 100,f))+s*8
+        place('foot'+prefix,shin.T@ry(foot_yaw))
+        assert np.linalg.norm(locate('foot'+prefix)-boots[prefix])<1e-5
+        m=mirror(s)
+        clav=ry(s*(7*take if s>0 else -6*take+25*wave(f,11,20,23,35)))@rz(s*(3*take+5*recoil))
+        place(prefix+'clavicle',clav)
+        socket=locate(prefix+'clavicle')+chest@clav@tracks[prefix+'upper'][0]
+        k=smooth(16 if s>0 else 11,35 if s>0 else 32,f)
+        motion,flex,roll=shoulder(f,s)
+        wrist=ry(roll)@rz(-5-5*recoil)
+        grip=.26-.11*recoil+.065*gait*s
+        if k<1:
+            held,angle,twist,hand=hold(socket,chest@clav,s)
+            motion=spin(held,motion,k)
+            flex=blend(angle,flex,k);roll=blend(twist,roll,k)
+            wrist=spin(hand,wrist,k)
+            grip=np.interp(f,[15,16,18,22],[1.,.80,.51,.09]) if s>0 else 0.
+            grip=blend(grip,.26,k)
+            shift=(N*68*wave(f,16,20,24,30)-U*54*wave(f,16,18,22,28)) if s>0 else N*191*wave(f,11,22,24,32)
+            if np.linalg.norm(shift)>0:motion,flex,wrist=peel(chest@clav@m,motion,flex,wrist,shift)
+        native=model.pose([flex,0,roll,grip,0,0,0],arm)
+        if prefix=='R' and f<27:
+            # Independent distal pad closures on a flat pane. The handle
+            # pose has a very different thumb opposition and finger arch.
+            u=smooth(11,27,f)
+            for digit,amt in [('index',.25908),('middle',.23887),('ring',.26004),('little',.318)]:
+                for i in '123':
+                    key=digit+i
+                    p,q=native[key]
+                    d=arm[key]['degrees']*amt
+                    native[key]=(p,R.from_matrix(spin(rx(d),R.from_quat(q).as_matrix(),u)).as_quat())
+            for i,r in enumerate([rz(32)@ry(12.985),rz(8),rx(1)]):
+                key='thumb'+str(i+1)
+                p,q=native[key]
+                native[key]=(p,R.from_matrix(spin(r,R.from_quat(q).as_matrix(),u)).as_quat())
+        for name,(offset,rot) in native.items():
+            if name=='clavicle':continue
+            local=motion if name=='upper' else wrist if name=='hand' else R.from_quat(rot).as_matrix()
+            place(prefix+name,m@local@m.T,m@offset)
+    for fn in drivers:fn(world,tracks)
+    return tracks,world

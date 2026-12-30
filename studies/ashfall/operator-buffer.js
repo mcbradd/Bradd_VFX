@@ -1,4 +1,5 @@
-const layout={"file":15327556,"source":"13e7205c20cdfba18512b951b017b310cc844ded36c3b465a16e34419127f483","palette":["hips","waist","chest","neck","head","thigh-1","shin-1","ankle-1","upper-1","fore-1","bend-1","tip0:-1","tip1:-1","tip2:-1","tip3:-1","palm-1","fingers-1","thumb-1","thigh1","shin1","ankle1","upper1","fore1","bend1","tip0:1","tip1:1","tip2:1","tip3:1","palm1","fingers1","thumb1"],"points":91638,"corners":392280,"counts":[65752,59962,91638,91638,759,47953,392280],"bytes":6780428,"sizes":[1370535,3565520,2218979],"mesh":"f499b881a1e568bfdcf236223a2d97a96b1c003f6262d42a2d706643c9d53ef3","images":"e6db63fc09602c3bf1e563abe1909f3773fe93f27db74fc62662cee9124c297e"}
+const layout={"file":24806300,"source":"a329ddb7e4b1a0e9cfe3e6fd2dbbdd86513709c2c1dd3de1814816653a467e02","palette":["hips","waist","chest","neck","head","thighL","shinL","kneeL","footL","thighR","shinR","kneeR","footR","Helmet_Hose1_R","Helmet_Hose2_R","Helmet_Hose3_R","Helmet_Hose4_R","Helmet_Hose5_R","Helmet_Hose6_R","Helmet_Hose7_R","Helmet_Hose8_R","Helmet_Hose9_R","Helmet_Hose1_L","Helmet_Hose2_L","Helmet_Hose3_L","Helmet_Hose4_L","Helmet_Hose5_L","Helmet_Hose6_L","Helmet_Hose7_L","Helmet_Hose8_L","Helmet_Hose9_L","legFoldL_1_0","legFoldL_1_1","legFoldL_2_0","legFoldL_2_1","legFoldL_3_0","legFoldL_3_1","legFoldL_4_0","legFoldL_4_1","legFoldL_5_0","legFoldL_5_1","legFoldL_6_0","legFoldL_6_1","legFoldL_7_0","legFoldL_7_1","legFoldR_1_0","legFoldR_1_1","legFoldR_2_0","legFoldR_2_1","legFoldR_3_0","legFoldR_3_1","legFoldR_4_0","legFoldR_4_1","legFoldR_5_0","legFoldR_5_1","legFoldR_6_0","legFoldR_6_1","legFoldR_7_0","legFoldR_7_1","Lclavicle","Lupper","Lfore","Lcup","Lfold_01_0","Lfold_01_1","Lfold_02_0","Lfold_02_1","Lfold_03_0","Lfold_03_1","Lfold_04_0","Lfold_04_1","Lfold_05_0","Lfold_05_1","Lfold_06_0","Lfold_06_1","Lfold_07_0","Lfold_07_1","Lfold_08_0","Lfold_08_1","Lfold_09_0","Lfold_09_1","Lfold_10_0","Lfold_10_1","Lfold_11_0","Lfold_11_1","Ltwist1","Ltwist2","Ltwist3","Ltwist4","Lguard","Lhand","Lindex1","Lindex2","Lindex3","Lmiddle1","Lmiddle2","Lmiddle3","Lring1","Lring2","Lring3","Llittle1","Llittle2","Llittle3","Lthumb1","Lthumb2","Lthumb3","Rclavicle","Rupper","Rfore","Rcup","Rfold_01_0","Rfold_01_1","Rfold_02_0","Rfold_02_1","Rfold_03_0","Rfold_03_1","Rfold_04_0","Rfold_04_1","Rfold_05_0","Rfold_05_1","Rfold_06_0","Rfold_06_1","Rfold_07_0","Rfold_07_1","Rfold_08_0","Rfold_08_1","Rfold_09_0","Rfold_09_1","Rfold_10_0","Rfold_10_1","Rfold_11_0","Rfold_11_1","Rtwist1","Rtwist2","Rtwist3","Rtwist4","Rguard","Rhand","Rindex1","Rindex2","Rindex3","Rmiddle1","Rmiddle2","Rmiddle3","Rring1","Rring2","Rring3","Rlittle1","Rlittle2","Rlittle3","Rthumb1","Rthumb2","Rthumb3"],"points":165687,"corners":633864,"counts":[108172,165687,165687,165687,253,697,633864],"bytes":10804578,"sizes":[2236201,3047304,3982000],"mesh":"0b3f4b1ee350b2452b1666be558397197feef11412748f0d9e22c7c5883deea9","images":"efb4f0f71b1c68633ae06ae2f0858fba96bdf802990a0fc3c2ef92431338aee4"}
+export const names=layout.palette
 const attributes=['POSITION','NORMAL','TANGENT','TEXCOORD_0','JOINTS_0','WEIGHTS_0']
 const widths=[3,3,4,2,4,4]
 const types=[5126,5126,5126,5126,5121,5126]
@@ -122,8 +123,8 @@ function restore(bytes){
 async function packed(names,controller,check){
  if(names.length!==layout.palette.length||names.some((name,i)=>name!==layout.palette[i]))throw Error('Mismatched palette')
  const [geometry,images]=await Promise.all([
-   download('./operator.geo?v=2',layout.bytes,layout.mesh,controller,true,check).then(restore),
-   download('./operator.maps?v=1',layout.sizes.reduce((a,b)=>a+b),layout.images,controller,false,check).then(bytes=>{
+   download('./operator.geo?v=3',layout.bytes,layout.mesh,controller,true,check).then(restore),
+   download('./operator.maps?v=3',layout.sizes.reduce((a,b)=>a+b),layout.images,controller,false,check).then(bytes=>{
      let start=0
      return layout.sizes.map(size=>{
        const blob=new Blob([bytes.subarray(start,start+size)],{type:'image/jpeg'})
@@ -136,7 +137,7 @@ async function packed(names,controller,check){
 }
 
 async function master(names,controller,check){
- const bytes=await download('./astronaut.glb?v=1',layout.file,null,controller,false,check)
+ const bytes=await download('./astronaut.glb?v=3',layout.file,null,controller,false,check)
  const file=bytes.buffer
  const header=new Uint32Array(file,0,5)
  if(header[0]!==0x46546c67||header[1]!==2||header[2]!==file.byteLength)throw Error('Invalid astronaut GLB')
@@ -164,7 +165,7 @@ async function master(names,controller,check){
  return {vertex,indices,images}
 }
 
-export async function skinBuffer(gl,program,names,current){
+export async function skinBuffer(gl,program,names,current,edges=null){
  let model,controller,invalid=false
  const check=()=>{
    if(invalid)throw Error('Context changed during suit load')
@@ -220,6 +221,8 @@ export async function skinBuffer(gl,program,names,current){
  }
  const slots=['paint','bump','surface'].map(key=>gl.getUniformLocation(program,key))
  const count=model.indices.length
+ if(edges&&edges.length*3!==count)throw Error('Mismatched source topology')
+ const variants=edges?6:3
  function build(wire){
    const {vertex,indices}=model
    let elements=indices,remap,scratch
@@ -228,11 +231,14 @@ export async function skinBuffer(gl,program,names,current){
      // Zero means unseen. Keep the low corner digit for gl_VertexID % 3.
      const next=[0,1,2]
      const points=vertex[0].byteLength/12
-     remap=new Uint32Array(3*points)
+     remap=new Uint32Array(variants*points)
      elements=new Uint32Array(count)
      let span=0
      for(let i=0;i<count;i++){
-       const corner=i%3,key=indices[i]*3+corner
+       const corner=i%3
+       // Split a shared corner only if its opposite edge changes visibility.
+       const skip=edges&&!(edges[(i/3)|0]&(1<<corner))
+       const key=indices[i]*variants+corner+(skip?3:0)
        if(key>=remap.length)throw Error('Invalid suit wire index')
        if(!remap[key]){
          const id=next[corner]
@@ -257,13 +263,21 @@ export async function skinBuffer(gl,program,names,current){
        for(let key=0;key<remap.length;key++){
          const slot=remap[key]
          if(!slot)continue
-         const from=Math.floor(key/3)*words,to=(slot-1)*words
+         const from=Math.floor(key/variants)*words,to=(slot-1)*words
          for(let j=0;j<words;j++)out[to+j]=src[from+j]
        }
        gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW)
      }else gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
      gl.enableVertexAttribArray(k)
      gl.vertexAttribPointer(k,size,type,false,0,0)
+   }
+   if(wire&&edges){
+     const hidden=new Uint8Array(scratch.length/4)
+     for(let k=0;k<remap.length;k++)if(remap[k])hidden[remap[k]-1]=k%6>=3?1:0
+     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+     gl.bufferData(gl.ARRAY_BUFFER,hidden,gl.STATIC_DRAW)
+     gl.enableVertexAttribArray(6)
+     gl.vertexAttribPointer(6,1,gl.UNSIGNED_BYTE,false,0,0)
    }
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW)
@@ -273,12 +287,12 @@ export async function skinBuffer(gl,program,names,current){
  const solid=build(false)
  model.images=null
  let wireMesh
- return wire=>{
+ return (wire,depthOnly=false)=>{
    if(wire&&!wireMesh){
      wireMesh=build(true)
      model=null
    }
-   for(let i=0;i<3;i++){
+   if(!depthOnly)for(let i=0;i<3;i++){
       gl.activeTexture(gl.TEXTURE0+i)
       gl.bindTexture(gl.TEXTURE_2D,textures[i])
       gl.uniform1i(slots[i],i)

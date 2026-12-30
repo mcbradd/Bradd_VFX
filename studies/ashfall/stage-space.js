@@ -11,18 +11,27 @@ export function blocking(f){
     const k=smooth(a,b,f)
     return [mix(x0,x,k),-.074*Math.sin(Math.PI*k),mix(z0,z,k)]
   }
-  const a=step(40,71,-.75,-.82,-.24,-.49)
-  const b=step(24,54,-.63,-1.26,-.17,-.85)
-  const l=f<74?a:step(74,100,-.24,-.49,-.20,.025)
-  const r=f<55?b:step(55,86,-.17,-.85,.20,-.025)
+  const a=step(40,71,-.75,-.82,-.405,-.49)
+  const b=step(24,54,-.63,-1.26,-.332,-.85)
+  const l=f<74?a:step(74,100,-.405,-.49,-.43,.025)
+  const r=f<55?b:step(55,86,-.332,-.85,-.03,-.025)
   const reach=smooth(24,101,f)
-  return {l,r,root:[mix(-.666,0,reach),-1.02,mix(-1.07,0,reach)]}
+  return {l,r,root:[mix(-.666,-.23,reach),-1.02,mix(-1.07,0,reach)]}
 }
 export function stageSpace(s,p){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
-  const d=Math.min(4.54,Math.max(1.55,178/p[6]))
-  s.anchor=[(p[9]-640)*d/1152-root[0],(p[10]-352)*d/1152-root[1],d-root[2]]
+  const near=1-smooth(32,103,s.frame)
+  const d=Math.min(4.54,Math.max(1.55,178/p[6]))+.088*near
+  s.anchor=[(p[9]-640)*d/1152-root[0],(p[10]-352)*d/1152-root[1]+.048*near,d-root[2]]
+  // Pan and boom corrections in the shared lab frame, in metres.
+  const cue=[[0,-.015,.002],[20,-.022,0],[34,-.054,0],[57,-.014,-.007],[77,.007,.005],
+    [90,.003,-.014],[106,0,-.079],[133,-.012,-.067],[157,.027,-.088],
+    [181,.085,.037],[197,.021,.069],[220,-.061,.012],[250,.006,.016],[281,0,.013],
+    [304,-.035,-.018],[335,-.109,.057],[360,-.124,.055]]
+  const j=Math.max(1,cue.findIndex(c=>c[0]>=s.frame))
+  const a0=cue[j-1],a1=cue[j],swing=smooth(a0[0],a1[0],s.frame)
+  for(let i=0;i<2;i++)s.anchor[i]+=mix(a0[i+1],a1[i+1],swing)
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))
@@ -45,7 +54,11 @@ export function stageSpace(s,p){
   const leave=mix(2.76,2.05,smooth(.12,1.1,u))
   const rise=smooth(.12,.47,a)*(1-smooth(leave-.25,Math.min(3.13,leave+.52),a))
   const pitch=mix(tilt,Math.max(tilt,roof),rise)
-  s.pitch=pitch
+  // Tilt up around the operator as the projectile climbs. Resume the
+  // normal turntable bounds as soon as the viewer moves off the shot.
+  const f=s.frame
+  const lift=.024*smooth(60,111,f)+.162*smooth(113,150,f)-.089*smooth(155,194,f)
+  s.pitch=Math.max(-.207,pitch-lift*(1-smooth(0,.52,Math.hypot(yaw,tilt))))
   s.focus=focus
   s.distance=distance
   return s

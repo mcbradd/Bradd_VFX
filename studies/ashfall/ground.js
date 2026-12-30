@@ -177,7 +177,7 @@ void main(){
    c*=1.-clamp(occlusion,0.,.87);
    float crack=abs(fieldAt(vec3(q*1.67,5.))-.5+.16*grit);
    float fissures=exp(-crack*55.)*smoothstep(.5,.8,chip);
-   float width=.24+.09*dark+.12*grit;
+   float width=.205+.11*dark+.14*grit;
    float channel=width-melt+.092*(rough-.5)+grit*.077;
    float mask=smoothstep(.04,.56,footing)*smoothstep(2.,3.2,distance);
    float band=smoothstep(-.035,.045,channel)*mask;
@@ -194,8 +194,8 @@ void main(){
    hot+=fissures*.29*smoothstep(1.25,4.,distance);
    if(part==1)hot*=.13;
    hot*=.31+1.19*energy;
-   c+=vec3(.41,.107,.032)*side*(.15+.77*rim+.23*shadow)*(.44+energy);
-   c+=vec3(1.42,.236,.014)*hot+vec3(.31,.52,.124)*hot*hot;
+   c+=vec3(.56,.167,.036)*side*(.16+.71*rim+.25*shadow)*(.44+energy);
+   c+=vec3(1.49,.315,.025)*hot+vec3(.41,.61,.19)*hot*hot;
    embers=hot;
  }
  float atmospheric=smoothstep(5.,22.,distance);

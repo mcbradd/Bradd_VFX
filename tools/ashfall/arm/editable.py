@@ -19,7 +19,7 @@ PALETTE = {
     'edge': (76, 71, 64, .49, .62), 'steel': (126, 119, 107, .42, .86),
     'fabric': (49, 47, 44, .83, 0), 'leather': (62, 53, 46, .69, 0),
     'rubber': (37, 35, 32, .65, 0), 'stitch': (113, 105, 92, .82, 0),
-    'slot': (25, 23, 21, .87, 0),
+    'slot': (25, 23, 21, .87, 0), 'visor': (18, 23, 29, .13, .52),
 }
 
 
@@ -82,14 +82,21 @@ def material(name, maps):
 
 
 def armature(group, joints):
-    data = bpy.data.armatures.new('Left arm')
-    rig = bpy.data.objects.new('Left arm', data)
+    label = 'Operator' if 'hips' in joints else 'Left arm'
+    data = bpy.data.armatures.new(label)
+    rig = bpy.data.objects.new(label, data)
     group.objects.link(rig)
     bpy.context.view_layer.objects.active = rig
     rig.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
     origins = {k: C @ Vector(j['origin']) / 1000 for k, j in joints.items()}
     tips = {'clavicle': 'upper', 'upper': 'fore', 'fore': 'hand'}
+    if 'hips' in joints:
+        tips.update(hips='waist', waist='chest', chest='neck', neck='head')
+        for side in 'LR':
+            tips.update({side+a:side+b for a,b in [('clavicle','upper'),('upper','fore'),('fore','hand')]})
+            tips['thigh'+side] = 'shin'+side
+            tips['shin'+side] = 'foot'+side
     for k in joints:
         bone = data.edit_bones.new(k)
         bone.head = origins[k]
@@ -98,6 +105,21 @@ def armature(group, joints):
             bone.parent = data.edit_bones[parent]
         if k in tips:
             bone.tail = origins[tips[k]]
+        elif 'hips' in joints:
+            next_bone = next((n for n in joints if joints[n]['parent']==k
+                              and (origins[n]-bone.head).length > .005), None)
+            if next_bone:
+                bone.tail = origins[next_bone]
+            elif k.startswith('foot'):
+                bone.tail = bone.head + Vector((0, -.14, -.04))
+            elif k=='head':
+                bone.tail = bone.head + Vector((0, 0, .145))
+            elif k[1:] in ('hand','guard') or 'twist' in k:
+                bone.tail = bone.head + Vector((0, 0, -.05))
+            elif k.endswith('3') and (bone.head-origins[parent]).length > .002:
+                bone.tail = bone.head + (bone.head-origins[parent])*.8
+            else:
+                bone.tail = bone.head + Vector((.018,0,.003))
         elif k.startswith('fold_'):
             # Separate the coincident bend controls in the rest display.
             _, i, side = k.split('_')
@@ -140,13 +162,16 @@ def animate(rig, origins, joints, tracks):
             bone.rotation_quaternion = q
             bone.keyframe_insert(data_path='location', frame=frame, group=k)
             bone.keyframe_insert(data_path='rotation_quaternion', frame=frame, group=k)
-    rig.animation_data.action.name = 'Hatch hold and range of motion'
+    rig.animation_data.action.name = 'Ashfall' if 'hips' in joints else 'Hatch hold and range of motion'
 
 
 def parts(root, rig, joints, entries, maps):
     names = list(joints)
     groups = {name: collection(root, name) for name in (
         'Pressure suit', 'Shoulder and bicep', 'Elbow', 'Forearm', 'Wrist lock', 'Glove')}
+    if 'hips' in joints:
+        for k in ('Helmet','Torso','Legs','Left arm','Right arm'):
+            groups[k]=collection(root, k)
     materials = {n: material(n, maps) for n in sorted({entry['material'] for entry in entries})}
     objects = {}
     for entry in entries:
@@ -163,6 +188,15 @@ def parts(root, rig, joints, entries, maps):
             group = 'Glove'
         else:
             group = 'Pressure suit'
+        if 'hips' in joints:
+            if name.startswith(('L_', 'R_')):
+                group='Left arm' if name.startswith('L_') else 'Right arm'
+            elif name.startswith('Helmet'):
+                group='Helmet'
+            elif max(v[1] for v in entry['verts']) < 1.05:
+                group='Legs'
+            else:
+                group='Torso'
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata([C @ Vector(v) for v in entry['verts']], [], entry['faces'])
         mesh.update()
@@ -185,7 +219,7 @@ def parts(root, rig, joints, entries, maps):
                 if index not in groups_by_index:
                     groups_by_index[index] = obj.vertex_groups.new(name=names[index])
                 groups_by_index[index].add([i], weight, 'REPLACE')
-        mod = obj.modifiers.new('Left arm', 'ARMATURE')
+        mod = obj.modifiers.new(rig.name, 'ARMATURE')
         mod.object = rig
         mod.use_deform_preserve_volume = False
     return objects
@@ -226,10 +260,11 @@ def main():
     assembly = json.loads((directory / 'assembly.json').read_text())
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.name = 'Ashfall · Left arm'
+    full='hips' in assembly['joints']
+    scene.name = 'Ashfall · Operator' if full else 'Ashfall · Left arm'
     scene.render.fps = 24
     scene.frame_start, scene.frame_end = 0, len(assembly['tracks']) - 1
-    root = collection(scene.collection, 'Ashfall · Left arm')
+    root = collection(scene.collection, scene.name)
     joints = assembly['joints']
     rig, origins = armature(collection(root, 'Rig'), joints)
     animate(rig, origins, joints, assembly['tracks'])
@@ -238,14 +273,15 @@ def main():
     validate(scene, objects, assembly)
     rig.select_set(False)
     rig.hide_set(True)
-    bpy.context.view_layer.objects.active = objects['Pressure_Sleeve']
+    bpy.context.view_layer.objects.active = objects['L_Pressure_Sleeve' if full else 'Pressure_Sleeve']
+    if full:scene.frame_set(107)
     for screen in bpy.data.screens:
         for area in screen.areas:
             if area.type == 'VIEW_3D':
                 view = area.spaces.active
                 view.region_3d.view_rotation = Quaternion((1, 0, 0), np.pi/2)
-                view.region_3d.view_location = (-.29, 0, -.2)
-                view.region_3d.view_distance = 1.03
+                view.region_3d.view_location = (0,0,1.) if full else (-.29, 0, -.2)
+                view.region_3d.view_distance = 3.22 if full else 1.03
                 view.region_3d.view_perspective = 'ORTHO'
                 view.shading.color_type = 'TEXTURE' if 'base' in maps else 'MATERIAL'
                 view.shading.show_cavity = True

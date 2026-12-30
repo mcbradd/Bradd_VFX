@@ -1,4 +1,4 @@
-import { ventPoint } from './flight-world.js?v=1';
+import { ventPoint } from './flight-world.js?v=4';
 // The rim moves with the tracked camera. All distances here are source pixels.
 const vertex = `
 layout(location=0) in vec3 p;
@@ -124,14 +124,14 @@ function interpolate(rows,t) {
 
 // Age, plume half-width, height, hot core strength, scattered light.
 const first = [
-  [0,3,5,.23,.13],[1,12,13,.55,.28],[2,18,23,.88,.54],
+  [0,12,16,.86,.49],[1,16,21,.91,.68],[2,21,27,.95,.75],
   [4,33,53,1,.83],[7,48,78,1,.9],[11,54,92,1,.95],
   [16,57,95,.97,.92],[24,61,99,.84,.81],[32,60,92,.72,.65],
   [40,56,81,.42,.4],[48,50,62,.21,.24],[55,39,43,.045,.14],
   [62,30,37,0,.07],[69,20,27,0,0]
 ];
 const second = [
-  [0,12,14,.62,.43],[3,28,37,.73,.76],[7,40,64,.88,.92],
+  [0,18,24,.91,.73],[3,28,37,.73,.76],[7,40,64,.88,.92],
   [12,48,79,.99,.98],[18,50,83,.96,.99],[24,52,81,.91,.95],[29,52,75,.87,.9]
 ];
 
@@ -143,7 +143,7 @@ function populate(s,age,late) {
   const light = .54+.72*s.energy;
   const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
   const add = (batch, u,v,z, rx,ry,rz, a, c) => {
-    const scale=.011;
+    const scale=.0128;
     batch.push([origin[0]+(u-x)*scale,origin[1]+(v-y)*scale,
       origin[2]+(z-7.6)*.67,0,rx*scale,ry*scale,rz*scale,a,...c]);
   };

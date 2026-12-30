@@ -295,6 +295,14 @@ export function fabrication(){
  for(let j=0;j<3;j++)for(let i=0;i<3;i++)
    plate(-.90+.045*i,1.404-.037*j,.033,.024,-.116,-.101,i===2&&j===2?5:0,.004)
  // Back wall: insulated pressure panels and external cable trunk.
+ // Hinged latch. Stop the post below the thumb web. Dimensions
+ // match operator/fit.py and are fixed in the laboratory frame.
+ plate(-.178,1.265,.062,.056,.006,.066,0,.009,.004)
+ plate(-.178,1.265,.043,.034,.061,.13,1,.006,.003)
+ bolt(-.19,1.265,.130,.006)
+ transform=(x,y,z)=>[x,z,y]
+ round(-.178,.129,.0212,1.265,1.438,4,32,.001)
+ round(-.178,.129,.024,1.280,1.288,3,32,.001)
  transform=(x,y,z)=>[-1.13-x,y,-2.2-z]
  for(const x of [-1.485,-.755,.755,1.485])rail(x,1.223,.102,1.92,-.006)
  for(const x of [-1.12,1.12]){

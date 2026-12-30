@@ -1,24 +1,44 @@
-import {names,pose} from './rig.js?v=3'
-import {skinBuffer} from './operator-buffer.js?v=3202'
+import {names,skinBuffer} from './operator-buffer.js?v=4'
 
-// Bind positions double as material coordinates. Use the cofactor for
-// normals so a nonuniform forearm stretch cannot move a panel highlight.
-const vertex=`
+// Bind positions also anchor the grain. Apply the cofactor of the skin blend
+// for flexible textile normals. Rigid pieces have exactly one joint.
+// Body-relative light frustum in world metres. It follows locomotion and
+// remains independent of the viewer, including on a paused frame.
+const shadowSpace=`
+uniform mat3 toLight;
+uniform vec3 bodyCenter;
+vec3 lightPoint(vec3 p){return (toLight*(p-bodyCenter))/1.22;}
+`
+const skinVertex=`
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec4 tangent;
 layout(location=3) in vec2 texcoord;
 layout(location=4) in vec4 bones;
 layout(location=5) in vec4 weight;
-uniform mat4 joints[${names.length}];
+layout(std140) uniform Take { mat4 joints[${names.length}]; };
+mat4 boneMatrix(){
+ return joints[int(bones.x)]*weight.x+joints[int(bones.y)]*weight.y+
+           joints[int(bones.z)]*weight.z+joints[int(bones.w)]*weight.w;
+}`
+const castVertex=skinVertex+shadowSpace+`
+void main(){
+ vec3 p=(boneMatrix()*vec4(position*vec3(1.,-1.,-1.),1.)).xyz;
+ gl_Position=vec4(lightPoint(p),1.);
+}`
+const vertex=skinVertex+`
+layout(location=6) in float hidden;
+out vec3 weightsColor;
+vec3 tint(float i){
+ return .51+.44*cos(i*2.3999632+vec3(0.,2.094395,4.18879));
+}
 out vec3 world,rest,N,T,bary;
 out vec2 uv;
 out float handed;
 void main(){
  vec3 axis=vec3(1.,-1.,-1.);
  rest=position*axis;
- mat4 skin=joints[int(bones.x)]*weight.x+joints[int(bones.y)]*weight.y+
-           joints[int(bones.z)]*weight.z+joints[int(bones.w)]*weight.w;
+ mat4 skin=boneMatrix();
  world=anchored((skin*vec4(rest,1.)).xyz);
  mat3 m=mat3(skin);
  mat3 invT=mat3(cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1]));
@@ -28,10 +48,14 @@ void main(){
  uv=texcoord;
  bary=vec3(0.);
  bary[gl_VertexID%3]=1.;
+ if(pass==5)bary*=1.-hidden;
+ if(pass==6)weightsColor=tint(bones.x)*weight.x+tint(bones.y)*weight.y+
+                      tint(bones.z)*weight.z+tint(bones.w)*weight.w;
  gl_Position=project(world);
 }`
-const fragment=`
-in vec3 world,rest,N,T,bary;
+const fragment=shadowSpace+`
+uniform highp sampler2DShadow depthField;
+in vec3 world,rest,N,T,bary,weightsColor;
 in vec2 uv;
 in float handed;
 uniform float studio,lightAngle;
@@ -77,6 +101,13 @@ vec3 brdf(vec3 n,vec3 v,vec3 l,vec3 base,vec3 f0,float rough){
  return ((1.-F)*base*.31831+D*V*F)*nl;
 }
 void main(){
+ if(pass==6){pixel=vec4(weightsColor,1.);return;}
+ if(pass==5){
+   vec3 w=fwidth(bary);
+   vec3 d=bary/max(w,vec3(.000001))+1.-step(vec3(.000001),w);
+   float line=smoothstep(.24,.98,min(d.x,min(d.y,d.z)));
+   pixel=vec4(mix(vec3(.025,.042,.055),vec3(.82,.75,.61),line),1.);return;
+ }
  vec3 v=normalize(-cameraPoint(world));
  vec3 eye=vec3(dot(v,turnCamera(vec3(1,0,0))),dot(v,turnCamera(vec3(0,1,0))),dot(v,turnCamera(vec3(0,0,1))));
  vec3 n=normalize(N);
@@ -86,19 +117,18 @@ void main(){
  vec3 finish=texture(surface,uv).rgb;
  vec3 color=texture(paint,uv).rgb;
  vec3 wear=texture(detail,fract(2.07*vec2(rest.x+.518*rest.z,rest.y+.62*rest.z))).rgb;
- float visor=(1.-smoothstep(-1.67,-1.635,rest.y))*(1.-smoothstep(-.099,-.036,rest.z))*
-   (1.-smoothstep(.126,.164,abs(rest.x)))*(1.-smoothstep(.19,.35,max(color.r,color.g)));
+ float visor=(1.-smoothstep(.18,.31,finish.g))*(1.-smoothstep(.15,.29,color.r));
  float textile=(1.-smoothstep(.16,.44,color.r))*(1.-visor);
  float chip=smoothstep(.28,.72,wear.g)*(1.-visor);
- float rough=clamp(.28+.48*finish.g+.14*textile+.11*chip+.14*(wear.r-.5),.28,.93);
+ float rough=clamp(finish.g+.07*chip+.07*(wear.r-.5),.25,.95);
  rough=mix(rough,.153,visor);
- float metal=clamp(finish.b*.72+.16*chip,0.,.92);
+ float metal=clamp(finish.b+.16*chip,0.,.96);
  float ao=.18+.82*finish.r;
- float dirt=.92+.15*wear.r-.14*smoothstep(-.44,-.035,rest.y);
+ float dirt=.86+.15*wear.r-.14*smoothstep(-.44,-.035,rest.y);
  color=mix(color,vec3(.19,.155,.112),chip*.81);
  color*=dirt*(.98+.09*(wear.b-.5)*textile);
  color=mix(color,vec3(.02,.026,.042),visor);
- delta.xy*=mix(.49,.016,visor);
+ delta.xy*=mix(.91,.016,visor);
  delta.xy+=(wear.rb-.5)*(.024+.067*textile)*(1.-visor);
  n=normalize(mat3(t,b,n)*delta);
  if(dot(n,eye)<0.)n=-n;
@@ -114,19 +144,28 @@ void main(){
  vec3 reflectRay=reflect(-eye,n);
  reflectRay.xz=mat2(a,-s,s,a)*reflectRay.xz;
  vec3 reflectance=environment(reflectRay,rough*rough*.34);
- vec3 h=brdf(n,eye,normalize(key),diffuse,f0,rough)*mix(vec3(3.83,1.86,.78),vec3(3.2,3.12,3.04),studio);
- h+=brdf(n,eye,normalize(fill),diffuse,f0,rough)*mix(vec3(.63,.458,.356),vec3(1.18,1.22,1.31),studio);
- h+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*mix(vec3(1.65,.63,.241),vec3(2.76,1.65,.9),studio);
+ vec3 lightCoord=lightPoint(world-anchor+.0017*n)*.5+.5;
+ lightCoord.z-=.00069;
+ vec2 stepUV=.72/vec2(textureSize(depthField,0));
+ float shade=0.;
+ for(int i=0;i<4;i++){
+   vec2 d=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.);
+   shade+=.25*texture(depthField,lightCoord+vec3(stepUV*d,0.));
+ }
+ vec3 h=(.09+.91*shade)*brdf(n,eye,normalize(key),diffuse,f0,rough)*mix(vec3(4.50,2.42,1.07),vec3(3.2,3.12,3.04),studio);
+ h+=brdf(n,eye,normalize(fill),diffuse,f0,rough)*mix(vec3(.64,.456,.378),vec3(1.18,1.22,1.31),studio);
+ h+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*mix(vec3(2.3,.90,.33),vec3(2.76,1.65,.9),studio);
  float bounce=pow(max(.0,n.y),2.);
  vec3 sky=mix(vec3(.122,.079,.062),vec3(.24,.253,.29),studio)*(.84-.16*n.y);
  sky+=mix(vec3(.37,.071,.009),vec3(.13,.12,.107),studio)*bounce;
- vec3 lit=h*(.43+.57*ao)+diffuse*sky*ao;
+ vec3 lit=h*(.29+.71*ao)+diffuse*sky*ao*(.78+.22*shade);
  lit+=reflectance*fresnel(f0,facing)*ao*(.15+.72*(1.-rough)+.16*metal);
  float flash=(1.-studio)*(.47*exp(-.131*abs(frame-181.))+.25*exp(-.125*abs(frame-115.)));
  lit+=vec3(1.,.315,.067)*flash*max(0.,-n.x)*(.06+diffuse);
  lit*=1.+(energy-.65)*.35;
  float contact=1.-.77*smoothstep(-.089,.0,rest.y);
  lit*=contact;
+ lit*=mix(vec3(.61,.51,.45)+vec3(.31,.3,.29)*smoothstep(.06,.49,max(color.g,color.b)),vec3(1.),studio);
  vec3 c=pow(max(vec3(0.),lit*(1.+lit*.18)/(1.+lit*.72)),vec3(.454545));
  c=mix(c,c*.37+reflectance*vec3(.16,.20,.23)+vec3(.007,.013,.025),visor);
  int mode=view();
@@ -142,20 +181,89 @@ void main(){
 export async function createPerformer(api,tracking,studio=false){
  const {gl,bind,program,texture}=api
  const shader=program(vertex,fragment)
- const [poses,detail,draw]=await Promise.all([tracking,texture('surface-detail.webp?v=1'),skinBuffer(gl,shader,names)])
- const u=Object.fromEntries(['detail','joints','studio','lightAngle'].map(k=>[k,gl.getUniformLocation(shader,k)]))
- const cache=[]
- return s=>{
-    const f=s.frame,p=poses[f]
-    const matrices=cache[f]??=pose(s,p).matrices
+ const caster=program(castVertex,'void main(){}')
+ const geometry=studio?fetch(new URL('./operator.loops?v=1',import.meta.url))
+    .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
+    .then(m=>skinBuffer(gl,shader,names,null,new Uint8Array(m))):skinBuffer(gl,shader,names)
+ const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1'),geometry,
+    fetch(new URL('./take.bin?v=1',import.meta.url)).then(r=>{if(!r.ok)throw Error('Missing suit animation');return r.arrayBuffer()})])
+ const u=Object.fromEntries(['detail','studio','lightAngle'].map(k=>[k,gl.getUniformLocation(shader,k)]))
+ const stride=16*names.length
+ const take=new Float32Array(data)
+ if(take.length!==stride*poses.length)throw Error('Mismatched Ashfall performance')
+ const block=gl.getUniformBlockIndex(shader,'Take')
+ gl.uniformBlockBinding(shader,block,0)
+ gl.uniformBlockBinding(caster,gl.getUniformBlockIndex(caster,'Take'),0)
+ const uniforms=p=>['bodyCenter','toLight','depthField'].map(name=>gl.getUniformLocation(p,name))
+ const lit=uniforms(shader),shadow=uniforms(caster)
+ const size=studio||!matchMedia('(pointer: coarse)').matches?1536:768
+ const depth=gl.createTexture(),fb=gl.createFramebuffer()
+ gl.bindTexture(gl.TEXTURE_2D,depth)
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size)
+ for(const [p,v] of [[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],
+    [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],
+    [gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])
+    gl.texParameteri(gl.TEXTURE_2D,p,v)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
+ gl.drawBuffers([gl.NONE])
+ gl.readBuffer(gl.NONE)
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow surface unavailable')
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.bindTexture(gl.TEXTURE_2D,null)
+ const buffer=gl.createBuffer()
+ gl.bindBuffer(gl.UNIFORM_BUFFER,buffer)
+ gl.bufferData(gl.UNIFORM_BUFFER,stride*4,gl.DYNAMIC_DRAW)
+ gl.bindBuffer(gl.UNIFORM_BUFFER,null)
+ let last=-1,shadowFrame=-1,previousAngle,lightMatrix,center
+ function render(s){
+    const f=s.frame
+    gl.bindBufferBase(gl.UNIFORM_BUFFER,0,buffer)
+    if(f!==last){
+      gl.bufferSubData(gl.UNIFORM_BUFFER,0,take,f*stride,stride)
+      last=f
+    }
+    const angle=s.lightAngle||0
+    if(shadowFrame!==f||angle!==previousAngle){
+      const c=Math.cos(angle),sn=Math.sin(angle)
+      const [a,b,d]=studio?[-.76,-.84,-.81]:[.96,-.45,.56]
+      const len=-Math.hypot(a,b,d),x=(a*c-d*sn)/len,y=b/len,z=(a*sn+d*c)/len
+      const inv=1/Math.hypot(x,z),r=z*inv,v=-x*inv
+      lightMatrix=[r,y*v,x,0,z*r-x*v,y,v,-y*r,z]
+      center=render.point(f,'hips',0,-1.02,0)
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+      gl.viewport(0,0,size,size)
+      gl.clear(gl.DEPTH_BUFFER_BIT)
+      gl.useProgram(caster)
+      gl.uniform3fv(shadow[0],center)
+      gl.uniformMatrix3fv(shadow[1],false,lightMatrix)
+      draw(false,true)
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+      gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
+      shadowFrame=f
+      previousAngle=angle
+    }
     bind(shader,s)
-    gl.uniformMatrix4fv(u.joints,false,matrices)
+    gl.uniform3fv(lit[0],center)
+    gl.uniformMatrix3fv(lit[1],false,lightMatrix)
+    gl.activeTexture(gl.TEXTURE4)
+    gl.bindTexture(gl.TEXTURE_2D,depth)
+    gl.uniform1i(lit[2],4)
     gl.uniform1f(u.studio,studio?1:0)
     gl.uniform1f(u.lightAngle,s.lightAngle||0)
     gl.activeTexture(gl.TEXTURE3)
     gl.bindTexture(gl.TEXTURE_2D,detail)
     gl.uniform1i(u.detail,3)
-    draw(s.pass===4)
+    draw(s.pass===4||s.pass===5)
+    gl.activeTexture(gl.TEXTURE4)
     gl.bindTexture(gl.TEXTURE_2D,null)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindBufferBase(gl.UNIFORM_BUFFER,0,null)
  }
+ // The inspector follows the same joints rendered by the player.
+ render.point=(frame,name,x,y,z)=>{
+   const k=frame*stride+16*names.indexOf(name)
+   return [0,1,2].map(i=>take[k+i]*x+take[k+i+4]*y+take[k+i+8]*z+take[k+i+12])
+ }
+ return render
 }

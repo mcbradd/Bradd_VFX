@@ -1,6 +1,7 @@
 """Rebuild suit sidecars from astronaut.glb. Run with Python 3 and NumPy."""
 from pathlib import Path
 import argparse
+import base64
 import gzip
 import hashlib
 import json
@@ -46,7 +47,7 @@ mat=doc['materials'][prim['material']]
 assert [a['index'] for a in [mat['pbrMetallicRoughness']['baseColorTexture'],mat['normalTexture'],mat['occlusionTexture']]]==[0,1,2]
 assert all(a['mimeType']=='image/jpeg' for a in doc['images'])
 palette=[doc['nodes'][i]['name'].removesuffix(' stretch') for i in doc['skins'][0]['joints']]
-assert len(palette)==31 and max(arrays[4].ravel())<len(palette)
+assert 0<len(palette)<=256 and max(arrays[4].ravel())<len(palette)
 def lanes(x):
     return x.view('u1').reshape(len(x),-1).T.tobytes()
 def distinct(arr):
@@ -59,7 +60,7 @@ def distinct(arr):
     keep=arr[first[order]]
     frontier=np.maximum.accumulate(ref+1)
     dist=np.r_[np.uint32(0),frontier[:-1]]-ref
-    assert dist.max()<65536
+    if dist.max()>=65536:return arr,None
     return keep,dist.astype('<u2')
 def predict(arr,mode):
     words=arr.view('<u4')
@@ -118,9 +119,14 @@ runtime=target/'operator-buffer.js'
 script=runtime.read_text(encoding='utf-8')
 assert script.startswith('const layout=')
 assert "const widths=[3,3,4,2,4,4]" in script and "const types=[5126,5126,5126,5126,5121,5126]" in script
-assert "download('./operator.geo?v=2'" in script and "download('./operator.maps?v=1'" in script
+assert "download('./operator.geo?v=3'" in script and "download('./operator.maps?v=3'" in script
 line='const layout='+json.dumps(meta,separators=(',',':'))
-for name,blob in [('operator.geo',encoded),('operator.maps',photos)]:
+outputs=[('operator.geo',encoded),('operator.maps',photos)]
+if 'edges' in doc.get('extras',{}):
+    edges=base64.b64decode(doc['extras']['edges'],validate=True)
+    assert len(edges)==count//3 and max(edges)<=7
+    outputs.append(('operator.loops',edges))
+for name,blob in outputs:
     path=target/name
     if args.check:
         if path.read_bytes()!=blob:raise ValueError('Outdated '+name)

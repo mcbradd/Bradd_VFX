@@ -37,11 +37,11 @@ void main(){
   float ash=ridge(vec3(offset*4.,3.));
   float ribs=ridge(vec3(dir*18.,3.));
   float crest=abs(d-.36);
-  float height=-2.15+.15*(1.-smoothstep(0.,.35,d));
-  height+=max(0.,d-.39)*(.42+.18*exp(-d*.51));
-  height+=smoothstep(0.,.58,d)*(.22*ash+.19*ribs);
+  float height=-3.02+.09*(1.-smoothstep(0.,.35,d));
+  height+=max(0.,d-.39)*(.59+.22*exp(-d*.51));
+  height+=smoothstep(0.,.72,d)*(.24*ash+.31*ribs)+smoothstep(.8,3.5,d)*.28*ash;
   height+=smoothstep(3.,4.85,d)*1.83;
-  p=vec3(offset.x+6.55,height,offset.y+10.6);
+  p=vec3(offset.x+5.57,height,offset.y+10.6);
   seam=(1.-smoothstep(.08,.51,d))+.64*exp(-abs(ribs+.23*ash)*41.)*exp(-.42*d);
  }
  terrain=p;
@@ -65,12 +65,18 @@ vec3 clouds(vec3 dir){
  float ash=fbm(q+1.65*fbm(q*.87));
  float soot=fbm(q*2.63-1.32*ash);
  float h=exp(-abs(dir.y+.06)*3.46);
- float sun=pow(max(0.,dot(dir,normalize(vec3(.91,-.19,.43)))),6.);
+ float sun=pow(max(0.,dot(dir,normalize(vec3(.49,-.13,.89)))),24.);
  float light=clamp((.37+.92*ash-.65*soot)*h,0.,1.);
  vec3 c=mix(vec3(.049,.035,.034),vec3(.84,.32,.126),light*light+.12*h);
- c+=vec3(.88,.385,.135)*sun*h*smoothstep(.24,.72,ash-.28*soot+.18);
- c+=vec3(.105,.063,.044)*smoothstep(.21,.64,soot);
- return c;
+ float bank=fbm(q*vec3(2.,9.,2.)+.85*ash);
+ float gap=smoothstep(.24,.68,ash-.37*soot+.4*bank);
+ float sunset=exp(-abs(dir.y+.115)*6.);
+ c=mix(c*.74,c,soot);
+ c+=vec3(.86,.55,.27)*sun*sunset*(.17+.88*gap);
+ c+=vec3(.25,.161,.122)*sunset*gap;
+ c+=vec3(.061,.047,.041)*smoothstep(.21,.64,soot);
+ float broken=smoothstep(.12,.84,bank*ash+soot*.43);
+ return c*mix(vec3(.57,.56,.55),vec3(1.1,1.09,1.),broken);
 }
 void main(){
  int mode=view();
@@ -88,17 +94,28 @@ void main(){
   float fissure=abs(fbm(p*1.3+vec3(0.,0.,.23*chips))-.53);
   float ember=exp(-48.*fissure)*smoothstep(.39,.85,chips+.09*grain);
   float melt=fbm(p*3.4+vec3(0.,-t*flow,.21*t));
-  float hot=(seam*1.2+ember*.41)*(.51+melt)*(.52+energy);
-  c=vec3(.174,.096,.065)*(.41+.84*key)*(.24+chips)*(.57+grain);
+  float hot=(seam*.24+ember*.18)*(.51+melt)*(.52+energy);
+  c=vec3(.139,.081,.063)*(.41+.84*key)*(.24+chips)*(.57+grain);
   c+=vec3(1.36,.315,.047)*hot+vec3(.17,.52,.119)*hot*hot;
-  float depth=smoothstep(10.,33.,length(p.xz));
-  c=mix(c,vec3(.39,.169,.088),depth*.61);
+  if(layer==2){
+    vec2 offset=p.xz-vec2(5.57,10.6);
+    float r=length(offset);
+    vec2 unitDir=offset/max(.001,r);
+    float ravine=abs(n(vec3(unitDir*7.,2.71)+.13*chips)-.5);
+    float paths=exp(-ravine*91.)*smoothstep(.26,.65,n(vec3(unitDir*5.,1.21)));
+    float runout=smoothstep(110.,169.,frame)*(1.-smoothstep(1.65,4.45,r));
+    float flowHeat=(.33+.84*melt)*runout*paths*(.65+energy);
+    c+=vec3(1.61,.54,.088)*flowHeat+vec3(.16,.295,.048)*flowHeat*flowHeat;
+    hot+=flowHeat;
+  }
+  float depth=smoothstep(8.,32.,length(p.xz));
+  c=mix(c,vec3(.43,.223,.149),depth*.65);
   if(mode==2)c*=min(1.,.04+hot*1.34);
  }
  if(mode==1||mode==4){
    c=layer==0?vec3(.091,.082,.08):vec3(.32,.305,.295)*(.46+.6*key);
    if(mode==4&&layer>0){
-     vec2 index=coord*vec2(layer==1?320.:160.,64.);
+     vec2 index=coord*vec2(layer==1?928.:256.,64.);
      vec2 v=abs(fract(index+.5)-.5)/max(fwidth(index),vec2(.00001));
      c*=.13+1.13*(1.-smoothstep(.15,.68,min(v.x,v.y)));
    }
@@ -112,7 +129,7 @@ export function createCaldera({gl,bind,program,afterLinks},field){
    layer=gl.getUniformLocation(shader,'layer')
    noise=gl.getUniformLocation(shader,'field')
  })
- const surfaces=[80,320,160].map((w,i)=>{
+ const surfaces=[80,928,256].map((w,i)=>{
    const cols=w+1,rows=i===0?32:64,points=[],faces=[]
    for(let j=0;j<=rows;j++)for(let k=0;k<=w;k++){
      points.push(k/w,j/rows)

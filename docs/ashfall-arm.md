@@ -2,7 +2,7 @@
 
 [Inspect the arm](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/arm.html) · [Blender source](../studies/ashfall/arm.blend) · [Runtime GLB](../studies/ashfall/arm.glb) · [Character plan](ashfall-operator.md)
 
-This is an isolated movement test. Frame 0 of the supplied film guided the segmented shoulder, red markings, tapered bracer, cuff and finger guards. Rear fasteners, panel returns, thumb clearance, physical dimensions and the shape of the contact fixture are inferred. The published cutscene still uses the previous operator.
+This is an isolated movement test. Frame 0 of the supplied film guided the segmented shoulder, red markings, tapered bracer, cuff and finger guards. Rear fasteners, panel returns, thumb clearance, physical dimensions and the shape of the contact fixture are inferred. The [complete operator](ashfall-take.md) now uses this sleeve pattern on both sides with a separate performance.
 
 ## Inspect the construction
 
@@ -28,7 +28,7 @@ The [surface bake](../tools/ashfall/arm/relief.py) evaluates a 4096² relief fie
 | Grip | Six fixed pad samples within 0.994–1.849 mm of the cylinder with no sliding | Static hold at 0–15. The unloaded heel is 13.03 mm away. These samples measure proximity. |
 | Clearance | No intersections found in the tested pairs | Sleeve and glove liner self-intersection, selected armor against sleeve and selected guard pieces against cup, at 201 poses. The finite cylinder check samples glove vertices. |
 
-The remaining fit work includes both hands on the actual hatch, the torso and pack, shoulder and underarm clearance, foot support, full performance timing and final device budgets. The proof does not establish the whole scene's similarity to the film.
+See the [full performance checks](ashfall-take.md) for the fitted hatch, separate glove poses, pack, legs, animated hoses and device limits. This isolated proof does not establish whole-scene similarity.
 
 ## Reproduce the test
 

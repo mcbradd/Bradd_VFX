@@ -89,12 +89,13 @@ def control(frame):
 def quat(axis,degrees):
     return Rotation.from_rotvec(np.radians(degrees)*np.asarray(axis))
 
-def pose(params):
+def pose(params,skeleton=None):
+    source=joints if skeleton is None else skeleton
     bend,swing,roll,grip,wrist,clav,yaw=params
     Z=(0,0,1); Y=(0,1,0)
     tracks={}
-    for name,j in joints.items():
-        offset=np.array(j['origin'])-(np.array(joints[j['parent']]['origin']) if j['parent'] else 0)
+    for name,j in source.items():
+        offset=np.array(j['origin'])-(np.array(source[j['parent']]['origin']) if j['parent'] else 0)
         r=quat(j['axis'],j['degrees']*grip)
         if name=='clavicle':r=quat((1,0,0),clav)
         elif name=='upper':r=quat(Y,yaw)*quat(Z,-swing)

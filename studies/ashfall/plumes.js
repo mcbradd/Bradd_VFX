@@ -49,18 +49,28 @@ void main(){
    q.x+=(.25+(.5-wind)*.41)*height;
    q.z-=.13*height;
    float r=length(q.xz)/spread;
-   if(r>1.86)continue;
+   if(r>2.6)continue;
    vec3 uv=q*vec3(1.23,.93,1.23)+vec3(.08*t,.59*t,.046*t);
    vec3 warp=vec3(n(uv*.82),n(uv.zxy*.81),n(uv.yzx*.91))-.5;
    float f=turb(uv*1.8+warp*1.64);
    float shape=clamp(1.02-r*.77+(f-.54)*2.92,0.,1.);
-   float density=shape*base*cap*(.87+rush)*1.41;
+   float bloom=smoothstep(.0,1.2,height)*(1.-smoothstep(2.2,4.8,height));
+   float loft=smoothstep(122.,181.,frame)*(1.-smoothstep(308.,350.,frame))*step(5.,origin.x);
+   vec3 capPoint=vec3(q.x,.95*(height-1.22),q.z)+warp*.92;
+   float bulb=1.-smoothstep(.04,1.54,length(capPoint)-2.67*(f-.46));
+   float pillow=1.-smoothstep(.15,1.36,length(capPoint-vec3(-.79,.31,.24))-2.24*(f-.48));
+   float jet=1.-smoothstep(.12,.73,r-.37*f);
+   shape=mix(shape,max(.43*jet*(1.-smoothstep(.56,1.95,height)),max(bulb,pillow)*smoothstep(.09,.70,height)),loft);
+   shape*=1.-smoothstep(1.46,2.57,r);
+   float density=shape*base*cap*(1.24+rush+.51*loft)*1.78;
    float a=1.-exp(-stepT*density);
    float rim=smoothstep(-.74,1.06,(q.x+.31*q.z)/spread+2.*(.53-f));
    float transmission=.13+.87*smoothstep(.00,.90,r-.22*f);
-   vec3 c=mix(vec3(.067,.042,.036),vec3(.68,.295,.132),rim*transmission);
-   c*=.60+.95*f;
+   vec3 c=mix(vec3(.05,.035,.034),vec3(.87,.428,.225),rim*transmission);
+   c*=.60+.95*f+.21*bloom;
    c+=vec3(1.,.32,.07)*exp(-max(0.,height)*1.55)*(.27+rush)*(.34+f);
+   float ignition=step(5.,origin.x)*max(0.,activity-.30)*(1.-smoothstep(.16,1.65,height));
+   c+=vec3(1.36,.73,.18)*ignition*(.63+f);
    if(view()==2)c*=max(.12,exp(-abs(height))*rush);
    sum+=tr*a*c;
    tr*=1.-a;
@@ -86,8 +96,9 @@ export function createPlumes(api,field){
    gl.activeTexture(gl.TEXTURE2)
    gl.bindTexture(gl.TEXTURE_3D,field)
    gl.uniform1i(u.field,2)
+   const ramp=(a,b,f)=>Math.min(1,Math.max(0,(f-a)/(b-a)))
    const burst=Math.exp(-Math.abs(s.frame-126)*.041)+Math.exp(-Math.abs(s.frame-348)*.072)
-   for(const [x,y,z,a] of [[-8.2,-1.8,15.,.36],[1.65,-1.16,13.42,.26],[6.55,-2.15,10.6,.31+burst]]){
+   for(const [x,y,z,a] of [[-8.2,-1.8,15.,.36],[1.65,-1.16,13.42,.26],[3.83,-1.22,14.1,.31],[5.57,-3.02,10.6,(.062+.31*ramp(110,124,s.frame))+burst]]){
      gl.uniform3f(u.origin,x,y,z)
      gl.uniform1f(u.activity,a)
      gl.drawArrays(gl.TRIANGLES,0,36)

@@ -104,7 +104,7 @@ function check(frame,degrees,pitch){
   const shift=0
   const terrain=h+groundY(x,z,s)
   const axesSquared=.31*.31+.951*.951
-  const habitat=box((u-.31*shift)/axesSquared,h,(v-.951*shift)/axesSquared,-2.95,.69,-.18,2.58,-2.39,.11)
+  const habitat=box((u-.31*shift)/axesSquared,h,(v-.951*shift)/axesSquared,-2.95,.69,-.18,2.58,-2.39,.16)
   const footing=min(box(u/axesSquared,h,v/axesSquared,-2.89,.63,-.12,.075,-2.26,-.05),
                     box(u/axesSquared,h,v/axesSquared,-2.84,.58,.065,.102,-2.21,-.1))
   if(!Number.isFinite(terrain+habitat+footing))throw Error('Invalid camera transform')

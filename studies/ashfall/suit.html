@@ -26,8 +26,9 @@ nav button{color:#b8b9bd;width:100%}
 nav button:before{content:'';height:1px;width:16px;background:currentColor}
 nav button[aria-pressed=true]:before{width:35px}
 aside{justify-self:end;width:min(100%,216px)}
-section{gap:2px;border:1px solid var(--line);border-radius:24px;padding:3px;margin:10px 0 24px}
-section button{justify-content:center;flex:1;border-radius:22px;min-height:38px;font-size:13px}
+section{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;border:1px solid var(--line);border-radius:24px;padding:3px;margin:10px 0 24px}
+section button:nth-child(n+4){grid-column:span 3}
+section button{grid-column:span 2;justify-content:center;flex:1;border-radius:22px;min-height:38px;font-size:13px}
 section button[aria-pressed=true]{background:#f1ede6;color:#17191b}
 label{display:flex;justify-content:space-between;align-items:center}
 input{margin:0;width:100%;height:40px;accent-color:var(--accent);cursor:pointer}
@@ -42,13 +43,15 @@ canvas:active{cursor:grabbing}
 @media(max-width:790px), (orientation:portrait){
  body{--edge:16px}
  header,footer{min-height:58px}
+ header{gap:6px;font-size:12px}header a{gap:3px}header strong{font-size:16px}
  main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
  h1{font-size:30px;margin:5px 0 0}
  small,aside>label:first-child,nav button:before{display:none}
  nav{flex-direction:row;justify-content:space-between;gap:8px}
- nav button{width:auto;font-size:13px}
+ nav button{width:auto;font-size:12px}
+ nav{gap:5px}
  aside{width:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;column-gap:18px}
- section{grid-column:span 2;margin:4px 0 12px}
+ section{display:flex;grid-column:span 2;margin:4px 0 12px}
  aside input{grid-row:3;margin:0;height:28px}
  footer{gap:12px}
  #count{font-size:12px}
@@ -62,19 +65,19 @@ canvas:active{cursor:grabbing}
  nav{flex-direction:column}
  nav button{min-height:32px}
  aside{display:block}
- section{margin:0 0 10px}
- section button{font-size:11px}
+ section{display:grid;margin:0 0 5px;border-radius:13px}
+ section button{font-size:11px;min-height:25px}
  aside input{height:28px;margin:0}
 }
 </style>
-<header><a href="../?shot=ashfall"><strong>←</strong> Ashfall</a><a href="arm.html">Arm rebuild <strong>↗</strong></a><a href="astronaut.glb" download>GLB <strong>↓</strong></a></header>
+<header><a href="../?shot=ashfall"><strong>←</strong> Ashfall</a><a href="arm.html">Arm study <strong>↗</strong></a><a href="operator.blend" download>Blender <strong>↓</strong></a><a href="astronaut.glb" download>GLB <strong>↓</strong></a></header>
 <main>
 <div><small>Ashfall</small><h1>Pressure suit</h1>
-<nav aria-label="Camera"><button data-view="full">Full suit</button><button data-view="head">Helmet</button><button data-view="hand">Gloves</button><button data-view="pack">Life support</button></nav></div>
+<nav aria-label="Camera"><button data-view="full">Full suit</button><button data-view="head">Helmet</button><button data-view="hand">Gloves</button><button data-view="elbow">Elbow</button><button data-view="pack">Life support</button></nav></div>
 <div id="stage"><canvas tabindex="0" aria-label="Astronaut. Drag or use arrow keys to orbit. Pinch, scroll or use plus and minus to zoom."></canvas><div id="status" role="status">Loading suit…</div></div>
 <aside>
 <label>Surface</label>
-<section aria-label="Surface"><button data-pass="0">Final</button><button data-pass="1">Clay</button><button data-pass="4">Mesh</button></section>
+<section aria-label="Surface"><button data-pass="0">Final</button><button data-pass="1">Clay</button><button data-pass="4">Mesh</button><button data-pass="5">Edge loops</button><button data-pass="6">Weights</button></section>
 <label for="light">Key light <output id="degrees"></output></label>
 <input id="light" type="range" min="-180" max="180" value="0">
 <label for="zoom">Zoom <output id="scale"></output></label>
@@ -84,9 +87,8 @@ canvas:active{cursor:grabbing}
 <footer><button id="play" aria-label="Play">▶</button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button id="reset">Reset</button></footer>
 <script type="module">
 import {runtime} from './runtime.js?v=2901'
-import {createPerformer} from './performer.js?v=3534'
-import {stageSpace,smooth} from './stage-space.js?v=2'
-import {pose} from './rig.js?v=3'
+import {createPerformer} from './performer.js?v=4'
+import {stageSpace,smooth} from './stage-space.js?v=4'
 const find=s=>document.querySelector(s)
 const canvas=find('canvas'),light=find('#light'),zoom=find('#zoom'),timeline=find('#timeline')
 const play=find('#play'),status=find('#status')
@@ -94,6 +96,7 @@ const cameras={
  full:[.38,.04,3.78],
  head:[.47,.12,.95],
  hand:[.75,.13,.68],
+ elbow:[.76,.07,.76],
  pack:[2.42,.12,1.55]
 }
 let view,pass=0,yaw,pitch,playing=false,draw,frames,api,queued=false,origin
@@ -139,14 +142,15 @@ function render(now){
  gl.viewport(0,0,width,height)
  const p=frames[frame]
  const s=stageSpace({frame,yaw,pitch,pass,pivot:1.59,energy:.65,split:.5},p)
- const j=pose(s,p).joints
- const center=view==='head'?j.head.origin:view==='hand'?j['palm1'].origin:view==='pack'?j.chest.origin:j.hips.origin
- const offset=view==='pack'?j.chest.axes[2].map((v,i)=>v*.21+(i===1?.135:0)):[0,view==='full'?.075+(j.head.origin[1]+1.785)*.42:view==='hand'?.075:0,0]
- s.focus=center.map((v,i)=>v+s.anchor[i]+offset[i])
+ const head=draw.point(frame,'head',0,-1.775,0)
+ const center=view==='head'?head:view==='hand'?draw.point(frame,'Lhand',.239,-.806,0)
+   :view==='elbow'?draw.point(frame,'Lfore',.239,-1.178,0)
+   :view==='pack'?draw.point(frame,'chest',0,-1.36,.23):draw.point(frame,'hips',0,-.996,0)
+ s.focus=center.map((v,i)=>v+s.anchor[i])
  const aspect=width/height
  const lens=Math.min(1,.55*aspect)*(1+.48*(1-smooth(.54,1.16,aspect)))
  s.distance=cameras[view][2]*lens*100/zoom.value*Math.max(1,(view==='full'?.50:.9)/aspect)
- if(view==='full')s.distance*=1+.17*Math.abs(Math.sin(pitch))+.05*smooth(-1.845,-1.862,j.head.origin[1])
+ if(view==='full')s.distance*=1+.17*Math.abs(Math.sin(pitch))+.05*smooth(-1.845,-1.862,head[1])
  s.yaw=yaw
  s.pitch=pitch
  s.lightAngle=Number(light.value)*Math.PI/180
@@ -172,7 +176,7 @@ find('#reset').onclick=()=>{
  camera('full')
  surface(0)
 }
-const shortcuts={f:'full',h:'head',g:'hand',p:'pack'}
+const shortcuts={f:'full',h:'head',g:'hand',p:'pack',e:'elbow'}
 for(const [key,view] of Object.entries(shortcuts)){
  const button=find('[data-view='+view+']')
  button.onclick=()=>camera(view)

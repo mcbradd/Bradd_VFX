@@ -1,4 +1,4 @@
-import { flightPoint } from './flight-world.js?v=1';
+import { flightPoint } from './flight-world.js?v=4';
 
 const vertex = `
 layout(location=0) in vec3 sphere;

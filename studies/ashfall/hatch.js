@@ -1,4 +1,4 @@
-import {createHabitat,habitatSpace,weathering} from './habitat.js?v=2901'
+import {createHabitat,habitatSpace,weathering} from './habitat.js?v=4'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
 // The stored cross sections use sixteenths of a drafting unit in X/Y
@@ -62,17 +62,17 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  float cloud=grain(reflection*vec3(6.,9.,7.));
  float ash=grain(reflection*vec3(16.,24.,15.)+cloud);
  float clinker=grain(reflection*vec3(59.,39.,71.));
- float h=reflection.y+.10+.13*(cloud-.5)+.024*(ash-.5)+.018*(clinker-.5);
+ float h=reflection.y+.058+.13*(cloud-.5)+.024*(ash-.5)+.018*(clinker-.5);
  float sky=1.-smoothstep(-.12,.04,h);
  float haze=exp(-6.*abs(h));
  float vein=exp(-118.*abs(h-.146-.063*ash));
  vec3 reflected=vec3(.061,.057,.076)+sky*vec3(.14,.104,.094)*cloud;
- reflected+=vec3(.74,.323,.113)*haze*(.2+.72*ash);
+ reflected+=vec3(.89,.435,.189)*haze*(.2+.72*ash);
  reflected+=vec3(1.5,.51,.125)*vein*(.18+ash)*(.44+.54*energy);
  float ridge=smoothstep(.074,.103,h+.15*(ash-.5)+.07*(clinker-.5));
  reflected*=1.-.47*ridge;
  reflected+=vec3(.22,.114,.047)*ash*clinker;
- vec3 color=vec3(.055,.034,.025)+reflected*(.54+.53*fresnel);
+ vec3 color=vec3(.094,.058,.034)+reflected*(.68+.65*fresnel);
  color+=vec3(.19,.132,.077)*fresnel;
  float edge=min(uv.x-133.,237.-uv.x);
  color*=.54+.46*smoothstep(0.,9.,edge);
@@ -121,7 +121,7 @@ void main(){
    if(part==2){
      fracture=cracks(offset,radius,max(.36,footprint*.56));
      float bloom=1.-smoothstep(32.,75.,radius+12.*stain);
-     rgb+=vec3(.69,.58,.48)*(fracture+.22*bloom*pits);
+     rgb+=vec3(.69,.58,.48)*(1.31*fracture+.32*bloom*pits);
    }
  }else if(part==4){
    float ribs=smoothstep(.74,.9,cos(.163*uv.y));
@@ -134,7 +134,7 @@ void main(){
    if(part==0){
      base=vec3(.39,.365,.34);
      if(recess==24.)base=vec3(.074,.065,.073);
-     if(recess==8.||recess==26.||recess<0.)base=vec3(.56,.325,.158);
+     if(recess==8.||recess==26.||recess<0.)base=vec3(.67,.49,.31);
      if(recess==4.||recess==54.||recess>68.)base=vec3(.135,.156,.198);
      if(recess==2.||recess==10.)base=vec3(.55,.54,.53);
      if(recess==-4.){
@@ -165,8 +165,9 @@ void main(){
      rgb+=vec3(.35,.251,.193)*run*exp(-abs(seam-2.8)*.83);
      if(recess==24.)rgb+=vec3(.11,.052,.022)*exp(-abs(x-130.)*.85);
    }
-   if(part==3||part==12)rgb*=.64;
+   if(part==3||part==12)rgb*=vec3(.45,.54,.64);
  }
+ if(part!=1&&part!=2&&part!=5)rgb*=vec3(.73,.77,.84);
  if(mode==2)rgb*=part==2||part==5?.84:.085;
  rgb+=flash*(part==4?.008:mode==2?1.:.21+.45*fracture);
  pixel=vec4(rgb,1.);
