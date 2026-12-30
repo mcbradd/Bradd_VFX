@@ -31,8 +31,9 @@ async function inspect(parallel){
       if(parallel&&!ext)throw Error('This check requires Chrome with parallel compilation')
       gl.getExtension=name=>name===khr&&!parallel?null:extension(name)
       let submitted,links=0,holding=parallel
+      const linked=[]
       const started=new Promise(resolve=>{submitted=resolve})
-      gl.linkProgram=p=>{links++;link(p)}
+      gl.linkProgram=p=>{links++;linked.push(p);link(p)}
       gl.getProgramParameter=(p,key)=>{
         if(holding&&key===ext.COMPLETION_STATUS_KHR){submitted();return false}
         return query(p,key)
@@ -59,14 +60,23 @@ async function inspect(parallel){
         frames[frame+'-'+pass]=canvas.toDataURL().split(',')[1]
       }
       if(parallel){
-        // Reject a single link status check. A failed build must be retryable.
+        // The original scene can still finish its optional road shader.
+        // Inject failures and count cleanup only for this second build.
         const retry=createStage(canvas),expected=links,remove=gl.deleteProgram.bind(gl)
-        let deleted=0
-        gl.deleteProgram=p=>{deleted++;remove(p)}
-        gl.getProgramParameter=(p,key)=>key===gl.LINK_STATUS?false:query(p,key)
+        const deleted=new Map()
+        const belongs=p=>linked.indexOf(p)>=expected
+        gl.deleteProgram=p=>{
+          if(belongs(p))deleted.set(p,(deleted.get(p)||0)+1)
+          remove(p)
+        }
+        gl.getProgramParameter=(p,key)=>key===gl.LINK_STATUS&&belongs(p)?false:query(p,key)
         const rejected=await retry.select(3).then(()=>false,()=>true)
         gl.getProgramParameter=query
-        if(!rejected||deleted!==expected||!await retry.select(3))throw Error('Failed build leaked or stuck')
+        gl.deleteProgram=remove
+        const failed=linked.slice(expected)
+        if(!rejected||failed.length!==expected||failed.some(p=>deleted.get(p)!==1))
+          throw Error('Failed build did not release each linked program exactly once')
+        if(!await retry.select(3))throw Error('Failed build stuck')
         retry.draw(0,0,0,0,.65,{shot:0})
         if(canvas.toDataURL().split(',')[1]!==frames['0-0'])throw Error('Different retry image')
       }
