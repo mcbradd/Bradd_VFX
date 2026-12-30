@@ -180,3 +180,11 @@ Dedicated release tests cover the changed pages. The other entries retain their 
 | Pressure | 17 | 72 | 6.877 | +29.9% | 11.29 | -37.4% | 2321 | 638 | 21.59 | 6.24 |
 | Ashfall | 12 | 100 | 2.456 | +31.4% | 2.04 | -17.0% | 750 | 409 | 3.15 | 8.22 |
 | Surveyor | 14 | 70 | 2.009 | -9.3% | 4.30 | -9.7% | 1782 | 870 | 16.10 | 4.82 |
+
+## Homepage and Redline on Pages · 60584f3
+
+The homepage scored 99 and Redline 100. Three cold launches per page put the homepage median at 4.311 s, previously 4.363 s. Redline took 4.102 s, previously 4.045 s. Redline LCP went from 474 to 805 ms and blocking time from 83 to 37 ms. The live indicator follows a draw submission. It does not measure the compositor's presentation time or when every control accepts input.
+
+The [controlled tests](perf-gallery.md#redline--retained-mesh-memory-and-wireframe-inspection) saved 2,971,928 retained backing bytes per Redline load, including its homepage use. GPU buffer bytes in wireframe fell 39.8%. These are specific allocations. Normal adaptive playback GPU intervals moved from 5.90 to 5.07 ms on the homepage and 5.57 to 6.54 ms on Redline. Different render sizes prevent attributing those changes to the release.
+
+All 14 deployed files matched. The homepage handoff, Redline startup, construction, fidelity, mud, gallery input and dialogs passed. All 617 settled wireframe comparisons against the previous build were exact on the public release.

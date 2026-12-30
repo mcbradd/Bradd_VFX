@@ -19,8 +19,8 @@ async function bottom(loader){
  return mesh(bed,mat(0xffffff,0,1,{map:maps[0],normalMap:maps[1],aoMap:maps[2],roughnessMap:maps[2]}),0,-.8,0)
 }
 
-async function cache(url,length){
- const response=await fetch(url)
+async function cache(url,length,write,signal){
+ const response=await fetch(url,{signal})
  if(!response.ok)throw Error('Missing tide cache')
  // A host may already have unpacked a gzip response. Inspect only the
  // first chunk and stream directly into the final allocation.
@@ -39,12 +39,14 @@ async function cache(url,length){
  const packed=signature[0]===31&&signature[1]===139
  const stream=packed?body.pipeThrough(new DecompressionStream('gzip')):body
  const reader=stream.getReader()
- const data=new Uint8Array(length)
+ const data=write?null:new Uint8Array(length)
  let offset=0
  while(true){
   const {value,done}=await reader.read()
   if(done)break
-  data.set(value,offset)
+  if(offset+value.length>length)throw Error('Oversized tide cache')
+  if(write)write(value)
+  else data.set(value,offset)
   offset+=value.length
  }
  if(offset!==length)throw Error('Invalid tide cache')
@@ -89,18 +91,138 @@ async function coastalLight(){
 function restoreFrames(bytes,stride){
  for(let i=stride;i<216*stride;i++)bytes[i]+=bytes[i-stride]
 }
+// Copy each plane into its final channel as gzip produces it. A sparse
+// plane starts with a bit per cell, then frame-major bytes for active cells.
+function fieldWriter(sections){
+ let section=0,offset=0
+ return bytes=>{
+  for(let start=0;start<bytes.length;){
+   const part=sections[section]
+   const count=Math.min(part.length-offset,bytes.length-start)
+   const slice=bytes.subarray(start,start+count)
+   part.write(slice,offset)
+   offset+=count
+   start+=count
+   if(offset===part.length){section++;offset=0}
+  }
+ }
+}
+function plane(data,start,stride,length,lanes=1){
+ return {length,write(bytes,offset){
+  if(stride===1)data.set(bytes,start+offset)
+  else if(lanes===1){
+   const frame=32768
+   for(let j=0,k=start+offset*stride;j<bytes.length;j++,k+=stride)
+    data[k]=bytes[j]+(k>=frame?data[k-frame]:0)
+  }else{
+   for(let j=0;j<bytes.length;j++){
+    const i=offset+j
+    const k=start+(i>>1)*stride+(i&1)
+    data[k]=bytes[j]+(k>=16384?data[k-16384]:0)
+   }
+  }
+ }}
+}
+function sparse(data,start,stride,cells,active){
+ const mask=new Uint8Array(cells>>3),positions=new Uint16Array(active)
+ let frame=0,index=0
+ return {length:mask.length+216*active,write(bytes,offset){
+  let j=0
+  if(offset<mask.length){
+   j=Math.min(bytes.length,mask.length-offset)
+   mask.set(bytes.subarray(0,j),offset)
+   if(offset+j<mask.length)return
+   let count=0
+   for(let i=0;i<cells;i++)if(mask[i>>3]&(1<<(i&7))){
+    if(count>=active)throw Error('Invalid tide mask')
+    positions[count++]=i
+   }
+   if(count!==active)throw Error('Invalid tide mask')
+  }
+  for(;j<bytes.length;j++){
+   const k=start+(frame*cells+positions[index])*stride
+   data[k]=bytes[j]+(frame?data[k-cells*stride]:0)
+   if(++index===active){index=0;frame++}
+  }
+ }}
+}
+function restoreUV(data,uvStart,drift){
+ const size=8192
+ // Expand omitted zero maps backward so the next residual is never overwritten.
+ let source=uvStart+408*size
+ for(let frame=215;frame>=0;frame--)for(let k=1;k>=0;k--){
+  const dest=uvStart+(2*frame+k)*size
+  if((frame+9*k)%18===0)data.fill(0,dest,dest+size)
+  else{
+   source-=size
+   data.copyWithin(dest,source,source+size)
+  }
+ }
+ if(source!==uvStart)throw Error('Invalid tide UV count')
+ // Both components use the same quantized velocity correction. The only
+ // nonzero initial map is absolute. Each reset starts a new trajectory.
+ const step=Int8Array.from({length:256},(_,i)=>Math.floor((38*(i-128)+67)/135))
+ for(let frame=1;frame<216;frame++)for(let k=0;k<2;k++){
+  if((frame+9*k)%18===0)continue
+  const base=uvStart+(2*frame+k)*size
+  for(let i=0,j=base,d=frame*16384;i<size;i+=2,j+=2,d+=4){
+   data[j]+=data[j-2*size]-step[drift[d]]
+   data[j+1]+=data[j+1-2*size]-step[drift[d+1]]
+  }
+ }
+}
+async function originalFields(stride,uvStart){
+ const [original,full]=await Promise.all([
+  cache('reef-delta.gz',uvStart+432*8192),cache('drift-delta.gz',216*16384)
+ ])
+ restoreFrames(original,stride)
+ restoreFrames(full,16384)
+ for(let base=uvStart;base<original.length;base+=8192){
+  for(let i=base+128;i<base+8192;i++)original[i]+=original[i-128]
+ }
+ return [original,full]
+}
+
+async function verifyField(bytes,expected){
+ const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes)
+ const actual=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
+ if(actual!==expected)throw Error('Restored Tide field mismatch')
+}
+
+async function tideFields(stride,uvStart){
+ if(!globalThis.crypto?.subtle)return originalFields(stride,uvStart)
+ const data=new Uint8Array(uvStart+432*8192),drift=new Uint8Array(216*16384)
+ const controller=new AbortController(),signal=controller.signal
+ const height=216*stride/2
+ const reef=fieldWriter([
+  plane(data,0,2,height),sparse(data,1,2,16384,7007),
+  plane(data,216*stride,1,125*stride/2),plane(data,uvStart,1,408*8192)
+ ])
+ const current=fieldWriter([
+  plane(drift,0,4,216*8192,2),sparse(drift,2,4,4096,3348),sparse(drift,3,4,4096,2632)
+ ])
+ try{
+  await Promise.all([
+   cache('reef-fields-a4e91d5150f5.gz',10444840,reef,signal),
+   cache('drift-fields-c0c3666e15df.gz',3062176,current,signal)
+  ])
+  restoreUV(data,uvStart,drift)
+  await Promise.all([
+   verifyField(data,'d30b62f1dcb77485b7ce3fca184f9c981b60babab3621f59d6d4074bba9318a7'),
+   verifyField(drift,'e35ad9df1360caeab8d88c8030906b5556dcc17b28964f18c47316716b2dd1c8')
+  ])
+  return [data,drift]
+ }catch{
+  controller.abort()
+  // Keep old releases and the recovery path independent of the new files.
+  return originalFields(stride,uvStart)
+ }
+}
+
 async function tide(){
  const stride=128*128*2
  const uvStart=216*stride+125*stride/2
- const [data,drift]=await Promise.all([
-  cache('reef-delta.gz',uvStart+432*8192),cache('drift-delta.gz',216*16384)
- ])
- restoreFrames(data,stride)
- restoreFrames(drift,16384)
- // Each UV map stores its first row followed by differences from the row above.
- for(let base=uvStart;base<data.length;base+=8192){
-  for(let i=base+128;i<base+8192;i++)data[i]+=data[i-128]
- }
+ const [data,drift]=await tideFields(stride,uvStart)
  const liquid=new Uint8Array(16384),column=new T.DataTexture(liquid,64,64,T.RGBAFormat)
  column.minFilter=column.magFilter=T.LinearFilter
  const frame=new Float32Array(stride)

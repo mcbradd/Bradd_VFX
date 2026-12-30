@@ -262,3 +262,7 @@ The [Pressure live result](perf-measurements.md#pressure-on-pages--7b55463) incl
 ## Iteration nineteen
 
 The [Redline wireframe and memory tests](perf-gallery.md#redline--retained-mesh-memory-and-wireframe-inspection) include the discarded signed-normal trial, CPU backing stores, the fixed-label control, GPU buffer verification and recovery. The changes address retained memory for Redline and the homepage plus GPU work in wire inspection. They leave the film payload unchanged.
+
+## Iteration twenty
+
+See [Tide Pools field delivery](perf-tide.md#lossless-delivery-of-the-complete-tide-loop) for the reversible transforms, fallback tests and CPU tradeoff. The [homepage and Redline follow-up](perf-measurements.md#homepage-and-redline-on-pages--60584f3) separates normal playback and inspection costs.

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -9,25 +8,33 @@ import * as T from '../../studies/realtime/vendor/three.module.js'
 const [reference,candidate]=process.argv.slice(2)
 assert(reference&&candidate,'node tide-fields.mjs <reference> <candidate>')
 
-const root=new URL('../../studies/lab/',import.meta.url)
-const files=['reef-delta.gz','drift-delta.gz']
-const bytes=Object.fromEntries(files.map(file=>[file,gunzipSync(readFileSync(new URL(file,root)))]))
-const cache=(file,length)=>{
- assert.equal(bytes[file].length,length)
- return Uint8Array.from(bytes[file])
-}
-const reef=JSON.parse(readFileSync(new URL('reef.json',root),'utf8'))
+const original=['reef-delta.gz','drift-delta.gz']
+const packed=['reef-fields-a4e91d5150f5.gz','drift-fields-c0c3666e15df.gz']
+const reef=JSON.parse(readFileSync(resolve(reference,'studies/lab/reef.json'),'utf8'))
 const flows=[]
-for(const tree of [reference,candidate]){
+for(const [tree,expected] of [[reference,process.argv.includes('--packed-reference')?packed:original],[candidate,packed]]){
+ const lab=resolve(tree,'studies/lab')
+ const requests=[]
+ // Use the real stream decoder. A missing packed input can trigger a successful
+ // legacy fallback, so check the full request list even after a successful load.
+ const fetch=async(file,{signal}={})=>{
+  requests.push(file)
+  signal?.throwIfAborted()
+  return new Response(readFileSync(resolve(lab,file)))
+ }
  const src=readFileSync(pathToFileURL(resolve(tree,'studies/lab/water.js')),'utf8')
+ const cache=src.slice(src.indexOf('async function cache('),src.indexOf('// tools/bake-coastal-light'))
+ assert.ok(cache.startsWith('async function cache('))
  const begin=src.indexOf('function restoreFrames('),end=src.indexOf('function whitewater(')
  assert.ok(begin>=0&&end>begin)
  const text=src.slice(begin,end).replace('return {map,residue,current,update,','return {frame,map,residue,current,update,')
  assert.ok(text.includes('return {frame,map'))
  const state=src.slice(src.indexOf('function seaState('),src.indexOf('export async function prepare('))
- const make=Function('T','cache',text+state+'\nreturn {tide,seaState}')
- const {tide,seaState}=make(T,cache)
- flows.push({flow:await tide(),seaState})
+ const make=Function('T','fetch',cache+text+state+'\nreturn {tide,seaState}')
+ const {tide,seaState}=make(T,fetch)
+ const flow=await tide()
+ assert.deepEqual(requests,expected,'Unexpected field transport for '+tree)
+ flows.push({flow,seaState,requests})
 }
 const poses=[]
 for(const mode of [0,1,2,3])for(const level of [.3,1,1.7]){
@@ -54,7 +61,7 @@ for(const {mode,level,time} of poses){
   digest.update(a)
  }
 }
-const report={poses:poses.length,checked,digest:digest.digest('hex'),pairs:[]}
+const report={requests:flows.map(f=>f.requests),poses:poses.length,checked,digest:digest.digest('hex'),pairs:[]}
 console.log('validated',report)
 const run=(which,offset)=>{
  const {flow}=flows[which]

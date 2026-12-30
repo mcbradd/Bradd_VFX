@@ -12,7 +12,16 @@ app.get('/',(_,res)=>res.send('<!doctype html><style>iframe{width:1920px;height:
 for(const name of pages)app.use('/'+name,express.static(name==='candidate'?candidate:base))
 app.use('/Bradd_VFX',express.static(base))
 const server=app.listen(0,'127.0.0.1')
-const report={profile,frames,pairs,blocks:[],pixels:[]}
+const requests=Object.fromEntries(pages.map(name=>[name,[]]))
+const report={profile,frames,pairs,requests,blocks:[],pixels:[]}
+function checkTransport(){
+ for(const name of pages){
+  const expected=name==='candidate'||process.argv.includes('--packed-reference')
+   ?['reef-fields-a4e91d5150f5.gz','drift-fields-c0c3666e15df.gz']
+   :['reef-delta.gz','drift-delta.gz']
+  assert.deepEqual(requests[name].slice().sort(),expected.sort(),'Unexpected field transport for '+name)
+ }
+}
 const save=()=>writeFileSync('tide-orbit-'+profile+(pairs?'':'-pixels')+'.json',JSON.stringify(report,null,2))
 const errors=[]
 let browser
@@ -96,6 +105,10 @@ const stats=rows=>{
 try{
  browser=await chromium.launch({channel:'chrome',args:['--mute-audio']})
  const p=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'})
+ p.on('request',request=>{
+  const match=new URL(request.url()).pathname.match(/^\/(old|repeat|candidate)\/studies\/lab\/((?:reef|drift)-[^/]+\.gz)$/)
+  if(match)requests[match[1]].push(match[2])
+ })
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
  await p.route(/\/studies\/lab\/(lab|water)\.js\?/,async route=>{
@@ -109,6 +122,7 @@ try{
   await f.addStyleTag({content:'#screen,#screen canvas{width:1920px!important;height:1080px!important;max-width:none!important;max-height:none!important}'})
  }
  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+ checkTransport()
  const cases=[]
  for(const mode of [0,1,2,3])for(const level of long?[.3,1,1.7]:[.3,1.7]){
   for(const sequence of ['paused','advancing'])cases.push({mode,level,sequence})
@@ -175,6 +189,7 @@ try{
  }
  save()
  assert.deepEqual(errors,[])
+ checkTransport()
  for(const side of ['repeat','candidate'])console.log(side,report.pixels.reduce((sum,row)=>sum+row[side].count,0),'pixels')
 }finally{
  await browser?.close()

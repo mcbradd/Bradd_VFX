@@ -220,3 +220,35 @@ In a fresh browser with `long --pixels-only`, both controls and the candidate st
 An offline prototype reconstructs all 16,203,776 original bytes while keeping every height field and impulse available. A 1,034,076-byte core and two 18-tick blocks bring the modeled first 2.4 seconds of field data to 1,358,672 bytes, down from 3,018,166. The entire loop still costs 2,996,760 bytes. Deferral accounts for almost the entire apparent improvement.
 
 Do not deploy this layout on those numbers. A seek outside the fetched window can stall. Test random access, near-boundary timing, stalled networks, history resets and device recovery before reconsidering. A preview with incomplete controls cannot count as interactive. Keep the full loop in the transfer comparison.
+
+## Lossless delivery of the complete Tide loop
+
+### Research and implementation specification
+
+The previous interleaved streams cost 3,018,166 bytes. Channel separation alone saved roughly 170 KB in an earlier trial. The bake in tools/bake-reef.py supplies a stronger predictor for the staggered advection maps. Keep the two concurrent requests, all 216 frames and immediate random access. A partial download could make a late scrub or the loop boundary wait for data. Leave simulation, shaders, lighting, camera and resolution untouched.
+
+1. Separate height and velocity. Use a fixed bit per cell for foam, air and silt. Skip a cell only when its temporal residuals are all zero. Store the impulses literally.
+2. Validate the 24 zero UV resets at bake time. Store the other 408 maps, including the absolute initial nonzero map. Predict each component from the previous map minus floor((38 × signed velocity + 67) / 135). Store the residual modulo 256. The predictor can be inaccurate without losing information.
+3. Stream into final arrays. Expand the UV maps backwards before reconstruction to avoid overwriting unread bytes. Rebuild both components using the same integer lookup and wrap. Preserve the 12,664,832 reef bytes and 3,538,944 drift bytes.
+4. Confirm both reconstructed SHA-256 digests before exposing any view. If either stream fails, abort outstanding work and load the original pair into separate arrays. Without Web Crypto request the original pair directly. Retain existing URLs for older tabs.
+
+[DEFLATE](https://www.rfc-editor.org/rfc/rfc1951) explains the limited match window that motivates grouping correlated samples. The [Compression Standard](https://compression.spec.whatwg.org/#gzip) specifies gzip validation. A valid gzip member can still contain stale data. Independent review identified this risk and a false pass when a broken decoder silently used the old files. Tests now check exact request lists as well as results. Corrupt downloads can cost both payloads, and digest verification adds transient work.
+
+### Reproduction and fidelity gates
+
+Run python tools/pack-tide-fields.py --check and node tools/performance/tide-field-roundtrip.mjs. Run tide-fields.mjs, tide-restore.mjs and tide-orbit.mjs in tools/performance with reference checkout 60584f3 and candidate paths. Append long --pixels-only for the orbit run. For future comparisons between two packed releases add --packed-reference.
+
+Both compressed files reproduce exactly. All 15 loader scenarios returned the same 16,203,776 bytes including fragmented responses, already inflated inputs, same-size corruption and missing crypto. The production decoders matched across 2,700 simulation states and 796,262,400 sampled bytes. The initial simulation timing sample was 3.7% slower, with three wins in ten. Simulation code is unchanged.
+
+A 451-frame playback comparison found 79 changed pixels against 96 on a repeat of the unchanged build. The separate 732-pose sweep across four modes included 708 light comparisons. It found 354 changes against 342 in the control. Twenty recovery states had 150 screen differences against 158 in the control and exact light comparisons where available. In each test the peak difference was one code value, also seen between controls. These sampled results support unchanged appearance. Only the data comparison proves byte identity.
+
+### Transfer and timing
+
+The new files cost 1,838,231 and 618,970 bytes, saving 560,965 bytes (18.6%) before decoder overhead. This is a transfer saving. Both full arrays stay resident. The first eight alternating Chrome pairs at 1920 × 1080, 5 MB/s and 65 ms latency saved about 560 KB overall. Median readiness improved from 4,187 to 4,078 ms, winning all eight. Browser task time increased from 1,049 to 1,122 ms. An unrestricted run spanned a source line-ending change, so the repeat below is the release comparison.
+
+| Final source | Original ready ms | Packed ready ms | Faster pairs | Original tasks ms | Packed tasks ms | Transfer saved B |
+|---|---:|---:|---:|---:|---:|---:|
+| 5 MB/s with 65 ms latency | 4,164 | 4,040 | 8/8 | 1,055 | 1,078 | 559,399 |
+| Unrestricted localhost | 2,324 | 2,309 | 5/8 | 868 | 913 | 559,399 |
+
+Each cell reports a median except the pair count. The task sample extends to the probe read after the handoff. The two profiles use fresh Chrome processes with alternating order. All 18 lab interaction checks passed. Reduced motion, narrow, desktop and worker-disabled launches each fetched exactly the two new streams.

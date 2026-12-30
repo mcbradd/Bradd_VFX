@@ -12,6 +12,15 @@ for(const name of names)app.use('/'+name,express.static(name==='candidate'?candi
 app.use('/Bradd_VFX',express.static(base))
 const server=app.listen(0,'127.0.0.1')
 const rows=[],errors=[]
+const requests=Object.fromEntries(names.map(name=>[name,[]]))
+function checkTransport(){
+ for(const name of names){
+  const expected=name==='candidate'||process.argv.includes('--packed-reference')
+   ?['reef-fields-a4e91d5150f5.gz','drift-fields-c0c3666e15df.gz']
+   :['reef-delta.gz','drift-delta.gz']
+  assert.deepEqual(requests[name].slice().sort(),expected.sort(),'Unexpected field transport for '+name)
+ }
+}
 let browser
 
 function inject(src,anchor,code){
@@ -87,6 +96,10 @@ function instrument(src,lab){
 try{
  browser=await chromium.launch({channel:'chrome',args:['--mute-audio']})
  const page=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:'reduce'})
+ page.on('request',request=>{
+  const match=new URL(request.url()).pathname.match(/^\/(old|repeat|candidate)\/studies\/lab\/((?:reef|drift)-[^/]+\.gz)$/)
+  if(match)requests[match[1]].push(match[2])
+ })
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))})
  await page.route(/\/studies\/lab\/(lab|water)\.js\?/,async route=>{
@@ -99,6 +112,8 @@ try{
   await f.addStyleTag({content:'#screen,#screen canvas{width:1920px!important;height:1080px!important;max-width:none!important;max-height:none!important}'})
  }
  assert.equal(page.frames().length,4)
+ checkTransport()
+ console.log('Field requests',requests)
  for(const f of page.frames().slice(1))await f.waitForFunction(()=>{
   const gl=document.querySelector('canvas').getContext('webgl2')
   return gl.drawingBufferWidth===1920&&gl.drawingBufferHeight===1080
@@ -171,6 +186,7 @@ try{
  await step('loaded horizon',{},0,0,'horizon')
  await step('orbit on horizon',{yaw:2.3,zoom:.64},0,0)
  await step('leave horizon',{pitch:1.34,zoom:1.7},0,0)
+ checkTransport()
 }finally{
  await browser?.close()
  server.close()

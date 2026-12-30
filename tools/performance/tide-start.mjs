@@ -15,6 +15,9 @@ try{
  assert.equal(first,['reduce','small'].includes(mode)?0:1)
  assert.deepEqual(errors,[])
  assert.equal(hits.filter(url=>url.endsWith('/shore.png')).length,1)
+ const fields=hits.map(url=>new URL(url).pathname.split('/').pop()).filter(name=>/^(reef|drift)-(fields-|delta)/.test(name))
+ assert.deepEqual(fields.sort(),['drift-fields-c0c3666e15df.gz','reef-fields-a4e91d5150f5.gz'])
+ console.log(mode,fields)
  await page.close()
  }
 }finally{await browser.close()}
