@@ -30,11 +30,13 @@ with sync_playwright() as p:
     (root/'studies'/(name+'.webp')).write_bytes(frame(w,round(w*4/9),0,0,False))
  for k in [1,2]:
     (root/'studies'/f'redline-pass{k}.webp').write_bytes(frame(1800,800,0,k,False))
- (root/'start.webp').write_bytes(frame(1152,576,1.5,0,True))
+ # Match the handoff and fallback clock in home.js, including tire history.
+ opening=1.5
+ (root/'start.webp').write_bytes(frame(1152,576,opening,0,True))
  if '--still' in sys.argv:sys.exit()
  process=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-c:v','mjpeg','-i','pipe:0','-c:v','libx264','-crf','22','-preset','medium','-pix_fmt','yuv420p','-movflags','+faststart','-g','24',str(root/'start.mp4')],stdin=subprocess.PIPE)
  for n in range(360):
-    process.stdin.write(frame(768,384,n/24,0,True))
+    process.stdin.write(frame(768,384,(opening+n/24)%15,0,True))
     if n%60==0:print(n,flush=True)
  process.stdin.close()
  assert process.wait()==0

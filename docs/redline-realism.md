@@ -66,13 +66,15 @@ The fictional Voltara No. 27 livery uses a mipmapped coverage atlas projected in
 
 The night lighting functions in `redline-light.js` evaluate the environment BRDF, diffuse irradiance and direct GGX response. The sky also contributes to the street, wet apron, markings, spray and rain. Additive source glow, optical effects and diagnostic modes remain separate from material lighting. The construction test compares the same camera and exposure with the sky probe present and blacked out, checking the response of the car paint, glass, tires, calipers, rims and discs.
 
-## Raised mud
+## Mud and tire contact
 
-The road and the clay geometry in `studies/redline-mud.js` share two runoff channels and the same rut positions. A thin layer of silt breaks up the wet reflections between deposits. Seeded clusters of elongated mounds build the banks, with smaller fragments along their edges. The larger pieces use three irregular rings and a crown. Pieces with a short radius below 15 mm use a single ring and a crown. Both draw into the depth buffer before the car and airborne effects. Soft footprints darken the ground underneath. The wet crests catch the garage lights and the headlamps.
+Two runoff channels leave a thin layer of silt across the wet apron. The instanced geometry in `studies/redline-mud.js` follows the same channels. Seven cross sections form each streak, with irregular shoulders and a broken crest below 9 mm. The ridges write depth before the car and airborne effects. The old circular ruts are part of the pavement.
 
-The ruts are pre-existing depressions in the deposits. The shot keeps these shapes fixed through camera changes, loops and seeks. The fresh rubber ribbons remain a separate effect. The wheels do not simulate displacement of the soil.
+Each of the four wheels sweeps a rounded contact patch along the axle path at 240 Hz. The two front wheels use their individual steering angles. A 1024 × 1024 single-channel texture stores the highest pressure at each point on a 14 m square. The road shader uses it to expose the reflective asphalt. The mud layer lowers the vertices and cuts away the remaining triangles and contact shadows inside each track. This approximates removal at the tread without simulating where the displaced soil lands.
 
-Run `node studies/tests/redline-mud.cjs` with `SITE` set to the served `studies/` URL. It checks foreground coverage in Clay and Mesh, the Split boundary, and repeatability after a seek and orbit. An isolated draw measures the height and screen displacement of the same vertices above the pavement. Check the filmed opening and drag down and slightly right for the grazing view. Refresh the landing preview with `tools/render-redline.py`, then rebuild the scene picker with `python tools/render-scene-loops.py`.
+Forward playback adds only the new contacts. Pausing and orbiting preserve the surface. Seeking back or restarting rebuilds it from the opening to the requested time. The tracks last until the shot restarts, independently of the fading rubber marks. Both sides of Split and every shutter sample use the same tire history.
+
+Run `node studies/tests/redline-mud.cjs` with `SITE` set to the served `studies/` URL. It checks the four tire paths, untouched ground, reverse seeks, reset, Clay and Mesh coverage, and the Split boundary. An isolated draw measures the height and screen displacement of the same vertices. Compare frames 0 and 360 from a low orbit for a clear view of the exposed pavement. Refresh the landing preview with `tools/render-redline.py` and the scene picker with `python tools/render-scene-loops.py`. The opening of the preview matches the 1.5 s offset in `home.js`.
 
 ## Traffic and camera
 

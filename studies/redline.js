@@ -1,5 +1,5 @@
 import {nightMap,nightGLSL} from './redline-light.js?v=1'
-import {mudLayer,runoffGLSL} from './redline-mud.js?v=1'
+import {createTireSweep,mudLayer,runoffGLSL} from './redline-mud.js?v=2'
 import {rainSurface} from './redline-rain.js?v=4'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlinePlayback, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=16'
@@ -858,8 +858,8 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  c+=vec3(.008,.0061,.0073)*overhead*(.90+.2*surface)*ambient;
  c+=vec3(.010,.0064,.0078)*air*(.079+.921*sqrt(ambient));
  // Runoff from the unsealed shoulder fans across the drift circle.
- // Keep the broken banks, thrown clods and compressed wheel paths fixed
- // in world metres so reflections and shadows travel over the sediment.
+ // Wheel pressure removes the surface film all the way to the reflective
+ // asphalt. The same swept area cuts the raised seams and their shadows.
  if(range<23.&&wallGap>.2){
    vec2 bed=p.xz;
    vec4 flow=runoff(bed);
@@ -871,12 +871,16 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
    float clay=smoothstep(.76,1.09,deposit);
    float clods=smoothstep(.62,.83,chunks+.28*grain)*smoothstep(.56,.90,deposit);
    float cut=max(grooves,.78*drag*slit(track,.125,.05));
-   float soil=max(clay,clods)*(1.-.72*cut)*(1.-smoothstep(13.,23.,range));
+   float wipe=cleared(bed);
+   float soil=.73*max(clay,clods)*(1.-.47*cut)*(1.-smoothstep(13.,23.,range));
+   // A narrow damp edge follows the pressure falloff at each shoulder.
+   float rim=4.*wipe*(1.-wipe);
+   soil*=1.-wipe;
    // Keep thin silt in the gaps. The instanced clay above it casts
    // contact shadows and breaks the silhouette at grazing angles.
    float mineral=n(soilPoint.zxy*4.67)-.5;
-   float light=ambient*(.095+.25*mineral+.41*grain+.25*grit+.24*chunks+.14*clods);
-   vec3 silt=siltColor(sediment);
+   float light=ambient*(.081+.19*mineral+.34*grain+.19*grit+.24*chunks+.11*clods);
+   vec3 silt=siltColor(sediment)*(1.+.34*rim);
    c=mix(c,c*(.19-.14*clods)+silt*max(.018*ambient,light),soil);
  }
  // Sparse gravel beside the drainage joint. Intersect the upper cap
@@ -1144,6 +1148,8 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
  const [occluder,...effects]=fxLayers(gl,motionGLSL,fixtures,()=>roofContacts(512),car)
  let motion
  const parallel=gl.getExtension('KHR_parallel_shader_compile')
+ const batch=createProgramBatch(gl)
+ const sweep=createTireSweep(gl,batch)
  const withMotion=layer=>({
    ...layer,fragment:nightGLSL+layer.fragment,
    draw(gl,small,pass,u,mirrored){
@@ -1153,6 +1159,7 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
        gl.uniform1i(u.nightProbe,5)
        gl.activeTexture(gl.TEXTURE1)
      }
+     if(u.tireSweep)sweep.bind(u)
      installMotion(gl,u,motion)
      if(layer.draw)layer.draw(gl,small,pass,u,motion,mirrored)
      else gl.drawArrays(gl.TRIANGLES,0,3)
@@ -1163,7 +1170,6 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
  const startup=parallel&&gl.getExtension('EXT_color_buffer_float')&&splitBackdrop(gl)
  const base=[...(startup?startup.layers:[full]),rubber,mudLayer(gl,motionGLSL,fixtures)]
  const layers=[...base,...body,...effects].map(withMotion)
- const batch=createProgramBatch(gl)
  const render=createSpace(gl,field,layers,batch)
  const expose=createExposure(gl,batch,redlinePlayback,redlineRig)
  // Submit every required link before waiting for car geometry.
@@ -1191,7 +1197,7 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
  // Restoration keeps the context object but invalidates its old textures.
  if(!gl.isTexture(field))throw new Error('Redline context changed during startup')
  // Give input and the poster a chance to paint between GPU uploads.
- for(const layer of layers)if(layer.prepare){
+ for(const layer of [sweep,...layers])if(layer.prepare){
    if(globalThis.scheduler?.yield)await scheduler.yield()
    layer.prepare()
  }
@@ -1202,6 +1208,8 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
    }
    const {shot=-1,tap}=controls
    const directed=shot>=0
+   // Use one contact field across all shutter samples and both Split passes.
+   sweep.update(shot)
    function sample(at,view,sampleX=0,sampleY=0){
      motion=redlinePlayback(directed?at:0)
      motion.directed=directed

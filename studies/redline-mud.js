@@ -1,13 +1,135 @@
 import {rainField} from './redline-rain.js?v=4'
+import {redlineMotion,redlineRig,axleToWorld} from './redline-motion.js?v=16'
+
+// One texel covers 13.7 mm. The full swept paths, including both tire
+// shoulders, fit inside this square with an untouched border.
+const sweepUV=`
+vec2 sweepUV(vec2 bed){return (bed+vec2(7.,5.))/14.;}
+`
+export const sweepGLSL=sweepUV+`
+uniform highp sampler2D tireSweep;
+float cleared(vec2 bed){return textureLod(tireSweep,sweepUV(bed),0.).r;}
+`
+
+// A 240 Hz footprint moves at most 41 mm between samples in the fastest
+// part of the spin. Rotate the front tires by their own steering angles.
+// This also covers sideways scrub when travel and heading disagree.
+const hz=240,seconds=15,side=1024
+function contacts(){
+ const marks=new Float32Array((seconds*hz+1)*4*4)
+ const {halfTrack,rearHalfTrack,halfBase}=redlineRig
+ for(let tick=0;tick<=seconds*hz;tick++){
+   const pose=redlineMotion(tick/hz)
+   for(let j=0;j<4;j++){
+     const lateral=(j%2===0?1:-1)*(j<2?halfTrack:rearHalfTrack)
+     const [x,,z]=axleToWorld(pose,[lateral,0,j<2?halfBase:-halfBase])
+     const angle=pose.yaw+(j<2?pose.wheelSteer[j]:0)
+     const i=(tick*4+j)*4
+     marks[i]=x
+     marks[i+1]=z
+     marks[i+2]=Math.cos(angle)
+     marks[i+3]=-Math.sin(angle)
+   }
+ }
+ return marks
+}
+
+const treadVertex=`#version 300 es
+precision highp float;
+layout(location=0) in vec2 corner;
+layout(location=1) in vec4 hub;
+out vec2 patchUV;
+`+sweepUV+`
+void main(){
+ float width=gl_InstanceID%4<2?.149:.165;
+ vec2 p=hub.xy+mat2(hub.zw,vec2(-hub.w,hub.z))*(corner*vec2(width,.112));
+ patchUV=corner;
+ gl_Position=vec4(sweepUV(p)*2.-1.,0.,1.);
+}`
+const treadFragment=`#version 300 es
+precision highp float;
+in vec2 patchUV;
+out vec4 pixel;
+void main(){
+ vec2 d=patchUV*patchUV;
+ float pressure=1.-smoothstep(.34,1.,dot(d,d));
+ pixel=vec4(pressure,0.,0.,1.);
+}`
+
+// Cache the union of all footprints through the requested instant. MAX
+// makes repeat visits idempotent. Rebuild the prefix on a backward seek
+// or loop, so a direct jump and continuous playback give the same ground.
+export function createTireSweep(gl,batch){
+ const {p}=batch.add(treadVertex,treadFragment)
+ const map=gl.createTexture(),target=gl.createFramebuffer()
+ const vao=gl.createVertexArray(),stamps=gl.createBuffer()
+ let through=-1
+ function prepare(){
+   gl.bindVertexArray(vao)
+   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW)
+   gl.enableVertexAttribArray(0)
+   gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
+   gl.bindBuffer(gl.ARRAY_BUFFER,stamps)
+   gl.bufferData(gl.ARRAY_BUFFER,contacts(),gl.STATIC_DRAW)
+   gl.enableVertexAttribArray(1)
+   gl.vertexAttribDivisor(1,1)
+   gl.bindVertexArray(null)
+   gl.bindBuffer(gl.ARRAY_BUFFER,null)
+   gl.activeTexture(gl.TEXTURE8)
+   gl.bindTexture(gl.TEXTURE_2D,map)
+   gl.texStorage2D(gl.TEXTURE_2D,1,gl.R8,side,side)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+     gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,map,0)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   gl.activeTexture(gl.TEXTURE0)
+ }
+ function update(time){
+   const tick=Math.floor(Math.max(0,Math.min(seconds,time))*hz)
+   if(tick===through)return
+   gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+   gl.disable(gl.SCISSOR_TEST)
+   gl.disable(gl.CULL_FACE)
+   gl.disable(gl.DEPTH_TEST)
+   gl.viewport(0,0,side,side)
+   if(tick<through||through<0){
+     gl.clearBufferfv(gl.COLOR,0,[0,0,0,0])
+     through=-1
+   }
+   gl.useProgram(p)
+   gl.bindVertexArray(vao)
+   gl.bindBuffer(gl.ARRAY_BUFFER,stamps)
+   gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,(through+1)*4*16)
+   gl.enable(gl.BLEND)
+   gl.blendEquation(gl.MAX)
+   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,(tick-through)*4)
+   gl.blendEquation(gl.FUNC_ADD)
+   gl.disable(gl.BLEND)
+   gl.bindVertexArray(null)
+   gl.bindBuffer(gl.ARRAY_BUFFER,null)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   through=tick
+ }
+ function bind(u){
+   gl.activeTexture(gl.TEXTURE8)
+   gl.bindTexture(gl.TEXTURE_2D,map)
+   gl.uniform1i(u.tireSweep,8)
+   gl.activeTexture(gl.TEXTURE1)
+ }
+ return {prepare,update,bind}
+}
 
 // The stain and the raised clay sample the same two runoff channels.
 // x = bank noise, y = wash strength, z = old tire drag, w = distance to rut.
-export const runoffGLSL=`
+export const runoffGLSL=sweepGLSL+`
 vec4 runoff(vec2 bed){
  float bank=n(vec3(bed*vec2(.58,1.7),42.));
  float stream=bed.y-2.85-.19*bed.x-.56*sin(.86*bed.x)-.76*(bank-.5);
- float fan=smoothstep(-5.,2.,bed.x)*(1.-smoothstep(8.,14.,bed.x));
- float wash=fan*exp(-sq(stream/(.72+1.35*fan)));
+ float fan=smoothstep(-7.,1.,bed.x)*(1.-smoothstep(8.,14.,bed.x));
+ float wash=fan*exp(-sq(stream/(.93+1.43*fan)));
  float branch=bed.x-1.88-.34*bed.y-.44*sin(1.8*bed.y)-.9*(bank-.5);
  wash=max(wash,.82*exp(-sq(branch/.95)-sq((bed.y-.72)/3.45)));
  float track=abs(abs(bed.x+.06*bed.y)-.92);
@@ -34,52 +156,41 @@ vec3 siltColor(float grain){
 }
 `
 
-// Scatter in metres along the two channels and both edges of each rut.
-// The main lobes break up into smaller crumbs along the torn edges.
+// Long shallow seams follow the runoff and the two old tire channels.
+// Their ends taper into the wet film. Each row has a ragged offset crest.
 function deposits(){
  let seed=43519
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
- const banks=[],crumbs=[]
- for(let i=0;i<2230;i++){
-   const rut=i>=2020,branch=i>=1560
-   let x,z
-   if(rut){
+ const data=[]
+ for(let i=0;i<2460;i++){
+   let x,z,angle
+   if(i<1680){
+     x=-3.8+rand()**1.28*14.6
+     z=2.85+.19*x+.56*Math.sin(.86*x)+3.8*(rand()-rand())
+     angle=Math.atan(.19+.48*Math.cos(.86*x))
+   }else if(i<2140){
+     z=rand()*7-2.7
+     x=1.88+.34*z+.44*Math.sin(1.8*z)+1.7*(rand()-rand())
+     angle=Math.atan2(1,.34+.79*Math.cos(1.8*z))
+   }else{
      z=rand()*8-2
      x=(rand()<.5?-1:1)*.92-.06*z+(rand()<.5?-1:1)*(.18+.14*rand())
-   }else if(branch){
-     z=rand()*7-2.7
-     x=1.88+.34*z+1.7*(rand()-rand())
-   }else{
-     x=-1.9+rand()**1.42*13.6
-     z=2.85+.19*x+3.2*(rand()-rand())
+     angle=1.63
    }
-   const angle=(branch ? 1.67 : .21)+(rand()-.5)*(rut ? .4 : 2.4)
-   const dx=Math.cos(angle),dz=Math.sin(angle)
-   const size=(rut ? .055 : .015)+.111*rand()**2
-   const width=size*(.18+.47*rand())
-   const height=Math.min(.033,width*(.28+.51*rand()))*(rut ? .68 : 1)
-   for(let j=0;j<5;j++){
-     const scale=j===0 ? 1 : j===1 ? .5+.41*rand() : .14+.33*rand()
-     const r=j===0?0:(2.5-1.52*scale)*Math.sqrt(rand()),a=rand()*2*Math.PI
-     const u=r*size*Math.cos(a),v=r*width*Math.sin(a)
-     const rot=angle+(rand()-.5)*(1-scale)*3
-     const data=width*scale<.015 ? crumbs : banks
-     data.push(x+dx*u-dz*v,z+dz*u+dx*v,size*scale,width*scale,
-               Math.cos(rot),Math.sin(rot),height*scale,rand())
-   }
+   angle+=(rand()-.5)*.56
+   const length=.026+.114*rand()**2
+   const width=Math.min(.43*length,.009+.025*rand())
+   const height=Math.min(.007,width*(.12+.195*rand()))
+   data.push(x,z,length,width,Math.cos(angle),Math.sin(angle),height,rand())
  }
- return [banks,crumbs].map(data=>new Float32Array(data))
+ return new Float32Array(data)
 }
 
-// Three offset octagons from the pavement to the crown, then a centre fan.
-// Narrow crumbs use only the perimeter and centre of the same profile.
-function topology(crumb){
+function topology(){
  const ids=[]
- for(let k=0;k<8;k++){
-   const next=(k+1)%8
-   if(crumb){ids.push(k,next,24);continue}
-   for(let j=0;j<16;j+=8)ids.push(j+k,j+next,j+k+8,j+k+8,j+next,j+next+8)
-   ids.push(16+k,16+next,24)
+ for(let row=0;row<6;row++)for(let j=0;j<2;j++){
+   const a=row*3+j
+   ids.push(a,a+1,a+3,a+3,a+1,a+4)
  }
  return new Uint8Array(ids)
 }
@@ -107,19 +218,19 @@ void main(){
    crown=load;
  }else{
    int id=pass==4?int(corner):gl_VertexID;
-   int ring=id/8;
-   float seed=shape.w*180000.;
-   float key=seed+float(id%8)*11.;
-   float theta=(float(id%8)+.28*float(ring)+.45*(hash(key)-.5))*TAU/8.;
-   vec2 unit=vec2(cos(theta),sin(theta));
-   float radius=(.67+.63*hash(key+2.))*vec4(1.21,.72,.39,0.)[ring];
-   vec2 point=unit*radius+float(ring)*.12*(vec2(hash(seed+97.),hash(seed+98.))-.5);
+   float row=float(id/3),across=float(id%3)-1.;
+   float seed=shape.w*180000.+row*5.;
+   float along=(row-3.)/3.;
+   float taper=1.-along*along;
+   float width=(.31+.86*hash(seed))*(.12+.88*taper);
+   float bend=.84*(hash(seed+1.)-.5);
+   vec2 point=vec2(along+.095*across*(hash(seed+2.)-.5),bend+width*across);
    vec2 xz=bed.xy+axes*(point*bed.zw);
-   float grain=n(vec3(xz*62.,11.));
-   crown=vec4(0.,.45,.81,.93)[ring]*(.17+.77*grain+.69*hash(key+float(ring)+4.));
-   float h=shape.z*load;
+   float remaining=1.-cleared(xz);
+   float h=shape.z*load*remaining;
+   crown=taper*(1.-abs(across))*(.41+.83*hash(seed+3.));
    world=vec3(xz.x,h*crown,xz.y);
-   vec2 slope=axes*(point*h/bed.zw*vec4(3.8,2.15,1.37,.4)[ring]);
+   vec2 slope=axes*vec2(.035*along,across*h/bed.w);
    normal=vec3(slope.x,1.,slope.y);
    edge=vec3(0.);
    edge[gl_VertexID%3]=1.;
@@ -136,15 +247,19 @@ in float crown;
 out vec4 pixel;
 void main(){
  vec3 eyeRay=camera()-world;
+ float wipe=cleared(world.xz);
  float distanceFade=1.-smoothstep(12.,21.,length(eyeRay));
  if(shadow){
-   pixel=vec4(0.,0.,0.,.54*crown*distanceFade*(1.-smoothstep(.05,.53,dot(footprint,footprint))));
+   if(wipe>.98)discard;
+   pixel=vec4(0.,0.,0.,.17*(1.-wipe)*crown*distanceFade*(1.-smoothstep(.05,.53,dot(footprint,footprint))));
    return;
  }
  vec3 V=normalize(eyeRay);
  vec3 face=normalize(cross(dFdx(world),dFdy(world)));
+ float pixelSize=length(fwidth(world));
+ if(wipe>.98)discard;
  vec3 N=normalize(mix(normalize(normal),face,.41));
- float ao=.37+.63*smoothstep(0.,.75,crown);
+ float ao=.62+.38*smoothstep(0.,.75,crown);
  float key=sat(dot(N,normalize(vec3(.42,.87,.38))));
  if(pass==4){
    vec3 e=smoothstep(vec3(0.),max(vec3(.0001),fwidth(edge))*.46,edge);
@@ -159,7 +274,6 @@ void main(){
  vec2 gap=abs(local.xz-vec2(0.,.13))-vec2(.86,2.13);
  float clearance=length(max(gap,vec2(0.)))+min(max(gap.x,gap.y),0.);
  float light=smoothstep(.06,.73,clearance);
- float pixelSize=length(fwidth(world));
  float detail=1.-smoothstep(.002,.012,pixelSize);
  float visible=1.-smoothstep(.008,.032,pixelSize);
  vec3 q=world*vec3(203.,266.,211.);
@@ -168,12 +282,12 @@ void main(){
  float sand=n(q.yzx*2.68)-.5;
  float fleck=visible*.69*grit+.44*coarse+detail*.8*sand;
  vec2 slope=visible*vec2(grit,n(q.zxy+11.)-.5)+detail*.75*vec2(sand,n(q*2.45)-.5);
- N=normalize(N+vec3(slope.x,0.,slope.y)*1.22);
+ N=normalize(N+vec3(slope.x,0.,slope.y)*.71);
  vec3 clay=siltColor(siltGrain(world.xz))*clamp(.84+1.48*fleck,.13,1.55);
  vec3 R=reflect(-V,N);
- float rough=clamp(.61-.21*amount+.38*coarse+.16*grit,.26,.78);
+ float rough=clamp(.56-.16*amount+.28*coarse+.13*grit,.26,.78);
  vec3 f=envBRDF(vec3(.026),rough,sat(dot(N,V)));
- vec3 c=clay*(.052+.22*sat(dot(N,normalize(vec3(.42,.87,.38))))+.19*skyIrradiance(N));
+ vec3 c=clay*(.041+.19*sat(dot(N,normalize(vec3(.42,.87,.38))))+.19*skyIrradiance(N));
  c+=f*(.58*skyRadiance(R,rough)+panels(world,R))*(.37+.69*amount);
  c+=serviceLight(clay,vec3(.025),rough,N,V,normalize(vec3(-.48,.54,-.8)))*vec3(.43,.39,.34);
  c+=vec3(.68,.81,1.)*lamp*inBeam(world)*clay;
@@ -182,15 +296,17 @@ void main(){
  c+=vec3(.045,.002,.004)*glaze*amount*max(0.,-R.z);
  c*=ao*(.018+.982*light)*clamp(.91+1.05*fleck,.26,1.34);
  if(pass==2)c*=.106;
- pixel=vec4(film(c),1.);
+ pixel=vec4(film(c),(.2+.65*smoothstep(0.,.58,crown))*(1.-wipe));
 }
 `
 
 export function mudLayer(gl,motion,fixtures){
- let groups
- function upload(data,crumb){
-   const triangles=topology(crumb)
-   const vao=gl.createVertexArray()
+ const triangles=topology()
+ let vao,count
+ function prepare(){
+   const data=deposits()
+   count=data.length/8
+   vao=gl.createVertexArray()
    gl.bindVertexArray(vao)
    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
@@ -208,11 +324,6 @@ export function mudLayer(gl,motion,fixtures){
    gl.vertexAttribPointer(2,1,gl.UNSIGNED_BYTE,false,1,0)
    gl.bindVertexArray(null)
    gl.bindBuffer(gl.ARRAY_BUFFER,null)
-   return {vao,count:data.length/8,indices:triangles.length}
- }
- function prepare(){
-   const [banks,crumbs]=deposits()
-   groups=[upload(banks,false),upload(crumbs,true)]
  }
  function draw(gl,small,pass,u){
    if(pass>=5)return
@@ -220,23 +331,19 @@ export function mudLayer(gl,motion,fixtures){
    gl.enable(gl.BLEND)
    gl.blendFunc(gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
    gl.uniform1i(u.shadow,1)
-   for(const {vao,count} of groups){
-     gl.bindVertexArray(vao)
-     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count)
-   }
-   gl.disable(gl.BLEND)
+   gl.bindVertexArray(vao)
+   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count)
+   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
    gl.enable(gl.DEPTH_TEST)
    gl.depthFunc(gl.LESS)
    gl.depthMask(true)
    gl.uniform1i(u.shadow,0)
-   for(const {vao,count,indices} of groups){
-     gl.bindVertexArray(vao)
-     if(pass===4){
-       gl.enableVertexAttribArray(2)
-       gl.drawArraysInstanced(gl.TRIANGLES,0,indices,count)
-       gl.disableVertexAttribArray(2)
-     }else gl.drawElementsInstanced(gl.TRIANGLES,indices,gl.UNSIGNED_BYTE,0,count)
-   }
+   if(pass===4){
+     gl.enableVertexAttribArray(2)
+     gl.drawArraysInstanced(gl.TRIANGLES,0,triangles.length,count)
+     gl.disableVertexAttribArray(2)
+   }else gl.drawElementsInstanced(gl.TRIANGLES,triangles.length,gl.UNSIGNED_BYTE,0,count)
+   gl.disable(gl.BLEND)
    gl.bindVertexArray(null)
  }
  return {vertex:motion+vertex,fragment:motion+fixtures+fragment,prepare,draw}
