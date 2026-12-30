@@ -1,6 +1,6 @@
 # Character tools and production references
 
-The first review covered 44 GitHub repository pages. Three additional repositories and a demo are listed below. Techniques reflect upstream descriptions and README excerpts. Priorities are proposed research uses. Current means useful for immediate character tests. Later means useful for a dependent workflow. Unrelated means outside the human study. No runtime tests were performed.
+The initial review covered 44 GitHub repository pages. The addendum includes further projects, demonstrations and implementation guides from the [post review](character-posts.md). Techniques reflect upstream descriptions and README excerpts. Priorities are proposed research uses. Current means useful for immediate character tests. Later means useful for a dependent workflow. Unrelated means outside the human study. The two browser demonstrations below received a separate live inspection. We did not install the listed software for this review.
 
 | Project | Priority | Technique and proposed use |
 | --- | --- | --- |
@@ -51,13 +51,29 @@ The first review covered 44 GitHub repository pages. Three additional repositori
 
 ## Addendum
 
-Three additional repositories were available. The original table already covers humanoit, Ahuangs-skills and Astra-3D-chrome. These notes describe documented workflows. No scripts, extensions, servers or demonstrations were run.
+Three additional repositories were available. The original table already covers humanoit, Ahuangs-skills and Astra-3D-chrome. These notes distinguish the published descriptions from controls we inspected directly in the two browser demonstrations.
 
 | Project | Priority | Technique and proposed use |
 | --- | --- | --- |
 | [GF007/character-modeling-skill](https://github.com/GF007/character-modeling-skill) | Current | Align a neutral A-pose and multiple head views before modeling. Reproduce tooth exposure from below and neck creases during turns. Compare clay, wireframe and final renders before and after fixes at identical poses. |
 | [ruibin666/im-figure-importer](https://github.com/ruibin666/im-figure-importer) | Later | Blender 5.3+ imports licensed local Genesis 8, 8.1 and 9 archives. Blend DUF presets independently for head and body. The README flags possible Genesis 9 lash and tear-line misalignment during blinks. Test eyelid closure. The optional MCP service remains unassessed for permissions and data handling. |
 | [dextune/mov2rig](https://github.com/dextune/mov2rig/blob/main/README.md) | Later | Compare source footage with retargeted motion at native speed. Review contact, crossing and gesture intervals by performer and frame. Internal checks still require visual approval. Facial capture accuracy remains unverified. |
-| [Astra character rig demo](https://astra-character-rig.pages.dev/) | Unavailable | The search service could not open the demo. GF007 describes a viewer with motion scrubbing, wind controls, texture and UV inspection, clay and wireframe views. These controls and the reported LOD0 counts remain unverified. |
+| [Astra character rig demo](https://astra-character-rig.pages.dev/) | Current | Verified the live viewer at LOD2, LOD1 and LOD0. Its dynamic bone inspector groups hair, fabric and accessories. The model inspector exposes UV layout, textures, clay, normals and wireframe. See the [measured tiers and tests](human-performance.md#secondary-motion-and-levels-of-detail). |
 | [Sleepy Character Orbit](https://github.com/sleepy-zone/sleepy-character-lab/blob/main/skills/sleepy-character-orbit/SKILL.md) | Current | Review opposite rotation directions, matching back views, landmark drift and loop closure. Generated frames serve as design references. |
 | [Astra 3D Studio](https://github.com/0xCodez/astra-3d-studio) | Later | Review the test and color-management references for the chosen study before borrowing its comparison method. |
+| [Rigify production workflow](https://github.com/codepawl/creator-generalist/blob/main/plugins/3d-generalist/skills/rig-characters/SKILL.md) | Current | Match pivots and pole targets, then bake a test clip through glTF. Compare the arm at maximum reach in the receiving engine. |
+| [Runtime character rig](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/character-rig/SKILL.md) | Current | Isolate unit, inverse bind and skeleton sharing failures by starting with rest poses and one-joint tests. |
+| [Hosted rigging workflow](https://github.com/nirholas/three.ws/blob/main/.agents/skills/rig-a-model/SKILL.md) | Later | This route involves sending the model to a service. Keep private portrait assets local. |
+| [Interactive lighting demonstration](https://x.com/williamzxng/status/2136133430761214103) | Current | In [Lumen](https://lumen-studio-lighting.williamzxng.chatgpt.site/) we isolated the key and restored the three-light mix. Use source size, power, distance, height and camera angle to record comparable setups. |
+
+## Camera timing and delivery
+
+The [six-shot breakdown](https://x.com/0xClodex/status/2136230314443706387) points to ten repositories. We reviewed each project page. The author describes their use in a separate film. The linked study provides ideas for this workflow without adding dependencies to the player.
+
+| Production step | Sources and use |
+| --- | --- |
+| Shot planning | [Studio examples](https://github.com/DipperPol/3D-Studio-Astra-6.3) and [Codex](https://github.com/openai/codex). Keep an editable shot list with frame ranges, the instant of contact and which passes to inspect. |
+| Geometry and runtime | [Blender](https://github.com/blender/blender) and [Three.js](https://github.com/mrdoob/three.js). Verify units, material slots, joints and normals at export. |
+| Procedural variation | [Simplex noise](https://github.com/jwagner/simplex-noise.js) and [NumPy](https://github.com/numpy/numpy). Preserve seeds and evaluate variation in object space so details remain attached. |
+| Movement and overlays | [Tween.js](https://github.com/tweenjs/tween.js) and [Inter](https://github.com/rsms/inter). Drive camera easing from film time and keep diagnostic labels outside the comparison image. |
+| Delivery | [Playwright](https://github.com/microsoft/playwright) and [FFmpeg](https://github.com/FFmpeg/FFmpeg). Capture the native canvas at each scheduled frame. Check color range, duration and audio alignment on the encoded result. |
