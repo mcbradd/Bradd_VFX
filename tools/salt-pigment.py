@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 SETUP="""async()=>{
  const T=await import('three'),base='../realtime/scenes/salt/'
  const {createShot}=await import(base+'pilot.js')
- const {surfaces}=await import(base+'pigment.js?v=1')
+ const {surfaces}=await import(base+'pigment.js?v=2')
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
  renderer.setSize(1280,720)
  const s=await createShot({THREE:T,renderer,signal:new AbortController().signal,assetURL:path=>'../realtime/'+path})
@@ -106,4 +106,4 @@ def run(base,refs,out):
     data=np.uint8(np.clip(np.rint(accum/np.maximum(weight,1)*32+128),0,255))
     out.write_bytes(gzip.compress(data.tobytes(),mtime=0))
     print(len(parts),len(data),np.count_nonzero(weight),out.stat().st_size)
-if __name__=='__main__':run(sys.argv[1],Path(sys.argv[2]),Path('studies/realtime/data/salt-circuit/station/pilot/pilot-dye.bin'))
+if __name__=='__main__':run(sys.argv[1],Path(sys.argv[2]),Path('studies/realtime/data/salt-circuit/station/pilot/pilot-dye-v2.bin'))

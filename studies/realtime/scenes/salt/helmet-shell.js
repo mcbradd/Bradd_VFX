@@ -2,21 +2,25 @@
 export const centerX=.009
 export const neckZ=.045
 export const neckY=-.029
-export const tilt=.275
+export const tilt=.336
 export const rimY=.134
-export const up=.129
+export const up=.128
 export const down=.144
 export const width=.168
 export const cut=(u,v)=>{
   const lower=Math.max(0,-v)
-  return [centerX+width*u,rimY+(v<0?down:up)*v,.289-.095*Math.pow(Math.abs(u),1.58)-.053*u*u*v*v-.004*v+.017*lower*lower]
+  // Ease the brow into the cheek without a crease in the clear sheet.
+  const brow=(Math.sqrt(v*v+.004)-.063+v)*.5
+  const depth=.289-.095*Math.pow(Math.abs(u),1.58)-.048*u*u*v*v+.001*v
+    +.013*lower*lower+.036*brow*u*u+.008*u*u*(1-v*v)
+  return [centerX+width*u,rimY+(v<0?down:up)*v,depth]
 }
 export function point(angle){
   return cut(Math.cos(angle),Math.sin(angle))
 }
 export function collar(a,r=.180,depth=0){
   const z=neckZ+r*Math.cos(a)+.083*smooth(-Math.cos(a))
-  return [centerX+r*Math.sin(a),neckY-tilt*(z-neckZ)+depth,z]
+  return [centerX+r*Math.sin(a),neckY+.009-tilt*(z-neckZ)+depth,z]
 }
 
 // The cross sections run from the joining plane to the crown, with a
@@ -55,7 +59,7 @@ export function section(y,angle,edge=null){
   const c=Math.cos(angle),front=cz-.004*smooth((y-.122)/.14)+.014*smooth((y-.24)/.1)
   const z=front+c*(rz-(rear-front+rz)*smooth(-c/.70))
   const h=smooth((.084-y)/.138)
-  const vertical=y-tilt*(z-neckZ)*h-.018*smooth((y-.224)/.154)+.023*h+.018*h*smooth(-Math.cos(angle))
+  const vertical=y-tilt*(z-neckZ)*h-.018*smooth((y-.224)/.154)+.031*h+.019*h*smooth(-Math.cos(angle))
   // The flared returns continue onto the closed rings at both poles.
   // Keep the height and depth continuous through the first and last slit.
   if(edge){
@@ -74,7 +78,7 @@ export function section(y,angle,edge=null){
   const [,poleRadius,poleCenter]=shape(join)
   const poleZ=poleCenter+poleRadius-.004*smooth((join-.122)/.14)+.014*smooth((join-.24)/.1)
   const poleH=smooth((.084-join)/.138)
-  const offset=tilt*(poleZ-neckZ)*poleH+.018*smooth((join-.224)/.154)-.023*poleH
+  const offset=tilt*(poleZ-neckZ)*poleH+.018*smooth((join-.224)/.154)-.031*poleH
   const dy=offset+tilt*(z-original)*h
   return [x,vertical+dy*fade*amount,z+(open[2]-poleZ)*fade*amount]
 }

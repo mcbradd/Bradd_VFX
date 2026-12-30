@@ -12,7 +12,7 @@ export function surfaces(root){
 }
 
 export async function pigments(stage,url,signal){
-  const data=await fetchData(url('data/salt-circuit/station/pilot/pilot-dye.bin'),'arrayBuffer',signal)
+  const data=await fetchData(url('data/salt-circuit/station/pilot/pilot-dye-v2.bin'),'arrayBuffer',signal)
   const unpack=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
   const atlas=new Uint8Array(await new Response(unpack).arrayBuffer())
   signal?.throwIfAborted()

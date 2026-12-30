@@ -37,23 +37,32 @@ export function enamel(T){
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       vec3 p=helmetPoint;
-      vec2 uv=vec2(p.x-.18*p.z,p.y+.32*p.z);
+      vec2 uv=vec2(p.x-.50*p.z,p.y-.47*p.z+.23*p.x);
       float grain=helmetFB(uv*184.);
       float salt=helmetFB(uv*46.);
       float scuff=helmetNoise(uv*310.+vec2(p.z*92.,p.x*142.));
       float fine=mix(helmetNoise(uv*1300.),.5,smoothstep(.7,2.8,length(fwidth(uv*1300.))));
-      vec2 top=vec2(abs(p.x-.009),p.y+.021);
-      float flake=chip(top,vec2(.151,.314),vec2(.008,.005));
-      flake=max(flake,chip(top,vec2(.150,.310),vec2(.005,.006)));
-      flake=max(flake,chip(top,vec2(.077,.320),vec2(.014,.003)));
-      flake=max(flake,chip(top,vec2(.097,.307),vec2(.005,.003)));
-      flake=max(flake,chip(top,vec2(.106,.309),vec2(.005,.004)));
-      flake=max(flake,chip(top,vec2(.050,.292),vec2(.006,.003)));
-      float crown=smoothstep(.235,.323,p.y)*smoothstep(.095,.170,p.z);
-      float fleck=smoothstep(.83,.93,grain+.18*scuff)*crown;
-      float cheek=chip(vec2(p.z,p.y),vec2(.135,.029),vec2(.022,.012));
-      float collar=chip(vec2(p.z,p.y),vec2(.238,-.035),vec2(.009,.012));
-      float abrasion=max(flake*smoothstep(.10,.16,p.z),max(.98*cheek,.98*collar));
+      // Follow the curvature of the crown and jaw in separate local charts.
+      vec2 top=vec2(p.z-.45*abs(p.x-.009),p.y);
+      float flake=chip(top,vec2(.069,.285),vec2(.0055,.0085));
+      flake=max(flake,chip(top,vec2(.077,.277),vec2(.010,.003)));
+      flake=max(flake,chip(top,vec2(.072,.271),vec2(.0045,.007)));
+      flake=max(flake,chip(top,vec2(.084,.267),vec2(.0037,.006)));
+      flake=max(flake,chip(top,vec2(.130,.296),vec2(.013,.0025)));
+      flake=max(flake,chip(top,vec2(.169,.308),vec2(.004,.0026)));
+      flake=max(flake,chip(top,vec2(.103,.283),vec2(.006,.002)));
+      float crown=smoothstep(.23,.31,p.y)*smoothstep(.075,.16,p.z);
+      flake*=smoothstep(.04,.091,p.x);
+      float fleck=smoothstep(.78,.89,grain+.18*scuff)*crown;
+      vec2 panel=vec2(p.z,p.y-.29*(p.z-.145));
+      float cheek=chip(panel,vec2(.144,.026),vec2(.021,.012));
+      cheek=max(cheek,chip(panel,vec2(.158,.029),vec2(.008,.009)));
+      cheek=max(cheek,chip(panel,vec2(.127,.034),vec2(.004,.006)));
+      cheek=max(cheek,chip(panel,vec2(.123,.039),vec2(.0025,.0023)));
+      vec2 under=vec2(p.z-.54*p.x,p.y);
+      float collar=chip(under,vec2(.171,-.036),vec2(.0058,.0095));
+      collar=max(collar,chip(under,vec2(.178,-.026),vec2(.005,.0055)));
+      float abrasion=max(flake*smoothstep(.10,.14,p.z),max(.98*cheek,.98*collar));
       float skySide=smoothstep(.06,.18,p.z)*smoothstep(.215,.30,p.y);
       float oxidation=helmetFB(p.xy*76.)*.6+helmetNoise(p.yz*172.)*.4;
       abrasion+=.22*skySide*smoothstep(.67,.87,oxidation);
@@ -81,12 +90,15 @@ export function enamel(T){
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       vec2 roughnessGradient=vec2(dFdx(grain),dFdy(grain));
-      normal=normalize(normal+vec3(roughnessGradient*.06,0.));
+      normal=normalize(normal+vec3(roughnessGradient*.048,0.));
     `)
     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       outgoingLight*=(.56-.33*dark+.055*smoothstep(.25,.31,p.y));
-      outgoingLight+=vec3(.155,.142,.116)*abrasion*abrasion*smoothstep(.27,.305,p.y);
-      outgoingLight+=vec3(.01,.084,.089)*collar;
+      float lower=(1.-smoothstep(-.012,.03,p.y))*smoothstep(.18,.24,p.z);
+      outgoingLight*=mix(vec3(1.),vec3(.76,.68,.65),lower);
+      outgoingLight+=vec3(.16,.13,.088)*abrasion*abrasion*smoothstep(.23,.276,p.y);
+      outgoingLight+=vec3(.043,.029,.014)*cheek;
+      outgoingLight+=vec3(.008,.049,.052)*collar;
       #include <opaque_fragment>
     `)
   }
@@ -109,6 +121,9 @@ export function metal(T,name,color,metalness,roughness){
       float polish=helmetNoise(p*vec2(123.,1611.));
       diffuseColor.rgb*=.66+.23*grain+.16*polish;
       diffuseColor.rgb*=.65;
+      ${name==='Brushed steel'?`
+        float lip=(1.-smoothstep(-.034,.015,helmetPart.y))*smoothstep(.045,.190,helmetPart.z);
+        diffuseColor.rgb*=1.+1.48*lip;`:''}
       ${name==='Braided gasket'?`
         float theta=atan(helmetPart.y-.133,helmetPart.x-.009);
         float strand=cos(theta*301.+helmetPart.z*289.);
@@ -125,7 +140,10 @@ export function metal(T,name,color,metalness,roughness){
 
 export function visorMaterial(T){
   return new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    // Render the far side before the near side. At the silhouette both
+    // can cover the same pixel, and a single blended pass can change
+    // the edge color when the driver reschedules adjacent triangles.
+    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:false,
     uniforms:{sun:{value:new T.Vector3(-.64,.72,.32).normalize()}},
     vertexShader:`
       varying vec3 eye,worldNormal,glassPoint;
@@ -146,19 +164,21 @@ export function visorMaterial(T){
         vec3 reflected=reflect(-v,n);
         // Dielectric Fresnel for a clear acrylic sheet, IOR 1.49.
         float reflectance=.0387+.9613*pow(1.-incidence,5.);
-        float horizon=smoothstep(-.14,.08,reflected.y);
-        vec3 sky=mix(vec3(.071,.127,.146),vec3(.045,.162,.223),smoothstep(.02,.74,reflected.y));
+        float horizon=smoothstep(-.075,.015,reflected.y);
+        vec3 sky=mix(vec3(.044,.108,.132),vec3(.018,.078,.138),smoothstep(.02,.74,reflected.y));
         vec3 salt=mix(vec3(.21,.19,.16),vec3(.115,.11,.097),(1.-smoothstep(-.82,-.15,reflected.y)));
         vec3 reflectedColor=mix(salt,sky,horizon);
-        float d=max(0.,dot(reflected,normalize(sun)));
-        float halo=pow(d,38.);
-        float peak=pow(d,460.);
+        float d=clamp(dot(reflected,normalize(sun)),0.,1.);
+        float halo=pow(d,30.);
+        float peak=pow(d,286.);
         float mist=helmetFB(glassPoint.xy*81.);
         float freckle=helmetNoise(glassPoint.xy*629.);
-        float dirt=smoothstep(.70,.94,mist+.18*freckle)*.22;
-        float coverage=clamp(.052+reflectance*1.56+.28*halo+.79*peak+dirt,.025,.89);
+        float dirt=smoothstep(.70,.94,mist+.18*freckle)*.128;
+        // Warm the grazing return from the salt crust.
+        reflectedColor=mix(reflectedColor,vec3(.24,.193,.141),.42*(1.-horizon));
+        float coverage=clamp(.038+.045*horizon+reflectance*1.74+.27*halo+.68*peak+dirt,.025,.89);
         vec3 highlight=vec3(1.,.91,.67);
-        vec3 radiance=reflectedColor*(.052+reflectance*1.56)+highlight*(.28*halo+.79*peak);
+        vec3 radiance=reflectedColor*(.038+.045*horizon+reflectance*1.74)+highlight*(.27*halo+.68*peak);
         radiance+=vec3(.28,.30,.28)*dirt;
         gl_FragColor=vec4(radiance/max(.001,coverage),coverage);
         #include <colorspace_fragment>

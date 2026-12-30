@@ -14,6 +14,18 @@ CUTS = (0, 66, 138, 215, 253, 339, 447)
 KEYS = (32, 100, 176, 232, 300, 380)
 
 
+def structure(a, b):
+    """Mean local luma SSIM with a full 11x11 Gaussian window inside each crop."""
+    def smooth(im):
+        return cv2.GaussianBlur(im, (11, 11), 1.5)[5:-5, 5:-5]
+    x, y = smooth(a), smooth(b)
+    variance = smooth(a*a) + smooth(b*b) - x*x - y*y
+    covariance = smooth(a*b) - x*y
+    c1, c2 = (0.01*255)**2, (0.03*255)**2
+    return np.mean(((2*x*y+c1)*(2*covariance+c2)) /
+                   ((x*x+y*y+c1)*(variance+c2)))
+
+
 def capture(page, frame):
     data = page.evaluate('i => atelierPlayer.capture(i)', frame)
     png = base64.b64decode(data.split(',')[1])
@@ -61,6 +73,7 @@ def main():
     out = args.output
     out.mkdir(exist_ok=True, parents=True)
     errors, rows, portrait = [], [], []
+    details, previous = [], None
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome', args=['--use-angle=d3d11'])
         page = browser.new_page(viewport={'width': 1650, 'height': 1050}, reduced_motion='reduce')
@@ -81,6 +94,18 @@ def main():
                 delta = cv2.absdiff(ref, cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
                 rows.append(np.array(cv2.mean(delta)[:3]) / 2.55)
                 if 66 <= i < 138:
+                    # Fixed BT.709 luma. Keep structure and temporal errors
+                    # separate from the absolute RGB acceptance criteria.
+                    coeff = np.array([.2126, .7152, .0722], np.float64)
+                    grey = ref[:500, 650:1170] @ coeff
+                    actual = image[:500, 650:1170, ::-1] @ coeff
+                    residual = actual - grey
+                    crops = [np.s_[:, :], np.s_[185:420, 66:230], np.s_[230:296, 90:215]]
+                    structure_scores = [structure(grey[c], actual[c]) for c in crops]
+                    velocity = ([np.nan]*3 if previous is None else
+                                [np.mean(np.abs(residual[c]-previous[c]))/2.55 for c in crops])
+                    details.append([i, *structure_scores, *velocity])
+                    previous = residual
                     portrait.append([i, delta.mean()/2.55, delta[:500,650:1170].mean()/2.55,
                                      delta[185:420,716:880].mean()/2.55,
                                      delta[230:296,740:865].mean()/2.55,
@@ -104,6 +129,10 @@ def main():
         for k, label in enumerate(('full', 'helmet window', 'face', 'eyes', 'garment window'),1):
             y = regions[:,k]
             print(f'Pilot {label} mean {y.mean():.4f}% peak {y.max():.4f}% at {66+y.argmax()}')
+        np.savetxt(out / 'pilot-detail.csv', details, delimiter=',', fmt=['%d']+['%.6f']*6,
+                   header='frame,ssim_helmet,ssim_face,ssim_eyes,change_helmet,change_face,change_eyes')
+        print('Pilot mean SSIM and change errors (helmet, face, eyes)',
+              np.nanmean(details, axis=0)[1:].round(4), flush=True)
         inspect(page, out)
         browser.close()
     if errors:
