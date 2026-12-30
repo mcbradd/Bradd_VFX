@@ -117,3 +117,18 @@ A third Redline experiment tested dynamic bounds for the city, traffic and 4 × 
 A rejected media request already triggered native fallback. A stalled request could leave playback frozen if scene initialization also failed. Add a 12-second per-fragment deadline and clear it on completion. Handoff cancellation must not restart hidden video. A second issue concerned reduced motion, where a scrub could occur before any media URL existed. Retain the selected timeline position across the first play, including selections outside Surveyor’s four-second preview. Ignore superseded play promises. Tests exercise rapid pause and resume, native time offsets, playback at 3.4 and 14.7 seconds, and all three stalled media routes with the test timer shortened. The post-audit patch leaves rendering and the encoded media unchanged.
 
 Run node preview-recovery.mjs against a local mount with the same trailing slash as check-home.mjs. The full.mjs tool accepts an output directory and two root URLs. It measures submitted draws, vertex or index references and time between animation callbacks for 19.5 seconds after startup. It does not measure actual GPU time or prove identical frame contents. Check dimensions before comparing results. The probe now exits unsuccessfully on a readiness timeout and preserves the failed attempt in its JSON lines.
+
+## Sustained rendering
+
+A separate 19.5-second instrumented local playback test captured draw calls and renderer task time. These are single samples on a shared machine with native adaptive pacing. Baseline was f123f12. The candidate used the optimized assets at 7e2642d, with preview recovery work in progress on the lab routes. Surveyor includes independent animation changes through hoses2. Each row shows baseline and candidate. The buffer pixel count is the average on a drawn frame. A draw is a WebGL submission. Indexed references include repeated vertices. Task time measures renderer CPU work per frame, including probe overhead. It excludes GPU execution.
+
+| Entry | Draws per frame | Mean buffer pixels | Task ms per frame | Frame interval p95 ms |
+|---|---:|---:|---:|---:|
+| Home | 62 → 62 | 1,070,700 → 1,070,700 | 0.55 → 0.73 | 16.8 → 16.8 |
+| Redline | 62 → 62 | 1,595,552 → 1,595,552 | 1.15 → 1.40 | 16.8 → 16.8 |
+| Tide pools | 20 → 20 | 1,010,975 → 1,010,975 | 3.89 → 3.82 | 16.8 → 16.8 |
+| Pressure | 154 → 154 | 1,239,203 → 1,239,203 | 2.34 → 3.49 | 16.8 → 16.9 |
+| Ashfall | 8 → 8 | 1,165,693 → 1,046,981 | 0.67 → 0.49 | 33.3 → 33.3 |
+| Surveyor | 266 → 372 | 849,325 → 849,325 | 4.24 → 3.96 | 17.0 → 16.9 |
+
+The active scene cost remains substantial. No uniform reduction in submission count or CPU work occurred. Ashfall ran at different adaptive resolutions. Its timing difference earns no fidelity-preserving speed credit. Separate fixed 1080p comparisons retained the geometry, materials, sample counts, settings and scene camera. No adaptive resolution thresholds were changed. First live readiness, full-loop playback, equal-frame render cost, GPU memory and transfer remain separate acceptance criteria. The 90% target remains open.
