@@ -4,10 +4,10 @@
 <title>Bradd McBrearty — Technical Art Direction</title>
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
-<link rel="preload" href="start.webp?v=20" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=50">
-<link rel="modulepreload" href="studies/stage.js?v=70">
-<link rel="modulepreload" href="studies/redline.js?v=63">
+<link rel="preload" href="start.webp?v=21" as="image" fetchpriority="high">
+<link rel="modulepreload" href="home.js?v=51">
+<link rel="modulepreload" href="studies/stage.js?v=71">
+<link rel="modulepreload" href="studies/redline.js?v=64">
 <link rel="stylesheet" href="folio.css?v=47">
 <link rel="stylesheet" href="sound.css">
 <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"><script defer src="/Bradd_VFX/navigation.js"></script></head><body>
@@ -17,7 +17,7 @@
 <main>
 <section class="show" aria-label="Featured 3D scene">
 <div class="screen">
-<video muted playsinline loop poster="start.webp?v=20" preload="none" aria-hidden="true"></video>
+<video muted playsinline loop poster="start.webp?v=21" preload="none" aria-hidden="true"></video>
 <canvas id="surface" aria-label="Redline, a moving 3D race car. Drag to orbit."></canvas>
 
 <div class="caption"><h2>Redline</h2><div class="status"><b></b><span id="mode" role="status">3D Scene Loading<progress max="4" class="sceneBar" aria-label="3D Scene Loading"></progress></span><span class="orbit">Drag to orbit</span></div>
@@ -40,7 +40,7 @@
    play.querySelector('path').setAttribute('d',on?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
    if(!on||document.hidden)return video.pause()
    video.muted=true
-   if(!video.hasAttribute('src'))video.src='start.mp4?v=20'
+   if(!video.hasAttribute('src'))video.src='start.mp4?v=21'
    video.play().catch(()=>{
      if(id!==request)return
      preview(false)
@@ -69,7 +69,7 @@
 </nav></main>
 <dialog id="scenes" aria-labelledby="scenes-title"><div class="top"><h2 id="scenes-title">VFX scenes</h2><button id="loopToggle" hidden aria-label="Pause previews"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path class="pause" d="M4 3h6v18H4zM14 3h6v18h-6z"/><path class="resume" d="M5 2 22 12 5 22Z"/></svg></button><button aria-label="Close VFX scenes" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
-<a href="studies/?shot=redline"><img loading="lazy" src="studies/redline-sm.webp?v=50" alt=""><div>Redline</div></a>
+<a href="studies/?shot=redline"><img loading="lazy" src="studies/redline-sm.webp?v=51" alt=""><div>Redline</div></a>
 <a href="studies/lab/?study=water"><img loading="lazy" src="studies/lab/water.webp?v=stone1" alt=""><div>Tide pools</div></a>
 <a href="studies/#ashfall"><img loading="lazy" src="studies/ashfall-sm.webp" alt=""><div>Ashfall</div></a>
 <a href="studies/#undertow"><img loading="lazy" src="studies/undertow-sm.webp" alt=""><div>Undertow</div></a>
@@ -171,7 +171,7 @@ function syncScenes(){
     scenes.classList.remove('animated')
     return
   }
-  if(!sheet.src) sheet.src='scene-loops.mp4?v=pressure2'
+  if(!sheet.src) sheet.src='scene-loops.mp4?v=7'
   sheet.play().catch(()=>scenes.classList.remove('animated'))
 }
 sheet.onplay=()=>{ if(!sheet.paused) frameId=sheet.requestVideoFrameCallback(paintScenes) }
@@ -207,4 +207,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=50"></script></body></html>
+<script type="module" src="home.js?v=51"></script></body></html>
