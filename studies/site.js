@@ -349,7 +349,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage}=await import('./stage.js?v=55')
+    const {createStage}=await import('./stage.js?v=56')
     if(ticket!==token)return
     if(!stage){
       stage=createStage(canvas)

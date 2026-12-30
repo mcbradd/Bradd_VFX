@@ -3,7 +3,7 @@ const {min,max,abs}=Math, stride=10
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
 // Rebuild with tools/compress_rosso.py after packing the original mesh.
-const meshDigest='c968dfbc2247aa2c7be1e01cd6138217f83ef4327e6db3197281b9dec3badef6'
+const meshDigest='427cddb1c9588cc97083a52f4ac041af48122c5f38412ac21a3975e118db3b6c'
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
     const hash=await crypto.subtle.digest('SHA-256',buffer)
@@ -65,7 +65,7 @@ async function loadGeometry(){
       console.warn('Loading the original Rosso mesh',error)
     }
   }
-  return verifyMesh(await readMesh('./rosso.mesh?v=2',false))
+  return verifyMesh(await readMesh('./rosso.mesh?v='+meshDigest.slice(0,12),false))
 }
 export function prepareCar(){
   return pending??=loadGeometry()
@@ -323,6 +323,35 @@ vec3 cockpit(vec3 p,vec3 ray){
  }
  return c;
 }
+// Analytic normal map in body metres. Differentiate a rounded valley
+// across each joint, with a wider, shallower response below pixel size.
+vec3 jointNormal(vec3 normal,vec3 gradient,float d,float width,inout float shadow){
+ vec3 g=carBasis()*gradient;
+ g-=normal*dot(normal,g);
+ float w=sqrt(.0032*.0032+.16*width*width);
+ float u=d/w;
+ float bell=exp(-.5*u*u);
+ float coverage=.0032/w;
+ shadow*=1.-.44*coverage*bell;
+ return normalize(normal-g*(.82*u*bell*coverage*coverage));
+}
+vec3 coachwork(vec3 normal,inout float shadow){
+ float x=abs(autoRaw.x),y=autoRaw.y,z=autoRaw.z;
+ // The rear joint goes over the roof and rolls down into the sill.
+ // The front one meets the windshield surround and front wheel opening.
+ float a=clamp((x-.56)/.53,0.,1.);
+ float b=clamp((x-.52)/.54,0.,1.);
+ float rear=z+.333-.067*smoothstep(.56,1.09,x);
+ float front=z-.796-.154*smoothstep(.52,1.06,x);
+ float dr=-.402*a*(1.-a)/.53;
+ float df=-.924*b*(1.-b)/.54;
+ float wr=fwidth(rear),wf=fwidth(front);
+ if(autoFinish==1&&autoPart==2&&y>.49){
+   normal=jointNormal(normal,vec3(sign(autoRaw.x)*dr,0.,1.),rear,wr,shadow);
+   if(x>.48)normal=jointNormal(normal,vec3(sign(autoRaw.x)*df,0.,1.),front,wf,shadow);
+ }
+ return normal;
+}
 void main(){
  if(pass==5){pixel=vec4(1.,float(autoFinish),float(autoPart),255.)/255.;return;}
  if(pass==6){pixel=vec4(0.,0.,0.,1.);return;}
@@ -358,6 +387,8 @@ void main(){
    bump=carBasis()*bump;
    enamel=normalize(N+bump-N*dot(N,bump));
  }
+ float jointShade=1.;
+ enamel=coachwork(enamel,jointShade);
  N=enamel;
  if(m==1||glass)N=rainCoat(autoRaw,N,glass,water,footprint,closeUp);
  // Unlit sources, pigments and conductors share the same world-space probe.
@@ -377,7 +408,17 @@ void main(){
  float spray=(1.-smoothstep(.075,.38,autoRaw.y+.064*dirt))*smoothstep(.66,.99,abs(autoRaw.x));
  vec3 base=vec3(.012,.013,.016),f0=vec3(.04);
  float rough=.52;
- if(m==1){
+ bool spine=autoPart==3&&m==7&&abs(autoRaw.x)<.04&&autoRaw.y>.74;
+ bool duct=autoPart==11||(autoPart==4&&m==7&&abs(autoRaw.z)<.92);
+ bool bucket=autoPart==0&&m==3&&autoRaw.z>2.01&&autoRaw.y>.28;
+ if(spine||duct||bucket){
+   float weave=sin(580.*autoRaw.z+410.*autoRaw.y)*sin(556.*autoRaw.x-410.*autoRaw.y);
+   base=vec3(.034,.039,.049)*(1.+.24*weave*resolved);
+   if(m==2)base*=.27;
+   f0=vec3(.048,.054,.062);
+   rough=.28+.12*dirt;
+   fill=max(fill,.65);
+ }else if(m==1){
    base=vec3(.34,.0018,.004)*(1.+.29*(flakes-.5)*resolved);
    rough=clamp(.23+.25*(dirt-.5)+.31*spray,.14,.64);
  }else if(glass){
@@ -432,8 +473,20 @@ void main(){
          +serviceLight(base,f0,rough,N,V,sideDir*vec3(-1.,1.,1.));
  float lowReach=1.-smoothstep(.58,1.08,autoWorld.y);
  // The inboard friction surface sits behind the carrier and spokes.
- float sideAccess=ceramic?.36:rolling||fixedBrake?1.:.32;
+ float sideAccess=duct?1.:ceramic?.36:rolling||fixedBrake?1.:.32;
  c+=vec3(1.33,1.41,1.57)*low*lowReach*sideAccess;
+ if(spine||duct||bucket){
+   // Broad side softboxes reflected in the clear resin of the aero parts.
+   vec3 rim=normalize(vec3(sign(autoRaw.x),.42,-.31));
+   c+=vec3(.81,.93,1.08)*serviceLight(base,f0,rough,N,V,rim);
+   c+=spec*vec3(.22,.27,.32)*exp(-sq((R.y-.18)/.27));
+   float access=spine?.64:autoPart==11?.70:duct?.27:.20;
+   if(autoPart==11){
+     float window=smoothstep(-.18,.24,autoRaw.z)*(1.-smoothstep(.45,.88,autoRaw.z));
+     c+=vec3(.058,.071,.09)*window*(.28+.72*nv);
+   }
+   c*=access;
+ }
  if(rolling||fixedBrake){
    // Hemisphere visible through the barrel mouth. Close down near its
    // wall, under the fender and inside the hat. Keep the outer lip exposed.
@@ -518,6 +571,7 @@ void main(){
      fw*surface+.04*under*(1.-fw)+vec3(.76,.88,1.)*wetSpec*1.8;
    c=mix(c,wetColor,sat(water));
  }
+ c*=jointShade;
  if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*(powder?.24:2.3);
  if(pass==2&&autoPart>=14){
    int wheel=(autoPart-14)%4;

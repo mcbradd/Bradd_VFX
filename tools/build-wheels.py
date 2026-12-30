@@ -1,4 +1,4 @@
-"""Rebuild the indexed Rosso wheel assemblies. Dimensions in mm from the outer lip."""
+"""Rebuild the indexed Rosso body and wheel assemblies. Dimensions in mm from the outer lip."""
 import gzip, hashlib, math, re, subprocess
 from pathlib import Path
 import numpy as np
@@ -8,12 +8,64 @@ raw = subprocess.check_output(['git','show','aa6e74b:studies/rosso.mesh'], cwd=r
 nv, ni = np.frombuffer(raw,'<u4',2)
 faces = np.frombuffer(raw,'<u4',ni,8).reshape(-1,3)
 verts = np.frombuffer(raw,'<i2',offset=8+4*int(ni)).reshape(-1,7)
+verts = verts.copy()
 tag = verts[:,6]
 keep = (tag < 14*256) | (tag%256 == 10)
+# Original LOD0 carries the shut lines as raised black tubes. Remove the
+# complete sweeps, including their caps. The paint shader cuts the grooves.
+x,y,z = verts[:,:3].astype(float).T/10
+ax = abs(x)
+for start,end,material in [(11355,14281,2), (45511,46161,258), (46765,47203,258)]:
+    assert np.all(tag[start:end]==material)
+    keep[start:end] = False
+
+# Pull only the inboard crown of the front wheel liner below the skin.
+# Leave the outer arch and the tire's swept volume unchanged.
+liner = (tag==1026) & (z>880) & (ax<700)
+verts[liner,1] -= np.rint(10*32*np.clip((y[liner]-700)/150,0,1)).astype(int)
+# Replace the loose smoked tubes with closed lamp buckets below.
+keep[tag==4] = False
+verts[tag==5,2] -= 275
 used, indices = np.unique(faces[keep[faces].all(axis=1)],return_inverse=True)
 vertices = verts[used].tolist()
 indices = indices.flatten().tolist()
 cache = {}
+
+def body_face(points, finish):
+    a,b,c,d = np.asarray(points)
+    normal = np.cross(c-a,d-b)
+    normal = np.rint(normal/np.linalg.norm(normal)*32767).astype(int)
+    first = len(vertices)
+    for p in points:
+        vertices.append((*np.rint(p*10).astype(int), *normal, finish))
+    indices.extend(first+j for j in (0,1,2,0,2,3))
+
+def extrusion(rings, finish):
+    for a,b in zip(rings,rings[1:]):
+        for j in range(len(a)):
+            body_face([a[j-1],a[j],b[j],b[j-1]],finish)
+    for ring in (rings[0],rings[-1]):
+        for j in range(1,len(ring)-2,2):
+            body_face([ring[0],ring[j],ring[j+1],ring[j+2]],finish)
+
+# The LED sweep has 34 stations of ten distinct points per side. Seat its
+# back half in a chamfered graphite channel with a return under the bonnet.
+led = np.unique(verts[(tag==5)&(x>0),:3],axis=0).reshape(34,10,3).mean(1)/10
+for side in (-1,1):
+    stations = [led[0]-.85*(led[1]-led[0]),*led,led[-1]+1.4*(led[-1]-led[-2])]
+    rings = []
+    for i,(a,b,c) in enumerate(stations):
+        edge = i==0 or i==len(stations)-1
+        front = -5 if edge else 0
+        profile = [(-18,-66),(-18,front-6),(-12,front),(12,front),
+                   (17,front-10),(44 if a<550 else 64,-88),(44 if a<550 else 64,-104),(-8,-104)]
+        rings.append([np.array([side*a,b+h,c+d]) for h,d in profile])
+    extrusion(rings,3)
+    # Rolled carbon edges on the side duct catch the low service lights.
+    for h in (78,134):
+        profile = [(900,-4),(934,-4),(938,-1),(938,1),(934,4),(900,4)]
+        extrusion([[np.array([side*a,h+b,c]) for a,b in profile]
+                   for c in (-144,858)],11*256+3)
 
 def quad(m, points):
     a,b,c,d = np.array(points)
