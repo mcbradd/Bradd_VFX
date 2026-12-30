@@ -1,4 +1,4 @@
-import { ventPoint } from './flight-world.js?v=6381';
+import { ventPoint } from './flight-world.js?v=6408';
 // The rim moves with the tracked camera. All distances here are source pixels.
 const vertex = `
 layout(location=0) in vec3 p;

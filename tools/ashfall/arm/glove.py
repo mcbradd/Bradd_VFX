@@ -189,9 +189,12 @@ def _bolt(mesh, name, point):
             rings.append([part.add(point(radius*np.cos(a),radius*np.sin(a),z), 'hand')
                           for a in np.arange(12)*np.pi/6])
         part.join(*rings)
-        for start, ring in enumerate(rings):
-            part.cap(ring, lambda u,v: point(*(_disk(u,v)*radius),z1 if not start else z2),
-                     start == 0)
+        # These rings are circular and counterclockwise, unlike the
+        # rectangular perimeter used by Surface.cap.
+        for ring, z in [(rings[0], z1), (rings[1][::-1], z2)]:
+            center = part.add(point(0, 0, z), 'hand')
+            for k in range(len(ring)):
+                part.faces.append((ring[k-1], ring[k], center))
         part.send(mesh,name+material,material,'hand')
     _tile(mesh,name+'Drive','slot','hand',point,1.23,.33,.90,1.04,.06)
 

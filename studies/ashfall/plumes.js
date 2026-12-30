@@ -1,4 +1,4 @@
-import {ventPoint} from './flight-world.js?v=6381'
+import {ventPoint} from './flight-world.js?v=6408'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
 const vs=`
@@ -47,17 +47,16 @@ void main(){
    float base=smoothstep(-.09,.55,height);
    float cap=1.-smoothstep(4.65,7.45,height);
    bool summit=origin.x>5.;
-   float spread=.32+height*.268+.18*rush;
-   q.x+=(.25+(.5-wind)*.41)*height;
-   q.z-=.13*height;
+   float spread=.48+height*.204+.18*rush;
+   q.x+=(.19+(.5-wind)*.41)*height;
+   q.z-=.08*height;
    float r=length(q.xz)/spread;
    if(!summit && r>2.6)continue;
    if(summit && (height>5.9||r>3.9))continue;
    vec3 uv=q*vec3(1.23,.93,1.23)+vec3(.08*t,.59*t,.046*t);
    vec3 warp=vec3(n(uv*.82),n(uv.zxy*.81),n(uv.yzx*.91))-.5;
    float f=turb(uv*1.8+warp*1.64);
-   float shape=clamp(1.02-r*.77+(f-.54)*2.92,0.,1.);
-   float bloom=smoothstep(.0,1.2,height)*(1.-smoothstep(2.2,4.8,height));
+   float shape;
    if(summit){
      // A high, detached ash cloud drifts with the crosswind as the
      // shorter, denser release wells up inside the crater.
@@ -90,7 +89,8 @@ void main(){
      float density=shape*stepT*2.79;
      float a=1.-exp(-density);
      float edge=smoothstep(-.2,1.2,w.x+.52*warp.x-.26*w.z);
-     vec3 ash=mix(vec3(.053,.022,.017),vec3(.47,.205,.093),edge*.34+.43*f);
+     vec3 ash=mix(vec3(.094,.052,.032),vec3(.63,.297,.132),edge*.58+.27*f);
+     ash+=vec3(.41,.229,.111)*smoothstep(-.15,1.08,w.x-.33*w.z);
      float fire=exp(-max(0.,height-.24)*2.15)*(.29+.61*rush);
      ash+=vec3(.86,.234,.028)*fire*(.52+f);
      if(view()==2)ash*=.06+fire;
@@ -99,15 +99,30 @@ void main(){
      if(tr<.026)break;
      continue;
    }
-   shape*=1.-smoothstep(1.46,2.57,r);
-   float density=shape*base*cap*(1.24+rush)*1.78;
+   // Separate billows shear apart as they rise. The low shoulder is
+   // fed by the vent while the upper lobe stretches in the crosswind.
+   float body=height+warp.y*.96;
+   float lobe=sin(body*1.95+origin.x+t*.26);
+   vec2 off=q.xz+vec2(.42*lobe,.39*warp.z);
+   float radius=spread*(1.21+.27*lobe);
+   vec2 local=off/radius;
+   float d=length(local);
+   float core=1.-d+(f-.5)*2.55;
+   float fine=n(uv*7.63+warp*3.2);
+   core+=.31*(fine-.5);
+   float opacity=smoothstep(-.09,.6,core);
+   float density=opacity*base*cap*(1.06+rush)*1.73;
    float a=1.-exp(-stepT*density);
-   float rim=smoothstep(-.74,1.06,(q.x+.31*q.z)/spread+2.*(.53-f));
-   float transmission=.13+.87*smoothstep(.00,.90,r-.22*f);
-   vec3 c=mix(vec3(.05,.035,.034),vec3(.87,.428,.225),rim*transmission);
-   c*=.60+.95*f+.21*bloom;
-   c+=vec3(1.,.32,.07)*exp(-max(0.,height)*1.55)*(.27+rush)*(.34+f);
-
+   // Light penetrates the thinner, sunward edges, with each pocket
+   // of ash attenuating the next. A separate warm bounce rises from
+   // the lava below the column.
+   float shadow=n(uv*1.8+warp*1.64+vec3(.52,-.19,-.17));
+   float rim=smoothstep(-.38,1.1,local.x+.48*local.y+.79*(.52-shadow));
+   float scatter=exp(-2.35*max(core,0.))*rim;
+   float low=exp(-max(0.,height-1.47)*.87);
+   vec3 c=vec3(.055,.029,.022)+vec3(.093,.054,.035)*f;
+   c+=vec3(.83,.382,.19)*scatter*(.13+f+.67*fine);
+   c+=vec3(.74,.359,.159)*low*(.35+rush)*(.19+f+.63*fine);
    if(view()==2)c*=max(.12,exp(-abs(height))*rush);
    sum+=tr*a*c;
    tr*=1.-a;
@@ -135,7 +150,7 @@ export function createPlumes(api,field){
    gl.uniform1i(u.field,2)
    const ramp=(a,b,f)=>Math.min(1,Math.max(0,(f-a)/(b-a)))
    const burst=Math.exp(-Math.abs(s.frame-126)*.041)+Math.exp(-Math.abs(s.frame-348)*.072)
-   for(const [x,y,z,a] of [[-8.2,-1.8,15.,.36],[1.65,-1.16,13.42,.26],[3.83,-1.22,14.1,.31],[...ventPoint,(.062+.31*ramp(110,124,s.frame))+burst]]){
+   for(const [x,y,z,a] of [[-8.2,-1.8,15.,.36],[4.72,-1.27,14.1,.26],[2.38,-1.16,13.42,.23],[...ventPoint,(.062+.31*ramp(110,124,s.frame))+burst]]){
      gl.uniform3f(u.origin,x,y,z)
      gl.uniform1f(u.activity,a)
      gl.drawArrays(gl.TRIANGLES,0,36)

@@ -20,7 +20,7 @@ void main(){
  // The hydraulic slide seats on the near rail, clear of the glazing.
  if(trim.y<0.){
    float release=smoothstep(21.,34.,frame);
-   point.x-=.232*release;
+   point.x-=.232*smoothstep(17.,22.,frame);
    point.z=mix(point.z,.012+.24*point.z,release);
    trim.y=-trim.y;
  }
@@ -306,12 +306,12 @@ export function fabrication(){
  // Hinged latch. Stop the post below the thumb web. Dimensions
  // match operator/fit.py and are fixed in the laboratory frame.
  const handle=vertices.length
- plate(-.178,1.265,.062,.056,.006,.066,0,.009,.004)
- plate(-.178,1.265,.043,.034,.061,.13,1,.006,.003)
- bolt(-.19,1.265,.130,.006)
+ plate(-.250,1.265,.062,.056,.006,.066,0,.009,.004)
+ plate(-.250,1.265,.043,.034,.061,.13,1,.006,.003)
+ bolt(-.250,1.265,.130,.006)
  transform=(x,y,z)=>[x,z,y]
- round(-.178,.129,.0212,1.265,1.438,4,32,.001)
- round(-.178,.129,.024,1.280,1.288,3,32,.001)
+ round(-.250,.129,.0212,1.265,1.438,4,32,.001)
+ round(-.250,.129,.024,1.280,1.288,3,32,.001)
  for(let i=handle+5;i<vertices.length;i+=6)vertices[i]*=-1
  transform=(x,y,z)=>[-1.13-x,y,-2.2-z]
  for(const x of [-1.485,-.755,.755,1.485])rail(x,1.223,.102,1.92,-.006)

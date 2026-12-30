@@ -1,4 +1,4 @@
-import {createHabitat,habitatSpace,weathering} from './habitat.js?v=6381'
+import {createHabitat,habitatSpace,weathering} from './habitat.js?v=6408'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
 // The stored cross sections use sixteenths of a drafting unit in X/Y
@@ -27,6 +27,13 @@ void main(){
  corners=vec3(0.);
  corners[gl_VertexID%3]=1.;
  world=surface(uv,point.z*.001);
+ if(part==2||part==5){
+   // Keep the pane seated at the gasket and narrow only the torn lip.
+   float inset=smoothstep(0.,7.,min(uv.x-133.,237.-uv.x));
+   vec2 cut=uv;
+   cut.x-=.070*(uv.x-178.)*inset;
+   world=surface(cut,point.z*.001);
+ }
  if(part>=9&&part<=12){
    float mountY=.97-(uv.y-648.)*.00064;
    world=labPoint(vec3((uv.x-178.)*.00385-.176,mountY,.038-point.z*.001));
@@ -38,6 +45,7 @@ void main(){
 `
 const fragment=inputs+weathering+`
 uniform float since;
+uniform sampler2D fractureMap;
 out vec4 pixel;
 
 // Fine radial fissures, interrupted by short cross fractures in the
@@ -52,7 +60,7 @@ float cracks(vec2 offset,float radius,float width){
  float spoke=abs((sector-ray+.56*(seed-.5))*radius*.1309+.75*chip+1.1*fork);
  float arc=abs(fract((radius+fork*6.+chip*1.8+4.*seed)*.142)*7.042-3.521);
  float branches=(1.-smoothstep(.04,.24+width,arc))*smoothstep(-.1,.24,fork);
- float rays=(1.-smoothstep(.07,.31+width,spoke))*(.28+.72*seed);
+ float rays=(1.-smoothstep(.07,.24+width,spoke))*(.12+.88*seed*seed);
  float fall=1.-smoothstep(49.+39.*seed,88.+65.*seed,radius);
  return (rays*fall+branches*(1.-smoothstep(36.,54.,radius)))*min(1.,.47/width);
 }
@@ -124,24 +132,35 @@ void main(){
    rgb=glazing(r,grazing,stain,grit);
    if(part==2){
      fracture=cracks(offset,radius,max(.28,footprint*.38));
-     float bloom=1.-smoothstep(34.,58.,radius+6.*stain);
-     float frost=bloom*(.12+.46*pits+.33*grit);
+     // Distance to the broken edge in the glass, measured on the pane.
+     float distanceToLip=24.*texture(fractureMap,(uv-vec2(114.,290.))/vec2(128.,256.)).r;
+     float bloom=1.-smoothstep(1.,15.,distanceToLip+3.*(stain-.5));
+     float frost=bloom*(.19+.63*pits+.33*grit);
+     float crush=1.-smoothstep(.5,5.,distanceToLip+1.7*(pits-.5));
+     float shimmer=(1.-smoothstep(2.,11.,since))*smoothstep(-.4,1.,since);
      float flakes=smoothstep(.69,.88,grain(vec3(uv*.94,3.2)));
      float deposits=exp(-abs(uv.y-607.+.16*(uv.x-178.))*.11-abs(uv.x-186.)*.044);
      deposits*=.35+.65*smoothstep(8.,31.,since);
-     rgb=rgb*vec3(.68,.79,.83)+vec3(.55,.49,.43)*(fracture+.68*frost);
-     rgb+=vec3(.48,.45,.42)*flakes*(.08+.65*bloom+.92*deposits);
+     rgb=rgb*vec3(.68,.79,.83)+vec3(.55,.49,.43)*(fracture+.59*frost+.26*crush);
+     rgb+=vec3(.48,.45,.42)*flakes*(.05+.65*bloom+.92*deposits);
+     rgb+=vec3(.24,.21,.18)*shimmer*(crush+fracture+.66*bloom);
      rgb+=vec3(.26,.20,.17)*deposits;
-     rgb*=1.-.19*exp(-.19*since);
-     rgb=max(rgb,vec3(.245,.135,.082));
+     rgb*=1.-.14*exp(-.19*since);
+     rgb=max(rgb,vec3(.235,.128,.075));
    }
  }else if(part==4){
-   float ribs=1.-smoothstep(.5,1.5,abs(uv.x-185.));
-   float shadow=1.-.68*exp(-abs(uv.x-196.)*.19);
-   rgb=vec3(.088,.061,.042)*(.78+.33*stain+.32*ribs)*shadow;
+   // Twin channels in the inner access cover and its recessed fasteners.
+   float x=uv.x-197.;
+   float groove=min(abs(x+3.),abs(x-2.));
+   float shadow=1.-.85*exp(-groove*.48);
+   float screw=length(vec2(uv.x-170.,.55*(mod(uv.y-338.,128.)-64.)));
+   float occlusion=1.-.66*exp(-screw*.35);
+   float reveal=smoothstep(-4.,15.,x);
+   rgb=vec3(.107,.081,.055)*(.76+.22*stain+.83*reveal)*shadow*occlusion;
+   rgb+=vec3(.036,.024,.018)*exp(-abs(x+7.)*.84);
  }else if(part==5){
    // Broken cross-section of the seven-millimetre pane.
-   rgb=vec3(.82,.76,.68)*(.18+.33*sun+.45*pits+.14*grazing);
+   rgb=vec3(.82,.76,.68)*(.33+.33*sun+.45*pits+.14*grazing);
    rgb*=1.-.19*exp(-.19*since);
  }else{
    vec3 base=vec3(.123,.128,.149);
@@ -261,7 +280,7 @@ void main(){
  }
  brightness=.46+.51*pow(abs(cos(w+float(gl_VertexID/3))),3.);
  alpha=(dust?.20:.47)*(.55+.45*e)*(1.-smoothstep(.61*life,life,t));
- alpha*=1.14;
+ alpha*=dust?.48:.89;
  bary=vec3(0.);
  bary[gl_VertexID%3]=1.;
  gl_Position=t<0.||t>life?vec4(2.,2.,2.,1.):project(center+local*size);
@@ -280,6 +299,38 @@ void main(){
  pixel=vec4(c,alpha*mix(.32+.68*cover,cover,grit));
 }
 `
+// Bake a narrow band of unsigned distances from the actual cut faces.
+// The only horizontal edges of these triangles lie on the pane surfaces.
+function fractureDistances(buffer){
+ const points=new Int16Array(buffer)
+ const pixels=new Uint8Array(128*256).fill(255)
+ for(let i=0;i<points.length;i+=12){
+   if(points[i+3]!==5)continue
+   for(let j=0;j<3;j++){
+     const a=i+4*j,b=i+4*((j+1)%3)
+     if(points[a+2]!==38||points[b+2]!==38)continue
+     const x=points[a]/16-114,y=points[a+1]/16-290
+     const dx=(points[b]-points[a])/16,dy=(points[b+1]-points[a+1])/16
+     const length=dx*dx+dy*dy
+     if(!length||x<=19||x>=123)continue
+     const left=Math.max(0,Math.floor(Math.min(x,x+dx)-24))
+     const right=Math.min(128,Math.ceil(Math.max(x,x+dx)+24))
+     const top=Math.max(0,Math.floor(Math.min(y,y+dy)-24))
+     const bottom=Math.min(256,Math.ceil(Math.max(y,y+dy)+24))
+     for(let row=top;row<bottom;row++){
+       for(let col=left;col<right;col++){
+         const u=col+.5-x,v=row+.5-y
+         const t=Math.max(0,Math.min(1,(u*dx+v*dy)/length))
+         const distance=Math.sqrt((u-t*dx)**2+(v-t*dy)**2)
+         const index=row*128+col
+         pixels[index]=Math.min(pixels[index],Math.round(distance*255/24))
+       }
+     }
+   }
+ }
+ return pixels
+}
+
 export async function createHatch(api,meshes){
  const {gl,program,bind}=api
  const habitatReady=createHabitat(api,meshes)
@@ -289,6 +340,14 @@ export async function createHatch(api,meshes){
      return r.arrayBuffer()
    }).then(async buffer=>({buffer,mesh:await meshes.request('hatch',buffer)}))
  const [geometry,habitat]=await Promise.all([hatchReady,habitatReady])
+ const fractureMap=gl.createTexture()
+ const previousMap=gl.getParameter(gl.TEXTURE_BINDING_2D)
+ gl.bindTexture(gl.TEXTURE_2D,fractureMap)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,128,256,0,gl.RED,gl.UNSIGNED_BYTE,fractureDistances(geometry.buffer))
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.bindTexture(gl.TEXTURE_2D,previousMap)
  const vao=gl.createVertexArray()
  const array=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
  const previous=gl.getParameter(gl.ARRAY_BUFFER_BINDING)
@@ -307,8 +366,11 @@ export async function createHatch(api,meshes){
    habitat(s)
    bind(casing,s)
    gl.uniform1f(casingAge,age)
+   const previousMap=gl.getParameter(gl.TEXTURE_BINDING_2D)
+   gl.bindTexture(gl.TEXTURE_2D,fractureMap)
    gl.bindVertexArray(vao)
    drawMesh()
+   gl.bindTexture(gl.TEXTURE_2D,previousMap)
    gl.bindVertexArray(oldVAO)
    gl.useProgram(old)
    if(!deferSpray)spray()

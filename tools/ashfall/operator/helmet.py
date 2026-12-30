@@ -46,22 +46,24 @@ def radial(mesh, name, material, origin, axis, profile, n=24, owner="head", aspe
     rings(mesh, name, material, rows, owner)
 
 
-# Lateral, forward and rear radii taken at common horizontal stations.
+# Skull stations in millimetres. The side and upward views constrain
+# different axes. The visor stands proud of the mouth and the rear
+# counterweight overhangs the nape. Keep those radii independent.
 section = PchipInterpolator(
-    [1610, 1630, 1650, 1680, 1720, 1775, 1820, 1860, 1890, 1920, 1936, 1944],
-    [[89, 101, 90], [108, 149, 104], [123, 164, 122], [141, 173, 140],
-     [150, 182, 156], [152, 184, 163], [148, 177, 161], [136, 155, 149],
-     [118, 129, 125], [81, 89, 85], [48, 51, 49], [10, 11, 10]])
+    [1610, 1630, 1650, 1680, 1720, 1775, 1820, 1860, 1890, 1910, 1920, 1936, 1944],
+    [[82, 161, 97], [91, 176, 110], [98, 180, 128], [104, 187, 148],
+     [109, 192, 161], [111, 190, 163], [110, 180, 156], [103, 162, 142],
+     [92, 136, 122], [81, 112, 105], [73, 101, 94], [46, 65, 61], [14, 18, 17]])
 
 
 def surface(angle, y, offset=0):
     t, y = np.broadcast_arrays(np.radians(angle), y)
-    # Sweep the temple joint back across the horizontal midline so that
-    # the visor has a radiused side return down to the cheek rail.
-    t = t + .043*np.sin(t)*np.exp(-((y-1765)/58)**2)
+    t = t + .035*np.sin(t)*np.exp(-((y-1765)/58)**2)
     r, front, rear = np.moveaxis(section(y), -1, 0)
     c = np.cos(t)
-    return np.stack(((r+offset)*np.sin(t), y, (np.where(c >= 0, front, rear)+offset)*c), axis=-1)
+    z = np.where(c >= 0, front, rear)+offset
+    # A broad optical flat over the nose rolls away into the temples.
+    return np.stack(((r+offset)*np.sin(t), y, z*c*(1+.108*(1-c*c))), axis=-1)
 
 
 def normal(a, y):
@@ -93,7 +95,7 @@ def plate(mesh, name, material, start, end, lower, upper, offset, thickness, nx,
         if name.startswith("Helmet_Stripe"):
             # Flare the badge toward the crown to maintain its width
             # on the smaller circumference near the top of the dome.
-            aa=aa+np.sign(aa)*v[:,None]*(4+9*u)
+            aa=aa+np.sign(aa)*v[:,None]*(9+5*u)
         grid = surface(aa, hh, depth).reshape(-1, 3)
         base = len(verts)
         if depth == offset or depth == offset-thickness:
@@ -116,43 +118,50 @@ def plate(mesh, name, material, start, end, lower, upper, offset, thickness, nx,
 
 
 def brow(a):
-    return 1898 - 98*(np.abs(a)/70)**2.55
+    return 1903 - 103*(np.abs(a)/74)**2.42
 
 
 def jaw(a):
     # Flat chin, a small step over the latch, then a gradual return.
     u=np.clip((np.abs(a)-26)/11,0,1)
-    return 1662 + 46*np.clip((np.abs(a)-18)/55,0,1) + 17*u*u*(3-2*u)
+    return 1689 + 28*np.clip((np.abs(a)-18)/55,0,1) + 10*u*u*(3-2*u)
 
 
 def shell(mesh):
     t = np.arange(60)*6
-    liner = [surface(t,y,-6) for y in [1620,1635,1650,1680,1720,1775,1820,1860,1890,1914,1928,1940]]
+    # The cut line crosses under the jaw and rises towards the rear.
+    # Return to an oval socket rather than continuing the dome under the head.
+    bottom = 1651 - 16*np.cos(np.radians(t)) + 14*np.minimum(0,np.cos(np.radians(t)))**2
+    liner = [surface(t,bottom+(1720-bottom)*u,-5) for u in [0,.08,.25,.5,.75]]
+    liner += [surface(t,y,-5) for y in [1720,1775,1820,1860,1890,1914,1928,1940]]
+    rim = [surface(t,bottom+h,d) for h,d in
+           [(7,-10),(8,2),(5,6),(0,7),(-4,4),(-5,-3),(-4,-10)]]
+    rings(mesh, "Helmet_JawReturn","graphite",rim,"head",True)
     rings(mesh, "Helmet_Liner", "graphite", liner, "head")
     # The pressure bubble continues nearly to the crown. The leading edge
     # of the painted shell sweeps down behind it, clear of the cheek lock.
-    plate(mesh, "Helmet_Visor", "visor", -67, 67, jaw, brow, 4, 7, 56, 30, .75)
+    plate(mesh, "Helmet_Visor", "visor", -72, 72, jaw, brow, 4, 7, 56, 30, .75)
     for name,mat,offset,lo,hi in [
         ("BrowSeal","rubber",7,-4,5),("BrowBead","edge",9,2,6),
         ("BrowReturn","graphite",7,6,12)]:
-        plate(mesh, "Helmet_"+name, mat, -67.5,67.5,lambda a:brow(a)+lo,
+        plate(mesh, "Helmet_"+name, mat, -72.5,72.5,lambda a:brow(a)+lo,
               lambda a:brow(a)+hi, offset, 11, 40, 2, .66)
-    plate(mesh, "Helmet_JawSeal", "rubber", -69,69, lambda a:jaw(a)-8,
+    plate(mesh, "Helmet_JawSeal", "rubber", -74,74, lambda a:jaw(a)-8,
           lambda a:jaw(a)+4, 7,14,34,2)
-    plate(mesh, "Helmet_ChinRail", "ivory", -39,39, lambda a:jaw(a)-25,
+    plate(mesh, "Helmet_ChinRail", "ivory", -39,39, lambda a:jaw(a)-34,
           lambda a:jaw(a)-4, 14,19,20,4)
-    plate(mesh, "Helmet_LowerLip", "edge", -40,40, lambda a:jaw(a)-32,
-          lambda a:jaw(a)-25, 11,18,20,2)
-    plate(mesh, "Helmet_ChinBumper", "graphite", -15,15,1634,1663,16,8,10,4)
-    plate(mesh, "Helmet_ChinCap", "ceramic", -9.5,9.5,1636,1661,18,7,7,4)
+    plate(mesh, "Helmet_LowerLip", "edge", -40,40, lambda a:jaw(a)-43,
+          lambda a:jaw(a)-34, 11,18,20,2)
+    plate(mesh, "Helmet_ChinBumper", "graphite", -15,15,1651,1688,16,8,10,4)
+    plate(mesh, "Helmet_ChinCap", "ceramic", -9.5,9.5,1653,1687,18,7,7,4)
     plate(mesh, "Helmet_CrownSpine", "edge", -8,8, lambda a:brow(a)+7,1930,10,14,6,4)
     plate(mesh, "Helmet_CrownBridge", "graphite", -14,14,lambda a:brow(a)+4,1919,13,12,10,4)
     for i in range(2):
         plate(mesh,"Helmet_CrownSlat%d"%i,"steel",-11,11,1906+7*i,1909+7*i,15,6,8,1,.5)
     for i in range(3):
-        plate(mesh,"Helmet_ChinPort%d"%i,"slot",-6,6,1641+6*i,1644+6*i,19,4,4,1,.55)
+        plate(mesh,"Helmet_ChinPort%d"%i,"slot",-6,6,1660+7*i,1663+7*i,19,4,4,1,.55)
     plate(mesh, "Helmet_Forehead", "ceramic", -25,25, lambda a:brow(a)+10,1929,7,14,16,4)
-    plate(mesh, "Helmet_BackPlate", "ceramic", 130, 230, 1660, 1926, 6, 15, 22, 18)
+    plate(mesh, "Helmet_BackPlate", "ceramic", 130, 230, 1681, 1926, 6, 15, 22, 18)
     plate(mesh, "Helmet_ServiceFrame", "edge", 153, 207, 1717, 1871, 9, 8, 13, 12)
     plate(mesh, "Helmet_ServiceCover", "ivory", 154, 206, 1719, 1869, 11, 8, 13, 12)
     for i,(a,y) in enumerate([(158,1731),(202,1731),(158,1851),(202,1851)]):
@@ -186,23 +195,23 @@ def cheek(mesh, side, tag):
     def arch(a):
         return 1799 + 58*np.cos(np.radians((np.abs(a)-101)*2.5))
     def canopy(a):
-        return np.where(np.abs(a)<67,brow(a)+7,arch(a)-5)
-    panel("TempleSeal","rubber",65,78,lambda a:jaw(a)-15,lambda a:arch(a)+3,6,14,5,10)
-    panel("Cowl","ceramic",70,130,1661,lambda a:arch(a)+4,5,15,15,14)
+        return np.where(np.abs(a)<72,brow(a)+7,arch(a)-5)
+    panel("TempleSeal","rubber",71,80,lambda a:jaw(a)-15,lambda a:arch(a)+3,6,14,5,10)
+    panel("Cowl","ceramic",73,130,1661,lambda a:arch(a)+4,5,15,15,14)
     panel("Temple","ivory",25.45,73,canopy,1927,10,16,18,11)
     panel("CrownCheek","ivory",73.6,129.5,canopy,1926,9,17,15,10)
-    panel("StripeSeat","edge",46,60,lambda a:brow(a)+5,lambda a:brow(a)+47,13,6,8,8,.7)
-    panel("Stripe","red",47,59,lambda a:brow(a)+7,lambda a:brow(a)+45,14.5,4,8,8,.7)
-    panel("Canopy","ivory",62,128,lambda a:arch(a)-14,lambda a:arch(a)+5,16,17,22,4,1.4)
-    panel("CanopyLiner","slot",64,129,lambda a:arch(a)-21,lambda a:arch(a)-13,11,13,18,2)
-    panel("Hinge","graphite",65,86,1710,1756,10,16,8,6)
-    panel("UnderRail","edge",66,84,1726,1749,12,7,6,3)
+    panel("StripeSeat","edge",54,66,lambda a:brow(a)+5,lambda a:brow(a)+52,13,6,8,8,.7)
+    panel("Stripe","red",55,65,lambda a:brow(a)+7,lambda a:brow(a)+50,14.5,4,8,8,.7)
+    panel("Canopy","ivory",71,128,lambda a:arch(a)-14,lambda a:arch(a)+5,16,17,22,4,1.4)
+    panel("CanopyLiner","slot",72,129,lambda a:arch(a)-21,lambda a:arch(a)-13,11,13,18,2)
+    panel("Hinge","graphite",72,86,1710,1756,10,16,8,6)
+    panel("UnderRail","edge",73,84,1726,1749,12,7,6,3)
     panel("TempleLatch","rubber",74,84,1794,1813,14,7,5,3)
     panel("TempleKey","steel",76,82,1798,1809,16,7,4,2)
     def shield(a):
         return 1750 + 52*np.sin(np.radians((np.abs(a)-65)*2.85))
-    panel("EarReturn","slot",65,125,lambda a:shield(a)-6,lambda a:arch(a)-20,12,8,20,7)
-    panel("EarShield","ivory",65,125,shield,lambda a:arch(a)-24,14,10,20,6)
+    panel("EarReturn","slot",73,125,lambda a:shield(a)-6,lambda a:arch(a)-20,12,8,20,7)
+    panel("EarShield","ivory",73,125,shield,lambda a:arch(a)-24,14,10,20,6)
     panel("Cheek","ivory",32,86,lambda a:jaw(a)-38,lambda a:jaw(a)+8,15,21,16,5,1.5)
     panel("CheekBead","steel",35,74,lambda a:jaw(a)+4,lambda a:jaw(a)+9,17,6,12,2,.66)
     panel("JawGuard","graphite",36,84,lambda a:jaw(a)-49,lambda a:jaw(a)-36,9,16,12,2)
@@ -219,17 +228,24 @@ def cheek(mesh, side, tag):
     panel("RearSocket","graphite",129,148,1707,1795,15,19,5,8)
     panel("RearClamp","steel",132,145,1720,1781,19,11,5,5)
     panel("RearInsulator","edge",135,143,1724,1776,21,7,4,5)
-    for i, (a,y,depth) in enumerate([(32,1908,10),(64,1841,10),(68,1802,16),
-              (53,1687,15),(68,1706,15),(88,1840,16),(114,1890,9),(136,1713,15)]):
+    for i, (a,y,depth) in enumerate([(32,1908,10),(64,1841,10),(78,1813,14),
+              (53,1703,15),(68,1697,15),(88,1840,16),(114,1890,9),(136,1713,15)]):
         screw(mesh, "Helmet_Screw%d"%i+suffix,side*a,y,depth)
+    for i, a in enumerate((51,62)):
+        screw(mesh,"Helmet_JawRivet%d"%i+suffix,side*a,jaw(a)-16,15)
+    # Small recessed communications connector above the lower return.
+    p = surface(side*69,1677,6)
+    n = normal(side*69,1677)
+    for name,mat,r,d in [("Base","rubber",13,4),("Bezel","steel",10,6),("Core","slot",7,7)]:
+        radial(mesh,"Helmet_Jack"+name+suffix,mat,p,n,[(r-1,-6),(r,d-1),(r-1,d)],18)
     ear(mesh, side, tag)
 
 
 def ear(mesh, side, tag):
-    root = np.array([side*146, 1734, -35])
+    root = np.array([side*106, 1740, -36])
     axis = np.array([side, -.02, -.105])
     def layer(name, material, profile, n=24):
-        radial(mesh, "Helmet_Ear"+name+"_"+tag, material, root, axis, [(r*.88,z) for r,z in profile], max(36,n))
+        radial(mesh, "Helmet_Ear"+name+"_"+tag, material, root, axis, [(r*.85,z) for r,z in profile], max(36,n))
 
     layer("Mount", "graphite", [(72,-22), (74,-13), (74,0), (71,6), (66,9)])
     layer("Seal", "rubber", [(69,0), (71,5), (71,10), (67,13), (64,14)])
@@ -248,36 +264,47 @@ def ear(mesh, side, tag):
 
 
 def collar(mesh):
-    profile = [(125,1549), (138,1550), (146,1556), (148,1560),
-               (148,1566), (145,1569), (135,1572), (132,1575), (132,1582),
-               (128,1585), (117,1589), (108,1587), (106,1568), (111,1554)]
-    t = np.arange(40)*2*np.pi/40
-    circle = np.array([np.sin(t),0*t,1.04*np.cos(t)]).T
-    rings(mesh, "Helmet_Collar", "ceramic",
-          [r*circle+[0,y,0] for r,y in profile], "chest", True)
-    lip = [(134,1567),(143,1567),(147,1570),(147,1574),(144,1577),
-           (133,1578),(131,1575),(131,1570)]
-    rings(mesh, "Helmet_CollarLock", "edge",
-          [r*circle+[0,y,0] for r,y in lip], "chest", True)
-    barrel = [(95,1627),(104,1627),(110,1630),(112,1634),(112,1641),
-              (109,1643),(99,1642),(95,1637)]
-    rings(mesh, "Helmet_Barrel", "edge",
-          [r*circle+[0,y,0] for r,y in barrel], "head", True)
-    # Nest the cuff inside the lower collar, then overlap the liner above
-    # the barrel. The extra travel lets the folds compress on the inner bend.
-    profile = [(108,1538), (117,1551), (115,1556), (103,1560)]
-    for i in range(9):
-        y = 1562+12*i
-        r = 103-2*i
-        profile.extend([(r-2,y), (r,y+3), (r,y+6), (r-2,y+9)])
-    profile.extend([(83,1672),(80,1686)])
+    # The locking land lives inside the angled cut under the jaw. Only a
+    # narrow dark gasket is exposed between the hood and the shell.
+    t = np.arange(56)*2*np.pi/56
+    x, z = np.sin(t), np.cos(t)
+    cut = 1651 - 16*z + 14*np.minimum(0,z)**2
+    def land(h, inset):
+        return np.stack([(95+inset)*x,cut+h,(119+inset)*z+9],axis=-1)
+    lip = [land(h,d) for h,d in [(-5,-8),(-6,-2),(-4,1),(0,3),(9,2),(12,-6),(6,-12)]]
+    rings(mesh, "Helmet_NapeSeal", "rubber", lip, "head", True)
+
+    # A bias-cut pressure hood flares into the vest. The forward pleats
+    # drop towards the sternum. Shifting each crest along the bias lets
+    # the nested folds open on one side as the operator looks up.
     rows, weights = [], []
-    for r,y in profile:
-        rows.append(r*circle+[0,y,0])
-        # Rotate around the neck pivot before transferring to the helmet.
-        u = np.clip((y-1610)/76, -1, 1)
-        weights.extend([{"chest":max(0,-u),"neck":1-abs(u),"head":max(0,u)}]*len(t))
-    rings(mesh, "Helmet_Bellows", "rubber", rows, weights)
+    def fold(y, depth):
+        u = np.clip((y-1530)/160,0,1)
+        base = (1-u)**2
+        rx = 83 + 39*base + 10*u**3
+        rz = 91 + 40*base + 16*u**3
+        bias = np.sin(2*t+.85*u) + .38*np.sin(5*t-3*u)
+        lateral = (np.sin(t+.48)+.34*np.cos(3*t-4*u))*np.sin(u*np.pi)
+        radius = depth*(.84+.23*bias+.20*np.sin(4*t+19*u))+2*bias
+        drift = -19*z*(1-u)+4*bias+14*lateral+2.4*np.sin(2*t-15*u)
+        rows.append(np.stack([(rx+radius)*x, y+drift,
+                              (rz+radius)*z+9+8*base],axis=-1))
+        # A single weight row at each crest keeps its furrow continuous.
+        k = np.clip((y-1610)/91,-1,1)
+        weights.extend([{"chest":max(0,-k),"neck":1-abs(k),"head":max(0,k)}]*len(t))
+
+    fold(1515,-12)
+    fold(1521,-1)
+    # Uneven pitch and progressively tighter folds beneath the chin.
+    for y, pitch, height in [(1525,22,7.3),(1547,13,4),(1560,20,6.9),
+                             (1580,12,3.1),(1592,15,5.8),(1607,11,3.7),
+                             (1618,18,5.4),(1636,14,3.7),(1650,17,4.2)]:
+        for f, d in [(0,-.20),(.23,.45),(.52,1),(.71,.86),(.87,.05)]:
+            fold(y+pitch*f,height*d)
+    fold(1667,0)
+    fold(1682,-4)
+    fold(1700,-7)
+    rings(mesh, "Helmet_Bellows", "hood", rows, weights)
 
 
 def frames(points):
@@ -301,8 +328,8 @@ def sweep(mesh, name, material, points, radii, owner, n=12):
 
 def secondary(mesh, side, tag):
     # The braided line clips to the jaw under the ear, then turns aft.
-    curve = np.array([[91,1649,99], [117,1656,68], [141,1663,25], [157,1667,-21],
-                      [168,1674,-65], [164,1690,-97], [149,1716,-116], [127,1747,-119]])
+    curve = np.array([[76,1662,122], [95,1663,84], [110,1668,34], [120,1672,-17],
+                      [122,1680,-59], [118,1691,-97], [105,1710,-120], [94,1742,-123]])
     curve[:,0] *= side
     samples = PchipInterpolator(np.arange(len(curve)), curve)(np.linspace(0,7,55))
     sweep(mesh, "Helmet_JawLead_"+tag, "rubber", samples, np.linspace(8,11,len(samples))+.96*np.cos(np.arange(len(samples))*np.pi), "head")
@@ -318,7 +345,7 @@ def secondary(mesh, side, tag):
 
 
 def terminals(side):
-    p = np.array([side*102, 1699, -126])
+    p = np.array([side*75, 1705, -129])
     q = np.array([side*136, 1555, -208])
     return p, q, unit(np.array([side*.43, -.46, -1.])), np.array([0.,1.,0.])
 

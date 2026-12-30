@@ -29,7 +29,7 @@ def run(site,directory):
         def camera(key):
             page.locator(f'button[data-view="{key}"]').click()
         a=shot('suit')
-        for v in ('head','hand','pack'):
+        for v in ('head','armor','hand','pack'):
             camera(v);shot(v)
         seek(0);camera('hand');shot('grip')
         for f in (15,21,76,190,320):

@@ -161,67 +161,120 @@ def _stud(mesh, name, center, angle, radius=3.6, owner='chest'):
           [(-1, radius), (1.4, radius), (2.2, radius*.79)], 8)
 
 
-def _breast(mesh):
-    # The sternum bridge sits over two flared plates. The narrower return
-    # below each arm is articulated by an exposed strip of pressure fabric.
-    for sign, side in [(-1, 'R'), (1, 'L')]:
-        def base(u):
-            return 1314-13*sin(pi*u)+75*u**2
-        def top(u):
-            return 1466+66*u-95*max(0, u-.62)
-        _arc(mesh, 'Breast_Liner_'+side, 'rubber', 'chest', (1*sign, 69*sign),
-             lambda u: base(u)-6, lambda u: top(u)+5, -4, 11, (10, 7))
-        _arc(mesh, 'Breast_Flare_'+side, 'ivory', 'chest', (18*sign, 49*sign),
-             lambda u: 1325-20*u, lambda u: 1468+52*u-38*u**4, 8, 23, (6, 8), 3.4, 2.5)
-        _arc(mesh, 'Breast_Return_'+side, 'ceramic', 'chest', (50*sign, 69*sign),
-             lambda u: 1309+46*u, lambda u: 1478-48*u, 7, 20, (4, 6), 2.3, 2)
-        _arc(mesh, 'Breast_Rib_'+side, 'ceramic', 'chest', (70*sign, 119*sign),
-             lambda u: 1292+40*u, lambda u: 1400-18*sin(pi*u), -2, 12, (6, 6))
-        _arc(mesh, 'Breast_Gasket_'+side, 'graphite', 'chest', (71*sign, 117*sign),
-             lambda u: 1305+40*u, lambda u: 1312+40*u, 10, 16, (6, 1), 1.2)
-        _arc(mesh, 'Breast_Rail_'+side, 'edge', 'chest', (49*sign, 69*sign),
-             lambda u: 1378+49*u, lambda u: 1391+49*u, 17, 23, (4, 1))
-        _arc(mesh, 'Breast_Hem_'+side, 'edge', 'chest', (19*sign, 47*sign),
-             lambda u: 1325-18*u, lambda u: 1330-18*u, 20, 25, (5, 1), 1.2)
-        _arc(mesh, 'Breast_Spline_'+side, 'ceramic', 'chest', (26*sign, 45*sign),
-             lambda u: 1344+36*u, lambda u: 1350+36*u, 23, 28, (4, 1), 1.2)
-        for i, (a, y) in enumerate([(21, 1455), (40, 1491), (46, 1324), (64, 1377)]):
-            _stud(mesh, f'Breast_Rivet_{side}_{i}', _last(sign*a, y, 23 if a < 49 else 20),
-                  sign*a*1.22)
-        _arc(mesh, 'Breast_Vent_'+side, 'slot', 'chest', (34*sign, 46*sign),
-             lambda u: 1436+21*u, lambda u: 1455+21*u, 21, 28, (3, 1))
-        for i in range(2):
-            _arc(mesh, f'Breast_Louver_{side}_{i}', 'steel', 'chest', (35*sign, 45*sign),
-                 lambda u: 1440+21*u+7*i, lambda u: 1443+21*u+7*i, 27, 30, (2, 1), .85)
-        center = _last(sign*57, 1359, 19)
-        _turn(mesh, 'Breast_Purge_'+side, 'edge', 'chest', center, sign*54,
-              [(-5, 19), (4, 19), (8, 15), (8, 12), (3, 10), (3, 6)], 16)
-        _turn(mesh, 'Breast_Seat_'+side, 'slot', 'chest', center, sign*54,
-              [(1, 11), (3.5, 10)], 16)
+def _plate(mesh, name, material, outline, surface, low, high, bevel=3):
+    """Stamp a convex blank with mitered chamfers and a flat bearing face."""
+    corners = np.array(outline, dtype=float)
+    edge = np.roll(corners, -1, axis=0)-corners
+    normals = np.column_stack((-edge[:, 1], edge[:, 0]))
+    normals /= np.linalg.norm(normals, axis=1)[:, None]
+    prev = np.roll(normals, 1, axis=0)
+    miter = (normals+prev)/(1+np.sum(normals*prev, axis=1))[:, None]
+    cut = min(bevel, (high-low)*.4)
+    sections = [(cut, low), (0, low+cut), (0, high-cut),
+                (cut, high), (cut+.7, high)]
+    rings = [[surface(x, y, depth) for x, y in corners+inset*miter]
+             for inset, depth in sections]
+    _loft(mesh, name, material, rings, 'chest')
 
-    def bridge(u, v, z):
-        x = 2*u-1
-        return np.array([72*x, 1325+148*v-11*x*x, 167+z-12*x*x-13*v**3])
-    _tile(mesh, 'Sternum_Bridge', 'ceramic', 'chest', bridge, 144, 148, -19, 8, (6, 6), 4)
-    _tile(mesh, 'Sternum_Lintel', 'ivory', 'chest',
-          lambda u, v, z: bridge(u, .69+.3*v, z), 144, 44, 6, 14, (6, 2), 3)
-    _tile(mesh, 'Sternum_Manifold', 'edge', 'chest',
-          lambda u, v, z: bridge(.06+.88*u, .05+.6*v, z), 126, 88, 4, 18, (5, 4), 5)
+
+def _block(x, y, width, height, clip):
+    left, right = x-width/2, x+width/2
+    bottom, top = y-height/2, y+height/2
+    return [(left+clip, bottom), (right-clip, bottom), (right, bottom+clip),
+            (right, top-clip), (right-clip, top), (left+clip, top),
+            (left, top-clip), (left, bottom+clip)]
+
+
+def _breast(mesh):
+    # The lower cut-out exposes the expansion folds over the waist belt.
+    # Both flanks meet the same face plane at the edge of the socket box.
+    def front(x, y, z):
+        return np.array([x, y, z])
+
+    _plate(mesh, 'Sternum_Bridge', 'ceramic',
+           [(-59, 1332), (59, 1332), (79, 1346), (79, 1430),
+            (68, 1450), (-68, 1450), (-79, 1430), (-79, 1346)],
+           front, 142, 193, 4)
+    _plate(mesh, 'Sternum_Lintel', 'ivory', _block(0, 1474, 135, 63, 7),
+           lambda x, y, z: front(x, y, z-.42*(y-1443)), 144, 193, 3)
+    _plate(mesh, 'Sternum_Riser', 'ceramic', _block(0, 1512, 131, 21, 4),
+           lambda x, y, z: front(x, y, z-.77*(y-1501)), 126, 168, 3)
+    _plate(mesh, 'Sternum_NeckSeat', 'graphite', _block(0, 1530, 143, 24, 5),
+           lambda x, y, z: front(x, y, z-.56*(y-1518)), 102, 150, 3)
+    _plate(mesh, 'Sternum_Manifold', 'edge', _block(0, 1389, 143, 91, 8),
+           front, 189, 207, 3)
+    for i, y in enumerate((1300, 1313, 1326)):
+        _arc(mesh, f'Breast_Bellows_{i}', 'rubber', 'chest', (-41, 41),
+             lambda u: y-8*(2*u-1)**2, lambda u: y+12-8*(2*u-1)**2,
+             -3, 13, (12, 2), 3, 5)
     for sign, side in [(-1, 'R'), (1, 'L')]:
-        center = np.array([sign*31, 1374, 181])
-        _turn(mesh, 'Manifold_Collar_'+side, 'graphite', 'chest', center, 0,
-              [(-5, 27), (3, 28), (7, 25), (7, 21), (3, 19), (3, 14)], 20)
-        _turn(mesh, 'Manifold_Seal_'+side, 'slot', 'chest', center, 0, [(0, 21), (4, 21)], 20)
-        _turn(mesh, 'Manifold_Plug_'+side, 'red' if sign > 0 else 'edge', 'chest', center, 0,
-              [(3, 17), (9, 17), (12, 14), (12, 11), (9, 9), (9, 7)], 18)
+        # A diagonal parting line runs from the lower outside corner of
+        # the manifold out to the inset arm opening.
+        def wing(x, y, z):
+            return np.array([sign*x, y, 188-.74*(x-72)-.12*(y-1440)+z])
+
+        _plate(mesh, 'Breast_Flare_'+side, 'ivory',
+               [(73, 1346), (145, 1417), (141, 1460), (149, 1513),
+                (116, 1540), (63, 1503), (63, 1448)], wing, -27, 0, 4)
+        _plate(mesh, 'Breast_Return_'+side, 'ceramic',
+               [(171, 1313), (165, 1362), (145, 1414), (73, 1343),
+                (69, 1337), (91, 1325), (113, 1295), (160, 1300)],
+               wing, -45, 0, 4)
+        _plate(mesh, 'Breast_Gasket_'+side, 'graphite',
+               [(74, 1339), (147, 1412), (142, 1417), (69, 1344)],
+               wing, -18, -4, 1.5)
+        _plate(mesh, 'Breast_Rail_'+side, 'edge',
+               [(65, 1492), (112, 1524), (108, 1532), (62, 1500)],
+               wing, -4, 3, 1.5)
+        _plate(mesh, 'Breast_Vent_'+side, 'slot',
+               [(109, 1441), (141, 1472), (132, 1483), (100, 1452)],
+               wing, -2, 4, 1.5)
+        _plate(mesh, 'Breast_Louver_'+side, 'edge',
+               [(108, 1449), (136, 1476), (133, 1479), (105, 1452)],
+               wing, 3, 6, .35)
+        for i, (x, y) in enumerate([(85, 1425), (88, 1492), (116, 1311), (155, 1352)]):
+            _stud(mesh, f'Breast_Rivet_{side}_{i}', wing(x, y, 0), sign*36, 3)
+
+        # Carry the lateral return around the ribs, dropping away at
+        # the armpit. The flexible gusset behind the rim follows the suit.
+        def rib(u, v, z):
+            a = .19+u*pi*.58
+            radial = np.hypot(131*sin(a), 29*cos(a))
+            x = 152+(29+131*z/radial)*sin(a)-6*v
+            depth = (131+29*z/radial)*cos(a)-12*v
+            return np.array([sign*x, 1302+21*u+v*(78-30*sin(pi*u)), depth])
+        _tile(mesh, 'Breast_Rib_'+side, 'ceramic', 'chest', rib, 190, 65,
+              -5, 4, (12, 3), 1.5)
+        _tile(mesh, 'Breast_Hem_'+side, 'edge', 'chest',
+              lambda u,v,z: rib(.02+.96*u, .02+.1*v, z), 182, 7, 2, 7, (9, 1), 1.2)
+        for i in range(6):
+            def gusset(u, v, z):
+                a = 37+4.8*i+4.5*u+6*(2*v-1)**2
+                return _last(sign*a, 1360+173*v, z+6*sin(pi*u))
+            _tile(mesh, f'Breast_Gusset_{side}_{i}', 'fabric', 'chest',
+                  gusset, 15, 173, -6, 6, (3, 7), 2)
+        center = wing(133, 1350, 0)
+        _turn(mesh, 'Breast_Purge_'+side, 'edge', 'chest', center, sign*36,
+              [(-8, 21), (3, 21), (8, 17), (8, 13), (3, 11), (3, 6)], 16)
+        _turn(mesh, 'Breast_Seat_'+side, 'slot', 'chest', center, sign*36,
+              [(1, 13), (4, 12)], 16)
+
+        _plate(mesh, 'Manifold_Bezel_'+side, 'graphite', _block(sign*34, 1389, 65, 79, 6),
+               front, 202, 211, 2)
+        center = np.array([sign*34, 1389, 211])
+        _turn(mesh, 'Manifold_Collar_'+side, 'edge', 'chest', center, 0,
+              [(-4, 29), (3, 29), (6, 27), (6, 24), (3, 22), (3, 14)], 20)
+        _turn(mesh, 'Manifold_Seal_'+side, 'slot', 'chest', center, 0, [(0, 23), (4, 23)], 20)
+        _turn(mesh, 'Manifold_Plug_'+side, 'red' if sign > 0 else 'graphite', 'chest', center, 0,
+              [(3, 19), (9, 19), (12, 16), (12, 13), (9, 11), (9, 7)], 18)
         _turn(mesh, 'Manifold_Core_'+side, 'red' if sign > 0 else 'slot', 'chest', center, 0,
-              [(8, 10), (10, 9), (11, 7)], 12)
-        for i, y in enumerate([1340, 1410]):
-            _stud(mesh, f'Manifold_Bolt_{side}_{i}', np.array([sign*53, y, 179]), 0)
+              [(8, 11), (10, 10), (11, 8)], 12)
+        for i, y in enumerate([1349, 1429]):
+            _stud(mesh, f'Manifold_Bolt_{side}_{i}', np.array([sign*62, y, 207]), 0, 2.8)
 
 
 def _belt(mesh, name, owner, y, width, offset):
-    sections = [(-.5, 0), (-.48, 3), (-.42, 5), (.43, 5), (.48, 3), (.5, 0)]
+    sections = [(-.5, 0), (-.48, 3), (-.42, 5), (.43, 5), (.48, 3), (.5, 0), (.47, -3), (-.47, -3)]
     rings = [[_last(a, y+dy*width, offset+z) for a in range(0, 360, 10)]
              for dy, z in sections]
     _loft(mesh, name, 'leather', rings, owner, True)
@@ -232,18 +285,28 @@ def _pouch(mesh, name, owner, a, y, width, height, color, style):
     # spring tab. The shorter pockets on the hip belt taper at the hem.
     tangent, vertical, normal = _frame(a)
     center = _last(a, y, 13)
-    sag = (5, 2, 7, 3)[style]
+    sag = (2, 1, 3, 1)[style]
     def bag(u, v, z):
         x = 2*u-1
         return (center + tangent*(width*.5*x*(.96+.04*v)) +
                 vertical*(height*(v-.5)-sag*(1-x*x)*(1-v)) +
-                normal*(z-4*x*x-3*(v-.55)**2+2*x*sin(v*pi+style)))
-    _tile(mesh, name+'_Bag', 'leather', owner, bag, width, height, -9, 38, (3, 4), 7, 5)
+                normal*(z-1.5*x*x-.5*(v-.55)**2+.5*x*sin(v*pi+style)))
+    _tile(mesh, name+'_Bag', 'leather', owner, bag, width, height, -11, 38, (3, 3), 4, 1)
     def lid(u, v, z):
         x = 2*u-1
-        hem = (.21, .49, .29, .38)[style]+(.13, .03, .09, .06)[style]*x*x
+        hem = (.48, .49, .51, .52)[style]+.025*x*x
         return bag(u, hem+(1.02-hem)*v, z-5*(1-v)**5+2*v**8)
-    _tile(mesh, name+'_Flap', color, owner, lid, width, height*.78, 34, 46, (3, 3), 4, 3)
+    _tile(mesh, name+'_Flap', color, owner, lid, width, height*.52, 34, 46, (3, 2), 2.5, 1)
+    if owner == 'waist':
+        # Tall campaign pockets share a stitched lower stop and a pair
+        # of continuous vertical tapes on either side of the flap.
+        for k, start in enumerate((.12, .79)):
+            _tile(mesh, f'{name}_Tape_{k}', color, owner,
+                  lambda u,v,z: bag(start+.09*u,.035+.95*v,z+8*min(1, max(0, (v-.4)*8))),
+                  width*.09, height*.95, 34, 43, (1, 5), 1.3)
+        _tile(mesh, name+'_Binding', color, owner,
+              lambda u,v,z: bag(.06+.88*u,.03+.06*v,z), width*.88, 8, 37, 43, (3, 1), 1)
+        return
     if style == 1:
         _tile(mesh, name+'_Binding', 'leather', owner,
               lambda u,v,z: lid(.03+.94*u, .01+.07*v, z), width*.94, 6, 45, 49, (3, 1), 1)
@@ -254,12 +317,12 @@ def _pouch(mesh, name, owner, a, y, width, height, color, style):
     buckle = (0.2, 0., .29, .39)[style]
     def tab(u, v, z):
         return bag(.5+.32*(u-.5), .06+.79*v, z+8*min(1, v*4))
-    _tile(mesh, name+'_Web', 'leather', owner, tab, width*.32, height*.79, 37, 45,
+    _tile(mesh, name+'_Web', 'leather', owner, tab, width*.32, height*.79, 37, 49,
           (1, 4), 1.6)
     _tile(mesh, name+'_Tuck', 'edge', owner, lambda u,v,z: tab(u, buckle+.16*v, z),
-          width*.32, height*.13, 43, 51, (1, 1), 1.6)
+          width*.32, height*.13, 47, 55, (1, 1), 1.6)
     _tile(mesh, name+'_Tongue', 'steel', owner, lambda u,v,z: tab(.19+.62*u, buckle+.04+.08*v, z),
-          width*.2, height*.06, 50, 53, (1, 1), .9)
+          width*.2, height*.06, 54, 57, (1, 1), .9)
     if style == 2:
         _tile(mesh, name+'_Patch', 'graphite', owner,
               lambda u,v,z: lid(.18+.64*u, .54+.31*v, z), width*.64, 24, 45, 50, (2, 1), 1.8)
@@ -269,12 +332,13 @@ def _pouch(mesh, name, owner, a, y, width, height, color, style):
 
 
 def _load(mesh):
-    _belt(mesh, 'Cargo_Webbing', 'waist', 1234, 104, 8)
+    _belt(mesh, 'Cargo_Webbing', 'waist', 1226, 125, 10)
     _belt(mesh, 'Hip_Webbing', 'hips', 1084, 62, 9)
     for i, angle in enumerate([-99, -75, -51, -27, -3, 21, 45, 69, 93, 117]):
-        width = [54, 60, 62, 57, 56, 63, 58, 66, 51, 56][i]
-        _pouch(mesh, f'Cargo_{i:02d}', 'waist', angle, 1236+(i%3-1)*3, width,
-               [118, 112, 121, 116, 122, 119, 120, 124, 107, 113][i], 'graphite' if i in (0, 3, 7) else 'stitch', [1, 3, 2, 0, 1, 2, 0, 3, 1, 0][i])
+        width = [67, 69, 74, 78, 81, 79, 76, 71, 67, 68][i]
+        _pouch(mesh, f'Cargo_{i:02d}', 'waist', angle, 1226+(i%3-1)*2, width,
+               134 if 2 <= i <= 7 else 128, 'graphite' if i in (0, 3, 7) else 'stitch',
+               [1, 3, 2, 0, 1, 2, 0, 3, 1, 0][i])
     for i, angle in enumerate([-131, -103, -76, -46, 46, 76, 103, 131]):
         _pouch(mesh, f'Hip_{i:02d}', 'hips', angle, 1077, 64 if i in (3, 4) else 72,
                99 if i in (0, 1, 6, 7) else 115, 'graphite' if i in (1, 4, 6) else 'stitch', [0, 1, 3, 2, 1, 0, 2, 3][i])
@@ -310,39 +374,45 @@ def _load(mesh):
 
 
 def _harness(mesh):
-    # Follow the acromion over the vest without extending into the sleeve.
-    # These guides anchor the primary yoke to the upper back frame.
+    # Stations on the shoulder from breastplate to pack. The outside
+    # selvedge rolls down the deltoid as the web passes over the crest.
     path = np.array([
-        (105, 1440, 149), (113, 1466, 135), (120, 1494, 115),
-        (126, 1518, 99), (130, 1534, 73), (132, 1544, 49),
-        (133, 1551, 23), (133, 1552, -9), (133, 1548, -38),
-        (132, 1539, -65), (130, 1525, -88), (127, 1510, -111),
-        (122, 1490, -131), (120, 1460, -144),
+        (113, 1498, 151), (123, 1516, 141), (131, 1534, 125),
+        (137, 1550, 105), (140, 1561, 82), (141, 1569, 56),
+        (141, 1574, 29), (140, 1575, 2), (138, 1572, -26),
+        (135, 1565, -53), (132, 1554, -79), (129, 1539, -101),
+        (125, 1521, -120), (121, 1499, -136), (120, 1470, -149),
     ], dtype=float)
+    tangent = np.gradient(path, axis=0)
+    outside = np.cross([1, 0, 0], tangent)
+    outside /= np.linalg.norm(outside, axis=1)[:,None]
     for side, sign in [('L', 1), ('R', -1)]:
-        way = path*np.array([sign, 1, 1])
-        tangent = np.gradient(way, axis=0)
-        tangent /= np.linalg.norm(tangent, axis=1)[:,None]
-        outside = np.cross(tangent, [1, 0, 0])
-        outside /= np.linalg.norm(outside, axis=1)[:,None]
-        across = np.cross(outside, tangent)
         def strap(u, v, z):
-            f = v*(len(way)-1)
-            i = min(int(f), len(way)-2)
+            f = v*(len(path)-1)
+            i = min(int(f), len(path)-2)
             t = f-i
-            p = way+across*((u-.5)*42)+outside*z
-            return p[i]*(1-t)+p[i+1]*t
-        _tile(mesh, 'Yoke_Web_'+side, 'leather', 'chest', strap, 42, 390, -10, 7, (3, 13), 3)
-        for i, u0 in enumerate([.05, .87]):
-            _tile(mesh, f'Yoke_Welt_{side}_{i}', 'stitch', 'chest',
-                  lambda u,v,z: strap(u0+.08*u, v, z), 3.4, 390, 6, 9, (1, 13), .7)
-        for i, station in enumerate([.3, 3, 10]):
-            _tile(mesh, f'Yoke_Clamp_{side}_{i}', 'edge', 'chest',
-                  lambda u,v,z: strap(1.13*u-.065, (station+v*.7)/13, z),
-                  48, 19, 5, 15, (3, 2), 2)
+            inner = 16*max(0, 1-abs(f-4.3)/2.7)
+            outer = 13*min(1, max(0, (f-3)/2), max(0, (12-f)/2))
+            x = (u-.5)*66+(1-u)*inner-u*outer
+            bank = .26+.41*max(0, 1-f/5)
+            p = path+[x, 0, 0]+outside*(z-bank*x-.004*x*x)
+            return (p[i]*(1-t)+p[i+1]*t)*[sign, 1, 1]
+        _tile(mesh, 'Yoke_Web_'+side, 'leather', 'chest', strap, 66, 370, -15, 6, (5, 14), 4)
+        for i, u0 in enumerate([.01, .91]):
+            _tile(mesh, f'Yoke_Welt_{side}_{i}', 'graphite', 'chest',
+                  lambda u,v,z: strap(u0+.08*u, v, z), 5, 370, 3, 11, (1, 14), 1.5)
+        for i in range(7):
+            def pad(u, v, z):
+                return strap(.085+.83*u, (i+.04+.92*v)/7, z)
+            _tile(mesh, f'Yoke_Pad_{side}_{i}', 'ceramic' if i == 2 else 'stitch',
+                  'chest', pad, 55, 48, 2, 16, (4, 3), 4, 3)
+        for i, station in enumerate([1, 4, 11]):
+            def clamp(u, v, z):
+                return strap(-.035+1.07*u, (station-.32+.64*v)/14, z)
+            _tile(mesh, f'Yoke_Clamp_{side}_{i}', 'edge', 'chest', clamp, 71, 16,
+                  0, 22, (5, 2), 2)
             _tile(mesh, f'Yoke_Bar_{side}_{i}', 'steel', 'chest',
-                  lambda u,v,z: strap(.09+.82*u, (station+.26+v*.21)/13, z),
-                  34, 6, 14, 17, (2, 1), .9)
+                  lambda u,v,z: clamp(.13+.74*u,.35+.3*v,z), 51, 5, 21, 24, (4, 1), 1)
 
 
 def _pack(mesh):
@@ -356,15 +426,14 @@ def _pack(mesh):
     ]
     def section(y, w, front, back):
         mid, radius = .5*(front+back), .5*(front-back)
-        # Eight broad flats with short rounded transitions at each corner.
+        # Flat side lands for the inlet and service access panel.
         return [(x*w, y, mid+z*radius) for x,z in
-                [(.78,1),(.93,.89),(1,.64),(1,-.51),(.96,-.76),(.84,-.92),
-                 (.66,-1),(-.66,-1),(-.84,-.92),(-.96,-.76),(-1,-.51),
-                 (-1,.64),(-.93,.89),(-.78,1)]]
+                [(.89,1),(.97,.92),(1,.77),(1,-.71),(.97,-.87),(.86,-1),
+                 (-.86,-1),(-.97,-.87),(-1,-.71),(-1,.77),(-.97,.92),(-.89,1)]]
     _loft(mesh, 'Pack_Shell', 'ceramic', [section(*s) for s in stations], 'chest')
     for i, index in enumerate([2, 5]):
         y, w, front, back = stations[index]
-        rings = [section(y+dy, w+extra, front-extra, back+extra)
+        rings = [section(y+dy, w+extra, front+extra, back-extra)
                  for dy, extra in [(-7, -3), (-5, 3), (4, 3), (6, -3)]]
         _loft(mesh, f'Pack_Seam_{i}', 'edge', rings, 'chest', True)
     for sign, side in [(-1, 'R'), (1, 'L')]:
@@ -406,11 +475,20 @@ def _pack(mesh):
         # Side fan. Chamfered annulus and actual individual swept blades over
         # the throat. Opposite side has its own service opening.
         angle = sign*90
-        center = np.array([sign*168, 1432, -212])
+        center = np.array([sign*174, 1432, -212])
+        def housing(x, y, z):
+            return center+np.array([sign*z, y, -sign*x])
+        _plate(mesh, 'Pack_Intake_'+side, 'ceramic', _block(0, 0, 110, 128, 19),
+               housing, -7, 8, 3)
+        _plate(mesh, 'Pack_Access_'+side, 'ivory', _block(0, -110, 94, 87, 8),
+               housing, -10, 5, 2)
+        for i, (x, y) in enumerate([(-40, 51), (40, 51), (-40, -51), (40, -51)]):
+            _stud(mesh, f'Pack_Fastener_{side}_{i}', housing(x, y, 8), angle, 3)
         _turn(mesh, 'Pack_FanRim_'+side, 'graphite', 'chest', center, angle,
-              [(-5, 56), (7, 56), (14, 52), (18, 46), (18, 41), (11, 38), (7, 38), (-5, 40)], 28)
+              [(4, 56), (10, 56), (12, 54), (12, 50), (15, 50), (18, 47),
+               (18, 41), (11, 38), (7, 38), (4, 40)], 24)
         _turn(mesh, 'Pack_FanLip_'+side, 'edge', 'chest', center, angle,
-              [(15, 48), (18, 47), (19, 43), (18, 41), (15, 41)], 28)
+              [(15, 48), (18, 47), (19, 43), (18, 41), (15, 41)], 24)
         _turn(mesh, 'Pack_Throat_'+side, 'slot', 'chest', center, angle,
               [(1, 43), (9, 43), (10, 38)], 24)
         tangent, vertical, axis = _frame(angle)
@@ -425,8 +503,8 @@ def _pack(mesh):
               [(12, 9), (15, 8)], 16)
         for i, y in enumerate([1282, 1324]):
             def lock(u,v,z):
-                return np.array([sign*(162+z), y+26*v, -240+48*u])
-            _tile(mesh, f'Pack_Lock_{side}_{i}', 'edge', 'chest', lock, 48, 26, -5, 12, (2, 1), 3)
+                return np.array([sign*(174+z), y+26*v, -236+48*u])
+            _tile(mesh, f'Pack_Lock_{side}_{i}', 'edge', 'chest', lock, 48, 26, 3, 12, (1, 1), 2)
             _tile(mesh, f'Pack_Tab_{side}_{i}', 'steel', 'chest',
                   lambda u,v,z: lock(.11+.78*u,.16+.6*v,z), 37, 16, 11, 17, (2, 1), 2)
 

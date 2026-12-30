@@ -7,7 +7,7 @@ const read=(name,root=base)=>fs.readFileSync(new URL(name,root))
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const {createPerformer}=await import(new URL('performer.js',trial))
 const {runtime}=await import(new URL('runtime.js',trial))
-const {names,tableBytes,boneCount,weightCount}=await import(new URL('operator-buffer.js?v=6401',trial))
+const {names,tableBytes,boneCount,weightCount}=await import(new URL('operator-buffer.js?v=6408',trial))
 const glb=read('astronaut.glb'),offset=glb.readUInt32LE(12)
 const doc=JSON.parse(glb.toString('utf8',20,20+offset))
 const prim=doc.meshes[0].primitives[0]
@@ -23,7 +23,8 @@ const poses=JSON.parse(read('pose.json')),take=read('take.bin'),loops=read('oper
 const header=JSON.parse(read('operator-buffer.js').toString().split('\n')[0].slice(13))
 assert.deepEqual(layout,header)
 assert.equal(layout.source,hash(glb))
-assert.equal(tableBytes,15456)
+assert.equal(tableBytes,16*(header.counts[4]+header.counts[5]))
+assert.ok(tableBytes>0&&tableBytes<=16384)
 assert.equal(names.length,153)
 assert.equal(poses.length,361)
 const loaded=new Map()
@@ -39,7 +40,7 @@ function mock(mode){
   BUFFER_SIZE:11,FLOAT:5126,UNSIGNED_BYTE:5121,UNSIGNED_INT:5125,TRIANGLES:4,
   drawingBufferWidth:1920,drawingBufferHeight:1080,canvas:new EventTarget(),
   isContextLost:()=>false,
-  getParameter:k=>k===1?(mode==='limit'?15455:16384):k===2?12:24,
+  getParameter:k=>k===1?(mode==='limit'?tableBytes-1:16384):k===2?12:24,
   checkFramebufferStatus:()=>9,
   createProgram(){const obj={stages:[],blocks:new Map()};programs.push(obj);return obj},
   createShader:()=>({}),shaderSource:(s,text)=>s.src=text,attachShader:(p,s)=>p.stages.push(s.src),
@@ -176,11 +177,11 @@ for(const mode of ['gallery','studio','master','limit','link','invalid','size','
  assert.equal(update(0,6,false,1).length,2)
  const helmet=update(360,5,true)
  assert.equal(helmet.length,layout.helmet.length*2)
- for(const part of [helmet.slice(0,4),helmet.slice(4)]){
+ for(const part of [helmet.slice(0,layout.helmet.length),helmet.slice(layout.helmet.length)]){
    assert.deepEqual(part.map(d=>[d.offset/4,d.count]),layout.helmet)
  }
  assert.equal(helmet[0].vao,solid[0].vao)
- assert.equal(helmet[4].vao,wire[0].vao)
+ assert.equal(helmet[layout.helmet.length].vao,wire[0].vao)
  assert.equal(update(360,0,false).length,2)
  if(compact){
    assert.equal(solid[0].table.length,tableBytes)

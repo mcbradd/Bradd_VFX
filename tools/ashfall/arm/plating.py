@@ -14,16 +14,19 @@ def _radial(d, angle, rx, rz):
 
 
 def _shoulder(angle, s, offset):
-    # Arc length from pole, then a drafted skirt. Concentric layers share
-    # the same meridians for the socket, carrier, and overlapping tiles.
-    if s < 154:
-        t = s * math.pi / 308
-        return _radial(-(98 + offset) * math.cos(t), angle,
-                       (100 + offset) * math.sin(t), (97 + offset) * math.sin(t))
-    d = s - 154
-    rx = np.interp(d, [0, 35, 72, 105, 140], [100, 103, 102, 98, 94])
-    rz = np.interp(d, [0, 35, 72, 105, 140], [97, 100, 98, 94, 90])
-    return _radial(d, angle, rx + offset, rz + offset)
+    # Unroll the pressing along the arm, then fold its cheeks along two
+    # straight brake lines. Keep the crown open on the body side of the
+    # shoulder so the moving arm can pass under the webbing.
+    stations = [0, 34, 68, 102, 136, 170, 204]
+    y = np.interp(s, stations, [83, 66, 36, 3, -31, -65, -99])
+    z = np.interp(s, stations, [32, 62, 82, 90, 92, 92, 89])
+    tilt = np.interp(s, stations, [66, 43, 22, 6, 2, -2, -5])
+    a = abs(angle)
+    setback = np.interp(a, [0, 20, 35, 46], [0, 0, 11, 27])
+    t = math.radians(tilt)
+    x = math.radians(a)*88 + offset*min(.58, max(0, (a-20)*.03))
+    return np.array([math.copysign(x, angle), y+(offset-setback)*math.sin(t),
+                     z+(offset-setback)*math.cos(t)])
 
 
 def _bicep(angle, d, offset):
@@ -36,7 +39,7 @@ def _bicep(angle, d, offset):
 def _guard(angle, d, offset):
     # Long flats across the face, with the narrow outer rail folded twice.
     # Interpolating between shared corners keeps the red inset flush.
-    corners = [-180, -143, -109, -76, -53, -20, 0, 42, 62, 93, 123, 150, 180]
+    corners = [-180, -143, -109, -76, -53, -28, -10, 31, 54, 93, 123, 150, 180]
     stations = [410, 428, 461, 510, 545, 560]
     rx = np.interp(d, stations, [76, 76, 74, 66, 61, 58])
     rz = np.interp(d, stations, [73, 73, 71, 63, 58, 55])
@@ -168,83 +171,74 @@ def _hinge(mesh, name, surface, angle, d, height, length):
         _hardware(mesh, name+'_Leaf'+str(i), 'edge' if i == 1 else 'graphite',
                   center, axis, tangent, [(4.5, a), (5.2, a+.7), (5.2, b-.7), (4.5, b)])
 
-def _crown(mesh):
-    """A spun cap with a rolled return tucked under the shoulder tiles."""
-    verts, faces = [], []
-    n = 32
-    profile = [(14, 2), (27, 2), (39, 2), (49, 2), (51, 1),
-               (51, -2), (49, -3), (38, -3), (26, -3), (14, -3)]
-    for s, height in profile:
-        verts.extend(_shoulder(i*360/n, s, height) for i in range(n))
-    rings = [list(range(i, i+n)) for i in range(0, len(verts), n)]
-    for a, b in zip(rings, rings[1:]):
-        _bridge(faces, b, a)
-    for ring, height in [(rings[0], 2), (rings[-1][::-1], -3)]:
-        verts.append(_shoulder(0, 0, height))
-        for i in range(n):
-            faces.append((ring[i-1], ring[i], len(verts)-1))
-    mesh('Shell_Crown', 'ivory', verts, faces, 'upper')
-
-
 def _upper(mesh):
-    _crown(mesh)
+    # One dorsal cap. Its lip cuts diagonally from the short front cheek
+    # to the pin over the bicep, exposing the gusset all the way to the yoke.
+    def brow(a):
+        return np.interp(abs(a), [0, 19, 35, 46], [0, 0, 14, 36])
 
-    def skirt(angle):
-        return np.interp(angle, [-115, -75, -42, -22, 22, 68, 95, 128, 150],
-                         [204, 229, 250, 273, 279, 286, 282, 260, 232])
+    def hem(a):
+        return np.interp(abs(a), [0, 19, 26, 35, 46], [202, 202, 191, 145, 103])
 
-    _panel(mesh, 'Shell_DeltoidBacking', 'graphite', _shoulder, (-115, 150),
-           (_constant(48), skirt), (-3, 1), (24, 11))
-    for i, (a, b) in enumerate([(-113, -75), (-74, -24), (24, 72), (73, 109), (110, 148)]):
-        top = 49 + abs((a+b)/2) * .14
-        _panel(mesh, 'Shell_Petal'+str(i), 'ceramic', _shoulder, (a, b),
-               (_constant(top), lambda angle: skirt(angle)-3), (1, 4), (5, 11), 1.9)
-        _panel(mesh, 'Shell_Rim'+str(i), 'edge', _shoulder, (a+1, b-1),
-               (lambda angle: skirt(angle)-14, lambda angle: skirt(angle)-4),
-               (5.7, 7.8), (4, 1), .8)
+    _panel(mesh, 'Shell_DeltoidBacking', 'graphite', _shoulder, (-46, 46),
+           (brow, hem), (-3, 1), (24, 12))
+    for side in [-1, 1]:
+        def span(a, b):
+            return (a, b) if side > 0 else (-b, -a)
+        key = 'A' if side > 0 else 'B'
+        for i, (a, b) in enumerate([(20, 35), (35.7, 45.5)]):
+            _panel(mesh, f'Shell_Petal{key}{i}', 'ceramic', _shoulder, span(a, b),
+                   (lambda x: brow(x)+2, lambda x: hem(x)-5), (1, 5), (4, 10), 1.6)
+            _panel(mesh, f'Shell_Rim{key}{i}', 'edge', _shoulder, span(a, b),
+                   (lambda x: hem(x)-9, lambda x: hem(x)-2), (1, 5.3), (4, 1), .7)
+        _panel(mesh, 'Shell_SpineRail'+key, 'ivory', _shoulder, span(17, 19),
+               (_constant(6), _constant(188)), (4, 8), (1, 12), .65)
+        _bolt(mesh, 'Shell_Flank'+key, _shoulder, side*28, 151, 5, 3)
+        # Positive stop on the short folded edge.
+        _panel(mesh, 'Shell_Yoke'+key, 'edge', _shoulder, span(35, 45),
+               (_constant(89), _constant(118)), (1, 7), (2, 2))
+        _panel(mesh, 'Shell_Pocket'+key, 'slot', _shoulder, span(36, 44),
+               (_constant(92), _constant(115)), (7, 8), (2, 2), .4)
+        _hinge(mesh, 'Shell_Hinge'+key, _shoulder, side*41, 103, 8, 25)
 
-    # The central pauldron rides proud of both side leaves. The channel
-    # between its ribs carries the coloured panel and two end stops.
-    _panel(mesh, 'Shell_Spine', 'edge', _shoulder, (-24, 24),
-           (_constant(47), _constant(289)), (1, 8), (6, 13), 2)
-    for i, (a, b) in enumerate([(-23.5, -19), (19, 23.5)]):
-        _panel(mesh, 'Shell_SpineRail'+str(i), 'ivory', _shoulder, (a, b),
-               (_constant(52), _constant(283)), (8, 12), (1, 12))
-    for label, material, start, end, height in [
-            ('Brow', 'ivory', 49, 86, 11.5), ('Signal', 'red', 87, 170, 10.5),
-            ('Face', 'ceramic', 171, 260, 11.5), ('Heel', 'ivory', 261, 281, 13)]:
-        _panel(mesh, 'Shell_'+label, material, _shoulder, (-18.5, 18.5),
-               (_constant(start), _constant(end)), (8, height), (5, max(2, (end-start)//15)))
-    _panel(mesh, 'Shell_BrowSlot', 'slot', _shoulder, (-8, 8),
-           (_constant(69), _constant(75)), (11.25, 12.4), (4, 1), .4)
-    _panel(mesh, 'Shell_SignalTab', 'ivory', _shoulder, (-5, 5),
-           (_constant(161), _constant(169)), (10.3, 11.2), (2, 1), .35)
-    for i, (a, d, h) in enumerate([(-15, 80, 11.5), (15, 80, 11.5),
-                                   (-15, 252, 11.5), (15, 252, 11.5),
-                                   (-57, 158, 6), (57, 158, 6), (57, 270, 6),
-                                   (98, 248, 6), (-42, 226, 6)]):
-        _bolt(mesh, 'Shell_Fastener'+str(i), _shoulder, a, d, h, 3.3)
-    for i, a in enumerate([-74.5, 109.5]):
-        _hinge(mesh, 'Shell_Hinge'+str(i), _shoulder, a, 184, 7.0, 41)
+    _panel(mesh, 'Shell_Spine', 'edge', _shoulder, (-19.5, 19.5),
+           (_constant(1), _constant(201)), (1, 5), (4, 12), 1.5)
+    for label, material, start, end in [
+            ('Brow', 'ivory', 3, 50), ('Signal', 'red', 51, 119),
+            ('Face', 'ceramic', 120, 173), ('Heel', 'ivory', 174, 188)]:
+        _panel(mesh, 'Shell_'+label, material, _shoulder, (-16.7, 16.7),
+               (_constant(start), _constant(end)), (4.5, 7), (4, max(2, (end-start)//9)), .7)
+    _panel(mesh, 'Shell_BrowSlot', 'slot', _shoulder, (-7, 7),
+           (_constant(33), _constant(40)), (6.5, 8), (2, 1), .5)
+    _panel(mesh, 'Shell_SignalTab', 'ivory', _shoulder, (-4, 4),
+           (_constant(111), _constant(118)), (6.5, 7.6), (2, 1), .35)
+    for i, (a, d) in enumerate([(-13, 35), (13, 35), (-13, 162), (13, 162)]):
+        _bolt(mesh, 'Shell_Fastener'+str(i), _shoulder, a, d, 7, 2.7)
+    _panel(mesh, 'Shell_Clevis', 'graphite', _shoulder, (-15, 15),
+           (_constant(189), _constant(204)), (-3, 7), (3, 1))
+    _hardware(mesh, 'Shell_CrossPin', 'steel', _shoulder(0, 196, 6),
+              np.array([1., 0., 0.]), np.array([0., 1., 0.]),
+              [(3, -25), (4, -24), (4, 24), (3, 25)], 10)
 
-    def hem(angle):
-        return np.interp(angle, [-82, -65, -42, -22, 0, 50, 87, 115, 142],
-                         [162, 174, 184, 210, 222, 228, 236, 227, 200])
+    # A narrow floating tile beneath the pivot, with a stitched textile
+    # reinforcement either side. The inside of the arm stays flexible.
+    def end(a):
+        return 169 - 1.6*max(0, abs(a)-15)
 
-    _panel(mesh, 'Shell_UpperArmLiner', 'rubber', _bicep, (-82, 142),
-           (_constant(109), hem), (-2, 2), (20, 5))
-    for i, (a, b) in enumerate([(-80, -42), (-41, 22), (23, 67), (68, 110), (111, 140)]):
-        _panel(mesh, 'Shell_UpperArmPlate'+str(i), 'ceramic', _bicep, (a, b),
-               (_constant(116), lambda angle: hem(angle)-3), (2, 6), (5, 5))
-        _panel(mesh, 'Shell_UpperArmTrim'+str(i), 'edge', _bicep, (a+1, b-1),
-               (lambda angle: hem(angle)-13, lambda angle: hem(angle)-4),
-               (5.8, 7.7), (4, 1), .75)
-    _panel(mesh, 'Shell_UpperArmShield', 'ivory', _bicep, (-35, 17),
-           (_constant(144), lambda angle: hem(angle)-18), (6, 9.5), (4, 2))
-    for i, (a, d, h) in enumerate([(-27, 157, 9.5), (10, 157, 9.5),
-                                   (10, 196, 9.5), (54, 201, 6), (93, 193, 6)]):
-        _bolt(mesh, 'Shell_UpperArmStud'+str(i), _bicep, a, d, h)
-    _hinge(mesh, 'Shell_UpperArmPivot', _bicep, 67.5, 190, 8, 44)
+    _panel(mesh, 'Shell_UpperArmLiner', 'rubber', _bicep, (-26, 26),
+           (_constant(94), end), (-2, 1), (10, 4))
+    _panel(mesh, 'Shell_UpperArmPlate', 'ceramic', _bicep, (-24, 24),
+           (_constant(101), lambda x: end(x)-4), (.7, 5), (8, 4), 1.5)
+    for side in [-1, 1]:
+        _bolt(mesh, 'Shell_UpperArmStud'+str(side), _bicep, side*17, 117, 5, 3)
+        a, b = sorted((side*28, side*76))
+        _panel(mesh, 'Shell_Welt'+str(side), 'rubber', _bicep, (a, b),
+               (_constant(108), _constant(174)), (-7, -2), (8, 3))
+        _panel(mesh, 'Shell_Patch'+str(side), 'leather', _bicep, (a+2, b-2),
+               (_constant(111), _constant(171)), (-2.5, .5), (8, 3))
+        _panel(mesh, 'Shell_PatchField'+str(side), 'fabric', _bicep, (a+5, b-5),
+               (_constant(115), _constant(167)), (0, 1.3), (8, 3), .45)
+
 
 def _bracer(mesh):
     def cuff(angle):
@@ -254,42 +248,42 @@ def _bracer(mesh):
     _panel(mesh, 'Bracer_Splint', 'rubber', _guard, (-179.5, 179.5),
            (lambda a: max(cuff(a),424), _constant(552)), (-1, 2), (36, 5))
     for i, (a, b) in enumerate([(-179, -143), (-143, -109), (-109, -76),
-                                 (-76, -53), (-53, -20), (-20, 0),
-                                 (42, 62), (62, 93), (93, 123), (123, 150), (150, 179)]):
+                                 (-76, -53), (-53, -28), (-28, -10),
+                                 (31, 54), (54, 93), (93, 123), (123, 150), (150, 179)]):
         _panel(mesh, 'Bracer_Plate'+str(i), 'ceramic', _guard, (a+.45, b-.45),
                (lambda angle: cuff(angle)+3, _constant(548)), (2, 7), (2, 4), 1.6)
         _panel(mesh, 'Bracer_Lip'+str(i), 'edge', _guard, (a+1, b-1),
-               (_constant(541), _constant(548)), (6.8, 8.5), (2, 1), .6)
+               (_constant(537), _constant(548)), (6.8, 9), (2, 1), .6)
 
-    _panel(mesh, 'Bracer_Channel', 'edge', _guard, (.45, 41.55),
+    _panel(mesh, 'Bracer_Channel', 'edge', _guard, (-9.55, 30.55),
            (lambda angle: cuff(angle)+3, _constant(548)), (2, 7), (4, 4), 1.6)
-    _panel(mesh, 'Bracer_Signal', 'red', _guard, (3.5, 38.5),
-           (_constant(457), _constant(543)), (7, 8.2), (3, 3), .45)
-    for i, (a, b) in enumerate([(1, 3), (39, 41)]):
+    _panel(mesh, 'Bracer_Signal', 'red', _guard, (-6.5, 27.5),
+           (_constant(455), _constant(543)), (7, 8.8), (3, 3), .45)
+    for i, (a, b) in enumerate([(-9, -7), (28, 30)]):
         _panel(mesh, 'Bracer_Rail'+str(i), 'ivory', _guard, (a, b),
-               (_constant(451), _constant(546)), (7, 10), (1, 4), .7)
-    _panel(mesh, 'Bracer_Heel', 'ivory', _guard, (3.6, 38.4),
+               (_constant(448), _constant(546)), (7, 11), (1, 4), .7)
+    _panel(mesh, 'Bracer_Heel', 'ivory', _guard, (-6.4, 27.4),
            (_constant(544), _constant(548)), (7, 9.5), (4, 1), .6)
 
     # The two cheek pieces meet at an oblique fold above the painted strip.
     def fold(angle):
-        return 450 - .28*angle
+        return 447 - .45*angle
 
-    _panel(mesh, 'Bracer_Cheek', 'ivory', _guard, (1.5, 40.5),
+    _panel(mesh, 'Bracer_Cheek', 'ivory', _guard, (-8.5, 30.5),
            (lambda angle: cuff(angle)+4, fold), (7, 10), (4, 2), 1)
-    _panel(mesh, 'Bracer_Throat', 'ceramic', _guard, (3.5, 38.5),
-           (lambda angle: fold(angle)+1, _constant(456)), (7, 9.5), (4, 2), .7)
-    _panel(mesh, 'Bracer_Shoulder', 'ivory', _guard, (-19, -.5),
+    _panel(mesh, 'Bracer_Throat', 'ceramic', _guard, (-6.5, 27.5),
+           (lambda angle: fold(angle)+1, _constant(454)), (7, 9.5), (4, 2), .7)
+    _panel(mesh, 'Bracer_Shoulder', 'ivory', _guard, (-27, -10.5),
            (lambda angle: cuff(angle)+4, _constant(452)), (7, 10), (2, 1), 1)
-    _panel(mesh, 'Bracer_OuterCheek', 'ivory', _guard, (43, 61),
+    _panel(mesh, 'Bracer_OuterCheek', 'ivory', _guard, (32, 53),
            (lambda angle: cuff(angle)+4, _constant(449)), (7, 10), (2, 2))
-    _panel(mesh, 'Bracer_Flank', 'ivory', _guard, (-51, -21),
+    _panel(mesh, 'Bracer_Flank', 'ivory', _guard, (-51, -29),
            (lambda angle: cuff(angle)+4, _constant(536)), (7, 9.5), (2, 3))
-    _panel(mesh, 'Bracer_Keel', 'edge', _guard, (64, 90),
+    _panel(mesh, 'Bracer_Keel', 'edge', _guard, (56, 90),
            (lambda angle: cuff(angle)+5, _constant(537)), (7, 9), (2, 3))
-    for i, (a, d, h) in enumerate([(-10, 442, 10), (30, 405, 10), (52, 438, 10),
-                                    (-44, 454, 9.5), (-26, 529, 9.5), (-9, 533, 7),
-                                    (53, 531, 7), (80, 441, 9), (117, 455, 7),
+    for i, (a, d, h) in enumerate([(-18, 442, 10), (23, 413, 10), (43, 436, 10),
+                                    (-44, 454, 9.5), (-34, 529, 9.5), (-19, 533, 7),
+                                    (43, 531, 7), (80, 441, 9), (117, 455, 7),
                                     (-133, 471, 7)]):
         _bolt(mesh, 'Bracer_Fastener'+str(i), _guard, a, d, h, 3.3)
     _hinge(mesh, 'Bracer_Hinge', _guard, 122.5, 492, 8, 49)

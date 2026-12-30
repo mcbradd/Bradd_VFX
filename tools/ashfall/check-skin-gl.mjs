@@ -28,7 +28,7 @@ const check=async()=>{
    const result=await page.evaluate(async url=>{
      const check=(ok,message)=>{if(!ok)throw Error(message)}
      const get=name=>fetch(new URL(name,url)).then(r=>{check(r.ok,name);return r.arrayBuffer()})
-     const [source,pose,raw]=await Promise.all([get('astronaut.glb?v=6381'),get('pose.json?v=1'),get('take.bin')])
+     const [source,pose,raw]=await Promise.all([get('astronaut.glb?v=6408'),get('pose.json?v=1'),get('take.bin')])
      const docSize=new DataView(source).getUint32(12,true)
      const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(source,20,docSize)))
      const prim=doc.meshes[0].primitives[0]
@@ -41,8 +41,9 @@ const check=async()=>{
      const corners=accessor(prim.indices)
      const indices=new Uint32Array(corners.buffer,corners.byteOffset,corners.length/4)
      const poses=JSON.parse(new TextDecoder().decode(pose))
-     const {runtime}=await import(new URL('runtime.js?v=6391',url))
-     const {createPerformer}=await import(new URL('performer.js?v=6401',url))
+     const {runtime}=await import(new URL('runtime.js?v=6408',url))
+     const {tableBytes}=await import(new URL('operator-buffer.js?v=6408',url))
+     const {createPerformer}=await import(new URL('performer.js?v=6408',url))
      const canvas=document.createElement('canvas')
      canvas.width=1920;canvas.height=1080
      const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
@@ -101,7 +102,7 @@ const check=async()=>{
        gl.transformFeedbackVaryings(program,['probeBones','probeWeights','probePose'],gl.INTERLEAVED_ATTRIBS)
        gl.linkProgram(program)
        check(gl.getProgramParameter(program,gl.LINK_STATUS),gl.getProgramInfoLog(program))
-       block(program,'Take',9792,0);block(program,'SkinTables',15456,1)
+       block(program,'Take',9792,0);block(program,'SkinTables',tableBytes,1)
        gl.useProgram(program)
        gl.bindBufferBase(gl.UNIFORM_BUFFER,0,d.take)
        gl.bindBufferBase(gl.UNIFORM_BUFFER,1,d.table)

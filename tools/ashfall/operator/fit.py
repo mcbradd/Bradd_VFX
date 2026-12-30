@@ -6,7 +6,7 @@ def hatch():
     raw=np.fromfile(Path(__file__).resolve().parents[3]/'studies/ashfall/hatch.bin','<i2').reshape(-1,3,4).astype(float)
     raw=raw[np.isin(raw[:,0,3],[0,1,3,4,6,7,8,13])]
     q=raw[:,:,0]/16-178
-    v=np.stack([q*3.55,1430-(raw[:,:,1]/16-414-.2*q)*(2.30+.0034*q),38-raw[:,:,2]],axis=-1)
+    v=np.stack([q*3.85-176,1597-(raw[:,:,1]/16-414-.2*q)*(2.43+.0034*q),38-raw[:,:,2]],axis=-1)
     a=v[:,0];b=v[:,1]-a;c=v[:,2]-a
     det=b[:,0]*c[:,1]-b[:,1]*c[:,0]
     ok=np.abs(det)>1.e-9
@@ -43,7 +43,14 @@ def run():
             v=section(model.skin(p,maps))
             d,zone=clearance(h,v)
             # Signed distance to the finite barrel, including its end faces.
-            r=np.linalg.norm((v-bar)[:,[0,2]],axis=1)-21.2
+            # Follow the hydraulic slide in habitat.js. The barrel contracts
+            # along the pane normal as it draws back into its receiver.
+            release=smooth(21,34,f)
+            center=bar+np.array([-232.*smooth(17,22,f),0.,release*(12.-.76*bar[2])])
+            radius=21.2
+            depth=radius*(1-.76*release)
+            delta=(v-center)[:,[0,2]]
+            r=np.linalg.norm(delta/[radius,depth],axis=1)*depth-depth
             y=np.abs(v[:,1]-1351.5)-86.5
             gap=np.minimum(0,np.maximum(r,y))+np.hypot(np.maximum(r,0),np.maximum(y,0))
             assert d.min()>=0 and gap.min()>=0,(prefix,f,d.min(),gap.min())

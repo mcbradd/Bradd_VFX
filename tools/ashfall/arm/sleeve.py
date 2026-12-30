@@ -98,6 +98,12 @@ def profile(theta,row):
     h+=exp(-((d-262)/50)**2)*1.45*sin(.23*d+theta*2)
     h+=exp(-((d-391)/26)**2)*1.3*cos(.31*d-3*theta)
     h-=a*max(-x,0)**3*5
+    # Quilted compression channels run into the armpit. Pinch the valleys
+    # at the seams and soften the ribs where the cap bears on the fabric.
+    if -55 < d < 100:
+        envelope=min(1., (d+55)/24, (100-d)/18)
+        phase=2*pi*(d+2.6*sin(3*theta+.017*d))/16
+        h+=envelope*(.9-.5*z)*(1.9*cos(phase)-.6*cos(2*phase))
     # Recess two pattern seams. Periodic difference avoids a seam at 2 pi.
     for ang in (1.15,2.51,4.25,5.58):
         h-=1.0*exp(-(1-cos(theta-ang-.06*sin(d*.038)))*410)
@@ -118,7 +124,7 @@ def band(mesh,name,material,stations,bone,count=36):
     mesh(name,material,p,connect(count,len(stations),True),bone or w)
 
 def build(mesh):
-    rows=[('T',d) for d in (-83,-80,-75,-67,-58,-50,-40,-30,-18,-6,8,22,32,42,56,68,81,96,110,124,139,152)]
+    rows=[('T',d) for d in (-83,-80,-75,-67,-58,*range(-52,100,4),100,110,124,139,152)]
     rows += [('U',k/9) for k in range(1,9)]
     rows += [('B',k/18) for k in range(-18,19)]
     rows += [('F',k/10) for k in range(1,11)]
@@ -129,7 +135,7 @@ def build(mesh):
     # Longitudinal felled seams follow the same four-weight mapping as the cloth.
     for j,t in enumerate((1.15,2.51,4.25,5.58)):
         v=[];wt=[]
-        for row in rows[19:-14]:
+        for row in rows[rows.index(('T',-36)):-14]:
             for dt,r in ((-.036,-.7),(-.029,.85),(-.018,1.65),(.017,1.65),(.031,.6),(.034,-.8)):
                 (x,y,z),a=profile(t+dt,row)
                 v.append([x+r*cos(t),y,z+r*sin(t)]);wt.append(a)
@@ -138,6 +144,9 @@ def build(mesh):
         x,z=rad(d)
         band(mesh,'Seal_%02d'%j,'rubber',[(d+t,x+h,z+h) for t,h in
              [(-4,-3),(-3,2),(-1,3.5),(1,3.5),(3,2),(4,-3)]],('upper' if d<200 else None))
+    # The twin rolled edges above enclose a dark tension band.
+    band(mesh,'Arm_Web','graphite',[(178,71,69),(180,76,74),(191,75,73),
+                                   (194,70,68)],'upper')
     # Pressure boot at the shoulder attachment, closed by the inner pad.
     for j,(d,h) in enumerate(((102,4),(111,3))):
         x,z=rad(d)

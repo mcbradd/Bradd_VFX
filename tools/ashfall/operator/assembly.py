@@ -12,6 +12,7 @@ def body():
         count=len(model.parts)
         fn(model.mesh,model.joint)
         print(fn.__module__,len(model.parts)-count,'parts',sum(len(p['triangles']) for p in model.parts[count:]),'triangles',flush=True)
+    relief.MATERIALS['hood']=(28,26,24,.87,0,2)
     relief.MATERIALS['visor']=(18,23,29,.13,.52,5)
 
 def unpack(directory):

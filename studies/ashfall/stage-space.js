@@ -25,13 +25,34 @@ export function stageSpace(s,p){
   const d=Math.min(4.54,Math.max(1.55,178/p[6]))+.088*near
   s.anchor=[(p[9]-640)*d/1152-root[0],(p[10]-352)*d/1152-root[1]+.048*near,d-root[2]]
   // Pan and boom corrections in the shared lab frame, in metres.
-  const cue=[[0,-.015,.002],[20,-.022,0],[34,-.054,0],[57,-.014,-.007],[77,.007,.005],
-    [90,.003,-.014],[106,0,-.079],[133,-.012,-.067],[157,.027,-.088],
-    [181,.085,.037],[197,.021,.069],[220,-.061,.012],[250,.006,.016],[281,0,.013],
-    [304,-.035,-.018],[335,-.109,.057],[360,-.124,.055]]
-  const j=Math.max(1,cue.findIndex(c=>c[0]>=s.frame))
+  const cue=[[0,-.015,.002],[20,-.022,0],[34,-.054,0],[57,-.033,.009],[68,.004,.019],[77,.016,-.024],
+    [90,-.004,-.054],[106,-.004,-.097],[133,-.012,-.067],[157,.027,-.088],
+    [181,.085,.037]]
+  const j=Math.max(1,cue.findIndex(c=>c[0]>=Math.min(181,s.frame)))
   const a0=cue[j-1],a1=cue[j],swing=smooth(a0[0],a1[0],s.frame)
   for(let i=0;i<2;i++)s.anchor[i]+=mix(a0[i+1],a1[i+1],swing)
+  // Ease back with the retreating boots. The boom follows the vent
+  // until the descending rock pulls the operator back into the shot.
+  s.anchor[2]+=.234*smooth(38,77,s.frame)*(1-smooth(91,110,s.frame))
+  s.anchor[1]-=.147*smooth(124,150,s.frame)*(1-smooth(164,180,s.frame))
+  // Settle on the broken lab window after the strike. Following the hips
+  // past the end of the dolly made the stationary wall rise on the bow.
+  if(s.frame>181){
+    const settle=[
+      [181,.274,1.946,3.633],[188,.304,1.905,3.773],[195,.308,1.862,3.809],
+      [208,.311,1.832,3.814],[225,.2885,1.84,3.817],[240,.274,1.846,3.817],
+      [260,.266,1.8505,3.818],[280,.260,1.855,3.818],[300,.254,1.858,3.819],
+      [320,.25,1.856,3.818],[347,.251,1.850,3.818],[360,.252,1.850,3.818]]
+    const k=settle.findIndex(row=>row[0]>=s.frame)
+    const a=settle[k-1],b=settle[k]
+    const u=(s.frame-a[0])/(b[0]-a[0])
+    const pre=settle[Math.max(0,k-2)],post=settle[Math.min(k+1,settle.length-1)]
+    for(let i=1;i<4;i++){
+      const v0=(b[i]-pre[i])/(b[0]-pre[0])
+      const v1=(post[i]-a[i])/(post[0]-a[0])
+      s.anchor[i-1]=mix(a[i],b[i],u*u*(3-2*u))+(b[0]-a[0])*u*(1-u)*((1-u)*v0-u*v1)
+    }
+  }
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))

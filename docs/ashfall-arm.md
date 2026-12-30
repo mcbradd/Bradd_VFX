@@ -2,7 +2,7 @@
 
 [Inspect the arm](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/arm.html) · [Blender source](../studies/ashfall/arm.blend) · [Runtime GLB](../studies/ashfall/arm.glb) · [Character plan](ashfall-operator.md)
 
-This is an isolated movement test. Frame 0 of the supplied film guided the segmented shoulder, red markings, tapered bracer, cuff and finger guards. Rear fasteners, panel returns, thumb clearance, physical dimensions and the shape of the contact fixture are inferred. The [complete operator](ashfall-take.md) now uses this sleeve pattern on both sides with a separate performance.
+This is an isolated movement test. Frame 0 of the supplied film guided the segmented shoulder, red markings, tapered bracer, cuff and finger guards. Rear fasteners, panel returns, thumb clearance, physical dimensions and the shape of the contact fixture are inferred. The [complete operator](ashfall-take.md) now uses this sleeve pattern on both sides with a separate performance. The new shoulder cap covers the outer deltoid. Its diagonal side cuts expose the ribbed sleeve. Compare the dark upper-arm tension band with the separate light forearm plates.
 
 ## Inspect the construction
 
@@ -13,11 +13,11 @@ This is an isolated movement test. Frame 0 of the supplied film guided the segme
 
 ## Construction and measurements
 
-The source has 338 mesh objects with 28,278 quads and 2,256 triangles. The pressure sleeve has 40 vertices per ring and 3,640 quads. The connected glove liner has 2,224 quads. Eleven pieces have per-vertex weights. Each of the other 327 has a single rigid owner. The [assembly code](../tools/ashfall/arm/model.py) generates fixed-length motion. Paired joint transforms distribute the inside and outside of the elbow along different arcs. The elbow cup rides the angle bisector. Four helpers distribute twist through the forearm. Each digit has three articulated joints.
+The source has 316 mesh objects with 28,994 quads and 2,100 triangles. The pressure sleeve has 40 vertices per ring and 4,680 quads. The connected glove liner has 2,224 quads. Eleven pieces have per-vertex weights. Each of the other 305 has a single rigid owner. The [assembly code](../tools/ashfall/arm/model.py) generates fixed-length motion. Paired joint transforms distribute the inside and outside of the elbow along different arcs. The elbow cup rides the angle bisector. Four helpers distribute twist through the forearm. Each digit has three articulated joints.
 
-The [exporter](../tools/ashfall/arm/export_arm.py) batches compatible parts into one skinned primitive with 47 joints, 46,703 render vertices and 58,812 triangles. Its part table preserves the source names, materials, vertex and index ranges and rigid ownership. Per-triangle edge flags suppress only the additional diagonals in the cage view.
+The [exporter](../tools/ashfall/arm/export_arm.py) batches compatible parts into one skinned primitive with 47 joints, 47,803 render vertices and 60,088 triangles. Its part table preserves the source names, materials, vertex and index ranges and rigid ownership. Per-triangle edge flags suppress only the additional diagonals in the cage view.
 
-The [surface bake](../tools/ashfall/arm/relief.py) evaluates a 4096² relief field on the matched parts. Each covered sample stores a triangle ID and signed height along the smooth normal. The local master contains 6,762,043 such samples with zero overlapping interior samples. This represents detailed surface displacement on the authored forms. It has no separately sculpted full-body high mesh. The 2048² color, tangent normal and packed occlusion, roughness and metalness maps ship as JPEGs inside the GLB. The Blender source embeds lossless PNGs.
+The [surface bake](../tools/ashfall/arm/relief.py) evaluates a 4096² relief field on the matched parts. Each covered sample stores a triangle ID and signed height along the smooth normal. The local master contains 6,348,210 such samples with zero overlapping interior samples. This represents detailed surface displacement on the authored forms. It has no separately sculpted full-body high mesh. The 2048² color, tangent normal and packed occlusion, roughness and metalness maps ship as JPEGs inside the GLB. The Blender source embeds lossless PNGs.
 
 | Test | Measured result | Scope |
 |---|---|---|

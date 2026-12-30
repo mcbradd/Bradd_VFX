@@ -67,24 +67,29 @@ float fbm(vec3 p){
  return n(p)*.49+n(p*2.19)*.27+n(p*4.62)*.14+n(p*9.83)*.072+n(p*21.74)*.028;
 }
 vec3 clouds(vec3 dir){
+ // The distant ash bank sits on the outer shell. A shallow band of
+ // clearer air below it catches light from the far side of the valley.
  float t=frame/24.;
- vec3 q=dir*6.+vec3(.012*t*(wind-.5),t*.025,0.);
- float ash=fbm(q+1.65*fbm(q*.87));
- float soot=fbm(q*2.63-1.24*ash);
- float h=exp(-abs(dir.y+.06)*3.46);
- float sun=pow(max(0.,dot(dir,normalize(vec3(.49,-.13,.89)))),24.);
- float light=clamp((.37+.92*ash-.65*soot)*h,0.,1.);
- vec3 c=mix(vec3(.049,.035,.034),vec3(.84,.32,.126),light*light+.12*h);
- float bank=fbm(q*vec3(2.,9.,2.)+.85*ash);
- float gap=smoothstep(.24,.68,ash-.37*soot+.4*bank);
- float sunset=exp(-abs(dir.y+.115)*6.);
- c=mix(c*.74,c,soot);
- c+=vec3(.86,.55,.27)*sun*sunset*(.17+.88*gap);
- c+=vec3(.29,.184,.117)*sunset*gap;
- c+=vec3(.24,.129,.061)*sunset*sun;
- c+=vec3(.061,.047,.041)*smoothstep(.21,.64,soot);
- float broken=smoothstep(.12,.84,bank*ash+soot*.43);
- return c*mix(vec3(.57,.56,.55),vec3(1.1,1.09,1.),broken);
+ vec3 q=dir*5.6+vec3(t*(.022-.045*wind),.018*t,0.);
+ float ash=fbm(q+1.3*fbm(.78*q));
+ float soot=fbm(q*2.19-1.45*ash);
+ float bank=fbm(q*vec3(1.6,6.8,1.6)+ash);
+ float haze=exp(-abs(dir.y+.045)*5.5);
+ float sun=pow(max(0.,dot(dir,normalize(vec3(.56,-.17,.81)))),57.);
+ float gap=smoothstep(.38,.69,bank*.69+ash*.31);
+ float shade=clamp(1.42*ash-.68*soot+.36*bank,0.,1.);
+ vec3 c=mix(vec3(.035,.029,.028),vec3(.11,.082,.082),shade*shade);
+ c+=vec3(.045,.018,.008)*smoothstep(156.,224.,frame)*(1.-haze);
+ c+=vec3(.46,.252,.147)*haze*(.6+.8*gap);
+ c+=vec3(.85,.415,.216)*sun*(.53+.83*shade);
+ c+=vec3(.31,.145,.065)*sun*haze*(.54+.66*gap);
+ // A deepening blanket of ash screens the low sun between the two
+ // vents. The backlight leaks through as the bank blows over the ridge.
+ float cover=dot(dir,normalize(vec3(.35,-.19,.91)));
+ float shadow=smoothstep(.923,.998,cover+.021*(soot-.5));
+ float open=smoothstep(60.,101.,frame);
+ c*=1.-.49*shadow*(1.-open);
+ return c;
 }
 void main(){
  int mode=view();

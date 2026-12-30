@@ -175,20 +175,37 @@ def _band(mesh, name, material, bone, surface, low, high, inset, outer):
 
 def _panel(mesh, name, material, bone, surface, span, heights, thickness,
            count=20, exponent=.45, bevel=1.8):
-    """Concentric loops around a shaped pressing. Each face has its own center."""
+    """Cut a mitred blank, bend it around the last and turn back the rim.
+
+    Each corner has two endpoints. The long straight sections have
+    intermediate rows to follow the leg without rounding the corner cut.
+    """
     a, b = span
     lo, hi = heights
     inner, outer = thickness
-    bevel = min(bevel, (outer-inner)*.32)
     vertices = []
-    rings = [(.42, inner), (.92, inner), (1., inner+bevel), (1., outer-bevel),
-             (.97, outer), (.65, outer), (.33, outer)]
-    for size, radial in rings:
-        for j in range(count):
-            t = j*2*pi/count
-            angle = (a+b)/2 + (b-a)*.5*size*_outline(cos(t), exponent)
-            y = (lo+hi)/2 + (hi-lo)*.5*size*_outline(sin(t), exponent)
-            vertices.append(surface(radians(angle), y, radial))
+    half_w, half_h = radians(b-a)*47, (hi-lo)*.5
+    bevel = min(bevel, (outer-inner)*.32, .18*min(half_w,half_h))
+    if exponent==1.:
+        outline=[(cos(j*2*pi/count),sin(j*2*pi/count)) for j in range(count)]
+    else:
+        cut=min(18, .32*min(half_w,half_h))
+        u,v=1-cut/half_w,1-cut/half_h
+        # Large facets have extra room at the inner corners to clear hinges.
+        c=np.array([(1,v),(u,1),(-u,1),(-1,v),(-1,-v),(-u,-1),(u,-1),(1,-v)])
+        outline=[]
+        for j,point in enumerate(c):
+            k=1 if j%2==0 else (count-4)//4
+            outline.extend(point+(c[(j+1)%8]-point)*(i/k) for i in range(k))
+    assert len(outline)==count
+    rings = [(.46, inner, 0), (1., inner, bevel), (1., inner+bevel, 0),
+             (1.,outer-bevel,0), (1.,outer,bevel), (1.,outer,bevel*1.6),
+             (.61,outer,0), (.28,outer,0)]
+    for size, radial, shift in rings:
+        for x,y in outline:
+            angle=(a+b)/2+(b-a)*.5*x*size*(1-shift/half_w)
+            h=(lo+hi)/2+half_h*y*size*(1-shift/half_h)
+            vertices.append(surface(radians(angle),h,radial))
     faces = _connect(count, len(rings))
     _cap(vertices, faces, count, surface(radians((a+b)/2), (lo+hi)/2, inner),
          surface(radians((a+b)/2), (lo+hi)/2, outer))
@@ -216,6 +233,14 @@ def _thigh(mesh, side, sign):
         _panel(mesh, 'ThighClipL', 'edge', bone, armor, (59, 91), (742, 878), (15, 22), 16)
         _panel(mesh, 'ThighClipLidL', 'ivory', bone, armor, (61, 89), (746, 872), (21, 27), 16)
         _panel(mesh, 'ThighClipCatchL', 'graphite', bone, armor, (67, 83), (770, 782), (26, 29), 12)
+        # Raised folded flange, thumb recess, stepped slide and keyed lock.
+        for j,angle in enumerate((27,103)):
+            _panel(mesh,'ThighFoldL'+str(j),'edge',bone,armor,
+                   (angle-1,angle+1),(682,888),(14,18),16,.45,.65)
+        _panel(mesh,'ThighLatchL','steel',bone,armor,(69,81),(774,781),(28,31),12)
+        _panel(mesh,'ThighLatchSlotL','slot',bone,armor,(71,79),(776,779),(30,32),12)
+        for j,y in enumerate((832,842,852)):
+            _panel(mesh,'ThighGripL'+str(j),'edge',bone,armor,(68,82),(y,y+4),(25,29),12)
         fasteners = [(-15, 691, 15), (-15, 884, 15), (40, 884, 16), (97, 690, 16)]
     else:
         _panel(mesh, 'ThighCarrierR', 'graphite', bone, armor, (22, 112), (659, 912), (1, 10), 24)
@@ -230,6 +255,10 @@ def _thigh(mesh, side, sign):
             _band(mesh, 'ThighWebR'+str(i), 'leather', bone, webbing, y, y+31, -3, 3)
             _panel(mesh, 'ThighLoopR'+str(i), 'graphite', bone, webbing,
                    (10, 26), (y-2, y+33), (2, 7), 12)
+            _panel(mesh,'ThighKeepR'+str(i),'steel',bone,webbing,
+                   (13,23),(y+5,y+26),(6,10),12)
+            _panel(mesh,'ThighTongueR'+str(i),'edge',bone,webbing,
+                   (15,21),(y+8,y+23),(9,12),12)
         _panel(mesh, 'HolsterMountR', 'edge', bone, surface, (77, 115), (635, 879), (13, 26), 16)
         _panel(mesh, 'HolsterBodyR', 'leather', bone, surface, (73, 119), (630, 877), (24, 40), 20)
         _panel(mesh, 'HolsterFlapR', 'graphite', bone, surface, (72, 120), (785, 887), (38, 46), 16)
@@ -247,7 +276,8 @@ def _greave(mesh, side, sign):
     def cup(a, y, h):
         # Offset the rigid strike face towards the patella and let the
         # shell wrap around the outside edge near the hinge rather than below.
-        radius = 86 + h - 5*((y-557)/77)**2
+        # Shallow strike flat and a pair of folded side planes.
+        radius = (86+h-3*((y-557)/77)**2)/cos(a-radians(32)*round(a/radians(32)))
         return (sign*(135+radius*sin(a)), y, 18+radius*cos(a))
 
     def shell(a, y, h):
@@ -260,6 +290,8 @@ def _greave(mesh, side, sign):
     _panel(mesh, 'KneeBezel'+side, 'edge', knee, cup, (-64, 64), (495, 619), (5, 10), 24)
     _panel(mesh, 'KneeShield'+side, 'ivory', knee, cup, (-60, 60), (498, 616), (9, 16), 24)
     _panel(mesh, 'KneeImpact'+side, 'ceramic', knee, cup, (-49, 49), (509, 607), (15, 20), 20)
+    _panel(mesh,'KneeNotch'+side,'edge',knee,cup,(-22,22),(519,529),(19,22),12)
+    _panel(mesh,'KneeKey'+side,'graphite',knee,cup,(-16,16),(521,527),(21,24),12)
     for i, angle in enumerate((-48, 48)):
         _panel(mesh, 'KneeStud'+side+str(i), 'edge', knee, cup,
                (angle-2.3, angle+2.3), (578, 586), (18, 21), 8, 1.)
@@ -268,6 +300,19 @@ def _greave(mesh, side, sign):
     _panel(mesh, 'ShinFlank'+side, 'ivory', shin, shell, (36, 96), (208, 450), (8, 14), 20)
     _panel(mesh, 'ShinSignal'+side, 'red', shin, shell, (-39, -17), (236, 409), (13, 15), 16)
     _panel(mesh, 'ShinBrow'+side, 'edge', shin, shell, (-54, 74), (424, 444), (13, 17), 16)
+    # Long narrow channels use a constant profile along the shin.
+    # Station rows keep the UV island from folding over at the ends.
+    for i,angle in enumerate((29,42)):
+        contour=[(-1.6,12),(-1.6,16),(-1,17),(1,17),(1.6,16),(1.6,12)]
+        path=[228,232,265,302,330,365,390,416,420]
+        strip=[shell(radians(angle+a),y,h) for y in path for a,h in contour]
+        edges=_connect(len(contour),len(path))
+        _cap(strip,edges,len(contour),shell(radians(angle),228,14),shell(radians(angle),420,14))
+        mesh('ShinRail'+side+str(i),'edge',strip,edges,shin)
+    for i,y in enumerate((238,390)):
+        _panel(mesh,'ShinKeeper'+side+str(i),'graphite',shin,shell,(41,68),(y,y+24),(12,18),16)
+        _panel(mesh,'ShinBolt'+side+str(i),'steel',shin,shell,(47,61),(y+4,y+20),(17,20),12)
+        _panel(mesh,'ShinDrive'+side+str(i),'slot',shin,shell,(52,56),(y+9,y+15),(19,21),8,1.)
     _band(mesh, 'ShinSeal'+side, 'edge', shin, lambda a,y,h: _body(sign,a,y,h),
           182, 208, -4, 10)
 

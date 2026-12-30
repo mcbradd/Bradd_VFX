@@ -47,12 +47,15 @@ if full:
     groups=['L_Pressure_Sleeve','R_Pressure_Sleeve','L_Glove_Liner','R_Glove_Liner',
             'LegPressureL','LegPressureR','Helmet_Bellows','Helmet_BreathingHose_L','Helmet_BreathingHose_R']
     opposing=[]
+rigid=[k for k in parts if parts[k]["rigid"]]
 for frame in range(len(data['tracks'])):
     m=pose(frame)
     trees={k:tree(k,m) for k in groups+opposing}
-    for k in groups:
+    # Rigid transforms preserve intersections, so one pose covers each hard part.
+    for k in groups+(rigid if frame==0 else []):
         t=geometry[k][1]
-        hits=[(a,b) for a,b in trees[k].overlap(trees[k]) if a<b and not set(t[a]).intersection(t[b])]
+        bvh=trees[k] if k in trees else tree(k,m)
+        hits=[(a,b) for a,b in bvh.overlap(bvh) if a<b and not set(t[a]).intersection(t[b])]
         if hits:
             failures.append((frame,k,len(hits),hits[0]));summary[k]+=1
     if full:continue
@@ -66,5 +69,5 @@ for frame in range(len(data['tracks'])):
         if count:
             failures.append((frame,k,count));summary[k]+=1
 print('Checked',len(trees),'pieces at',len(data['tracks']),'exposures. Penetrations',summary,'first',failures[:6])
-(work/'clearance.json').write_text(json.dumps(dict(parts=groups+opposing,frames=len(data['tracks']),summary=summary,failures=failures),indent=2))
+(work/'clearance.json').write_text(json.dumps(dict(parts=groups+opposing,rigid_at_first_frame=len(rigid),frames=len(data['tracks']),summary=summary,failures=failures),indent=2))
 if failures:raise RuntimeError('Pose collisions, see clearance.json')
