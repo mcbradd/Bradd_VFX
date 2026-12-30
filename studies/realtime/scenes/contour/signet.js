@@ -29,17 +29,17 @@ export function makeSignet(ctx, parent, variant) {
   })
   const gold=material(0),chased=material(1)
   const group=new T.Group();body.add(group)
-  function surface(name,nu,nv,fn,mat){
-    const p=[],uv=[],inds=[]
-    for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){p.push(...fn(i/nu,j/nv));uv.push(i/nu,j/nv)}
+  // Only topology and UVs depend solely on the grid dimensions. Keep these
+  // immutable attributes scoped to the film so all three settings can share them.
+  function layout(nu,nv){
+    const key=nu+'x'+nv
+    if(ctx.grids.has(key))return ctx.grids.get(key)
+    const uv=[],inds=[]
+    for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++)uv.push(i/nu,j/nv)
     for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
       const a=i*(nv+1)+j,b=a+nv+1
       inds.push(a,b,a+1,b,b+1,a+1)
     }
-    const g=new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(inds)
-    g.computeVertexNormals()
-    const mesh=add(group,name,g,mat)
     // Draw the control grid at a readable density in wireframe. Final, Clay
     // and Effects use the complete chased surface at the same coordinates.
     const stepU=nu>150?6:4,stepV=nv>20?5:2
@@ -48,9 +48,23 @@ export function makeSignet(ctx, parent, variant) {
       const a=i*(nv+1)+j,b=Math.min(nu,i+stepU)*(nv+1)+j,d=Math.min(nv-j,stepV)
       grid.push(a,b,a+d,b,b+d,a+d)
     }
+    const Index=(nu+1)*(nv+1)>65535?T.Uint32BufferAttribute:T.Uint16BufferAttribute
+    const data={uv:new T.Float32BufferAttribute(uv,2),
+      index:new Index(inds,1),wireIndex:new Index(grid,1)}
+    ctx.grids.set(key,data)
+    return data
+  }
+  function surface(name,nu,nv,fn,mat){
+    const {uv,index,wireIndex}=layout(nu,nv)
+    const p=[]
+    for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++)p.push(...fn(i/nu,j/nv))
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',uv);g.setIndex(index)
+    g.computeVertexNormals()
+    const mesh=add(group,name,g,mat)
     const wire=new T.BufferGeometry()
     wire.setAttribute('position',g.attributes.position)
-    wire.setIndex(grid)
+    wire.setIndex(wireIndex)
     mesh.userData.wire=wire
     return mesh
   }
@@ -78,21 +92,31 @@ export function makeSignet(ctx, parent, variant) {
     const a=band(u*tau,v,true),b=band(u*tau,v,false)
     return a.map((p,k)=>p+(b[k]-p)*r+(k===1?(v-.5)*.047*Math.sin(r*Math.PI):0))
   },gold)
+  // The bezel dimensions stay fixed even when the shank radius changes.
+  function bezelPart(name,nu,nv,fn,mat){
+    const part=ctx.bezelParts.get(name)
+    if(part){
+      add(group,name,part.geometry,mat).userData.wire=part.wire
+    }else{
+      const mesh=surface(name,nu,nv,fn,mat)
+      ctx.bezelParts.set(name,{geometry:mesh.geometry,wire:mesh.userData.wire})
+    }
+  }
   function bezel(t,r,depth) {return [Math.cos(t)*(stoneW+r),Math.sin(t)*(stoneH+r),depth]}
-  surface('bezel wall',112,12,(u,v)=>bezel(u*tau,.132+(1-v)*.027,-.36+.376*v),gold)
-  surface('brushed crown rim',112,18,(u,v)=>bezel(u*tau,.132*(1-v),.016+.055*Math.sin(Math.PI*v)),gold)
-  surface('bezel basket back',112,10,(u,v)=>bezel(u*tau,.159*(1-v)-.78*v,-.36+.055*v),gold)
+  bezelPart('bezel wall',112,12,(u,v)=>bezel(u*tau,.132+(1-v)*.027,-.36+.376*v),gold)
+  bezelPart('brushed crown rim',112,18,(u,v)=>bezel(u*tau,.132*(1-v),.016+.055*Math.sin(Math.PI*v)),gold)
+  bezelPart('bezel basket back',112,10,(u,v)=>bezel(u*tau,.159*(1-v)-.78*v,-.36+.055*v),gold)
   // Seat the girdle against the inner lip. The tapered back closes around the pavilion.
-  surface('bezel inner seat',112,8,(u,v)=>bezel(u*tau,-.02,-.05+.066*v),gold)
-  surface('bezel seat lip',112,8,(u,v)=>bezel(u*tau,-.02*(1-v),.016),gold)
+  bezelPart('bezel inner seat',112,8,(u,v)=>bezel(u*tau,-.02,-.05+.066*v),gold)
+  bezelPart('bezel seat lip',112,8,(u,v)=>bezel(u*tau,-.02*(1-v),.016),gold)
   const emerald=cutEmerald(ctx,group,variant)
   for(const a of [Math.PI*.23,Math.PI*.77,Math.PI*1.23,Math.PI*1.77]){
-    const claw=add(group,'burnished retaining claw',new T.SphereGeometry(1,22,14),gold)
+    const claw=add(group,'burnished retaining claw',ctx.claw,gold)
     claw.position.set(Math.cos(a)*.868,Math.sin(a)*.978,.071)
     claw.rotation.z=a-Math.PI/2;claw.rotation.x=.35;claw.scale.set(.068,.161,.079)
   }
   // Crown socket and the back of the bezel share a continuous annular joint.
-  surface('socket',112,8,(u,v)=>bezel(u*tau,-.78+.76*v,-.305+.255*v),gold)
+  bezelPart('socket',112,8,(u,v)=>bezel(u*tau,-.78+.76*v,-.305+.255*v),gold)
   gold.side=T.DoubleSide;emerald.side=T.DoubleSide
   return {body,dim(v){gold.uniforms.dim.value=v;chased.uniforms.dim.value=v;emerald.uniforms.dim.value=v}}
 }

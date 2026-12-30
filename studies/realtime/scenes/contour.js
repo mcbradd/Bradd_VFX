@@ -1,5 +1,5 @@
 import {packedBuffer} from '../packed.js'
-import {makeSignet} from './contour/signet.js'
+import {makeSignet} from './contour/signet.js?v=2'
 import {createPalm,preparePalm} from './contour/palm.js?v=2'
 import {makePaper} from './contour/paper.js'
 import {makeRoom} from './contour/room.js'
@@ -80,7 +80,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
   chasing.flipY=false
   const chaseCanvas=document.createElement('canvas');chaseCanvas.width=chasing.image.width;chaseCanvas.height=chasing.image.height
   const chaseContext=chaseCanvas.getContext('2d',{willReadFrequently:true});chaseContext.drawImage(chasing.image,0,0)
-  const ctx={T,add,at,lamp,level,isolated,optics,chasing,chasePixels:chaseContext.getImageData(0,0,chaseCanvas.width,chaseCanvas.height)}
+  const ctx={bezelParts:new Map(),grids:new Map(),claw:new T.SphereGeometry(1,22,14),T,add,at,lamp,level,isolated,optics,chasing,chasePixels:chaseContext.getImageData(0,0,chaseCanvas.width,chaseCanvas.height)}
   // A closed shell with a steep, broken perimeter and a flattened top.
   // Its central shelf retains the surveyed contact height beneath the bezel.
   const g=new T.SphereGeometry(1,256,112)
@@ -407,7 +407,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
     sun.shadow.dispose()
     for(const m of objects)for(const mat of [].concat(m.userData.final))materials.add(mat)
     for(const mat of [plain,meshMat,goldWire,gemWire,surfaceWire,depth,black,...ids.values(),...materials])mat.dispose()
-    for(const m of objects)m.userData.wire?.dispose()
+    for(const wire of new Set(objects.map(m=>m.userData.wire)))wire?.dispose()
     for(const geo of geometries)geo.dispose()
     maps.forEach(map=>map.dispose());pores.dispose();chasing.dispose();scene.clear()
   }}
