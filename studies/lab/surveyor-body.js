@@ -23,34 +23,54 @@ function finishes(){
   context.stroke()
  }
  const marks=context.getImageData(0,0,size,size).data
- const heights=new Float32Array(count)
+ // The vertical normal stencil needs adjacent rows plus the wrapped seam.
+ // Keep the first two rows and rotate only rows 2 through 511.
+ const heights=new Float32Array(5*size)
+ const row=y=>(y<2?y:2+(y-2)%3)*size
  const paint=new Uint8Array(4*count),alloy=new Uint8Array(4*count)
  const weather=new Uint8Array(4*count),normal=new Uint8Array(4*count)
- const field=Array.from({length:64*64},random)
+ const field=Float64Array.from({length:64*64},random)
  const sample=(x,y)=>field[(x&63)+(y&63)*64]
  const mix=T.MathUtils.lerp
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const index=y*size+x,offset=index*4
-  const a=x>>3,b=y>>3
-  const grain=mix(mix(sample(a,b),sample(a+1,b),(x&7)/8),
-   mix(sample(a,b+1),sample(a+1,b+1),(x&7)/8),(y&7)/8)
-  const fine=random(),scratch=marks[offset]/255
-  const chip=Math.min(1,Math.max(0,(grain*.63+fine*.37-.84)*11)+scratch)
-  const dust=.8+.25*grain+.14*fine
-  const tooling=Math.sin(y*.49+grain*1.3)
-  const scuff=Math.min(1,chip*.5+scratch*.6)
-  heights[index]=grain*1.5+fine*.47-chip*.63
-  paint.set([Math.round(206*dust-79*chip),Math.round(135*dust-13*chip),Math.round(46*dust+67*chip),255],offset)
-  const silver=Math.min(255,dust*217+tooling*5+scuff*24)
-  alloy.set([silver,silver,silver,255],offset)
-  weather.set([255,Math.round(119+grain*45+fine*26-chip*70),Math.round(16+chip*210),255],offset)
+ function normalRow(y){
+  const above=row((y-1)&511),center=row(y),below=row((y+1)&511)
+  for(let x=0;x<size;x++){
+   const dx=heights[center+((x+1)&511)]-heights[center+((x-1)&511)]
+   const dy=heights[below+x]-heights[above+x]
+   const offset=(y*size+x)*4
+   normal[offset]=128-dx*34
+   normal[offset+1]=128-dy*34
+   normal[offset+2]=normal[offset+3]=255
+  }
  }
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const index=y*size+x
-  const dx=heights[y*size+((x+1)&511)]-heights[y*size+((x-1)&511)]
-  const dy=heights[((y+1)&511)*size+x]-heights[((y-1)&511)*size+x]
-  normal.set([128-dx*34,128-dy*34,255,255],index*4)
+ for(let y=0;y<size;y++){
+  const base=row(y),b=y>>3,fy=(y&7)/8
+  for(let x=0;x<size;x++){
+   const offset=(y*size+x)*4,a=x>>3,fx=(x&7)/8
+   const grain=mix(mix(sample(a,b),sample(a+1,b),fx),
+    mix(sample(a,b+1),sample(a+1,b+1),fx),fy)
+   const fine=random(),scratch=marks[offset]/255
+   const chip=Math.min(1,Math.max(0,(grain*.63+fine*.37-.84)*11)+scratch)
+   const dust=.8+.25*grain+.14*fine
+   const tooling=Math.sin(y*.49+grain*1.3)
+   const scuff=Math.min(1,chip*.5+scratch*.6)
+   heights[base+x]=grain*1.5+fine*.47-chip*.63
+   paint[offset]=Math.round(206*dust-79*chip)
+   paint[offset+1]=Math.round(135*dust-13*chip)
+   paint[offset+2]=Math.round(46*dust+67*chip)
+   paint[offset+3]=255
+   const silver=Math.min(255,dust*217+tooling*5+scuff*24)
+   alloy[offset]=alloy[offset+1]=alloy[offset+2]=silver
+   alloy[offset+3]=255
+   weather[offset]=255
+   weather[offset+1]=Math.round(119+grain*45+fine*26-chip*70)
+   weather[offset+2]=Math.round(16+chip*210)
+   weather[offset+3]=255
+  }
+  if(y>=2)normalRow(y-1)
  }
+ normalRow(size-1)
+ normalRow(0)
  function tile(data,color=false){
   const texture=new T.DataTexture(data,size,size)
   texture.wrapS=texture.wrapT=T.RepeatWrapping

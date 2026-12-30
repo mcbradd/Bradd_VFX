@@ -1,7 +1,7 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
 import {buildLegs,gaitClock} from './surveyor-legs.js?v=rig10'
 import {buildRigView} from './surveyor-rig.js?v=rig10'
-import {buildBody} from './surveyor-body.js?v=lunar1'
+import {buildBody} from './surveyor-body.js?v=finish45'
 import {lunarSurface} from './surveyor-dust.js?v=lunar1'
 import {buildGround} from './surveyor-ground.js?v=perf10'
 

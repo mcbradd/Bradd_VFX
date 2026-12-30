@@ -14,7 +14,8 @@ const results={}
 try{
 for(const mode of ['old','new','samples','compile','fade','noKHR','noFloat','noMSAA','throw','mobile','rig']){
  const p=await b.newPage({viewport:mode==='mobile'?{width:390,height:844}:{width:1920,height:1080},hasTouch:mode==='mobile',reducedMotion:mode==='fade'||mode==='throw'?'no-preference':'reduce'})
- const errors=[]
+ const errors=[],loaded=[]
+ p.on('request',r=>{const u=new URL(r.url());if(/\/surveyor[^/]*\.js$/.test(u.pathname))loaded.push(u.pathname.split('/').pop()+u.search)})
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))})
  await p.addInitScript(mode=>{
@@ -103,7 +104,12 @@ for(const mode of ['old','new','samples','compile','fade','noKHR','noFloat','noM
  await p.waitForFunction(()=>document.querySelector('video').hidden||document.querySelector('#status').textContent.includes('unavailable'),null,{timeout:18000}).catch(()=>errors.push('timeout'))
  if(mode==='fade')await p.waitForTimeout(300)
  const r=await p.evaluate(()=>({...probe,live:!!document.querySelector('canvas.live'),preview:!document.querySelector('video').hidden}))
- results[mode]={...r,errors}
+ if(mode!=='old'){
+  assert.equal(loaded.length,10)
+  assert.equal(new Set(loaded).size,10)
+  for(const file of ['surveyor.js','surveyor-body.js'])assert(loaded.includes(file+'?v=finish45'))
+ }
+ results[mode]={...r,errors,loaded}
  console.log(mode,{...r,links:r.links.length},errors)
  fs.writeFileSync(output,JSON.stringify(results))
  const ok=mode==='throw'?r.hit&&r.preview&&!r.live&&errors.some(e=>e.includes('injected compile failure')):

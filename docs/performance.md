@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iteration 43
+
+[Surveyor finish maps and rejected scene changes](perf-iteration43.md) compares working memory, startup, GPU timing and full-resolution image tests.
+
 ## Iteration 42
 
 [Stable film layout and rejected compression trials](perf-iteration42.md) covers streaming HTML, exact texture restoration, Tide Pools CPU costs and Redline shader differences.
