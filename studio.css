@@ -414,3 +414,12 @@
   [data-suite=terrain] {--mast:48px}
   [data-suite=classroom] {--mast:58px}
 }
+
+@keyframes record-blink {60%,100% {opacity:0}}
+@media (prefers-reduced-motion:no-preference) {
+  .status > b:has(+ #mode),
+  .show #status::before,
+  .loading:has(button[hidden]) [data-status]::before {
+    animation:record-blink 1.2s step-end infinite;
+  }
+}

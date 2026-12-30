@@ -84,9 +84,7 @@ header nav a:not(.contact){display:inline-flex;min-height:44px;align-items:cente
  a:hover,button:hover{color:var(--signal)}
  .open:hover,#play:hover,#loopToggle:hover{background:var(--signal);color:#090a0b}
 }
-@keyframes record-blink{60%,100%{opacity:0}}
 @media(prefers-reduced-motion:no-preference){
- .status.is-live b{animation:record-blink 1.2s step-end infinite}
  a,button,img,.portraits,#projects svg,#projects h2{transition:color .16s,background .16s,transform .24s,translate .2s}
  #projects a:hover>img,#projects a:hover .portraits{transform:scale(1.05)}
 }
