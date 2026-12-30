@@ -246,6 +246,9 @@ async function sound(browser){
   const reel=page.locator('#reel video')
   assert.equal(await reel.evaluate(video=>video.muted),false)
   await reel.evaluate(video=>video.muted=true)
+  // volumechange is queued by the browser and may arrive after Escape.
+  await page.waitForFunction(()=>!document.querySelector('#reel .nativeMute')||
+    localStorage.getItem('Bradd_VFX.muted')==='true')
   await page.keyboard.press('Escape')
   await page.evaluate(()=>document.querySelector('[data-open=reel]').click())
   assert.equal(await reel.evaluate(video=>video.muted),true)
