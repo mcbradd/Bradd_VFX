@@ -3,7 +3,7 @@ const {min,max,abs}=Math, stride=10
 const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
 // Rebuild with tools/compress_rosso.py after packing the original mesh.
-const meshDigest='427cddb1c9588cc97083a52f4ac041af48122c5f38412ac21a3975e118db3b6c'
+const meshDigest='4bb8264967668dd4f1a512eebe269654838599b07b2405aaf8971e21bd5a833c'
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
     const hash=await crypto.subtle.digest('SHA-256',buffer)
@@ -285,7 +285,7 @@ vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water,float footprint,bool clos
    slope-=sign(det)*grad/max(abs(det),1.e-8);
  }
  vec3 perturb=carBasis()*slope;
- return normalize(N+wet*(perturb-N*dot(perturb,N)));
+ return normalize(N+wet*(glass?1.:.46)*(perturb-N*dot(perturb,N)));
 }
 // Thin laminated canopy. The two glass interfaces are locally parallel,
 // so the emerging ray is parallel to the incident ray with a small offset.
@@ -383,7 +383,7 @@ void main(){
    vec3 p=autoRaw;
    vec3 bump=vec3(n(p*39.),n(p.zxy*43.+12.),n(p.yzx*37.+41.))-.5;
    flakes=n(p*243.);
-   bump=.014*bump+.011*resolved*(vec3(flakes,n(p.yzx*198.),n(p.zxy*210.))-.5);
+   bump=.004*bump+.003*resolved*(vec3(flakes,n(p.yzx*198.),n(p.zxy*210.))-.5);
    bump=carBasis()*bump;
    enamel=normalize(N+bump-N*dot(N,bump));
  }
@@ -419,8 +419,11 @@ void main(){
    rough=.28+.12*dirt;
    fill=max(fill,.65);
  }else if(m==1){
-   base=vec3(.34,.0018,.004)*(1.+.29*(flakes-.5)*resolved);
-   rough=clamp(.23+.25*(dirt-.5)+.31*spray,.14,.64);
+   // Deep transparent red over metallic ground. At grazing incidence
+   // the longer path through the tint absorbs more of the substrate.
+   float face=sat(dot(enamel,V));
+   base=vec3(.245,.0007,.0021)*(.32+.68*face);
+   rough=.105+.035*dirt+.19*spray;
  }else if(glass){
    base=vec3(0.);
    rough=.12;
@@ -459,12 +462,40 @@ void main(){
  float stripWidth=.035+.34*rough*rough;
  vec3 strips=vec3(1.,.83,.73)*(.14+.86*sq(R.z))*
    (exp(-sq((R.y-.36)/stripWidth))+.52*exp(-sq((R.y-.73)/stripWidth)))*(.09/stripWidth);
+ // Two narrow luminous rails and the broad garage opening reflected
+ // in the polished clearcoat. Filter their edges by the pixel footprint.
+ float filterWidth=clamp(.5*fwidth(reflect(-V,enamel).y),.002,.055);
+ if(m==1){
+   vec3 ray=reflect(-V,enamel);
+   float w=.008+filterWidth+.10*rough*rough;
+   float rail=ray.y-.315+.058*ray.x+.025*autoWorld.y;
+   float line=exp(-sq(rail/w))+.24*exp(-sq((rail-.056)/w));
+   float opening=smoothstep(.46-w,.46+w,ray.y)*(1.-smoothstep(.49,.78,ray.y));
+   // Limit the reflected sources to their spans along the service bay.
+   float sideWindow=smoothstep(.19,.62,abs(ray.x))*(1.-smoothstep(.57,.94,abs(ray.z)));
+   float overhead=smoothstep(-.38,.29,ray.z);
+   strips=vec3(.78,.9,1.)*(line*.05/w*sideWindow+opening*1.21*overhead);
+   strips+=vec3(1.,.07,.035)*1.15*exp(-sq((ray.y-.08+.14*ray.z)/(.026+w)))
+           *smoothstep(-.16,.5,-ray.x);
+ }
  vec3 c=(1.-spec)*base*skyIrradiance(N)+spec*(env+strips);
  vec3 keyDir=normalize(vec3(.45,.79,.41));
  vec3 edgeDir=normalize(vec3(-.63,.53,.56));
  c+=vec3(1.48,1.37,1.29)*serviceLight(base,f0,rough,N,V,keyDir);
  c+=vec3(.82,1.02,1.32)*serviceLight(base,f0,rough,N,V,edgeDir);
  c+=vec3(.68,.78,.94)*serviceLight(base,f0,rough,N,V,normalize(vec3(.21,.72,-.66)));
+ if(m==1){
+   // Broad, tinted flake lobe below the neutral dielectric reflection.
+   // Keep the flake normals beneath the water and clearcoat interfaces.
+   vec3 metal=vec3(.32,.004,.002)*(1.+.38*resolved*(flakes-.5));
+   vec3 reflected=reflect(-V,enamel);
+   float visibility=sq(1.-spec.r)*(1.-.7*spray);
+   vec3 ground=metal*(.25*skyRadiance(reflected,.36)+.075*strips);
+   ground+=serviceLight(vec3(0.),metal,.37,enamel,V,keyDir);
+   ground+=.72*serviceLight(vec3(0.),metal,.41,enamel,V,edgeDir);
+   ground+=.57*serviceLight(vec3(0.),metal,.41,enamel,V,normalize(vec3(.21,.72,-.66)));
+   c+=ground*visibility;
+ }
  c+=apronBounce(autoWorld,N)*(base*(1.-spec)+spec);
  // Low service lights on both sides of the lane graze the wheel bevels.
  // The body shadow and the barrel restrict their reach into each wheel.
@@ -538,7 +569,7 @@ void main(){
  }
  if(m==1||glass){
    float filmNoise=n(autoRaw*vec3(7.,21.,9.))-.5;
-   c*=1.+.16*filmNoise;
+   c*=1.+(glass?.16:.035)*filmNoise;
    // Cool wet pavement return on the lower flanks.
    c+=vec3(.007,.009,.014)*(1.-up)*ao;
    c=mix(c,vec3(.041,.032,.027),spray*sq(dirt)*.38);

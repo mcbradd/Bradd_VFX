@@ -1,9 +1,9 @@
 import {nightMap,nightGLSL} from './redline-light.js?v=1'
-import {rainSurface} from './redline-rain.js?v=2'
+import {rainSurface} from './redline-rain.js?v=3'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlineMotion, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=15'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=28'
-import {fxLayers} from './redline-fx.js?v=21'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=29'
+import {fxLayers} from './redline-fx.js?v=22'
 import {createExposure} from './redline-post.js?v=9'
 
 // World coordinates are metres. The garage and the motorway are deliberately

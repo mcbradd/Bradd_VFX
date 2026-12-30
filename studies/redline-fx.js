@@ -890,7 +890,7 @@ void main(){
  vec2 ndc=.5*(p.xy/p.w+q.xy/q.w);
  for(int i=0;i<4;i++){
    float u=float(i%2);
-   vec3 source=centerLamp?centerGuide(u):tailStripe(side,u,i<2?1.:-1.);
+   vec3 source=front==1?headGuide(side,float(i+1)/5.):centerLamp?centerGuide(u):tailStripe(side,u,i<2?1.:-1.);
    vec4 lensPoint=project(carToWorld(source));
    stripes[i]=(lensPoint.xy/max(.1,lensPoint.w)-ndc)*frame()*(.5*z/lens());
  }
@@ -922,6 +922,10 @@ void main(){
  float r=length(v);
  vec3 light;
  if(front==1){
+   // Follow the projected bends instead of drawing a second straight
+   // emitter across the painted lip above the intake.
+   r=min(stripeDistance(-span,stripes[0]),stripeDistance(stripes[3],span));
+   for(int i=0;i<3;i++)r=min(r,stripeDistance(stripes[i],stripes[i+1]));
    float beam=.805*lamp*smoothstep(.0,.053,lamp)*(1.+.29*smoothstep(14.,14.26,shotTime)-.13*smoothstep(14.33,14.4,shotTime));
    beam+=.108*smoothstep(14.,14.245,shotTime)*(1.-smoothstep(14.28,14.37,shotTime));
    beam*=1.-.38*smoothstep(1.3,3.84,shotTime)*(1.-smoothstep(4.89,6.25,shotTime));
