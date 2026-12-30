@@ -66,6 +66,8 @@ The fictional Voltara No. 27 livery uses a mipmapped coverage atlas projected in
 
 The night lighting functions in `redline-light.js` evaluate the environment BRDF, diffuse irradiance and direct GGX response. The sky also contributes to the street, wet apron, markings, spray and rain. Additive source glow, optical effects and diagnostic modes remain separate from material lighting. The construction test compares the same camera and exposure with the sky probe present and blacked out, checking the response of the car paint, glass, tires, calipers, rims and discs.
 
-The road shader uses the car's silt colors for two channels of shoulder runoff. Granular deposits interrupt the wet reflections, with thin spots along old ruts and paired tire tracks. Motorway cars, lamp reflections and guardrail illumination share a 150 m repeat at 10 m/s. All traffic stays in fixed lanes beyond the hatched zone.
+The road shader uses the car's silt colors for two channels of shoulder runoff. Granular deposits interrupt the wet reflections, with thin spots along old ruts and paired tire tracks. Motorway cars, lamp reflections and guardrail illumination share a 210 m repeat at 14 m/s. The only traffic lane runs between the outer guardrail and the solid line at lateral station −9.34 m. A 40 cm concrete divider separates the lane from the apron. Cars pass the camera before wrapping.
+
+The elevated train uses perpendicular ray intersections for the carriage sides and ends. The trailing end has red marker lights and a central exit door. Check the passing traffic around 6.2 and 9.7 seconds and the rear of the train around 11.25 seconds.
 
 The force solver retains the original tire angles. For display and shutter sampling, each wheel's angular travel scales to the nearest complete revolution over 15 seconds. This keeps the parked frames still and the asymmetric wheel details aligned across the cut. Run `node studies/tests/redline-motion.mjs` to check both ends of the loop.

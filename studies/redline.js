@@ -150,14 +150,55 @@ vec3 streetView(vec3 eye,vec3 dir,vec3 back){
        c+=vec3(.003)*slit(gap-1.37,.012,.019);
        c*=1.-.46*slit(gap-1.59,.08,.027);
      }
-     // A train crosses above the concrete parapet. The dark sill and
-     // carriage roof bracket the warm band of illuminated windows.
-     float train=mod(p.x-shotTime*5.23+65.,15.*5.23)-65.;
-     if(gap<0.&&gap> -1.36&&train< -6.8&&train> -57.){
-       c=vec3(.004,.004,.005);
-       c+=vec3(.014)*exp(-sq((gap+1.27)*20.));
-       c+=vec3(.56,.55,.53)*slit(gap+.75,.099,.037)*slit(band(train,.295),.086,.042)*
-         smoothstep(.14,.28,band(train,2.22))*(.16+1.17*hash(floor(train*3.4)));
+     // The track follows the diagonal deck. Along and depth are scaled
+     // by sqrt(2) in opposite directions. Intersect the side and both
+     // ends independently so the nearest wall hides the other faces.
+     if(gap<0.){
+       float du=.5*(r.x-r.y),dd=-crossPlane;
+       float sideT=t+.58/dd;
+       float along=p.x+du*(sideT-t);
+       float period=15.*5.23;
+       float u=mod(along-shotTime*5.23+57.,period);
+       float hit=sideT;
+       float across=0.;
+       bool endWall=u>50.2;
+       if(endWall&&abs(du)>.0001){
+         hit+=(du>0.?period-u:50.2-u)/du;
+         across=(hit-sideT)*dd/4.24;
+       }
+       float station=along+du*(hit-sideT);
+       float h=eye.y+dir.y*hit-(5.71-.012*station);
+       float edge=abs(across-.5);
+       float roof=2.23-3.8*sq(max(0.,edge-.32));
+       if((!endWall||(across>0.&&across<1.))&&h>0.&&h<roof){
+         float belt=slit(h-.57,.042,.026);
+         float trim=slit(h-roof+.12,.032,.04);
+         if(!endWall){
+           float bay=band(u-1.15,2.31);
+           float window=slit(bay,.71,.065)*slit(h-1.21,.36,.055);
+           float join=band(u,12.55);
+           c=vec3(.014,.017,.022)+vec3(.027)*trim+vec3(.17,.038,.016)*belt;
+           c+=vec3(.51,.45,.34)*window*(.43+.56*hash(91.+floor(u/2.31)));
+           c*=1.-.84*slit(join,.063,.03);
+         }else{
+           // Brushed end panel, recessed exit door, gasket, glazing,
+           // kick plate, paired marker lamps and a narrow roof return.
+           float door=slit(edge,.156,.012)*slit(h-.96,.91,.045);
+           float seal=slit(edge,.193,.015)*slit(h-.97,.97,.04);
+           float pane=slit(edge,.112,.012)*slit(h-1.31,.32,.04);
+           float cab=slit(edge-.332,.092,.017)*slit(h-1.31,.29,.05);
+           c=vec3(.078,.088,.104)*(.68+.32*across)+.068*trim;
+           c+=vec3(.18,.034,.012)*belt;
+           c*=1.-.94*seal;
+           c+=door*vec3(.034,.043,.056)+pane*vec3(.48,.39,.26);
+           c+=door*.12*slit(h-.22,.07,.024);
+           c*=1.-.91*cab;
+           c+=.022*cab*smoothstep(.99,1.6,h);
+           vec2 lamp=vec2((edge-.357)*3.,h-.68);
+           c+=(du>0.?vec3(1.,.009,.002):vec3(.74,.79,.86))*
+              (3.8*exp(-dot(lamp,lamp)*49.)+.34*exp(-dot(lamp,lamp)*7.));
+         }
+       }
      }
      // The underside extends along the crossing rather than ending
      // on the parapet face. Intersect the lower deck and its joists.
@@ -220,19 +261,20 @@ vec3 streetView(vec3 eye,vec3 dir,vec3 back){
  c+=vec3(.009,.009,.012)*sq(cloud(dir*vec3(33.,25.,36.)+.071*time))*smoothstep(0.,.08,height)*(1.-.85*panel);
  return c;
 }
-// Fixed motorway lanes. Each car crosses 150 m per loop, entering from
-// distant fog and leaving sight before the hatched apron begins at -23.7 m.
+// The single through lane is bounded by the outside rail at -12.25
+// and the solid stripe at -9.34. Wrap well behind the passing camera.
+const float laneOffset=10.795;
 float trafficStation(int i){
- return -178.+150.*fract(shotTime/15.+(i==0?.80:i==1?.46:.12));
+ return -150.+210.*fract(shotTime/15.+(i==0?.60:i==1?.26:.935));
 }
 float trafficVisibility(float z){
- return smoothstep(-174.,-120.,z)*(1.-smoothstep(-57.,-30.,z));
+ return smoothstep(-150.,-102.,z)*(1.-smoothstep(42.,60.,z));
 }
 vec3 roadside(vec3 ro,vec3 ray,float end,vec3 background){
  vec2 o=lane(ro.xz),v=lane(ray.xz);
  if(v.x>=-.0001)return background;
  float t=(-12.25-o.x)/v.x,z=o.y+t*v.y,y=ro.y+t*ray.y;
- if(t>0.&&t<end&&z< -4.3&&y<.91&&y>=0.){
+ if(t>0.&&t<end&&y<.91&&y>=0.){
    if(y<.16||abs(y-.43)<.068||abs(y-.81)<.09||band(z,1.32)<.069){
    float sweep=0.;
      for(int j=0;j<3;j++){
@@ -264,34 +306,64 @@ vec3 roadside(vec3 ro,vec3 ray,float end,vec3 background){
 // than one pixel in the mirrored texture at most camera distances.
 vec3 traffic(vec3 eye,vec3 dir,bool wet,float ripple,inout float cover){
  vec2 o=lane(eye.xz),r=lane(dir.xz);
- if(r.y>=-.5)return vec3(0.);
+ if(r.x>=0.||o.x< -9.34||(wet&&r.y>=-.05))return vec3(0.);
  vec3 c=vec3(0.);
  for(int i=0;i<3;i++){
    float z=trafficStation(i),visibility=trafficVisibility(z);
    if(visibility<=0.)continue;
-   vec3 prior=c;
-   float t=(z-o.y)/r.y;
+   // The near flank runs from the front bumper to the tail lamps.
+   // Keep it in view as the car passes across a grazing sightline.
+   float side=(-laneOffset+.96-o.x)/r.x;
+   float depth=z-(o.y+side*r.y),h=eye.y+side*dir.y;
+   if(!wet&&depth>=0.&&depth<4.45&&h>=0.&&h<1.53){
+     float cabin=smoothstep(.89,1.9,depth)*(1.-smoothstep(3.37,4.28,depth));
+     float roof=.79+.65*cabin;
+     float tire=length(vec2(abs(depth-2.21)-1.38,h-.318));
+     float wheel=slit(tire,.304,.028);
+     float panel=smoothstep(.15,.21,h)*slit(h,roof,.042);
+     float glass=smoothstep(.85,.94,h)*(1.-slit(depth-2.52,.044,.026));
+     vec3 flank=vec3(.026,.033,.042)*(1.-.87*glass);
+     flank+=.061*slit(h-.77,.015,.035)+.036*slit(h-roof,.022,.023);
+     flank+=vec3(.42,.076,.008)*slit(depth-.19,.11,.04)*slit(h-.62,.038,.03);
+     flank+=vec3(.75,.012,.004)*slit(depth-4.32,.10,.03)*slit(h-.68,.049,.03);
+     flank=mix(flank*min(1.,panel),vec3(.003+.054*slit(tire,.185,.02)),wheel);
+     cover=max(cover,visibility*max(wheel,min(1.,panel)));
+     c+=visibility*flank;
+   }
+   if(abs(r.y)<.001)continue;
+   bool rear=r.y>0.;
+   float t=(z-(rear?4.45:0.)-o.y)/r.y;
    if(t<=0.)continue;
-   float laneOffset=i==1?-1.86:1.74;
    vec2 q=vec2(o.x+t*r.x+laneOffset,eye.y+t*dir.y);
+   if(abs(q.x)>4.)continue;
+   vec3 prior=c;
    float width=abs(q.x);
-   float lampY=i==0?.346:.62;
+   float lampY=rear?.68:.62;
+   // The windshield is set back from the front bumper. Close the
+   // projected space between the windshield and the near A-pillar.
+   if(!wet&&q.y>.76){
+     float glassT=t+(rear?.99:1.82)/abs(r.y);
+     float gx=abs(o.x+glassT*r.x+laneOffset),gy=eye.y+glassT*dir.y;
+     float windshield=slit(gx,.91,.04)*slit(gy-1.1,.316,.03);
+     cover=max(cover,visibility*windshield);
+     c+=vec3(.009,.012,.017)*windshield;
+   }
    if(!wet){
       // The bumper, wheel arches and raked glass sit ahead of the
       // background. Attenuate distant light before adding lamp scatter.
       float shoulder=1.-smoothstep(.72,1.08,width);
-      float roof=1.43-.45*smoothstep(.52,.94,width);
+      float roof=.85+.06*shoulder;
       float bumper=.13-.16*smoothstep(.63,.79,width);
       float panel=slit(width,.96,.14)*smoothstep(bumper-.04,bumper+.03,q.y)*
                   (1.-smoothstep(roof-.04,roof+.06,q.y));
       float grille=slit(q.y-.41,.16,.04)*slit(width,.49,.035);
-      float glass=smoothstep(.92,1.12,q.y);
+      float glass=smoothstep(.78,.92,q.y);
       float gloss=slit(q.y-.91,.022,.044)+slit(q.y-roof+.03,.013,.032);
       float arch=slit(width-.96,.05,.023);
       float post=slit(width-.65,.028,.036)*glass;
       float wheel=slit(width-.84,.145,.06)*slit(q.y-.14,.14,.05);
       float shadow=exp(-sq(width*.79)-sq(q.y*8.));
-      cover=max(cover,visibility*max(panel*.86,max(wheel,.7*shadow)));
+      cover=max(cover,visibility*max(panel,max(wheel,.7*shadow)));
       vec3 hood=normalize(vec3(freeway.x,.14+.65*glass,freeway.y));
       vec3 body=skySurface(vec3(.10,.12,.14),vec3(.04),.37,hood,-dir)*(.7+.48*glass-.46*grille);
       body+=vec3(.046,.057,.068)*gloss*(.48+.52*shoulder);
@@ -322,7 +394,8 @@ vec3 traffic(vec3 eye,vec3 dir,bool wet,float ripple,inout float cover){
      float hi=exp(-sq(q.x*5.1)-sq(q.y*7.2));
      float halo=exp(-sq(q.x*2.41)-sq(q.y*3.67));
      float haze=exp(-sq(q.x*.94)-sq(q.y*1.21));
-     c+=vec3(.94,.97,1.)*(5.1*hi+.82*halo+.138*haze);
+     vec3 lamp=rear?vec3(.42,.004,.001):vec3(.94,.97,1.);
+     c+=lamp*(5.1*hi+.82*halo+.138*haze)*smoothstep(.03,.64,abs(r.y));
      c+=vec3(.116,.112,.109)*exp(-sq((width-1.69)*1.37)-sq((above-.12)*4.4));
      c+=vec3(.106,.118,.137)*exp(-sq(q.x*.72)-sq(q.y*10.4));
    }
@@ -520,7 +593,7 @@ float paintLines(vec2 local){
  if(z< -6.8&&s> -9.34&&s<.06&&taper<0.&&z> -23.7)mainLine+=hatch;
  mainLine+=slit(taper,.106,.02)*step(-9.34,s)*step(s,.06);
  if(z< -23.57)mainLine+=laneMark;
- return sat(mainLine+dashed)*(1.-smoothstep(-5.7,-3.8,z))*smoothstep(-50.,-24.,z);
+ return sat(slit(s+9.34,.052,aa)+sat(mainLine+dashed)*(1.-smoothstep(-5.7,-3.8,z))*smoothstep(-50.,-24.,z));
 }
 vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float range=length(p-eyePos);
@@ -716,7 +789,7 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float cover=0.;
  // The wet lane breaks into isolated glints at steeper incidence.
  float falloff=1.-smoothstep(.105,.177,-dir.y);
- float laneWet=smoothstep(10.,19.,range);
+ float laneWet=smoothstep(1.,6.,range)*smoothstep(9.27,9.43,-roadUV.x);
  c+=traffic(eyePos,dir,true,roughness,cover)*mix(.16,.68,micro)*falloff*laneWet;
  // Traffic scours the lane markings down to the underlying aggregate.
  float paintLoss=smoothstep(.16,.43,.68*grit+.41*grain+.57*wetSpot);
@@ -917,11 +990,34 @@ void main(){
      color+=vec3(.92,.94,1.)*(1.9*exp(-dot(lamp,lamp)*62.)+.078*exp(-dot(lamp,lamp)*4.));
    }
  }
- if(!faced&&ground>31.){
+ if(!faced){
    float cover=0.;
-   vec3 cars=traffic(ro,dir,false,0.,cover);
-   float visibility=smoothstep(31.,48.,ground);
-   color=color*(1.-cover*visibility)+cars*visibility;
+   // The road pass already projects the lamps onto the wet lane.
+   vec3 cars=mirrored==0?traffic(ro,dir,false,0.,cover):vec3(0.);
+   color=color*(1.-cover)+cars;
+   // Continuous low concrete separator on the apron side of the stripe.
+   // Intersect after traffic to occlude tires and reflected headlights.
+   vec2 o=lane(ro.xz),r=lane(dir.xz);
+   if(r.x<-.001&&o.x> -9.03){
+     float face=(-9.03-o.x)/r.x;
+     float cap=ro.y<=.4?0.:(dir.y<0.?(.40-ro.y)/dir.y:1e6);
+     float hit=max(face,cap);
+     float y=ro.y+dir.y*hit,z=o.y+r.y*hit;
+     if(hit<ground&&o.x+r.x*hit> -9.29&&y>=0.&&y<=.401){
+       float returnLight=0.;
+       for(int j=0;j<3;j++){
+         float ahead=z-trafficStation(j);
+         returnLight+=exp(-sq((ahead-4.)*.21))*smoothstep(-2.,1.,ahead);
+       }
+       float joint=1.-.62*slit(band(z,3.6),.019,.019);
+       float aggregate=.74+.46*n(vec3(z*11.,y*17.,4.));
+       float bevel=smoothstep(.35,.4,y);
+       vec3 concrete=vec3(.022,.024,.029)*aggregate*joint*(.46+.62*y+bevel);
+       concrete+=vec3(.081,.086,.092)*bevel*returnLight;
+       concrete+=vec3(.59,.27,.04)*slit(y-.29,.039,.02)*slit(band(z,7.2),.087,.035)*(.24+returnLight);
+       color=mix(concrete,color,smoothstep(60.,125.,hit));
+     }
+   }
  }
  float mist=cloud(dir*vec3(17.,16.,23.)+vec3(.034*time,0.,0.));
  // Diffusion through the thin, suspended mist at long distances obscures
