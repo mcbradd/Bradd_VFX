@@ -51,7 +51,11 @@ On seed 42 in Scurry, the browser test samples 48 m every 5 cm. It found opposit
 
 ## Streaming the ground
 
-The [surface](../studies/lab/surveyor-ground.js) reuses six 4 m strips. Sample noise in world coordinates, store vertices near the local origin and remove whole texture repeats before uploading UVs. Estimate both sides of a seam with the same centred difference. A larger expanding grid blends two adjacent ridge samples over the next strip. Reuse the second sample after crossing the boundary. This avoids replacing the entire skyline at once. Rock clusters use shared instanced geometry. The larger decorative instances stay outside the walking corridor. Inside the lane, exposed blocks are built directly into the height field. Small stones are decorative and can intersect a shoe.
+The [surface](../studies/lab/surveyor-ground.js) streams twenty 4 m strips. Each strip owns the full cross-section, with 12.5 cm spacing through the walking lane and wider spacing across the flanks. Vertices, shading, texture coordinates and stone transforms stay attached to their world locations. Only the strip translation changes during travel. Recycle the trailing strip at the far end of the course. Use the same centred difference for normals on both sides of each join. Beyond the strips, a separate mountain silhouette stays fixed along the travel axis.
+
+**Crawling terrain regression.** Blending heights and normals between two camera-relative grids made ridges ripple beneath a world-mapped texture. To detect that failure, track the same five world positions through forward travel, a strip crossing and a reverse seek, then repeat 100 km from the origin. The [browser check](../tools/check-surveyor.py) compares ray-hit heights, normals, texture phase modulo whole repeats and vertex colours. A still frame alone cannot detect this motion.
+
+Rock clusters use shared instanced geometry. The larger decorative instances stay outside the walking corridor. Inside the lane, exposed blocks are built directly into the height field. Small stones are decorative and can intersect a shoe.
 
 ## Metal, light and optics
 

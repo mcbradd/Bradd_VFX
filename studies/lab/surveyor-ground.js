@@ -7,6 +7,16 @@ const center = width/2
 const textureScale = 3.2
 const rows = span/step
 const cols = width/step
+// Expand the sample spacing only across the route. Every row, including
+// both distant flanks, belongs to one fixed world Z for its entire life.
+const flank=30
+const columns=cols+2*flank
+const stripCount=20
+const gridX=Array.from({length:columns+1},(_,i)=>{
+  const k=i-flank
+  const extra=Math.max(0,-k,k-cols)
+  return k*step-center+Math.sign(k-cols/2)*72*(extra/flank)**2.4
+})
 const lerp = (a,b,t) => a+(b-a)*t
 function smooth(edge, end, x) {
   const t = Math.max(0, Math.min(1,(x-edge)/(end-edge)))
@@ -137,7 +147,7 @@ function writeVertex(geometry,index,x,z,localZ,y,settings,uvOrigin) {
   attr.position.setXYZ(index,x,y,localZ)
   attr.uv.setXY(index,x/textureScale,uvOrigin-z/textureScale)
   const value = 1 + .26*noise(x*.58,z*.49,settings.seed+17) + .21*noise(x*1.82,z*1.77,settings.seed+3)
-  const albedo=value*(1.045-.21*smooth(7.5,15,Math.max(Math.abs(x),Math.abs(localZ))))
+  const albedo=value*(1.045-.21*smooth(7.5,15,Math.abs(x)))
   attr.color.setXYZ(index,albedo,albedo,albedo)
 }
 function finishGrid(geometry) {
@@ -176,7 +186,7 @@ function scatter(tile,origin,settings) {
     const x = (sample(1)-.5)*width, z = sample(2)*span
     const scale = sample(3)
     const size = i<420 ? .014+.39*Math.pow(scale,8) : .007+.042*scale*scale
-    const corridor = Math.abs(x-route(origin+z,settings).x)<3.35
+    const corridor = size>.042 && Math.abs(x-route(origin+z,settings).x)<3.35
     const patch = noise(x*.88,(origin+z)*.86,seed+31)
     if (sample(4)>rocks*(1.15+patch*.54) || (corridor && size>.042)) continue
     const batch = tile.stones[i%3 + (size>.096 ? 3 : 0)]
@@ -198,7 +208,7 @@ function scatter(tile,origin,settings) {
     const startZ = Math.max(0,Math.ceil((z-extent)/step))
     const endZ = Math.min(rows,Math.floor((z+extent)/step))
     for (let j=startZ;j<=endZ;j++) for (let k=startX;k<=endX;k++) {
-      const index = j*(cols+1)+k
+      const index = j*(columns+1)+k+flank
       const distance = Math.hypot(k*step-center-x,j*step-z)
       const shade = colors.getX(index)*(.62+.38*smooth(.5*radius,extent,distance))
       colors.setXYZ(index,shade,shade,shade)
@@ -224,9 +234,9 @@ export async function buildGround(parent,settings) {
   const rock = mat(0xd8d4cc,0,.89,{map,normalMap,vertexColors:true})
   rock.normalScale.setScalar(1.27)
   const shapes = [12,37,51,12,37,51].map((seed,i)=>makeRock(seed,i<3?1:3))
-  const tiles = Array.from({length:6},()=>{
+  const tiles = Array.from({length:stripCount},()=>{
     const group = new T.Group()
-    const ground = new T.Mesh(surfaceGrid(cols,rows),sand)
+    const ground = new T.Mesh(surfaceGrid(columns,rows),sand)
     ground.castShadow = ground.receiveShadow = true
     group.add(ground)
     const stones = shapes.map((geometry,i)=>{
@@ -236,162 +246,121 @@ export async function buildGround(parent,settings) {
       return batch
     })
     parent.add(group)
-    return {group,ground,stones,origin:NaN}
+    const outcrops=new T.InstancedMesh(shapes[2],rock,54)
+    outcrops.receiveShadow=true
+    group.add(outcrops)
+    return {group,ground,stones,outcrops,origin:NaN}
   })
 
-  // Surround the active strips with an expanding square grid. The inner edge
-  // follows the same samples as the floor, and the outer edge forms the skyline.
-  const rings = 54, sides = 4*cols
-  const horizon = new T.Mesh(surfaceGrid(sides,rings),sand)
-  horizon.receiveShadow = true
-  parent.add(horizon)
-  const next = surfaceGrid(sides,rings)
-  const outcrops = new T.InstancedMesh(shapes[2],rock,1225)
-  outcrops.receiveShadow = true
-  parent.add(outcrops)
-  const placements = []
-  const pivot = new T.Object3D()
-  const tone = new T.Color()
-
-  // World-space groups remain attached to the same patch of ground on a seek.
-  function scatterDistant(base) {
-    placements.length = 0
-    for (let i=-7;i<=7;i++) for (let j=-7;j<=7;j++) {
-      const worldZ = base/span+j
-      const sample = n => hash(i*31+n,worldZ,settings.seed+19)
-      const x = (i+sample(0)-.5)*span
-      const z = (worldZ+sample(1)-.5)*span
-      if (sample(2)>settings.rocks*.76) continue
-      for (let k=0;k<7;k++) {
-        const spread = 1.8*sample(3+k*3)
-        const angle = sample(4+k*3)*Math.PI*2
-        const size = (.08+.58*sample(5+k*3)**2)*(k ? .45 : 1.1)
-        const px = x+Math.cos(angle)*spread, pz = z+Math.sin(angle)*spread
-        if (Math.abs(px)<3.4 && size>.11) continue
-        placements.push({x:px,z:pz,size,angle,shade:.48+sample(6+k*3)*.53})
-      }
-    }
-  }
-
-  // Sample the expanding grid's current triangles for the boulder bases.
-  function distantHeight(x,z,radius) {
-    const row = rings*Math.sqrt((radius-7.75)/76)
-    const j = Math.floor(row)
-    const r0 = 7.75+76*(j/rings)**2, r1 = 7.75+76*((j+1)/rings)**2
-    const v = (radius-r0)/(r1-r0)
-    const q = z===radius ? x : x===radius ? -z : z===-radius ? -x : z
-    const side = z===radius ? 0 : x===radius ? 1 : z===-radius ? 2 : 3
-    const column = (side+.5+.5*q/radius)*cols
-    const i = Math.min(sides-1,Math.floor(column)), u = column-i
-    const pos = horizon.geometry.attributes.position
-    const a = j*(sides+1)+i, b = a+sides+1
-    return (1-Math.max(u,v))*pos.getY(a)+Math.min(u,v)*pos.getY(b+1)
-      +Math.abs(u-v)*pos.getY(u>v?a+1:b)
-  }
-  function moveDistant(travel) {
-    outcrops.count = 0
-    for (const {x,z,size,angle,shade} of placements) {
-      const offset = z-travel
-      const radius = Math.max(Math.abs(x),Math.abs(offset))
-      if (radius<8.2 || radius>29) continue
-      const scale = size*1.18*smooth(8.2,10,radius)*(1-smooth(25,29,radius))
-      pivot.position.set(x,distantHeight(x,offset,radius)-.24*scale,offset)
-      pivot.rotation.set(.24,angle,.13)
-      pivot.scale.set(scale*1.21,scale*.82,scale)
-      pivot.updateMatrix()
-      outcrops.setMatrixAt(outcrops.count,pivot.matrix)
-      outcrops.setColorAt(outcrops.count++,tone.setRGB(shade,shade,shade))
-    }
-    outcrops.instanceMatrix.needsUpdate = true
-    if (outcrops.instanceColor) outcrops.instanceColor.needsUpdate = true
-    outcrops.computeBoundingSphere()
-  }
-  function backdrop(geometry,base) {
-    const uvOrigin = Math.floor(base/textureScale)
-    for (let j=0;j<=rings;j++) {
-      const t = j/rings, radius = 7.75+76*t*t
-      for (let i=0;i<=sides;i++) {
-        const side = Math.floor(i/cols)%4, p = (i%cols)/cols*2-1
-        const x = [p,1,-p,-1][side]*radius
-        const z = [1,-p,-1,p][side]*radius
-        const worldZ = z+base
-        const far = smooth(12,46,radius)
-        const ridge = noise(x*.062,worldZ*.062,settings.seed+56)
-        const crags = noise(x*.17,worldZ*.17,settings.seed+1)+.54*noise(x*.38,worldZ*.38,settings.seed+32)
-        const skirt = .12*(1-smooth(7.75,8.4,radius))
-        const erosion = noise(x*.75,worldZ*.75,settings.seed+13)
-        const rise = smooth(8,18,radius)*(1-far)*(.23*crags+.095*erosion)
-        const y = field(x,worldZ,settings)*(1-far) + rise + far*(.68+settings.relief*2.7)*(1.05+ridge+.61*crags+.17*erosion) - skirt
-        const index = j*(sides+1)+i
-        writeVertex(geometry,index,x,worldZ,z,y,settings,uvOrigin)
-        const exposure = noise(x*.26,worldZ*.25,settings.seed+23)
-        const shade = Math.max(.052,.62+.82*crags+.45*erosion+.36*ridge+.45*exposure)
-        const color = geometry.attributes.color
-        const value = color.getX(index)*lerp(1,shade,smooth(8,16,radius))
-        const distance = smooth(8,16,radius)
-        color.setXYZ(index,value,value*(1+.07*distance),value*(1+.16*distance))
-      }
+  // Treat the remote skyline like the stars. Its angular silhouette stays
+  // fixed, while all traversable terrain retains full world-space parallax.
+  const segments=384,bands=20
+  const skyline=new T.Mesh(surfaceGrid(segments,bands),sand)
+  parent.add(skyline)
+  function buildSkyline(){
+    const geometry=skyline.geometry
+    for(let j=0;j<=bands;j++)for(let i=0;i<=segments;i++){
+      const t=j/bands,a=i/segments*Math.PI*2,r=55+45*t
+      const x=r*Math.sin(a),z=r*Math.cos(a)
+      const ridge=noise(x*.054,z*.054,settings.seed+56)
+      const crags=noise(x*.17,z*.17,settings.seed+1)+.4*noise(x*.38,z*.38,settings.seed+32)
+      const y=lerp(-6,(.68+settings.relief*2.7)*(1.53+ridge+.54*crags),smooth(0,.8,t))
+      const index=j*(segments+1)+i
+      writeVertex(geometry,index,x,z,z,y,settings,0)
+      const color=geometry.attributes.color
+      const value=color.getX(index)*Math.max(.045,.49+1.28*crags+.41*ridge)
+      color.setXYZ(index,value,value*1.13,value*1.42)
     }
     finishGrid(geometry)
   }
-  // Interpolate the two cached ridge states. Each end of one interval is
-  // the start of the next, even after a seek or a change in walking speed.
-  const first = surfaceGrid(sides,rings)
-  let oldBase = NaN, oldSettings = '', lastTravel = NaN
+
+  function terrainY(x,z) {
+    const distance=Math.abs(x)
+    if(distance<=center)return field(x,z,settings)
+    const far=smooth(12,46,distance)
+    const ridge=noise(x*.062,z*.062,settings.seed+56)
+    const crags=noise(x*.17,z*.17,settings.seed+1)+.54*noise(x*.38,z*.38,settings.seed+32)
+    const erosion=noise(x*.75,z*.75,settings.seed+13)
+    const rise=smooth(8,18,distance)*(.23*crags+.095*erosion)
+    const hills=(.68+settings.relief*2.7)*(1.05+ridge+.61*crags+.17*erosion)
+    return far===1?hills:lerp(field(x,z,settings)+rise,hills,far)
+  }
+
+  // Scatter onto actual flank vertices, once per strip. Never rescale or
+  // reposition stones according to their distance from the moving camera.
+  const pivot=new T.Object3D()
+  const tint=new T.Color()
+  function flankRocks({outcrops,ground},origin){
+    const position=ground.geometry.attributes.position
+    outcrops.count=0
+    for(let i=0;i<54;i++){
+      const sample=n=>hash(i*7+n,origin,settings.seed+19)
+      if(sample(0)>settings.rocks*.74)continue
+      const edge=1+Math.floor(sample(1)*15)
+      const k=i%2 ? flank-edge : flank+cols+edge
+      const j=Math.floor(sample(2)*rows)
+      const scale=.075+.39*sample(3)**2
+      pivot.position.fromBufferAttribute(position,j*(columns+1)+k)
+      pivot.position.y-=.28*scale
+      pivot.rotation.set(.24,sample(4)*Math.PI*2,.13)
+      pivot.scale.set(scale*1.21,scale*.82,scale)
+      pivot.updateMatrix()
+      outcrops.setMatrixAt(outcrops.count,pivot.matrix)
+      outcrops.setColorAt(outcrops.count++,tint.setScalar(.48+sample(5)*.53))
+    }
+    outcrops.instanceMatrix.needsUpdate=true
+    if(outcrops.instanceColor)outcrops.instanceColor.needsUpdate=true
+    outcrops.computeBoundingSphere()
+  }
+
+  function buildStrip(tile,origin) {
+    const geometry=tile.ground.geometry
+    const {color,normal}=geometry.attributes
+    const uvOrigin=Math.floor(origin/textureScale)
+    for(let j=0;j<=rows;j++)for(let k=0;k<=columns;k++){
+      const x=gridX[k],z=j*step,worldZ=origin+z
+      const index=j*(columns+1)+k
+      writeVertex(geometry,index,x,worldZ,z,terrainY(x,worldZ),settings,uvOrigin)
+      if(Math.abs(x)<=center)continue
+      const distance=smooth(8,16,Math.abs(x))
+      const shade=Math.max(.045,.49+1.28*noise(x*.17,worldZ*.17,settings.seed+1)
+        +.72*noise(x*.75,worldZ*.75,settings.seed+13)+.68*noise(x*.26,worldZ*.25,settings.seed+23))
+      const value=color.getX(index)*lerp(1,shade,distance)
+      color.setXYZ(index,value,value*(1+.13*distance),value*(1+.42*distance))
+    }
+    finishGrid(geometry)
+    // Use the same world-space derivative on both sides of each join.
+    const n=new T.Vector3()
+    for(const j of [0,rows])for(let k=0;k<=columns;k++){
+      const x=gridX[k],z=origin+j*step
+      n.set(terrainY(x-step,z)-terrainY(x+step,z),2*step,
+        terrainY(x,z-step)-terrainY(x,z+step)).normalize()
+      normal.setXYZ(j*(columns+1)+k,n.x,n.y,n.z)
+    }
+    scatter(tile,origin,settings)
+    flankRocks(tile,origin)
+    tile.origin=origin
+  }
+
+  let oldSettings=''
   function update(travel) {
-    const base = Math.floor(travel/span)*span
-    const key = [settings.seed,settings.relief,settings.roughness,settings.rocks,settings.craters,settings.frequency,settings.elevation].join(',')
-    const changed = key!==oldSettings
-    if (changed || base!==oldBase) {
-      if (!changed && base===oldBase+span) {
-        for (const name of ['position','normal','color','uv']) {
-          first.attributes[name].array.set(next.attributes[name].array)
-        }
-      } else backdrop(first,base)
-      backdrop(next,base+span)
-      scatterDistant(base)
+    const base=Math.floor(travel/span)
+    const key=[settings.seed,settings.relief,settings.roughness,settings.rocks,settings.craters,settings.frequency,settings.elevation].join(',')
+    const changed=key!==oldSettings
+    if(changed){
       sand.normalScale.setScalar(.92+settings.roughness*1.15)
-      oldBase = base
-      oldSettings = key
+      buildSkyline()
     }
-    if (changed || travel!==lastTravel) {
-      const phase = (travel-base)/span
-      for (const name of ['position','normal','color','uv']) {
-        const dst = horizon.geometry.attributes[name]
-        const a = first.attributes[name].array, b = next.attributes[name].array
-        // UV offsets differ by a whole texture repeat at a strip boundary.
-        const repeat = name==='uv' ? Math.floor((base+span)/textureScale)-Math.floor(base/textureScale) : 0
-        for (let i=0;i<a.length;i++) {
-          const offset = repeat && i%2 ? repeat : 0
-          dst.array[i] = a[i]+(b[i]-a[i]-offset)*phase
-        }
-        dst.needsUpdate = true
-      }
-      moveDistant(travel)
-      lastTravel = travel
-    }
-    for (let i=-3;i<3;i++) {
-      const origin = base+i*span
-      const tile = tiles[((origin/span)%6+6)%6]
-      tile.group.position.z = origin-travel
-      if (tile.origin===origin && !changed) continue
-      const geometry = tile.ground.geometry
-      const uvOrigin = Math.floor(origin/textureScale)
-      for (let j=0;j<=rows;j++) for (let k=0;k<=cols;k++) {
-        const x = k*step-center, z = j*step, worldZ = z+origin
-        writeVertex(geometry,j*(cols+1)+k,x,worldZ,z,field(x,worldZ,settings),settings,uvOrigin)
-      }
-      finishGrid(geometry)
-      // Centered differences keep adjacent strips lit identically at the join.
-      const normal = new T.Vector3()
-      for (const j of [0,rows]) for (let k=0;k<=cols;k++) {
-        const x = k*step-center, z = origin+j*step
-        normal.set(field(x-step,z,settings)-field(x+step,z,settings),2*step,
-          field(x,z-step,settings)-field(x,z+step,settings)).normalize()
-        geometry.attributes.normal.setXYZ(j*(cols+1)+k,normal.x,normal.y,normal.z)
-      }
-      scatter(tile,origin,settings)
-      tile.origin = origin
+    oldSettings=key
+    for(let i=base-stripCount/2;i<base+stripCount/2;i++){
+      const origin=i*span
+      const tile=tiles[(i%stripCount+stripCount)%stripCount]
+      tile.group.position.z=origin-travel
+      if(changed||tile.origin!==origin)buildStrip(tile,origin)
+      // The directional shadow frustum covers only the near strips.
+      const near=Math.abs(origin+span/2-travel)<14
+      tile.ground.castShadow=near
+      for(const batch of tile.stones)batch.castShadow=near
     }
   }
   // Cache lattice heights near the rig for repeated sole and swing probes.

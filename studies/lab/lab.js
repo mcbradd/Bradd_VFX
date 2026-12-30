@@ -4,7 +4,7 @@ const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='walker'?'?v=traverse4':key==='smoke'?'?v=pressure7g':key==='water'?'?v=stone1':'?v=foam1'
+const mediaVersion=key=>key==='walker'?'?v=stable5':key==='smoke'?'?v=pressure7g':key==='water'?'?v=stone1':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -173,7 +173,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=walker?import('./surveyor.js?v=traverse4'):boiler?import('./boiler.js?v=pressure7g'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=walker?import('./surveyor.js?v=stable5'):boiler?import('./boiler.js?v=pressure7g'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id)

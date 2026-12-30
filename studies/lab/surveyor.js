@@ -1,7 +1,7 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
 import {buildLegs,speeds} from './surveyor-legs.js?v=traverse4'
 import {buildBody} from './surveyor-body.js?v=ram2'
-import {buildGround} from './surveyor-ground.js?v=traverse4'
+import {buildGround} from './surveyor-ground.js?v=stable5'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
 function skyDome(){

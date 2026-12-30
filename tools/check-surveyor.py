@@ -168,10 +168,34 @@ with sync_playwright() as p:
           surfaceError=Math.max(surfaceError,Math.abs(hit.point.y-g.height(x,z,d)))
         }
       }
-      return {margin,crest,valley,shelf,turn,sag:light.y-heavy.y,skid:light.x-slick.x,samples,lengthError,drift,contactError,surfaceError,pinError,exposure,overlap,ranges}
+      // Hold probes at world coordinates as the camera crosses a strip.
+      // Height, UV phase and lighting must agree even after a seek.
+      const fixed=[[1.37,-14.27],[-4.57,18.63],[10.33,1.88],[-17.11,-5.07],[23.49,12.71]]
+      let crawl=0
+      for(const origin of [0,100000]){
+        let reference
+        for(const offset of [0,1.25,3.999,4.001,6.5,-.1]){
+          const d=origin+offset
+          g.update(d);root.updateMatrixWorld()
+          const samples=fixed.map(([x,z])=>{
+            ray.set(new T.Vector3(x,12,z-offset),down)
+            const hit=ray.intersectObject(root,true).find(h=>!h.object.isInstancedMesh)
+            const {point,normal,uv,face,object}=hit
+            const color=object.geometry.attributes.color
+            return [point.y,...normal,uv.x,uv.y,color.getX(face.a),color.getY(face.b),color.getZ(face.c)]
+          })
+          reference??=samples
+          samples.forEach((sample,i)=>sample.forEach((value,k)=>{
+            const delta=value-reference[i][k]
+            crawl=Math.max(crawl,Math.abs(k===4||k===5?delta-Math.round(delta):delta))
+          }))
+        }
+      }
+      return {crawl,margin,crest,valley,shelf,turn,sag:light.y-heavy.y,skid:light.x-slick.x,samples,lengthError,drift,contactError,surfaceError,pinError,exposure,overlap,ranges}
     }""")
     print(result,flush=True)
     assert result['samples']==64800
+    assert result['crawl']<1e-5
     assert result['pinError']<1e-8 and min(result['exposure'],result['overlap'])>0
     assert all(hi-lo>.2 for lo,hi in result['ranges'])
     assert max(result[k] for k in ('lengthError','drift','contactError','surfaceError'))<1e-5
