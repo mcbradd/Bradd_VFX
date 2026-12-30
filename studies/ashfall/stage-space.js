@@ -59,6 +59,10 @@ export function stageSpace(s,p){
   const f=s.frame
   const lift=.024*smooth(60,111,f)+.162*smooth(113,150,f)-.089*smooth(155,194,f)
   s.pitch=Math.max(-.207,pitch-lift*(1-smooth(0,.52,Math.hypot(yaw,tilt))))
+  // The river banks rise behind the operator. Ease the lowest orbit up
+  // as the lens crosses the valley, leaving the tracked camera untouched.
+  const bank=smooth(1.28,1.98,Math.abs(yaw))
+  s.pitch=Math.max(s.pitch,mix(-.207,-.015,bank))
   s.focus=focus
   s.distance=distance
   return s

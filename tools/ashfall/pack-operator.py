@@ -184,11 +184,22 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 meta=dict(file=len(data),source=sha(data),palette=palette,points=n,corners=count,counts=counts,
           bytes=len(decoded),sizes=list(map(len,images)),mesh=sha(decoded),images=sha(photos))
+# Keep the same index buffer for the complete actor and the isolated helmet.
+# Exclude the flexible hoses and the fixed collar at the neck disconnect.
+helmet=[]
+for name,material,first,length,start,size,owner in doc['extras']['parts']:
+    if not name.startswith('Helmet_') or owner!='head':continue
+    if helmet and sum(helmet[-1])==first:
+        helmet[-1][1]+=length
+    else:
+        helmet.append([first,length])
+assert helmet and all(0<=first<first+length<=count for first,length in helmet)
+meta['helmet']=helmet
 runtime=target/'operator-buffer.js'
 script=runtime.read_text(encoding='utf-8')
 assert script.startswith('const layout=')
 assert "const widths=[3,3,4,2,4,4]" in script and "const types=[5126,5126,5126,5126,5121,5126]" in script
-assert "download('./operator.geo?v=37'" in script and "download('./operator.maps?v=3'" in script
+assert "download('./operator.geo?v=6381'" in script and "download('./operator.maps?v=6381'" in script
 line='const layout='+json.dumps(meta,separators=(',',':'))
 outputs=[('operator.geo',encoded),('operator.maps',photos)]
 if 'edges' in doc.get('extras',{}):

@@ -55,6 +55,25 @@ async function capture(fn,packed){
  assert.equal(uploads.length,initial)
  assert.deepEqual(draws[0],draws[3])
  assert.deepEqual(draws[1],draws[2])
+ // Test the isolated pressure helmet with both index buffers and the
+ // depth pass. Each corner must belong to a part mounted on the head.
+ const expected=new Uint8Array(count)
+ for(const [name,,first,n,,,owner] of source.extras.parts){
+   if(name.startsWith('Helmet_')&&owner==='head')expected.fill(1,first,first+n)
+ }
+ assert(expected.some(x=>x)&&expected.some(x=>!x))
+ for(const [wire,depth] of [[false,false],[true,false],[false,true]]){
+   const first=draws.length
+   draw(wire,depth,true)
+   const seen=new Uint8Array(count)
+   for(const [mode,n,type,offset] of draws.slice(first)){
+     assert(mode===4&&type===5125&&offset%12===0&&n%3===0&&offset/4+n<=count)
+     for(let i=offset/4;i<offset/4+n;i++)seen[i]++
+   }
+   assert.deepEqual(seen,expected)
+ }
+ draw(false)
+ assert.deepEqual(draws.at(-1),draws[0])
  assert.deepEqual(requests.sort(),packed?['operator.geo','operator.maps']:['astronaut.glb','operator.geo','operator.maps'])
  return {uploads,calls,draws,scratch:[...scratch].map(b=>b.byteLength)}
 }

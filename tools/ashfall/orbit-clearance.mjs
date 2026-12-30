@@ -31,7 +31,7 @@ function noise(x,y,z){
   const slice=c=>mix(row(j,c),row(j+1,c),y-j)
   return mix(slice(k),slice(k+1),z-k)/255-.5
 }
-const sectors=144,rings=82
+const sectors=320,rings=169
 function vertex(x,z,r){
   const rock=(scale,w)=>noise(x*scale,z*scale,w)
   const u=.31*(x+1.28)+.951*(z+.94),v=.951*(x+1.28)-.31*(z+.94)
@@ -43,7 +43,25 @@ function vertex(x,z,r){
   const crest=.42+.66*rock(.35,8)+.62*rock(.78,5)
   const base=smooth(12,18,r)*1.25-smooth(4.7,11,r)*(.42+.59*crag+crest)
   const detail=(rough+crag)*.18+.064*Math.exp(-stream*7)
-  return {x,z,r,pad,base,detail}
+  // Mirror channelsAt and the bank displacement in ground.js. Only the
+  // boot contact weight changes during the shot.
+  const bend=rock(1.3,3)*.44
+  const line=1.78+.52*cos(1.66*(z-1.48))+.102*(z-5)+bend
+    +.48*(1-smooth(2.1,4,z))-.58*smooth(5.2,8.2,z)+.42*smooth(14,20,z)
+  const branch=x-1.13+.34*sin(z*1.83-2.82)+bend
+  const split=abs(branch)+.149+max(0,z-3.38)
+  const river=mix(stream,min(abs(x-line),split),smooth(.5,2,z))
+  const basin=-.135*z+.29-.29*smooth(8,15,z)
+  const bed=1-smooth(.3,1.1,river)
+  const shelf=smooth(.25,1.24,river)
+  const cliff=smooth(.1,1.55,river)
+  const lip=smooth(.35,.75,river)*(1-smooth(.8,1.85,river))
+  const raised=.33*cliff+.12*lip+.31*crag+.49*rough
+  const wall=raised*(.38+.62*smooth(1.7,3,x))
+    +smooth(1.4,4.6,river)*(.24+.72*crag+.95*rock(.48,1))
+  const bankWeight=smooth(1.55,3.1,z)*(1-smooth(15,21,r))
+  const bankHeight=basin-wall*(1-bed)-.05*shelf
+  return {x,z,r,pad,base,detail,bankWeight,bankHeight}
 }
 const ground=Array.from({length:rings+1},(_,j)=>{
   const r=.005+22*(j/rings)**1.74
@@ -59,7 +77,8 @@ function altitude(v,s){
   if(v.r<2.4){
     contact=min(contact,min(hypot(v.x-b[0],v.z-b[1]),hypot(v.x-b[2],v.z-b[3]))-.17)
   }
-  return v.base+v.detail*smooth(.05,.57,contact)+max(0,v.r-1.4)*.34*(1-s.inspect)
+  const foot=smooth(.05,.57,contact)
+  return mix(v.base+v.detail*foot,v.bankHeight,v.bankWeight*foot)
 }
 function groundY(x,z,s){
   // The radial grid is polygonal. Find the ring using radius normal to

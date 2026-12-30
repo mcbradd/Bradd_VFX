@@ -163,7 +163,7 @@ def evaluate(f,arm,drivers=()):
     walkback=smooth(24,101,f)
     take=1-smooth(15,41,f)
     recoil=wave(f,174,199,210,259)
-    bow=smooth(307,337,f)
+    bow=smooth(306,324,f)
     up=wave(f,83,140,158,179)
     gait=np.sin(.19*(f-24))*wave(f,24,37,81,100)
     hip_yaw=turn_body*.77
@@ -176,19 +176,19 @@ def evaluate(f,arm,drivers=()):
         height=min(height,132+np.sqrt(883**2-delta@delta))
     root[1]=height
     place('hips',pelvis,root)
-    lean=8.4*take-14*recoil-4.4*up+17.5*bow-2.3*(1-take)
+    lean=8.4*take-14*recoil-4.4*up+23.5*bow-2.3*(1-take)
     waist=ry(blend(hip_yaw,turn_body,.56))@rx(lean)@rz(gait*1.5)
     chest=ry(turn_body)@rx(lean*1.23)@rz(gait*2.1-2.7*recoil)
     place('waist',pelvis.T@waist)
     place('chest',waist.T@chest)
-    glance=-81+59*smooth(67,97,f)+26*smooth(109,135,f)-91*smooth(142,182,f)+14*smooth(215,262,f)-11*bow
-    limit=34-14*bow
+    glance=-80+71*smooth(74,103,f)+11*smooth(109,135,f)-71*smooth(142,182,f)+18*smooth(215,278,f)+21*bow
+    limit=37-11*bow
     glance=np.clip(glance,turn_body-limit,turn_body+limit)
-    tilt=4.3-30*up-10*recoil+28*bow
+    tilt=13+2*take-27*wave(f,32,81,105,128)-59*up-30*recoil+39*bow
     head=ry(glance)@rx(tilt)@rz(4*recoil-3*bow)
-    neck=spin(chest,head,.36)
+    neck=spin(chest,head,.49)
     place('neck',chest.T@neck)
-    place('head',neck.T@head)
+    place('head',neck.T@head, np.array([0.,158.+7*up,-20.*take]))
     for prefix,s in SIDES.items():
         hip=root+pelvis@tracks['thigh'+prefix][0]
         thigh,shin=solve_leg(hip,boots[prefix],hip_yaw,s)

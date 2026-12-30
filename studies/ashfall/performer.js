@@ -1,4 +1,4 @@
-import {names,skinBuffer} from './operator-buffer.js?v=537'
+import {names,skinBuffer} from './operator-buffer.js?v=6381'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -167,7 +167,39 @@ void main(){
  lit*=contact;
  lit*=mix(vec3(.61,.51,.45)+vec3(.31,.3,.29)*smoothstep(.06,.49,max(color.g,color.b)),vec3(1.),studio);
  vec3 c=pow(max(vec3(0.),lit*(1.+lit*.18)/(1.+lit*.72)),vec3(.454545));
- c=mix(c,c*.37+reflectance*vec3(.16,.20,.23)+vec3(.007,.013,.025),visor);
+ float shell=smoothstep(1.62,1.68,-rest.y)*(1.-studio);
+ // Warm grazing light on the dome and the varnished identification band.
+ float enamel=smoothstep(.28,.68,color.r);
+ float grazing=pow(1.-facing,3.)*max(0.,dot(n,normalize(key)));
+ c+=shell*(enamel*vec3(.018,.014,.011)*(.47+.52*ao)+
+       vec3(.41,.21,.084)*grazing*(.36+.64*shade));
+ c.r+=shell*.048*smoothstep(.12,.38,color.r-color.g);
+ if(visor>.001){
+   // The smoked shield picks up the bright sky and the real pressure
+   // wall. Intersect the reflected ray with the lab plane in stage metres.
+   vec3 glass=c*.27+reflectance*vec3(.19,.21,.23)+vec3(.006,.009,.012);
+   if(studio<.5){
+     vec3 offset=world-anchor+vec3(1.28,1.43,.94);
+     vec2 wall=vec2(.951,-.31);
+     float approach=dot(reflectRay.xz,wall);
+     float distanceAlong=dot(offset.xz,wall)/max(.001,-approach);
+     vec3 hit=offset+distanceAlong*reflectRay;
+     vec2 pane=vec2(dot(hit.xz,vec2(.31,.951)),hit.y);
+     float block=boxLight(pane+vec2(1.116,-.09),vec2(1.77,1.24),.024)
+                *(1.-smoothstep(-.08,-.01,approach));
+     float seam=abs(abs(pane.x)-.24);
+     float rail=exp(-60.*seam)+.54*exp(-68.*abs(abs(pane.y)-.568));
+     float arc=pow(1.-facing,3.);
+     float sky=1.-smoothstep(-.69,-.25,reflectRay.y);
+     vec3 horizon=mix(vec3(.013,.009,.012),vec3(.102,.121,.141),sky);
+     horizon+=pow(max(0.,dot(reflectRay,normalize(key))),36.)*vec3(.96,.55,.28);
+     vec3 window=vec3(.013,.009,.008)+vec3(.095,.061,.047)*rail;
+     window+=vec3(.038,.045,.049)*sky*smoothstep(-.20,.06,pane.y);
+     glass=mix(horizon,window,block)+.087*c;
+     glass+=arc*mix(vec3(.21,.134,.092),vec3(.93,.56,.31),smoothstep(-.2,.75,n.x));
+   }
+   c=mix(c,glass,visor);
+ }
  int mode=view();
  if(mode==1)c=vec3(.82,.81,.79)*(.35+.48*max(0.,dot(n,normalize(key)))+.18*max(0.,dot(n,normalize(fill))))*contact*(.41+.59*ao);
  if(mode==2)c=vec3(.98,.29,.06)*(.045*bounce+.03*pow(1.-facing,3.)+flash);
@@ -178,8 +210,8 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='f38a8ef84549f3ce47228620c550e1f49450306c93c2b473fb27e035b209b7dd',takePackedSHA='4b4799d1d6ed96f224af53ec45695db7fa115c85331fe7409f0693214e53c554'
-const takeBytes=3534912,takePayload=1724834,takeWire=777457
+const takeSHA='3559ec28ff732f03e6d5760a8b997c54817e6cb316f7a4a401fdae3b1e29e99d',takePackedSHA='7645696b482515dd50d0444b4c5e61081be2723e8436835114201f53a5703ffd'
+const takeBytes=3534912,takePayload=1724834,takeWire=777063
 const takeRows=350,takeColumns=1228
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
@@ -321,7 +353,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
  const {gl,bind,program,texture}=api
  const shader=program(vertex,fragment)
  const caster=program(castVertex,'void main(){}')
- const geometry=studio?fetch(new URL('./operator.loops?v=1',import.meta.url),{signal})
+ const geometry=studio?fetch(new URL('./operator.loops?v=6381',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
     .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m))}):skinBuffer(gl,shader,names,current)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,
@@ -355,7 +387,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
  gl.bindBuffer(gl.UNIFORM_BUFFER,buffer)
  gl.bufferData(gl.UNIFORM_BUFFER,stride*4,gl.DYNAMIC_DRAW)
  gl.bindBuffer(gl.UNIFORM_BUFFER,null)
- let last=-1,shadowFrame=-1,previousAngle,lightMatrix,center
+ let last=-1,shadowFrame=-1,previousAngle,previousHelmet,lightMatrix,center
  function render(s){
     const f=s.frame
     gl.bindBufferBase(gl.UNIFORM_BUFFER,0,buffer)
@@ -364,7 +396,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
       last=f
     }
     const angle=s.lightAngle||0
-    if(shadowFrame!==f||angle!==previousAngle){
+    if(shadowFrame!==f||angle!==previousAngle||previousHelmet!==s.helmetOnly){
       const c=Math.cos(angle),sn=Math.sin(angle)
       const [a,b,d]=studio?[-.76,-.84,-.81]:[.96,-.45,.56]
       const len=-Math.hypot(a,b,d),x=(a*c-d*sn)/len,y=b/len,z=(a*sn+d*c)/len
@@ -377,10 +409,11 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
       gl.useProgram(caster)
       gl.uniform3fv(shadow[0],center)
       gl.uniformMatrix3fv(shadow[1],false,lightMatrix)
-      draw(false,true)
+      draw(false,true,s.helmetOnly)
       gl.bindFramebuffer(gl.FRAMEBUFFER,null)
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
       shadowFrame=f
+      previousHelmet=s.helmetOnly
       previousAngle=angle
     }
     bind(shader,s)
@@ -394,7 +427,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
     gl.activeTexture(gl.TEXTURE3)
     gl.bindTexture(gl.TEXTURE_2D,detail)
     gl.uniform1i(u.detail,3)
-    draw(s.pass===4||s.pass===5)
+    draw(s.pass===4||s.pass===5,false,s.helmetOnly)
     gl.activeTexture(gl.TEXTURE4)
     gl.bindTexture(gl.TEXTURE_2D,null)
     gl.activeTexture(gl.TEXTURE0)

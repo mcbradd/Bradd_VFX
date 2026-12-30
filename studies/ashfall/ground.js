@@ -10,7 +10,7 @@ out vec3 asset;
 out vec3 stagePoint;
 out vec3 stone;
 out vec2 pad;
-out float melt;
+out float river;
 out float shade;
 const vec2 right = vec2(.31,.951);
 const vec2 forward = vec2(.951,-.31);
@@ -28,20 +28,21 @@ float stream(vec2 q) {
  float channel=radius-4.16-.52*sin(q.x*1.35+.33*q.y)-.25*cos(q.y*2.31);
  return abs(channel+rock(q*1.55,5.)*.78);
 }
+// The meanders and embankment share a distance field. The wider
+// bends in the distance sit behind the throat of the valley, beside the cone.
 float channelsAt(vec2 q){
- float x=q.x;
  float z=q.y;
- float bend=rock(q*1.3,3.)*.56;
- float trunk=z-5.35-.73*x+.067*x*x+.86*sin(x*1.65)+bend;
- float branch=z-4.36+.68*x-.71*sin(x*1.8)+bend;
- float upper=z-9.6-.24*x+.78*sin(x*1.7+.7)+bend;
- float feeder=x-2.65+.44*sin(z*2.3)+bend;
- float lower=min(abs(trunk)-.14,abs(branch)+.07);
- float far=min(abs(upper),abs(feeder)+max(0.,6.-z))+max(0.,z-10.8);
- float channels=min(lower,far+.08);
- float ahead=smoothstep(1.,3.,z);
- float inland=1.-smoothstep(-1.,-.05,x);
- return mix(stream(q),channels,smoothstep(-1.,.85,x)*ahead)+inland*ahead;
+ float bend=rock(q*1.3,3.)*.44;
+ float x=1.78+.52*cos(1.66*(z-1.48))+.102*(z-5.)+bend;
+ x+=.48*(1.-smoothstep(2.1,4.,z));
+ x-=.58*smoothstep(5.2,8.2,z);
+ x+=.42*smoothstep(14.,20.,z);
+ float mainLine=q.x-x;
+ float branch=q.x-1.13+.34*sin(z*1.83-2.82)+bend;
+ float split=abs(branch)+.149+max(0.,z-3.38);
+ float approach=smoothstep(.5,2.,z);
+ float valley=min(abs(mainLine),split);
+ return mix(stream(q),valley,approach);
 }
 float height(vec2 q) {
  float radius=length(q);
@@ -55,13 +56,21 @@ float height(vec2 q) {
  float y=foot*(rough*.18+crag*.18)-bank*(.42+.59*crag+crest);
  y+=edge*1.25;
  y+=.064*exp(-stream(q)*7.)*foot;
- // Retain the measured contact surface inside five metres.
+ // Hold the measured floor under the lab and both boots.
  float river=channelsAt(q);
- float nearBank=smoothstep(5.,6.8,radius);
- float basin=-.16-.11*(radius-5.);
- float gorge=1.-smoothstep(.28,1.62,river);
- y=mix(y,basin,nearBank*gorge*.72*(1.-smoothstep(9.,12.,radius)));
- y-=nearBank*.14*smoothstep(.31,.94,river)*(1.-smoothstep(.94,1.72,river));
+ float nearBank=smoothstep(1.55,3.1,q.y)*foot;
+ float basin=-.135*q.y+.29-.29*smoothstep(8.,15.,q.y);
+ float bed=1.-smoothstep(.3,1.1,river);
+ float shelf=smoothstep(.25,1.24,river);
+ float cliff=smoothstep(.1,1.55,river);
+ float lip=smoothstep(.35,.75,river)*(1.-smoothstep(.8,1.85,river));
+ float raised=.33*cliff+.12*lip+.31*crag+.49*rough;
+ float wall=raised*(.38+.62*smoothstep(1.7,3.,q.x));
+ // Leave the throat open and break up the distant benches on either side.
+ wall+=smoothstep(1.4,4.6,river)*(.24+.72*crag+.95*rock(q*.48,1.));
+ float apron=1.-smoothstep(15.,21.,radius);
+ y=mix(y,basin-wall*(1.-bed),nearBank*apron);
+ y-=.05*shelf*nearBank*apron;
  return y;
 }
 void main(){
@@ -82,7 +91,7 @@ void main(){
    float scale=smoothstep(.42,1.15,clearance);
    float stride=min(length(placement.xy-boots.xy),length(placement.xy-boots.zw));
    scale*=smoothstep(.23,.43,stride);
-   scale*=mix(1.,smoothstep(.24,.58,channelsAt(placement.xy)),smoothstep(4.1,5.,length(placement.xy)));
+   scale*=mix(1.,smoothstep(.28,.53,channelsAt(placement.xy)),smoothstep(1.4,3.,length(placement.xy)));
    p=base+n*placement.z*scale;
    p.y-=placement.z*.11*scale;
    shade=placement.w;
@@ -92,7 +101,7 @@ void main(){
      vec3(forward.x,0.,forward.y)*mesh.z+vec3(0.,mesh.y,0.);
  }
  pad=lab(p.xz);
- melt=channelsAt(p.xz);
+ river=channelsAt(p.xz);
  asset=p;
  stagePoint=anchored(p);
  gl_Position=project(stagePoint);
@@ -106,7 +115,7 @@ in vec3 asset;
 in vec3 stagePoint;
 in vec3 stone;
 in vec2 pad;
-in float melt;
+in float river;
 in float shade;
 out vec4 pixel;
 float fieldAt(vec3 p){return texture(field,p*.015625).r;}
@@ -165,41 +174,65 @@ void main(){
    vec3 n=normalize(normal+vec3(dx,0.,dz)*95.);
    vec3 cameraAxis=vec3(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
    vec3 eye=normalize(focus-stagePoint-cameraAxis*distanceToTarget);
-   float rim=max(0.,dot(n,normalize(vec3(.91,-.29,.49))));
+   float rim=max(0.,dot(n,normalize(vec3(.61,-.63,.48))));
    float glint=pow(max(0.,dot(reflect(-lamp,n),eye)),18.);
-   float shadow=smoothstep(.006,.031,h);
-   float stoneTone=(.4+.86*dark+.38*detail)*(.54+.71*shadow);
+   float shadow=smoothstep(.009,.032,h);
+   float stoneTone=(.31+.68*dark+.38*detail)*(.42+.72*shadow);
    float powder=smoothstep(.55,.77,rough+grit*.18);
    vec3 stoneColor=mix(vec3(.078,.054,.046),vec3(.155,.11,.084),powder);
    c=stoneColor*stoneTone*(.41+1.12*rim+.29*light)*shade;
-   c+=vec3(.39,.23,.14)*glint;
-   c+=vec3(.21,.094,.044)*pow(rim,5.)*shadow;
+   c+=vec3(.26,.135,.073)*glint;
+   float edge=smoothstep(.47,.77,chip+.19*grit);
+   c+=vec3(.57,.25,.132)*pow(rim,6.)*edge;
+   c+=vec3(.067,.054,.049)*shadow*edge;
+   c+=vec3(.39,.19,.088)*smoothstep(.62,.83,detail)*rim*shadow;
    c*=1.-clamp(occlusion,0.,.87);
+   c*=.54+.56*smoothstep(.06,.55,river);
    float crack=abs(fieldAt(vec3(q*1.67,5.))-.5+.16*grit);
+   float sparks=exp(-abs(chip-.55)*43.)*smoothstep(.55,.69,detail);
+   c+=vec3(.67,.21,.056)*sparks*exp(-river*1.63);
    float fissures=exp(-crack*55.)*smoothstep(.5,.8,chip);
-   float width=.205+.11*dark+.14*grit;
-   float channel=width-melt+.092*(rough-.5)+grit*.077;
+   float width=.122+.125*dark+.13*grit;
+   float channel=width-river+.092*(rough-.5)+grit*.077;
    float mask=smoothstep(.04,.56,footing)*smoothstep(2.,3.2,distance);
    float band=smoothstep(-.035,.045,channel)*mask;
-   float side=exp(-abs(channel)*2.45)*mask;
-   float t=frame*.026*flow;
-   vec2 streamUV=vec2(q.x+t*.44,melt*7.+.18*rough);
-   float e=fieldAt(vec3(streamUV*vec2(2.4,1.6),2.));
-   float core=fieldAt(vec3(streamUV*vec2(4.1,3.8),7.));
-   float folds=exp(-abs(e-.55+grit*.19)*13.);
-   float crust=smoothstep(.38,.73,core*.73+e*.27+grit*.14);
-   float lip=exp(-abs(channel)*21.);
-   float rope=abs(sin(melt*32.+e*2.+core*1.25));
-   float hot=band*(.21+.34*folds+.24*core+.39*exp(-rope*6.))*(1.-.96*crust)+.83*lip*mask;
-   hot+=fissures*.29*smoothstep(1.25,4.,distance);
-   if(part==1)hot*=.13;
-   hot*=.31+1.19*energy;
-   c+=vec3(.56,.167,.036)*side*(.16+.71*rim+.25*shadow)*(.44+energy);
-   c+=vec3(1.49,.315,.025)*hot+vec3(.41,.61,.19)*hot*hot;
+   float side=exp(-abs(channel)*4.6)*mask;
+   // Two phases of elongated streaks pull apart as the crust cools.
+   float t=frame*.013*flow;
+   float v=river;
+   float along=q.y+q.x*.28;
+   float bend=fieldAt(vec3(q*4.1,8.))-.5;
+   v+=.063*bend+.026*grit+.033*(rough-.5);
+   vec2 uvFlow=vec2(v*19.,along*2.65);
+   float a=fract(t*.71);
+   float b=fract(a+.5);
+   float e=fieldAt(vec3(uvFlow+vec2(0.,a*3.),2.));
+   float core=fieldAt(vec3(uvFlow+vec2(0.,b*3.),2.));
+   float folds=mix(e,core,abs(2.*a-1.));
+   float wave=abs(sin(v*36.+(folds-.5)*3.3+grit*.72));
+   float ropes=exp(-wave*3.2);
+   float crust=smoothstep(.31,.71,folds*.63+grit*.14+.23*rough+.14*dark);
+   float lip=exp(-abs(channel)*28.);
+   float slag=smoothstep(.22,.61,rough+.42*bend+.23*grit);
+   float ash=smoothstep(44.,94.,frame);
+   float hot=band*(.059+.21*folds+1.24*ropes)*(1.-.74*crust)*(.38+.62*slag)+.46*lip*mask;
+   hot*=1.-.32*ash;
+   hot+=fissures*.21*smoothstep(1.25,4.,distance);
+   if(part==1)hot*=.15;
+   hot*=.36+1.08*energy;
+   c+=vec3(.8,.189,.029)*side*(.16+.67*rim+.36*shadow)*(.44+energy);
+   c+=vec3(1.72,.45,.031)*hot+vec3(.41,.98,.27)*hot*hot;
+   // Suspended ash builds through the eruption and clears near the bed.
+   float fog=smoothstep(5.,10.,distance);
+   c*=mix(1.13,.76,ash);
+   c+=vec3(.135,.065,.026)*fog*(1.-.65*ash);
    embers=hot;
  }
- float atmospheric=smoothstep(5.,22.,distance);
- c=mix(c,vec3(.34,.142,.076),atmospheric*.58);
+ float atmospheric=smoothstep(5.,15.,distance);
+ float air=fieldAt(p*2.7);
+ float bank=1.-smoothstep(.2,2.3,river);
+ vec3 haze=vec3(.65,.32,.15)*(.47+.43*air+.27*bank);
+ c=mix(c,haze,atmospheric*.66);
  int mode=view();
  if(mode==1)c=vec3(.36,.325,.3)*(.42+.74*light)*(1.-occlusion*.34);
  if(mode==4){
@@ -215,7 +248,7 @@ void main(){
 
 function makeGroundMesh() {
  const positions=[], indices=[];
- const sectors=240, rings=116;
+ const sectors=320, rings=169;
  for(let j=0;j<=rings;j++){
    const radius=.005+22*(j/rings)**1.74;
    for(let i=0;i<sectors;i++){
@@ -279,7 +312,7 @@ function stones(){
    const side=.31*(x+1.28)+.951*(z+.94);
    const front=.951*(x+1.28)-.31*(z+.94);
    if(side>-3.13&&side<.87&&front>-2.45&&front<.21)continue;
-   const maxHeight=.045+.26*Math.min(1,d/5);
+   const maxHeight=.045+.18*Math.min(1,d/5);
    const size=.014+random()**3*maxHeight;
    data.push(x,z,size,.65+random()*.69,random()*6.28,.42+.75*random(),.79+.89*random(),0);
  }

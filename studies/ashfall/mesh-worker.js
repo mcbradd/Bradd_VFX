@@ -1,5 +1,5 @@
 import {pack} from './corners.js?v=2901'
-import {fabrication} from './habitat.js?v=4'
+import {fabrication} from './habitat.js?v=6381'
 
 export function buildMesh(name,source){
  const input=name==='habitat'?fabrication():source

@@ -13,12 +13,18 @@ float inspection(){return inspect;}
 vec3 anchored(vec3 asset){return asset+anchor;}
 uniform vec2 resolution;
 vec3 lift(vec2 px, float d){return vec3((px-vec2(640,352))*(d/1152.),d);}
+#ifdef SUIT_INSPECTOR
+uniform mat3 orbitBasis;
+uniform float magnification;
+vec3 turnCamera(vec3 v){return orbitBasis*v;}
+#else
 vec3 turnCamera(vec3 v){
  vec2 a=vec2(cos(yaw),sin(yaw)),b=vec2(cos(pitch),sin(pitch));
  v.xz=mat2(a.x,-a.y,a.y,a.x)*v.xz;
  v.yz=mat2(b.x,b.y,-b.y,b.x)*v.yz;
  return v;
 }
+#endif
 vec3 cameraPoint(vec3 p){
  return turnCamera(p-focus)+vec3(0.,0.,distanceToTarget);
 }
@@ -28,13 +34,17 @@ vec4 project(vec3 point){
  float lens=1152./352.*min(1.,.55*aspect);
  // Outside of the fitted cinema frame, a portrait crop favors the performer.
  lens*=mix(1.,1.48,1.-smoothstep(.54,1.16,aspect));
+ #ifdef SUIT_INSPECTOR
+ lens*=magnification;
+ #endif
  return vec4(p.xy*vec2(lens/aspect,-lens),p.z*1.0004-.06,p.z);
 }
 `
 const fragment=`
 int view(){return pass==3?(gl_FragCoord.x<split*resolution.x?1:0):pass;}
 `
-export function runtime(gl){
+export function runtime(gl,field,inspector=false){
+ const prefix=inspector?common.replace('#version 300 es','#version 300 es\n#define SUIT_INSPECTOR'):common
  const locations=new Map()
  // Queue locations until all shader links have been submitted. Asking
  // the driver for a uniform too early can serialize unrelated programs.
@@ -55,7 +65,7 @@ export function runtime(gl){
    const p=gl.createProgram()
    for(const [stage,body] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment+fs]]){
      const shader=gl.createShader(stage)
-     gl.shaderSource(shader,common+body)
+     gl.shaderSource(shader,prefix+body)
      gl.compileShader(shader)
      gl.attachShader(p,shader)
      gl.deleteShader(shader)
@@ -69,10 +79,18 @@ export function runtime(gl){
    if(!u){
      verify(p)
      u=Object.fromEntries(['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split','pass','resolution','focus','anchor','boots','distanceToTarget','inspect'].map(k=>[k,gl.getUniformLocation(p,k)]))
+     if(inspector){
+       u.orbitBasis=gl.getUniformLocation(p,'orbitBasis')
+       u.magnification=gl.getUniformLocation(p,'magnification')
+     }
      locations.set(p,u)
    }
    gl.useProgram(p)
    gl.uniform2f(u.resolution,gl.drawingBufferWidth,gl.drawingBufferHeight)
+   if(inspector){
+     gl.uniformMatrix3fv(u.orbitBasis,false,s.orbitBasis)
+     gl.uniform1f(u.magnification,s.magnification)
+   }
    gl.uniform1i(u.pass,s.pass)
    gl.uniform3fv(u.focus,s.focus)
    gl.uniform3fv(u.anchor,s.anchor)
