@@ -274,3 +274,7 @@ The [Tide Pools shader tests](perf-tide.md#tide-pools-shader-startup) compare su
 ## Iteration twenty-one follow-up
 
 The [Tide Pools production measurements](perf-measurements.md#tide-pools-on-pages--456af28) include CPU, memory, transfer and GPU changes, plus the next reflection experiment. The [Redline garage shading trial](perf-gallery.md#redline-garage-shading-trial) records the single differing pixel seen during startup.
+
+## Iteration twenty-three
+
+The [reflection program audit](perf-tide.md#tide-pools-reflection-programs) identifies three shader links that disappear without changing draw programs. [Iteration twenty-two](perf-gallery.md#redline-garage-shading-trial) tested a separate Redline garage shader locally and did not ship.

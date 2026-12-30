@@ -12,7 +12,7 @@ const [root='.', ...selected] = process.argv.slice(2)
 const batch = true
 const cases = [
   'normal', 'serial', 'legacy', 'corrupt', 'delay0', 'delay1',
-  'throw0', 'throw1', 'throw2', 'throw3', 'link',
+  'throw0', 'throw1', 'throw2', 'throw3', 'throw9', 'link',
   'loss-poll', 'loss-world', 'loss-draw', 'loss-fade', 'loss-upload'
 ]
 for (const name of selected) assert.ok(cases.includes(name), name)
@@ -102,7 +102,7 @@ function instrument({name, batch}) {
         const program = renderer.properties.get(material).currentProgram?.program
         if (program) programs.set(program, id)
       }
-      if (batch && id === 3) {
+      if (batch && id === 9) {
         for (const entry of renderer.info.programs) pending.add(entry.program)
       }
       if (id === 2 && name === 'loss-world' && !log.injected) lose()
@@ -147,7 +147,7 @@ function instrument({name, batch}) {
     renderer.initTexture = function(...args) {
       log.uploads++
       if (name === 'loss-upload' && log.uploads === 2) lose()
-      if (batch ? pending.size || log.groups.length !== 4 :
+      if (batch ? pending.size || log.groups.length !== 10 :
         !log.groups[0]?.done || !log.groups[1]?.done) log.premature = true
       return upload.apply(this, args)
     }
@@ -211,7 +211,7 @@ try {
         assert.equal(state.lost, 1)
         assert.equal(state.restored, 1)
         if(['loss-poll','loss-world'].includes(name)){
-          assert.equal(state.groups.length,4)
+          assert.equal(state.groups.length,10)
           assert.ok(state.aborted.length>=3)
           assert.equal(state.uploads,4)
         }
@@ -224,8 +224,8 @@ try {
         assert.ok(state.live && !state.preview && !state.hidden && state.draws > 0)
         if (!recovery) {
           assert.equal(state.uploads, 4)
-          assert.deepEqual(state.groups.map(g => g.clip), [0, 0, 0, 1])
-          assert.deepEqual(state.groups.map(g => g.target), [true, false, true, true])
+          assert.deepEqual(state.groups.map(g => g.clip), [0, 0, 0, ...Array(batched ? 7 : 1).fill(1)])
+          assert.deepEqual(state.groups.map(g => g.target), [true, false, ...Array(batched ? 8 : 2).fill(true)])
           assert.ok(state.groups.every(g => g.done !== batched))
           if (name === 'serial' || name === 'delay0') {
             assert.equal(state.groups[1].previousDone, name === 'serial')

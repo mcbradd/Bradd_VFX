@@ -829,7 +829,18 @@ export async function build(renderer,prepared){
     renderer.compile(world,camera,scene)
     if(renderer.getContext().isContextLost())throw Error('Tide shader context lost')
     renderer.clippingPlanes=clipPlane
-    renderer.compile(world,camera,scene)
+    // The mirror always hides these three direct world children. Compile
+    // the other roots in place so Three never visits their materials here.
+    const hidden=[bed,gravel,rollers.under]
+    let hasLight=false
+    world.traverse(o=>{if(o.isLight)hasLight=true})
+    if(hasLight||hidden.some(o=>o.parent!==world||!world.children.includes(o))){
+     renderer.compile(world,camera,scene)
+    }else{
+     for(const root of world.children){
+      if(!hidden.includes(root))renderer.compile(root,camera,scene)
+     }
+    }
    }finally{
     renderer.clippingPlanes=planes
     renderer.setRenderTarget(null)

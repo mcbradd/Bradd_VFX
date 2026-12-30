@@ -294,3 +294,28 @@ On reduced-motion launches the four-group path reached the marker sooner in thre
 All 16 startup cases passed. Five injected failures, one in each compilation group and one failed link, kept the preview. Resets during polling, world submission, texture upload, the first draw and the fade all reached a new default-framebuffer draw after restoration. Both deliberately delayed shader cases waited for readiness. Normal, serial, legacy and damaged-field cases reached live 3D. A separate test delayed the reef response and sought to 12.63 seconds on 1920 × 1080 and 390 × 844 screens. Both retained the requested time through handoff and rendered a different frame when moved to 0.52 seconds.
 
 The program log still shows unused variants. Test whether the clipped reflection can omit work for submerged objects that never appear in that pass. Setting visible to false is insufficient because the bundled compiler traverses hidden children. Use an isolated submission root and verify the exact set of rendered programs before considering that change.
+
+## Tide Pools reflection programs
+
+### Evidence and adversarial review
+
+In the four-group release, 11 of 23 precompiled programs were never used before the live marker in eight diagnostic launches. This alone cannot justify removing a program. Camera movement, later events, shadows and inspection passes can need earlier variants. Clipping is a separate key even when two shaders have identical source. Compare actual renderBufferDirect and useProgram observations against compilation records in each target, with source hashes and multiplicity.
+
+The reflection draw unconditionally hides the bed, gravel and submerged particles. The two other views still need them. In the bundled r188 renderer, compile traverses hidden objects during material preparation. Changing visibility alone cannot remove those three variants. Keep all three objects and the same transforms, render order, material instances, illumination and clipping. During clipped preparation only, submit each other direct world child in order with the original camera and scene for lighting. This increases the number of compiler traversals from four to ten. It does not add a render pass. Fall back to the whole world if the objects are no longer direct children or the world contains a light. Retain the complete original serial sequence without parallel shader support.
+
+### Program, image and timing checks
+
+The initial handoff used 27 links instead of 30, a 10% reduction. In the wider sweep, links fell from 39 to 36. This included an 18-second loop sampled 450 times plus wrap, four scene variants, five passes and orbit changes. The diagnostic recorded the same 104 program-use observations and matching used shader sets. The removed programs had reference IDs 18, 20 and 22. The last shared a source hash with retained ID 17. The distinct program identities and clipping states matter. The old field-file path gave the same three omissions. With the extension disabled both builds linked 30. These counts measure program objects and cannot establish driver memory savings.
+
+| Fresh Chrome, eight alternating pairs | Before | After |
+|---|---:|---:|
+| 5 MB/s and 65 ms, marker ms | 3,414 | 3,424 |
+| 5 MB/s and 65 ms, startup tasks ms | 1,144 | 1,092 |
+| Unrestricted local, marker ms | 1,710 | 1,690 |
+| Unrestricted local, startup tasks ms | 949 | 944 |
+
+The marker improved in five of eight limited pairs and seven of eight unrestricted pairs. Treat the limited result as effectively flat. Both profiles transferred 183 extra compressed bytes for the loader. Browser heap samples varied in both directions. The primary reason to retain this change is the measured elimination of unused program links.
+
+The 732-pose comparison found 302 changed pixels against 387 in the unchanged repeat. All 708 available light maps matched. Twenty restoration states gave five changed pixels against three on repeat. Two 451-sample comparisons produced 63 and 74 changed pixels against 57 and 61 on repeat. Every difference was at most one channel level. Fixed 1080p median GPU intervals were 1.79 and 1.80 ms in the controls and 1.81 ms in the candidate. The respective 95th percentiles were 2.66, 2.67 and 2.65 ms. There is no demonstrated playback GPU improvement.
+
+All 17 cases in tools/performance/tide-startup-recovery.mjs passed, including an injected error in the final clipped submission. The normal, reduced-motion, narrow and worker-disabled startup checks loaded the original field content. A seek while loading persisted at desktop and phone widths.
