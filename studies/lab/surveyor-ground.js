@@ -177,7 +177,7 @@ function makeRock(seed,detail) {
   return geo
 }
 
-function scatter(tile,origin,settings) {
+function scatter(tile,origin,settings,sampleGrid) {
   const {seed,rocks} = settings
   const pivot = new T.Object3D()
   const color = new T.Color()
@@ -194,7 +194,7 @@ function scatter(tile,origin,settings) {
     if (batch.count>=batch.instanceMatrix.count) continue
     const radius = size*(.75+sample(5)*.45)
     const burial = .14+.22*sample(8)
-    pivot.position.set(x,groundHeight(x,origin+z,settings)-radius*burial,z)
+    pivot.position.set(x,groundHeight(x,origin+z,settings,sampleGrid)-radius*burial,z)
     pivot.rotation.set(.25*sample(6),sample(7)*Math.PI*2,.35*sample(8))
     pivot.scale.set(radius*(.7+.5*sample(9)),radius*(.48+.64*sample(10)),radius)
     pivot.updateMatrix()
@@ -222,17 +222,19 @@ function scatter(tile,origin,settings) {
   }
 }
 
-export async function buildGround(parent,settings) {
+export async function buildGround(parent,settings,prepare=false) {
   const loader = new T.TextureLoader()
-  const [map,normalMap] = await Promise.all(['diff','normal'].map(async name=>{
+  const maps=Promise.all(['diff','normal'].map(async name=>{
     const tex = await loader.loadAsync(new URL('./assets/surveyor-'+name+'.webp',import.meta.url).href)
     tex.wrapS = tex.wrapT = T.RepeatWrapping
     tex.anisotropy = 8
     return tex
   }))
-  map.colorSpace = T.SRGBColorSpace
-  const sand = mat(0xffffff,0,.93,{map,normalMap,vertexColors:true})
-  const rock = mat(0xd8d4cc,0,.89,{map,normalMap,vertexColors:true})
+  maps.catch(()=>{})
+  // Preserve the synchronous rig's construction order.
+  await Promise.resolve()
+  const sand = mat(0xffffff,0,.93,{vertexColors:true})
+  const rock = mat(0xd8d4cc,0,.89,{vertexColors:true})
   rock.normalScale.setScalar(1.27)
   const shapes = [12,37,51,12,37,51].map((seed,i)=>makeRock(seed,i<3?1:3))
   // All strips share one immutable index buffer. Vertex data stays independent.
@@ -317,14 +319,23 @@ export async function buildGround(parent,settings) {
     outcrops.computeBoundingSphere()
   }
 
+  // Reuse the full-precision center lattice for stone placement.
+  const lattice=new Float64Array((cols+1)*(rows+1))
   function buildStrip(tile,origin) {
+    function sampleGrid(x,z){
+      const k=(x+center)/step,j=(z-origin)/step
+      if(k<0||k>cols||j<0||j>rows)return field(x,z,settings)
+      return lattice[j*(cols+1)+k]
+    }
     const geometry=tile.ground.geometry
     const {color,normal}=geometry.attributes
     const uvOrigin=Math.floor(origin/textureScale)
     for(let j=0;j<=rows;j++)for(let k=0;k<=columns;k++){
       const x=gridX[k],z=j*step,worldZ=origin+z
       const index=j*(columns+1)+k
-      writeVertex(geometry,index,x,worldZ,z,terrainY(x,worldZ),settings,uvOrigin)
+      const height=terrainY(x,worldZ)
+      if(k>=flank&&k<=flank+cols)lattice[j*(cols+1)+k-flank]=height
+      writeVertex(geometry,index,x,worldZ,z,height,settings,uvOrigin)
       if(Math.abs(x)<=center)continue
       const distance=smooth(8,16,Math.abs(x))
       const shade=Math.max(.045,.49+1.28*noise(x*.17,worldZ*.17,settings.seed+1)
@@ -341,7 +352,7 @@ export async function buildGround(parent,settings) {
         terrainY(x,z-step)-terrainY(x,z+step)).normalize()
       normal.setXYZ(j*(columns+1)+k,n.x,n.y,n.z)
     }
-    scatter(tile,origin,settings)
+    scatter(tile,origin,settings,sampleGrid)
     flankRocks(tile,origin)
     tile.origin=origin
   }
@@ -387,5 +398,9 @@ export async function buildGround(parent,settings) {
     return cache.get(index)
   }
   height.route=z=>route(z,settings)
+  if(prepare)update(0)
+  const [map,normalMap]=await maps
+  map.colorSpace=T.SRGBColorSpace
+  for(const material of [sand,rock])Object.assign(material,{map,normalMap})
   return {height,update}
 }

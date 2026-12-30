@@ -3,7 +3,7 @@ import {buildLegs,gaitClock} from './surveyor-legs.js?v=rig1'
 import {buildRigView} from './surveyor-rig.js?v=rig1'
 import {buildBody} from './surveyor-body.js?v=lunar1'
 import {lunarSurface} from './surveyor-dust.js?v=lunar1'
-import {buildGround} from './surveyor-ground.js?v=perf2'
+import {buildGround} from './surveyor-ground.js?v=perf8'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
 function skyDome(){
@@ -146,7 +146,7 @@ export async function build(settings){
  const rig=put(new T.Group()),floor=put(new T.Group())
  const body=put(new T.Group(),0,0,0,rig)
  // Start the map and HDR requests before the synchronous rig construction.
- const groundRequest=buildGround(floor,settings)
+ const groundRequest=buildGround(floor,settings,true)
  const lightRequest=environment('coastal_rocks',.54,1,2.6)
  const walk=buildLegs(rig,body),diagnose=rigDisplay()
  // The same solved assemblies remain visible against the Effects skeleton.
