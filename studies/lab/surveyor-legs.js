@@ -1,10 +1,10 @@
-import {support} from './surveyor-support.js?v=traverse4'
-import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js'
+import {support} from './surveyor-support.js?v=glide1'
+import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js?v=glide1'
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 
-export const speeds = [.64,1.25,.36,.48]
-const periods = [1.26,.74,1.65,1.45]
+import {speeds,steady} from './surveyor-gait.js'
+export {speeds,gaitClock} from './surveyor-gait.js'
 const upperLength = 1.04, lowerLength = 1.58, ankleHeight = .18
 const up = V(0,1,0)
 const clamp = T.MathUtils.clamp
@@ -351,30 +351,13 @@ export function buildLegs(parent,body){
   }
   const femur=copy(upper,'femur'),tibia=copy(lower,'tibia')
   return {angle:spread,direction,mount,upper:femur,lower:tibia,
-    foot:copy(foot,'foot'),drive:attachDrives(kit,copy,femur,tibia,upperLength),
+    foot:copy(foot,'foot'),drive:attachDrives(kit,copy,femur,tibia,upperLength,i===0?1:i===5?-1:0),
     joints:[V(),V(),V()]}
  })
  const poses=legs.map(()=>({foot:V(),normal:V(),load:0}))
- function update(timeSeconds,modeIndex,height,travelOverride=timeSeconds*speeds[modeIndex],settings={}){
+ function update(timeSeconds,modeIndex,height,travelOverride=timeSeconds*speeds[modeIndex],settings={},gait=steady(timeSeconds,modeIndex,travelOverride)){
   const travel=travelOverride
-  const period=periods[modeIndex],stride=speeds[modeIndex]*period
-  const cycle=timeSeconds/period+.33
-  update.state=support(legs,poses,body,height,travel,cycle,stride,period,modeIndex,settings)
-  body.updateMatrix()
-  // Intersect all six hip height intervals before solving the link triangles.
-  let floor=-Infinity,ceiling=Infinity
-  for(let i=0;i<legs.length;i++){
-   const [hip,,ankle]=legs[i].joints,pose=poses[i]
-   hip.copy(legs[i].mount).applyMatrix4(body.matrix)
-   ankle.copy(pose.foot).addScaledVector(pose.normal,ankleHeight)
-   const horizontal2=(hip.x-ankle.x)**2+(hip.z-ankle.z)**2
-   const vertical=Math.sqrt(Math.max(0,(upperLength+lowerLength-.01)**2-horizontal2))
-   // At 1.47 m the nested ram still has clearance at both seals.
-   const minimum=horizontal2<1.47**2?Math.sqrt(1.47**2-horizontal2):-vertical
-   floor=Math.max(floor,ankle.y-hip.y+minimum)
-   ceiling=Math.min(ceiling,ankle.y-hip.y+vertical)
-  }
-  body.position.y+=clamp(0,floor,ceiling)
+  update.state=support(legs,poses,body,height,gait,settings)
   body.updateMatrix()
   for(let i=0;i<legs.length;i++){
    const leg=legs[i],pose=poses[i]

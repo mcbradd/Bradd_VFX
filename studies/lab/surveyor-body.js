@@ -269,6 +269,7 @@ export function buildBody(parent){
   ring(.161,.006,trim,pivot.clone().addScaledVector(axis,.047),axis,32)
   const tangent=radial(angle+pi/2,1,0)
   for(const sign of [-1,1]){
+   if((i===0&&sign<0)||(i===5&&sign>0))continue
    const anchor=pivot.clone().addScaledVector(tangent,sign*.176)
    const mount=anchor.clone().addScaledVector(axis,.008)
    add(new T.BoxGeometry(.085,.115,.058).rotateY(angle),iron,mount)

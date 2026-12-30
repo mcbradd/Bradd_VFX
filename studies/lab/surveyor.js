@@ -1,6 +1,6 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,speeds} from './surveyor-legs.js?v=traverse4'
-import {buildBody} from './surveyor-body.js?v=ram2'
+import {buildLegs,gaitClock} from './surveyor-legs.js?v=glide1'
+import {buildBody} from './surveyor-body.js?v=glide1'
 import {buildGround} from './surveyor-ground.js?v=stable5'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
@@ -179,26 +179,21 @@ export async function build(settings){
  scene.add(new T.HemisphereLight(0xffd4b1,0xffcc9d,.325))
  const sky=skyDome(),target=V(0,.96,0),lens=cameraPass(),optic=V()
  let distanceAlong=0
- let aperture=4,focus=6,previous=0,offset=0
+ const clock=gaitClock()
+ let aperture=4,focus=6
  return {sky,target,distance:9.18,angle:.26,elev:.106,
   update(t,gain,mode,elapsed){
-   // At a gait switch preserve the world coordinate under the chassis.
-   offset+=elapsed*(speeds[previous]-speeds[mode])
-   previous=mode
-   const travel=elapsed*speeds[mode]+offset
+   const gait=clock(elapsed,mode)
+   const {travel}=gait
    distanceAlong=travel
-   walk(elapsed,mode,ground.height,travel,settings)
+   walk(elapsed,mode,ground.height,travel,settings,gait)
    const {here}=walk.state
    rig.rotation.y=fx.rotation.y=here.yaw
    floor.position.x=-here.x
    ground.update(travel)
    diagnose(walk.joints,walk.state,body.position.y)
-   // Average a chassis-sized patch so a single rock cannot kick the camera.
-   target.y=.833
-   for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){
-    target.y+=ground.height(here.x+x*.5,z*.5,travel)/25
-   }
-   this.distance=mode===3?9.85:9.18
+   target.y=.833+walk.state.base
+   this.distance=gait.distance
    target.x=target.z=0
    markers.visible=!!settings.overhead
    if(settings.overhead){

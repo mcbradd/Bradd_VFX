@@ -111,13 +111,13 @@ export function hydraulicKit(material){
  return {barrel,sleeve,rod,mounts}
 }
 
-export function attachDrives(kit,copy,upper,lower,femurLength){
+export function attachDrives(kit,copy,upper,lower,femurLength,front){
  const barrel=copy(kit.barrel,'twin barrels'),sleeve=copy(kit.sleeve,'sliding tubes'),rod=copy(kit.rod,'piston rods')
  const a=kit.mounts.clone(),b=kit.mounts.clone()
  upper.add(a);lower.add(b)
  a.position.x=femurLength-crank;b.position.x=lever
  const start=V(),end=V(),axis=V(),normal=V(),basis=new T.Matrix4()
- const route=lines(barrel.parent,upper,barrel)
+ const route=lines(barrel.parent,upper,barrel,front)
  const drive={barrel,sleeve,rod,start,end,track}
  drive.pose=(side,stroke)=>{
   start.copy(a.position).applyQuaternion(upper.quaternion).add(upper.position)
@@ -142,7 +142,7 @@ export function attachDrives(kit,copy,upper,lower,femurLength){
 
 // Two flexible feed hoses per leg. Sweep circular sections in the moving hinge
 // frame so the fittings stay registered when the knee pole rotates.
-function lines(parent,upper,barrel){
+function lines(parent,upper,barrel,front){
  const path=new T.CubicBezierCurve3(V(),V(),V(),V())
  const geo=new T.BufferGeometry(),steps=18,sides=8
  const pos=new T.BufferAttribute(new Float32Array(2*(steps+1)*sides*3),3)
@@ -156,15 +156,30 @@ function lines(parent,upper,barrel){
  }
  geo.setIndex(indices);geo.setAttribute('position',pos);geo.setAttribute('normal',normal)
  const tube=mesh(geo,mat(0x242327,.19,.58,{side:T.DoubleSide}),0,0,0,parent)
+ tube.name=barrel.name.replace('twin barrels','hoses')
  tube.frustumCulled=false
+ // Front pairs share the outboard manifold. The fixed end uses the
+ // shoulder's radial frame, independent of the moving femur and ram.
+ const radial=V(front*.5,0,Math.sqrt(.75)),out=V(front*radial.z,0,-.5)
  const p=V(),d=V(),x=V(),y=V(),next=V()
  return side=>{
   let k=0
   for(const s of [-1,1]){
-   path.v0.set(.025,-.088,s*.158).applyQuaternion(upper.quaternion).add(upper.position)
-   path.v1.set(.05,-.34,s*.36).applyQuaternion(upper.quaternion).add(upper.position)
-   path.v3.set(.124,0,s*(track+.103)).applyQuaternion(barrel.quaternion).add(barrel.position)
-   path.v2.set(.045,-.14,s*(track+.14)).applyQuaternion(barrel.quaternion).add(barrel.position)
+   if(front){
+    path.v0.copy(upper.position).addScaledVector(radial,.073).addScaledVector(out,.176)
+    path.v0.y+=s*.032
+    path.v1.copy(path.v0).addScaledVector(radial,.21).addScaledVector(out,.18)
+    path.v1.y+=s*.09
+    // side = axis x up points left on a forward-facing link.
+    const sign=-front,x=s>0?.124:.556
+    path.v3.set(x,0,sign*(track+.111)).applyQuaternion(barrel.quaternion).add(barrel.position)
+    path.v2.copy(path.v3).addScaledVector(side,sign*.19).addScaledVector(out,.09)
+   }else{
+    path.v0.set(.025,-.088,s*.158).applyQuaternion(upper.quaternion).add(upper.position)
+    path.v1.set(.05,-.34,s*.36).applyQuaternion(upper.quaternion).add(upper.position)
+    path.v3.set(.124,0,s*(track+.103)).applyQuaternion(barrel.quaternion).add(barrel.position)
+    path.v2.set(.045,-.14,s*(track+.14)).applyQuaternion(barrel.quaternion).add(barrel.position)
+   }
    for(let i=0;i<=steps;i++){
     const t=i/steps
     path.getPoint(t,p)

@@ -28,6 +28,9 @@ const smooth=t=>t*t*(3-2*t)
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x))
 const probes=[[0,0],[.19,0],[-.19,0],[0,.19],[0,-.19],
               [.14,.14],[-.14,.14],[.14,-.14],[-.14,-.14]]
+for(const r of [.39,.59,.78,1]){
+ for(let i=0;i<24;i++)probes.push([r*Math.cos(i*tau/24),r*Math.sin(i*tau/24)])
+}
 
 function patch(height,x,z){
  const y=height(x,z),r=.21
@@ -37,20 +40,23 @@ function patch(height,x,z){
   uneven:Math.abs(l+h-2*y)+Math.abs(a+b-2*y)}
 }
 
-function plant(height,x,z,hip,stride,clearance,grip){
+function plant(height,x,z,hips,grip){
  let best,score=Infinity
- const base=height(0,z-hip.z)
+ // Test both ends of support in the planned turn, with extra reach for
+ // a change of speed or a rise out of crouch after the foot has landed.
  for(const [u,v] of probes){
+  if(score<=Math.hypot(u,v))continue
   const p=patch(height,x+u,z+v)
-  const length=Math.hypot(p.x-hip.x,base+clearance-.27-p.y,
-    Math.abs(hip.offset+v)+stride*stance/2)
   const scale=.18/Math.hypot(1,p.slope)
-  const ax=p.x-hip.x-p.dx*scale,az=Math.abs(hip.offset+v-p.dz*scale)
-  const near=Math.hypot(ax,Math.max(0,az-stride*stance/2))
-  const far=Math.hypot(ax,az+stride*stance/2)
-  const strokePenalty=18*(Math.max(0,1.57-near)+Math.max(0,far-2.4))
+  let strokePenalty=0
+  for(const hip of hips){
+   const dx=p.x-hip.x-p.dx*scale,dz=p.z-hip.z-p.dz*scale
+   const skid=p.slope>grip?.14:0
+   const far=Math.hypot(dx,dz,Math.max(0,hip.y-p.y-scale))+skid
+   strokePenalty=Math.max(strokePenalty,45*Math.max(0,far-2.46,1.55-Math.hypot(dx,dz)))
+  }
   const cost=strokePenalty+Math.hypot(u,v)+.32*p.slope+1.3*p.uneven+
-    .48*Math.max(0,p.slope-grip)+4*Math.max(0,length-2.4)
+    .48*Math.max(0,p.slope-grip)
   if(cost<score){best=p;score=cost}
  }
  return best
@@ -69,55 +75,74 @@ function reactions(poses,start,x,z,load){
  trio.forEach((p,i)=>p.load=load*shares[i]/sum)
 }
 
-export function support(legs,poses,body,terrain,travel,cycle,stride,period,mode,settings){
+export function support(legs,poses,body,terrain,gait,settings){
+ const {travel,cycle,lift,clearance}=gait
  const frame=z=>terrain.route?.(z)??{x:0,z,c:1,s:0,yaw:0}
  const here=frame(travel)
  function sample(f,x,z){
   return terrain(f.x+f.c*x+f.s*z,f.z+f.c*z-f.s*x)
  }
+ function grade(travel){
+  // A cubic B-spline through fixed world samples follows broad grades
+  // without feeding tread impacts, grit or tripod transfers into the deck.
+  const index=Math.floor(travel),u=travel-index
+  const weights=[(1-u)**3,4-6*u*u+3*u**3,1+3*u+3*u*u-3*u**3,u**3]
+  let base=0
+  for(let j=0;j<4;j++){
+   const f=frame(index+j-1)
+   for(let x=-2;x<=2;x++)base+=weights[j]*sample(f,x*.52,0)/30
+  }
+  return base
+ }
  const height=(x,z)=>sample(here,x,z)
  const {grip=.65,mass=840,bias=0}=settings
- const radius=[2.50,2.49,2.49,2.64][mode]
- const lift=[.28,.34,.16,.22][mode]
- const clearance=[1.25,1.23,.88,1.22][mode]
  const weight=mass*1.62
  const phase=cycle%1
  const transfer=smooth(Math.min(1,(phase%.5)/(stance-.5)))
  const even=phase<.5?transfer:1-transfer
- const motion=cycle*Math.PI*2
- let shift=.021*Math.cos(motion)-bias*.08
- let comX=shift+bias,comZ=.09
+ let comX=bias*.92,comZ=.09
+ const plans=[0,.5].map(delay=>{
+  const start=Math.floor(cycle+delay)-delay
+  const plan=c=>{
+   const step=gait.atCycle(c+stance-1)
+   step.mid=step.travel+step.stride*(1-stance/2)
+   step.ends=[-.38,.38].map(d=>({...frame(step.mid+d),base:grade(step.mid+d)}))
+   return step
+  }
+  const t=cycle-start
+  return {t,current:plan(start),next:t>stance?plan(start+1):null}
+ })
  for(let i=0;i<6;i++){
   const {direction,mount}=legs[i],pose=poses[i]
-  const t=(phase+(i%2)*.5)%1
-  const reach=radius*((i===1||i===4)?1.04:1)
-  const x=direction.x*reach
-  const z=direction.z*reach
-  const hip={x:mount.x,z,offset:z-mount.z}
-  // The target is chosen in its own mid-stance frame, then transformed
-  // into today's chassis axes. A turn never drags a planted tread.
-  function anchor(mid){
+  const {t,current,next}=plans[i%2]
+  function anchor({mid,radius,ends}){
+   const reach=radius*((i===1||i===4)?1.04:1)
+   const x=direction.x*reach,z=direction.z*reach
    const f=frame(mid)
-   const p=plant((u,v)=>sample(f,u,v),x,z,hip,stride,clearance,grip)
+   const hips=ends.map(end=>{
+    const dx=end.x-f.x+end.c*mount.x+end.s*mount.z
+    const dz=end.z-mid+end.c*mount.z-end.s*mount.x
+    return {x:f.c*dx-f.s*dz,z:f.s*dx+f.c*dz,y:end.base+1.18}
+   })
+   const p=plant((u,v)=>sample(f,u,v),x,z,hips,grip)
    const dx=f.x-here.x+f.c*p.x+f.s*p.z
    const dz=mid-travel+f.c*p.z-f.s*p.x
    const c=here.c*f.c+here.s*f.s,s=here.c*f.s-here.s*f.c
    return {x:here.c*dx-here.s*dz,z:here.s*dx+here.c*dz,
      dx:c*p.dx+s*p.dz,dz:c*p.dz-s*p.dx,y:p.y,slope:p.slope}
   }
-  const mid=travel+stride*(stance/2-t)
-  const p=anchor(mid)
+  const p=anchor(current)
   // A vertical reaction needs shear/normal = tan(slope). Integrate the
   // excess downhill acceleration from touchdown, bounded by ankle travel.
   const excess=Math.max(0,p.slope-grip)
-  const slip=Math.min(.14,.5*1.62*excess/(1+p.slope*p.slope)*(period*Math.min(t,stance))**2)
+  const slip=Math.min(.14,.5*1.62*excess/(1+p.slope*p.slope)*(Math.min(t,stance)/current.rate)**2)
   const scale=slip/Math.max(.0001,p.slope)
   let px=p.x-p.dx*scale,pz=p.z-p.dz*scale
   const swing=clamp((t-stance)/(1-stance),0,1)
   const arc=Math.sin(Math.PI*swing)**2
   let y=height(px,pz)
   if(swing>0){
-   const q=anchor(mid+stride)
+   const q=anchor(next)
    const ease=smooth(swing)
    let rise=lift
    for(let k=1;k<8;k++){
@@ -136,7 +161,8 @@ export function support(legs,poses,body,terrain,travel,cycle,stride,period,mode,
   const tilt=(1-arc)*Math.min(1,.6/Math.max(.001,surface.slope))
   pose.normal.set(-dx*tilt,1,-dz*tilt).normalize()
   pose.foot.set(px,y,pz)
-  pose.yaw=frame(mid).yaw-here.yaw+(frame(mid+stride).yaw-frame(mid).yaw)*smooth(swing)
+  pose.yaw=frame(current.mid).yaw-here.yaw
+  if(next)pose.yaw+=(frame(next.mid).yaw-frame(current.mid).yaw)*smooth(swing)
   pose.ground=sole(legs[i],pose,height)
   pose.foot.y=Math.max(y,pose.ground+lift*arc)
   pose.slip=slip
@@ -154,23 +180,15 @@ export function support(legs,poses,body,terrain,travel,cycle,stride,period,mode,
   }
   if(edges.length===2)comX=clamp(comX,Math.min(...edges)+.005,Math.max(...edges)-.005)
  }
- shift=comX-bias
  reactions(poses,0,comX,comZ,weight*even)
  reactions(poses,1,comX,comZ,weight*(1-even))
- let base=0,slopeX=0,slopeZ=0,peak=0,sliding=0
+ let peak=0,sliding=0
  for(const p of poses){
-  const share=p.load/weight
-  // Series compliance lowers the loaded side. Fit tilt from the contact
-  // heights, not the noisy surface normals under individual shoes.
-  const y=p.foot.y-p.load/6900
-  base+=share*y
-  slopeX+=share*(p.foot.x-comX)*y
-  slopeZ+=share*(p.foot.z-comZ)*y
   peak=Math.max(peak,p.load)
   if(p.sliding && p.load>0)sliding++
  }
- body.position.set(shift,base+clearance+.065-.028*Math.cos(2*motion),0)
- body.rotation.set(clamp(-slopeZ*.22,-.19,.19)+.009*Math.sin(2*motion),
-    .009*Math.sin(motion),clamp(slopeX*.22,-.19,.19)+.016*Math.cos(motion),'YXZ')
- return {peak,sliding,comX,comZ,poses,here}
+ const base=grade(travel)
+ body.position.set(-bias*.08,base+clearance+.065-weight/(3*6900),0)
+ body.rotation.set(0,0,0)
+ return {peak,sliding,comX,comZ,poses,here,base}
 }
