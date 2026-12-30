@@ -1,5 +1,7 @@
 """Refresh the gallery's inline styles and controls from their editable sources."""
 import argparse
+import json
+import posixpath
 import re
 from pathlib import Path
 
@@ -32,6 +34,28 @@ if dependency != "import {isMuted, rememberMute, muteBadge} from '../sound.js'":
     raise ValueError('Update the gallery dependency list before packing')
 tag, = re.findall(r'<script type="module" data-source="site\.js\?v=\d+">', html)
 html = refresh(html, tag, source(root / 'sound.js') + '\n' + controls)
+# Flatten each scene's static imports at build time. The visitor only
+# preloads the entry they chose, with the same URLs as the module loader.
+def module_tree(entry):
+    seen = {}
+    def visit(url):
+        if url in seen:
+            return
+        seen[url] = None
+        path = gallery / url.split('?')[0]
+        for spec in re.findall(r"""^import .*?from ['"](\.[^'"]+)['"]""", source(path), re.M):
+            visit(posixpath.normpath(posixpath.join(posixpath.dirname(url), spec)))
+    visit(entry)
+    return list(seen)
+
+entries = re.findall(r"""import\(['"]\./([^'"]+)['"]\)""", source(gallery / 'stage.js'))
+routes = {entry.split('.')[0]: module_tree(entry) for entry in entries}
+names = re.findall(r"\{name:'([^']+)'", html.split('const names=shots')[0])
+if sorted(routes) != sorted(name.lower() for name in names):
+    raise ValueError('Scene modules do not match the gallery routes')
+start = html.index('    const sceneModules=')
+end = html.index('    for(const url of sceneModules', start)
+html = html[:start] + '    const sceneModules=' + json.dumps(routes, separators=(',', ':')) + '\n' + html[end:]
 if b'\r\n' in original:
     html = html.replace('\n', '\r\n')
 result = html.encode('utf8')

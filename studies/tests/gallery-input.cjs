@@ -2,7 +2,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const base=process.env.SITE||'http://127.0.0.1:8241/'
 ;(async()=>{const b=await chromium.launch({channel:'chrome'})
 try{
-for(const name of ['flux','redline','ashfall','undertow','monolith','eclipse','bloom','orrery']){
+const scenes=['flux','redline','ashfall','undertow','monolith','eclipse','bloom','orrery']
+for(const name of scenes){
 const p=await b.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'})
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
@@ -14,6 +15,15 @@ await r.fulfill({response,body})
 await p.addInitScript(()=>{window.draws=[]})
 await p.goto(base+'#'+name)
 await p.waitForSelector('#studio.ready')
+// Cold entry should fetch each selected module once, with no unrelated scenes.
+const {hints,loaded}=await p.evaluate(()=>({
+ hints:[...document.querySelectorAll('link[rel=modulepreload]')].map(link=>link.href),
+ loaded:performance.getEntriesByType('resource').map(r=>r.name)
+   .filter(url=>url.includes('.js?')&&!url.includes('/stage.js?'))
+}))
+assert.deepEqual(loaded.sort(),hints.sort())
+assert.equal(new Set(loaded).size,loaded.length)
+assert.deepEqual(scenes.filter(scene=>loaded.some(url=>url.includes('/'+scene+'.js?'))),[name])
 const stats=await p.evaluate(async()=>{
  const settle=async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame)}
  await settle()
