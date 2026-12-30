@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Donor frames · VFX field guide · Bradd McBrearty</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="field.css">
+<script type="module" src="pilot.js"></script></head>
+<body><header><a href="../">← &nbsp; Bradd McBrearty</a><span>VFX &nbsp; / &nbsp; FIELD GUIDE</span><a href="#method">Method ↓</a></header>
+<main>
+<div class="intro"><div><small>01 &nbsp; / &nbsp; TEMPORAL REPAIR</small><h1>Borrowing time</h1></div>
+<p>Can an earlier frame rescue a melting prop? Watch the screws on the pilot’s helmet as you switch between repairs.</p></div>
+<section aria-label="Donor patch comparison">
+<div class="monitor">
+<div class="shot"><canvas id="scene" width="544" height="352" aria-label="Pilot from Salt Circuit with selected helmet patch"></canvas><b id="label">Loading plates…</b><i></i></div>
+<div class="detail"><canvas id="detail" width="144" height="144" aria-label="Helmet detail, damage on left, selected result on right"></canvas>
+<div id="rule"></div><b>Fault</b><b id="result">Aligned</b>
+<input id="split" aria-label="Reveal damaged region" type="range" value="32"></div>
+</div>
+<div class="transport"><button id="play" disabled>Play</button><output id="frame">F 012</output>
+<input type="range" min="0" max="31" value="0" id="seek" aria-label="Frame" disabled><span>16 FPS</span></div>
+<div class="toolbar"><div id="modes" role="group" aria-label="Repair method">
+<button data-mode="0">Fault</button><button data-mode="1">Direct</button><button data-mode="2" aria-pressed="true">Aligned</button><button data-mode="3">LaMa</button><button data-mode="4">Original</button></div>
+<div>Frame error &nbsp;<strong id="score">—</strong> / 255</div></div>
+</section>
+<article id="method"><div><small>SALT CIRCUIT &nbsp; / &nbsp; PILOT</small>
+<h2>Find the rigid edge.</h2>
+<p>We warped the center of the ear cup in 32 frames, keeping a clean copy for scoring. A patch from five frames earlier put the metal back, but its screws jumped. Registering the rim before blending cut the average error by 72% over a direct paste.</p>
+<p>Drag across the enlargement to compare. Switch to Original to check the reflections. Even an accurate fit can bring back a highlight from the wrong instant.</p>
+<table><caption>Mean absolute channel error · 32 frames</caption>
+<tbody><tr><th>Injected fault</th><td>14.52</td></tr><tr><th>LaMa fill</th><td>10.15</td></tr><tr><th>Direct paste</th><td>7.05</td></tr><tr><th>Aligned paste</th><td>2.00</td></tr></tbody></table>
+<p>One rigid object, one shot, known mask. The score measures pixels inside the damaged disc. It cannot tell you whether a hand moves naturally or whether a cut feels seamless.</p>
+</div><div><small>PRODUCTION NOTES</small>
+<h2>Repair the shot.</h2>
+<details open><summary>01 &nbsp; Mark the fault</summary><p>Step through at source cadence. Log the first and last bad frames, a tight mask and any foreground crossings. Skip intact frames. Our test injects a known fault and bypasses automatic detection.</p></details>
+<details><summary>02 &nbsp; Match motion</summary><p>Look on both sides of the fault for a similar angle and lighting. Fit translation and rotation on stable surrounding texture. Here OpenCV’s <a href="https://docs.opencv.org/4.x/dc/d6b/group__video__track.html">findTransformECC</a> uses a 51–107 px annulus. Apply the inverse warp once. If convergence fails, seed with tracked points or discard the donor. Inspect at full speed.</p></details>
+<details><summary>03 &nbsp; Fill small gaps</summary><p>For stray marks on a background, try a tight mask with <a href="https://github.com/advimman/lama">LaMa</a>. Check its output against the adjacent frames for texture crawl. A single image fill has no temporal reference. Select LaMa above. With a 48 px mask, the fill follows the metal but loses the pair of screws. We tested the <a href="https://huggingface.co/Carve/LaMa-ONNX">512 px ONNX port</a> on each frame.</p></details>
+<details><summary>04 &nbsp; Rebuild missing detail</summary><p>When no donor fits, the source proposes a 3 × 3 sheet of consecutive crops plus a clean reference. Save frame number, crop bounds, padding and scale per cell. Check the returned sheet for changed dimensions, bleeding across cells and drift before cutting it apart. All nine crops survived our lossless grid round trip exactly. This checks bookkeeping only. Regeneration and temporal consistency remain untested.</p></details>
+<details><summary>05 &nbsp; Hide the seam</summary><p>Close holes and expand coverage before softening. We used a 53 px disc and a 3 px Gaussian sigma over a 46 px fault. For a mismatched donor, check transfer and range first. Fit a regularized RGB matrix plus offset on shared clean pixels across brightness levels. Reject casts on held-out pixels. In a separate test with a synthetic color cast, held-out channel error fell from 3.66 to 0.24 before quantization. The viewer uses ungraded donors.</p></details>
+<details><summary>06 &nbsp; Finish once</summary><p>Composite from the original plates. Carry presentation timestamps through the render. Use <a href="https://ffmpeg.org/ffmpeg.html#Streamcopy">FFmpeg stream copy</a> for compatible audio, then compare timestamps, duration and sync. A separate variable-rate test preserved 69 video timestamps and all 239 silent AAC packets. The viewer itself loops extracted frames.</p></details>
+<p class="links"><a href="https://x.com/aimikoda/status/2135566217515549159">Source · @aimikoda ↗</a> &nbsp; <a href="pilot.json">Measurements ↗</a> &nbsp; <a href="../../tools/repair-pilot.py">Python ↗</a> &nbsp; <a href="../../docs/temporal-repair.md">Runbook ↗</a></p>
+</div></article></main></body></html>
