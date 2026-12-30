@@ -154,22 +154,22 @@ export function surf(mobile,flow,folds,uniforms){
  const under=particles(mobile?1800:4100,true),spray=particles(mobile?440:1080,false)
  const seeds=Array.from({length:401},(_,i)=>[hash(i+31),hash(i+423),hash(i+824),hash(i+1226)])
  const sites=Array.from({length:mobile?195:390},(_,i)=>[hash(i+310)*6-3,hash(i+2741)*5.6-2.4,hash(i+814)])
- function update(t,elapsed,gain,events){
-  lips.begin();under.begin();spray.begin()
+ function update(t,elapsed,gain,events,visit){
+  if(!visit){lips.begin();under.begin();spray.begin()}
   const {surface,liquid}=flow
   for(const [f,x,z,angle,width,strength] of folds){
    const age=(t-f/12+18)%18
-   if(age>2.45)continue
+   if(age>(visit?1.21:2.45))continue
    const seed=f*7.11+5*x+3*z
    const dx=sin(angle),dz=cos(angle)
    const extra=max(0,elapsed-18)
    const pulse=.97+.19*sin((t-age)*PI/3+seed+.69*extra)+.14*sin((t-age)*PI/9+seed*11+.51*extra)
    const power=min(.255,width*.242,(.031+.098*strength)*gain*pulse)
-   if(age<.88)lips.emit(x,z,dx,dz,width,power,age,seed,surface)
+   if(!visit&&age<.88)lips.emit(x,z,dx,dz,width,power,age,seed,surface)
    const travel=.18+power*.81
    const tx=x+dx*travel,tz=z+dz*travel
    const after=age-.42
-   if(after>0)flow.deposit(tx,tz,dx,dz,width,after,power)
+   if(!visit&&after>0)flow.deposit(tx,tz,dx,dz,width,after,power)
    const n=Math.ceil((mobile?53:103)*(.47+strength))
    for(let i=0;i<n;i++){
     const [a,b,c,d]=seeds[(f+i)%401]
@@ -179,7 +179,12 @@ export function surf(mobile,flow,folds,uniforms){
     const px=tx+dz*side+dx*(d-.5)*.13,pz=tz-dx*side+dz*(d-.5)*.13
     const v=(.47+1.27*c)*sqrt(10*power)
     const h=offset*(v-4.905*offset)
-    if(h>0)spray.add(px+offset*(dx*.53+dz*(a-.5)),surface(px,pz)+h,pz+offset*(dz*.53-dx*(a-.5)),.0021+.006*d*d,0,min(.88,h*18))
+    if(h>0){
+     const vx=dx*.53+dz*(a-.5),vz=dz*.53-dx*(a-.5),r=.0021+.006*d*d
+     if(visit)visit(px+offset*vx,flow.contact(t,px,pz,events)*gain+h,pz+offset*vz,vx,v-9.81*offset,vz,r,offset)
+     else spray.add(px+offset*vx,surface(px,pz)+h,pz+offset*vz,r,0,min(.88,h*18))
+    }
+    if(visit)continue
     const life=offset/(.64+1.21*c)
     if(life>1)continue
     const swirl=sin(6*offset+seed+a*4)*power*.36
@@ -189,6 +194,7 @@ export function surf(mobile,flow,folds,uniforms){
     under.add(bx,surface(bx,bz)-depth,bz,.0028+.008*c*c,0,.82*sin(PI*life))
    }
   }
+  if(visit)return
   // Fine, independent streamlines persist in the lee between large waves.
   for(let i=0;i<sites.length;i++){
    const [x,z,seed]=sites[i]

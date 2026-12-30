@@ -20,4 +20,4 @@ The gauge bank, foundry, vessel, fracture pieces and dial graphics are original 
 
 ## Tide Pools
 
-The blade, shelf and shingle are simplified and reprojected derivatives of the Poly Haven CC0 Rock 07 and Rock 09 assets. The sand textures, flow fields, overturning fronts and suspended material are generated locally. See the [bake and geometry audit](../../docs/tide-volume.md).
+The blade, shelf and shingle are simplified and reprojected derivatives of the Poly Haven CC0 Rock 07 and Rock 09 assets. The [mineral grain and slope tile](../../tools/bake-tide-grain.py), sand textures, flow fields, overturning fronts and suspended material are generated locally. See [wet stone shading](../../docs/tide-stone.md) and the [bake and geometry audit](../../docs/tide-volume.md).

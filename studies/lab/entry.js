@@ -127,42 +127,59 @@ function sheets(){
  return {launch,hide}
 }
 
-export function entry(a,b){
+export function entry(a,b,events=[]){
  const rocks=new Map(),splash=sheets()
+ function prepare(seed,r){
+  if(rocks.has(seed))return
+  const rock=stone(a,b,{seed,r})
+  rock.pivot.visible=false
+  rocks.set(seed,rock)
+  world.add(rock.pivot)
+ }
+ // Warm the moving material along with the instanced coast. Creating them
+ // in schedule order also keeps reverse seeks independent of draw order.
+ for(const [,,,r,seed] of events)prepare(seed,r)
  const spray=new T.InstancedMesh(new T.SphereGeometry(1,6,4),
   new T.MeshPhysicalMaterial({color:0xd3eff3,roughness:.15,clearcoat:1,transparent:true,opacity:.93,depthWrite:false}),limit)
  spray.instanceMatrix.setUsage(T.DynamicDrawUsage)
  spray.frustumCulled=false
  fx.add(spray)
  const dummy=new T.Object3D(),velocity=V(),rotation=new T.Quaternion()
- return function update(t,events,gain){
-  for(const rock of rocks.values())rock.pivot.visible=false
-  splash.hide()
+ // The history pass visits the same ballistic arcs without moving the
+ // scene or allocating a second batch of droplets.
+ function update(t,events,gain,visit){
+  if(!visit){
+   for(const rock of rocks.values())rock.pivot.visible=false
+   splash.hide()
+  }
   let count=0
   for(const {x,z,y=0,age,r,seed} of events){
-   if(age < -1.15)continue
-   if(!rocks.has(seed)){
-    const rock=stone(a,b,{seed,r})
-    rocks.set(seed,rock)
-    world.add(rock.pivot)
-   }
+   if(age < -1.15||visit&&(age<=0||age>1.15))continue
+   prepare(seed,r)
    const {pivot,axis,orientation,spin,contact,settled,dx,dz,fall,parcels}=rocks.get(seed)
-   pivot.visible=age>=-fall/gravity
-   if(!pivot.visible)continue
-   // Free fall above the surface. Drag quickly damps translation and spin below it.
-   const travel=age<0?age:.13*(1-Math.exp(-age/.13))
-   const height=age<0?y+contact-fall*age-.5*gravity*age*age:
-    Math.max(-.8+settled,y+contact-fall*age/(1+3.1*age))
-   pivot.position.set(x+dx*travel,height,z+dz*travel)
-   pivot.quaternion.copy(orientation).multiply(rotation.setFromAxisAngle(axis,spin*travel))
+   if(!visit){
+    pivot.visible=age>=-fall/gravity
+    if(!pivot.visible)continue
+    // Free fall above the surface. Drag quickly damps translation and spin below it.
+    const travel=age<0?age:.13*(1-Math.exp(-age/.13))
+    const height=age<0?y+contact-fall*age-.5*gravity*age*age:
+     Math.max(-.8+settled,y+contact-fall*age/(1+3.1*age))
+    pivot.position.set(x+dx*travel,height,z+dz*travel)
+    pivot.quaternion.copy(orientation).multiply(rotation.setFromAxisAngle(axis,spin*travel))
+   }
    if(age<=0||age>1.15)continue
    const energy=Math.sqrt(gain)
-   if(age<.39)splash.launch({x,y,z,age,r,seed},rocks.get(seed),energy)
+   if(!visit&&age<.39)splash.launch({x,y,z,age,r,seed},rocks.get(seed),energy)
    for(const drop of parcels){
     const u=age-drop.lag
     const height=u*(drop.vy*energy-.5*gravity*u)
     if(u<=0||height<=0||count>=limit)continue
-    dummy.position.set(x+drop.x+drop.vx*u,y+height,z+drop.z+drop.vz*u)
+    const px=x+drop.x+drop.vx*u,pz=z+drop.z+drop.vz*u
+    if(visit){
+     visit(px,y+height,pz,drop.vx,drop.vy*energy-gravity*u,drop.vz,drop.size,u)
+     continue
+    }
+    dummy.position.set(px,y+height,pz)
     velocity.set(drop.vx,drop.vy*energy-gravity*u,drop.vz)
     const size=1.65*drop.size*Math.min(1,height/.025)
     dummy.scale.set(size,size*(1+.59*velocity.length()),size)
@@ -171,8 +188,11 @@ export function entry(a,b){
     spray.setMatrixAt(count++,dummy.matrix)
    }
   }
+  if(visit)return
   spray.visible=count>0
   spray.count=count
   spray.instanceMatrix.needsUpdate=true
  }
+ update.droplets=(events,gain,visit)=>update(0,events,gain,visit)
+ return update
 }

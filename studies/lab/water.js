@@ -1,8 +1,10 @@
-import {surf} from './surf.js'
-import {shower} from './shower.js'
+import {surf} from './surf.js?v=stone1'
+import {shower} from './shower.js?v=stone1'
+import {shoreline,wetness} from './wetness.js?v=1'
+import {stoneMaterial,stonePalette} from './stone.js?v=1'
 import {sunlight} from './sunlight.js?v=2'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
-import {entry} from './entry.js?v=4'
+import {entry} from './entry.js?v=5'
 
 async function bottom(loader){
  const maps=await Promise.all(['base','normal','orm'].map(async tag=>{
@@ -129,7 +131,7 @@ async function tide(){
    }
   }
   current.needsUpdate=true
-  // Keep a six-sample run-up history so a paused seek is reproducible.
+  // Foam drains on a shorter clock than moisture in the rock.
   for(let j=0;j<stride;j+=2){
    const h=T.MathUtils.clamp(frame[j],0,255),o=j*2
    // The blue channel holds submillimetre residuals for slow-motion playback.
@@ -156,16 +158,59 @@ async function tide(){
   }
   residue.needsUpdate=map.needsUpdate=true
  }
- function contact(t,x,z){
-  const u=63.5+x*12.8,v=63.5+z*12.8,f=t*12,i=Math.floor(f)
+ // Historical samples use the same interpolation and superposed impacts
+ // as the displaced mesh. No dependence on how often the browser drew.
+ function elevation(j,i,w,events){
+  let h=sample(j,i,w)
+  if(events)for(let k=0;k<events.length;k++){
+   const f=events[k].age*12
+   if(f<0||f>=24)continue
+   const offset=(25*k+Math.floor(f))*16384+(j>>1)
+   h=T.MathUtils.clamp(h+T.MathUtils.lerp(pulses[offset],pulses[offset+16384],f%1),0,255)
+  }
+  return h
+ }
+ // Split sin(x+z) across the axes. A seek evaluates hundreds of rows
+ // without paying for three trigonometric functions per texel.
+ const wind=new Float32Array(128*4),rows=new Float32Array(128*4)
+ for(let i=0;i<128;i++){
+  const z=(i-63.5)/12.8
+  rows.set([Math.cos(9*z),Math.sin(9*z),Math.cos(7*z),Math.sin(7*z)],4*i)
+ }
+ function record(t,g,events,bytes,offset){
+  const f=t*12,i=Math.floor(f),w=f-i,phase=t*Math.PI/9
+  const base=Math.round(f)%216*stride,aligned=Math.abs(f-Math.round(f))<1e-7
+  for(let j=0;j<128;j++){
+   const x=(j-63.5)/12.8,a=5*x-17*phase+Math.sin(4*x-3*phase),b=-13*x-23*phase
+   wind[4*j]=.009*Math.sin(a);wind[4*j+1]=.009*Math.cos(a)
+   wind[4*j+2]=.005*Math.sin(b);wind[4*j+3]=.005*Math.cos(b)
+  }
+  const strike=events.findIndex(e=>e.age>=0&&e.age<2)
+  const overlap=strike>=0&&events[strike+1]?.age>=0
+  const age=strike<0?0:events[strike].age*12,first=(strike*25+Math.floor(age))*16384
+  const scale=g*255/2.56
+  for(let z=0,k=0;z<512;z+=4){
+   const a=rows[z],b=rows[z+1],c=rows[z+2],d=rows[z+3]
+   for(let x=0;x<512;x+=4,k++){
+    let h=aligned?data[base+2*k]:sample(2*k,i,w)
+    if(overlap)h=elevation(2*k,i,w,events)
+    else if(strike>=0)h=T.MathUtils.clamp(h+T.MathUtils.lerp(pulses[first+k],pulses[first+k+16384],age%1),0,255)
+    const fine=a*wind[x]+b*wind[x+1]+c*wind[x+2]+d*wind[x+3]
+    bytes[offset+4*k]=T.MathUtils.clamp(Math.round(scale*((h-128)/450+fine)+127.5),0,255)
+   }
+  }
+ }
+ function contact(t,x,z,events){
+  const u=T.MathUtils.clamp(63.5+x*12.8,0,126.99),v=T.MathUtils.clamp(63.5+z*12.8,0,126.99)
+  const f=t*12,i=Math.floor(f)
   const j=2*(Math.floor(u)+128*Math.floor(v))
-  const at=k=>sample(k,i,f-i)
+  const at=k=>elevation(k,i,f-i,events)
   const row=k=>T.MathUtils.lerp(at(k),at(k+2),u%1)
   const phase=t*Math.PI/9
   return (T.MathUtils.lerp(row(j),row(j+256),v%1)-128)/450
    +.009*Math.sin(5*x+9*z-17*phase+Math.sin(4*x-3*phase))+.005*Math.sin(-13*x+7*z-23*phase)
  }
- return {map,residue,current,update,contact,deposit,liquid,column,surface}
+ return {map,residue,current,update,contact,record,deposit,liquid,column,surface}
 }
 
 // Replay crest launches from measured run-up, independent of playback rate.
@@ -176,7 +221,7 @@ function whitewater(bursts,mobile){
  const dummy=new T.Object3D()
  const seeds=Array.from({length:97},()=>[rand(),rand(),rand(),rand()])
  drops.frustumCulled=false;drops.instanceMatrix.setUsage(T.DynamicDrawUsage);fx.add(drops)
- return (t,g)=>{
+ return (t,g,visit)=>{
   let count=0
   for(const [f,x,z,h,strength] of bursts){
    const age=(18+t-f/12)%18
@@ -189,19 +234,49 @@ function whitewater(bursts,mobile){
     const height=u*(vy-4.905*u)
     if(u<=0||height<=0)continue
     const r=(.04+u*speed*.51)*c
-    dummy.position.set(x+r*Math.sin(d*6.28),g*h/450+height,z+r*Math.cos(d*6.28))
+    const dx=Math.sin(d*6.28),dz=Math.cos(d*6.28),y=g*h/450+height
     const size=(.003+.009*a*a)*Math.min(1,height*20)
+    if(visit){
+     const v=speed*.51*c
+     visit(x+r*dx,y,z+r*dz,v*dx,vy-9.81*u,v*dz,size,u)
+     count++
+     continue
+    }
+    dummy.position.set(x+r*dx,y,z+r*dz)
     dummy.scale.set(size,size*(1+Math.abs(vy-9.81*u)*.56),size)
     dummy.updateMatrix();drops.setMatrixAt(count++,dummy.matrix)
    }
   }
-  drops.count=count;drops.visible=count>0;drops.instanceMatrix.needsUpdate=true
+  if(!visit){drops.count=count;drops.visible=count>0;drops.instanceMatrix.needsUpdate=true}
  }
+}
+
+function seaState(elapsed,g,k,reef,flow){
+  const shift=s=>{
+   const a=Math.max(0,s-18)
+   return (1-Math.exp(-a*.4))*(.6*Math.sin(a*.39)+.36*Math.sin(a*.91))
+  }
+  const t=elapsed<0?elapsed+18:elapsed%18,sea=(t+shift(elapsed)+18)%18
+  // Keep the preview take frame-accurate. Let later sets wax and wane
+  // continuously, including at wrap. Each stone samples its own entry time.
+  const intensity=s=>{
+   const a=Math.max(0,s-18)
+   return g*(k===1?2.2:1.35)*(1+.158*Math.sin(.424*a)+.083*Math.sin(.872*a))
+  }
+  const cycle=Math.max(0,Math.round((elapsed-t)/18))
+  const events=k===3?reef.events.map(([start,x,z,r,seed])=>{
+   const at=start+(start>15?.23:.57)*Math.sin(cycle*(1.7+4*seed))
+   const moment=18*cycle+at
+   return {x,z,r,seed,age:t-at,y:intensity(moment)*flow.contact(at+shift(moment),x,z)}
+  }):[]
+  return {sea,level:intensity(elapsed),events}
 }
 
 export async function build(renderer){
  const loader=new T.TextureLoader()
- const [,a,b,flow,reef,coast,spume,chip,bed]=await Promise.all([coastalLight(),model('tide/blade'),model('tide/shelf'),tide(),fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),loader.loadAsync('spume.png'),model('tide/chip'),bottom(loader)])
+ const [,a,b,flow,reef,coast,spume,chip,bed,grain]=await Promise.all([coastalLight(),model('tide/blade'),model('tide/shelf'),tide(),fetch('reef.json?v=6').then(r=>r.json()),loader.loadAsync('shore.png'),loader.loadAsync('spume.png'),model('tide/chip'),bottom(loader),loader.loadAsync('assets/tide/grain.webp')])
+ grain.wrapS=grain.wrapT=T.RepeatWrapping
+ grain.anisotropy=4
  coast.flipY=false
  spume.wrapS=spume.wrapT=T.RepeatWrapping
  spume.anisotropy=4
@@ -291,148 +366,10 @@ export async function build(renderer){
  scene.fog=new T.FogExp2(0xb7cee1,.038)
  const mobile=matchMedia('(pointer: coarse)').matches
  if(mobile)sun.shadow.mapSize.set(1024,1024)
- const level={value:1},washTime={value:0}
- // Same islands on the two materials, independent of the viewing direction.
- const lace=`
- vec3 contactLace(sampler2D bubbles,vec3 p,float t){
-  vec2 st=p.xz+vec2(.58,-.73)*p.y;
-  vec2 eddy=.024*vec2(sin(13.*st.y+t*2.094395),cos(17.*st.x-t*2.792527));
-  return texture2D(bubbles,(st+eddy)*1.52).rgb;
- }`
- for(const group of [a,b])group.traverse(o=>{
-  if(!o.isMesh)return
-  const material=o.material
-  material.side=T.FrontSide
-  material.onBeforeCompile=s=>{
-   s.uniforms.tideMap={value:flow.map}
-   s.uniforms.level=level
-   s.uniforms.residue={value:flow.residue}
-   s.uniforms.washTime=washTime
-   s.uniforms.suds={value:spume}
-   s.vertexShader='varying vec3 rockP;\n'+s.vertexShader.replace('#include <project_vertex>',`
-    #include <project_vertex>
-    vec4 localPos=vec4(transformed,1.);
-    #ifdef USE_INSTANCING
-     localPos=instanceMatrix*localPos;
-    #endif
-    rockP=(modelMatrix*localPos).xyz;`)
-   s.fragmentShader=lace+`
-    vec3 froth3D(sampler2D tex,vec3 p,vec3 weights){
-     return texture2D(tex,p.zy).rgb*weights.x+
-            texture2D(tex,p.xz).rgb*weights.y+
-            texture2D(tex,p.xy).rgb*weights.z;
-    }
-   `+'uniform sampler2D tideMap,residue,suds; uniform float washTime; uniform float level; varying vec3 rockP;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
-    #include <roughnessmap_fragment>
-    vec2 atRock=rockP.xz*.1+.5;
-    vec4 shore=texture2D(tideMap,atRock);
-    float line=(shore.a*255.-128.)*level/450.;
-    float damp=1.-smoothstep(.01,.23,rockP.y-max(line,shore.g*.1*min(level,1.))-.08*diffuseColor.g);
-    diffuseColor.rgb*=mix(vec3(.93,.91,.84),vec3(.34,.44,.39),damp);
-    float film=1.-smoothstep(.0,.115,rockP.y-line-.045*diffuseColor.g);
-    roughnessFactor=mix(roughnessFactor,.27+.19*roughnessFactor,damp);
-    roughnessFactor=mix(roughnessFactor,.095+.33*roughnessFactor,film);
-    vec3 face=normalize(cross(dFdx(rockP),dFdy(rockP)));
-    vec3 up=vec3(0.,1.,0.)-face*face.y;
-    float grade=clamp(up.y,0.,1.);
-    float phase=washTime*.34906585;
-    float outer=smoothstep(3.65,4.9,max(abs(rockP.x),abs(rockP.z)));
-    float offshore=.069*sin(2.3*rockP.z-11.*phase+.6*rockP.x)+.036*sin(3.4*rockP.z-15.*phase-1.2*rockP.x);
-    float waterY=mix((255.*shore.r+shore.b-128.)/450.,offshore,outer);
-    waterY+=.009*sin(dot(rockP.xz,vec2(5.,9.))-17.*phase+sin(rockP.x*4.-phase*3.))+.005*sin(dot(rockP.xz,vec2(-13.,7.))-23.*phase);
-    waterY*=level;
-    float above=rockP.y-waterY;
-    float sudsMask=0.;
-    if(above>-.055 && above<.85 && level>0.){
-     vec4 trail=texture2D(residue,atRock);
-     vec3 heights=mix((trail.rgb*255.-128.)*level/450.,vec3(.055,.036,.018)*level,outer);
-     vec3 rim=contactLace(suds,rockP,washTime);
-     // Follow the projected gravity vector. Crossfade two offsets to
-     // avoid a visible reset, including on the 18-second preview seam.
-     float a=fract(washTime/1.5),b=fract(a+.5);
-     vec3 travel=up*(.155+.14*grade);
-     vec3 pa=rockP+travel*a,pb=rockP+travel*b;
-     vec3 weights=face*face;
-     vec3 drain=mix(froth3D(suds,pa*1.56,weights),froth3D(suds,pb*1.56,weights),abs(2.*a-1.));
-     float speed=clamp(grade*.76+.36*drain.g,0.,1.)*2.;
-     float falling=mix(mix(heights.r,heights.g,min(speed,1.)),heights.b,max(speed-1.,0.));
-     float patchiness=texture2D(suds,rockP.xz*.51+vec2(.21,-.18)*rockP.y).r;
-     // A low-energy wash also leaves clumps where the face has just emerged.
-     float drawdown=smoothstep(.0,.065,max(0.,line-waterY));
-     float supply=clamp(.48+1.18*max(trail.a,shore.g)+.36*drawdown,0.,1.);
-     supply*=.44+.56*smoothstep(.22,.88,patchiness);
-     float reach=max(waterY,falling)+supply*(.026+.106*rim.r+.135*drain.g);
-     float residueEdge=1.-smoothstep(-.062,.014,rockP.y-reach+.025*(.5-drain.b));
-     float seam=1.-smoothstep(.0,.052,abs(above));
-     float beads=smoothstep(.42,1.04,.52*drain.r+.69*drain.g+.31*rim.g+.22*supply);
-     float holes=froth3D(suds,rockP*3.23,weights).r;
-     beads*=.25+.75*smoothstep(.23,.8,holes);
-     sudsMask=smoothstep(-.055,-.008,above)*max(seam*(.023+.48*rim.g)*(.32+.68*patchiness),residueEdge*beads*(.44+.45*supply));
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.855,.83),sudsMask);
-     roughnessFactor=mix(roughnessFactor,.54,sudsMask);
-    }
-    totalEmissiveRadiance+=vec3(.047,.076,.078)*sudsMask;
-   `)
-  }
- })
- // All instances use the same donor bounds as the offline rock raster.
- const placements=new Map([[a,[]],[b,[]]])
- function place(group,size,x,y,z,yaw,id){
-  const pivot=prop(group,size,x,y,z,yaw,new T.Group())
-  if(id===9)pivot.scale.y*=1.95
-  pivot.updateMatrixWorld(true)
-  placements.get(group).push(pivot.children[0].children[0].matrixWorld.clone())
- }
- for(const [id,x,z,size,y,yaw] of reef.rocks){
-  place(id===7?a:b,size,x,y,z,yaw,id)
- }
- for(let i=0;i<12;i++)place(i%2?a:b,4+rand()*6,(rand()-.5)*36,-1,-8-rand()*8,rand()*7)
- for(const [group,matrices] of placements){
-  const donor=group.children[0]
-  const rocks=new T.InstancedMesh(donor.geometry,donor.material,matrices.length)
-  matrices.forEach((transform,i)=>rocks.setMatrixAt(i,transform))
-  rocks.castShadow=rocks.receiveShadow=true
-  world.add(rocks)
- }
- // Low-poly shingle, instanced to preserve close parallax without hundreds of draws.
- const count=mobile?2100:3900,dummy=new T.Object3D()
- const chips=chip.children[0].geometry
- chips.computeBoundingBox()
- const dim=chips.boundingBox.getSize(V())
- chips.center()
- chips.scale(2/dim.x,2/dim.y,2/dim.z)
- const pebble=chip.children[0].material
- pebble.onBeforeCompile=s=>{
-  s.vertexShader='varying float under;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-   #include <begin_vertex>
-   under=smoothstep(-.5,.54,position.y);`)
-  s.fragmentShader='varying float under;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-   #include <map_fragment>
-   diffuseColor.rgb*=.67+2.33*under;`)
- }
- const gravel=new T.InstancedMesh(chips,pebble,count)
- for(let i=0;i<count;i++){
-  const size=.018+.119*rand()**3
-  const x=(rand()-.5)*6.8,z=(rand()-.5)*6.8
-  dummy.position.set(x,-.8+size*.1,z)
-  dummy.rotation.set(rand()*.6,rand()*6,rand()*.4)
-  dummy.scale.set(size,size*(.36+.39*rand()),size*(.55+rand()*.84))
-  dummy.updateMatrix();gravel.setMatrixAt(i,dummy.matrix)
-  const patch=.5+.5*Math.sin(2.7*x+Math.sin(z*4.3))
-  gravel.setColorAt(i,new T.Color().setHSL(.049+rand()*.082,.11+rand()*.29,.12+rand()**2*.61+.19*patch))
- }
- gravel.receiveShadow=gravel.castShadow=true;world.add(gravel)
- const impact=entry(a,b),spray=whitewater(reef.spray,mobile)
- const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
- const rt=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1)})
- const mirror=new T.WebGLRenderTarget(1,1,{type})
- const reflected=new T.PerspectiveCamera(),reflection=new T.Matrix4(),inv=new T.Matrix4()
- const waves=`
+ const field=`
  uniform float clock,gain,kind,heading;
  uniform vec4 strike;
  uniform sampler2D tideMap;
- varying vec3 wp;
- varying vec4 clip;
  vec2 field(vec2 p){
   float t=clock*.34906585;
   vec3 data=texture2D(tideMap,p*.1+.5).rgb;
@@ -459,6 +396,78 @@ export async function build(renderer){
   }
   return vec2(h*gain,foam);
  }`
+ const shore=shoreline(),stoneUniforms={}
+ // Same islands on the two materials, independent of the viewing direction.
+ const lace=`
+ vec3 contactLace(sampler2D bubbles,vec3 p,float t){
+  vec2 st=p.xz+vec2(.58,-.73)*p.y;
+  vec2 eddy=.024*vec2(sin(13.*st.y+t*2.094395),cos(17.*st.x-t*2.792527));
+  return texture2D(bubbles,(st+eddy)*1.52).rgb;
+ }`
+ // Keep all transforms identical to the bathymetry. Instance attributes
+ // select mineral balance, brightness, porosity and grain size per outcrop.
+ const placements=new Map([[a,[]],[b,[]]])
+ function place(group,size,x,y,z,yaw,id,index){
+  const pivot=prop(group,size,x,y,z,yaw,new T.Group())
+  if(id===9)pivot.scale.y*=1.95
+  pivot.updateMatrixWorld(true)
+  const matrix=pivot.children[0].children[0].matrixWorld.clone()
+  placements.get(group).push({matrix,index})
+  if(index<reef.rocks.length)shore.add(group.children[0].geometry,matrix)
+ }
+ reef.rocks.forEach(([id,x,z,size,y,yaw],i)=>place(id===7?a:b,size,x,y,z,yaw,id,i))
+ for(let i=0;i<12;i++)place(i%2?a:b,4+rand()*6,(rand()-.5)*36,-1,-8-rand()*8,rand()*7,undefined,reef.rocks.length+i)
+ for(const [group,instances] of placements){
+  const donor=group.children[0]
+  donor.material=stoneMaterial(donor.material,field,lace,stoneUniforms)
+  const geometry=donor.geometry.clone()
+  const params=instances.flatMap(({index})=>stonePalette[index%stonePalette.length])
+  geometry.setAttribute('strata',new T.InstancedBufferAttribute(new Float32Array(params),4))
+  const rocks=new T.InstancedMesh(geometry,donor.material,instances.length)
+  instances.forEach(({matrix},i)=>rocks.setMatrixAt(i,matrix))
+  rocks.name='Intertidal stone'
+  rocks.castShadow=rocks.receiveShadow=true
+  world.add(rocks)
+ }
+ // Low-poly shingle, instanced to preserve close parallax without hundreds of draws.
+ const count=mobile?2100:3900,dummy=new T.Object3D()
+ const chips=chip.children[0].geometry
+ chips.computeBoundingBox()
+ const dim=chips.boundingBox.getSize(V())
+ chips.center()
+ chips.scale(2/dim.x,2/dim.y,2/dim.z)
+ const pebble=chip.children[0].material
+ pebble.onBeforeCompile=s=>{
+  s.vertexShader='varying float under;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   under=smoothstep(-.5,.54,position.y);`)
+  s.fragmentShader='varying float under;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   diffuseColor.rgb*=.67+2.33*under;`).replace('#include <roughnessmap_fragment>',`
+   #include <roughnessmap_fragment>
+   roughnessFactor=clamp(.62+.22*under-.18*diffuseColor.g,.48,.9);`).replace('#include <lights_physical_fragment>',`
+   #include <lights_physical_fragment>
+   // A submerged chip has a mineral-water boundary, not a second air film.
+   material.specularColor=material.specularColorBlended=vec3(.005);`)
+ }
+ const gravel=new T.InstancedMesh(chips,pebble,count)
+ for(let i=0;i<count;i++){
+  const size=.018+.119*rand()**3
+  const x=(rand()-.5)*6.8,z=(rand()-.5)*6.8
+  dummy.position.set(x,-.8+size*.1,z)
+  dummy.rotation.set(rand()*.6,rand()*6,rand()*.4)
+  dummy.scale.set(size,size*(.36+.39*rand()),size*(.55+rand()*.84))
+  dummy.updateMatrix();gravel.setMatrixAt(i,dummy.matrix)
+  const patch=.5+.5*Math.sin(2.7*x+Math.sin(z*4.3))
+  gravel.setColorAt(i,new T.Color().setHSL(.049+rand()*.082,.11+rand()*.29,.12+rand()**2*.61+.19*patch))
+ }
+ gravel.receiveShadow=gravel.castShadow=true;world.add(gravel)
+ const impact=entry(a,b,reef.events),spray=whitewater(reef.spray,mobile)
+ const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
+ const rt=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1)})
+ const mirror=new T.WebGLRenderTarget(1,1,{type})
+ const reflected=new T.PerspectiveCamera(),reflection=new T.Matrix4(),inv=new T.Matrix4()
+ const waves='varying vec3 wp; varying vec4 clip;\n'+field
  const plane=new T.PlaneGeometry(10,10,mobile?174:244,mobile?174:244)
  plane.rotateX(-Math.PI/2)
  const pos=plane.attributes.position
@@ -583,6 +592,9 @@ export async function build(renderer){
  const rain=shower(mobile,waves,m.uniforms)
  m.uniforms.rainMap.value=rain.map
  const rollers=surf(mobile,flow,reef.folds,m.uniforms)
+ const wet=wetness(shore,flow,rollers,impact,spray,rain)
+ Object.assign(stoneUniforms,wet.uniforms,{suds:{value:spume},residue:{value:flow.residue},grit:{value:grain}})
+ for(const name of ['clock','gain','kind','strike','heading','tideMap'])stoneUniforms[name]=m.uniforms[name]
  const caustics=sunlight(mobile,waves,m.uniforms)
  m.uniforms.focused.value=caustics.map
  const water=mesh(plane,m,0,0,0,fx);water.castShadow=false
@@ -595,7 +607,7 @@ export async function build(renderer){
   await caustics.warm(renderer)
   await renderer.compileAsync(scene,camera)
   // Upload the largest maps in separate tasks, so the preview remains responsive.
-  for(const map of [spume,bed.material.map,bed.material.normalMap]){
+  for(const map of [grain,spume,bed.material.map,bed.material.normalMap]){
    if(globalThis.scheduler?.yield)await scheduler.yield()
    renderer.initTexture(map)
   }
@@ -608,35 +620,19 @@ export async function build(renderer){
  },
  target:V(0,.08,0),distance:4.48,angle:.13,elev:.46,
  update(t,g,k,elapsed=t){
-  const shift=s=>{
-   const a=Math.max(0,s-18)
-   return (1-Math.exp(-a*.4))*(.6*Math.sin(a*.39)+.36*Math.sin(a*.91))
-  }
-  const sea=(t+shift(elapsed)+18)%18
-  // Keep the preview take frame-accurate. Let later sets wax and wane
-  // continuously, including at wrap. Each stone samples its own entry time.
-  const intensity=s=>{
-   const a=Math.max(0,s-18)
-   return g*(k===1?2.2:1.35)*(1+.158*Math.sin(.424*a)+.083*Math.sin(.872*a))
-  }
-  level.value=intensity(elapsed)
-  const cycle=Math.round((elapsed-t)/18)
-  const events=k===3?reef.events.map(([start,x,z,r,seed])=>{
-   const at=start+(start>15?.23:.57)*Math.sin(cycle*(1.7+4*seed))
-   const moment=18*cycle+at
-   return {x,z,r,seed,age:t-at,y:intensity(moment)*flow.contact(at+shift(moment),x,z)}
-  }):[]
-  washTime.value=sea
-  flow.update(sea,events,level.value)
-  rollers.update(sea,elapsed,level.value,events)
+  const state=at=>seaState(at,g,k,reef,flow)
+  const {sea,level,events}=state(elapsed)
+  wet.update(elapsed,g,k,state)
+  flow.update(sea,events,level)
+  rollers.update(sea,elapsed,level,events)
   impact(t,events,g)
-  spray(sea,level.value)
+  spray(sea,level)
   const u=m.uniforms
-  u.clock.value=sea;u.gain.value=level.value;u.kind.value=k
+  u.clock.value=sea;u.gain.value=level;u.kind.value=k
   const event=events.filter(e=>e.age>=0).pop()
   u.strike.value.set(event?.x||0,event?.z||0,event?.age??-1,event?.r||0)
   u.heading.value=(event?.seed||0)*Math.PI*2
-  // Settled stones no longer need a fresh mirror or shadow each frame.
+  // Once the stones settle, their shadow maps can stay cached.
   const moving=events.some(e=>e.age>=-1.15&&e.age<.62)
   const settled=events.filter(e=>e.age>=.62).length
   dynamic=moving||settled!==this.lastSettled
@@ -656,7 +652,7 @@ export async function build(renderer){
   caustics.draw(renderer)
   renderer.shadowMap.needsUpdate=changed||dynamic||this.wasDynamic
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
-  if(changed||dynamic||this.wasDynamic){
+  {
    const scale=mobile?.36:.5
    mirror.setSize(Math.ceil(size.x*scale),Math.ceil(size.y*scale))
    reflected.copy(camera);reflected.position.y*=-1
@@ -664,15 +660,12 @@ export async function build(renderer){
    reflected.updateMatrixWorld()
    reflection.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse)
    renderer.clippingPlanes=clipPlane
-   // A stationary mirror uses mean wetness. Its distortion remains live.
-   const savedLevel=level.value
-   level.value=0
+   // The reflected glints and drying patches change even on a locked camera.
    const show=rollers.under.visible
    rollers.under.visible=gravel.visible=bed.visible=false
    renderer.setRenderTarget(mirror);renderer.render(scene,reflected)
    rollers.under.visible=show
    gravel.visible=bed.visible=true
-   level.value=savedLevel
    renderer.clippingPlanes=[]
   }
   this.wasDynamic=dynamic

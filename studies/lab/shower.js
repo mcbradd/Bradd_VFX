@@ -68,7 +68,22 @@ export function shower(mobile,field,uniforms){
    gl_FragColor=vec4(.79,.87,1.,.34*alpha);
   `+finish,{transparent:true,depthWrite:false})
  fx.add(streaks)
- return {map:buffer.texture,draw(renderer,t,enabled){
+ const start=new T.Vector3(),end=new T.Vector3()
+ function contacts(time,t,level,flow,hits,shore){
+  const bin=Math.floor(t*5)
+  for(let k=-1;k<=2;k++)for(const [at,x,z,b] of bins[(90+bin+k)%90]){
+   const until=(at-t+18)%18
+   if(until>.32&&until<18-1/12)continue
+   const h=(until>.32?until-18:until)*(5+3*b)
+   const y=level*flow.contact(t,x,z)
+   const prev=h+(5+3*b)/12
+   start.set(x-.12*prev,y+prev,z+.035*prev)
+   end.set(x-.12*Math.max(h,0),y+Math.max(h,0),z+.035*Math.max(h,0))
+   const p=shore.strike(start,end)
+   if(p)hits.push({p,r:.043+.035*b,amount:.38+.46*b,time})
+  }
+ }
+ return {map:buffer.texture,contacts,draw(renderer,t,enabled){
   streaks.visible=enabled
   if(!enabled)return
   let amount=0
