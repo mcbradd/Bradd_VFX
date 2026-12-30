@@ -186,23 +186,30 @@
     </section>
   </main>
   <script>
+    const collection = document.querySelector('.collection')
     for (const card of document.querySelectorAll('.films a')) {
       card.addEventListener('click', event => {
         if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-        history.replaceState({ ...history.state, film: card.id }, '')
+        // Keep Back, reload and the address bar on the same film.
+        const state = { ...history.state, film: card.id, filmScroll: collection.scrollTop }
+        try { history.replaceState(state, '', '#' + card.id) } catch {}
       })
     }
-    function restoreCard(id) {
+    function restoreCard(id, scroll) {
       const card = document.getElementById(id)
       if (!card?.matches('.films a')) return
+      if (Number.isFinite(scroll)) collection.scrollTop = scroll
       card.focus({preventScroll:true})
       const rect = card.getBoundingClientRect()
       if (rect.top < 0 || rect.bottom > innerHeight) card.scrollIntoView({block:'nearest'})
     }
     window.addEventListener('pageshow', event => {
-      if (document.activeElement !== document.body) return
-      const back = event.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward'
-      restoreCard((back && history.state?.film) || location.hash.slice(1))
+      const type = performance.getEntriesByType('navigation')[0]?.type
+      const returning = event.persisted || type === 'back_forward' || type === 'reload'
+      const state = returning && history.state
+      const id = state?.film || location.hash.slice(1)
+      if (document.activeElement !== document.body && document.activeElement.id !== id) return
+      restoreCard(id, state?.filmScroll)
     })
     window.addEventListener('hashchange', () => restoreCard(location.hash.slice(1)))
   </script>

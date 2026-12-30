@@ -1722,12 +1722,15 @@ window.addEventListener('pagehide',()=>{if(cinema)pauseShot()})
 window.addEventListener('pageshow',event=>{
   if(!event.persisted&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward')return
   if(!history.state?.fromFilms)return
+  const {fromFilms,...rest}=history.state
+  try{history.replaceState(rest,'')}catch{}
   const link=$('.bar a[href="films/"]')
   const target=$('#navigation[open] a')|| (link.offsetWidth?link:$('[data-open="navigation"]'))
   target.focus({preventScroll:true})
 })
-for(const link of $$('a[href="films/"]'))link.addEventListener('click',()=>{
-  history.replaceState({...history.state,fromFilms:true},'')
+for(const link of $$('a[href="films/"]'))link.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+  try{history.replaceState({...history.state,fromFilms:true},'')}catch{}
 })
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();token++;handleFallback()})
 canvas.addEventListener('webglcontextrestored',()=>{
