@@ -1012,6 +1012,21 @@ export function redlineMotion(time){
     shotTime:t,directed:true,track,trackSpline:'uniform-cubic'}
 }
 
+// Keep the force integrator's angles available for tire telemetry. For the
+// repeating shot, spread the fractional last turn over rolling distance.
+// Locked wheels stay locked, including the opening burnout and parked hold.
+const turn=2*Math.PI
+const loopScale=spin.map(angle=>angle ? Math.round(angle/turn)*turn/angle : 1)
+export function redlinePlayback(time){
+  const m=redlineMotion(time)
+  m.wheelSpin=m.wheelSpin.map((angle,j)=>angle*loopScale[j])
+  m.spin=(m.wheelSpin[2]+m.wheelSpin[3])*.5
+  // Let residual rotor incandescence die out as the car settles.
+  const cool=clamp((duration-m.shotTime)/.85,0,1)
+  m.discHeat=m.discHeat.map(heat=>heat*cool*cool*(3-2*cool))
+  return m
+}
+
 export function axleToWorld(m,[x,y,z]){
   const c=cos(m.yaw),s=sin(m.yaw)
   return [m.car[0]+c*x+s*z,m.car[1]+y,m.car[2]-s*x+c*z]

@@ -7,10 +7,24 @@ import {readFile} from 'node:fs/promises'
 // The production modules target browsers. Load the same source as ESM on
 // Node versions that treat .js as CommonJS outside a package.
 const file=await readFile(process.argv[2]||new URL('../redline-motion.js',import.meta.url))
-const {redlineMotion:pose,carToWorld,axleToWorld,redlineFan:fan}=await import('data:text/javascript;base64,'+file.toString('base64'))
+const {redlineMotion:pose,redlinePlayback:playback,carToWorld,axleToWorld,redlineFan:fan}=await import('data:text/javascript;base64,'+file.toString('base64'))
 const {abs,sin,cos,hypot,max}=Math
 const radius=.4,halfTrack=.921,rearTrack=.906,halfBase=1.335,hz=120
 const samples=Array.from({length:15*hz+1},(_,i)=>pose(i/hz))
+// Test the displayed angles, including the last frame of the fallback film.
+for(const t of [15-1/24,15]){
+  const m=playback(t)
+  for(const angle of m.wheelSpin)assert.ok(abs(Math.atan2(sin(angle),cos(angle)))<1e-6)
+  assert.ok(max(...m.discHeat)<.004)
+}
+for(let i=1;i<samples.length;i++){
+  const a=playback((i-1)/hz),b=playback(i/hz)
+  for(let j=0;j<4;j++){
+    const physical=samples[i].wheelSpin[j]-samples[i-1].wheelSpin[j]
+    const visible=b.wheelSpin[j]-a.wheelSpin[j]
+    assert.ok(abs(visible-physical)<=.04*abs(physical)+1e-10)
+  }
+}
 const distance=(a,b)=>hypot(...a.map((x,i)=>x-b[i]))
 const axle=(m,j)=>axleToWorld(m,[(j%2?-1:1)*(j<2?halfTrack:rearTrack),radius,j<2?halfBase:-halfBase])
 const limit=(ok,label,t)=>assert.ok(ok,label+' at '+t.toFixed(4)+' s')

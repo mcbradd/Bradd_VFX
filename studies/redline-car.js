@@ -138,7 +138,7 @@ export function roofContacts(count=512){
   return hits
 }
 
-import {redlineDynamics} from './redline-motion.js?v=15'
+import {redlineDynamics} from './redline-motion.js?v=16'
 
 // Integrate effective horizontal acceleration in body axes at 60 Hz.
 // A prefix integral lets each overlapping population replay from birth

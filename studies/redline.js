@@ -1,9 +1,9 @@
 import {nightMap,nightGLSL} from './redline-light.js?v=1'
 import {rainSurface} from './redline-rain.js?v=4'
 import {createSpace,createProgramBatch} from './space.js?v=14'
-import {redlineMotion, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=15'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=32'
-import {fxLayers} from './redline-fx.js?v=24'
+import {redlinePlayback, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=16'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=33'
+import {fxLayers} from './redline-fx.js?v=25'
 import {createExposure} from './redline-post.js?v=9'
 
 // World coordinates are metres. The garage and the motorway are deliberately
@@ -152,7 +152,7 @@ vec3 streetView(vec3 eye,vec3 dir,vec3 back){
      }
      // A train crosses above the concrete parapet. The dark sill and
      // carriage roof bracket the warm band of illuminated windows.
-     float train=p.x-shotTime*5.23;
+     float train=mod(p.x-shotTime*5.23+65.,15.*5.23)-65.;
      if(gap<0.&&gap> -1.36&&train< -6.8&&train> -57.){
        c=vec3(.004,.004,.005);
        c+=vec3(.014)*exp(-sq((gap+1.27)*20.));
@@ -220,13 +220,25 @@ vec3 streetView(vec3 eye,vec3 dir,vec3 back){
  c+=vec3(.009,.009,.012)*sq(cloud(dir*vec3(33.,25.,36.)+.071*time))*smoothstep(0.,.08,height)*(1.-.85*panel);
  return c;
 }
+// Fixed motorway lanes. Each car crosses 150 m per loop, entering from
+// distant fog and leaving sight before the hatched apron begins at -23.7 m.
+float trafficStation(int i){
+ return -178.+150.*fract(shotTime/15.+(i==0?.80:i==1?.46:.12));
+}
+float trafficVisibility(float z){
+ return smoothstep(-174.,-120.,z)*(1.-smoothstep(-57.,-30.,z));
+}
 vec3 roadside(vec3 ro,vec3 ray,float end,vec3 background){
  vec2 o=lane(ro.xz),v=lane(ray.xz);
  if(v.x>=-.0001)return background;
  float t=(-12.25-o.x)/v.x,z=o.y+t*v.y,y=ro.y+t*ray.y;
  if(t>0.&&t<end&&z< -4.3&&y<.91&&y>=0.){
    if(y<.16||abs(y-.43)<.068||abs(y-.81)<.09||band(z,1.32)<.069){
-   float sweep=exp(-sq((z+94.-shotTime*5.5)*.051));
+   float sweep=0.;
+     for(int j=0;j<3;j++){
+       float station=trafficStation(j);
+       sweep+=trafficVisibility(station)*exp(-sq((z-station)*.051));
+     }
      float rail=slit(y-.87,.022,.019)+.56*slit(y-.48,.019,.014);
      vec3 railN=normalize(vec3(freeway.y,.12*rail,-freeway.x));
      vec3 metal=skySurface(vec3(0.),vec3(.31,.32,.34),.48,railN,-ray)+vec3(.089+.91*sweep)*exp(-sq(band(y-.88,.38)*22.));
@@ -255,12 +267,12 @@ vec3 traffic(vec3 eye,vec3 dir,bool wet,float ripple,inout float cover){
  if(r.y>=-.5)return vec3(0.);
  vec3 c=vec3(0.);
  for(int i=0;i<3;i++){
-   // Three vehicles share the motorway. The nearer driver follows a
-   // gradual lane change around the end of the central barrier.
-   float z=i==0?-94.+shotTime*5.5:i==1?-168.+shotTime*6.85:-218.+shotTime*7.4;
+   float z=trafficStation(i),visibility=trafficVisibility(z);
+   if(visibility<=0.)continue;
+   vec3 prior=c;
    float t=(z-o.y)/r.y;
    if(t<=0.)continue;
-   float laneOffset=i==0?3.51+3.41*smoothstep(4.45,7.62,shotTime)+3.46*smoothstep(8.67,9.86,shotTime):i==1?-.45+2.1*smoothstep(9.5,11.,shotTime):3.05;
+   float laneOffset=i==1?-1.86:1.74;
    vec2 q=vec2(o.x+t*r.x+laneOffset,eye.y+t*dir.y);
    float width=abs(q.x);
    float lampY=i==0?.346:.62;
@@ -279,7 +291,7 @@ vec3 traffic(vec3 eye,vec3 dir,bool wet,float ripple,inout float cover){
       float post=slit(width-.65,.028,.036)*glass;
       float wheel=slit(width-.84,.145,.06)*slit(q.y-.14,.14,.05);
       float shadow=exp(-sq(width*.79)-sq(q.y*8.));
-      cover=max(cover,max(panel*.86,max(wheel,.7*shadow)));
+      cover=max(cover,visibility*max(panel*.86,max(wheel,.7*shadow)));
       vec3 hood=normalize(vec3(freeway.x,.14+.65*glass,freeway.y));
       vec3 body=skySurface(vec3(.10,.12,.14),vec3(.04),.37,hood,-dir)*(.7+.48*glass-.46*grille);
       body+=vec3(.046,.057,.068)*gloss*(.48+.52*shoulder);
@@ -314,6 +326,7 @@ vec3 traffic(vec3 eye,vec3 dir,bool wet,float ripple,inout float cover){
      c+=vec3(.116,.112,.109)*exp(-sq((width-1.69)*1.37)-sq((above-.12)*4.4));
      c+=vec3(.106,.118,.137)*exp(-sq(q.x*.72)-sq(q.y*10.4));
    }
+   c=mix(prior,c,visibility);
  }
  return c;
 }
@@ -775,6 +788,33 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float overhead=smoothstep(.091,.197,a)*smoothstep(1.62,2.22,eyePos.y);
  c+=vec3(.008,.0061,.0073)*overhead*(.90+.2*surface)*ambient;
  c+=vec3(.010,.0064,.0078)*air*(.079+.921*sqrt(ambient));
+ // Runoff from the unsealed shoulder fans across the drift circle.
+ // Keep the broken banks, thrown clods and compressed wheel paths fixed
+ // in world metres so reflections and shadows travel over the sediment.
+ if(range<23.&&wallGap>.2){
+   vec2 bed=p.xz;
+   float bank=n(vec3(bed*vec2(.58,1.7),42.));
+   float stream=bed.y-2.85-.19*bed.x-.56*sin(.86*bed.x)-.76*(bank-.5);
+   float fan=smoothstep(-5.,2.,bed.x)*(1.-smoothstep(8.,14.,bed.x));
+   float wash=fan*exp(-sq(stream/(.72+1.35*fan)));
+   // A second shallow channel bends in around the starting tire marks.
+   float branch=bed.x-1.88-.34*bed.y-.44*sin(1.8*bed.y)-.9*(bank-.5);
+   wash=max(wash,.82*exp(-sq(branch/.95)-sq((bed.y-.72)/3.45)));
+   float track=abs(abs(bed.x+.06*bed.y)-.92);
+   float drag=exp(-sq(track*4.2))*smoothstep(-4.,2.,bed.y)*(1.-smoothstep(3.,8.,bed.y));
+   float sediment=n(vec3(bed*vec2(2.8,4.6),47.));
+   float chunks=n(vec3(bed*17.,51.));
+   float deposit=.68*wash+.37*drag+.24*bank+.34*sediment+.31*chunks+.12*grit;
+   float clay=smoothstep(.76,1.09,deposit);
+   float clods=smoothstep(.62,.83,chunks+.28*grain)*smoothstep(.56,.90,deposit);
+   float cut=max(grooves,.78*drag*slit(track,.125,.05));
+   float soil=max(clay,clods)*(1.-.72*cut)*(1.-smoothstep(13.,23.,range));
+   // A low, dark lip under each lump and a wet highlight on the crown.
+   float lip=n(vec3(bed*17.+vec2(.22,.38),51.))-chunks;
+   float light=ambient*(.145+.36*grain+.19*grit+.26*chunks+.21*clods-1.3*lip);
+   vec3 silt=mix(vec3(.088,.057,.034),vec3(.29,.207,.135),sediment);
+   c=mix(c,c*(.19-.14*clods)+silt*max(.018*ambient,light),soil);
+ }
  // Sparse gravel beside the drainage joint. Intersect the upper cap
  // of each stone and shade its footprint in road coordinates.
  if(range<14.&&wallGap>.18&&wallGap<2.2){
@@ -1038,7 +1078,7 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
  const layers=[...base,...body,...effects].map(withMotion)
  const batch=createProgramBatch(gl)
  const render=createSpace(gl,field,layers,batch)
- const expose=createExposure(gl,batch,redlineMotion,redlineRig)
+ const expose=createExposure(gl,batch,redlinePlayback,redlineRig)
  // Submit every required link before waiting for car geometry.
  // With KHR_parallel_shader_compile the driver can work during preparation.
  const linked=batch.finish()
@@ -1072,7 +1112,7 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
    const {shot=-1,tap}=controls
    const directed=shot>=0
    function sample(at,view,sampleX=0,sampleY=0){
-     motion=redlineMotion(directed?at:0)
+     motion=redlinePlayback(directed?at:0)
      motion.directed=directed
      motion.sampleX=sampleX
      motion.sampleY=sampleY

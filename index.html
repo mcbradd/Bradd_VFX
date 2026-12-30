@@ -4,10 +4,10 @@
 <title>Bradd McBrearty — Technical Art Direction</title>
 <meta name="description" content="Play eight real-time VFX scenes, inspect five films and explore technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
-<link rel="preload" href="start.webp?v=14" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=41">
-<link rel="modulepreload" href="studies/stage.js?v=62">
-<link rel="modulepreload" href="studies/redline.js?v=55">
+<link rel="preload" href="start.webp?v=15" as="image" fetchpriority="high">
+<link rel="modulepreload" href="home.js?v=42">
+<link rel="modulepreload" href="studies/stage.js?v=63">
+<link rel="modulepreload" href="studies/redline.js?v=56">
 <link rel="stylesheet" href="folio.css?v=42">
 <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=31"></head><body>
 <header><a class="word" href="./">Bradd McBrearty</a><h1>Technical Art Direction</h1>
@@ -15,7 +15,7 @@
 <main>
 <section class="show" aria-label="Featured 3D scene">
 <div class="screen">
-<video muted playsinline loop poster="start.webp?v=14" preload="none" aria-hidden="true"></video>
+<video muted playsinline loop poster="start.webp?v=15" preload="none" aria-hidden="true"></video>
 <canvas id="surface" aria-label="Redline, a moving 3D race car. Drag to orbit."></canvas>
 
 <div class="caption"><h2>Redline</h2><div class="status"><b></b><span id="mode">Preview</span><span class="orbit">Drag to orbit</span></div>
@@ -38,7 +38,7 @@
    play.querySelector('path').setAttribute('d',on?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
    if(!on||document.hidden)return video.pause()
    video.muted=true
-   if(!video.hasAttribute('src'))video.src='start.mp4?v=14'
+   if(!video.hasAttribute('src'))video.src='start.mp4?v=15'
    video.play().catch(()=>{
      if(id!==request)return
      preview(false)
@@ -134,4 +134,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=41"></script></body></html>
+<script type="module" src="home.js?v=42"></script></body></html>
