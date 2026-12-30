@@ -23,7 +23,7 @@ canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{
 .status{top:clamp(14px,3svh,42px);gap:9px;background:#101012c9;border:1px solid #fff4;padding:8px 13px;border-radius:24px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;pointer-events:none}
 .status b{width:7px;height:7px;background:#ff4339;border-radius:50%}
 #play,.open{height:48px;border-radius:32px}#play{width:48px;background:#111b;border:1px solid #fff8}#play svg{display:block;margin:auto}.open{padding:0 20px;gap:16px;background:#fff;color:#101112;font-size:14px;font-weight:750}.open span{font-size:18px}#play:hover,.open:hover{background:#ff5147;color:black}
-.index,.quick{grid-template-rows:auto minmax(0,1fr);padding:0 var(--pad) clamp(14px,2.4svh,35px)}.index{border-left:var(--rule);padding-inline:clamp(16px,2vw,42px)}.line{justify-content:space-between;height:clamp(42px,6.7svh,75px);font-size:13px;color:#aaa}.line h2{font-size:clamp(18px,1.5vw,28px);color:white;letter-spacing:-.04em}.line span{font-size:11px;letter-spacing:.15em}
+.index,.quick{grid-template-rows:auto minmax(0,1fr);padding:0 var(--pad) clamp(14px,2.4svh,35px)}.index{border-left:var(--rule);padding-inline:clamp(16px,2vw,42px)}.line{justify-content:space-between;height:clamp(42px,6.7svh,75px);font-size:13px;color:#aaa}.quick .line a{display:flex;align-items:center;height:100%;white-space:nowrap}.quick .line h2{margin-right:auto}.quick .line a+a{margin-left:clamp(12px,2vw,32px)}.line h2{font-size:clamp(18px,1.5vw,28px);color:white;letter-spacing:-.04em}.line span{font-size:11px;letter-spacing:.15em}
 .list{grid-template-rows:repeat(8,minmax(0,1fr))}.project{border-top:var(--rule);gap:clamp(12px,1.25vw,26px)}.project img{width:29%;height:74%;object-fit:cover;border-radius:4px}.project span{margin-left:auto;font-size:18px;color:#aaa}.project:hover h3,.project:hover span{color:#ff6159}.project:hover img{filter:brightness(1.2)}h3{font-size:clamp(16px,1.33vw,31px);line-height:1.17;letter-spacing:-.04em}small{display:block;color:#b6b6b9;font-size:clamp(11px,.91vw,18px);margin-top:5px}
 .shots{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(5px,.8vw,22px);min-height:0}.shots a{display:grid;min-height:0;min-width:0;grid-template-rows:minmax(0,1fr) auto;gap:6px;color:#ddd;font-size:clamp(11px,1vw,18px);font-weight:600}.shots img{width:100%;height:100%;object-fit:cover;border-radius:3px}.shots a:first-child img{outline:2px solid #ff5148;outline-offset:1px}.shots a:hover img{outline:2px solid white}
 @media(max-width:1050px){.shots a{font-size:10px}.open{padding:0 14px;gap:8px}.project{gap:10px}.index{padding-inline:15px}}
@@ -100,7 +100,7 @@ canvas{opacity:0;touch-action:none}.active{opacity:1;cursor:grab}.active:active{
  preview(!reduce.matches)
 }
 </script>
-<div class="quick"><div class="line"><h2>VFX scenes</h2><a href="studies/">All scenes ↗</a></div><nav class="shots" aria-label="Open a VFX scene">
+<div class="quick"><div class="line"><h2>VFX scenes</h2><a href="studies/field/">Shot repair &#8599;</a><a href="studies/">All scenes ↗</a></div><nav class="shots" aria-label="Open a VFX scene">
 <a href="studies/#redline" aria-label="Redline"><img src="studies/redline-sm.webp?v=33" alt=""><span>Redline</span></a>
 <a href="studies/#ashfall" aria-label="Ashfall"><img src="studies/ashfall-sm.webp" alt=""><span>Ashfall</span></a>
 <a href="studies/#undertow" aria-label="Undertow"><img src="studies/undertow-sm.webp" alt=""><span>Undertow</span></a>
