@@ -3,8 +3,8 @@ import {prepareAtmosphere} from './boiler-fx.js?v=roof28'
 import {optics} from './boiler-post.js?v=pressure10n'
 import {direction} from './boiler-camera.js?v=pressure10n'
 import {metals,ease} from './boiler-metal.js?v=pressure10n'
-import {instruments} from './boiler-dials.js?v=pressure10n'
-import {foundry} from './boiler-room.js?v=pressure10n'
+import {instruments} from './boiler-dials.js?v=shadow34'
+import {foundry} from './boiler-room.js?v=shadow34'
 import {vessel} from './boiler-vessel.js?v=pressure10n'
 import {score} from './boiler-cues.js?v=8'
 
@@ -69,9 +69,10 @@ export async function build(renderer){
   else if(o.material===m.graphite)o.renderOrder=2
  })
  limitLighting()
- // The key, room and shadow casters are stationary before the shell moves.
- // Keep the cache local to this view. Orbit can hide a whole wall.
- let restShadow=false,inspection=false
+ // The directional light is fixed. Keep one Final shadow while its
+ // caster pose, cutaways and renderer context remain identical.
+ const sun=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)
+ let cachedMap,lastPose,lastGain,lastVariant,lastCutaway,target,layerMask,filter
  return {...lens,
   async warm(camera){
    // The room needs its real HDR environment for the material cache keys.
@@ -86,6 +87,10 @@ export async function build(renderer){
    hall.practical.color.setRGB(24.9*practical,14.48*practical,8.53*practical)
    const frame=boiler.update(t,heat,blast,strain)
    hearth.position.set(0,1.12,2.41+.37*puff).applyMatrix4(frame)
+   // Before the first sway only non-casting needles and lights animate.
+   const pose=boiler.staticShadow?-1:t
+   if(pose!==lastPose||gain!==lastGain||variant!==lastVariant)cachedMap=null
+   lastPose=pose;lastGain=gain;lastVariant=variant
    state.fireCentre=hearth.position
    state.crossings=boiler.crossings
    hearth.intensity=heat*(.34+.19*puff+crack*.86)*(1-.78*ease(0,.18,blast))
@@ -98,17 +103,26 @@ export async function build(renderer){
   },
   render(renderer,camera,mode){
    dials.covers(mode)
-   const canReuse=boiler.staticShadow&&mode===0&&!inspection
+   const map=renderer.shadowMap,shadow=sun.shadow
+   const finalView=mode===0&&!renderer.getScissorTest()&&map.enabled
+   const reuse=finalView&&cachedMap===map&&!map.needsUpdate&&!shadow.needsUpdate&&
+    target===shadow.map&&target.width===shadow.mapSize.x&&target.height===shadow.mapSize.y&&
+    camera.layers.mask===layerMask&&filter===map.type
+   // A failed draw or a Split half must not publish a cache entry.
+   cachedMap=null
    renderer.shadowMap.autoUpdate=false
    const unlitWire=mode===2&&scene.overrideMaterial?.isMeshBasicMaterial&&scene.overrideMaterial.wireframe
-   renderer.shadowMap.needsUpdate=mode!==3&&!unlitWire&&!(canReuse&&restShadow)
+   renderer.shadowMap.needsUpdate=mode!==3&&!unlitWire&&!reuse
    lens.render(renderer,camera,mode)
-   restShadow=canReuse
+   if(finalView&&shadow.map&&!map.needsUpdate&&!shadow.needsUpdate){
+    cachedMap=map;target=shadow.map;layerMask=camera.layers.mask;filter=map.type
+   }
   },
   before(renderer,camera,yaw,pitch,zoom){
-   inspection=yaw!==0||pitch!==0||zoom!==1
    lens.before(renderer,camera,yaw,pitch,zoom)
-   hall.cutaway(camera);dials.cutaway(camera)
+   const cutaway=2*hall.cutaway(camera)+Number(dials.cutaway(camera))
+   if(cutaway!==lastCutaway)cachedMap=null
+   lastCutaway=cutaway
   }
  }
 }

@@ -433,7 +433,10 @@ export function instruments(m){
    axes[i].value.set(-sin(n.rotation.z),cos(n.rotation.z))
   })
  }
- function cutaway(camera){back.visible=bank.worldToLocal(camera.position.clone()).z>-.22}
+ function cutaway(camera){
+  back.visible=bank.worldToLocal(camera.position.clone()).z>-.22
+  return back.visible
+ }
  // Expose the recessed mechanism when Clay overrides the transparent cover.
  function covers(mode){for(const lens of windows)lens.visible=mode!==1&&mode!==2}
  return {update,cutaway,covers}

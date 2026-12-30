@@ -298,7 +298,12 @@ function walls(m){
  // with the bays instead of drawing a second set of finish batches.
  for(const g of walls)batch(g)
  function cutaway(camera){
-  for(const g of walls)g.visible=g.worldToLocal(camera.position.clone()).z>.042
+  let mask=0
+  for(const g of walls){
+   g.visible=g.worldToLocal(camera.position.clone()).z>.042
+   mask=2*mask+Number(g.visible)
+  }
+  return mask
  }
  return {cutaway,practical}
 }
@@ -470,9 +475,10 @@ export function foundry(m){
  footings(root,m)
  batch(root);batch(post);batch(rafters)
  return {practical:hall.practical,cutaway(camera){
-  hall.cutaway(camera)
+  const mask=hall.cutaway(camera)
   const p=camera.position
   rafters.visible=p.y<5.18
   post.visible=Math.hypot(p.x-post.position.x,p.z-post.position.z)>.62
+  return 4*mask+2*Number(rafters.visible)+Number(post.visible)
  }}
 }
