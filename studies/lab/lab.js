@@ -1,4 +1,4 @@
-import {entries} from './studies.js?v=3'
+import {entries} from './studies.js?v=4'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
@@ -14,7 +14,7 @@ get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const preview=get('preview')
-preview.poster=id+'-stage.webp?v=3'
+preview.poster=id+'-stage.webp?v=4'
 preview.muted=true
 let launched=false
 preview.ontimeupdate=()=>{
@@ -26,7 +26,7 @@ preview.ontimeupdate=()=>{
 function previewPlayback(){
  if(launched)return
  if(active){
-   if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4?v=3'
+   if(!preview.hasAttribute('src'))preview.src=(id==='water'&&matchMedia('(max-width: 640px)').matches?'water-small':id)+'.mp4?v=4'
    preview.play().catch(()=>{if(!launched)play(false)})
  }else preview.pause()
 }
@@ -60,7 +60,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=id==='water'?import('./water.js?v=3'):['fire','smoke'].includes(id)?import('./plume.js?v=2'):import('./machines.js')
+ const load=id==='water'?import('./water.js?v=4'):['fire','smoke'].includes(id)?import('./plume.js?v=2'):import('./machines.js')
  const demo=await (await load).build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;dirty=true}

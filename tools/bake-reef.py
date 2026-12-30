@@ -13,6 +13,9 @@ N=128
 Z,X=np.mgrid[:N,:N].astype('f')
 x,z=(X+.5-N/2)/12.8,(Z+.5-N/2)/12.8
 depth=(.64+.07*np.sin(x*3+z)+.06*np.cos(z*4-x)).astype('f')
+# Rasterize the upper envelope at 4x linear resolution. Sort by face
+# height and include submerged ledges rather than closing holes between vertices.
+bed=np.full((512,512),-.8,np.float32)
 for i,cx,cz,size,y,a in rocks:
     path=root/f'assets/rock_{i:02}'
     g=json.loads(path.with_suffix('.gltf').read_text())
@@ -23,10 +26,27 @@ for i,cx,cz,size,y,a in rocks:
     p[:,1]+=(hi-lo)[1]/2
     u,h,v=p.T*size/max(hi-lo)
     if i==9: h*=1.95
-    j,k=np.floor(64+12.8*np.array([cz+v*np.cos(a)-u*np.sin(a),cx+u*np.cos(a)+v*np.sin(a)])).astype(int)
-    d=np.ones_like(x)
-    np.minimum.at(d,(j.clip(0,127),k.clip(0,127)),-y-h)
-    depth=np.minimum(depth,cv2.morphologyEx(d,cv2.MORPH_CLOSE,np.ones((5,5),'B')))
+    uv=np.stack([cx+u*np.cos(a)+v*np.sin(a),cz+v*np.cos(a)-u*np.sin(a)],axis=-1)
+    index=g['accessors'][g['meshes'][0]['primitives'][0]['indices']]
+    tri=np.fromfile(path.with_suffix('.bin'),'<u2',count=index['count'],offset=g['bufferViews'][index['bufferView']]['byteOffset']).reshape(-1,3)
+    heights=(y+h[tri]).mean(1)
+    points=np.rint(255.5+51.2*uv[tri]).astype('i')
+    layer=np.full_like(bed,-.8)
+    for face in heights.argsort():
+        cv2.fillConvexPoly(layer,points[face],float(heights[face]))
+    np.maximum(bed,layer,out=bed)
+depth=np.minimum(depth,-cv2.resize(bed,(128,128),interpolation=cv2.INTER_AREA))
+# Directional occlusion at the surface, including the height at which
+# a crest emerges from shade. Blue stores projected height in metres.
+horizon=np.full_like(bed,-1)
+for step in range(1,90):
+    rise=step/51.2
+    offset=np.float32([[1,0,step*3.4/6],[0,1,-step*7/6]])
+    sample=cv2.warpAffine(bed,offset,bed.shape,flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderValue=-1)
+    np.maximum(horizon,sample-rise,out=horizon)
+ao=np.maximum(0,cv2.GaussianBlur(np.maximum(bed,-.1),(0,0),11)-np.maximum(bed,-.1))
+atlas=np.stack([horizon*.5+.5,ao*4,(bed+.8)/2],axis=-1)
+cv2.imwrite(str(root/'shore.png'),np.rint(atlas.clip(0,1)*255).astype('B'))
 dry=depth<-.015
 D=np.where(dry,0,np.maximum(.13,depth))
 nearest=tuple(distance_transform_edt(dry,return_indices=True,return_distances=False))
@@ -51,6 +71,7 @@ def evolve():
     h*=damp
 
 frames=[]
+currents=[]
 for step in range(3*1080):
     t=step*dt*np.pi/9
     evolve()
@@ -60,11 +81,15 @@ for step in range(3*1080):
     speed=np.hypot(u[:-1],v[:,:-1])
     grad=np.hypot(np.diff(h,axis=0)[:,:-1]*(dz[:,:-1]>0),np.diff(h,axis=1)[:-1]*(dx[:-1]>0))*12.8
     foam[:-1,:-1]=cv2.remap(foam,X[:-1,:-1]-u[:-1]*1.07,Z[:-1,:-1]-v[:,:-1]*1.07,1)*.922
-    source=np.maximum(0,grad*.52+speed*.64+.095/(.18+D[:-1,:-1])-.48)
+    compression=np.maximum(0,-np.diff(u,axis=1)[1:-1]-np.diff(v,axis=0)[:,1:-1])
+    source=np.maximum(0,grad*.43+speed*.52+.085/(.18+D[:-1,:-1])-.43)
+    source[1:,1:]+=np.minimum(.9,compression)*np.minimum(1.,speed[1:,1:]*2.1)
     foam[:-1,:-1]+=source*.28
     assert np.isfinite(h).all() and abs(h).max()<2
     foam=np.minimum(foam,1)*(D>0)
     if step>=2160:
+        velocity=np.stack([np.pad(u,((0,0),(0,1))),np.pad(v,((0,1),(0,0)))],axis=-1)
+        currents.append(cv2.resize(velocity,(64,64),interpolation=cv2.INTER_AREA))
         frames.append(np.stack([cv2.GaussianBlur(h[nearest],(5,5),.88)*450+128,foam[nearest]*255],-1).clip(0,255).astype('B'))
 out=np.array(frames)
 print('height, foam percentiles',np.percentile(out[:,40:90,40:90],[5,50,90,99],axis=(0,1,2)))
@@ -103,6 +128,37 @@ for at,cx,cz,r,seed in events:
         evolve()
         u*=.988
         v*=.988
-(root/'reef.gz').write_bytes(gzip.compress(out.tobytes()+np.array(pulses).tobytes(),mtime=0))
+# Integrate two staggered material maps backwards from each frame.
+# Reset one under the other to avoid indefinite stretching in recirculation.
+def trace(frame,steps):
+    grid=np.indices((64,64),dtype='f')[::-1].transpose(1,2,0).copy()
+    seed=grid.copy()
+    for k in range(steps):
+        seed-=cv2.remap(currents[(frame-k)%216],seed,None,cv2.INTER_LINEAR)*(6.4/12.)
+    return np.rint((seed-grid)*19).clip(-127,127).astype('b')
+transport=np.array([[trace(f,(f+shift)%18) for shift in (0,9)] for f in range(216)])
+(root/'reef.gz').write_bytes(gzip.compress(out.tobytes()+np.array(pulses).tobytes()+transport.tobytes(),mtime=0))
 
 (root/'reef.json').write_text(json.dumps(dict(rocks=rocks,events=events,spray=spray)))
+
+# Periodic bubble packing. Thin menisci catch a highlight along one edge.
+rng=np.random.default_rng(713)
+mask=np.zeros((1024,1024),np.uint8)
+film=np.zeros_like(mask)
+glint=np.zeros_like(mask)
+for radius,count in [(21,60),(13,230),(8,800),(5,2800),(3,11000),(2,20000)]:
+    for i,j in rng.integers(0,1024,(count,2)):
+        if mask[j,i]: continue
+        for xx in [int(i),int(i)+(1024 if i<512 else -1024)]:
+            for yy in [int(j),int(j)+(1024 if j<512 else -1024)]:
+                if not (-32<xx<1056 and -32<yy<1056): continue
+                cv2.circle(mask,(xx,yy),int(radius*1.45),255,-1)
+                cv2.circle(film,(xx,yy),radius,220,-1,cv2.LINE_AA)
+                cv2.circle(film,(xx,yy),radius-1,42 if radius>6 else 98,-1,cv2.LINE_AA)
+                cv2.ellipse(glint,(xx,yy),(radius-1,radius-1),-54,0,83,255,1,cv2.LINE_AA)
+def grain(n):
+    s=rng.random((n,n)).astype('f')
+    y,x=np.indices((1024,1024),dtype='f')*n/1024.
+    return cv2.remap(s,x,y,cv2.INTER_CUBIC,borderMode=cv2.BORDER_WRAP)
+strand=np.clip(1.-np.abs(.54*grain(6)+.24*grain(16)+.14*grain(34)+.08*grain(85)-.5)*4,0,1)
+cv2.imwrite(str(root/'spume.png'),np.stack([glint,film,np.uint8(strand*255)],axis=-1))

@@ -46,12 +46,13 @@ function stone(a,b,{seed,r}){
  const angle=seed*tau, speed=.42+.77*seed
  const dx=speed*Math.cos(angle),dz=speed*Math.sin(angle)
  const fall=8.4+random()*2.6
- const parcels=[]
+ const parcels=[],fans=[]
  // A torn crown with clustered lobes, satellite drops and a delayed central jet.
  const lobes=5+Math.floor(random()*5)
  for(let i=0;i<lobes;i++){
   const heading=angle+tau*(i+random()*.65)/lobes
   const strength=.46+.42*random()+.16*Math.cos(heading-angle)
+  fans.push({heading,strength})
   for(let j=0;j<18;j++){
    const direction=heading+(random()-.5)*.54
    const velocity=fall*strength*(.36+.32*random())
@@ -59,7 +60,7 @@ function stone(a,b,{seed,r}){
    parcels.push({
     lag:.012+random()*.1, x:Math.cos(direction)*r*.65,z:Math.sin(direction)*r*.65,
     vx:Math.cos(direction)*spread+dx*.53, vz:Math.sin(direction)*spread+dz*.53,
-    vy:velocity*(.56+.32*random()), size:r*(.012+.057*random()**3)
+    vy:velocity*(.56+.32*random()), size:r*(.014+.063*random()**3)
    })
   }
  }
@@ -69,11 +70,65 @@ function stone(a,b,{seed,r}){
    vy:fall*(.18+.24*random()),size:r*(.016+.052*random()**2)
   })
  }
- return {pivot,axis,orientation,spin,contact,settled,dx,dz,fall,parcels}
+ return {fans,pivot,axis,orientation,spin,contact,settled,dx,dz,fall,parcels}
+}
+
+// Each fan shares its launch axis with one group of droplets. The base
+// spreads while the leading edge curls outwards and separates into fingers.
+function sheets(){
+ const w=20,h=9
+ const geometry=new T.PlaneGeometry(1,1,w,h)
+ const material=new T.MeshPhysicalMaterial({color:0xa9dadc,roughness:.085,clearcoat:1,
+  transparent:true,opacity:.53,side:T.DoubleSide,depthWrite:false})
+ material.forceSinglePass=true
+ const fans=Array.from({length:9},()=>{
+  const mesh=new T.Mesh(geometry.clone(),material.clone())
+  mesh.frustumCulled=false
+  mesh.geometry.attributes.position.setUsage(T.DynamicDrawUsage)
+  mesh.material.onBeforeCompile=s=>{
+   s.vertexShader='varying vec2 sheet;\n'+s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n sheet=uv;')
+   s.fragmentShader='varying vec2 sheet;\n'+s.fragmentShader.replace('#include <opaque_fragment>', `
+    float side=smoothstep(0.,.21,min(sheet.x,1.-sheet.x));
+    float crest=smoothstep(.0,.14,sheet.y)*smoothstep(.0,.19,1.-sheet.y);
+    diffuseColor.a*=side*crest;
+    #include <opaque_fragment>`)
+  }
+  fx.add(mesh);return mesh
+ })
+ function hide(){for(const m of fans)m.visible=false}
+ function launch({x,y,z,age,r,seed},{fans:axes,dx,dz,fall},energy){
+  axes.forEach(({heading,strength},k)=>{
+   const u=age-.016-.021*(1+Math.sin(k+seed))
+   if(u<=0)return
+   const m=fans[k],pos=m.geometry.attributes.position
+   const speed=fall*strength*energy*.335
+   const peak=u*(speed-4.905*u)
+   if(peak<=0)return
+   m.visible=true
+   m.material.opacity=.51*Math.min(1,peak/.06)*Math.max(0,1-(u/.36)**2)
+   for(let j=0;j<=w;j++){
+    const f=j/w,angle=heading+(f-.5)*(.91+.43*strength)
+    const rand=Math.sin(j*73.57+heading*29)
+    const tear=.71+.19*Math.sin(j*1.51+heading)+.15*rand
+    const arc=Math.sin(Math.PI*f)**.63
+    const top=peak*arc*tear
+    for(let i=0;i<=h;i++){
+     const v=i/h
+     const rad=r*(.72+.31*v)+u*(.45+v*v*speed*.52+.09*rand)
+     const a=angle+.12*Math.sin(heading*7+v*4)*v
+     pos.setXYZ(j+i*(w+1),x+dx*u*.43+Math.cos(a)*rad,
+       y+top*v-.11*(1-v)**2,z+dz*u*.43+Math.sin(a)*rad)
+    }
+   }
+   m.geometry.computeVertexNormals()
+   pos.needsUpdate=true
+  })
+ }
+ return {launch,hide}
 }
 
 export function entry(a,b){
- const rocks=new Map()
+ const rocks=new Map(),splash=sheets()
  const spray=new T.InstancedMesh(new T.SphereGeometry(1,6,4),
   new T.MeshPhysicalMaterial({color:0xd3eff3,roughness:.15,clearcoat:1,transparent:true,opacity:.93,depthWrite:false}),limit)
  spray.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -82,6 +137,7 @@ export function entry(a,b){
  const dummy=new T.Object3D(),velocity=V(),rotation=new T.Quaternion()
  return function update(t,events,gain){
   for(const rock of rocks.values())rock.pivot.visible=false
+  splash.hide()
   let count=0
   for(const {x,z,y=0,age,r,seed} of events){
    if(age < -1.15)continue
@@ -101,6 +157,7 @@ export function entry(a,b){
    pivot.quaternion.copy(orientation).multiply(rotation.setFromAxisAngle(axis,spin*travel))
    if(age<=0||age>1.15)continue
    const energy=Math.sqrt(gain)
+   if(age<.39)splash.launch({x,y,z,age,r,seed},rocks.get(seed),energy)
    for(const drop of parcels){
     const u=age-drop.lag
     const height=u*(drop.vy*energy-.5*gravity*u)
@@ -108,7 +165,7 @@ export function entry(a,b){
     dummy.position.set(x+drop.x+drop.vx*u,y+height,z+drop.z+drop.vz*u)
     velocity.set(drop.vx,drop.vy*energy-gravity*u,drop.vz)
     const size=1.65*drop.size*Math.min(1,height/.025)
-    dummy.scale.set(size,size*(1+.38*velocity.length()),size)
+    dummy.scale.set(size,size*(1+.59*velocity.length()),size)
     dummy.quaternion.setFromUnitVectors(up,velocity.normalize())
     dummy.updateMatrix()
     spray.setMatrixAt(count++,dummy.matrix)

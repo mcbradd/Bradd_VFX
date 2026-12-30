@@ -25,8 +25,14 @@ with sync_playwright() as p:
    t.screenshot(path=dest/f'{id}{w}.jpg')
    canvas=t.locator('canvas')
    def snap():
-    t.wait_for_timeout(45)
+    # Wait for the requested draw and a presentation opportunity, including
+    # slow shader builds. Keep the exact screenshot comparison below.
+    t.evaluate("() => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
     return hashlib.sha256(canvas.screenshot()).hexdigest()
+   # Warm up the same paused scene after fonts, assets and GPU setup finish.
+   # Re-present the original frame before comparing against later redraws.
+   t.evaluate("() => document.fonts.ready.then(()=>true)")
+   t.locator('#time').evaluate("el=>el.dispatchEvent(new Event('input'))")
    original=snap()
    if w>400:
     hashes=set()
