@@ -63,3 +63,27 @@ Ten alternating pairs reversed the first launch after five pairs. Each used a fr
 | Combined | 2,438.1 | 2,194–2,889 | 1,914,803 | 857.8 | 3,403,484 | 1,321.6 |
 
 The launch ranges overlap. The asset and inspection savings are directly measurable. No 90% time or resource claim follows from them. The production audit counts network bytes over a different interval.
+
+## Ashfall on Pages · 753ea62
+
+Each release uses a desktop Lighthouse run and three fresh 1080p Chrome launches. The initial GPU interval came from a local reference. The two later intervals are public runs. Their mean drawing areas were 1.80 and 1.93 megapixels. The initial local mean was 2.07 megapixels. GPU timing consequently is not a fixed-resolution comparison. These samples cover ordinary playback. Only the separate inspection test exercises the smaller wireframe buffer.
+
+| Metric | Initial | Iteration 20 | Iteration 26 | Change from initial |
+|---|---:|---:|---:|---:|
+| Lighthouse score | 100 | 88 | 99 | -1 point |
+| LCP, ms | 373 | 388 | 385 | +3.2% |
+| Lighthouse bytes | 2,454,131 | 2,037,616 | 1,945,979 | -20.7% |
+| Live 3D, ms | 1,869 | 2,283 | 2,428 | +29.9% |
+| Bytes at live 3D | 2,418,379 | 2,002,236 | 1,910,309 | -21.0% |
+| Startup tasks, ms | 520 | 734 | 818 | +57.4% |
+| Next four seconds of tasks, ms | 287 | 415 | 393 | +37.0% |
+| Sampled JS heap, bytes | 4,326,136 | 3,096,096 | 4,024,592 | -7.0% |
+| Median GPU interval, ms | 4.45 | 8.58 | 8.23 | +84.8% |
+
+The current public readiness median rose by 144 ms from iteration 20. The 91,637-byte reduction in Lighthouse transfer did not produce a quicker handoff on this run. Startup task time and sampled heap also rose from iteration 20. Local cold samples overlap, so a matched public comparison is needed before attributing the timing change to the loader. The next test should trace decompression, buffer uploads, driver compilation and first presentation separately.
+
+All four new streams appeared in the public Lighthouse request list. The predicted wire storage saving was also verified by observing the actual buffer sizes in the deployed page before and after context restoration. A separate browser run forced a missing part and observed the original mesh fallback. The public homepage handoff was tested with motion enabled and reduced, along with the direct Redline route.
+
+## Pressure control experiments
+
+A diagnostic mirror stored the same first moment in a 32-bit float colour channel and in scaled float depth. Twenty normal-quality samples contained 1,094,062 nonzero values. All matched bit for bit and none clipped. Turning off the roof layer in both renderers made all 84 colour and depth comparisons match. With the pressure front disabled instead, the split changed 16 colour and 15 depth samples. All untouched controls matched. These local test-only switches narrow the next investigation to roof evaluation and its merge. They do not prove which expression differs, and they never affect production.

@@ -4,6 +4,8 @@ The public entry points come from the homepage links. Ashfall uses the hash rout
 
 ## Iteration 26
 
+See the [production Ashfall retest](perf-iteration26.md#ashfall-on-pages--753ea62) for the latest live time, transfer and GPU measurements.
+
 [Ashfall suit delivery and wireframe inspection](perf-iteration26.md#ashfall-suit-delivery-and-wireframe-inspection) covers the lossless mesh format, first inspection, camera comparison and launch tests. The same investigation records the [Surveyor buffer tradeoff](perf-iteration26.md#surveyor-preview) and [Pressure compiler and depth failures](perf-iteration26.md#pressure-volume-stages).
 
 ## Iterations 24 and 25
