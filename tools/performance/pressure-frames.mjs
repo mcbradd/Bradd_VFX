@@ -13,7 +13,7 @@ for(const [idx,root] of urls.entries()){
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
  await p.route('**/lab.js?*',async route=>{
   const res=await route.fetch(),source=await res.text()
-  const body=source.replace(/renderer\.setPixelRatio\(capture\?.*\)/,'renderer.setPixelRatio(1)')
+  const body=source.replace(/(renderer\.(?:setPixelRatio\(|setDrawingBufferSize\(w,h,))capture\?.*\)/,(_,prefix)=>prefix+'1)')
   assert.notEqual(body,source)
   await route.fulfill({response:res,body})
  })

@@ -238,3 +238,7 @@ The [Redline study](perf-gallery.md) focuses on lossless geometry transport. The
 ## Live measurements and eleventh iteration
 
 The [six-route comparison and experimental decisions](perf-results.md) cover transfer, time to live 3D, renderer tasks and heap size. Both experimental shaders were rejected.
+
+## Twelfth iteration
+
+The [lab results](perf-lab.md#twelfth-iteration--measurement-and-review) compare three Pressure startup schedules, two shader submission orders and lab resize behavior. The [Tide Pools results](perf-tide.md#twelfth-iteration--paused-inspection) document why the first, fastest cache failed the pixel review. The revised implementation retains dynamic geometry. The measured savings apply to particular operations. The full time and resource targets remain open.

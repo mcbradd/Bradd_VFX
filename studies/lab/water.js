@@ -104,6 +104,10 @@ async function tide(){
  const liquid=new Uint8Array(16384),column=new T.DataTexture(liquid,64,64,T.RGBAFormat)
  column.minFilter=column.magFilter=T.LinearFilter
  const frame=new Float32Array(stride)
+ // The six drainage frames and rates are shared by every texel.
+ const previous=new Int32Array(6),following=new Int32Array(6)
+ const foamAge=new Float64Array(6),drainage=new Float64Array(6)
+ for(let k=1;k<=6;k++)foamAge[k-1]=1-k/7
  const pulses=new Int8Array(data.buffer,216*stride,125*stride/2)
  const uv=new Int8Array(data.buffer,uvStart)
  const tracks=new Uint8Array(64*64*4)
@@ -167,6 +171,12 @@ async function tide(){
    }
   }
   current.needsUpdate=true
+  for(let k=1;k<=6;k++){
+   const old=(216+i-3*k)%216
+   previous[k-1]=old*stride
+   following[k-1]=(old+1)%216*stride
+   drainage[k-1]=k*k/level
+  }
   // Foam drains on a shorter clock than moisture in the rock.
   for(let j=0;j<stride;j+=2){
    const h=T.MathUtils.clamp(frame[j],0,255),o=j*2
@@ -175,15 +185,14 @@ async function tide(){
    packed[o+2]=Math.round(255*(h-packed[o]))
    let high=h,air=frame[j+1],peak=h,slow=0,mid=0,fast=0
    for(let k=1;k<=6;k++){
-    const old=(216+i-3*k)%216
-    const r=old*stride+j,n=(old+1)%216*stride+j
+    const r=previous[k-1]+j,n=following[k-1]+j
     const past=data[r]*(1-w)+data[n]*w
     high=Math.max(high,past-k*4)
     peak=Math.max(peak,past)
-    air=Math.max(air,(data[r+1]*(1-w)+data[n+1]*w)*(1-k/7))
+    air=Math.max(air,(data[r+1]*(1-w)+data[n+1]*w)*foamAge[k-1])
     // Heights reached by three drainage rates. The squared age is
     // gravitational fall with increasing resistance on shallow ledges.
-    const fall=k*k/level
+    const fall=drainage[k-1]
     slow=Math.max(slow,past-fall)
     mid=Math.max(mid,past-3.6*fall)
     fast=Math.max(fast,past-6.2*fall)
@@ -645,7 +654,15 @@ export async function build(renderer,prepared){
  const water=mesh(plane,m,0,0,0,fx);water.castShadow=false
  const size=new T.Vector2(),clipPlane=[new T.Plane(V(0,1,0),.035)]
  let shadowDirty=true,refreshBeauty=false
+ // A camera-only redraw leaves the simulation and the stationary receiver unchanged.
+ let lastTime,lastGain,lastMode,lastElapsed,lightReady=false
+ function invalidateSimulation(){
+  lastTime=undefined
+  lightReady=false
+ }
+ renderer.domElement.addEventListener('webglcontextlost',invalidateSimulation)
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  invalidateSimulation()
   shadowDirty=true
   wet.resetUpload()
  })
@@ -668,10 +685,17 @@ export async function build(renderer,prepared){
  },
  target:V(0,.08,0),distance:4.48,angle:.13,elev:.46,
  update(t,g,k,elapsed=t){
+  const reuse=Number.isFinite(t)&&Object.is(t,lastTime)&&Object.is(g,lastGain)&&
+     Object.is(k,lastMode)&&Object.is(elapsed,lastElapsed)
   const state=at=>seaState(at,g,k,reef,flow)
   const {sea,level,events}=state(elapsed)
-  wet.update(elapsed,g,k,state)
-  flow.update(sea,events,level)
+  if(!reuse){
+   invalidateSimulation()
+   wet.update(elapsed,g,k,state)
+   flow.update(sea,events,level)
+  }
+  // Rebuild the dynamic spray and impact geometry on every draw. Replaying
+  // identical peak deposits leaves the cached flow textures unchanged.
   rollers.update(sea,elapsed,level,events)
   impact(t,events,g)
   spray(sea,level)
@@ -683,6 +707,9 @@ export async function build(renderer,prepared){
   // Only the falling stones change the directional light's caster set.
   // Its projection is fixed in world space, independent of the viewer.
   shadowDirty=impact.shadowChanged()||shadowDirty
+  if(Number.isFinite(g)&&Number.isFinite(k)&&Number.isFinite(elapsed)){
+   lastTime=t;lastGain=g;lastMode=k;lastElapsed=elapsed
+  }
  },
  before(renderer,camera,yaw,pitch,zoom,pass){
   renderer.getDrawingBufferSize(size)
@@ -708,7 +735,10 @@ export async function build(renderer,prepared){
   fx.visible=false
   renderer.shadowMap.autoUpdate=false
   rain.draw(renderer,m.uniforms.clock.value,m.uniforms.kind.value===2)
-  caustics.draw(renderer)
+  if(!lightReady){
+   caustics.draw(renderer)
+   lightReady=Number.isFinite(lastTime)&&!renderer.getContext().isContextLost()
+  }
   renderer.shadowMap.needsUpdate=shadowDirty||refreshBeauty||resized
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
   shadowDirty=refreshBeauty=false

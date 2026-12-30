@@ -215,3 +215,27 @@ Over four paired 360-update batches per mode in the real browser scene after a w
 | Wide stance | 260.4 | 164.1 | 37.0% |
 
 After forced collection the additional median JS heap ranged from 105 to 109 kB. The retained backing storage difference was 1,046 bytes. This small working set buys less computation. The startup heap sample was noisier and larger, 14.87 → 17.82 MB before collection. Median time to live across seven cold pairs at 65 ms latency and 5 MB/s was 2.945 → 2.966 s. No startup improvement was measured.
+
+## Twelfth iteration · measurement and review
+
+Use 71f26a8 as the reference. Replaying f123f12 today in a fresh local Chrome profile showed about 580 ms in Pressure's first context call versus 563 ms in the reference. The corresponding live markers were 5.34 and 8.32 seconds. Those single samples include profiling overhead and synchronous waits. They show why measurements taken hours apart cannot attribute all task-time changes to edits.
+
+### Pressure
+
+The proposed change starts one asset batch before creating the renderer. Keep one turbulence field, single seeded setup, intact soundtrack and both volume effects. A second variant starts the existing worker once the player has initialized and releases it on setup failure. Review identified contention with the video, a 900 ms worker timeout and possible delay of the first shader. Compare the first presented preview frame, first real 3D frame and task duration independently. Retain the original path unless live handoff consistently improves.
+
+Six balanced 1080p cold launches per arm used 65 ms simulated latency and 5 MB/s on local Chrome. Values are medians in milliseconds. The shader source hash multisets matched across all eighteen launches.
+
+| Strategy | Preview | Context call | First link | Live 3D | Renderer tasks |
+|---|---:|---:|---:|---:|---:|
+| Published sequence | 1,086.5 | 96 | 1,015 | 8,453 | 2,283.5 |
+| Prepare assets before context | 1,064.5 | 23.5 | 1,009 | 8,606 | 2,215.5 |
+| Prepare with worker | 1,049 | 4 | 1,111 | 8,493 | 2,148 |
+
+Reject both. Shortening the main context call did not shorten the whole handoff. Worker costs also fall outside this renderer metric. In four more isolated alternating pairs, submitting the rupture shader before steam moved median live time from 8,495.5 to 8,464.5 ms and delayed first preview from 1,056 to 1,074 ms. This small difference did not justify changing submission order. Both programs remain required before live playback.
+
+### Lab drawing buffers
+
+The local Three implementation calls setSize with the previous dimensions whenever setPixelRatio changes the ratio. The caller then sets the new size. Pass both dimensions and the identical ratio to [setDrawingBufferSize](https://threejs.org/docs/pages/WebGLRenderer.html#method-setDrawingBufferSize) together. Preserve CSS sizing, display budgets, adaptive controller, projection and the final viewport reset. Review rejected eliding the viewport reset entirely because inspection and Split also manipulate scissor state. Capture tests support both implementations and check that the substitution matches.
+
+For Tide Pools, Pressure and Surveyor, the original and candidate matched physical buffer dimensions, CSS dimensions, projection, viewport and scissor rectangles on five Split layouts at both device pixel ratios. At DPR 2 the 12-resize sequence issued 12 viewport resets instead of 24 in every scene. Median synchronous times across four measured sequences fell from 27.2 to 15.65 ms, 32.15 to 16.1 ms and 25.85 to 16 ms respectively. At DPR 1 they rose from 11.8 to 15.7 ms, 21.6 to 22.6 ms and 17.85 to 18.35 ms. Water and Surveyor already had one viewport reset per size at DPR 1. This small trial measures synchronous resize calls alone. An initial run overlapped a shader trial and was discarded.

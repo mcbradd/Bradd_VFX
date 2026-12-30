@@ -31,7 +31,10 @@ try{
  })
  await p.route('**/lab.js?*',async route=>{
   const res=await route.fetch()
-  await route.fulfill({response:res,body:(await res.text()).replace(/renderer\.setPixelRatio\(capture\?.*\)/,'renderer.setPixelRatio(1)')})
+  const source=await res.text()
+  const body=source.replace(/(renderer\.(?:setPixelRatio\(|setDrawingBufferSize\(w,h,))capture\?.*\)/,(_,prefix)=>prefix+'1)')
+  assert.notEqual(body,source)
+  await route.fulfill({response:res,body})
  })
  await p.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'})
  assert.equal(p.frames().length,4)

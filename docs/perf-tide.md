@@ -156,3 +156,32 @@ The full-upload version reproduced the expected 2,038,431,744 bytes, fixed the m
 ### Repeatability at 12.63 seconds
 
 The live 743f962 hash check flagged Impact at 12.63 s on desktop even after matching the horizon state. In a series of 24 redraws of that same paused frame, one differed in 11 pixels by one channel level. The phone recorded another 12-pixel, one-level difference in Breakers at 2.40 s. The original failed comparison retained only hashes, so its pixel count is unknown. This is independent evidence that the native driver varies on identical paused inputs. Preserve the strict native check and add --software for the same deterministic backend used by check-lab.py. Keep all hash, uniqueness and reset assertions.
+
+## Twelfth iteration · paused inspection
+
+### Specification and counterexamples
+
+Orbit, resize, pass and wipe changes can request a draw without advancing the water clock. Reuse one completed flow field and the fixed sunlight receiver only when time, gain, mode and full elapsed seconds match exactly. Never round to a tick. The same local time on different laps can have different waves and rocks. Clear the key on context loss and restoration, retain the history upload reset, and always flush pending history before beauty. A diagnostic-only seek must not mark the light map ready. Keep view-dependent refraction, reflection, shadows, rain, screen composition and horizon selection live.
+
+Review checked whether a camera move or asynchronous horizon swap could affect the caustic shader. Its field, fixed camera and shoreline sampler are independent of the viewing camera. The first prototype also skipped dynamic geometry updates. It produced the same 55 changed pixels at 12.63 seconds in Effects and Final in two 1080p sweeps and a focused replay. Redrawing the light map alone did not remove this difference. Reject that prototype, including its faster timings. The revised cache rebuilds the rollers, falling objects and spray on every draw. Repeated foam deposits take the maximum of the same byte and contribution, so replaying them leaves the stored maxima unchanged.
+
+### Measurement
+
+Run the following from an environment with Express, Playwright and Chrome, passing the two Pages checkout paths. The first command samples 1920 × 1080 drawing buffers, both gain limits and all four modes. It times the frame callback separately from pixel reads. The second includes two forced context losses, a partial history update, diagnostic modes, the wrap, later laps and a loaded horizon.
+
+```sh
+node tools/performance/tide-orbit.mjs reference candidate quick
+node tools/performance/tide-restore.mjs reference candidate
+```
+
+In the first revised trial, each of 320 paused orbit redraws skipped flow, history and caustic work. Each of 320 advancing draws executed all three. Median synchronous callback time fell from 3.2 to 2.0 ms when paused. It rose from 3.8 to 4.0 ms when advancing. The respective 95th percentiles changed from 5.8 to 4.6 ms and 7.8 to 7.4 ms. These include browser command submission and exclude GPU completion. Each cache hit avoids marking 163,840 bytes of flow textures for upload. The driver can combine or defer uploads.
+
+Two native sweeps compared 232 views each against two unchanged renders. Candidate differences totaled 210 and 80 pixels, versus 112 and 96 between unchanged renders. All were at most one channel step. No candidate pixel with the same location and old/new values recurred in the recorded examples across sweeps. Each view records up to 24 examples. All 216 sampled light maps matched byte for byte. The 20-step recovery sequence passed. These are sampled comparisons and cannot certify the full continuous camera domain.
+
+### Active field arithmetic
+
+Move the six drainage coefficients and wrapped frame offsets out of the 16,384-cell loop. Keep floating-point calculations at double precision and preserve evaluation order. The additional arrays have 144 bytes of backing storage. Offsets remain within the original field. Use node tools/performance/tide-fields.mjs reference candidate to compare five actual fields, including fractional times, gain extremes, impulses and later laps.
+
+All 796,262,400 bytes matched over 2,700 states. The isolated Node trial won ten alternating pairs, with median field time moving from 1.752 to 1.568 ms. In Chrome, 12 paired runs of 128 updates each including sea state took 1.719 versus 1.482 ms per update at the median. The revised code was faster in all 12 pairs.
+
+With both changes, the 320 paused callbacks had medians of 3.0 and 1.9 ms. The 320 advancing callbacks had medians of 3.6 and 3.7 ms, with 95th percentiles of 7.6 and 7.0 ms. This establishes a benefit for inspection and the individual field calculation. Whole playback speed remains unproven. The earlier cache-only repeat measured 4.1 and 4.8 ms advancing, which prompted this additional experiment. In the combined 232-view sweep, 126 pixels differed by a single channel step against 128 between unchanged references. All sampled light maps matched and all 20 restoration steps passed again.

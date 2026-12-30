@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=rig10'):boiler?import('./boiler.js?v=pressure10n'):id==='water'?import('./water.js?v=restore9'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+const load=walker?import('./surveyor.js?v=rig10'):boiler?import('./boiler.js?v=pressure10n'):id==='water'?import('./water.js?v=orbit12'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
@@ -299,8 +299,8 @@ async function run(){
  const ratio=boiler?Math.max(devicePixelRatio,1.25):devicePixelRatio
  const detail=boiler&&!inspecting?Math.min(3.5,Math.max(1172/w,666/h)):0
  const requested=Math.max(Math.min(ratio,1.7),detail)
- renderer.setPixelRatio(capture?1:(inspecting&&!active?1:scaleFactor)*Math.min(requested,Math.sqrt(limit/(w*h))))
- renderer.setSize(w,h,false);camera.aspect=boiler?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
+ renderer.setDrawingBufferSize(w,h,capture?1:(inspecting&&!active?1:scaleFactor)*Math.min(requested,Math.sqrt(limit/(w*h))))
+ camera.aspect=boiler?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
  invalidate()
  }
  new ResizeObserver(resize).observe(canvas)
