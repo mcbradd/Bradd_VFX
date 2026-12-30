@@ -1,0 +1,35 @@
+# Redline realism review for WebGL 2
+
+[Interactive shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=redline) · [Water motion](redline-webgl-rain.md)
+
+The following decisions correspond to the 14 recommendations in *How to Get More Realism from Generated Real-Time Scenes*. Scene distances are in metres. The camera can orbit and seek, so material detail is anchored to the mesh or the world.
+
+## Lighting and shadows
+
+1. **Dynamic indirect light.** The apronBounce function in redline-car.js estimates one diffuse return from the wet road. It samples pavement variation, bay distance, headlamp power and brake spill under the moving chassis. The existing planar reflection carries the car back into the road. Other geometry does not participate in a general global illumination solve.
+2. **HDR environment.** The local Blender 5.2 night.exr was filtered into six solid-angle-weighted, linear RGBA16F levels from 32 × 16 to 1 × 1. The broad level lights the paint. The reflection vector and roughness select the sharper levels. The garage rail still provides the local strip reflections. This compact environment represents night lighting and is not a photograph of the fictional location.
+3. **Photometry.** The service fixtures sample [BEGA 50975.6K3 data](https://github.com/mrdoob/three.js/blob/dev/examples/ies/007cfb11e343e2f42e3b476be4ab684e.ies) every five degrees with interpolation and inverse-square attenuation. The IES source is preliminary and has no test identifier. Only the beam shape is used. Neither absolute exposure nor the fictional fixtures are laboratory calibrated.
+4. **Contact and occlusion.** Retain steered tire patches and the undertray shadow. Four opposing depth pairs estimate local occlusion inside body recesses. Apply it before smoke and spray. Applying depth darkening to the final composite exposed outlines through the plume at frame 180.
+
+## Materials
+
+5. **Roughness.** Small irregularities and lower-body grime broaden strip highlights and soften environment reflections. Water beads change the surface normal and roughness together.
+6. **Color and normals.** There are no sampled albedo or tangent normal maps on this car. Shader pigments and HDR lighting use linear inputs. Packed object normals have lengths of 0.999977 to 1.000025 before normalization. Water perturbs their tangent plane directly. A green-channel flip would be inappropriate. The shared mirror uses the inverse display curve before lighting the road.
+7. **Contact decals.** World-space procedural masks add a waterline, vertical stains, joint shadow and wheel spray residue. They require no extra decal textures.
+8. **Subsurface scattering.** No character, leaf, wax or comparable translucent organic surface is present. Smoked glass uses surface reflection and the mist uses separate scattering. No skin-style diffusion was added.
+
+## Geometry
+
+9. **Bevels.** An analytic curb at the garage base joins a 115 mm face and a 140 mm ledge with a 12 mm radius. Its changing normal reflects the same rail as the paint. The car mesh is unchanged.
+10. **Scale.** Measured the indexed Rosso mesh at 4.7918 m long, 2.236 m wide and 1.2331 m high. Wheelbase is 2.67 m and tire radius 0.4 m. These are model dimensions for a fictional prototype.
+11. **Grounded detail.** Sparse 6 to 21 mm radius stones sit partially embedded along the drainage joint. Ray intersections and contact darkening provide relief outside the driving line. Fade small detail at distance.
+
+## Camera and atmosphere
+
+12. **Tone mapping.** Retain the existing ACES-style fitted curve and paired inverse for the 8-bit mirror. This is a curve approximation, not a full ACES color management pipeline.
+13. **Localized haze.** Integrate exponential density with a 1.34 m height scale along background rays. Limit the path to 48 m and avoid a second fog contribution in the mirror.
+14. **Lens response.** Keep existing highlight bloom. Use the car depth mask for slight background softening, protect silhouette edges and add restrained corner falloff and fine grain. This two-layer focus treatment does not simulate a physical aperture.
+
+## Checks
+
+Compare opening frame 0, headlight frame 46 and drift frame 180. Orbit above the flank and seek backward. Inspect the rear diffuser through the spray. Run studies/tests/redline-construction.cjs against the gallery to check paint highlights, rain response, tire visibility and sampled split pixels. Run studies/tests/redline-exposure.mjs for shutter budgets. The static fallback images and startup film are separate from the live WebGL rendering.

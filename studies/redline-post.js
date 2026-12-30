@@ -110,7 +110,16 @@ void main(){
  // Low-frequency light is drawn only from the current exposure. The
  // wider lobe catches wet highlights without whitening the black floor.
  vec3 bloom=.133*glow(1.45)+.142*glow(2.65)+.065*glow(4.15);
+ // Slight background defocus. Reject taps near the car silhouette.
+ if(depth(uv)>=1.){
+   float farDepth=min(min(depth(uv+2.*x),depth(uv-2.*x)),min(depth(uv+2.*y),depth(uv-2.*y)));
+   if(farDepth>=1.)c=mix(c,textureLod(image,uv,1.).rgb,.115);
+ }
  c+=bloom*(1.-c);
+ vec2 filmPos=uv*2.-1.;
+ c*=1.-.067*smoothstep(.29,1.88,dot(filmPos,filmPos));
+ float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+ c+=grain*.006*smoothstep(.005,.17,luma(c));
  pixel=vec4(c,1.);
 }`
 
@@ -246,6 +255,7 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    const moving=shutter>0
    let a=moving?pose(time-shutter/2):null
+   let bodyDepth
    for(let i=0;i<count;i++){
      const s=plan?.[i]
      const at=time+(s?s.mid:(i+.5)/count-.5)*shutter
@@ -256,6 +266,7 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
      gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,width,height)
      gl.bindVertexArray(null)
      gl.useProgram(pipeline)
+     bodyDepth=m.opaqueDepth
      if(count===1)break
      gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
      gl.uniform1i(u.accumulate,moving?2:1)
@@ -299,8 +310,13 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    }
    gl.generateMipmap(gl.TEXTURE_2D)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   gl.activeTexture(gl.TEXTURE4)
+   gl.bindTexture(gl.TEXTURE_2D,bodyDepth)
+   gl.uniform1i(u.carDepth,4)
    gl.uniform1i(u.accumulate,0)
    gl.drawArrays(gl.TRIANGLES,0,3)
+   gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,null)
  }
 }

@@ -184,12 +184,59 @@ void main(){
  autoNormal=(autoPart>=14?axleBasis():carBasis())*nm;
  gl_Position=project(autoWorld);
 }`
+// Solid-angle averages from Blender 5.2 world/night.exr. Six linear
+// RGBA16F levels supplied explicitly, including on WebGL without float FBOs.
+function nightMap(gl){
+ const values=new Uint16Array(Uint8Array.from(atob('BCtFKx8sADwQK1wrKCwAPCMrXSsxLAA8DismK+ErADwvKzMrCywAPBwrSysNLAA8GStEKwAsADzyKlArBCwAPCErWisULAA8KyteKw4sADwjLDstGi8APDYrdCsuLAA8QStHKw8sADxDK2UrESwAPDcriCtKLAA8+ipPKx4sADzmKjcrBCwAPMgqIysVLAA8AitIKy0sADwKKy8rGiwAPPcqEysYLAA86Cr5Ku0rADzmKhMr5SsAPJwq6irCKwA8uCr8KssrADzJKuUqyysAPMIq6irPKwA8yioSK9grADzmKjArKSwAPMUq5SrFKwA83CoGK/UrADzBKgIrySsAPForlSsnLAA8ZSutK0QsADxtK9QrTywAPJAr6CtBLAA8oSvwK1csADyjK/8rWywAPKIrAyxZLAA8zCv/K1ssADzPK/UrYywAPNorBSyBLAA8qCsKLG0sADybKxQscSwAPAMsLyymLAA8wysHLI4sADx1K/MriiwAPI8r/yuRLAA8aivBK2csADwvK7ArZywAPDArhCtALAA8EytuKzQsADz/Kn0rMiwAPA8rQSslLAA8+ipDKyYsADyzKgMr+SsAPKwq+irSKwA84SrsKs0rADyoKvIqzysAPNgqBSvjKwA87ioxK+grADwUKzgrAiwAPBcraSseLAA8CSuAKxMsADxhLF4sxSwAPIYsgizNLAA8hiyZLOosADyyLLssAy0APKwsqyz2LAA8rSy2LP0sADzELLwsAS0APNwsxCwaLQA85CzmLDktADzELNUsNi0APLUszyxELQA8uyzXLFctADyqLNcsdy0APLos/CzOLQA8gCzOLIAtADxyLLosdC0APFUsoyxZLQA8Oyx9LB4tADwQLGAs9iwAPAcsPCzXLAA8tysVLK4sADx4K9grbCwAPGYriStDLAA8OStyKzgsADw2Kz8r+SsAPEcrXCv9KwA8aStuKw8sADyPK44rESwAPKcrtysjLAA8/SvvKzosADwWLCEsZiwAPDQsOCyQLAA87i2tLd8tADwjLugtEi4APFouHy5jLgA8hy5BLoQuADx0LkkujS4APIkuRi6GLgA8oy5SLoYuADzeLncuni4APNcuei7DLgA8si7ILl4vADxsLlEu8S4APEYuYS4pLwA8Ji50LmQvADw0LnIugi8APEkukC7GLwA8IS5jLn4vADzfLRgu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0x8APOkiiyCLHwA8TSPZIA4gADxgI9kgACAAPPIiuiBCHwA80yK6IGQfADwPI8Agvh8APCsjxyDkHwA8FiPZIKQfADwVJFYh6x8APBskeSGsHwA8vyKpIE4fADwmIk0g/x4APCMiPCCcHwA8FCIKIIwfADx2IuwfdB8APIci1x/YHwA8MyJlH4QfADxIIlwfbB8APJIi6x+iHwA8cSKwH5sfADzXIgQgrB8APOIiQCCUHwA84iIPIMQfADyGItcftx8APHMiECBoHwA8QSKCH3cfADyeIvYf4x8APOciESARIAA8tiK7H+wfADxbIjkfwx8APE0iSR/wHwA8liK8H/UfADy1ItAf1x8APPoiJyAuIAA8myIHIAQgADz9IWYfbB8APBIixh9eHwA81yGBH1UfADxwIgAgfB8APGEiHyBzHwA89SItIPMfADw2I44gBSAAPD8joCDLHwA80SJjIGUfADzAInoglh8APF8iFSCHHwA8dCLgH0IfADwIIlkfBx8APDAigR8pHwA8DSL5HhsfADw7IjEfHx8APMUheB4XHwA8FSL8HvYeADwbIhgf1x4APLwhlR7gHgA8nSGDHo0eADwIIkUf8R4APOgh3x65HgA8zSGhHtMeADz4If0eCB8APLshtR7wHgA87SHEHi0fADy3IX0eEh8APOUhqx4SHwA8HiIEH1wfADzaIfUeVR8APOghHR8lHwA84CEqH/8eADxTIZkeix4APFAhtR6WHgA8syERH7seADyyIdse5x4APNghvx7cHgA8sCL+H0UfADx7IjIg5h4APIciHCDbHgA8RCLmH9ceADyYIh4g+x4APF8iASCRHwA8siIEIKofADxPIvcfeB8APDkiSR9zHwA8mCK1H68fADxnInofjB8APCQi8B5zHwA81CGbHm4fADwXIq0erB8APKshZx5PHwA8TyJHH40fADz+IeMemB8APDMi4B51HwA88yGAHlAfADzGIUkeRR8APIAhCB44HwA8lyEzHlEfADyWIUse+x4APM0hoB4uHwA89iHTHkQfADwHIjsfFh8APLUhpR4CHwA8iiGVHvIeADyIIdseCx8APGMhnR4hHwA8liG2Hv4eADztITYfQB8APGoi4B9DHwA81CENH/seADwGIiofUx8APOwhDx8wHwA8ZiKoH28fADztIREgBR4APOEh0B8QHgA8lCHGH/wdADyOIV4fGB4APHIhZR/6HQA8tCG1H8odADzXIcAfCx4APLUh/B5qHgA8miGbHvYeADwFIf4d9R4APEYhIR73HgA8gSELHiEfADypIRweXB8APJshQh6qHwA8wCE8HlgfADxXITwe+R4APFwhKB6uHgA8liEOHkgfADy+IRcegB8APJghRx5ZHwA8eiEsHgsfADykITkeNh8APIwhah73HgA81iEeH/8eADyOIcMe3R4APHQhnx7WHgA8aiEGH3keADwyISof4R0APPQgCx+lHQA8RCHzHvEdADzdIVwfCB4APA0iDyAnHgA8tiDjHpscADz2IDsfyBwAPAohYx9kHQA89yCnHg8dADzhIKIeJB0APJkgOh7oHAA8/CDvHjIdADz6II0eVx0APHkg6R3SHAA8UCBHHbMcADxaIIQd+BwAPB0gWR3zHAA8ACDpHMkcADweIDMdQx0APA4gjR1BHQA8CCBPHScdADxrIJsdFB0API4gvx31HAA8tiD0HRMdADzdIBYeMB0APIcgah35HAA8ZCC+Hc8cADxAIH0dAB0APDUgZh3MHAA86R9ZHYIcADwSIJYdlxwAPDMg6x29HAA8VyDWHakcADyAICceqRwAPHIgah6WHAA8zSD5HsccADy1IPQevBwAPEorjSsxLAA8ZCu2KzosADyDK8krRiwAPIor1CtELAA8qCvWK1ksADypKyosvSwAPLwr/St3LAA8ZyvVK3csADwvK5UrUCwAPBorais1LAA8AStIKyIsADzRKhorBywAPMUq8irOKwA8wSr8KtcrADz2Kior+ysAPP8qWCsOLAA8XC03LXctADypLYot0S0APLgtmi3fLQA87S2xLewtADzxLeEtRy4APKctsy1OLgA8jC3LLa0uADx4Lb8tty4APB8tWi0+LgA8pyzfLJAtADwsLFIs7CwAPPErASxwLAA8Diz5K0UsADw+LB0sViwAPHssWSyHLAA84yy+LPgsADy8MtwxUTEAPKAz0jJxMgA8nTMAM8AyADyzM8UyejIAPCwzZjIzMgA8WDJIMrMyADydMuEy7TMAPPUyJDM1NAA8bTI8MhAzADwIMcAwJTEAPNwufy74LgA8ry4VLiYuADycL68uXy4APHAwoy8aLwA8qDASMHAvADxbMaEwNTAAPO84LTfMNAA8TD66QMY+ADyYOIU3wDUAPG01UjRXMwA8AETZP3o6ADwqPIM7WjUAPAsyEzKhMgA8uTK2MrkzADyfMeQwIjEAPDAwJC8XLwA8vTFMMEUvADxNMOAupi0APFI0hjLKMAA8fjd1NU8zADyyNDUzezEAPDszlTEuMAA8iy4+LUooADyUJIAjJyAAPBQlbSMDIAA8sST7IhEfADzVJQ8kFR8APO0kUCOIHgA86SN8IUwfADx7IqggqB4APAYiHyDSHgA8CiRJIVMfADzhO6I4UTMAPAYk9SFEHwA8iyW1I0QgADy2JBEjUh8API4l/iN3HgA86ToMPFIxADxsIhUgph8APFQivB+5HwA8xiImINUfADwSI0kgsR8APEcjcSDEHwA8yiI3IIAfADzkIgsgBiAAPKki1x+/HwA8yiIhIPcfADz7ImIg9B8APMEiWyCtHwA8eyJPIHcfADzLInYgoR8APKwj6yDkHwA8uCJ+IFsfADxSIjQgkh8APF4iyR9YHwA8LiJnH0YfADw2IigfUx8APAwi7R4hHwA8wyGLHgsfADwMIhMfJh8APPchwh4fHwA8vyF9HiMfADy2IXAeGx8APPEh4B5LHwA84iEOHw8fADxpIa4evx4APJsh1R7sHgA8OSJxHyUfADxCIssf/x4APFEiwx8VHwA8oiG+H7QdADxsIW4f1R0APF0hRR+rHQA8kyE2H/wdADwUIR8eaB4APBkh7B2FHgA8PSHmHeIeADwrIQgeqh4APDoh/x18HgA8ciEkHtgeADxIIQoekB4APFMhbh50HgA8ISFiHkUeADwLIckezh0APPMg0R5/HQA8pyGLH8EdADwILfgsRS0APEktMi15LQA8SS1VLdYtADwPLUwtHi4APIsswix6LQA80isELIYsADzmK84rMywAPGAsTiyPLAA8kTnQOv04ADy2Ncg0ETQAPNg9AjtvNgA8kTKtMqIzADxIMc8wJjEAPEUwEi+BLgA8JDRcMtIwADzLMnUxbzAAPOQomieHIwA8OyTVIaUfADyGJCkiMB8APAAjkiBmHwA8+iJ/IHsfADxtND4xTCwAPG8kJiLaHwA82jOCNGgqADwUIpgf6B4APPUhGB/dHgA8sSGbHu4eADyvIXQeCR8APLMhgR4PHwA8jiG0Hs0eADyzIf4exh4APAginx+sHgA8VTbiNlw1ADznOIY2EDQAPP4vLy9oLwA88THHMNMvADzWJUIkBSEAPFcjwCA0HwA8xi4HLD8nADwpLsgutyUAPC806TLYMAA8GjDjLp4sADw8Mi0xJy8APA=='),x=>x.charCodeAt(0)).buffer)
+ const map=gl.createTexture(),target=gl.TEXTURE_2D
+ gl.activeTexture(gl.TEXTURE5)
+ gl.bindTexture(target,map)
+ for(let level=0,start=0;level<6;level++){
+   const w=32>>level,h=Math.max(1,w>>1)
+   gl.texImage2D(target,level,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,values,start)
+   start+=w*h*4
+ }
+ gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gl.activeTexture(gl.TEXTURE1)
+ return map
+}
+
 const carFragment=`
 in vec3 autoWorld,autoNormal,autoRaw,autoEdge;
 in vec2 autoMask;
 flat in int autoFinish,autoPart;
 out vec4 pixel;
 
+uniform highp sampler2D nightProbe,bodyDepth;
+// Opposing depth taps cancel the first derivative on a sloped panel.
+// Reject discontinuities wider than a wheel recess, including the sky.
+float eyeDistance(vec2 p){return .06/(1.000125-textureLod(bodyDepth,clamp(p,vec2(.0001),vec2(.9999)),0.).r);}
+float cavity(vec2 uv,vec2 delta,float z){
+ float a=z-eyeDistance(uv+delta),b=z-eyeDistance(uv-delta);
+ float close=1.-smoothstep(.064,.23,max(abs(a),abs(b)));
+ return close*smoothstep(.004,.075,a+b);
+}
+
+vec3 night(vec3 ray,float lod){
+ vec2 uv=vec2(.5+atan(ray.z,ray.x+.000001)/6.2831853,acos(clamp(ray.y,-1.,1.))/3.141593);
+ vec3 radiance=textureLod(nightProbe,uv,lod).rgb;
+ return radiance*vec3(.61,.89,1.29)/(1.+.43*radiance);
+}
+// One diffuse bounce from a wet patch facing the shaded point.
+// Evaluate the nearest bay, the headlamp footprint and the brake spill
+// on the same moving chassis and stationary apron as the road shader.
+vec3 apronBounce(vec3 p,vec3 normal){
+ vec3 patchPos=vec3(p.x,0.,p.z)+vec3(normal.x,0.,normal.z)*(.24+.63*p.y);
+ vec3 q=worldToCar(patchPos);
+ float gap=abs(dot(patchPos,apronNormal)-apronOffset)*.90;
+ float bay=bayLight(patchPos.x)*(.35+energy)/(1.+.032*gap*gap);
+ float tail=exp(-sq((q.z+2.47)*1.42)-sq((abs(q.x)-.77)*2.));
+ float beam=exp(-sq((q.z-2.8)*1.22)-sq((abs(q.x)-.76)*2.));
+ vec3 flux=vec3(1.,.028,.045)*(.072*bay+.098*tail*brake)+vec3(.66,.83,1.)*.069*beam*lamp;
+ float wet=.52+.48*n(patchPos*vec3(3.,1.,4.));
+ return flux*wet*sq(.5-.5*normal.y)/(1.+2.4*p.y*p.y);
+}
 uniform vec4 runoffA,runoffB;
 
 // Use body-space volumes so no UV seam or change of projection axis
@@ -257,18 +304,25 @@ void main(){
  float water=0.;
  if(m==1||glass)N=rainCoat(autoRaw,N,glass,water);
  vec3 R=reflect(-V,N);
+ // Dark road spray collects above the rocker and behind each wheel.
+ float dirt=n(autoRaw*vec3(9.,28.,8.));
+ float spray=(1.-smoothstep(.075,.38,autoRaw.y+.064*dirt))*smoothstep(.66,.99,abs(autoRaw.x));
+ float rough=sat(.19+.33*(dirt-.5)+.43*spray-.21*water);
  vec3 env=panels(autoWorld,R);
+ vec3 probe=night(R,rough*3.1);
+ env=env*(1.-.48*rough)+probe*(.33+.35*sat(R.y));
  float rim=pow(1.-sat(dot(N,V)),4.);
  float up=sat(N.y*.5+.5);
  float fill=.15+.85*smoothstep(.02,.55,autoWorld.y);
  // Long strips in the ceiling and cool sky between the elevated roads.
- float bandLight=exp(-sq((R.y-.36)*17.))+.52*exp(-sq((R.y-.73)*28.));
+ float spread=1.+1.8*rough*rough;
+ float bandLight=(exp(-sq((R.y-.36)*17./spread))+.52*exp(-sq((R.y-.73)*28./spread)))/spread;
  float cyan=smoothstep(-.3,.86,R.x)*smoothstep(-.12,.54,R.y);
- vec3 sky=vec3(.17,.52,.83)*cyan;
+ vec3 sky=vec3(.14,.36,.59)*cyan*(1.-.54*rough);
  vec3 strips=vec3(1.,.83,.73)*bandLight*(.14+.86*sq(R.z));
  vec3 c;
  if(m==1){
-   float diffuse=.018+.18*key+.037*up+.105*smoothstep(.66,.70,up);
+   float diffuse=.013+.17*key+.034*up+.089*smoothstep(.57,.79,up)+.24*night(N,2.6).r;
    c=vec3(.92,.005,.009)*diffuse+vec3(.36,.002,.007)*rim;
    c+=(.062+.31*rim)*env+(.12+.48*rim)*sky+(.28+.5*rim)*strips;
  }else if(glass){
@@ -292,7 +346,20 @@ void main(){
    float filmNoise=n(autoRaw*vec3(7.,21.,9.))-.5;
    c*=1.+.16*filmNoise;
    // Cool wet pavement return on the lower flanks.
-   c+=vec3(.013,.017,.024)*(1.-up)*ao;
+   c+=vec3(.007,.009,.014)*(1.-up)*ao;
+   c=mix(c,vec3(.041,.032,.027),spray*sq(dirt)*.38);
+ }
+ if(m!=5&&m!=8)c+=apronBounce(autoWorld,N);
+ // Apply before transparent spray, so the depth field cannot draw
+ // body details over a dense plume. Skip the virtual mirror camera.
+ if(mirrored==0&&pass==0&&m!=5&&m!=8){
+   vec2 uv=gl_FragCoord.xy/resolution;
+   float z=.06/(1.000125-gl_FragCoord.z);
+   vec2 stepUV=clamp(.037*resolution.y*lens()/z,1.6,8.)/resolution;
+   vec2 diag=stepUV*.71;
+   float occlusion=cavity(uv,vec2(stepUV.x,0.),z)+cavity(uv,vec2(0.,stepUV.y),z)
+                  +cavity(uv,diag,z)+cavity(uv,vec2(diag.x,-diag.y),z);
+   c*=1.-.075*occlusion;
  }
  c*=fill;
  c+=vec3(.51,.84,1.)*water*(.102+.34*water+.12*bandLight);
@@ -301,7 +368,7 @@ void main(){
 }`
 
 export function carLayer(gl,scene,lighting){
-  let geometry,main,wire
+  let geometry,main,wire,probe
 
   function upload(buffer){
     const vao=gl.createVertexArray()
@@ -318,6 +385,7 @@ export function carLayer(gl,scene,lighting){
     if(main)return
     geometry=assemble()
     main=upload(geometry.vertices)
+    probe=nightMap(gl)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
     const {indices,vertices}=geometry
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
@@ -333,6 +401,15 @@ export function carLayer(gl,scene,lighting){
         }
       }
       if(!main)prepare()
+      if(u.nightProbe){
+        gl.activeTexture(gl.TEXTURE5)
+        gl.bindTexture(gl.TEXTURE_2D,probe)
+        gl.uniform1i(u.nightProbe,5)
+        gl.activeTexture(gl.TEXTURE4)
+        gl.bindTexture(gl.TEXTURE_2D,m.opaqueDepth||probe)
+        gl.uniform1i(u.bodyDepth,4)
+        gl.activeTexture(gl.TEXTURE1)
+      }
       const {vertices,indices}=geometry
       gl.enable(gl.DEPTH_TEST)
       gl.depthFunc(gl.LESS)
@@ -356,6 +433,11 @@ export function carLayer(gl,scene,lighting){
         gl.drawElements(gl.TRIANGLES,indices.length,type,0)
       }
       gl.bindVertexArray(null)
+      if(u.bodyDepth){
+        gl.activeTexture(gl.TEXTURE4)
+        gl.bindTexture(gl.TEXTURE_2D,null)
+        gl.activeTexture(gl.TEXTURE1)
+      }
   }
   return {vertex:scene+carVertex,reflect:true,prepare,fragment:scene+lighting+carFragment,draw}
 }

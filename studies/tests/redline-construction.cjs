@@ -11,7 +11,8 @@ async function run(){
     await page.goto(new URL('site.css',site).href)
     const report=await page.evaluate(async()=>{
       const html=await (await fetch('./')).text()
-      const app=await (await fetch(html.match(/site\.js\?v=\d+/)[0])).text()
+      const external=html.match(/site\.js\?v=\d+/)
+      const app=external?await (await fetch(external[0])).text():html
       const {createStage}=await import('./'+app.match(/stage\.js\?v=\d+/)[0])
       const canvas=document.createElement('canvas')
       canvas.width=1600
@@ -56,6 +57,17 @@ async function run(){
         }
         sidewalls[frame]=counts
       }
+      // Comparison passes must survive the depth prepass and restore
+      // the original lighting, camera and sampler bindings.
+      const clay=read(1),split=read(3),wire=read(4),effects=read(2)
+      for(let y=0;y<canvas.height;y+=11)for(let x=0;x<canvas.width;x+=13){
+        const i=(y*canvas.width+x)*4
+        const expected=x<canvas.width/2?clay:lit
+        for(let j=i;j<i+3;j++)if(Math.abs(split[j]-expected[j])>1)
+          throw Error('Split drift at '+x+','+y)
+      }
+      if(!wire.some((v,i)=>i%4!==3&&v>80)||!effects.some((v,i)=>i%4!==3&&v>80))
+        throw Error('Empty diagnostic pass')
       const reset=read(5)
       if(!reset.every((v,i)=>v===parked[i]))throw Error('Projection leaked into diagnostic view')
       return {body,wheels,scarlet,glints,wetChange,sidewalls}

@@ -1,9 +1,9 @@
 import {rainSurface} from './redline-rain.js?v=2'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlineMotion, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=14'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=21'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=22'
 import {fxLayers} from './redline-fx.js?v=18'
-import {createExposure} from './redline-post.js?v=7'
+import {createExposure} from './redline-post.js?v=8'
 
 // World coordinates are metres. The garage and the motorway are deliberately
 // oblique to each other. All cameras, including the one below the road, use
@@ -312,6 +312,16 @@ vec3 traffic(vec3 eye,vec3 dir,bool wet,float ripple,inout float cover){
  }
  return c;
 }
+// Normalized 5-degree samples of the BEGA 50975.6K3 preliminary
+// type C IES distribution. Fixtures sit 0.32 m out from the bay wall.
+float serviceLight(float across,float down){
+ if(down<=0.)return 0.;
+ const float cd[19]=float[19](330.8,335.2,336.8,337.2,331.4,238.1,90.7,38.9,34.8,33.5,31.6,25.2,15.4,9.9,6.4,3.9,2.1,.9,.1);
+ float angle=min(17.999,atan(across,down)*11.459156);
+ int i=int(angle);
+ float r2=across*across+down*down;
+ return mix(cd[i],cd[i+1],fract(angle))/(337.2*max(.22,r2));
+}
 vec3 garageColor(vec3 p,vec3 dir){
  float grime=cloud(p*vec3(6.,.7,3.));
  float wear=n(p*vec3(31.,2.,16.));
@@ -367,6 +377,15 @@ vec3 garageColor(vec3 p,vec3 dir){
  float centerGlow=exp(-sq(glowRadius*8.245));
  c+=gain*red*dirt*(.024*exp(-d*.7)+.165*shoulder+.988*centerGlow);
  c+=gain*vec3(3.16,.882,.873)*(1.-smoothstep(.00723,.0404,radius));
+ float down=2.89-p.y;
+ float station=band(p.x+3.68,7.2)*1.111;
+ float cone=serviceLight(length(vec2(station,.32)),down);
+ c+=vec3(.096,.088,.078)*cone*.32/max(.32,length(vec3(station,.32,down)))*(.64+.52*grime);
+ // Capillary staining, drip lines and the wet toe of the concrete.
+ float stain=n(vec3(p.x*29.,p.y*1.7,7.));
+ float tide=1.-smoothstep(.13,.38,p.y-.17*stain-.1*wear);
+ c*=1.-tide*(.36+.37*stain);
+ c+=vec3(.014,.009,.007)*tide*wear*grime;
  c+=vec3(.025,.004,.006)*gain*exp(-sq((p.y-.77)*.79))*sq(grime);
  return c;
 }
@@ -683,6 +702,12 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  // distance. Projected rails retain their thickness where they meet it.
  float barrier=slit(roadUV.x+12.21,.14,.053)*smoothstep(3.9,6.,-roadUV.y);
  c+=barrier*vec3(.068,.063,.068);
+ float wallGap=(dot(p,apronNormal)-apronOffset)*.9003;
+ if(wallGap>0.&&wallGap<4.&&p.x> -31.99&&p.x<26.){
+   float radius=length(vec2(1.111*band(p.x+3.68,7.2),wallGap-.32));
+   c+=vec3(.23,.21,.19)*serviceLight(radius,2.89)*(.53+.47*damp);
+   c*=mix(.19,1.,smoothstep(.123,.34,wallGap));
+ }
  c*=mix(.012,1.,mask);
  // Low-lying vapor softens the horizon, leaving the near asphalt dark.
  float haze=smoothstep(19.,105.,range);
@@ -722,6 +747,26 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float overhead=smoothstep(.091,.197,a)*smoothstep(1.62,2.22,eyePos.y);
  c+=vec3(.008,.0061,.0073)*overhead*(.90+.2*surface)*ambient;
  c+=vec3(.010,.0064,.0078)*air*(.079+.921*sqrt(ambient));
+ // Sparse gravel beside the drainage joint. Intersect the upper cap
+ // of each stone and shade its footprint in road coordinates.
+ if(range<14.&&wallGap>.18&&wallGap<2.2){
+   vec2 cell=floor(p.xz*4.);
+   float id=dot(cell,vec2(1.,311.))+50000.;
+   vec2 centerPos=(cell+.23+.54*vec2(hash(id+13.),hash(id+39.)))*.25;
+   float size=.006+.015*hash(id+7.);
+   vec2 offset=p.xz-centerPos;
+   float coverage=1.-smoothstep(7.,14.,range);
+   if(hash(id)<.26&&-dir.y>.18){
+     vec3 v=vec3(offset.x,-.28*size,offset.y);
+     float b=dot(v,dir),disc=b*b-dot(v,v)+size*size;
+     c*=1.-.51*coverage*exp(-dot(offset,offset)/sq(size*1.32));
+     if(disc>0.&&b+sqrt(disc)>0.){
+       vec3 normal=(v-dir*(b+sqrt(disc)))/size;
+       vec3 stone=vec3(.042,.035,.033)*(.28+.72*sat(normal.y))+vec3(.085,.065,.059)*pow(sat(reflect(dir,normal).y),12.);
+       c=mix(c,stone,coverage);
+     }
+   }
+ }
  return c;
 }
 `
@@ -759,6 +804,36 @@ void main(){
      color=onRoad?mix(color,street,smoothstep(64.,215.,ground)):street;
    }
  }
+ // Extruded wheel stop with a 12 mm roundover joining the horizontal
+ // ledge and vertical face. Solve both planes and the circular bevel.
+ float toward=-dot(dir,apronNormal)*.9003;
+ float gap=(dot(ro,apronNormal)-apronOffset)*.9003;
+ if(toward>.001&&gap>.14&&mirrored==0){
+   float face=(gap-.14)/toward;
+   float top=dir.y<-.0001?(ro.y-.115)/(-dir.y):1e6;
+   float t=face;
+   vec3 normal=normalize(apronNormal);
+   if(ro.y+face*dir.y>.103){
+     t=top;
+     normal=vec3(0.,1.,0.);
+     if(gap-top*toward>.128){
+       vec2 o=vec2(gap-.128,ro.y-.103),v=vec2(-toward,dir.y);
+       float h=dot(o,v),a=dot(v,v);
+       float det=a*.012*.012-sq(o.x*v.y-o.y*v.x);
+       t=det>0.?(-h-sqrt(det))/a:1e6;
+       vec2 bevel=(o+t*v)/.012;
+       normal=normalize(apronNormal)*bevel.x+vec3(0.,bevel.y,0.);
+     }
+   }
+   vec3 hit=ro+t*dir;
+   if(t>0.&&t<ground&&hit.x> -31.99&&hit.x<26.&&gap-t*toward>=0.){
+     float seam=smoothstep(.002,.013,band(hit.x,1.58));
+     float grit=n(hit*vec3(71.,62.,59.));
+     color=vec3(.029,.026,.025)*(.38+.62*seam)*(.5+grit)*(.43+.57*normal.y);
+     color+=panels(hit,reflect(dir,normal))*(.023+.064*grit);
+     color*=smoothstep(-.018,.055,hit.y);
+   }
+ }
  color=roadside(ro,dir,faced?wall:ground,color);
  // High service light over the far shoulder. Use the same station
  // for the direct source and the broken specular return on the apron.
@@ -782,6 +857,12 @@ void main(){
  color=mix(color,vec3(.014,.012,.016)*(.57+mist),.59*distant);
  float falloff=exp(-sq((dir.y+.003)*16.))*(faced?.4:smoothstep(4.,28.,ground));
  color+=vec3(.057,.056,.061)*falloff*sq(mist);
+ // Integrate exponential height density along the background ray.
+ float reach=mirrored==1?0.:min(48.,faced?wall:ground);
+ float dy=dir.y*reach/1.34;
+ float column=exp(-max(0.,ro.y)/1.34)*reach*(abs(dy)<.001?1.:(1.-exp(-dy))/dy);
+ float fog=1.-exp(-.014*column*(.47+.84*mist));
+ color=mix(color,vec3(.042,.046,.059)+vec3(.029,.003,.004)*float(faced),fog);
  if(pass==2)color*=.106;
  pixel=vec4(film(color),mirrored==1?0.:1.);
 }`}
@@ -895,7 +976,7 @@ const rubber={vertex:rubberVertex,fragment:rubberFragment,draw(gl,small,pass,u,m
 
 export async function createRedline(gl,field,{deferUpgrade=false}={}){
  const car=carLayer(gl,motionGLSL,fixtures)
- const effects=fxLayers(gl,motionGLSL,fixtures,()=>roofContacts(512),car)
+ const [occluder,...effects]=fxLayers(gl,motionGLSL,fixtures,()=>roofContacts(512),car)
  let motion
  const parallel=gl.getExtension('KHR_parallel_shader_compile')
  const withMotion=layer=>({
@@ -905,7 +986,7 @@ export async function createRedline(gl,field,{deferUpgrade=false}={}){
      else gl.drawArrays(gl.TRIANGLES,0,3)
    }
  })
- const body=[car]
+ const body=[occluder,car]
  const full={fragment:backdrop(),reflect:true}
  const startup=parallel&&gl.getExtension('EXT_color_buffer_float')&&splitBackdrop(gl)
  const base=[...(startup?startup.layers:[full]),rubber]
