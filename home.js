@@ -107,10 +107,9 @@ async function boot(){
  try{
   const {createStage,loadScene}=await import('./studies/stage.js?v=46')
   if(ticket!==attempt)return
-  // Fetch dependencies during driver warmup. The actual selection below
-  // handles errors and reuses the same modules and car preparation.
+  // Overlap module discovery with driver startup. Let Redline request
+  // the mesh only after the scene and a working WebGL context exist.
   loadScene?.(3).catch(()=>{})
-  import('./studies/redline-car.js?v=21').then(m=>m.prepareCar()).catch(()=>{})
   // Let the decoder submit the first frame before synchronous scene setup.
   // A stalled or unavailable preview should never delay the scene indefinitely.
   if(playing&&!failed&&video.readyState<2&&resumeTime===null){
