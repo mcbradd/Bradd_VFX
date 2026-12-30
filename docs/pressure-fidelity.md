@@ -425,3 +425,83 @@ The paired means were 3.50 and 3.23 ms. In the long pressure build the revised m
 ### Remaining discrepancies
 
 Frame 343 has the largest full-frame error. Inspect the bright opening above the collapsing central sheet and the ash at the right wall before increasing any lobe's size. Mean error for the debris window improved, but the worst frame increased from 8.41% to 8.53%. The second and third gauges still reach their worst error at frame 38. For the next pass, preserve the straight shafts and measure the silhouette of each bezel separately from the backing plate and its light return.
+
+## Eighth pass specification
+
+Use the published `0001aed` master, both players and the original comparison program. Keep the supplied film private. The following observations use the 472 by 268 comparison gate.
+
+1. At 343 the greatest full-frame error is 11.11%. A 53 by 49 sample centred at (163, 25) is about 64 luma levels too dark. At (444, 155) it is about 50 levels too dark. The far wall, posts and instrument lighting disagree even where the cloud covers the correct area. Fit the room response to the spreading flame. Keep the soot and iron between the two main hot volumes visible. Measure bright area, lobe shape, the motion of the airborne fragments and the cooled edge from 334 through 360.
+2. Inspect the opening directly against the film. The receding gauges miss only at 35–38. The trim and instrument illumination disagree during the pan. At 333 the near wheel is cropped and the far spindle sits low. Fit the instrument finishes, then measure a change to the final approach that brings more of the near bank into view. Preserve level spindles, casing contact, the five recoil marks and the quality of the moving shot.
+3. Measure steam at 76–175. The opening pressure cone has too little variation in width and density. Check the transition to the twin outlets over the drum near frame 174. Preserve the clear space under the ceiling when the upper valves close.
+4. Separate changes in illumination, gas motion and camera perspective. Recheck the original full windows after combining the candidates. Keep the pressure and lighting controls meaningful when the viewer looks from the opposite side of the room. Recheck audio, seeking, multiple viewports and cost against an unchanged copy of this release.
+
+## Eighth capture
+
+### Handwheels and camera
+
+The near and far spindles now turn with their complete valve bodies about the vertical axis by 0.645 and 0.351 radians. The spacer lengths give 466 and 411 mm from the local bearing origin to the corresponding wheel plane, before the scale of the assembly. Both hub centres sit at 1.243 m above the deck. The spindles go through the centres. A separate rolled metal bead catches a narrow line of light on the two recessed gauge cases. The pointers rebound a fraction of a frame apart. A geometry probe checks both ends of each spindle before the static geometry is merged. The player test checks the surviving seat and hub transforms.
+
+The late horizontal field of view narrows from 62.9 to 62.5 degrees at frame 333. This is a projection fit. A single film cannot establish a unique set of real lens and sensor measurements. Moving the entire bank up 192 mm and back 286 mm recovered the near wheel in the final view. It also made the forward steam obscure the gauges and pushed sampled peak error over 14% during the approach. Even a move of 72 and 176 mm raised the relief peak to 9.67%. Both trials were rejected. The near rim remains too far out of frame in the wide shot.
+
+### Hot metal and air
+
+The two outlets sit just behind the high isolation valve with their lower tubes inside the crown. The cone opens out from each bore and the remaining moisture coasts after the seat closes. The last forward burst sends loose wisps back along its upper edge. A long highlight now follows the reflected direction on the wet upper sheet as the camera moves. The cold condensate drops lower along the curved iron before the joint heats through. The return from the opening lights the exhaust as it bends up over the door.
+
+At the rupture the leading shoulder bends around the displaced sheet. The lower flow curls underneath it. The dark opening in front of the torn plate becomes visible earlier. The first flash lights the suspended dust up to the depth of the walls. The light tracks the hot volumes in the room. For the 53 by 49 sample centred at (163, 25) at frame 343, mean luma moves from 101.77 to 164.03 against 166.11. At the right post (444, 155) it goes from 92.73 to 90.27 against 142.76. The post still needs substantially more return from the side.
+
+The exposure pass now binds both light terms before drawing the plate. A seek from frame 342 back to frame 216 had left the previous light in place for a single draw in the first test build. The corrected sequence returns the same gauge and pre-rupture frames on the first draw after the jump. The two release samples vary by up to one RGB code in the reduced comparison image.
+
+### Measurements
+
+All percentages below use the original comparison windows and thresholds. The film runs for 361 frames at 24 fps. Both interactive tests used the normal 1172 by 666 drawing buffer at viewport widths of 1360 and 375 CSS pixels. The smaller viewport used mobile browser emulation on the same machine.
+
+| Region | Prior film mean | Film mean | Film peak | Peak frame | Desktop peak | Compact peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whole take | 6.14 | 5.87 | 9.840 | 336 | 9.50 | 9.50 |
+| First gauge | 4.31 | 4.35 | 4.689 | 34 | 4.43 | 4.41 |
+| Receding gauges | 4.43 | 4.59 | 5.223 | 38 | 4.98 | 4.98 |
+| Focus pull | 6.42 | 6.30 | 7.622 | 78 | 7.34 | 7.35 |
+| Relief stream | 6.91 | 5.92 | 7.017 | 82 | 6.63 | 6.64 |
+| Furnace surges | 5.86 | 5.72 | 8.275 | 108 | 8.02 | 8.03 |
+| Drum and fittings | 4.99 | 4.41 | 4.619 | 173 | 4.45 | 4.45 |
+| Chimney plume | 3.80 | 3.75 | 4.546 | 333 | 4.24 | 4.24 |
+| Ceiling bank | 3.74 | 3.66 | 4.857 | 333 | 4.59 | 4.59 |
+| Rising exhaust | 6.65 | 6.54 | 7.654 | 309 | 7.12 | 7.12 |
+| Jacket and seam | 6.02 | 6.03 | 6.706 | 305 | 6.43 | 6.43 |
+| Lit rear wall | 6.00 | 5.90 | 6.290 | 292 | 6.28 | 6.27 |
+| Base and floor | 4.07 | 4.06 | 4.243 | 333 | 4.27 | 4.27 |
+| Flash and lobes | 8.71 | 8.25 | 9.830 | 335 | 9.35 | 9.35 |
+| Airborne debris | 7.61 | 7.05 | 7.972 | 348 | 7.65 | 7.65 |
+| Cooling rolls | 7.36 | 6.96 | 8.477 | 345 | 8.09 | 8.09 |
+
+The film, desktop and compact player pass 5, 6 and 6 of the 16 peak image checks, respectively. The overall 5% goal remains open. The desktop and compact full-frame means are 5.66% and 5.66%. The onset and peak occur at frames 334 and 340 in all three versions. The largest bright-area discrepancies are 2.59, 1.93 and 1.93 percentage points.
+
+### Recoil and flex
+
+The position of the two lamp housings provides the reference for horizontal movement. The rail adjustment affected the projected strokes, especially at the bottom drain. The same five points were measured at each size. The following values are absolute percentage errors in peak-to-peak travel.
+
+| Part | Film | Desktop | Compact |
+| --- | ---: | ---: | ---: |
+| Front wheel | 0.98 | 0.35 | 0.63 |
+| Crown wheel | 2.90 | 0.81 | 0.24 |
+| Flue | 0.02 | 0.70 | 1.18 |
+| Low wheel | 4.52 | 1.90 | 2.95 |
+| Rear wheel | 0.12 | 0.49 | 1.81 |
+
+The next comparison should begin with the dark central wedge and the separation between floor jets at frames 335 and 336. Then inspect the partly open door and the brighter lower face of the furnace at 101 to 108. The mean surge error fell but the peak in the master rose from 7.91% to 8.28%. At frame 38 the receding gauge cases are just inside the limit interactively, with the encoded master still 0.22 percentage points above it.
+
+### Frame cost and playback
+
+The jet shader tests the active length and width before marching. The slower condensate tests the ray in both vessel and room space. The spill from the two rising volumes uses depth and the contact normal from the existing exposure pass. It does not allocate another full-size target. The preview file shrank from 9,378,337 to 9,312,177 bytes. It still uses 31 video segments and a separate audio segment.
+
+Chrome on the local RTX 4090 rendered both builds at 1172 by 666. The first test alternated which of the two pages went first at every shot time. Numbers include a one-pixel synchronous readback. The reference renderer uses the modules from `0001aed`.
+
+| Draw and readback | Previous | Revised |
+| --- | ---: | ---: |
+| Median | 3.50 ms | 3.70 ms |
+| Mean | 4.11 ms | 4.33 ms |
+| 95th percentile | 7.90 ms | 7.80 ms |
+| Release median | 5.40 ms | 5.60 ms |
+| Release 95th percentile | 11.50 ms | 15.07 ms |
+
+Four separate 16-second playback samples used the order previous, revised, revised, previous. The first series returned a false audio flag in the last instant on both versions. A repeat with the media clock logged throughout the test confirmed unmuted audio in all four runs, over 15.74 seconds of clock advance and a loop in each. Both versions gave 16.7 ms median and 16.8 ms 95th percentile frame intervals. One of 1,915 intervals exceeded 41.67 ms on the prior version. Three of 1,896 did on the revision. Other browser checks shared this machine for part of the repeat. The measurements do not establish an overall speedup. Profile the extra shading at the flash separately from the cost of the handoff.

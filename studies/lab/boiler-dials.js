@@ -1,11 +1,11 @@
 import {T,mesh,mat,tau} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure8r'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure9m'
 const {PI,cos,sin}=Math
 
-function printedFace(map,warning,angle,exposure){
+function printedFace(map,warning,angle,exposure,station){
  // The enamel is slightly eccentric in the case. Reference both the shadow
  // and the swept alarm sector to the same local pivot as the hand.
- const paint=mat(0xcde0ed,.038,.74,{map})
+ const paint=mat([0xcde0ed,0xd5dff0,0xd2dff1][station],.038,.74,{map})
  paint.color.multiplyScalar(exposure)
  paint.onBeforeCompile=s=>{
   s.uniforms.warning=warning;s.uniforms.directionOfHand=angle
@@ -44,6 +44,7 @@ function gauge(g,m,paint,glass){
   [.1685,.065],[.167,.064],[.167,.059]],m.rim,0,0,0,g,112)
  turn([[.169,.0724],[.167,.0724],[.166,.071],[.166,.063],[.164,.061]],m.black,0,0,0,g,96)
  bead(.165,.0016,m.cool,0,0,.062,g,88)
+ if(m.rolled)bead(.187,.0038,m.rolled,0,0,.076,g,88)
  mesh(new T.CircleGeometry(.1694,96),paint,0,0,.060,g).castShadow=false
  for(const x of [-.033,.0086]){
   turn([[.006,.0001],[.006,.0014],[.0052,.0023],[.0044,.003],[.001,.0031]],m.steel,x,-.0822,.060,g,20)
@@ -149,7 +150,7 @@ function header(bank,m){
  }
  // The forged branch, two hexagonal locknuts and exposed thread meet the
  // underside of each case. The sockets run into the casting below the lip.
- for(const [x,z] of [[-.51867,-.01335],[-.00223,-.02364],[.45524,-.04209]]){
+ for(const [x,z] of [[-.51867,-.01335],[-.00223,-.02064],[.45924,-.04209]]){
   const tap=pivot(x,0,z,bank)
   tap.name=x<-.2 ? 'near-tap' : x>.2 ? 'far-tap' : 'centre-tap'
   // The outer branches widen into the two elbows. Their packed sockets
@@ -203,8 +204,8 @@ function header(bank,m){
   const right=x>0
   const valve=pivot(right ? .478 : -.485,axle,.055,bank)
   valve.name=right ? 'inlet-right' : 'inlet-left'
-  valve.rotation.y=right ? .24 : .48
-  const reach=right ? .436 : .463
+  valve.rotation.y=right ? .351 : .645
+  const reach=right ? .411 : .466
   const casing=turn([[.002,-.111],[.143,-.111],[.178,-.091],[.195,-.067],
    [.206,-.038],[.213,.006],[.211,.049],[.201,.089],[.185,.128],
    [.158,.162],[.1,.173]],barrel,0,0,0,valve)
@@ -221,7 +222,7 @@ function header(bank,m){
    [.06,.329],[.049,.329]],cast,0,0,0,valve)
   bead(.074,.005,steel,0,0,.322,valve,32)
   shaft(.052,reach-.287,shaftMetal,0,0,(reach+.287)/2,valve).name='level-spindle'
-  const handwheel=wheel(right ? .301 : .267,metal,0,0,reach,valve,3)
+  const handwheel=wheel(right ? .292 : .269,metal,0,0,reach,valve,3)
   handwheel.rotation.z=right ? .72 : .43
   handwheel.name='handwheel'
   // The rounded back of the rolled rim broadens the contact surface.
@@ -266,10 +267,16 @@ export function instruments(m){
   m.bankIron.onBeforeCompile(s)
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    // The warm return on the raised lip catches the furnace and work light.
-   outgoingLight+=vec3(.217,.069,.009)*spill*max(0.,nWorld.x);
+   vec3 position=cameraPosition-inverseTransformDirection(vViewPosition,viewMatrix)*length(vViewPosition);
+   float height=smoothstep(1.45,2.21,position.y);
+   outgoingLight+=vec3(.241,.083,.027)*spill*max(0.,nWorld.x);
+   outgoingLight*=.89-.41*height;
    #include <opaque_fragment>`)
  }
- bar(.084,5.34,.041,facing,1.116,.72,.033,back)
+ bar(.049,5.34,.041,m.caseMetal,1.116,.72,.033,back)
+ bar(.039,5.34,.03,facing,.886,.72,-.003,back)
+ bar(.064,5.34,.19,m.graphite,.882,.72,-.107,back)
+ bar(.105,5.34,.04,m.cool,.965,.72,.038,back)
  bar(.018,5.34,.022,m.steel,.994,.72,.028,back)
  // Bridge the back of each leg to the panel. Keep the clamp off the
  // shaft and leave the front of the downpipe visible between the bands.
@@ -290,6 +297,7 @@ export function instruments(m){
   m.bankIron.onBeforeCompile(s)
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    outgoingLight+=vec3(.178,.046,.006)*spill*smoothstep(.23,.81,-nWorld.z);
+
    #include <opaque_fragment>`)
  }
  header(gauges,{...m,brass})
@@ -309,6 +317,18 @@ export function instruments(m){
    float edge=pow(1.-max(dot(normal,v),0.),3.);
    outgoingLight+=vec3(.108,.138,.17)*(glint*.45+edge);
    diffuseColor.a+=.174*edge;
+   #include <opaque_fragment>`)
+ }
+ const rolled=m.rim.clone()
+ rolled.roughness=.48
+ rolled.onBeforeCompile=s=>{
+  m.bankIron.onBeforeCompile(s)
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   // Roll the warm reflection onto the edge of the raised iron seat.
+   float upper=smoothstep(.04,.83,nWorld.y);
+   float side=smoothstep(-.28,.74,nWorld.z);
+   outgoingLight+=vec3(.71,.238,.056)*spill*(.07+.93*upper)*side;
+   outgoingLight*=vec3(.85,.84,.82);
    #include <opaque_fragment>`)
  }
  const bezel=m.rim.clone()
@@ -340,15 +360,15 @@ export function instruments(m){
  const boss=m.bronze.clone()
  boss.color.setHex(0xb39b79);boss.metalness=.66;boss.roughness=.88
  const windows=[]
- const dials=[.32683,.24946,.24042].map((yaw,i)=>{
+ const dials=[.32683,.226,.212].map((yaw,i)=>{
   const g=pivot(0,0,0,gauges)
   g.rotation.y=yaw
   if(i===0)g.position.set(-.51867,.00344,-.01335)
-  if(i===1)g.position.set(-.00223,-.00429,-.02364)
-  if(i===2)g.position.set(.45524,-.01510,-.04209)
-  g.scale.setScalar([1.17424,1.09726,1.03405][i])
-  const face=printedFace(m.dial,warning,axes[i],[.947,1.20,1.089][i])
-  windows.push(gauge(g,{...m,rim:bezel,caseMetal:housing},face,glass))
+  if(i===1)g.position.set(-.00223,-.00629,-.02064)
+  if(i===2)g.position.set(.45924,-.01510,-.04209)
+  g.scale.setScalar([1.17424,1.08226,1.01205][i])
+  const face=printedFace(m.dial,warning,axes[i],[.947,1.105,1.035][i],i)
+  windows.push(gauge(g,{...m,rim:bezel,rolled:i?rolled:null,caseMetal:housing},face,glass))
   return g
  })
  batch(back);batch(gauges)
@@ -384,6 +404,13 @@ export function instruments(m){
     const f=T.MathUtils.clamp(t*24,0,nearHand.length-1),j=Math.floor(f)
     const measured=T.MathUtils.lerp(nearHand[j],nearHand[Math.ceil(f)],f-j)
     reading=T.MathUtils.lerp(measured,reading,ease(55,62,t*24))
+   }
+   // The two smaller movements rebound slightly before the near pointer.
+   if(i>0&&t>=31/24&&t<52/24){
+    const f=T.MathUtils.clamp(t*24+(i===1 ? .72 : .48),0,nearHand.length-1)
+    const j=Math.floor(f)
+    const measured=T.MathUtils.lerp(nearHand[j],nearHand[Math.ceil(f)],f-j)
+    reading=T.MathUtils.lerp(reading,measured,ease(31,35,t*24)*(1-ease(42,52,t*24)))
    }
    n.rotation.z=-reading*PI/180
    axes[i].value.set(-sin(n.rotation.z),cos(n.rotation.z))

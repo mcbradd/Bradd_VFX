@@ -14,14 +14,15 @@ uniform vec4 lens;
 uniform mat4 invProjection,worldFromView;
 uniform vec2 gasPixels;
 uniform float shotTime,heat;
+uniform vec2 radiance;
 uniform vec3 fireCentre;
 float meters(float d){return lens.x/(lens.y-d);}
 vec3 positionAt(vec2 uv,float d){
  vec4 p=invProjection*vec4(uv*2.-1.,d*2.-1.,1.);
  return p.xyz/p.w;
 }
-float contact(vec3 p){
- vec3 n=cross(dFdx(p),dFdy(p));
+float contact(vec3 p,out vec3 n){
+ n=cross(dFdx(p),dFdy(p));
  n*=inversesqrt(max(1.e-18,dot(n,n)));
  float occ=0.,reach=clamp(-p.z*.075,.038,.31);
  float turn=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*6.283;
@@ -72,13 +73,38 @@ vec2 refraction(vec3 point){
  vec2 delta=bend*column*heat*vec2(.0021,.0027)/max(1.,along*.48);
  return meters(texture2D(zMap,uv0+delta).r)>along*.76?delta:vec2(0.);
 }
+// Integrate softened inverse square falloff up to the visible surface.
+// Keep the light attached to the rising fire, including in orbit view.
+float spill(vec3 source,float radius,vec3 ray,float limit,vec3 n,out float haze){
+ vec3 s=source-worldFromView[3].xyz;
+ float x=dot(ray,s);
+ vec3 offset=s-x*ray;
+ float h=inversesqrt(dot(offset,offset)+radius*radius);
+ haze=(atan((limit-x)*h)+atan(x*h))*h*smoothstep(0.,radius,x);
+ vec3 toLight=s-limit*ray;
+ float r=inversesqrt(dot(toLight,toLight)+radius*radius);
+ return r*r*max(0.,(dot(n,toLight)+radius)*r);
+}
 void main(){
  float surface=texture2D(zMap,uv0).x;
  vec3 p=positionAt(uv0,surface);
- vec3 lit=texture2D(plate,uv0+refraction(p)).rgb*contact(p);
+ vec3 normal;
+ vec3 lit=texture2D(plate,uv0+refraction(p)).rgb*contact(p,normal);
  float d;
  vec4 vapor=gatherGas(surface,d);
  vec3 rgb=lit*(1.-vapor.a)+vapor.rgb;
+ if(radiance.x>0.){
+  vec3 ray=mat3(worldFromView)*normalize(p);
+  vec3 n=mat3(worldFromView)*normal;
+  float path=length(p),frontFog,backFog;
+  float front=spill(vec3(-.9268,1.2+4.0*radiance.y,3.445),0.87,ray,path,n,frontFog);
+  spill(vec3(3.309,2.3856+4.0*radiance.y,-1.057),1.3784,ray,path,n,backFog);
+  vec3 sheen=sqrt(max(lit,vec3(.001)));
+  vec3 bounce=1.021*front*sheen;
+  float fog=.0287*frontFog+.1297*backFog;
+  float clear=1.-vapor.a;
+  rgb+=radiance.x*vec3(1.,.468,.053)*(bounce+fog)*clear;
+ }
  float coc=lens.w*(lens.z/meters(d)-1.);
  gl_FragColor=vec4(min(rgb,vec3(80.)),clamp(.5+.5*coc,0.,1.));
 }`
@@ -101,7 +127,7 @@ varying vec2 uv0;
 uniform sampler2D source,zMap,h1,h2,h3,h4,h5,h6;
 uniform mat4 shutterOpen,shutterClose;
 uniform vec2 px;
-uniform float limit,clock,exposure,flare,blast,rush;
+uniform float limit,clock,exposure,flare,blast,rush,north;
 uniform vec4 bounds[4],sweep[4];
 uniform bool crossings;
 // The uncovered part of a chip pixel still receives light from the gas.
@@ -217,7 +243,10 @@ void main(){
  c=max(c-vec3(.0053,.00535,.0054),0.);
  vec2 off=uv0-.5;
  // Mild cos^4 lens shading with corner compensation.
- float falloff=1./pow(1.+(.3376+.72*flare-.24*rush)*dot(off,off),2.);
+ float falloff=1./pow(1.+(.3376+0.7616*flare-.24*rush)*dot(off,off),2.);
+ // Cool light off the overhead windows becomes evident in shadow
+ // as the camera clears the gauge partition and the furnace door.
+ c+=north*vec3(0.0014,0.0044,0.0047)*(1.-smoothstep(.014,.116,luma(c)));
  c*=mix(vec3(.988,1.,.924),vec3(.9537,.99,.874),smoothstep(.014,.24,luma(c)));
  // The exposure rolls off green before red in the warm, luminous
  // gases. Preserve neutral soot by keying on the source chroma.
@@ -231,10 +260,10 @@ void main(){
  rgb.g*=1.-.053*hot;
  rgb.r+=.084*warm*(1.-rgb.r);
  rgb.b*=1.-.17*warm*(1.-hot);
- rgb.r+=.046*warm*blast*(1.-hot)*(1.-rgb.r);
- rgb*=1.-.035*smoothstep(.66,1.,luma(rgb))*blast;
+ rgb.r+=.041*warm*blast*(1.-hot)*(1.-rgb.r);
+ rgb*=1.-.051*smoothstep(.66,1.,luma(rgb))*blast;
  // Let luminous gas reach white, while the veil remains amber.
- rgb+=rush*warm*(vec3(.236,.081,.026)*rgb*(1.-rgb)+vec3(.077,.060,.048)*hot*hot);
+ rgb+=rush*warm*(vec3(.171,.053,.031)*rgb*(1.-rgb)+vec3(.077,.060,.048)*hot*hot);
  rgb+=rush*vec3(.093,.003,.002)*(1.-rgb.r)*warm;
  rgb+=vec3(.000095,.00016,.00024)*(1.-smoothstep(.0,.10,luma(rgb)));
  gl_FragColor=vec4(rgb,1.);
@@ -249,12 +278,12 @@ export function optics(mist){
  plane.frustumCulled=false;screen.add(plane)
  const pixel=new T.Vector2()
  const pass=(source,params)=>shader(vertex,source,params,{blending:T.NoBlending,depthTest:false,depthWrite:false,toneMapped:false})
- const plate=pass(expose,{plate:null,zMap:null,gas:null,gasDepth:null,px:pixel,lens:new T.Vector4(),invProjection:null,worldFromView:null,gasPixels:new T.Vector2(),shotTime:0,heat:0,fireCentre:null})
+ const plate=pass(expose,{plate:null,zMap:null,gas:null,gasDepth:null,px:pixel,lens:new T.Vector4(),invProjection:null,worldFromView:null,gasPixels:new T.Vector2(),shotTime:0,heat:0,radiance:new T.Vector2(),fireCentre:null})
  const blur=pass(diffuse,{source:null,stepUV:new T.Vector2()})
  const bounds=[],sweep=[]
  for(let i=0;i<4;i++){bounds.push(new T.Vector4());sweep.push(new T.Vector4())}
  const open=new T.Vector3(),close=new T.Vector3(),centre=new T.Vector3()
- const final=pass(resolve,{source:null,bounds,sweep,crossings:false,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutterOpen:null,shutterClose:null,limit:0,clock:0,exposure:1,flare:0,blast:0,rush:0})
+ const final=pass(resolve,{source:null,bounds,sweep,crossings:false,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutterOpen:null,shutterClose:null,limit:0,clock:0,north:0,exposure:1,flare:0,blast:0,rush:0})
  let opaque,negative,pyramid
  const size=new T.Vector2()
  function prepare(renderer){
@@ -322,6 +351,12 @@ export function optics(mist){
   u.fireCentre.value=state.fireCentre
   u.shotTime.value=time;u.heat.value=mode===0?heat*(1-T.MathUtils.smoothstep(blast,0,.18)):0
   u.lens.value.set(near*far/(far-near),far/(far-near),focus,f*f*w/(2*N*(focus-f)*gate*limit))
+  const lift=T.MathUtils.smoothstep(blast,.03,.48)
+  const rebound=T.MathUtils.smoothstep(blast,.31,.48)*(1-T.MathUtils.smoothstep(blast,.49,.69))
+  const flashRise=T.MathUtils.smoothstep(blast,.003,.053)*(1-T.MathUtils.smoothstep(blast,.077,.176))
+  const light=mode===0&&blast>0?state.gain*(pulse*(1.7819+1.6316*rebound)+0.03*flashRise):0
+  // Both terms belong to this exposure, including the first draw after a seek.
+  u.radiance.value.set(light,lift)
   draw(plate,negative)
   const v=final.uniforms
   let src=negative
@@ -363,8 +398,10 @@ export function optics(mist){
   // Meter the opening against enamel. Hold the flash, then let exposure
   // close down and recover more slowly than the incandescent gas cools.
   const rise=(a,b)=>T.MathUtils.smoothstep(time,a,b)
+  v.north.value=rise(3.6,6.14)*(1-rise(9.12,12.02))
   v.exposure.value=T.MathUtils.lerp(T.MathUtils.lerp(.3948,.71,rise(0,.43)),.81,rise(1.38,2.26))
   v.exposure.value+=.1431*rise(2.02,3.06)*(1.-rise(4.18,5.39))
+  v.exposure.value-=.015*rise(4.52,6.02)*(1-rise(8.29,10.5))
   v.exposure.value+=.1197*rise(9.79,12.92)+.075*rise(13.83,13.946)
   v.blast.value=T.MathUtils.smoothstep(blast,0,.065)
   v.rush.value=state.variant===1?0:Math.min(state.gain,1)*T.MathUtils.smoothstep(blast,.004,.049)*(1-T.MathUtils.smoothstep(blast,.297,.484))
@@ -373,8 +410,8 @@ export function optics(mist){
   // A warm return from suspended dust lifts the midtones during
   // the main pulse. The darker outer curtain then screens it.
   const returnLight=rise(14.018,14.148)*(1-rise(14.203,14.40))
-  v.exposure.value+=.117*pulse*returnLight
-  v.exposure.value+=.2949*pulse+.058*pulse*state.low-.0539*iris
+  v.exposure.value+=.086*pulse*returnLight
+  v.exposure.value+=.2828*pulse+.058*pulse*state.low-.0539*iris
   draw(final,null)
  }
 }

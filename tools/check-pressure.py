@@ -65,6 +65,12 @@ with sync_playwright() as pw:
         assert len(original) > 5000
         assert len({original, frame(0), frame(650, 30), frame(1180), frame(1405), frame(1480)}) == 6
         assert frame(650) == original
+        # Read the very first frame on each seek. A delayed light update
+        # can leave the explosion reflected on the gauges for one draw.
+        bank = frame(146)
+        assert frame(1425) != bank
+        assert frame(146) == bank
+        assert frame(650) == original
         # A seek, resume, mute/unmute and the jump to the rupture all share
         # one media element. Include a slow animation frame and a loop.
         assert page.locator('video').evaluate('v=>v.paused && Math.abs(v.currentTime-6.5)<.01')

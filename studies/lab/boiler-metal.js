@@ -14,7 +14,7 @@ export async function metals(){
  const loader=new T.TextureLoader()
  const [stone,iron,casting,tooling,oxide,dial,enamel]=await Promise.all([
   surface('damaged_concrete_floor',11,0x68645f),surface('rusty_metal_02',1.3,0x655f58),
-  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure8r':'')))
+  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure9m':'')))
  ])
  for(const tex of [casting,tooling,oxide,dial,enamel]){
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
@@ -73,6 +73,10 @@ export async function metals(){
      float reflection=exp(-1.7769*abs(bank.y+.5804))*smoothstep(-.92,-.4859,bank.x)
        *(1.-smoothstep(-.48,.2423,bank.x));
      wash+=vec3(.8488,.1685,.048)*spill*reflection;
+     // The warm return reaches the lower instrument panel below
+     // the handwheels. Dust on the rolled sheet breaks up the light.
+     float sill=1.-smoothstep(-.9,.05,bank.x);
+     wash+=vec3(1.,.246,.057)*0.29*stress*sill;
      totalEmissiveRadiance+=wash*(.52+.48*seam)*(.332+diffuseColor.r*12.)*
        (.51+.49*grit)*(.88+.25*stain.r);
     }
@@ -104,11 +108,11 @@ export async function metals(){
      float backlit=rearTear.x*bay;
      // The flood through the growing fissure travels up the back wall.
      // The riser casts a penumbra which widens away from the footing.
-     vec2 toSeam=(wallPoint.xy-vec2(1.1623,2.618))/vec2(1.9364,1.6449);
+     vec2 toSeam=(wallPoint.xy-vec2(0.7523,2.3012))/vec2(1.9364,1.6449);
      float hose=abs(wallPoint.x-2.624-.088*(wallPoint.y-2.47));
      float shadow=1.-.66*exp(-hose*hose*26.)*smoothstep(1.41,2.51,wallPoint.y);
      float scatter=bay*(.47+.53*seam)*(.53+.47*worn)*shadow;
-     outgoingLight+=vec3(.287,.091,.016)*stress*scatter*exp(-dot(toSeam,toSeam));
+     outgoingLight+=vec3(0.4746,0.1149,.016)*stress*scatter*exp(-dot(toSeam,toSeam));
      outgoingLight+=vec3(.025,.022,.019)*bay*smoothstep(1.43,3.93,wallPoint.y)*(.36+.64*worn);
      vec2 offset=(wallPoint.xy-vec2(2.1,4.6766))/vec2(1.288,2.7);
      // Light misses the far side of the riser and the bottom of the service wall.
@@ -261,13 +265,15 @@ export async function metals(){
  }
  const bankIron=cast(0x67635f,.78,.83,.21)
  bankIron.onBeforeCompile=s=>{
-  s.uniforms.spill=spill
-  s.fragmentShader='uniform float spill;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.uniforms.spill=spill;s.uniforms.stress=stress
+  s.fragmentShader='uniform float spill,stress;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    // Broad return from the opposite side of the room on the shoulders
    // of the two tees. The underside of the manifold stays in shadow.
    vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
    float bounce=.006+.85*smoothstep(.15,.96,nWorld.y);
    outgoingLight+=bounce*(vec3(.034,.031,.029)+spill*vec3(.026,.013,.004));
+   float edge=smoothstep(0.74,.96,-nWorld.z);
+   outgoingLight+=vec3(1.,0.32,.052)*stress*(0.035*edge+0.04*bounce);
    #include <opaque_fragment>`)
  }
  const plate=cast(0x414042,.72,1.03,.105)
@@ -312,7 +318,7 @@ export async function metals(){
    outgoingLight+=vec3(.005,.002,.001)*hatchReturn.z*warmEdge;
    // The cold plate is screened from the orange pool by the arch.
    outgoingLight*=1.-.92*face*smoothstep(1.8,2.14,platePoint.z)*(.42+.58*door);
-   outgoingLight+=vec3(.012,.0095,.0081)*face*(.58+.42*smoothstep(.3,2.8,platePoint.y));
+   outgoingLight+=vec3(0.007,.0095,.0081)*face*(.58+.42*smoothstep(.3,2.8,platePoint.y));
    outgoingLight+=sheet*bounce*vec3(1.,.24,.038);
    #include <opaque_fragment>`)
  }
@@ -345,15 +351,23 @@ export async function metals(){
     metalnessFactor=mix(.93,.07,stain);
     roughnessFactor=clamp(mix(.4927,roughnessFactor,.59)+.21*stain-.209*wet+.088*soot-.038*worn,.28,.89);
     diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.062,.066,.069),.53),vec3(.058,.041,.032),stain);
-    diffuseColor.rgb*=(1.-.17*wet-.45*grime)*(1.-.69*soot);
+    diffuseColor.rgb*=(1.-.17*wet-.45*grime)*(1.-0.85*soot);
     totalEmissiveRadiance+=vec3(.23,.038,.006)*bloom*bloom;`)
    .replace('#include <opaque_fragment>',`
     // A broad overhead return moves with the sheet normals during rupture.
     vec3 skyN=inverseTransformDirection(normal,viewMatrix);
     float sky=smoothstep(.4112,.97,skyN.y);
-    float mid=smoothstep(.183,.72,skyN.y);
+    float mid=smoothstep(0.0575,.72,skyN.y);
     outgoingLight+=vec3(.0565,.0449,.046)*(mid+sky*3.38)*(1.-.47*min(1.,stress))*
-      (1.-.74*grime)*(.68+.4224*polish);
+      (1.-0.74*grime)*(.68+.4224*polish);
+    // The long window reflects along the wet crown. Follow the
+    // reflected ray, so the highlight slides as the camera passes.
+    vec3 eye=inverseTransformDirection(normalize(vViewPosition),viewMatrix);
+    vec3 reflected=reflect(-eye,skyN);
+    float high=smoothstep(0.79,.99,reflected.y);
+    float glint=smoothstep(0.79,.96,skyN.y);
+    outgoingLight+=vec3(1.,.88,.76)*(0.037*high+0.036*glint)
+      *(.46+.84*polish)*(1.-.72*grime)*(1.-.77*stress);
     outgoingLight*=1.-.143*stress*soot*(1.-.84*bloom);
     outgoingLight*=1.-.51*min(1.,rearTear.x)*smoothstep(.05,.72,h);
     #include <opaque_fragment>`)

@@ -1,6 +1,6 @@
 import {T,V,tau,mesh,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure8r'
-import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure8r'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure9m'
+import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure9m'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
 const blackbody=()=>new T.MeshBasicMaterial({color:0x000000})
@@ -408,8 +408,8 @@ function trim(root,front,m){
  returnLine(front,m)
  gauge(front,m)
  servicePipes(front,root,m)
- outlet(root,m,0,1.79,.73,true,.057,.475)
- outlet(root,m,-.21,1.71,.73,true,.052,.441)
+ outlet(root,m,-.345,1.96,1.05,true,.057,.723)
+ outlet(root,m,-.565,1.88,1.05,true,.052,.724)
  crownValve(root,m)
  // Put the shutoff on its own spindle ahead of the two open outlets.
  stem(.072,.297,m.cool,-.178,1.43,1.246,root)
@@ -459,8 +459,8 @@ function trim(root,front,m){
  // Update the shared smoke origin in pre-rolling space.
  const length=flue.y-collar.position.y
  return sway=>{
-  const angle=-.0046677*sway
-  crown.rotation.z=-.024751*sway
+  const angle=-.0045257*sway
+  crown.rotation.z=-.0206764*sway
   collar.rotation.z=angle
   flue.x=collar.position.x-length*sin(angle)
   flue.y=collar.position.y+length*cos(angle)

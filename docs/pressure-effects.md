@@ -116,3 +116,21 @@ Compare three changes in separate runs. First adjust the floor response with the
 In the seventh capture, a clipped volume immediately below the door admits reflected light and partially hides the black saddle as the plume rises. The low cloud dissipates at release. The floor reflects the hot seam across the opposite wet edge, where the long light path is still open. In the ceiling flow, the momentum of the dense centre carries it straight up for a short distance after the lighter edge has already turned. Widening the flow too early hid the dark pulsing core. A narrower core and thicker outer shoulder preserve the intermittent outlet in the orbit view.
 
 The coupled light and motion checks matter here. The stationary crown silhouette at rest becomes harder to measure against bright moving steam. Compare its attached valve at rest and during recoil in the same view before adjusting the flex. Confirm the result on the encoded film and in the smaller interactive rendering buffer using the original tracking windows.
+
+## Following the flash out to the walls
+
+The largest remaining full-frame difference occurs as the room fills, nine frames after release. Inspect the exposed ceiling between the hot edge and the left post, the far end of the right girder, the near valve bank and the dark passage through the middle of the torn jacket. The bright areas can match in size while the fixtures around them receive very different amounts of light.
+
+[Sun and colleagues on single scattering](https://publications.ri.cmu.edu/a-practical-analytic-single-scattering-model-for-real-time-rendering) explain how a light can scatter toward the viewer along the path to a solid surface. [The Decima lighting presentation](https://www.advances.realtimerendering.com/s2017/DecimaSiggraph2017.pdf) discusses the apparent size of sphere lights and the direction of highlights. A useful approximation here treats the luminous front and the rear breach as separate extended sources. A broad hot roll lights faces which see only its edge. A narrow bare point can leave the same faces entirely dark.
+
+Measure the distance along a ray to the closest point to each source. Clip the contributing interval against the real surface. A soft column of light through the smoke should terminate at that surface and should disappear when the source is behind the eye. Use the existing depth moments of the volume for the strongest occlusion. The far wall and the nearer smoke need different amounts of fill. Validate at a second view angle to distinguish a highlight anchored to the material from a flare that belongs to the lens.
+
+For the valve bank, compare the projected ellipse of each wheel to its hub position. Turning the whole bearing around its vertical axis changes both the apparent rim width and the lateral reach. Tilting the rod toward the floor can change the height of the hub without moving its case, but breaks the horizontal drilling through the casting. Keep the bearing and its wheel on one horizontal axis and fit the camera and socket together.
+
+### Contact and reverse playback
+
+Clip a steam ray to its supported distance from the seat. Before searching along that interval, reject rays whose transverse ranges cannot reach the widest possible cone, including the extra width during shutoff. At the barrel, check the joint in the moving vessel's coordinate system. Check the upward exhaust and the crown in the fixed room. Only reject an entire chord when all three tests miss. The original sample positions stay in place along a surviving barrel ray.
+
+The valve bore, spindle, wheel centre and torus normal must share a line. Check the actual shaft endpoints before static batching. The surviving pivots also permit a second check of height, reach, direction and offset in the running scene. Do this at both viewport sizes. Projection and focus can change the apparent slope of the visible rim.
+
+The exposure pass takes both the current flash intensity and the height of the rising light. Set both values before the first draw even if the new values are zero. For a regression test, sample a quiet frame, jump into the flash and return to the quiet frame. Capture the first draw immediately. A second draw can hide a stale light.
