@@ -15,6 +15,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <script>
+  if(!location.hash && !location.search) location.replace('../#scenes')
   // Start the fitted cinema poster before the module graph. Other routes
   // choose their own poster and never request this one.
   if(!location.hash&&new URLSearchParams(location.search).get('shot')?.toLowerCase()==='redline'){
