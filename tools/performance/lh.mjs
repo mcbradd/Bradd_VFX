@@ -3,7 +3,7 @@ import {launch} from 'chrome-launcher';
 import fs from 'node:fs';
 const [dir='base',root='https://mcbradd.github.io/Bradd_VFX/']=process.argv.slice(2);
 fs.mkdirSync(dir,{recursive:true});
-for(const [name,path] of Object.entries({home:'',redline:'studies/?shot=redline',water:'studies/lab/?study=water',smoke:'studies/lab/?study=smoke',ashfall:'studies/#ashfall',walker:'studies/lab/?study=walker'})){
+for(const [name,path] of Object.entries({home:'',redline:'studies/?shot=redline',water:'studies/lab/?study=water',smoke:'studies/lab/?study=smoke',ashfall:'studies/?shot=ashfall',ashfallFree:'studies/#ashfall',walker:'studies/lab/?study=walker'})){
 if(process.argv[4]&&!process.argv.slice(4).includes(name))continue;
 const c=await launch({chromeFlags:['--headless=new','--no-first-run','--mute-audio'],chromePath:process.env.CHROME_PATH});
 try{

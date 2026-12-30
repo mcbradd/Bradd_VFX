@@ -1,10 +1,14 @@
 # Performance research and release criteria
 
-The public entry points come from the homepage links. Ashfall uses the hash route. Keep those links in the audit, including that hash. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
+The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
+
+## Iteration 27
+
+[Six public destinations and the extra free camera](perf-iteration27.md) covers the new Ashfall baseline, texture storage, Pressure shader tests and Surveyor material generation. The earlier Ashfall mesh and plume results apply only to the retired renderer.
 
 ## Iteration 26
 
-See the [production Ashfall retest](perf-iteration26.md#ashfall-on-pages--753ea62) for the latest live time, transfer and GPU measurements.
+See the [production Ashfall retest](perf-iteration26.md#ashfall-on-pages--753ea62) for the earlier live time, transfer and GPU measurements.
 
 [Ashfall suit delivery and wireframe inspection](perf-iteration26.md#ashfall-suit-delivery-and-wireframe-inspection) covers the lossless mesh format, first inspection, camera comparison and launch tests. The same investigation records the [Surveyor buffer tradeoff](perf-iteration26.md#surveyor-preview) and [Pressure compiler and depth failures](perf-iteration26.md#pressure-volume-stages).
 

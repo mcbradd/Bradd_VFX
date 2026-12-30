@@ -2,7 +2,7 @@ import {chromium} from 'playwright'
 import fs from 'node:fs'
 const [dir,root='https://mcbradd.github.io/Bradd_VFX/',count=1,...filter]=process.argv.slice(2)
 fs.mkdirSync(dir,{recursive:true})
-for(let i=0;i<count;i++)for(const [name,path] of Object.entries({home:'',redline:'studies/?shot=redline',water:'studies/lab/?study=water',smoke:'studies/lab/?study=smoke',ashfall:'studies/#ashfall',walker:'studies/lab/?study=walker'})){
+for(let i=0;i<count;i++)for(const [name,path] of Object.entries({home:'',redline:'studies/?shot=redline',water:'studies/lab/?study=water',smoke:'studies/lab/?study=smoke',ashfall:'studies/?shot=ashfall',ashfallFree:'studies/#ashfall',walker:'studies/lab/?study=walker'})){
 if(filter.length&&!filter.includes(name))continue
 const b=await chromium.launch({channel:'chrome',args:['--mute-audio']})
 try{
