@@ -200,3 +200,74 @@ Two runs per version in original, revised, revised, original order on an RTX 409
 | All | 4.80 / 9.90 | 4.30 / 7.59 |
 
 Both versions returned a median animation callback interval of 16.7 ms and a p95 of 16.8 ms. No interval exceeded one 24 fps film frame. Time to interaction while the preview plays increased from 3.25 to 4.17 seconds. Profile shader compilation separately from asset preparation. Repeat the five-point check on the normal player when addressing the rear wheel. Keep the same exposure and tracking method when comparing revisions.
+
+## Fifth pass specification
+
+Keep the complete fourth capture as the baseline. Inspect the largest spatial errors in the first two frames of expansion, then inspect the later rolls, the furnace bursts and the pan. Do not use the private reference as a texture, a projected plate or an input to the player.
+
+1. At 334–342 compare the bright-region intersection divided by its union, the luma below the centre of the vessel, beside the hatch and around the outer right roll, and the area occupied by the two shadows. Improve the bright overlap at 335 while retaining the onset at 334, the peak at 340 and the 5-point bound on bright area. Test a separate discharge at the lower lip, a delay in the central sheet and attenuation inside the two rising heads. Keep the reflection broken up by the damp floor.
+2. At 255–333 move the visible seam down to the row of rivets and drive the steam and incandescent edge from the same height. Preserve the valve attachment and the joint of the six plates. Inspect the small triangular opening between the lifted door ring and the first sheet at 342. Try an actual folded iron return in the gap. Verify the outside and the reverse angle and repeat both optical tracking tests.
+3. At 106 the first jet runs 12–16 pixels low across the first 64 pixels from the door. The second is too white at the aperture and too dim just above it. Test the outward velocity and temperature independently, then check whether the iron catches the light as the jet curls back.
+4. Check the bank foreshortening in the pan, the two lamp locations and the right post in the blast. Adjust only continuous camera motion or real three-dimensional parts. Check that all frames still render after arbitrary seeks.
+5. Measure time spent on setup and the very first draw separately. Keep the preview responsive during preparation. Repeat the frame and audio checks after choosing the final path. Test the full film and the ordinary player, including a small touch viewport, before drawing conclusions from a reduced calibration capture.
+
+### Geometry and lens check
+
+A good average can hide the wrong object. Check paired frames with no resizing of either side relative to the other. At 0 and 34 inspect the dial diameter, width and depth of the rolled rim, pin axis, scale, hand, gasket, exposed thread and wall clearance. At 55, 76, 106 and 146 compare the three apparent diameters, spaces between adjacent rims, wheel centres, the first appearance of the firebox and separation of the two valves in front of the wall. At 214, 294 and 330 compare the floor line, verticals, fixture positions, drum overlap with its pipes and plume diameter relative to the stack.
+
+Fit the opening and pan with projected circles as well as point tracks. Test a tighter lens, moving the eye and adjusting aim to keep the furnace and the nearer bank on their own marks. Hold the model dimensions fixed through the shot. Make the shallow retaining ring, glass, hand and fasteners separate parts. Check hand clearance and shadow, two elevations of the valve header, upper pipe returns, firebox casting, saddle contacts and rear connections before dressing the surfaces. Separate the roughness and normals of scale, steel, soiled enamel and worn edges. Inspect off-axis, in clay, and with all effects enabled. Recheck individual regions, recoil, bright frames, preview, sound and real frame cost after integrating.
+
+## Fifth capture
+
+This comparison uses the same film, 361 presentation times, 472 × 268 comparison gate, fixed regions and absolute RGB difference as the fourth capture. The previous column is the movie served from revision `10c64f9`. Each value is a percent of the full channel range. A name in this table identifies a rectangle of the picture and can include objects that pass in front of it.
+
+| Region | Previous mean | Current mean | Previous worst | Current worst | Current worst frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Whole take | 7.64 | 7.15 | 12.67 | 12.13 | 338 |
+| First gauge | 4.85 | 4.48 | 5.26 | 4.94 | 16 |
+| Receding gauges | 5.73 | 4.74 | 8.11 | 6.91 | 38 |
+| Focus pull | 8.50 | 7.39 | 10.52 | 9.11 | 78 |
+| Relief stream | 7.90 | 7.44 | 10.30 | 8.66 | 86 |
+| Furnace surges | 7.54 | 6.96 | 11.13 | 9.59 | 101 |
+| Drum and fittings | 6.35 | 5.74 | 6.50 | 6.21 | 184 |
+| Chimney plume | 4.89 | 5.33 | 6.02 | 6.49 | 332 |
+| Ceiling bank | 5.75 | 6.33 | 6.64 | 7.06 | 332 |
+| Rising exhaust | 8.26 | 7.17 | 10.06 | 8.42 | 310 |
+| Jacket and seam | 8.56 | 7.24 | 10.22 | 8.01 | 333 |
+| Lit rear wall | 7.59 | 7.40 | 8.12 | 7.92 | 287 |
+| Base and floor | 6.56 | 5.66 | 6.85 | 6.09 | 308 |
+| Flash and lobes | 10.48 | 10.58 | 13.13 | 12.42 | 335 |
+| Airborne debris | 8.38 | 8.25 | 9.11 | 8.92 | 348 |
+| Cooling rolls | 8.86 | 9.07 | 11.21 | 11.22 | 345 |
+
+The first instrument now passes the image test across its complete interval, frames 0 through 34. The 15 other regions still exceed the 5% limit on at least one frame. The largest full-frame miss occurs at 338. At 335 the bright fronts still separate differently under the shell. The tighter framing also worsens the average error around the chimney, ceiling, initial explosion and cooling gas. Evaluate these with the updated lens. Both films first flash at 334 and peak at 340. The largest gap in bright area is 4.96 percentage points.
+
+For the 944 × 536 recoil test, reproject the new lamp and wheel centres and the flue edges onto frame 333. The [comparison script](../tools/compare-pressure.py) preserves all original film marks, windows, detrending and thresholds. Inspect the points on the actual image before measuring. A point from the previous camera can now land in a plume.
+
+| Part | Film motion, px | Export motion, px | Error, % |
+| --- | ---: | ---: | ---: |
+| Front wheel | 3.527 | 3.620 | 2.64 |
+| Crown wheel | 3.084 | 3.094 | 0.33 |
+| Flue | 3.898 | 3.847 | 1.31 |
+| Low wheel | 1.564 | 1.566 | 0.14 |
+| Rear wheel | 1.983 | 2.038 | 2.76 |
+
+### Performance of the model revision
+
+Timed on the same RTX 4090 with Chrome using ANGLE, D3D11 and a 1172 × 666 drawing buffer. The comparison build is the original `374a681`. Run the original, the new build twice, then the original again. The table pools 722 shuffled draws per build and includes the cost of waiting for a single-pixel readback.
+
+| Frames | Original median / p95, ms | Model revision median / p95, ms |
+| --- | ---: | ---: |
+| 0–83 | 4.20 / 6.50 | 3.00 / 5.16 |
+| 84–192 | 4.80 / 7.32 | 3.80 / 6.26 |
+| 193–333 | 4.50 / 6.90 | 3.90 / 6.69 |
+| 334–360 | 11.25 / 12.88 | 6.95 / 9.39 |
+| All | 4.60 / 10.50 | 3.80 / 7.40 |
+
+Interaction became available in 2.48 and 2.91 seconds, down from 3.21 and 3.24. In two additional 16-second playback runs per build with audio, both had a 16.7 ms median and 16.8 ms p95 callback interval. The longest interval rose from 17.4 to 33.4 ms. Neither exceeded one 24 fps frame. These values describe this workstation. They do not establish mobile hardware performance.
+
+The desktop player at the measured buffer size averages 7.02% full-frame error, peaking at 11.42% at frame 338. The first gauge peaks at 4.46%. The five motion errors range from 0.65% to 2.14%. The flash onset and peak match, and the largest bright-area difference is 3.38 percentage points. The same 15 regions still exceed the 5% image limit.
+
+At a 375 px viewport on the same desktop GPU, the 468 by 266 buffer averages 6.90% full-frame error. The first gauge peaks at 4.41%. At that resolution the fixed 944 by 536 motion test must enlarge the frame. It misses three marks, with 6.34% error on the front wheel, 26.74% on the crown wheel and 14.09% on the flue. Preserve the measurements and check small-feature visibility before adjusting the shared motion.
+
+The renderer prepares the optics and the volume programs concurrently with the surface shaders. The early steam and late rupture programs overlap during release. Repeated fittings share geometry, and static parts merge by finish. The smallest scattered pieces have fewer faces. The burst ribbons and the stoking coals use separate batches. The fragment pass integrates coverage across the shutter before combining it with the bright gas.

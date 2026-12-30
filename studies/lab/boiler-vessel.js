@@ -1,6 +1,6 @@
 import {T,V,tau,mesh,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease,geometry} from './boiler-metal.js?v=pressure4'
-import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure4'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure5'
+import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure5'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
 const blackbody=()=>new T.MeshBasicMaterial({color:0x000000})
@@ -13,79 +13,150 @@ function arch(w,h,crown=.21,Path=T.Shape){
  s.quadraticCurveTo(0,h+crown,-w,h-crown);s.closePath()
  return s
 }
+// The stoking plate is a pressed casting. The opening has a low arch,
+// the outer hood has a circular crown and the bottom corners turn in.
+function hood(w,h,lip=0,Path=T.Shape){
+ const a=w-lip,b=h-lip,c=.271-lip*.5,d=b-.448,s=new Path()
+ s.moveTo(-a,-b+c)
+ s.quadraticCurveTo(-a,-b,-a+c,-b)
+ s.lineTo(a-c,-b);s.quadraticCurveTo(a,-b,a,-b+c)
+ s.lineTo(a,d)
+ s.bezierCurveTo(a,d+.243,a*.543,b,0,b)
+ s.bezierCurveTo(-a*.543,b,-a,d+.243,-a,d)
+ s.closePath()
+ return s
+}
 function firebox(root,m,coals,glow){
- const opening=arch(.353,.249,.067,T.Path)
-
- // Extrude centered around the firebox. Offset the outer circle above the arch.
- const outer=new T.Shape();outer.absarc(0,.48,1.323,0,tau,false)
+ const opening=arch(.342,.235,.063,T.Path)
+ const outer=new T.Shape();outer.absarc(0,.457,1.323,0,tau,false)
  outer.holes.push(opening)
- extrude(outer,.096,m.plate,0,-.48,2.03,root,.009)
- const door=pivot(0,-.48,0,root)
- door.scale.set(.755,.665,1)
- const collar=arch(.699,.915,.667)
- collar.holes.push(arch(.449,.356,.10,T.Path))
- extrude(collar,.116,m.cool,0,0,2.13,door,.014)
- const lip=arch(.498,.406,.116)
- lip.holes.push(arch(.441,.35,.099,T.Path))
- extrude(lip,.078,m.steel,0,0,2.248,door,.008)
- const throat=arch(.518,.446,.119)
- throat.holes.push(arch(.465,.373,.096,T.Path))
- extrude(throat,.84,m.iron,0,0,1.293,door,.003)
- extrude(arch(.489,.401,.097),.018,glow,0,0,1.276,door,.002)
- for(const x of [-.549,.549]){
-  for(const y of [-.592,.387])nut(.029,m.steel,x,y,2.254,door)
-  for(const y of [-.257,.201]){
-   bar(.118,.09,.097,m.cool,x,y,2.278,door)
-   stem(.041,.155,m.steel,x,y,2.345,door)
-   for(const dy of [-.069,.069])stem(.046,.02,m.cool,x,y+dy,2.345,door)
+ extrude(outer,.096,m.plate,0,-.457,2.03,root,.009)
+ const door=pivot(.008,-.457,0,root)
+ const collar=hood(.512,.612)
+ collar.holes.push(arch(.329,.232,.067,T.Path))
+ extrude(collar,.073,m.plate,0,0,2.131,door,.012)
+ const rim=hood(.512,.612,.009)
+ rim.holes.push(hood(.512,.612,.024,T.Path))
+ extrude(rim,.011,m.cool,0,0,2.204,door,.004)
+ const lip=arch(.37,.272,.082)
+ lip.holes.push(arch(.318,.221,.066,T.Path))
+ extrude(lip,.059,m.caseMetal,0,0,2.205,door,.007)
+ const seat=arch(.352,.254,.074)
+ seat.holes.push(arch(.318,.221,.066,T.Path))
+ extrude(seat,.013,m.steel,0,0,2.264,door,.003)
+ const throat=arch(.349,.254,.075)
+ throat.holes.push(arch(.311,.217,.066,T.Path))
+ extrude(throat,.854,m.iron,0,0,1.293,door,.003)
+ extrude(arch(.338,.251,.073),.018,glow,0,0,1.276,door,.002)
+ for(const x of [-.405,.405]){
+  for(const y of [-.391,.309])rivet(.025,m.steel,x,y,2.207,door)
+  for(const y of [-.184,.134]){
+   // Roll the hinge knuckles around one common projecting pin.
+   const pin=x<0?-.403:.403
+   bar(.098,.064,.092,m.caseMetal,pin,y,2.246,door)
+   stem(.024,.139,m.steel,pin,y,2.304,door,16)
+   for(const dy of [-.056,0,.056]){
+    stem(.033,dy===0?.055:.031,m.cool,pin,y+dy,2.304,door,16)
+    stem(.036,.009,m.steel,pin,y+dy+.012,2.304,door,16)
+   }
+   if(x>0){
+    bar(.103,.043,.04,m.cool,.376,y,2.306,door)
+    rivet(.013,m.steel,.341,y,2.327,door)
+   }
   }
  }
- for(const x of [-.296,0,.296])nut(.028,m.steel,x,.816-.57*x*x,2.254,door)
- // With the hinge swung beyond a right angle the heat-scaled inside is visible.
- const hatch=pivot(-.548,0,2.353,door)
+ for(const x of [-.213,0,.213])rivet(.024,m.steel,x,.541-.94*x*x,2.209,door)
+ for(const x of [-.207,.207])rivet(.021,m.cool,x,-.513,2.209,door)
+ // An ashy rebate frames the hot face of the cover when swung clear.
+ const hatch=pivot(-.403,0,2.304,door)
  hatch.rotation.y=-3.014
- extrude(arch(.514,.415,.12),.062,m.cool,.531,0,-.032,hatch,.012)
- extrude(arch(.467,.363,.107),.039,m.iron,.531,0,-.074,hatch,.008)
- extrude(arch(.411,.307,.101),.012,m.slag,.531,0,-.089,hatch,.007)
- for(const x of [.104,.97])for(const y of [-.319,.24])rivet(.018,m.steel,x,y,-.076,hatch).rotation.y=PI
- for(const y of [-.263,.2]){
-  bar(.91,.055,.043,m.steel,.5,y,.044,hatch)
-  bar(.18,.068,.049,m.steel,.068,y,-.007,hatch)
-  for(let i=0;i<6;i++)nut(.016,m.caseMetal,.115+i*.151,y,.069,hatch)
+ extrude(arch(.384,.272,.068),.046,m.cool,.397,0,-.019,hatch,.01)
+ extrude(arch(.35,.237,.06),.033,m.iron,.397,0,-.055,hatch,.007)
+ extrude(arch(.314,.206,.054),.009,m.slag,.397,0,-.068,hatch,.005)
+ const rebate=arch(.374,.262,.065)
+ rebate.holes.push(arch(.358,.244,.061,T.Path))
+ extrude(rebate,.018,m.steel,.397,0,-.044,hatch,.003)
+ for(const x of [.08,.71])for(const y of [-.199,.16])rivet(.015,m.steel,x,y,-.056,hatch).rotation.y=PI
+ for(const y of [-.184,.134]){
+  bar(.696,.041,.035,m.steel,.392,y,.039,hatch)
+  bar(.154,.049,.035,m.cool,.057,y,0,hatch)
+  for(let i=0;i<6;i++)nut(.012,m.caseMetal,.091+i*.118,y,.058,hatch)
  }
- pipe([[1.022,-.006,.028],[1.111,-.006,.028],[1.224,-.229,.028]],.017,m.steel,hatch)
- shaft(.044,.115,m.steel,1,-.008,0,hatch)
+ pipe([[.745,-.006,.017],[.822,-.006,.017],[.948,-.194,.017]],.012,m.steel,hatch)
+ shaft(.037,.106,m.steel,.749,-.008,0,hatch,16)
+ bar(.056,.047,.01,m.cool,.777,-.006,-.021,hatch)
+ bar(.634,.017,.058,m.caseMetal,0,-.216,2.254,door)
+ const bed=pivot(0,0,0,door)
+ bed.scale.set(.736,.642,1)
+ const ash=pivot(0,0,0,hatch)
+ ash.scale.set(.744,.66,1)
  // Embedded refractory and an irregular bed of coke, with gaps to the radiant floor.
- bar(.891,.012,.987,coals,0,-.329,1.765,door)
+ bar(.891,.012,.987,coals,0,-.329,1.765,bed)
  const clinkers=new T.DodecahedronGeometry(1,1)
  for(let i=0;i<158;i++){
   const x=rand()*.804-.402,z=1.384+rand()*.813,r=.016+rand()**3*.07
-  const o=mesh(clinkers,i%7?m.slag:coals,x,-.324+.28*r+(2.19-z)*.087,z,door)
+  const o=mesh(clinkers,i%7?m.slag:coals,x,-.324+.28*r+(2.19-z)*.087,z,bed)
   o.scale.set(r,.84*r,1.37*r);o.rotation.set(rand()*tau,rand(),rand())
  }
  for(let i=0;i<18;i++){
   const size=.031+rand()*.061,x=(i%9-4)*.087
-  const o=mesh(clinkers,m.slag,x,-.267+rand()*.041+.018*cos(27*x),2.13+rand()*.116,door)
+  const o=mesh(clinkers,m.slag,x,-.267+rand()*.041+.018*cos(27*x),2.13+rand()*.116,bed)
   o.scale.set(size,1.1*size,1.34*size);o.rotation.set(rand(),rand()*tau,rand())
  }
  for(let i=0;i<60;i++){
-  const o=mesh(clinkers,m.slag,.176+rand()*.716,-.254+rand()**2*.187,-.095,hatch)
+  const o=mesh(clinkers,m.slag,.176+rand()*.716,-.254+rand()**2*.187,-.073,ash)
   o.scale.set(.008+rand()*.032,.017,.012);o.rotation.z=rand()*tau
+  if(i%6===2){
+   const spark=mesh(clinkers,coals,o.position.x,o.position.y-.007,-.079,ash)
+   spark.scale.set(.004,.009,.005)
+  }
  }
 }
 
-function valve(root,m,x,y,z,reach,r,yaw=0,elevation=0){
- const pivotValve=pivot(x,y,z,root)
- pivotValve.rotation.y=yaw;pivotValve.rotateX(elevation)
- const s=r*.46
- shaft(s,reach*.58,m.cool,0,0,reach*.29,pivotValve)
- for(const d of [0,.055,reach*.55]){
-  flange(s*1.52,.038,m.steel,0,0,d,pivotValve)
-  for(let i=0;i<6;i++)nut(.116*s,m.caseMetal,s*1.224*cos(i*PI/3),s*1.224*sin(i*PI/3),d+.038,pivotValve)
+// Compact castings are turned around the valve spindle, with a narrow
+// bronze gland and worn rim. The handle and hub share the spindle axis.
+function handwheel(r,m,x,y,z,parent,arms=5){
+ const w=pivot(x,y,z,parent)
+ w.scale.setScalar(r)
+ bead(.901,.111,m.bronze,0,0,0,w,44)
+ bead(.926,.039,m.steel,0,0,.078,w,44)
+ turn([[.148,-.31],[.162,-.21],[.153,-.092],[.183,-.082],[.183,.046],
+  [.156,.083],[.001,.083]],m.cool,0,0,0,w,16)
+ nut(.11,m.steel,0,0,.088,w)
+ for(let i=0;i<arms;i++){
+  const arm=pivot(0,0,0,w);arm.rotation.z=tau*i/arms+.215
+  const spoke=stem(.056,.782,m.cool,0,.51,-.062,arm,8)
+  spoke.rotation.x+=.158
+  stem(.072,.128,m.steel,0,.186,-.113,arm,8).rotation.x+=.158
  }
- shaft(.25*s,reach*.49,m.steel,0,0,.75*reach,pivotValve)
- shaft(.62*s,.073,m.cool,0,0,reach*.66,pivotValve,8)
- wheel(r,m,0,0,reach,pivotValve,5)
+ return w
+}
+function valve(root,m,x,y,z,reach,r,yaw=0){
+ const seat=pivot(x,y,z,root)
+ seat.rotation.y=yaw
+ const spindle=pivot(0,0,0,seat);spindle.scale.set(r,r,reach)
+ turn([[.001,-.022],[.545,-.022],[.556,.032],[.54,.07],[.437,.085],
+  [.403,.136],[.293,.167],[.29,.328],[.34,.377],[.392,.388],
+  [.405,.443],[.392,.49],[.301,.53],[.284,.599],[.001,.601]],m.cool,0,0,0,spindle,20)
+ shaft(.478,.048,m.bronze,0,0,.117,spindle,20)
+ shaft(.348,.092,m.bronze,0,0,.56,spindle,8)
+ shaft(.24,.095,m.steel,0,0,.633,spindle,12)
+ shaft(.122,.352,m.steel,0,0,.805,spindle,12)
+ for(let i=0;i<6;i++)nut(.058*r,m.steel,.47*r*cos(i*PI/3),.47*r*sin(i*PI/3),reach*.067,seat)
+ handwheel(r,m,0,0,reach,seat)
+ return seat
+}
+// A domed bonnet sits across the spindle on the inlet. The stepped
+// cap ends in a short packing nut and a recessed stem.
+function bonnet(root,m,x,y,z,r){
+ const c=pivot(x,y,z,root)
+ c.scale.setScalar(r)
+ up(turn([[.72,.02],[.863,.31],[.86,.978],[.917,1.062],[1.079,1.102],
+  [1.086,1.293],[1.019,1.325],[.996,1.414],[.817,1.501],[.279,1.562],
+  [.261,1.65],[.001,1.65]],m.cool,0,0,0,c,24))
+ stem(1.097,.053,m.cool,0,1.2,0,c,24)
+ stem(.21,.214,m.steel,0,1.727,0,c,6)
+ stem(.158,.164,m.cool,0,1.891,0,c,8)
 }
 function outlet(root,m,x,y,z,vertical,r,depth){
  const nozzle=pivot(x,y,z,root)
@@ -97,66 +168,192 @@ function outlet(root,m,x,y,z,vertical,r,depth){
  for(let i=0;i<8;i++)nut(.124*r,m.steel,r*1.32*cos(i*PI/4),r*1.32*sin(i*PI/4),-d+.042,nozzle)
  shaft(.74*r,.004,m.black,0,0,-depth+.009,nozzle)
 }
+// A flexible door return drops from the cooler edge of the hatch, bends
+// beneath the opening and enters a threaded elbow on the tube sheet.
+function returnLine(front,m){
+ const x=-.99,z=2.38
+ const curve=new T.CatmullRomCurve3([
+  V(x,-.709,z),V(x,-.854,z),V(-.981,-.959,2.374),V(-.926,-1.022,2.353),
+  V(-.816,-1.048,2.321),V(-.642,-1.049,2.29),V(-.521,-1.032,2.241),V(-.51,-1.013,2.147)])
+ mesh(new T.TubeGeometry(curve,27,.026,10,false),m.slag,0,0,0,front)
+ stem(.034,.071,m.caseMetal,x,-.72,z,front,8)
+ stem(.039,.017,m.steel,x,-.748,z,front,14)
+ shaft(.051,.067,m.cool,-.51,-1.013,2.153,front,8)
+}
+// Rolled liquid-level tubes. A short branch feeds the open vent from
+// between the two stopcocks. Keep the mouth on the shared vapor origin.
+function gauge(front,m){
+ const cover=pivot(.064,.757,2.126,front)
+ turn([[.001,0],[.308,0],[.313,.011],[.312,.035],[.298,.048],
+  [.264,.048],[.258,.039],[.001,.039]],m.plate,0,0,0,cover,48)
+ bead(.302,.006,m.cool,0,0,.042,cover,48)
+ shaft(.258,.017,m.plate,0,0,.037,cover,40)
+ for(let i=0;i<12;i++){
+  const a=i*tau/12
+  rivet(.016,m.steel,.281*cos(a),.281*sin(a),.048,cover)
+ }
+ for(const sign of [-1,1]){
+  shaft(.035,.045,m.cool,.322*sign,0,.018,cover,12)
+  nut(.019,m.steel,.322*sign,0,.04,cover)
+ }
+ // Cast T with an open bore, reducer, opposing check nuts and retainers.
+ const y=frontVent.y-1.61,x=frontVent.x,z=2.36
+ shaft(.058,.19,m.cool,x,y,2.262,front,18)
+ shaft(.073,.027,m.caseMetal,x,y,2.201,front,8)
+ shaft(.035,.285,m.cool,x,y,z,front,16).rotation.y=PI/2
+ for(const sign of [-1,1]){
+  const a=x+.129*sign
+  shaft(.041,.043,m.caseMetal,a,y,z,front,6).rotation.y=PI/2
+  shaft(.019,.026,m.steel,a+.021*sign,y,z,front,12).rotation.y=PI/2
+ }
+ outlet(front,m,x,y,frontVent.z,false,.024,frontVent.z-z)
+ // Sight tubes in a dark jacket with a bright glass strip exposed
+ // between the top and bottom compression glands.
+ for(const sign of [-1,1]){
+  const a=x+.056*sign,b=1.505+.013*sign,c=1.492-.106*sign
+  pipe([[a,y,z],[a,b-.077,z],[a,b-.025,z-.015],[a,b,z-.067],
+    [a,b,c+.084],[a,b-.026,c+.023],[a,b-.078,c],[a,1.298,c]],.018,m.bronze,front)
+  stem(.024,.21,m.caseMetal,a,.873,z,front,14)
+  stem(.011,.143,m.steel,a,.88,z+.018,front,10)
+  stem(.011,.074,m.bronze,a,.846,z+.019,front,10)
+  bar(.024,.146,.016,m.caseMetal,a+.023,.875,z+.011,front)
+  for(let i=0;i<5;i++)bar(i%2?.009:.018,.003,.004,m.steel,a+.023,.823+i*.026,z+.02,front)
+  for(const dy of [.792,.958,.992]){
+   stem(.031,.028,m.cool,a,dy,z,front,8)
+   stem(.034,.008,m.steel,a,dy+.012,z,front,12)
+  }
+  stem(.046,.099,m.caseMetal,a,1.348,c,front,8)
+  stem(.058,.021,m.cool,a,1.349,c,front,16)
+  stem(.026,.093,m.steel,a,1.421,c,front,16)
+ }
+}
+function servicePipes(front,root,m){
+ const left=pivot(-.779,.427,2.126,front)
+ turn([[.001,-.019],[.157,-.019],[.177,.017],[.177,.047],[.148,.066],
+  [.133,.092],[.131,.31],[.143,.33],[.144,.374],[.123,.391],[.001,.391]],m.cool,0,0,0,left,24)
+ shaft(.15,.026,m.caseMetal,0,0,.337,left)
+ bonnet(left,m,0,.005,.233,.137)
+ valve(left,m,0,0,.368,.236,.173,-.15)
+ // The feed comes over the left shoulder and lands on the bonnet.
+ pipe([[-.779,.673,2.359],[-.779,1.066,2.359],[-.779,1.135,2.322],
+  [-.779,1.135,1.391],[-.779,.999,1.391]],.018,m.cool,front)
+ stem(.037,.089,m.steel,-.779,.705,2.359,front,8)
+ stem(.047,.067,m.cool,-.779,1.062,1.391,front,12)
+ // A transverse blowdown cock with a forked lever terminates the high
+ // feed. The two flared unions fit just outside the retaining flange.
+ const x=.894,y=-.425,z=2.252
+ const cock=pivot(x,y,z,root)
+ shaft(.086,.048,m.plate,0,0,-.107,cock,20)
+ shaft(.054,.094,m.steel,0,0,-.042,cock,8)
+ stem(.041,.139,m.cool,0,0,0,cock,12)
+ for(const k of [-.069,.061])stem(.049,.032,m.caseMetal,0,k,0,cock,8)
+ stem(.034,.023,m.steel,0,-.092,0,cock,6)
+ shaft(.025,.212,m.steel,-.075,0,0,cock,12).rotation.y=PI/2
+ shaft(.039,.064,m.caseMetal,-.17,0,0,cock,8).rotation.y=PI/2
+ bar(.163,.013,.021,m.cool,-.099,.041,0,cock)
+ bar(.012,.044,.015,m.steel,-.035,.024,0,cock)
+ bar(.052,.023,.032,m.steel,-.164,.056,0,cock)
+ // A broad radius on the shoulder clears the front band. Clips sit
+ // directly on the barrel, independent of the pipe's bend radius.
+ const top=1.042
+ pipe([[x,y,z],[x,top-.151,z],[x,top-.069,z-.021],[x,top-.02,z-.07],
+  [x,top,z-.154],[x,top,.651],[x,top,.59]],.022,m.cool,root)
+ for(const h of [.617,.674]){
+  stem(.029,.036,m.cool,x,h,z,root,8)
+  stem(.032,.009,m.steel,x,h+.014,z,root,12)
+ }
+ pipe([[x,top,.62],[x,top,.535],[x,top+.037,.438],[x,top+.037,.34],
+  [x,top,.234],[x,top,-2.319],[x,.897,-2.319]],.021,m.cool,root)
+ for(const k of [1.72,.649,.211,-.649,-1.583,-2.144]){
+  stem(.026,.096,m.caseMetal,x,top-.045,k,root,8)
+  shaft(.031,.047,m.steel,x,top,k,root,12)
+  shaft(.035,.011,m.caseMetal,x,top,k+.02,root,12)
+ }
+ stem(.043,.107,m.cool,x,.969,-2.319,root,8)
+ // Two lifting eyes, bent out from pads on the shell.
+ for(const k of [1.303,-.336]){
+  const pad=pivot(.68,1.133,k,root)
+  pad.rotation.z=-.54
+  bar(.092,.036,.363,m.plate,0,.01,0,pad)
+  pipe([[0,0,.144],[0,.072,.135],[0,.082,-.135],[0,0,-.144]],.014,m.cool,pad)
+  for(const side of [-1,1])stem(.019,.019,m.steel,0,.032,.147*side,pad,8)
+ }
+ valve(root,m,-1.136,-.625,1.484,.344,.205,-PI/2)
+}
+function crownValve(root,m){
+ const inlet=pivot(.493,1.804,-1.912,root)
+ // Enlarged pressure chest with waisted neck, flange, and cap studs.
+ up(turn([[.001,-.634],[.178,-.634],[.209,-.551],[.211,-.485],[.179,-.472],
+  [.123,-.413],[.125,-.262],[.161,-.235],[.193,-.218],[.194,-.151],
+  [.173,-.134],[.13,-.107],[.13,.042],[.001,.061]],m.cool,0,0,0,inlet,28))
+ stem(.204,.019,m.steel,0,-.189,0,inlet)
+ bonnet(inlet,m,0,-.057,0,.181)
+ shaft(.133,.245,m.cool,.117,0,0,inlet,20).rotation.y=PI/2
+ shaft(.156,.051,m.steel,.243,0,0,inlet).rotation.y=PI/2
+ shaft(.148,.028,m.caseMetal,.28,0,0,inlet,20).rotation.y=PI/2
+ for(let i=0;i<8;i++){
+  const a=tau*i/8
+  nut(.016,m.steel,.289,.123*cos(a),.123*sin(a),inlet).rotation.y=PI/2
+  up(nut(.016,m.steel,.166*cos(a),-.155,.166*sin(a),inlet))
+ }
+ valve(inlet,m,.274,0,0,.298,.196,PI/2-.19)
+ pipe([[0,-.346,0],[0,-.346,.342],[-.239,-.346,.342],[-.239,-.539,.342]],.047,m.cool,inlet)
+ stem(.069,.062,m.steel,-.239,-.483,.342,inlet,10)
+}
 function trim(root,front,m){
- for(const z of [1.988,-2.656]){
-  flange(1.36,.108,m.cool,0,0,z,root,1.238)
-  for(const v of [z,z+.097])bead(1.346,.014,m.steel,0,0,v,root,96)
-  for(let i=0;i<60;i++){
-   const a=i*tau/60
-   rivet(.021,m.steel,1.357*cos(a),1.357*sin(a),z+.046,root).rotation.set(-PI/2,0,a-PI/2,'ZXY')
-   nut(.025,m.steel,1.27*cos(a),1.27*sin(a),z+.147,root)
+ for(const z of [1.966,-2.656]){
+  const depth=z>0?.159:.108
+  flange(1.36,depth,m.cool,0,0,z,root,1.238)
+  bead(1.348,.014,m.steel,0,0,z+depth-.009,root,96)
+  bead(1.353,.007,m.caseMetal,0,0,z+.009,root,96)
+  for(let i=0;i<66;i++){
+   const a=i*tau/66
+   const head=rivet(.024,m.steel,1.358*cos(a),1.358*sin(a),z+.5*depth,root)
+   head.rotation.set(-PI/2,0,a-PI/2,'ZXY')
+   if(z>0)rivet(.0235,m.steel,1.281*cos(a),1.281*sin(a),2.134,root)
   }
  }
  shaft(1.317,.127,m.plate,0,0,-2.655,root,96)
- // The rear head has a rolled shoulder and a shallow convex knuckle.
- // Orbiting behind the retaining ring reveals the inspection plug.
+ // The rear knuckle rolls back from a short full-diameter shoulder.
+ // Offset the return and its drain from the removable manway cover.
  const rear=pivot(0,0,-2.714,root);rear.rotation.y=PI
- turn([[1.286,-.035],[1.285,.083],[1.26,.214],[1.187,.349],[1.016,.464],
-  [.822,.544],[.634,.603],[.382,.657],[.142,.672],[.001,.672]],m.plate,0,0,0,rear,80)
- flange(.211,.058,m.cool,0,0,.649,rear)
- nut(.134,m.steel,0,0,.668,rear)
- for(let i=0;i<44;i++)rivet(.022,m.steel,1.278*cos(i*tau/44),1.278*sin(i*tau/44),.121,rear)
- // Front valve stems, inspection plate and external capillary loops.
- // Close to the left riser in projection, but the second wheel is on
- // a cross spindle. The two hubs part as the camera rounds the flange.
- shaft(.133,.244,m.cool,-.977,.46,2.239,front)
- flange(.161,.055,m.caseMetal,-.977,.46,2.286,front)
- valve(front,m,-.977,.46,2.344,.341,.179,-.182)
- stem(.098,.226,m.cool,-.977,.627,2.306,front)
- stem(.137,.041,m.steel,-.977,.752,2.306,front)
- valve(front,m,.991,-.346,2.122,.176,.098,0,-PI/2+.11)
- shaft(.306,.058,m.cool,-.033,.79,2.149,front,56)
- for(let i=0;i<10;i++)nut(.019,m.steel,-.033+.255*cos(i*tau/10),.79+.255*sin(i*tau/10),2.18,front)
- outlet(front,m,frontVent.x,frontVent.y-1.61,frontVent.z,false,.042,frontVent.z-2.163)
- for(const x of [-.142,-.017]){
-  pipe([[x,.75,2.19],[x,.75,2.39],[x,1.496,2.39],[x,1.496,1.64],[x,1.28,1.64]],.021,m.steel,front)
-  for(const y of [.824,.991])stem(.032,.047,m.cool,x,y,2.39,front)
-  stem(.047,.073,m.cool,x,1.304,1.64,front)
- }
- pipe([[-.977,.713,2.306],[-.977,1.038,2.306],[-.944,1.038,1.63],[-.944,.827,1.63]],.026,m.steel,front)
+ turn([[1.317,-.035],[1.318,.219],[1.307,.331],[1.262,.449],[1.177,.567],
+  [1.046,.676],[.863,.761],[.691,.799],[.421,.822],[.222,.85],[.001,.852]],m.plate,0,0,0,rear,80)
+ flange(.341,.071,m.cool,0,0,.825,rear)
+ shaft(.282,.067,m.caseMetal,0,0,.879,rear,36)
+ shaft(.198,.037,m.cool,0,0,.932,rear,32)
+ nut(.109,m.steel,0,0,.963,rear)
+ for(let i=0;i<12;i++)nut(.024,m.steel,.304*cos(i*tau/12),.304*sin(i*tau/12),.896,rear)
  for(const sign of [-1,1]){
-  const x=.94*sign
-  pipe([[x,-.358,2.127],[x,-.358,2.276],[x,1.05,2.276],[x,1.05,-2.489],[x,.877,-2.489]],.024,m.steel,root)
-  for(const y of [-.327,.673,.852])stem(.034,.057,m.cool,x,y,2.276,root)
-  for(const z of [1.702,.466,-1.14,-2.23]){
-   stem(.028,.151,m.cool,x,.977,z,root)
-   stem(.042,.028,m.steel,x,1.044,z,root)
+  pipe([[.812*sign,.412,.686],[.812*sign,.412,.856],
+   [.812*sign,-.607,.856],[.812*sign,-.607,.643]],.033,m.cool,rear)
+  for(const y of [.412,-.607]){
+   shaft(.067,.18,m.caseMetal,.812*sign,y,.718,rear,8)
+   shaft(.077,.031,m.steel,.812*sign,y,.791,rear,16)
   }
-  if(sign<0)valve(root,m,-1.136,-.625,1.484,.344,.205,-PI/2)
  }
+ // Copper lines, shutoffs and glass leave with the front casting.
+ returnLine(front,m)
+ gauge(front,m)
+ servicePipes(front,root,m)
  outlet(root,m,0,1.79,.73,true,.057,.475)
  outlet(root,m,-.21,1.71,.73,true,.052,.441)
- stem(.097,.195,m.steel,.31,1.326,-1.88,root)
- outlet(root,m,.31,1.832,-1.88,true,.124,.536)
- stem(.151,.28,m.cool,.31,1.588,-1.88,root)
- stem(.184,.042,m.steel,.31,1.73,-1.88,root)
- stem(.056,.104,m.cool,.31,1.874,-1.88,root)
- valve(root,m,.31,1.588,-1.88,.542,.184,PI/2)
+ crownValve(root,m)
  // Put the shutoff on its own spindle ahead of the two open outlets.
  stem(.072,.297,m.cool,-.178,1.43,1.246,root)
  stem(.095,.04,m.steel,-.178,1.557,1.246,root)
- stem(.028,.364,m.steel,-.178,1.727,1.246,root)
- up(wheel(.122,m,-.178,1.908,1.246,root))
+ // The short crown spindle yields against its seat as the barrel
+ // rolls. Turn the stem and handwheel together around the gland.
+ const crown=pivot(-.178,1.61+1.557,1.246,root.parent)
+ // Rolled packing glands around the crown spindle, with short
+ // compression sleeves above and below the split retaining ring.
+ up(turn([[.073,0],[.074,.033],[.056,.056],[.045,.061],[.045,.135],
+  [.063,.149],[.063,.176],[.038,.186],[.001,.186]],m.cool,0,0,0,crown,18))
+ stem(.032,.213,m.steel,0,.239,0,crown,14)
+ stem(.046,.062,m.bronze,0,.217,0,crown,8)
+ stem(.039,.012,m.steel,0,.264,0,crown,16)
+ up(handwheel(.126,m,0,.357,0,crown))
+ batch(crown,true)
  // Riveted smoke stack, collar, mouth and dark lining.
  const collar=pivot(flue.x,2.984,flue.z,root.parent)
  const stack=pivot(0,1.61-collar.position.y,0,collar)
@@ -186,11 +383,12 @@ function trim(root,front,m){
   turn([[.034,.008],[.034,.058],[.021,.058],[.021,.009]],m.steel,0,0,0,tap,16)
   shaft(.021,.006,m.black,0,0,.014,tap)
  }
- // A little flex at the collar opposes the roll of the heavy drum.
+ // A little flex at the collar follows the roll of the heavy drum.
  // Update the shared smoke origin in pre-rolling space.
  const length=flue.y-collar.position.y
  return sway=>{
-  const angle=.0048*sway
+  const angle=-.0014334*sway
+  crown.rotation.z=.0140811*sway
   collar.rotation.z=angle
   flue.x=collar.position.x-length*sin(angle)
   flue.y=collar.position.y+length*cos(angle)
@@ -203,11 +401,11 @@ function trim(root,front,m){
 function rupture(m,rig){
  const front=pivot(0,1.61,0,rig),broken=pivot(0,1.61,0,rig)
  const handle=pivot(.641,2.039,2.124)
- valve(handle,m,0,0,0,.419,.199,-.088)
+ valve(handle,m,0,0,0,.39,.196,-.076)
  batch(handle)
  const land=new T.Shape()
  land.moveTo(-.207,.06)
- for(const [x,y] of [[-.109,.201],[.003,.192],[.094,.278],[.218,.03],[.192,-.146],[.088,-.101],[.03,-.243],[-.172,-.174]])
+ for(const [x,y] of [[-.109,.201],[.003,.192],[.094,.278],[.218,.03],[.192,-.146],[.088,-.101],[.03,-.243],[-.167,-.168]])
   land.lineTo(x,y)
  land.closePath()
  const seat=extrude(land,.076,m.slag,0,0,-.079,handle,.007)
@@ -286,6 +484,10 @@ function rupture(m,rig){
 // with distance and loses both temperature and luminance towards the rear.
 // A shallow helical joint climbs 40 cm over the length of the jacket.
 // Its flanges, double rivet courses and molten edge share one angular datum.
+// Keep the longitudinal ribs and the lower valve on their original datum.
+// The additional roll of the joint fades out before the lowest fitting.
+const ribAngle=Math.asin(-.2/1.323)
+const seamBias=Math.asin((seamHeight-1.61)/1.323)-ribAngle
 const jointAngle=z=>.066*(1.984-z)
 function hotJoint(rig){
  const xyz=[],color=[],uv=[],idx=[]
@@ -293,7 +495,7 @@ function hotJoint(rig){
  for(let i=0;i<=96;i++){
   const u=i/96,v=1-u
   const power=v**.97*(.92+.07*sin(127*u)+.04*sin(250*u))
-  const half=.0022+.0047*v**1.1
+  const half=.0018+.0037*v**1.1
   for(const sign of [-1,1]){
    xyz.push(0,sign*half+.00125*sin(u*92),-4.588*u)
    color.push(power,power*v**.64,power*v)
@@ -310,13 +512,13 @@ function hotJoint(rig){
  strip.frustumCulled=false
  strip.castShadow=false
  return (t,heat,blast,preload)=>{
-  const split=ease(10.34,13.04,t)
+  const split=ease(10.67,13.38,t)
   strip.visible=heat>0&&split>0&&blast<.043
   if(!strip.visible)return
-  const radius=1.352+.047*preload
+  const radius=1.344+.045*preload
   for(let i=0;i<position.count;i++){
    const z=xyz[3*i+2]*split,y=xyz[3*i+1]*(.66+.51*split)
-   const a=jointAngle(z+1.984)
+   const a=jointAngle(z+1.984)+seamBias
    position.setXYZ(i,radius*cos(a)-y*sin(a),radius*sin(a)+y*cos(a),z)
   }
   position.needsUpdate=true
@@ -344,7 +546,7 @@ function bendingSkin(group,sign,mid,radius){
    const v=Math.min(1,Math.max(0,1-y/hinge))
    // Rotate the cut in the cylindrical chart, tapering to zero at the
    // fixed rib. Preserve undeformed cross sections through the valve.
-   const a=jointAngle(z)*(1-ease(.105,hinge,y))
+   const a=jointAngle(z)*(1-ease(.105,hinge,y))+seamBias*(1-ease(.09,.408,y))
    const c=cos(a),s=sin(a),x0=rest[i],y0=rest[i+1]
    rest[i]=c*x0-s*y0;rest[i+1]=s*x0+c*y0
    const nx=normal.array[i],ny=normal.array[i+1]
@@ -372,7 +574,7 @@ function bendingSkin(group,sign,mid,radius){
  let previous=0,previousCurl=0
  return (age,preload)=>{
   const curl=ease(0,.172,age)
-  const bend=.039*preload+curl*(sign>0?.034:.107)*(.97+.14*sin(9*mid)+.44*sin(age*19)*Math.exp(-age*3))
+  const bend=.039*preload+curl*(sign>0?.034:.089)*(.97+.14*sin(9*mid)+.44*sin(age*19)*Math.exp(-age*3))
   if(previous===bend&&previousCurl===curl)return
   previousCurl=curl
   previous=bend
@@ -410,26 +612,55 @@ function jacket(root,m){
     const cut=.0066*sin(22*z)+.0026*sin(61*z)
     bar(.036,.019,(end-start)/24+.002,m.graphite,radius-.016,cut+sign*.008,z,edge)
    }
-   for(const y of [.017,.064]){
+   for(const y of [.017,.059]){
     bar(.012,.009,end-start,m.graphite,radius+.003,sign*y,mid,p)
    }
    const count=Math.round((end-start)/.086)
    for(let i=0;i<count;i++){
-    rivet(.013,m.steel,radius+.009,sign*.073,start+(i+.5)*(end-start)/count,p).rotation.y=PI/2
+    rivet(.0165,m.steel,radius+.01,sign*.066,start+(i+.5)*(end-start)/count,p).rotation.y=PI/2
    }
-   if(sign<0&&end>1.98)valve(p,m,1.119,-.65,1.484,.369,.219,PI/2)
+   if(sign<0&&end>1.98){
+    // The bottom drain and its stop ride on the lowest front sheet.
+    // The bonnet points up in world space after the rib rotation.
+    const drain=pivot(1.042,-.733,1.562,p)
+    shaft(.113,.218,m.cool,.091,0,0,drain,20).rotation.y=PI/2
+    shaft(.131,.041,m.cool,.092,0,0,drain,20).rotation.y=PI/2
+    const cap=pivot(.194,0,0,drain)
+    cap.rotation.z=-ribAngle
+    bonnet(cap,m,0,.016,0,.119)
+    valve(drain,m,.184,0,0,.311,.216,PI/2-.079)
+    // In-turned end of the lower plate. Stowed between the front
+    // ring and the water drum, it rides out with the torn lip.
+    const flange=new T.Shape()
+    flange.moveTo(radius,-.005)
+    flange.lineTo(radius-.173,-.005)
+    flange.lineTo(radius-.178,-.126)
+    flange.lineTo(radius-.147,-.148)
+    flange.lineTo(radius-.169,-.247)
+    flange.lineTo(radius-.09,-.378)
+    for(let j=7;j>=0;j--){
+     const a=j*.042
+     flange.lineTo(radius*cos(a),-radius*sin(a)-.005)
+    }
+    flange.closePath()
+    extrude(flange,.019,m.graphite,0,0,end-.038,p,.002)
+   }
    plates.push({p,sign,mid})
   }
   // Split bands at matching positions so the rivets depart with the sheet.
   if(end<1.99){
+   // Rolled lap strap. Both bevels return into the plate, including
+   // at an oblique inspection angle. The split follows the actual cut.
    const s=a,e=b
-   const band=mesh(new T.CylinderGeometry(radius+.014,radius+.014,.087,Math.ceil((e-s)*22),1,true,PI/2-e,e-s),
+   const roll=[[1.32,-.053],[1.339,-.053],[1.346,-.045],
+    [1.346,.045],[1.339,.053],[1.32,.053]].map(v=>new T.Vector2(...v))
+   const band=mesh(new T.LatheGeometry(roll,Math.ceil((e-s)*22),PI/2-e,e-s),
     m.plate,0,0,end,p)
    band.rotation.x=-PI/2
-   const count=Math.ceil((e-s)*12)
+   const count=Math.ceil((e-s)*10)
    for(let i=0;i<count;i++){
     const u=s+(i+.5)*(e-s)/count
-    const o=rivet(.021,m.steel,1.335*cos(u),1.335*sin(u),end,p)
+    const o=rivet(.0235,m.steel,1.345*cos(u),1.345*sin(u),end,p)
     o.rotation.set(-PI/2,0,u-PI/2,'ZXY')
    }
   }
@@ -460,8 +691,8 @@ function jacket(root,m){
    // The upper and lower skins peel away about their riveted ribs.
    // Their outer lips stay at the hinge so no sheet can fly overhead.
    bend(age,preload)
-   const swing=.54*ease(0,.036,age)+.46*ease(.036,.166,age)
-   const angle=swing*sign*(sign>0?.063:.29)*(.93+.15*sin(mid*4)+.29*sin(15*age)*Math.exp(-age*2.6))
+   const swing=.81*ease(0,.024,age)+.19*ease(.024,.137,age)
+   const angle=swing*sign*(sign>0?.063:.23)*(.93+.15*sin(mid*4)+.29*sin(15*age)*Math.exp(-age*2.6))
    const x=radius*cos(.56),y=sign*radius*sin(.56)
    p.rotation.z=angle
    p.position.set(x-x*cos(angle)+y*sin(angle),y-x*sin(angle)-y*cos(angle),0)
@@ -592,7 +823,7 @@ export function vessel(m){
  // The joint begins below the midline. Rotate the complete cylindrical
  // chart, including inner lining, hot strip and both rivet courses.
  const chart=pivot(0,1.61,0,rig),base=pivot(0,0,0,chart)
- chart.rotation.z=Math.asin((seamHeight-1.61)/1.323)
+ chart.rotation.z=ribAngle
  const tear=jacket(base,m),shards=debris(m)
  batch(base)
  batch(root)

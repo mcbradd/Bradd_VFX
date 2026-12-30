@@ -104,26 +104,43 @@ uniform vec2 px;
 uniform float limit,clock,exposure,flare,blast;
 uniform vec4 bounds[4],sweep[4];
 uniform bool crossings;
-vec2 chipShutter(vec2 velocity,float depth,out float core){
- core=0.;
- if(!crossings)return velocity;
- for(int i=0;i<4;++i){
+// The uncovered part of a chip pixel still receives light from the gas.
+// Estimate both radiance and occlusion over the same shutter interval.
+// A depth test at the middle instant alone leaves a hard printed outline.
+vec4 chipShutter(float depth,vec3 here){
+ if(crossings)for(int i=0;i<4;++i){
   vec4 b=bounds[i],v=sweep[i];
   vec2 local=(uv0-b.xy)/px;
-  if(dot(local,local)>b.z*b.z||b.z<=0.||depth<v.z)continue;
-  // Check the depth at the centre and at both edges of the shutter.
-  // The corner of a nearby post should not pick up the chip velocity.
-  if(depth<=v.w){
-   // The foreground chip clips the flame radiance at its own depth.
-   // Preserve the halo where the shutter uncovers the background.
-   core=1.-smoothstep(.33,.96,dot(local,local)/(b.z*b.z));
-   return v.xy;
+  if(b.z<=0.||dot(local,local)>b.z*b.z||depth<v.z)continue;
+  float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+  vec2 dir=vec2(cos(6.283*seed),sin(6.283*seed));
+  vec4 sum=vec4(0.);
+  vec3 covered=vec3(0.);
+  for(int j=0;j<CHIP_TAPS;j++){
+   float time=(float(j)+seed)/float(CHIP_TAPS)-.5;
+   dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+   float disk=sqrt(fract(float(j)*.41421+seed));
+   vec2 st=uv0+v.xy*time+px*dir*(b.w*disk);
+   float z=textureLod(zMap,st,0.).x;
+   float hit=step(v.z,z)*step(z,v.w);
+   // Keep the visible background at its own pixel. Only reconstruct
+   // hidden gas from neighbouring taps when the centre is on the chip.
+   vec3 rgb=textureLod(source,st,0.).rgb;
+   covered+=rgb*hit;
+   sum+=vec4(mix(here,rgb,max(hit,step(depth,v.w)*step(v.z,z))),hit);
   }
-  float ahead=textureLod(zMap,uv0+.39*v.xy,0.).x;
-  float behind=textureLod(zMap,uv0-.39*v.xy,0.).x;
-  if((ahead>=v.z&&ahead<=v.w)||(behind>=v.z&&behind<=v.w))return v.xy;
+  if(sum.a>0.){
+   // The print shoulder compresses the bright gas much more than the
+   // dark fragments. Compensate partial coverage before the shoulder,
+   // leaving the fully exposed and fully covered endpoints unchanged.
+   vec3 iron=covered/sum.a;
+   vec4 exposed=sum/float(CHIP_TAPS);
+   float a=exposed.a;
+   float hold=a*(1.73-.73*a);
+   return mix(exposed,vec4(iron,1.),hold);
+  }
  }
- return velocity;
+ return vec4(0.);
 }
 float luma(vec3 rgb){return dot(rgb,vec3(.2126,.7152,.0722));}
 vec3 aperture(vec4 centre,float foreground,vec2 motion){
@@ -177,12 +194,12 @@ void main(){
  vec4 a=shutterOpen*ndc,b=shutterClose*ndc;
  vec2 velocity=.5*(a.xy/a.w-b.xy/b.w);
  velocity*=min(1.,.008/max(.00001,length(velocity)));
- float core;
- velocity=chipShutter(velocity,ndc.z*.5+.5,core);
+ vec4 chip=chipShutter(ndc.z*.5+.5,centre.rgb);
+ float core=chip.a;
  vec4 g1=texture2D(h1,uv0),g2=texture2D(h2,uv0),g3=texture2D(h3,uv0);
  vec4 g4=texture2D(h4,uv0),g5=texture2D(h5,uv0);
  float foreground=max(0.,max(g2.a,max(g3.a,g4.a))*2.-1.)*limit;
- vec3 c=aperture(centre,foreground,velocity);
+ vec3 c=core>0.?chip.rgb:aperture(centre,foreground,velocity);
  // Scatter light over two scales. Hold the white core of each source,
  // with a broader, warmer halo in the shadows around it.
  vec3 wide=texture2D(h6,uv0).rgb;
@@ -237,11 +254,9 @@ export function optics(mist){
  const final=pass(resolve,{source:null,bounds,sweep,crossings:false,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutterOpen:null,shutterClose:null,limit:0,clock:0,exposure:1,flare:0,blast:0})
  let opaque,negative,pyramid
  const size=new T.Vector2()
- return function render(renderer,camera,mode,state,focus,motion,inspecting){
-  const {t:time,heat,blast,pulse}=state
-  if(mode===1||mode===2){renderer.render(scene,camera);return}
-  const capture=renderer.userData?.capture
+ function prepare(renderer){
   if(!opaque){
+   const capture=renderer.userData?.capture
    const gl=renderer.getContext()
    const hdr=renderer.extensions.has('EXT_color_buffer_float')
    const type=hdr?T.HalfFloatType:T.UnsignedByteType
@@ -254,14 +269,35 @@ export function optics(mist){
    negative=target()
    pyramid=Array.from({length:6},target)
    plate.defines={AO_TAPS:capture?10:coarse?5:7}
-   final.defines={TAPS:capture?40:coarse?14:20}
+   final.defines={TAPS:capture?40:coarse?14:20,CHIP_TAPS:capture?32:coarse?10:16}
   }
+ }
+ function warmOptics(renderer){
+  prepare(renderer)
+  const previous=renderer.getRenderTarget()
+  try{
+   // One temporary material array lets Three submit the two offscreen
+   // programs together. Restore the display target for the resolve.
+   plane.material=[plate,blur]
+   const linear=renderer.compileAsync(screen,cam)
+   renderer.setRenderTarget(null)
+   plane.material=final
+   return Promise.all([linear,renderer.compileAsync(screen,cam)])
+  }finally{
+   renderer.setRenderTarget(previous)
+  }
+ }
+ return {render,warmOptics}
+ function render(renderer,camera,mode,state,focus,motion,inspecting){
+  const {t:time,heat,blast,pulse}=state
+  if(mode===1||mode===2){renderer.render(scene,camera);return}
+  if(!opaque)prepare(renderer)
   renderer.getDrawingBufferSize(size)
   const {x:w,y:h}=size
   pixel.set(1/w,1/h)
   opaque.setSize(w,h);negative.setSize(w,h)
   renderer.setRenderTarget(opaque);renderer.render(scene,camera)
-  const gas=mist.render(renderer,camera,opaque,capture?1.45:1)
+  const gas=mist.render(renderer,camera,opaque,renderer.userData?.capture?1.45:1)
   function draw(material,target){
    plane.material=material
    renderer.setRenderTarget(target);renderer.render(screen,cam)
@@ -305,9 +341,15 @@ export function optics(mist){
     close.copy(track.b).project(camera).applyMatrix4(motion[1])
     const dx=.5*(open.x-close.x),dy=.5*(open.y-close.y)
     const pixels=Math.hypot(dx*w,dy*h)
-    const k=Math.min(1,w*.033/Math.max(.001,pixels))
-    const extent=.73*h*camera.projectionMatrix.elements[5]*r/z+.5*pixels*k
-    bounds[i].set(.5+.5*centre.x,.5+.5*centre.y,extent,0)
+    const k=Math.min(1,w*.080/Math.max(.001,pixels))
+    const radius=.5*h*camera.projectionMatrix.elements[5]*r/z
+    // Thin-lens disk plus unresolved transverse spin. The dominant
+    // chip moves about .15 radii RMS across the shutter perpendicular
+    // to its path. A box shutter and uniform disk match at .15/sqrt(3).
+    const coc=Math.abs(u.lens.value.w*limit*(focus/z-1))
+    const disk=Math.min(limit,Math.hypot(coc,.09*radius))
+    const extent=1.32*radius+.5*pixels*k+disk
+    bounds[i].set(.5+.5*centre.x,.5+.5*centre.y,extent,disk)
     sweep[i].set(dx*k,dy*k,(far-near*far/(z-1.56*r))/(far-near),(far-near*far/(z+1.56*r))/(far-near))
    }
   }

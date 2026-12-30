@@ -110,7 +110,9 @@ def compare(ref, test):
 # Mark the two lamps, front and crown wheels, both stack edges, low and rear
 # wheels on frame 333. These points are specific to the two directed cameras.
 FILM_MARKS = [(293,208), (679,169), (402,259), (419,163), (465,88), (505,88), (527,417), (634,227)]
-RENDER_MARKS = [(287,193), (703,155), (404,253), (433,164), (482,90), (532,90), (539,408), (637,251)]
+# Reprojected for the instrument-bank rail at the same 944 x 536 gate.
+# The two lamps are fixed. Track both flue edges just below the lip.
+RENDER_MARKS = [(307,209), (697,142), (398,251), (426,161), (473,98), (524,98), (533,412), (645,220)]
 
 
 def track_recoil(path, marks):

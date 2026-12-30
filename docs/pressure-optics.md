@@ -6,13 +6,13 @@
 
 The 361-frame take uses a single moving perspective camera. The film and interactive stage share a 118∶67 gate. Controls sit below the picture, so the foreground manifold, top vents and floor reflection stay in frame on a phone. The supplied reference and side-by-side review sheets stay private.
 
-The camera path was fit against manually read gauge centres, projected bezel radii, lamp positions, the firebox and the top of the drum. A least-squares fit penalized changes in rail velocity. The final marks were adjusted by hand against the rendered shot. The gauge bank had to turn nearly perpendicular to the boiler face to reproduce the receding ellipses while keeping the pan continuous. The lens widens during the pan and tightens as the camera drops toward the floor. The rail includes the turn around the firebox and the change in height. Some valve locations, lamp spacing and the length of the exposed shell differ from the reference.
+The camera path was fit against manually read gauge centres, projected bezel radii, lamp positions, the firebox and the top of the drum. A least-squares fit penalized changes in rail velocity. A second fit used the rendered shot, with a penalty for abrupt changes in camera speed. The updated bank and tighter lens reduce the rapid shrinkage of the gauges in the pullback. At 3.5 seconds the horizontal field of view changed from 87.35° to 78.28°. The camera moves farther around the firebox during the reveal to keep the rear shoulder in view. The gauge bank had to turn nearly perpendicular to the boiler face to reproduce the receding ellipses while keeping the pan continuous. The lens widens during the pan and tightens as the camera drops toward the floor. The rail includes the turn around the firebox and the change in height. Some valve locations, lamp spacing and the length of the exposed shell differ from the reference.
 
 The editable source is the rail array and the adjustments in `pose()`. Each row gives shot time, XYZ position in metres, yaw, pitch, roll in radians and focal length in pixels at 354 pixels of image width. Time-aware cubic Hermite interpolation joins the marks. The measured framing constrains the design, while the gate, world scale, lens and aperture are estimates. Replaying the shot needs no external tracking data.
 
 | Time | Camera and focus |
 | --- | --- |
-| 0–1.4 s | Hold on the first needle from about 1.93 m above the floor. The lens starts near 42 mm at f/3.57. |
+| 0–1.4 s | Hold on the first needle from about 2.09 m above the floor. The lens starts near 44 mm at f/3.57. |
 | 1.4–3.2 s | Pull focus across the next two glass faces while a moving amber reflection crosses the fittings. |
 | 3.1–5.8 s | Track past the bank, open to f/1.34 and rack from the relief outlet to the firebox. |
 | 6.6–9.6 s | Tilt up the crown vent and chimney as the camera descends. |
@@ -31,9 +31,9 @@ Compare held-out frames as well as the fitted marks. Measure horizontal and vert
 
 ## Instrument timing
 
-The gauge centres are about 0.51 m apart. Each barrel has its own yaw, so the rims project to different ellipses during the pan. The glass, printed face, central spindle and counterweight sit at different depths. The manifold carries the valve stems at an angle to the pipe, with a rolled collar around each shaft. The [face generator](../tools/pressure-iron.py) draws the graduations, lettering and edge stains. The red arc fills clockwise as the hands rise.
+The gauge centres are 0.56 and 0.50 m apart. Each barrel has its own yaw, so the rims project to different ellipses during the pan. The glass, printed face, central spindle and counterweight sit at different depths. The valve axes diverge in plan. Each shaft stays horizontal through its seal and meets the wheel at a right angle. The [face generator](../tools/pressure-iron.py) draws the graduations, lettering and edge stains. The red arc fills clockwise as the hands rise.
 
-The [instrument assembly](../studies/lab/boiler-dials.js) evaluates angles at one tenth of a second intervals. The first hand reaches its stop near frame 34, swings back through twelve around frame 45 and decelerates toward the left side of the dial. The other two hands lag by a small fraction of a frame. The angle and warning arc both come from shot time, allowing repeated seeks.
+The [instrument assembly](../studies/lab/boiler-dials.js) uses 56 frame-by-frame poses on the first hand, blending into the longer movement over seven frames. The other two movements sample their own delayed positions at tenth-second intervals. The first hand reaches its stop near frame 34, swings back through twelve around frame 45 and decelerates toward the left side of the dial. The other two hands lag by a small fraction of a frame. The angle and warning arc both come from shot time, allowing repeated seeks.
 
 ## Lens and light
 

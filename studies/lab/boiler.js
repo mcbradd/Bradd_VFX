@@ -1,10 +1,10 @@
 import {T,put,scene,environment} from './common.js'
-import {atmosphere} from './boiler-fx.js?v=pressure4'
-import {direction} from './boiler-camera.js?v=pressure4'
-import {metals,ease} from './boiler-metal.js?v=pressure4'
-import {instruments} from './boiler-dials.js?v=pressure4'
-import {foundry} from './boiler-room.js?v=pressure4'
-import {vessel} from './boiler-vessel.js?v=pressure4'
+import {atmosphere} from './boiler-fx.js?v=pressure5'
+import {direction} from './boiler-camera.js?v=pressure5'
+import {metals,ease} from './boiler-metal.js?v=pressure5'
+import {instruments} from './boiler-dials.js?v=pressure5'
+import {foundry} from './boiler-room.js?v=pressure5'
+import {vessel} from './boiler-vessel.js?v=pressure5'
 import {score} from './boiler-cues.js?v=8'
 
 export async function build(renderer){
@@ -13,8 +13,8 @@ export async function build(renderer){
  const lens=direction(mist)
  const dials=instruments({...m,cool:m.bankIron}),hall=foundry(m),boiler=vessel(m)
  const lamp=(x,y,z,color,power,range)=>put(new T.PointLight(color,power,range),x,y,z,scene)
- const left=lamp(-2.39,3.48,1.55,0xffd29b,3.4,3.7)
- lamp(1.28,5.07,-3.31,0xffd299,5.1,5.1)
+ const left=lamp(-2.2,3.29,1.2,0xffd29b,3.4,3.7)
+ lamp(1.21,4.98,-3.31,0xffd299,5.1,5.1)
  const hearth=lamp(0,1.12,2.38,0xff8e36,0,5.7)
  const bank=lamp(-.31,2.58,5.81,0xe3eef2,.65,3.3)
  // Light returned from the advancing flame onto the near post and slab.
@@ -31,7 +31,11 @@ export async function build(renderer){
    const previous=renderer.getRenderTarget()
    try{
     renderer.setRenderTarget(target)
-    await renderer.compileAsync(scene,camera)
+    // Submit the expensive volume and lens programs before waiting on
+    // the room. All three shade into linear targets except the final resolve.
+    const gas=mist.warm(renderer)
+    const glass=lens.warmOptics(renderer)
+    await Promise.all([gas,glass,renderer.compileAsync(scene,camera)])
    }finally{
     renderer.setRenderTarget(previous)
     target.dispose()
@@ -57,6 +61,7 @@ export async function build(renderer){
    mist.update(state)
   },
   render(renderer,camera,mode){
+   dials.covers(mode)
    const canReuse=boiler.staticShadow&&mode===0&&!inspection
    renderer.shadowMap.autoUpdate=false
    renderer.shadowMap.needsUpdate=mode!==3&&!(canReuse&&restShadow)

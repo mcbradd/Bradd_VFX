@@ -4,7 +4,7 @@ import {T} from './common.js'
 // The shared transforms also drive attached steam sources and hearth light.
 export const vesselMatrix=new T.Matrix4(),vesselInverse=new T.Matrix4()
 export const frontVent=new T.Vector3(.03,2.36,2.58)
-export const flue=new T.Vector3(-.38,5.19,-.49),seamHeight=1.41
+export const flue=new T.Vector3(-.38,5.19,-.49),seamHeight=1.276
 const {sin,cos,exp,max}=Math
 const smooth=T.MathUtils.smoothstep,axis=new T.Vector3()
 export function poseVessel(rig,t,blast,strain){
@@ -34,16 +34,16 @@ function place(rig,t,blast,strain){
  const wind=smooth(t,9.85,13.83)*(1-smooth(age,0,.096))
  const sway=wind*rock(t*24)
  const tremor=wind*(1-smooth(t,13,13.25))*(.0018*sin(t*24)+.0022*cos(t*31))
- const shiver=tremor-.02357*sway
+ const shiver=tremor-.0255543*sway
  // The 24 Hz take holds the lip against the fire for roughly half a second.
  // A time-scaled arc lifts it ~1 m. The upper barrel clears the sill first.
  const u=age/1.125,lift=max(0,4*u*(1-u))
  const release=smooth(age,0,.144)
  const ring=release*sin(22*age)*exp(-4*age)
- const pitch=tremor*.33+.00804*sway-.022*lift+.016*ring
+ const pitch=tremor*.33+.0070545*sway-.022*lift+.016*ring
  const roll=shiver-.037*lift+.018*ring
- rig.rotation.set(pitch,.00662*sway-.024*release*age,roll)
- rig.position.set(.02695*sway+.155*age+.027*ring,1.61+1.025*lift+.008*wind*strain,.00471*sway-.109*age)
+ rig.rotation.set(pitch,.0095583*sway-.024*release*age,roll)
+ rig.position.set(.0225927*sway+.155*age+.027*ring,1.61+1.025*lift+.008*wind*strain,.0049031*sway-.109*age)
  rig.position.sub(axis.set(0,1.61,0).applyQuaternion(rig.quaternion))
  rig.updateMatrix()
  return sway
@@ -63,7 +63,7 @@ export function flight(origin,v,clearance,wallRadius){
   const s=after-2*up/g
   const y=t<hit?origin.y+t*(v.y-g*t/2):
     clearance+max(0,s<=0?after*(up-g*after/2):s*(.26*up-g*s/2))
-  obj.position.set(reflect(origin.x+v.x*travel,-3.076+wallRadius,6.5-wallRadius),y,
+  obj.position.set(reflect(origin.x+v.x*travel,-2.766+wallRadius,6.5-wallRadius),y,
     reflect(origin.z+v.z*travel,-3.956+wallRadius,10.46-wallRadius))
   return travel
  }
