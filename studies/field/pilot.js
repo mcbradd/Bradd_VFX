@@ -47,6 +47,37 @@ function playback(state) {
 play.onclick = () => playback(!playing)
 seek.oninput = () => { playback(false); draw() }
 split.oninput = draw
+// A native slider thumb sits at mid-height, far above the visible grip.
+// Track the full surface directly, leaving native keyboard and AT controls intact.
+function track(surface, input) {
+  let active = null
+  function move(event) {
+    if (event.pointerId !== active) return
+    const box = surface.getBoundingClientRect()
+    input.value = (event.clientX - box.left) / box.width * Number(input.max || 100)
+    input.dispatchEvent(new Event('input', {bubbles:true}))
+  }
+  surface.onpointerdown = event => {
+    if (event.button !== 0 || active !== null || input.disabled) return
+    event.preventDefault()
+    active = event.pointerId
+    surface.setPointerCapture(active)
+    input.focus({preventScroll:true})
+    move(event)
+  }
+  surface.onpointermove = move
+  surface.onpointerup = event => {
+    if (active !== event.pointerId) return
+    move(event)
+    active = null
+    input.dispatchEvent(new Event('change', {bubbles:true}))
+  }
+  surface.onlostpointercapture = surface.onpointercancel = event => {
+    if (event.pointerId === active) active = null
+  }
+}
+track(split.parentElement, split)
+track(seek.parentElement, seek)
 document.addEventListener('visibilitychange', () => { if (document.hidden) playback(false) })
 buttons.forEach((button,i) => button.onclick = () => {
   mode = i

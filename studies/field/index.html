@@ -2,10 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Donor frames · VFX field guide · Bradd McBrearty</title>
-<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="field.css">
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="field.css?v=2">
 <link rel="preload" as="image" href="pilot-0.webp" fetchpriority="high">
 <link rel="preload" as="fetch" href="pilot.json" crossorigin>
-<script type="module" src="pilot.js?v=2"></script></head>
+<script type="module" src="pilot.js?v=3"></script></head>
 <body><header><a href="../">← &nbsp; Bradd McBrearty</a><span>VFX &nbsp; / &nbsp; FIELD GUIDE</span><a href="#method">Method ↓</a></header>
 <main>
 <div class="intro"><div><small>01 &nbsp; / &nbsp; TEMPORAL REPAIR</small><h1>Borrowing time</h1></div>
@@ -18,7 +18,7 @@
 <input id="split" aria-label="Reveal damaged region" type="range" value="32"></div>
 </div>
 <div class="transport"><button id="play" disabled>Play</button><output id="frame">F 012</output>
-<input type="range" min="0" max="31" value="0" id="seek" aria-label="Frame" disabled><span id="rate">Loading</span></div>
+<div class="timeline"><input type="range" min="0" max="31" value="0" id="seek" aria-label="Frame" disabled></div><span id="rate">Loading</span></div>
 <div class="toolbar"><div id="modes" role="group" aria-label="Repair method">
 <button data-mode="0">Fault</button><button data-mode="1">Direct</button><button data-mode="2" aria-pressed="true">Aligned</button><button data-mode="3">LaMa</button><button data-mode="4">Original</button></div>
 <div>Frame error &nbsp;<strong id="score">—</strong> / 255</div></div>

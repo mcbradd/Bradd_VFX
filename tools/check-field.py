@@ -5,7 +5,7 @@ base=sys.argv[1].rstrip('/')+'/studies/'
 with sync_playwright() as pw:
     b=pw.chromium.launch(channel='chrome')
     for w,h in [(1360,940),(375,812)]:
-        t=b.new_page(viewport=dict(width=w,height=h),reduced_motion="reduce")
+        t=b.new_page(viewport=dict(width=w,height=h),reduced_motion="reduce",has_touch=True,is_mobile=True)
         errors=[]
         t.on('pageerror',lambda e: errors.append(str(e)))
         t.goto(base+'field/',wait_until='domcontentloaded')
@@ -15,6 +15,24 @@ with sync_playwright() as pw:
         for i in range(5):
             t.locator('[data-mode]').nth(i).click()
             print(w,i,t.locator('#score').inner_text())
+        # Touch the visible grip, reverse twice without lifting, then release.
+        cdp=t.context.new_cdp_session(t)
+        for name,maximum in [('split',100),('seek',31)]:
+            control=t.locator('#'+name)
+            control.scroll_into_view_if_needed()
+            rect=control.bounding_box()
+            top=t.evaluate('scrollY')
+            for j,pos in enumerate([.32,.55,.86,.44,.08,.72]):
+                cdp.send('Input.dispatchTouchEvent',dict(type='touchStart' if not j else 'touchMove',
+                    touchPoints=[dict(x=rect['x']+pos*rect['width'],y=rect['y']+rect['height']*(.88 if name=='split' else .5))]))
+                t.wait_for_timeout(50)
+                value=int(control.input_value())
+                assert abs(value-pos*maximum)<3,(name,pos,value)
+                if name=='split':
+                    assert t.locator('#rule').evaluate('e=>parseFloat(e.style.left)')==value
+                assert t.evaluate('scrollY')==top
+            cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        t.locator('#seek').press('Home')
         t.locator('#split').press('End')
         assert t.locator('#rule').evaluate('e=>e.style.left')=='100%'
         t.locator('#play').click()
