@@ -88,7 +88,7 @@
     }
     function select(id,pass,launch,stillCamera=false,retry=false){
       const base=names[id]+'-pass'+pass
-      const src=base+'.webp?v='+(id===7?1:id===3?52:id===0?30:21)
+      const src=base+'.webp?v='+(id===7?1:id===3?52:id===0?31:21)
       if(!retry&&poster?.dataset.source===src){
         fit(id,launch,stillCamera)
         return
@@ -122,7 +122,7 @@
       previewTimer=setTimeout(()=>report('slow'),12000)
       if(pass===0&&!retry){
         const widths=names[id]==='eclipse'?[450]:id===3?[450,576,864]:[450,576]
-        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=52':id===0?'?v=30':'')+' '+w+'w'),src+' 1800w'].join(', ')
+        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=52':id===0?'?v=31':'')+' '+w+'w'),src+' 1800w'].join(', ')
       }
       image.src=retry?src+'&retry='+Date.now():src
       previous?.replaceWith(image)
@@ -131,7 +131,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=31","ashfall/runtime.js?v=1","ashfall/performer.js?v=1","ashfall/valley.js?v=1","ashfall/hatch.js?v=1","ashfall/hatch-uv.js?v=1","ashfall/hatch-track.js?v=1","ashfall/vent.js?v=1","ashfall/chips.js?v=1","ashfall/wake.js?v=1","ashfall/meteor.js?v=1","ashfall/flight.js?v=1"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=71","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=41","redline-fx.js?v=26","redline-post.js?v=12"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=32","ashfall/runtime.js?v=2","ashfall/performer.js?v=1","ashfall/valley.js?v=2","ashfall/hatch.js?v=2","ashfall/hatch-uv.js?v=1","ashfall/hatch-track.js?v=1","ashfall/vent.js?v=2","ashfall/chips.js?v=2","ashfall/wake.js?v=1","ashfall/meteor.js?v=2","ashfall/flight.js?v=1"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=71","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=41","redline-fx.js?v=26","redline-post.js?v=12"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -139,7 +139,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=81').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=82').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -1091,7 +1091,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=83">
+  <script type="module" data-source="site.js?v=84">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1143,7 +1143,7 @@ const studio=$('#studio'), canvas=$('#film')
 const {shots,names,order}=galleryEntry
 const details=[
   {
-    detail:'Follow the volcanic bomb across the lava river. Watch the glass hatch beside the astronaut as the rock strikes.',
+    detail:'The hatch is finally in place. Keep an eye on the volcano.',
     action:'Tap to launch a volcanic bomb. Drag to orbit the astronaut.'
   },{
     detail:'Follow the wave of light from the eye to the fins and tendrils. Below, a trail of bubbles marks the diver’s last few breaths.',
@@ -1249,9 +1249,10 @@ function createPacer(){
   return {accept,sample,reset}
 }
 const pacer=createPacer(), safeAreas=new Map()
-let profile='', areaLimit=1
+let profile='', areaLimit=1, slowWindows=0
 function resetTiming(){
   last=0
+  slowWindows=0
   pacer.reset()
 }
 function sizeStage(){
@@ -1346,12 +1347,16 @@ function loop(now){
   if(windowStats){
     if(index===3&&windowStats.upgrade)upgradeDue=true
     const floor=yaw||pitch?Math.max(.32,areaLimit*.56):.32
-    if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
+    // A transient stall during the take can trigger several backing
+    // buffer reallocations. Require sustained pressure before resizing.
+    slowWindows=windowStats.slow?slowWindows+1:0
+    const scaleDown=windowStats.slow&&(index!==0||!cinema||slowWindows>=2)
+    if(scaleDown&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
     if(windowStats.verified){
       safeAreas.set(profile,quality)
       if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
     }
-    const next=windowStats.slow?Math.max(floor,quality*.70):
+    const next=scaleDown?Math.max(floor,quality*.70):
       windowStats.recover?Math.min(areaLimit,quality*1.12):quality
     if(next!==quality){quality=next;sizeStage()}
   }
@@ -1503,7 +1508,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=81')
+    const {createStage,warmDriver}=await import('./stage.js?v=82')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -1816,7 +1821,9 @@ function startShot(play,automatic=false){
     wasPlaying=playing
     $('#player').append($('.processing'))
     $('#stage').append($('#divider'))
-    hintOrbit()
+    // Keep the glove release visible on small cinema screens.
+    if(index===0)hideGesture()
+    else hintOrbit()
   }
   stopSource()
   cinema=true

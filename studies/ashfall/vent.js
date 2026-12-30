@@ -169,11 +169,11 @@ function populate(s,age,late) {
   // Slow parallax in the sky and a rising, more concentrated ash field.
   for (let i=0; i<280; i++) {
     const z=5.3+random()*3.4;
-    const size=.3+random()**4*1.12;
+    const size=.25+random()**4*.79;
     const drift=(s.wind-.5)*.7+random()*.22-.08;
     const u=(random()*1380+drift*s.frame+1380)%1380-50;
     const v=(random()*510-s.frame*(.1+random()*.35)+510)%510;
-    const tone=.055+random()*.16;
+    const tone=.12+random()*.14;
     add(solids,u,v,z,size,size*.71,size*.5,s.frame*.09+i,[tone,tone*.68,tone*.53,1]);
   }
   if (age<0 || age>69) return {solids,fire};

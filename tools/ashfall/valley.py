@@ -113,13 +113,14 @@ def chart(im,line,h,w,sky=False):
     return cv.remap(im,u,pos-.5,cv.INTER_LANCZOS4,borderMode=cv.BORDER_REPLICATE)
 def main():
     global net
-    net=session()
+    net=None
     folder=DIR/'ground'
     folder.mkdir(exist_ok=True)
     relief=[];rock=[];air=[]
     for i,f in enumerate(keys):
         cache=folder/f'{f}-lip.npz' if 110<=f<=211 else folder/f'{f}.npz'
         if not cache.exists():
+            if net is None:net=session()
             im,h,e=plate(f)
             np.savez(cache,im=im,h=h.astype('float16'),e=e.astype('float16'))
         data=np.load(cache)
@@ -127,7 +128,10 @@ def main():
         line=skyline(f)
         if i%4==0:print(f,flush=True)
         # Reserve different resolution for gas and clinker.
-        rock.append(chart(im,line,512 if i<21 else 352,1280))
+        stone=chart(im,line,512 if i<21 else 352,1280)
+        # Compensate for the two interpolations between surveys. Keep the
+        # high frequency rim of each moving lava filament separate.
+        rock.append(cv.addWeighted(stone,1.36,cv.GaussianBlur(stone,(5,5),.85),-.36,0))
         air.append(chart(cv.GaussianBlur(im,(3,3),.72),line,288,768,True))
         top=chart(h,line,96,256)
         hot=chart(e,line,96,256)

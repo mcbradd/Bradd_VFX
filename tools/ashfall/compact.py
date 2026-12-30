@@ -9,7 +9,17 @@ root=Path(__file__).resolve().parents[2]/'studies'/'ashfall'
 target=root/'compact'
 def convert(path):
     image=cv.imread(str(path),cv.IMREAD_UNCHANGED)
-    small=cv.resize(image,None,fx=.5,fy=.5,interpolation=cv.INTER_AREA)
+    # Preserve thin radial fissures and recover micro-contrast lost when
+    # the offline area filter and bilinear sampler act on the same texels.
+    hatch=path.name=='hatch-front.webp'
+    scale=.75 if hatch else .5
+    small=cv.resize(image,None,fx=scale,fy=scale,interpolation=cv.INTER_AREA)
+    if path.name!='atmosphere.webp':
+        gain=.32 if hatch else .61
+        rgb=small[:,:,:3].copy()
+        small[:,:,:3]=cv.addWeighted(rgb,1+gain,cv.GaussianBlur(rgb,(5,5),.78),-gain,0)
+    if max(small.shape[:2])>2048:
+        raise ValueError(f'Compact texture exceeds baseline dimensions {path.name}')
     if not cv.imwrite(str(target/path.name),small,[cv.IMWRITE_WEBP_QUALITY,89]):
         raise IOError(path)
     return image.size,small.size

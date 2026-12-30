@@ -13,7 +13,7 @@ void main(){
  float age=(frame-181.)/24.;
  float a=major.z/8192.;
  vec2 center=major.xy/16.;
- float spin=.46*sin(1.4*age+4.*a);
+ float spin=.24*sin(1.4*age+4.*a);
  vec2 shift=vec2(age*(wind-.5)*116.,0.);
  float extent=length(center-vec2(208.,429.));
  float depth=2.435-.0014*extent-.35*age+.083*sin(.022*center.x+.7*age);
@@ -27,7 +27,7 @@ void main(){
  vec3 pos=lift(center+shift,depth)+q*depth/1152.;
  gl_Position=project(pos);
  opacity=minor.z/1024.;
- radiance=vec3(1.25,1.,.84)*minor.y/255.*(.55+.7*energy);
+ radiance=vec3(1.28,1.,.84)*minor.y/255.*(.55+.7*energy);
 }`
 const fragment=`
 in vec3 normal;
@@ -35,7 +35,7 @@ in vec3 radiance;
 in float opacity;
 out vec4 pixel;
 void main(){
- float coverage=1.-smoothstep(.17,.96,length(normal.xy));
+ float coverage=1.-smoothstep(.08,1.,length(normal.xy));
  vec3 c=radiance;
  if(view()==1)c=vec3(.53);
  if(view()==4)c=vec3(.49,.83,.89);
@@ -44,7 +44,7 @@ void main(){
 export async function createChips(api){
  const {gl,bind,program}=api
  const pipeline=program(vertex,fragment)
- const r=await fetch(new URL('chips.bin?v=1',import.meta.url))
+ const r=await fetch(new URL('chips.bin?v=2',import.meta.url))
  if(!r.ok)throw Error('Missing shard measurements')
  const bytes=await r.arrayBuffer()
  const cuts=new Uint32Array(bytes,0,34)

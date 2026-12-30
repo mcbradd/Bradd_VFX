@@ -21,6 +21,13 @@ PROFILES = {
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = """
 window.samples = [];
+window.wraps = 0;
+window.longTasks = [];
+if (PerformanceObserver.supportedEntryTypes.includes("longtask")) {
+  new PerformanceObserver(list => list.getEntries().forEach(t => {
+    window.longTasks.push([t.startTime,t.duration]);
+  })).observe({type:"longtask"});
+}
 window.soundStarts = [];
 const start = AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start = function(when, offset) {
@@ -31,7 +38,9 @@ function sample() {
   const seek = document.getElementById('seek');
   if (seek && document.getElementById('roll').ariaLabel === 'Pause shot') {
     const canvas = document.getElementById('film');
-    window.samples.push([performance.now(), seek.valueAsNumber, canvas.width, canvas.height]);
+    const frame = seek.valueAsNumber;
+    if (samples.length && frame < samples.at(-1)[1]) wraps++;
+    window.samples.push([performance.now(), frame, canvas.width, canvas.height]);
   }
   requestAnimationFrame(sample);
 }
@@ -95,6 +104,8 @@ def stats(samples):
         "exposure_longest_ms": round(max(holds), 2),
         "exposures_over_83ms": sum(g > 2000/24 for g in holds),
         "canvas_sizes": sorted({tuple(s[2:]) for s in part}),
+        "canvas_changes": [s for i, s in enumerate(part) if i == 0 or s[2:] != part[i-1][2:]],
+        "sample_start_ms": part[0][0],
         "samples": [[round(t-part[0][0], 2), frame] for t, frame, _, _ in part],
     }
 
@@ -137,6 +148,7 @@ def play(page, touch, directory, result):
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_function("document.querySelector('#film').width > 800")
     result["device"] = device_info(page)
+    require(page.locator("#gesture").is_hidden(), "Orbit prompt blocks the shot")
     shot("cinema")
     click("#roll")
     require(page.get_attribute("#roll", "aria-label") == "Play shot", "Pause failed")
@@ -150,12 +162,9 @@ def play(page, touch, directory, result):
     click("#roll")
     page.wait_for_function("+document.querySelector('#seek').value < 60")
     result["wrap"] = True
-    page.evaluate("window.samples=[]")
-    page.wait_for_function("""() => {
-      let wraps = 0;
-      for(let i=1;i<samples.length;i++) if(samples[i][1]<samples[i-1][1]) wraps++;
-      return wraps>=2;
-    }""", timeout=45000)
+    page.evaluate("window.samples=[]; window.wraps=0; window.longTasks=[]")
+    page.wait_for_function("window.wraps>=2", timeout=45000)
+    result["long_tasks_ms"] = page.evaluate("longTasks")
     result["playback"] = stats(page.evaluate("samples"))
     click("#roll")
     result["audio_starts"] = page.evaluate("soundStarts")

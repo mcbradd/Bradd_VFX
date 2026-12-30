@@ -166,7 +166,11 @@ void main(){
  float d=length((uv-vec2(178.,414.))/vec2(88.,180.));
  float glow=exp(-d*d)*exp(-.42*abs(since+.5))*(.32+energy);
  vec3 reflection=glow*vec3(.40,.118,.024);
- if(part==4)rgb=mix(rgb,min(rgb,vec3(.072,.041,.022)),smoothstep(.01,.32,length(vec2(yaw,pitch))));
+ if(part==4){
+   float occlusion=1.-smoothstep(19.,34.,since);
+   float shade=max(occlusion,smoothstep(.01,.32,length(vec2(yaw,pitch))));
+   rgb=mix(rgb,min(rgb,vec3(.054,.029,.018)),shade);
+ }
  if(part==5)rgb=mix(rgb,vec3(.86,.70,.61),.49*light*smoothstep(.02,.30,length(vec2(yaw,pitch))));
  if(part==3||part>=6&&part<=12){
    float edgeGlow=pow(1.-clamp(abs(dot(turnCamera(n),normalize(cameraPoint(world)))),0.,1.),3.);
@@ -180,7 +184,7 @@ void main(){
    rgb*=1.-.62*(1.-smoothstep(12.,21.,frame))*exp(-dot(gap,gap));
    rgb+=vec3(.085,.034,.012)*fres*(.7+.3*dust)*min(1.,abs(yaw)+abs(pitch));
  }
- rgb+=reflection*(part==4?.04:.4);
+ rgb+=reflection*(part==4?.005:.17);
  if(mode==1){
    float ao=part==4?.27:part==3?.74:part==7?.77:part==1||part==2?.86:1.;
    rgb=(vec3(.39,.37,.345)*(.5+light)+vec3(.045))*ao;
@@ -225,6 +229,15 @@ void main(){
  float flight=(1.-exp(-drag*t))/drag;
  vec3 center=start+flight*velocity+vec3(.09*(wind-.5),.73,0.)*t*t;
  if(id>1800.)center.y+=.18*t;
+ // A narrow curtain of fast, downward fragments shears away from the sill.
+ bool fall=dust&&id>2120.&&!veil;
+ if(fall){
+   float age=max(t,0.);
+   velocity=vec3(.13+.53*e+.16*dir.x,.26+.61*r,-.16-.26*spin);
+   center=surface(vec2(180.+dir.x*38.,481.+dir.y*43.),.008)
+     +flight*velocity+vec3(.18*(wind-.5),.41,0.)*age*age;
+   size*=1.18;
+ }
  if(veil)life*=.59;
  int v=int[12](0,1,2,2,1,3,3,0,2,3,1,0)[gl_VertexID];
  vec3 local=vec3[4](vec3(-1.,-.28,.0),vec3(.3,.87,-.1),vec3(.6,-.52,.08),vec3(.26,.03,.38))[v];
@@ -239,7 +252,7 @@ void main(){
  brightness=.46+.51*pow(abs(cos(w+float(gl_VertexID/3))),3.);
  alpha=(dust?.20:.43)*(.55+.45*e)*(1.-smoothstep(.61*life,life,t));
  float free=smoothstep(.02,.47,length(vec2(yaw,pitch)));
- alpha*=mix(.43,1.37,free);
+ alpha*=mix(fall?.86:.32,1.37,free);
  bary=vec3(0.);
  bary[gl_VertexID%3]=1.;
  gl_Position=t<0.||t>life?vec4(2.,2.,2.,1.):project(center+local*size);

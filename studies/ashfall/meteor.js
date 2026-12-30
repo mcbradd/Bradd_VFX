@@ -34,7 +34,7 @@ void main() {
     if(type > .5) p = turn(vec3(0.,0.,1.),shape.w)*p;
   } else {
     p *= shape.xyz;
-    if(type>2.5) p.xy = mat2(direction,vec2(-direction.y,direction.x))*p.xy;
+    if(type>2.5 && type<3.5) p.xy = mat2(direction,vec2(-direction.y,direction.x))*p.xy;
   }
   world = location.xyz + location.w*p;
   gl_Position = project(world);
@@ -154,6 +154,21 @@ void main() {
   float along = dot(offset,direction);
   float across = dot(offset,vec2(-direction.y,direction.x));
   float edge = smoothstep(.04,.95,facing);
+  if (type>3.5) {
+    // The clast and the torn frame clip these expanding, depth-tested
+    // ellipsoids. Warm crushed glass settles through the darker soot.
+    vec3 coarse=texture(turbulence,world*2.9-vec3(.026,.011,-.01)*(time-181.)).rgb;
+    float clouds=dot(coarse,vec3(.56,.28,.16));
+    float path=clamp(abs(normal.z)+.26*(clouds-.5)+.18*(noise.b-.5),0.,1.);
+    float thickness=smoothstep(.36,1.,path)*mix(.58,1.31,clouds);
+    float fromRock=length(offset*vec2(1.+.24*(1.-smoothstep(181.,189.,time)),1.));
+    thickness*=mix(smoothstep(.92,1.13,fromRock),1.,smoothstep(.04,.42,length(vec2(yaw,pitch))));
+    float transmittance=exp(-material.r*thickness);
+    vec3 soot=vec3(.031,.016,.011)+noise.r*vec3(.044,.023,.016);
+    vec3 fines=vec3(.84,.61,.45)*(.69+.43*coarse.b+.15*noise.g);
+    pixel=vec4(mix(soot,fines,material.g),1.-transmittance);
+    return;
+  }
   if(type < 2.5) {
     vec3 detail = texture(turbulence,world*3.2+vec3(.07,time*.009,time*.006)).rgb;
     float billow = noise.r*.48+noise.g*.22+detail.g*.3;
@@ -324,6 +339,28 @@ function fillInstances(f, s) {
     const color = ember ? [charge,.29*charge,.047] : [.19,.095,.061];
     geometry.push([...lift(u,v,z,size),1,.58,1.5,angleOffset+age*.23,...color,1]);
   }
+  if (f>=181) {
+    const age=f-181;
+    const smooth=(lo,hi)=>{
+      const t=Math.min(1,Math.max(0,(age-lo)/(hi-lo)));
+      return t*t*(3-2*t);
+    };
+    // Pull dark material out of the recess into the rising, dispersing
+    // column. Glass dust slides down the post and peels towards the lens.
+    const drift=(s.wind-.5)*age*2.7;
+    const cloud=(u,v,rx,ry,z,density,glass=0)=>{
+      if(density>.003)volumes.push([...lift(u+drift,v,z,1),rx,ry,Math.min(rx,ry)*.39,0,density,glass,0,4]);
+    };
+    const soot=smooth(-2,5)*(1-smooth(17,34));
+    const powder=smooth(-3,3)*(1-smooth(11,34));
+    const latch=414+50*Math.exp(-.165*age);
+    cloud(204+2.22*age,latch-4,53+age*2.1,90+age*1.43,2.392,2.55*soot);
+    cloud(248+2.65*age,latch-32-age*1.8,54+age*2.28,85+age*1.64,2.448,1.04*soot);
+    cloud(235+age*4.7,latch+94+age*3.2,83+age*2.9,99+age*2.2,2.396,.56*powder,.94);
+    cloud(190+age*2.15,latch+94+age*3.8,54+age*1.3,78+age,2.414,.31*powder,.87);
+    cloud(185+age*4.7,latch-57-age*2.4,78+age*1.7,64+age*1.1,2.399,.29*powder,.67);
+    cloud(191,latch,66,119,2.375,.12*(1-smooth(0,6)),.95);
+  }
   volumes.sort((a,b)=>b[2]-a[2]);
   return {geometry,volumes};
 }
@@ -376,7 +413,7 @@ export async function createMeteor(api) {
 
   return function draw(s) {
     const f = Math.round(s.tapAge<4.3 ? 111+s.tapAge*24 : s.frame);
-    if (f<111 || f>212) return;
+    if (f<111 || f>214) return;
     const {geometry,volumes} = fillInstances(f,s);
     const before = gl.getParameter(gl.CURRENT_PROGRAM);
     const buffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
@@ -385,11 +422,11 @@ export async function createMeteor(api) {
     // runtime.begin establishes the shared depth, cull and blend defaults.
     bind(shader,s);
     gl.uniform1f(clock,f);
-    const [,x,y] = flight[f-111];
+    const [,x,y] = flight[Math.min(f,212)-111];
     const [,u,v] = plume[Math.min(impactFrame,f)-111];
     const length = Math.hypot(u-x,v-y);
     gl.uniform2f(direction,(u-x)/length,(v-y)/length);
-    gl.uniform4fv(rock,geometry[0].slice(0,4));
+    gl.uniform4fv(rock,f<=212?geometry[0].slice(0,4):[0,0,2,.1]);
     gl.activeTexture(gl.TEXTURE0);
     const originalSurface = gl.getParameter(gl.TEXTURE_BINDING_2D);
     gl.bindTexture(gl.TEXTURE_2D,clast);
@@ -403,9 +440,9 @@ export async function createMeteor(api) {
     gl.enable(gl.CULL_FACE);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    drawBatch([geometry[0]],true);
+    if(f<=212)drawBatch([geometry[0]],true);
     gl.disable(gl.BLEND);
-    drawBatch(geometry.slice(1));
+    drawBatch(f<=212?geometry.slice(1):geometry);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);

@@ -19,6 +19,29 @@ def surface(f):
 def base(f):
     return surface(f)
 
+# Refine bright flow features on the actual runtime lattice. Track
+# subpixel motion along both banks, discounting particles and occlusions.
+grid=np.stack(np.meshgrid(np.arange(640,dtype='f'),np.arange(288,dtype='f')),axis=-1)
+def register(src,ref,low):
+    def gather(fields):
+        return cv.resize(cv.GaussianBlur(fields,(9,9),2.25),(80,36),interpolation=cv.INTER_AREA)
+    image=np.dstack([ref,cv.Sobel(ref,cv.CV_32F,1,0,scale=.125),cv.Sobel(ref,cv.CV_32F,0,1,scale=.125)])
+    for i in range(4):
+        xy=grid+cv.resize(low,(640,288))
+        sample=cv.remap(image,xy,None,cv.INTER_LINEAR,borderMode=cv.BORDER_REPLICATE)
+        err=src-sample[:,:,0]
+        u,v=sample[:,:,1],sample[:,:,2]
+        # Robust weights keep the white-hot edges attached to their forks.
+        w=(.58+src*.004)/(1+(err/(34-4*i))**2)
+        a,b,c=cv.split(gather(cv.merge([u*u*w,u*v*w,v*v*w])))
+        x,y=cv.split(gather(cv.merge([u*err*w,v*err*w])))
+        a+=5
+        c+=5
+        den=a*c-b*b
+        off=cv.merge([(c*x-b*y)/den,(a*y-b*x)/den])
+        low+=.86*np.clip(off,-.92,.92)
+    return low
+
 def drift(f):
     if f in keys:
         return np.full((36,160,2),128,np.uint8)
@@ -35,6 +58,7 @@ def drift(f):
         # motion around the border of the independently animated rig.
         for k in range(2):
             low[:,:,k]=.68*low[:,:,k]+.32*cv.medianBlur(low[:,:,k],3)
+        low=register(src,base(ref),low)
         pair.append(np.clip(np.rint(low*4)+128,1,255).astype(np.uint8))
     return np.hstack(pair)
 

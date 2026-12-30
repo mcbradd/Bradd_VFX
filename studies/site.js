@@ -5,7 +5,7 @@ const studio=$('#studio'), canvas=$('#film')
 const {shots,names,order}=galleryEntry
 const details=[
   {
-    detail:'Follow the volcanic bomb across the lava river. Watch the glass hatch beside the astronaut as the rock strikes.',
+    detail:'The hatch is finally in place. Keep an eye on the volcano.',
     action:'Tap to launch a volcanic bomb. Drag to orbit the astronaut.'
   },{
     detail:'Follow the wave of light from the eye to the fins and tendrils. Below, a trail of bubbles marks the diver’s last few breaths.',
@@ -111,9 +111,10 @@ function createPacer(){
   return {accept,sample,reset}
 }
 const pacer=createPacer(), safeAreas=new Map()
-let profile='', areaLimit=1
+let profile='', areaLimit=1, slowWindows=0
 function resetTiming(){
   last=0
+  slowWindows=0
   pacer.reset()
 }
 function sizeStage(){
@@ -208,12 +209,16 @@ function loop(now){
   if(windowStats){
     if(index===3&&windowStats.upgrade)upgradeDue=true
     const floor=yaw||pitch?Math.max(.32,areaLimit*.56):.32
-    if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
+    // A transient stall during the take can trigger several backing
+    // buffer reallocations. Require sustained pressure before resizing.
+    slowWindows=windowStats.slow?slowWindows+1:0
+    const scaleDown=windowStats.slow&&(index!==0||!cinema||slowWindows>=2)
+    if(scaleDown&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
     if(windowStats.verified){
       safeAreas.set(profile,quality)
       if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
     }
-    const next=windowStats.slow?Math.max(floor,quality*.70):
+    const next=scaleDown?Math.max(floor,quality*.70):
       windowStats.recover?Math.min(areaLimit,quality*1.12):quality
     if(next!==quality){quality=next;sizeStage()}
   }
@@ -365,7 +370,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=81')
+    const {createStage,warmDriver}=await import('./stage.js?v=82')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -678,7 +683,9 @@ function startShot(play,automatic=false){
     wasPlaying=playing
     $('#player').append($('.processing'))
     $('#stage').append($('#divider'))
-    hintOrbit()
+    // Keep the glove release visible on small cinema screens.
+    if(index===0)hideGesture()
+    else hintOrbit()
   }
   stopSource()
   cinema=true

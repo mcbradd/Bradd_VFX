@@ -62,7 +62,7 @@ export function runtime(gl){
  async function texture(url){
    const chart=/^(suit-|basalt|atmosphere)/.test(url)
    const mip=!chart&&!url.includes('.png')&&!url.startsWith('heat.')
-   if((chart||url.startsWith('hatch-front.'))&&compact)url='compact/'+url
+   if((chart||url.startsWith('hatch-front.'))&&compact)url='compact/'+url.replace('?v=1','?v=2')
    const r=await fetch(new URL(url,import.meta.url))
    if(!r.ok)throw Error('Missing Ashfall texture '+url)
    const im=await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})

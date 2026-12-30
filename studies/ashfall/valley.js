@@ -191,8 +191,8 @@ void main(){
    c=clinker(chart);
    float hot=smoothstep(.30,.95,c.r)*smoothstep(.16,.51,c.r-c.b);
    vec3 trail=mix(tone(chart-speed*a),tone(chart-speed*b),abs(2.*a-1.));
-   c=mix(c,trail,heat*(.013+.095*flow));
-   c+=vec3(.23,.22,.06)*hot*(crust-.45);
+   c=mix(c,trail,heat*(.008+.063*flow));
+   c+=vec3(.17,.16,.05)*hot*(crust-.45);
    c*=mix(1.,.12+energy*1.36,hot);
    float spark=exp(-abs(frame-115.)*.114)+exp(-abs(frame-342.)*.08)+exp(-tapAge*2.);
    c+=vec3(.29,.105,.032)*spark*exp(-length(world-lift(mouth,8.6))*2.5)*normalLight;
@@ -229,9 +229,9 @@ export async function createValley(api,field){
  const {gl,program,bind,texture}=api
  const pipeline=program(vs,fs)
  const [rock,farBank,air,path,depth,drift]=await Promise.all([
-   texture('basalt-near.webp?v=1'),texture('basalt-far.webp?v=1'),texture('atmosphere.webp?v=1'),
+   texture('basalt-near.webp?v=2'),texture('basalt-far.webp?v=2'),texture('atmosphere.webp?v=1'),
    fetch(new URL('dolly.json?v=1',import.meta.url)).then(r=>r.json()),
-   texture('relief.png?v=1'),texture('advection.png?v=1')
+   texture('relief.png?v=1'),texture('advection.png?v=2')
  ])
  function grid(cols,rows,lo,hi){
    const vao=gl.createVertexArray()

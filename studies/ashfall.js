@@ -1,11 +1,11 @@
-import {runtime} from './ashfall/runtime.js?v=1'
+import {runtime} from './ashfall/runtime.js?v=2'
 import {createPerformer} from './ashfall/performer.js?v=1'
-import {createValley} from './ashfall/valley.js?v=1'
-import {createHatch} from './ashfall/hatch.js?v=1'
-import {createVent} from './ashfall/vent.js?v=1'
-import {createChips} from './ashfall/chips.js?v=1'
+import {createValley} from './ashfall/valley.js?v=2'
+import {createHatch} from './ashfall/hatch.js?v=2'
+import {createVent} from './ashfall/vent.js?v=2'
+import {createChips} from './ashfall/chips.js?v=2'
 import {createWake} from './ashfall/wake.js?v=1'
-import {createMeteor} from './ashfall/meteor.js?v=1'
+import {createMeteor} from './ashfall/meteor.js?v=2'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl)
