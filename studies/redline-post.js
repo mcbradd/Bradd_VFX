@@ -10,6 +10,7 @@ const fragment=`#version 300 es
 precision highp float;
 uniform sampler2D image,background,highlights;
 uniform int accumulate;
+uniform float aperture;
 in vec2 uv;
 layout(location=0) out vec4 pixel;
 layout(location=1) out vec4 lights;
@@ -171,7 +172,7 @@ void main(){
  // Low-frequency light is drawn only from the current exposure. The
  // wider lobe catches wet highlights without whitening the black floor.
  vec3 bloom=.133*glow(1.45)+.142*glow(2.65)+.065*glow(4.15);
- float radius=blurRadius();
+ float radius=blurRadius()*aperture;
  c=defocus(c,radius,texel);
  float reach=min(.088/texel.x,.18/texel.y);
  vec3 flare=2.35*streak(texel*vec2(.843,.538),reach)
@@ -397,6 +398,7 @@ export function createExposure(gl,batch,pose,rig={halfTrack:.982,radius:.348,hal
    gl.bindTexture(gl.TEXTURE_2D,null)
    gl.uniform1i(u.highlights,2)
    gl.bindFramebuffer(gl.FRAMEBUFFER,maskBuffer)
+   gl.uniform1f(u.aperture,Math.max(0,1-6*Math.hypot(controls.yaw||0,controls.pitch||0)))
    gl.uniform1i(u.accumulate,3)
    gl.drawArrays(gl.TRIANGLES,0,3)
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)

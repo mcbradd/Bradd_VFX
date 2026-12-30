@@ -4,7 +4,7 @@ import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlinePlayback, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=16'
 import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=33'
 import {fxLayers} from './redline-fx.js?v=25'
-import {createExposure} from './redline-post.js?v=10'
+import {createExposure} from './redline-post.js?v=11'
 
 // World coordinates are metres. The garage and the motorway are deliberately
 // oblique to each other. All cameras, including the one below the road, use
@@ -876,15 +876,25 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
    float track=abs(abs(bed.x+.06*bed.y)-.92);
    float drag=exp(-sq(track*4.2))*smoothstep(-4.,2.,bed.y)*(1.-smoothstep(3.,8.,bed.y));
    float sediment=n(vec3(bed*vec2(2.8,4.6),47.));
-   float chunks=n(vec3(bed*17.,51.));
+   // Sample through the volume obliquely so the silt has no square lattice.
+   vec3 earth=vec3(bed*17.,51.);
+   float inspect=smoothstep(.001,.14,length(orbit));
+   vec3 driftBed=vec3(dot(bed,vec2(3.7,2.2)),dot(bed,vec2(-2.7,4.1)),47.+dot(bed,vec2(1.5,-2.8)));
+   sediment=mix(sediment,.65*n(driftBed)+.35*n(driftBed.zxy*2.68),inspect);
+   vec3 soilPoint=vec3(dot(bed,vec2(15.,9.)),dot(bed,vec2(-9.,15.)),51.)+vec3(1.35*(sediment-.5),1.6*(bank-.5),dot(bed,vec2(9.,-12.)));
+   float chunks=n(earth);
+   chunks=mix(chunks,mix(n(soilPoint),n(soilPoint.yzx*2.37+4.),.32),inspect);
    float deposit=.68*wash+.37*drag+.24*bank+.34*sediment+.31*chunks+.12*grit;
    float clay=smoothstep(.76,1.09,deposit);
    float clods=smoothstep(.62,.83,chunks+.28*grain)*smoothstep(.56,.90,deposit);
    float cut=max(grooves,.78*drag*slit(track,.125,.05));
    float soil=max(clay,clods)*(1.-.72*cut)*(1.-smoothstep(13.,23.,range));
    // A low, dark lip under each lump and a wet highlight on the crown.
-   float lip=n(vec3(bed*17.+vec2(.22,.38),51.))-chunks;
-   float light=ambient*(.145+.36*grain+.19*grit+.26*chunks+.21*clods-1.3*lip);
+   vec3 offset=vec3(.22,.38,0.);
+   vec3 crown=soilPoint+offset;
+   float lip=mix(n(earth+offset),mix(n(crown),n(crown.yzx*2.37+4.),.32),inspect)-chunks;
+   float mineral=n(soilPoint.zxy*4.67)-.5;
+   float light=ambient*(.145+inspect*(.24*mineral+.065*grain)+.36*grain+.19*grit+.26*chunks+.21*clods-1.3*lip);
    vec3 silt=mix(vec3(.088,.057,.034),vec3(.29,.207,.135),sediment);
    c=mix(c,c*(.19-.14*clods)+silt*max(.018*ambient,light),soil);
  }

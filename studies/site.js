@@ -118,7 +118,9 @@ function sizeStage(){
   const area=cinema||opening?$('#stage'):studio
   const w=area.clientWidth,h=area.clientHeight
   if(!ready)galleryEntry.fit(index,opening,stillCamera)
-  const scaleFor=q=>Math.min(devicePixelRatio||1,2,Math.sqrt(budget*q/(w*h)),4096/w,4096/h)
+  const orbiting=!!(yaw||pitch)
+  const pixels=orbiting?Math.max(budget,Math.min(w*h,4200000)):budget
+  const scaleFor=q=>Math.min(devicePixelRatio||1,2,Math.sqrt(pixels*q/(w*h)),4096/w,4096/h)
   const fullScale=scaleFor(1)
   fullSize.width=Math.round(w*fullScale)
   fullSize.height=Math.round(h*fullScale)
@@ -130,7 +132,7 @@ function sizeStage(){
     profile=key
     quality=safeAreas.get(key)??areaLimit
   }
-  const scale=scaleFor(quality)
+  const scale=orbiting?fullScale:scaleFor(quality)
   const width=Math.round(w*scale), height=Math.round(h*scale)
   if(canvas.width!==width||canvas.height!==height){
     canvas.width=width
@@ -195,14 +197,16 @@ function loop(now){
   const windowStats=elapsed>0&&pacer.sample(elapsed)
   if(windowStats){
     if(index===3&&windowStats.upgrade)upgradeDue=true
-    if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
-    if(windowStats.verified){
-      safeAreas.set(profile,quality)
-      if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
+    if(!yaw&&!pitch){
+      if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
+      if(windowStats.verified){
+        safeAreas.set(profile,quality)
+        if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
+      }
+      const next=windowStats.slow?Math.max(.32,quality*.70):
+        windowStats.recover?Math.min(areaLimit,quality*1.12):quality
+      if(next!==quality){quality=next;sizeStage()}
     }
-    const next=windowStats.slow?Math.max(.32,quality*.70):
-      windowStats.recover?Math.min(areaLimit,quality*1.12):quality
-    if(next!==quality){quality=next;sizeStage()}
   }
   paint()
   if(ready&&playing)raf=requestAnimationFrame(loop)
@@ -348,7 +352,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage}=await import('./stage.js?v=65')
+    const {createStage}=await import('./stage.js?v=66')
     if(ticket!==token)return
     if(!stage){
       stage=createStage(canvas)
@@ -713,6 +717,7 @@ $('#switchMode').onclick=()=>setLabMode(!directing())
 $('#stepBack').onclick=()=>show(adjacent(-1))
 $('#stepForward').onclick=()=>show(adjacent(1))
 $('#restore').onclick=()=>{
+  pendingSize=true
   resetControls()
   render()
 }
@@ -797,6 +802,7 @@ function move(e){
   if(inspecting()&&!drag&&index!==0&&index!==1&&index!==3)return
   const rect=studio.getBoundingClientRect()
   if(drag){
+    pendingSize=true
     yaw=drag.yaw+(e.clientX-drag.x)*Math.PI*2/rect.width
     pitch=drag.pitch+(e.clientY-drag.y)*Math.PI/rect.height
   }else{
@@ -851,6 +857,7 @@ function orbitKey(e){
     default:return
   }
   e.preventDefault()
+  pendingSize=true
   if(!playing)render()
 }
 document.addEventListener('keydown',e=>{

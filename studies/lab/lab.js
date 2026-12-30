@@ -98,7 +98,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=boiler?import('./boiler.js?v=7'):id==='water'?import('./water.js?v=foam1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=boiler?import('./boiler.js?v=7'):id==='water'?import('./water.js?v=foam2'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(id==='fire'?true:id==='smoke'?false:id==='water'?renderer:id)
@@ -130,27 +130,34 @@ async function run(){
  const clay=mat(0xada9a5,0,.83),wire=new T.MeshBasicMaterial({wireframe:true,color:0x9de3ee})
  const bg=scene.background,black=new T.Color(0x0c0d0e)
  let scaleFactor=1,late=0,stable=0
+ const freeCamera=()=>!capture&&(yaw!==demo.angle||pitch!==demo.elev||zoom!==1)
  function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
- const limit=boiler?1240000:id==='fire'?780000:id==='water'&&matchMedia('(pointer: coarse)').matches?720000:1350000
- renderer.setPixelRatio(capture?1:scaleFactor*Math.min(boiler?Math.max(devicePixelRatio,1.25):devicePixelRatio,1.7,Math.sqrt(limit/(w*h))))
+ const inspecting=freeCamera()
+ const normalLimit=boiler?1240000:id==='fire'?780000:id==='water'&&matchMedia('(pointer: coarse)').matches?720000:1350000
+ const limit=inspecting?(matchMedia('(pointer: coarse)').matches?1440000:4200000):normalLimit
+ renderer.setPixelRatio(capture?1:(inspecting?1:scaleFactor)*Math.min(boiler?Math.max(devicePixelRatio,1.25):devicePixelRatio,1.7,Math.sqrt(limit/(w*h))))
  renderer.setSize(w,h,false);camera.aspect=boiler?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
  dirty=true
  }
  new ResizeObserver(resize).observe(canvas)
  function render(mode){
  scene.overrideMaterial=mode===1?clay:mode===2?wire:null
+ if(demo.sky)demo.sky.visible=mode===0
  scene.background=mode===0?bg:black
  world.visible=mode!==3
  if(id==='fire'||id==='smoke')fx.visible=mode!==1&&mode!==2
  if(demo.render)demo.render(renderer,camera,mode)
  else renderer.render(scene,camera)
+ if(demo.sky)demo.sky.visible=true
  scene.overrideMaterial=null;scene.background=bg;world.visible=fx.visible=true
  }
- let last=performance.now()
+ let last=performance.now(),wasInspecting=false
  function frame(now){
  const dt=Math.min(.075,(now-last)/1000);last=now
- if(active && !document.hidden){
+ const inspecting=freeCamera()
+ if(inspecting!==wasInspecting){wasInspecting=inspecting;resize()}
+ if(active && !document.hidden&&!inspecting){
   late=dt>.039?late+1:Math.max(0,late-1)
   stable=dt<.021?stable+1:0
   if(late>9&&scaleFactor>.57){scaleFactor=Math.max(.56,scaleFactor*.81);late=0;resize()}

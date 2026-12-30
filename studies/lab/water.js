@@ -170,6 +170,36 @@ export async function build(renderer){
  coast.flipY=false
  spume.wrapS=spume.wrapT=T.RepeatWrapping
  spume.anisotropy=4
+ // Keep the small HDR for lighting. Sample the visible coast directly,
+ // avoiding a low-resolution environment cubemap on the skyline.
+ const sky=new T.Mesh(new T.SphereGeometry(80,32,16),new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,
+  uniforms:{coastMap:{value:null},rotation:{value:new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationY(-scene.backgroundRotation.y))}},
+  vertexShader:`varying vec3 ray;
+  void main(){ray=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}`,
+  fragmentShader:`#include <common>
+  uniform sampler2D coastMap;
+  uniform mat3 rotation;
+  varying vec3 ray;
+  void main(){
+   vec2 uv=equirectUv(rotation*normalize(ray));
+   uv.y=clamp((uv.y-.375)/.375,.001,.999);
+   gl_FragColor=vec4(textureLod(coastMap,uv,0.).rgb*(6.*.66),1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`
+ }))
+ sky.visible=false
+ sky.frustumCulled=false
+ scene.add(sky)
+ const horizon=await loader.loadAsync('assets/coastal-horizon.webp').catch(()=>null)
+ if(horizon){
+  horizon.colorSpace=T.SRGBColorSpace
+  horizon.wrapS=T.RepeatWrapping
+  sky.material.uniforms.coastMap.value=horizon
+  scene.background=null
+  sky.visible=true
+ }
  const sun=key(0xffe4be,3.1,[3.4,6,-7],7)
  scene.fog=new T.FogExp2(0xb7cee1,.038)
  const mobile=matchMedia('(pointer: coarse)').matches
@@ -351,7 +381,7 @@ export async function build(renderer){
  }
  const m=shader(waves+`
  void main(){
-  wp=position;wp.y=field(wp.xz).x;
+  wp=position;wp.y=field(wp.xz).x*(1.-smoothstep(6.,16.,length(wp.xz)));
   gl_Position=clip=projectionMatrix*viewMatrix*vec4(wp,1.);
  }`,waves+lace+`
  uniform sampler2D base,depthMap,mirrorMap,rainMap,spume,coast,current,focused,column;
@@ -472,7 +502,7 @@ export async function build(renderer){
  const size=new T.Vector2(),clipPlane=[new T.Plane(V(0,1,0),.035)]
  let dynamic=false
  const previous=new T.Matrix4()
- return {target:V(0,.08,0),distance:4.48,angle:.13,elev:.46,
+ return {sky:horizon?sky:null,target:V(0,.08,0),distance:4.48,angle:.13,elev:.46,
  update(t,g,k,elapsed=t){
   const shift=s=>{
    const a=Math.max(0,s-18)

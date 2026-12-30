@@ -130,7 +130,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=28","models/finishes.js?v=6","space.js?v=12","models/loader.js?v=11"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=58","redline-light.js?v=1","redline-night.js?v=1","redline-rain.js?v=4","space.js?v=14","redline-motion.js?v=16","redline-car.js?v=33","redline-fx.js?v=25","redline-post.js?v=10"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=28","models/finishes.js?v=6","space.js?v=12","models/loader.js?v=11"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=59","redline-light.js?v=1","redline-night.js?v=1","redline-rain.js?v=4","space.js?v=14","redline-motion.js?v=16","redline-car.js?v=33","redline-fx.js?v=25","redline-post.js?v=11"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -138,7 +138,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=65').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=66').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -1016,7 +1016,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=71">
+  <script type="module" data-source="site.js?v=72">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1181,7 +1181,9 @@ function sizeStage(){
   const area=cinema||opening?$('#stage'):studio
   const w=area.clientWidth,h=area.clientHeight
   if(!ready)galleryEntry.fit(index,opening,stillCamera)
-  const scaleFor=q=>Math.min(devicePixelRatio||1,2,Math.sqrt(budget*q/(w*h)),4096/w,4096/h)
+  const orbiting=!!(yaw||pitch)
+  const pixels=orbiting?Math.max(budget,Math.min(w*h,4200000)):budget
+  const scaleFor=q=>Math.min(devicePixelRatio||1,2,Math.sqrt(pixels*q/(w*h)),4096/w,4096/h)
   const fullScale=scaleFor(1)
   fullSize.width=Math.round(w*fullScale)
   fullSize.height=Math.round(h*fullScale)
@@ -1193,7 +1195,7 @@ function sizeStage(){
     profile=key
     quality=safeAreas.get(key)??areaLimit
   }
-  const scale=scaleFor(quality)
+  const scale=orbiting?fullScale:scaleFor(quality)
   const width=Math.round(w*scale), height=Math.round(h*scale)
   if(canvas.width!==width||canvas.height!==height){
     canvas.width=width
@@ -1258,14 +1260,16 @@ function loop(now){
   const windowStats=elapsed>0&&pacer.sample(elapsed)
   if(windowStats){
     if(index===3&&windowStats.upgrade)upgradeDue=true
-    if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
-    if(windowStats.verified){
-      safeAreas.set(profile,quality)
-      if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
+    if(!yaw&&!pitch){
+      if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
+      if(windowStats.verified){
+        safeAreas.set(profile,quality)
+        if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
+      }
+      const next=windowStats.slow?Math.max(.32,quality*.70):
+        windowStats.recover?Math.min(areaLimit,quality*1.12):quality
+      if(next!==quality){quality=next;sizeStage()}
     }
-    const next=windowStats.slow?Math.max(.32,quality*.70):
-      windowStats.recover?Math.min(areaLimit,quality*1.12):quality
-    if(next!==quality){quality=next;sizeStage()}
   }
   paint()
   if(ready&&playing)raf=requestAnimationFrame(loop)
@@ -1411,7 +1415,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage}=await import('./stage.js?v=65')
+    const {createStage}=await import('./stage.js?v=66')
     if(ticket!==token)return
     if(!stage){
       stage=createStage(canvas)
@@ -1776,6 +1780,7 @@ $('#switchMode').onclick=()=>setLabMode(!directing())
 $('#stepBack').onclick=()=>show(adjacent(-1))
 $('#stepForward').onclick=()=>show(adjacent(1))
 $('#restore').onclick=()=>{
+  pendingSize=true
   resetControls()
   render()
 }
@@ -1860,6 +1865,7 @@ function move(e){
   if(inspecting()&&!drag&&index!==0&&index!==1&&index!==3)return
   const rect=studio.getBoundingClientRect()
   if(drag){
+    pendingSize=true
     yaw=drag.yaw+(e.clientX-drag.x)*Math.PI*2/rect.width
     pitch=drag.pitch+(e.clientY-drag.y)*Math.PI/rect.height
   }else{
@@ -1914,6 +1920,7 @@ function orbitKey(e){
     default:return
   }
   e.preventDefault()
+  pendingSize=true
   if(!playing)render()
 }
 document.addEventListener('keydown',e=>{

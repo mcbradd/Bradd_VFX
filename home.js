@@ -93,12 +93,13 @@ function draw(){
  if(dirty){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
-  const budget=w<650?680000:1400000
+  const orbiting=!!(yaw||pitch)
+  const budget=orbiting?(w<650?1370000:4200000):(w<650?680000:1400000)
   const fit=q=>Math.min(2,devicePixelRatio,Math.sqrt(budget*q/(w*h)),4096/w,4096/h)
   const full=fit(1)
   areaLimit=Math.max(.36,Math.min(1,w*h*full*full/budget))
   scale=Math.min(scale,areaLimit)
-  const ratio=fit(scale)
+  const ratio=orbiting?full:fit(scale)
   quality.width=Math.round(w*full);quality.height=Math.round(h*full)
   const width=Math.max(2,Math.round(w*ratio)),height=Math.max(2,Math.round(h*ratio))
   if(canvas.width!==width)canvas.width=width
@@ -122,7 +123,7 @@ function fallback(){
  attempt++;failed=true;live=false;canvas.classList.remove('active');sync()
 }
 function requestPose(){
- poseChanged=true
+ dirty=poseChanged=true
  if(live&&!raf&&!suspended())raf=requestAnimationFrame(frame)
 }
 function frame(now){
@@ -170,7 +171,7 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage,loadScene}=await import('./studies/stage.js?v=65')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=66')
   if(ticket!==attempt)return
   // Overlap module discovery with driver startup. Let Redline request
   // the mesh only after the scene and a working WebGL context exist.
