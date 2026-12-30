@@ -43,7 +43,7 @@ const directions=[
 const amount=$('#amount'),amountNames=['Lava flow','Approach','Trail length','Runoff','Pull','Gravity','Unfurl','Gimbal travel']
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let playing=!motion.matches, index=0, stage, ready=false, fallback=false
-let time=0, last=0, raf=0, pass=0, token=0, quality=1, timings=[], budget
+let time=0, last=0, raf=0, pass=0, token=0, quality=1, budget
 let x=0, y=0, toX=0, toY=0
 // Count visible Redline playback across visits to this stage. Its renderer
 // stays cached while the visitor browses other studies.
@@ -79,6 +79,41 @@ function hintOrbit(){
 }
 const inspecting=()=>!lab.hidden
 
+// Phase-lock to 60 Hz. On a 90 Hz display the gaps alternate between
+// one and two refreshes instead of always waiting for two.
+function createPacer(){
+  const period=1000/60
+  let due=0, count=0, total=0, late=0, stable=0
+  function reset(){
+    due=count=total=late=stable=0
+  }
+  function accept(now){
+    if(now+1<due)return false
+    if(!due||now-due>=period-1)due=now
+    due+=period
+    return true
+  }
+  function sample(ms){
+    total+=Math.min(ms,100)
+    if(ms>28)late++
+    if(++count<32)return
+    const slow=total>32*22||late>=8
+    const fast=total<32*18&&late<=1
+    const upgrade=total>32*19||late>=4
+    stable=fast?stable+1:0
+    const recover=stable===4
+    if(recover)stable=0
+    count=total=late=0
+    return {slow,recover,upgrade,verified:stable===3}
+  }
+  return {accept,sample,reset}
+}
+const pacer=createPacer(), safeAreas=new Map()
+let profile='', areaLimit=1
+function resetTiming(){
+  last=0
+  pacer.reset()
+}
 function sizeStage(){
   const area=cinema||opening?$('#stage'):studio
   const w=area.clientWidth,h=area.clientHeight
@@ -87,6 +122,14 @@ function sizeStage(){
   const fullScale=scaleFor(1)
   fullSize.width=Math.round(w*fullScale)
   fullSize.height=Math.round(h*fullScale)
+  // Scale from the actual pixel count when DPR caps the render budget.
+  areaLimit=Math.max(.32,Math.min(1,w*h*fullScale*fullScale/budget))
+  const key=[index,pass,cinema||opening,fullSize.width,fullSize.height,budget].join('/')
+  if(key!==profile){
+    resetTiming()
+    profile=key
+    quality=safeAreas.get(key)??areaLimit
+  }
   const scale=scaleFor(quality)
   const width=Math.round(w*scale), height=Math.round(h*scale)
   if(canvas.width!==width||canvas.height!==height){
@@ -104,10 +147,9 @@ function render(){
 }
 function loop(now){
   raf=0
-  if(!playing||!ready||document.hidden||$('dialog[open]')){last=0;return}
+  if(!playing||!ready||document.hidden||$('dialog[open]')){resetTiming();return}
+  if(!pacer.accept(now)){raf=requestAnimationFrame(loop);return}
   const elapsed=last?now-last:0
-  // Cap the work on fast-refresh displays and ignore hidden-tab gaps.
-  if(elapsed&&elapsed<15){raf=requestAnimationFrame(loop);return}
   last=now
   const delta=Math.min(elapsed,100)*.001*rate.valueAsNumber/100
   if(cinema){
@@ -121,19 +163,23 @@ function loop(now){
     redlineMs+=Math.min(elapsed,100)
     if(redlineMs>=15000)upgradeDue=true
   }
-  if(elapsed>0)timings.push(elapsed)
-  if(timings.length===32){
-    const median=timings.sort((a,b)=>a-b)[16]
-    if(index===3&&(median>19||timings[28]>29))upgradeDue=true
-    const next=median>37?Math.max(.32,quality*.70):median<21?Math.min(1,quality*1.12):quality
-    timings=[]
+  const windowStats=elapsed>0&&pacer.sample(elapsed)
+  if(windowStats){
+    if(index===3&&windowStats.upgrade)upgradeDue=true
+    if(windowStats.slow&&safeAreas.get(profile)>=quality)safeAreas.delete(profile)
+    if(windowStats.verified){
+      safeAreas.set(profile,quality)
+      if(safeAreas.size>64)safeAreas.delete(safeAreas.keys().next().value)
+    }
+    const next=windowStats.slow?Math.max(.32,quality*.70):
+      windowStats.recover?Math.min(areaLimit,quality*1.12):quality
     if(next!==quality){quality=next;sizeStage()}
   }
   render()
   raf=requestAnimationFrame(loop)
 }
 function wake(){
-  if(!raf&&ready){last=0;raf=requestAnimationFrame(loop)}
+  if(!raf&&ready){resetTiming();raf=requestAnimationFrame(loop)}
 }
 function syncPlay(){
   $('#prompt').textContent=fallback?'Compare the available stills or retry 3D for live controls.'
@@ -151,7 +197,9 @@ function syncPlay(){
   if(playing)wake()
 }
 function selectPass(n){
+  const changed=pass!==n
   pass=n
+  if(changed&&ready)sizeStage()
   $('#divider').hidden=n!==3||!ready
   for(const button of passButtons)button.setAttribute('aria-pressed',Number(button.dataset.pass)===n)
   intensity.disabled=pass===1||pass===4
@@ -243,10 +291,9 @@ async function show(i,update=true,launch=false,initialPass=0){
   $('#sequence').lastChild.textContent='Loading 3D…'
   ready=false
   resetControls()
-  quality=1
+  profile=''
   budget=matchMedia('(pointer:coarse)').matches?1370000:2620000
-  timings=[]
-  last=0
+  resetTiming()
   studio.classList.remove('ready')
   studio.style.setProperty('--focus',shot.focus+'%')
   $('#title').textContent=$('#breakTitle').textContent=shot.name
@@ -341,6 +388,7 @@ function setLabMode(live,view=0){
 function inspect(open,live=false){
   hideGesture()
   if(open)previousFocus=live?$('#explore'):$('#inspect')
+  if(lab.hidden===open)resetTiming()
   lab.hidden=!open
   studio.classList.toggle('inspecting',open)
   setLabMode(open&&live&&!fallback)
@@ -572,7 +620,7 @@ function startShot(play,automatic=false){
   resetControls()
   elapsed=0
   origin=clock()
-  last=0
+  resetTiming()
   playing=play
   if(index===3){
     muted=isMuted()
@@ -676,6 +724,7 @@ $('#prev').onclick=()=>show(adjacent(-1))
 $('#next').onclick=()=>show(adjacent(1))
 window.addEventListener('hashchange',()=>show(galleryEntry.resolve().id,false))
 document.addEventListener('visibilitychange',()=>{
+  resetTiming()
   if(document.hidden){if(cinema)pauseShot()}
   else wake()
 })
