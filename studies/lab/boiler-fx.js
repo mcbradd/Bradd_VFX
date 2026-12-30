@@ -221,6 +221,27 @@ Layer hearth(){
 }
 
 
+// The fast twin vents merge overhead. Share the retarded valve and
+// crown bleed envelopes with the wet volume so seeking reproduces each roll.
+float reliefFlow(float height){
+ return smoothstep(7.48,9.52,t)*(1.-smoothstep(9.1,10.7,t-.27*height));
+}
+vec2 reliefAxis(float height){return vec2(-.11*height,.73);}
+const vec2 rearAxis=vec2(.31,-1.88);
+
+// Backtrace a rising jet into an outward sheet and a descending lip.
+// xy carries the lateral displacement, z the lift and w the clear core.
+vec4 impact(vec2 delta,float roof,float power,float phase){
+ float radius=length(delta);
+ float wave=phase-5.6*radius-2.1*roof;
+ float ring=exp(-sq((radius-.79-.12*sin(wave))*2.3));
+ float core=exp(-3.4*dot(delta,delta));
+ float roll=ring*(.68+.32*cos(wave));
+ vec2 sweep=delta*(core*1.9+roll*(.63-.68*roof))
+           +vec2(-delta.y,delta.x)*roll*.29*sin(wave);
+ return power*vec4(sweep,.49*core-.34*roll,core);
+}
+
 // The flue turns into a radial ceiling jet. Advect the compression wave
 // through the throat, then roll its edge back underneath the roof layer.
 Layer stack(){
@@ -229,8 +250,9 @@ Layer stack(){
  vec2 s=segment(vec3(-3.95,4.72,-4.96),vec3(4.26,6.25,2.66));
  if(s.y<=s.x)return gas;
  float ds=max(.042,(s.y-s.x)/mix(23.,38.,quality));
- float spread=1.26+2.02*smoothstep(7.65,12.21,t);
+ float spread=1.28+2.72*smoothstep(6.44,11.7,t);
  float decay=1.-smoothstep(.05,.51,age);
+ float steam=sat(controls.x)*decay*(.87+.13*drive.y);
  float poolLight=smoothstep(9.48,11.06,t)*(1.-smoothstep(12.23,13.9,t)*.084)*decay;
  for(int i=0;i<38;i++){
   float dist=s.x+ds*(float(i)+jitter);
@@ -239,8 +261,20 @@ Layer stack(){
   vec3 q=localRo+dist*localRd-flue;
   float h=max(q.y,0.);
   vec2 axis=p.xz-flue.xz;
+  float roof=6.25-p.y;
+  if(length(axis)>spread+.65)continue;
+  float height=p.y-3.3;
+  float travel=height*(.039+.017*height);
+  float fast=1.-smoothstep(7.42,7.856,t-travel);
+  vec2 center=mix(reliefAxis(height),vec2(-.105,.83),fast);
+  vec4 wake=impact(p.xz-center,roof,fast+.89*reliefFlow(height),8.7*(t-travel))
+           +impact(p.xz-rearAxis,roof,.72*smoothstep(4.25,6.13,t),6.3*t);
+  wake*=steam;
+  // The rupture sends a wider pulse up to the roof after the valve jets die.
+  float shock=smoothstep(.08,.3,age)*(1.-smoothstep(.34,.95,age));
+  wake+=impact((p.xz-vec2(1.42,.8))*.62,roof,shock*sat(controls.z),age*14.);
+  axis-=wake.xy;
   float r=length(axis);
-  if(r>spread+.46)continue;
   float pulse=t-.46*h;
   float chuff=.51+.33*sin(10.4*pulse)+.15*sin(16.3*pulse);
   float width=.299+h*(.245+.263*chuff);
@@ -248,22 +282,29 @@ Layer stack(){
   float turn=smoothstep(.37,1.24,r);
   // Use radius as the streamwise coordinate after the bend. The material
   // at the roof travels faster than the returning underside.
-  float roof=6.25-p.y;
   vec3 flowPos=vec3(axis.x,.68*h,axis.y);
   vec3 radial=vec3(roof,.48*r+.21*roof,axis.y+.17*axis.x);
   vec3 advect=mix(flowPos,radial,turn)-vec3(.0,.69*t,.0);
+  advect-=vec3(wake.x,wake.z,wake.y);
   vec4 n=eddy(.194*advect);
+  float shear=length(wake.xyz);
+  advect+=.48*shear*n.xyz;
   vec4 f=eddy(.61*advect+.156*n.xyz);
   float textureWeight=.79+.4*n.a+.19*f.a;
   float throat=(1.-smoothstep(.78,1.16,outlet-(.08+.213*h)*(n.a+.43*f.a)))*
     smoothstep(-.029,.038,q.y)*smoothstep(5.8,6.36,pulse)*decay;
   float head=spread-r+.53*n.a+.29*f.a;
   float rim=exp(-sq((head-.44)*1.84));
-  float depth=.789+.09*rim+.768*n.y+.18*f.a;
+  float depth=.55+.45*smoothstep(6.32,10.6,t)+.13*rim+.65*n.y+.23*f.a;
+  depth+=shear*(.45*f.y+.29*n.a)-wake.z;
   float cap=smoothstep(-.24,.54,head)*smoothstep(-.18,.37,depth-roof)*
-    smoothstep(6.23,7.65,t)*smoothstep(.56,1.14,r)*(1.-.93*smoothstep(.32,1.46,axis.y));
+    smoothstep(6.23,7.65,t)*smoothstep(.24,.72,r)*(1.-smoothstep(2.47,3.12,axis.y));
   float black=throat*(13.6+6.4*chuff);
-  float bank=cap*(1.542+.73*rim);
+  // Thin, overturning edges catch the fixture through the steam.
+  float fringe=exp(-sq(4.1*(depth-roof+.16*f.a)))*sat(.76+n.z+.62*f.a);
+  float packedSoot=smoothstep(.01,.64,depth-roof+.24*f.a);
+  black+=cap*(1.22+2.85*packedSoot);
+  float bank=cap*(.48+.54*rim+.65*shear);
   // Light enters the rolling layer from the rim fixture beside the
   // jacket. Model a shorter path through the entrained outer folds.
   float fold=smoothstep(.7,1.28,outlet+.09*f.a-.072*n.y)*smoothstep(.06,.52,h);
@@ -280,13 +321,17 @@ Layer stack(){
   float packet=.62+.32*sin((along+.51*roof)*7.8-8.55*t+.64*f.a);
   float sheet=terrace*(1.-smoothstep(.315,.672,skin))*decay*packet*smoothstep(6.6,7.82,t);
   black+=sheet*9.21*smoothstep(.35,1.,along);
-  bank+=curl*2.61;
+  bank+=curl*.85;
+  float displaced=1.-.95*smoothstep(.14,.93,wake.w+.34*shear*f.a);
+  black*=displaced;
+  bank*=displaced;
   if(black+bank<.00001)continue;
   float shade=.71+.54*n.a+.23*f.a-.19*roof;
   vec3 ash=vec3(.002,.003,.003)*(.66+.42*textureWeight);
   ash+=vec3(.019,.022,.021)*fold*(.24+.72*chuff+.36*packet);
   vec3 light=vec3(.151,.131,.104)*mix(.39,.84,smoothstep(9.5,10.7,t))*max(.18,shade)*(.78+.24*rim);
   light+=vec3(.66,.653,.606)*curl*sat(.71+.41*n.y+.3*f.a);
+  light+=vec3(.34,.32,.29)*fringe*(.38+1.82*shear);
   light+=vec3(.56,.177,.036)*drive.w;
   vec3 color=mix(light,ash,black/max(.001,bank+black));
   sampleGas(gas,color,(bank+black)*textureWeight*ds*controls.y,dist);
@@ -328,10 +373,10 @@ Layer condensate(){
   vec3 q=p+turbulence;
   float textureWeight=sat(.68+.79*n.a+.38*f.a);
   float height=max(0.,p.y-3.3);
-  vec2 valve=q.xz-vec2(-.11*height,.73);
-  vec2 rear=q.xz-vec2(.31,-1.88);
+  vec2 valve=q.xz-reliefAxis(height);
+  vec2 rear=q.xz-rearAxis;
   float top=sat(1.-dot(rear,rear)/sq(.231+.15*height));
-  float reliefGas=sat(1.-dot(valve,valve)/sq(.19+.17*height))*relief*(1.-smoothstep(9.1,10.7,t-.27*height));
+  float reliefGas=sat(1.-dot(valve,valve)/sq(.19+.17*height))*reliefFlow(height);
   vec2 shoulder=q.xz-vec2(1.066+.029*height,1.302-.139*height);
   float mist=sat(1.-dot(shoulder,shoulder)/sq(.302+.092*height))*smoothstep(9.58,13.38,t-.09*height);
   vec3 vent=attached+turbulence*vec3(.83,1.,.73);

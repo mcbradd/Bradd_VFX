@@ -22,7 +22,7 @@ export function soundtrack(video,playButton,position,playing,live,pause){
    video.pause()
    return
   }
-  if(!video.hasAttribute('src'))video.src='smoke.mp4?v=pressure5'
+  if(!video.hasAttribute('src'))video.src='smoke.mp4?v=pressure6'
   if(video.paused&&Math.abs(video.currentTime-position())>.002)video.currentTime=position()
   video.play().catch(err=>{
    if(token!==request||!playing()||err.name==='AbortError')return
