@@ -14,7 +14,7 @@ export async function metals(){
  const loader=new T.TextureLoader()
  const [stone,iron,casting,tooling,oxide,dial,enamel]=await Promise.all([
   surface('damaged_concrete_floor',11,0x68645f),surface('rusty_metal_02',1.3,0x655f58),
-  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure2':'')))
+  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure3':'')))
  ])
  for(const tex of [casting,tooling,oxide,dial,enamel]){
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
@@ -55,10 +55,10 @@ export async function metals(){
      float shade=smoothstep(-1.14,-.57,bank.y)*(1.-smoothstep(.32,.93,bank.y));
      diffuseColor.rgb*=.29+.71*shade;
      float opening=smoothstep(-.66,.38,bank.x)*recess;
-     vec3 wash=vec3(.116,.107,.082)*opening;
+     vec3 wash=vec3(.108,.08,.063)*opening;
      float reflection=exp(-1.84*abs(bank.y+.27))*smoothstep(-.92,-.33,bank.x)
        *(1.-smoothstep(-.48,.15,bank.x));
-     wash+=vec3(.33,.153,.034)*spill*reflection;
+     wash+=vec3(.42,.127,.022)*spill*reflection;
      totalEmissiveRadiance+=wash*(.43+.57*seam)*(.092+diffuseColor.r*23.);
     }
     // Soft light escaping underneath the door onto the service wall.
@@ -126,15 +126,15 @@ export async function metals(){
    outgoingLight*=.16+.53*smoothstep(-.01,.28,clearance)+.31*smoothstep(.06,1.,clearance);
    #include <opaque_fragment>`)
  }
- const bankIron=cast(0x87817a,.67,1.04,.15)
+ const bankIron=cast(0x67635f,.78,.83,.21)
  bankIron.onBeforeCompile=s=>{
   s.uniforms.spill=spill
   s.fragmentShader='uniform float spill;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    // Broad return from the opposite side of the room on the shoulders
    // of the two tees. The underside of the manifold stays in shadow.
    vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
-   float bounce=.012+.88*smoothstep(-.4,.9,nWorld.y);
-   outgoingLight+=bounce*(vec3(.03,.027,.021)+spill*vec3(.026,.013,.004));
+   float bounce=.006+.85*smoothstep(.15,.96,nWorld.y);
+   outgoingLight+=bounce*(vec3(.034,.031,.029)+spill*vec3(.026,.013,.004));
    #include <opaque_fragment>`)
  }
  const plate=cast(0x434245,.82,.94,.26)

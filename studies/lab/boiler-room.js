@@ -1,5 +1,5 @@
 import {T,mesh,rand} from './common.js'
-import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure2'
+import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure3'
 const {PI}=Math
 
 function stanchion(root,m,x,z,yaw=0){
@@ -100,22 +100,22 @@ function walls(m){
  run(leftParts,4.766,5.36,.266,.106,1.781)
  pipe([[.117,0,.191],[.117,3.91,.191],[2.566,3.91,.191],[2.566,1.463,.191],[5.776,1.463,.191],[5.776,1.463,-.025]],.031,m.steel,leftParts)
  // Pipe returns and a pull box on the far wall, visible through the steam.
- const r=rearParts
+ const r=pivot(-.498,0,0,rearParts)
  pipe([[-.95,1.566,-.041],[-.95,1.566,.267],[-.95,5.442,.267],[3.06,5.442,.267],[3.06,5.442,7.72],[2.916,5.442,7.72]],.071,m.steel,r)
- pipe([[-1.96,3.292,-.034],[-1.96,3.292,.29],[1.273,3.292,.29],[1.273,1.711,.29],[2.12,1.711,.29],[2.12,0,.29]],.087,m.cool,r)
- for(const y of [1.91,2.28,3.035])stem(.118,.069,m.steel,1.273,y,.29,r)
- shaft(.106,.21,m.cool,1.273,2.096,.4,r)
- shaft(.045,.251,m.steel,1.273,2.096,.515,r)
- wheel(.172,m,1.273,2.096,.655,r)
- for(const [x,y] of [[.807,1.99],[.473,1.432],[2.12,.818]]){
-  pipe([[x,3.291,-.034],[x,3.291,.161],[x,y,.161],[x+.19,y,.161],[x+.19,y-.29,.161],[3.31,y-.29,.161],[3.31,y-.29,-.049]],.029,m.steel,r)
+ pipe([[-1.96,3.836,-.034],[-1.96,3.836,.29],[1.273,3.836,.29],[1.273,1.984,.29],[2.12,1.984,.29],[2.12,0,.29]],.087,m.cool,r)
+ for(const y of [2.17,2.77,3.46])stem(.118,.069,m.steel,1.273,y,.29,r)
+ shaft(.106,.21,m.cool,1.273,2.526,.4,r)
+ shaft(.045,.251,m.steel,1.273,2.526,.515,r)
+ wheel(.172,m,1.273,2.526,.655,r)
+ for(const [x,y] of [[.807,2.28],[.473,1.76],[2.12,.818]]){
+  pipe([[x,3.835,-.034],[x,3.835,.161],[x,y,.161],[x+.19,y,.161],[x+.19,y-.29,.161],[3.31,y-.29,.161],[3.31,y-.29,-.049]],.029,m.steel,r)
   for(const s of [x+.39,2.989])bar(.06,.145,.144,m.cool,s,y-.29,.082,r)
  }
  pipe([[1.31,.516,-.042],[1.31,.516,.18],[2.13,.516,.18],[2.13,.516,-.045]],.036,m.cool,r)
  for(const y of [.08,.55,1.03,1.35])stem(.116,.067,m.steel,2.12,y,.29,r)
- bar(.339,.434,.167,m.plate,.832,1.956,.097,r)
- bar(.303,.386,.026,m.steel,.832,1.956,.19,r)
- for(const x of [.721,.943])for(const y of [1.813,2.099])rivet(.018,m.cool,x,y,.211,r)
+ bar(.339,.434,.167,m.plate,.832,2.336,.097,r)
+ bar(.303,.386,.026,m.steel,.832,2.336,.19,r)
+ for(const x of [.721,.943])for(const y of [2.193,2.479])rivet(.018,m.cool,x,y,.211,r)
  for(const wall of [front,right]){
   const g=pivot(0,0,0,wall)
   for(const x of [-2.82,2.82])run(g,x,4.7,.357,.118,1.61)
@@ -182,7 +182,15 @@ export function foundry(m){
  shaft(.046,.217,m.cool,-.222,1.522,0,post).rotation.y=-PI/2
  wheel(.169,m,-.32,1.522,0,post).rotation.y=-PI/2
  pipe([[.106,0,-.267],[.106,5.527,-.267],[.106,5.527,-8.03]],.081,m.steel,post)
- footings(root,m)
+ // The heavy tank screens the cradle from the unshadowed wall light.
+ const bed=m.graphite.clone()
+ bed.color.setHex(0x1e1e1f)
+ bed.roughness=1.41
+ bed.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',
+   'outgoingLight*=.33;\n#include <opaque_fragment>')
+ }
+ footings(root,{...m,cool:bed,graphite:bed,steel:m.graphite})
  batch(root);batch(post);batch(rafters)
  return {practical:hall.practical,cutaway(camera){
   hall.cutaway(camera)

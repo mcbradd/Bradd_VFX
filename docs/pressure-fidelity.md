@@ -89,3 +89,57 @@ Run [compare-pressure.py](../tools/compare-pressure.py) with the private referen
 ## Next gap at 335
 
 The expanding gas first fills too much of the gap under the drum and then hides the floor. The four close pieces also have too little contrast against the rolls. [Treuille et al., Keyframe Control of Smoke Simulations](https://grail.cs.washington.edu/projects/smokeControl/) fit simulation controls to keyframes in overlapping intervals. For this analytic renderer, fit a small set of world-space positions, extents and extinction terms against the first two lobes, the advancing front and the cooling cloud. Use bounded perturbations with the same volume shader. No fluid solver or adjoint derivatives are required. Check intermediate frames, all 27 bright-area errors and the first and last flash frames after fitting. Keep the work in scene space so it survives an orbit. Do not ship reference pixels or depend on a previous draw.
+
+## Second pass
+
+The next take uses the same acceptance test. First fit the two blast fronts, then adjust the earlier streams and the camera against the new geometry. Keep all model fits local and the reference private.
+
+* Test the impact, expanding fronts and cooling smoke in overlapping windows. Vary the roll origins and radii, transition times, extinction and light return in small bounded steps. Score RGB error, brightness, and the area and position of bright pixels. Use the same radius for the advancing roll and its shadow. Leave light around a fast-moving fragment at the edge of its blur, preserving a darker center where its depth obscures the flash.
+* Keep the opening rail fixed. Inspect the three glass rims, stems, handwheel axes and socket heights. The lamp should remain visible at the far end of the narrow steam cone. Fit the pressure-dependent direction and downstream density before adjusting the second pulse at the grate.
+* The first pass shows too little floor near frame 333. Adjust the final rail against the position of the stack lip, rim, left gauge bank and both lamps. Retest the rolling smoke and flying metal after changing the angle.
+* The wide shot costs more on the first pass. Bound the three side releases, crown mist and grate updraft before sampling the 3D field. Keep the moving shell and free gas in their respective coordinate spaces. Recheck both direction changes and orbit for clipped streams.
+
+At frame 333 on the 944 pixel gate the rear valve was around (834, 340) instead of (790, 307). The lower rear pipe was about 45 pixels too low. Raise the pipe and handwheel together, keep the return fittings joined, and check the lamp and valve from the back. The saddle receives direct light through the cylinder from the simulated wall bounce. Darken the occluded castings while preserving reflections on the wet floor. Compare the rear wall, base, joint and debris again at the same times.
+
+
+### Second capture
+
+Both masters have 361 frames. The original stereo packet sequence and cue tracks match. The flash begins at 334 and peaks at 340. Bright-area error is 2.00 percentage points RMS, with a maximum of 4.19. The more localized flash improves image error at the expense of some area agreement.
+
+| Region | Mean RGB error, % | Worst, % | Frame |
+| --- | ---: | ---: | ---: |
+| Whole take | 7.94 | 13.37 | 335 |
+| First gauge | 5.14 | 5.86 | 4 |
+| Receding gauges | 6.15 | 8.04 | 38 |
+| Focus pull | 8.55 | 10.68 | 76 |
+| Relief stream | 8.10 | 10.95 | 79 |
+| Furnace surges | 7.93 | 10.24 | 188 |
+| Drum and fittings | 7.01 | 7.66 | 182 |
+| Chimney plume | 7.52 | 9.09 | 272 |
+| Ceiling bank | 6.84 | 7.92 | 273 |
+| Rising exhaust | 8.22 | 10.00 | 307 |
+| Jacket and seam | 8.71 | 10.77 | 333 |
+| Lit rear wall | 7.59 | 8.12 | 321 |
+| Base and floor | 6.56 | 6.83 | 303 |
+| Flash and lobes | 11.28 | 14.14 | 335 |
+| Airborne debris | 8.90 | 9.66 | 346 |
+| Cooling rolls | 10.01 | 11.76 | 347 |
+
+Use `--recoil --strict` on the two masters to include the rocking check. The tracker uses [OpenCV pyramidal Lucas–Kanade optical flow](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html). It takes the median horizontal displacement of a 3 × 3 set of tracks per landmark, removes displacement interpolated between the two lamps, and detrends the residual. It averages the flue's two edges before measuring peak-to-peak movement. The marks are specific to frame 333 of the revised camera and the film. Pick them again for other viewpoints. Smoke, low contrast, changing reflections and compression can move a tracked patch independently of the steel. This check estimates visible motion, with no claim of millimetre precision.
+
+| Moving part | Film, px | Render, px | Difference, % |
+| --- | ---: | ---: | ---: |
+| Front wheel | 3.527 | 3.432 | 2.68 |
+| Crown wheel | 3.084 | 2.926 | 5.10 |
+| Flue | 3.898 | 4.143 | 6.29 |
+| Low wheel | 1.564 | 1.617 | 3.40 |
+| Rear wheel | 1.983 | 1.528 | 22.92 |
+
+The second capture misses the 5% target in every region and at three of the five moving features. The rendered rear wall is still worse than the original take. The opening gauge averaged 4.86% in a browser diagnostic and 5.14% on the distributed movie. Use the encoded measurement for acceptance. Do not infer the accuracy of hidden surfaces from a single view.
+
+## Next checks
+
+1. At 335 the first tongues read as separate round sources of light. The film has a luminous crescent below the front rim, distinct dark centres in the growing rolls and a floor reflection extending toward the camera. Test a fast skirt of hot gas joined to the main flow and a view-dependent scattering term on the shell of soot. Let the radiation from the hot cavity fall off through the rolls. Verify that the rear wall and risers still occlude the volume, the peak stays at 340 and the bright area does not overshoot.
+2. At 350–360 the rolls close across the middle too soon. The silhouette of a peeled section should remain visible behind a moving channel of gas. Keep the free space tied to the lifting metal and inspect both the opening and the backs of the sections.
+3. Refit the five measured strokes by adjusting the translation and rotation of the whole vessel and the flex of the stack. Check the front, rear and low wheel together on the encoded movie. Verify that the lowest detached piece stays above the slab.
+4. Check the first valve bank at full and half resolution, keep the far wall visible during the focus transfer and remeasure the dark frames. Check that the upper steam at 333 retains distinct billows behind the flue and in front of the side vents.

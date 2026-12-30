@@ -1,6 +1,6 @@
 import {T,V,tau,mesh,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease,geometry} from './boiler-metal.js?v=pressure2'
-import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure2'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease,geometry} from './boiler-metal.js?v=pressure3'
+import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure3'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
 const blackbody=()=>new T.MeshBasicMaterial({color:0x000000})
@@ -57,7 +57,7 @@ function firebox(root,m,coals,glow){
  shaft(.044,.115,m.steel,1,-.008,0,hatch)
  // Embedded refractory and an irregular bed of coke, with gaps to the radiant floor.
  bar(.891,.012,.987,coals,0,-.329,1.765,door)
- const clinkers=new T.DodecahedronGeometry(1)
+ const clinkers=new T.DodecahedronGeometry(1,1)
  for(let i=0;i<158;i++){
   const x=rand()*.804-.402,z=1.384+rand()*.813,r=.016+rand()**3*.07
   const o=mesh(clinkers,i%7?m.slag:coals,x,-.324+.28*r+(2.19-z)*.087,z,door)
@@ -360,11 +360,12 @@ function bendingSkin(group,sign,mid,radius){
   child.geometry.computeBoundingSphere()
   child.geometry.boundingSphere.radius+=.38
  }
- let previous=0
+ let previous=0,previousCurl=0
  return (age,preload)=>{
   const curl=ease(0,.172,age)
   const bend=.039*preload+curl*(sign>0?.034:.107)*(.97+.14*sin(9*mid)+.44*sin(age*19)*Math.exp(-age*3))
-  if(previous===bend)return
+  if(previous===bend&&previousCurl===curl)return
+  previousCurl=curl
   previous=bend
   const lift=sign*.49*curl
   for(const {position,normal,rest,basis,profile} of streams){
@@ -484,11 +485,11 @@ function debris(m){
   pos.setZ(i,pos.getZ(i)-.14+.34*x*x+.25*x*y)
  }
  fold.computeVertexNormals()
- const clinker=new T.DodecahedronGeometry(1)
+ const clinker=new T.DodecahedronGeometry(1,1)
  const points=clinker.attributes.position
  for(let i=0;i<points.count;i++){
   const x=points.getX(i),y=points.getY(i),z=points.getZ(i)
-  const q=.99+.19*sin(9*x+3*y+5*z)
+  const q=.97+.142*sin(9*x+3*y+5*z)+.062*cos(8*y+4*x)
   points.setXYZ(i,q*x,q*y,q*z)
  }
  clinker.computeVertexNormals()

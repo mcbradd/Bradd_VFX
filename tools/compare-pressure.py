@@ -63,14 +63,68 @@ def compare(ref, test):
                 bright_area_rms=float(np.sqrt(np.mean((a['bright']-b['bright'])**2))),
                 bright_area_worst=float(np.max(np.abs(a['bright']-b['bright']))))
 
+# Mark the two lamps, front and crown wheels, both stack edges, low and rear
+# wheels on frame 333. These points are specific to the two directed cameras.
+FILM_MARKS = [(293,208), (679,169), (402,259), (419,163), (465,88), (505,88), (527,417), (634,227)]
+RENDER_MARKS = [(287,193), (703,155), (404,253), (433,164), (482,90), (532,90), (539,408), (637,251)]
+
+
+def track_recoil(path, marks):
+    video = cv2.VideoCapture(str(path))
+    try:
+        video.set(cv2.CAP_PROP_POS_FRAMES, 318)
+        gray = []
+        for _ in range(16):
+            ok, frame = video.read()
+            if not ok:
+                raise RuntimeError(f'Cannot decode the recoil in {path}')
+            small = cv2.resize(frame, (944, 536), interpolation=cv2.INTER_AREA)
+            gray.append(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY))
+    finally:
+        video.release()
+    pts = np.float32([(x+dx, y+dy) for x, y in marks
+                      for dx in (-6, 0, 6) for dy in (-6, 0, 6)])
+    seen = np.ones(len(pts), dtype=bool)
+    tracks = [pts[:, 0].copy()]
+    for i in range(15, 0, -1):
+        pts, status, _ = cv2.calcOpticalFlowPyrLK(
+            gray[i], gray[i-1], pts, None, winSize=(31, 31), maxLevel=2)
+        seen &= status.ravel().astype(bool)
+        tracks.append(pts[:, 0].copy())
+    if seen.reshape(-1, 9).sum(axis=1).min() < 5:
+        raise RuntimeError('Too few stable tracks. Check the frame 333 landmarks.')
+    x = np.stack(tracks[::-1])
+    x -= x[-1].copy()
+    x[:, ~seen] = np.nan
+    x = np.nanmedian(x.reshape(16, -1, 9), axis=2)
+    q = (np.array(marks)[:, 0]-marks[0][0]) / (marks[1][0]-marks[0][0])
+    relative = x - (1-q)*x[:, :1] - q*x[:, 1:2]
+    t = np.arange(len(x))
+    motion = relative - np.column_stack([np.polyval(np.polyfit(t, y, 1), t) for y in relative.T])
+    strokes = [motion[:, 2], motion[:, 3], motion[:, 4:6].mean(axis=1), motion[:, 6], motion[:, 7]]
+    return np.ptp(strokes, axis=1)
+
+
+def compare_recoil(reference, candidate):
+    a = track_recoil(reference, FILM_MARKS)
+    b = track_recoil(candidate, RENDER_MARKS)
+    labels = ['front wheel', 'crown wheel', 'flue', 'low wheel', 'rear wheel']
+    return {label: dict(film=float(x), render=float(y), error=float(abs(y-x)*100/x))
+            for label, x, y in zip(labels, a, b)}
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('reference', type=Path)
     parser.add_argument('candidate', type=Path, nargs='?', default=Path('studies/lab/smoke.mp4'))
     parser.add_argument('--json', type=Path)
+    parser.add_argument('--recoil', action='store_true',
+                        help='also track the current frame 333 landmarks on both masters')
     parser.add_argument('--strict', action='store_true', help='exit 1 on any image miss or wrong flash frame')
     args = parser.parse_args()
     summary = compare(decode(args.reference), decode(args.candidate))
+    if args.recoil:
+        summary['rocking'] = compare_recoil(args.reference, args.candidate)
     if args.json:
         args.json.write_text(json.dumps(summary, indent=2)+'\n', encoding='utf8')
     print('Region                 pixel   worst frame   color  contrast    edge  temporal')
@@ -86,5 +140,12 @@ if __name__ == '__main__':
     fail = (len(misses) > 0 or summary['bright_area_worst'] >= 5 or
             summary['candidate'] != summary['reference'])
     print('Image gate', 'FAIL' if fail else 'PASS', f'({len(misses)}/{len(REGIONS)} regions outside tolerance)')
+    if args.recoil:
+        print('Peak-to-peak motion       film  render  error %')
+        for name, row in summary['rocking'].items():
+            print(f"{name:21} {row['film']:7.3f} {row['render']:7.3f} {row['error']:7.2f}")
+        outside = [k for k, row in summary['rocking'].items() if row['error'] >= 5]
+        print('Rocking gate', 'FAIL' if outside else 'PASS', outside)
+        fail = fail or bool(outside)
     if args.strict and fail:
         raise SystemExit(1)

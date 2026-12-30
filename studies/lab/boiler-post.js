@@ -104,7 +104,8 @@ uniform vec2 px;
 uniform float limit,clock,exposure,flare,blast;
 uniform vec4 bounds[4],sweep[4];
 uniform bool crossings;
-vec2 chipShutter(vec2 velocity,float depth){
+vec2 chipShutter(vec2 velocity,float depth,out float core){
+ core=0.;
  if(!crossings)return velocity;
  for(int i=0;i<4;++i){
   vec4 b=bounds[i],v=sweep[i];
@@ -112,7 +113,12 @@ vec2 chipShutter(vec2 velocity,float depth){
   if(dot(local,local)>b.z*b.z||b.z<=0.||depth<v.z)continue;
   // Check the depth at the centre and at both edges of the shutter.
   // The corner of a nearby post should not pick up the chip velocity.
-  if(depth<=v.w)return v.xy;
+  if(depth<=v.w){
+   // The foreground chip clips the flame radiance at its own depth.
+   // Preserve the halo where the shutter uncovers the background.
+   core=1.-smoothstep(.33,.96,dot(local,local)/(b.z*b.z));
+   return v.xy;
+  }
   float ahead=textureLod(zMap,uv0+.39*v.xy,0.).x;
   float behind=textureLod(zMap,uv0-.39*v.xy,0.).x;
   if((ahead>=v.z&&ahead<=v.w)||(behind>=v.z&&behind<=v.w))return v.xy;
@@ -171,7 +177,8 @@ void main(){
  vec4 a=shutterOpen*ndc,b=shutterClose*ndc;
  vec2 velocity=.5*(a.xy/a.w-b.xy/b.w);
  velocity*=min(1.,.008/max(.00001,length(velocity)));
- velocity=chipShutter(velocity,ndc.z*.5+.5);
+ float core;
+ velocity=chipShutter(velocity,ndc.z*.5+.5,core);
  vec4 g1=texture2D(h1,uv0),g2=texture2D(h2,uv0),g3=texture2D(h3,uv0);
  vec4 g4=texture2D(h4,uv0),g5=texture2D(h5,uv0);
  float foreground=max(0.,max(g2.a,max(g3.a,g4.a))*2.-1.)*limit;
@@ -184,10 +191,12 @@ void main(){
  // turning the entire room yellow while retaining a warm rim at the grate.
  vec3 key=max(g3.rgb*.26+g4.rgb*.41+g5.rgb*.33-.135,0.);
  vec3 scatter=key/(1.+.29*luma(key));
+ vec3 exposed=c;
  c=mix(c,glow,.18)+scatter*vec3(.198,.084,.028);
  c+=flare*vec3(.142,.065,.017)*min(wide,vec3(3.));
  vec3 veil=max(wide-.075,0.);
  c+=veil*vec3(.097,.046,.022)/(1.+luma(veil));
+ c=mix(c,exposed,.91*core);
  c=max(c-vec3(.0053,.00535,.0054),0.);
  vec2 off=uv0-.5;
  // Mild cos^4 lens shading with corner compensation.

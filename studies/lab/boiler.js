@@ -1,10 +1,10 @@
 import {T,put,scene} from './common.js'
-import {atmosphere} from './boiler-fx.js?v=pressure2'
-import {direction} from './boiler-camera.js?v=pressure2'
-import {metals,ease} from './boiler-metal.js?v=pressure2'
-import {instruments} from './boiler-dials.js?v=pressure2'
-import {foundry} from './boiler-room.js?v=pressure2'
-import {vessel} from './boiler-vessel.js?v=pressure2'
+import {atmosphere} from './boiler-fx.js?v=pressure3'
+import {direction} from './boiler-camera.js?v=pressure3'
+import {metals,ease} from './boiler-metal.js?v=pressure3'
+import {instruments} from './boiler-dials.js?v=pressure3'
+import {foundry} from './boiler-room.js?v=pressure3'
+import {vessel} from './boiler-vessel.js?v=pressure3'
 import {score} from './boiler-cues.js?v=8'
 
 export async function build(renderer){
