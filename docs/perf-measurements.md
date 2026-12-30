@@ -159,3 +159,24 @@ The grouped fragment ramps reached the public site. All ten files matched the pr
 | Median GPU interval, ms | 4.50 | 6.34 | 6.24 |
 
 Relative to iteration twelve, interactive startup improved 16.0%. Relative to the original it remains 29.9% slower. The playing event regressed on two public samples and startup task time rose. The local paired trial showed similar playing times. The original GPU run was local. The two later samples were live, with 1,118 queries each, at 1477 × 839. GPU variation and changing preview segment counts preclude attributing small GPU or transfer differences to the shader. Keep all of these budgets open.
+
+## Tide Pools on Pages · d1b2fe8
+
+Twenty public files matched the release. The browser also loaded the twelve production JPEGs at their ordinary URLs. The encoded hashes matched the release and the actual 123 GPU mip levels matched the original 38,797,296 RGBA bytes. The original URL policy preserves usable cached copies. Only fresh downloads receive the new encoding.
+
+Three hardware Chrome cold launches reached interactive 3D in 2.274, 2.343 and 2.530 seconds. The median fell from 2.432 seconds in iteration twelve to 2.343 seconds. The original was 2.400 seconds. Lighthouse remained 96. Largest contentful paint moved from 710 to 522 ms and blocking time from 154 to 171 ms.
+
+The JPEG payload shrank by 231,852 bytes. The observed total depends on preview transfer. Lighthouse counted 459,803 bytes for preview segment 3 that contributed zero in the earlier capture. Lighthouse page transfer therefore rose from 11,755,354 to 11,983,369 bytes. Separate launch probes measured a median 11,507,224 bytes at four seconds past handoff, down from 11,738,741. Startup renderer tasks fell from 905 to 784 ms. The next four seconds rose from 1,291 to 1,314 ms. Median heap moved from 15.98 to 24.62 MB. These are point measurements. Identical textures occupy the same GPU storage.
+
+## Latest live results by route through iteration eighteen
+
+Dedicated release tests cover the changed pages. The other entries retain their most recent complete audit. The starting point is the first production audit. The GPU reference used the original checkout locally. Each comparison uses the same time window, though adaptive rendering can change buffer sizes. Negative percentages indicate reductions. No route achieved 90% across the requested metrics.
+
+| Page | Iteration | Lighthouse | Live 3D s | Change | Lighthouse MB | Change | Startup tasks ms | Next 4 s tasks ms | Heap MB | GPU median ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Homepage | 12 | 99 | 4.363 | -10.9% | 2.48 | -47.1% | 593 | 740 | 8.35 | 5.90 |
+| Redline | 12 | 99 | 4.045 | +10.9% | 1.05 | -15.3% | 519 | 943 | 7.17 | 5.57 |
+| Tide Pools | 18 | 96 | 2.343 | -2.4% | 11.98 | -43.4% | 784 | 1314 | 24.62 | 3.77 |
+| Pressure | 17 | 72 | 6.877 | +29.9% | 11.29 | -37.4% | 2321 | 638 | 21.59 | 6.24 |
+| Ashfall | 12 | 100 | 2.456 | +31.4% | 2.04 | -17.0% | 750 | 409 | 3.15 | 8.22 |
+| Surveyor | 14 | 70 | 2.009 | -9.3% | 4.30 | -9.7% | 1782 | 870 | 16.10 | 4.82 |
