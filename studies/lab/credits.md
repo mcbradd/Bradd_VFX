@@ -11,3 +11,7 @@
 * [rusty_metal_02](https://polyhaven.com/a/rusty_metal_02)
 
 Poly Haven CC0 assets. HDR environment maps and glTF meshes use the 1k releases. The original studies use Three.js r188 (MIT). The bundled loaders and utilities preserve the upstream license in vendor/LICENSE and resolve imports locally.
+
+## Pressure
+
+The boiler, dials, fittings, room and shell fragments are original procedural geometry and graphics. Local Atelier generated the enamel color, normal and packed material maps with the enamel preset. The foundry HDR, damaged concrete and rusty metal use the Poly Haven assets credited above. The cloud atlas is an original offline density bake. See [the shot specification](../../docs/pressure.md) for the recipe and rendering references.
