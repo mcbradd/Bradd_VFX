@@ -101,7 +101,9 @@ void main(){
  }
  pixel=vec4(film(c),1.);
 }`
-const animal=water+grid+`
+// Separate links keep five surface samples per vertex from expanding all
+// nine surface types into one program. Draw order and depth stay shared.
+const creatureGrid=water+grid+`
 vec3 place(vec3 p){
  if(kind>=5)return p;
  float w=swim()-.45*p.x;
@@ -114,6 +116,8 @@ vec3 place(vec3 p){
 float section(float a){return sqrt(max(0.,1.-a*a))*(1.-.61*a);}
 vec3 surface(vec2 st){
  float u=st.x,v=st.y,a=v*TAU;
+`
+const animal=creatureGrid+`
  float signZ=id==0.?1.:-1.;
  if(kind==0){
    float f=-cos(u*TAU*.5);
@@ -173,6 +177,9 @@ vec3 surface(vec2 st){
    local.z*=signZ;
    return center+local;
  }
+ return vec3(0.);
+}`
+const diverGrid=creatureGrid+`
  if(kind==5){
    // Suit, tank, two articulated legs, fins, arms and regulator mask.
    vec3 ell=sphere(st);
@@ -199,6 +206,9 @@ vec3 surface(vec2 st){
    float radius=(.004+.009*hash(id+52.))*(1.-t*t);
    return swimmer(time-t/.47)+b+sphere(st)*radius;
  }
+ return vec3(0.);
+}`
+const jellyGrid=creatureGrid+`
  // Jellyfish, with the propulsion stroke integrated into their ascent.
  float j=kind==7?id:floor(id/6.);
  float t=bellClock(j);
@@ -417,7 +427,12 @@ export function createUndertow(gl,field){
   {vertex:animal,fragment:skin,draw(gl,small,pass,u){
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LESS)
-    surfaces(u,pass,[[0,small?92:124,small?156:234],[1,64,42,2],[2,68,9,13],[3,34,48,2],[4,24,56,2],[5,9,12,14],[6,5,6,24]])
+    surfaces(u,pass,[[0,small?92:124,small?156:234],[1,64,42,2],[2,68,9,13],[3,34,48,2],[4,24,56,2]])
+  }},
+  {vertex:diverGrid,fragment:skin,draw(gl,small,pass,u){
+    surfaces(u,pass,[[5,9,12,14],[6,5,6,24]])
+  }},
+  {vertex:jellyGrid,fragment:skin,draw(gl,small,pass,u){
     if(pass!==4){
       gl.depthMask(false)
       gl.enable(gl.BLEND)
