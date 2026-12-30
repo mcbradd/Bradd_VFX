@@ -60,6 +60,7 @@ const progress=mode.querySelector('progress')
 function label(){
  play.setAttribute('aria-label',playing?'Pause animation':'Play animation')
  play.querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
+ mode.parentElement.classList.toggle('is-live',live&&playing)
  if(live||failed)mode.textContent=live?(playing?'Live 3D':'Paused · 3D'):(playing?'Film preview':'Preview')
 }
 function sceneTime(){
