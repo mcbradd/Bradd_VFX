@@ -55,7 +55,9 @@ async function robot(THREE, buffer, visibility, floor, signal) {
   mesh.setAttribute('position', attribute(primitive.attributes.POSITION, Float32Array, 3))
   mesh.setAttribute('uv', attribute(primitive.attributes.TEXCOORD_0, Float32Array, 2))
   mesh.setAttribute('visibility', new THREE.BufferAttribute(visibility, 4, true))
-  mesh.setIndex(attribute(primitive.indices, Uint32Array, 1))
+  const indices=attribute(primitive.indices, Uint32Array, 1)
+  mesh.setIndex(mesh.attributes.position.count<=65535
+    ? new THREE.Uint16BufferAttribute(indices.array,1) : indices)
   // A failed decode must not mutate the shared floor or leak its sibling bitmap.
   const decoded = await Promise.allSettled(json.images.map(async image => {
     const blob = new Blob([bytes(image.bufferView)], {type: image.mimeType})

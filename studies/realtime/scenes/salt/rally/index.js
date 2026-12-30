@@ -1,8 +1,8 @@
 import {packedBuffer} from '../../../packed.js'
 import {finishes} from './workshop.js'
-import {coat} from './finish.js'
+import {coat} from './finish.js?v=2'
 import {vehicle} from './vehicle.js'
-import {terrain,sky} from './desert.js'
+import {terrain,sky} from './desert.js?v=2'
 import {dust} from './dust.js'
 
 function sample(rows,frame,extend=false){

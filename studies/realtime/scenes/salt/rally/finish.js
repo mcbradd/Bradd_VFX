@@ -1,4 +1,4 @@
-import {noiseGLSL} from './desert.js'
+import {noiseGLSL} from './desert.js?v=2'
 
 /** Separate factory finishes share the same measured world-space occlusion volumes. */
 export function coat(T,m,u,far){

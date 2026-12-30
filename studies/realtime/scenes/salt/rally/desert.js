@@ -121,7 +121,7 @@ export function terrain(T,scene,far,data,u,strata){
  // Volumetric mesa plateaus have near talus, irregular cliff walls and top faces.
  const [theta,D,shift,H,tilt,f]=data.base,cos=Math.cos,sin=Math.sin
  const eye=new T.Vector3(-sin(theta)*D+cos(theta)*shift,H,cos(theta)*D+sin(theta)*shift)
- const verts=[],cols=[],indices=[],edgeRise=[];const count=2600
+ const verts=[],cols=[],edgeRise=[];const count=2600
  const levels=Array.from({length:35},(_,i)=>i/34).concat([1.035,1.07])
  function survey(x,h,ch){
    const iy=Math.max(0,Math.min(38,Math.round(h*38))),ix=Math.max(0,Math.min(639,Math.round(x/2)))
@@ -157,12 +157,8 @@ export function terrain(T,scene,far,data,u,strata){
      if(h<.22){r0+=.045;g+=.037;b+=.033}
      if(left>.5){r0-=.02;g-=.005;b+=.007}
      cols.push(r0,g,b)
-     if(i&&j){const n=i*levels.length+j;indices.push(n-1,n,n-levels.length,n-1,n-levels.length,n-levels.length-1)}
    }
  }
- const cliffs=new T.BufferGeometry()
- cliffs.setAttribute('position',new T.Float32BufferAttribute(verts,3));cliffs.setAttribute('color',new T.Float32BufferAttribute(cols,3));cliffs.setIndex(indices)
- cliffs.setAttribute('edgeRise',new T.Float32BufferAttribute(edgeRise,1))
  const mesa=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:u,
  vertexShader:`attribute float edgeRise;uniform vec3 directed;varying vec3 vcol,wp;void main(){wp=position;wp.y+=edgeRise*smoothstep(.001,.3,length(cameraPosition-directed));vcol=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(wp,1);}`,
  fragmentShader:`varying vec3 vcol,wp;uniform float lightAngle;uniform int mode;${noiseGLSL}
@@ -170,7 +166,25 @@ export function terrain(T,scene,far,data,u,strata){
  vec3 c=vcol+(grit-.5)*.087+(band-.5)*.08+.04*sin(lightAngle+wp.x*.012);
  if(mode==1)c=vec3(.57+grit*.1);if(mode==2)c=vec3(.13,.33,.33);if(mode==3)c=vec3(.60,.34,.22);if(mode==4)c=vec3(.012);
  gl_FragColor=vec4(c,1);}`})
- scene.add(new T.Mesh(cliffs,mesa))
+ // Keep the full cliff profile. Adjacent strips share the boundary
+ // column and use local 16-bit indices in the original winding order.
+ const rows=levels.length,span=Math.floor(65535/rows)-1
+ for(let first=0;first<count;first+=span){
+   const last=Math.min(count,first+span),start=first*rows,end=(last+1)*rows
+   const cliffs=new T.BufferGeometry()
+   cliffs.setAttribute('position',new T.Float32BufferAttribute(verts.slice(start*3,end*3),3))
+   cliffs.setAttribute('color',new T.Float32BufferAttribute(cols.slice(start*3,end*3),3))
+   cliffs.setAttribute('edgeRise',new T.Float32BufferAttribute(edgeRise.slice(start,end),1))
+   const indices=new Uint16Array((last-first)*(rows-1)*6)
+   let k=0
+   for(let i=1;i<=last-first;i++)for(let j=1;j<rows;j++){
+     const n=i*rows+j
+     indices[k++]=n-1;indices[k++]=n;indices[k++]=n-rows
+     indices[k++]=n-1;indices[k++]=n-rows;indices[k++]=n-rows-1
+   }
+   cliffs.setIndex(new T.BufferAttribute(indices,1))
+   scene.add(new T.Mesh(cliffs,mesa))
+ }
 }
 
 export function sky(T,scene,u){

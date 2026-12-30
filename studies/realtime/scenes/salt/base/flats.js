@@ -1,4 +1,4 @@
-import {interpolate} from './stage.js'
+import {interpolate} from './stage.js?v=2'
 
 export function walker(stage) {
   const {T,register,motion}=stage

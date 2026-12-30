@@ -1,4 +1,4 @@
-import {noiseGLSL} from '../rally/desert.js'
+import {noiseGLSL} from '../rally/desert.js?v=2'
 
 /** Horizon, low evaporite ridges and daylight at the pressure suit. */
 export function pilotDesert(stage) {

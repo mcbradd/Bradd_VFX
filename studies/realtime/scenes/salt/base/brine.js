@@ -1,5 +1,5 @@
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {noiseGLSL} from '../rally/desert.js'
+import {noiseGLSL} from '../rally/desert.js?v=2'
 
 export function brine(stage) {
   const {T,scene,retain}=stage

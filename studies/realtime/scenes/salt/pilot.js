@@ -1,6 +1,6 @@
-import {loadStage,atmosphere,interpolate} from './base/stage.js'
+import {loadStage,atmosphere,interpolate} from './base/stage.js?v=2'
 
-import {pilotDesert} from './base/desert.js'
+import {pilotDesert} from './base/desert.js?v=2'
 
 // Leave the UV split intact, but give both sides the same surface and tangent
 // plane. The exported rear rings stop just short of the crown pole.

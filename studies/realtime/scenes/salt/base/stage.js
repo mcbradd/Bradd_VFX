@@ -75,7 +75,18 @@ export async function loadStage({THREE:T,renderer,assetURL,signal},shot,loadExtr
     const geometry=new T.BufferGeometry();retain(geometry)
     geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(data,...part.pos),3))
     geometry.setAttribute('uv',new T.BufferAttribute(new Uint16Array(data,...part.uv),2,true))
-    geometry.setIndex(new T.BufferAttribute(new Uint32Array(data,...part.index),1))
+    // The source stores all indices as uint32. Narrow each independent
+    // stream before the first upload, reserving 65535 for primitive restart.
+    const indices=new Uint32Array(data,...part.index)
+    const count=geometry.attributes.position.count
+    if(count<=65535){
+      const small=new Uint16Array(data,indices.byteOffset,indices.length)
+      for(let i=0;i<indices.length;i++){
+        if(indices[i]>=count)throw Error('Invalid Salt Circuit index in '+part.name)
+        small[i]=indices[i]
+      }
+      geometry.setIndex(new T.BufferAttribute(small,1))
+    }else geometry.setIndex(new T.BufferAttribute(indices,1))
     geometry.computeVertexNormals()
     const material=new T.MeshPhysicalMaterial({map,color:map?0xffffff:new T.Color(...part.color.map(v=>v/255)).convertSRGBToLinear(),
       envMapIntensity:.025,roughness:part.name.includes('shell')?.54:.9,metalness:0,specularIntensity:.015,side:T.DoubleSide})
