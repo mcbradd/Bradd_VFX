@@ -14,7 +14,7 @@ export async function metals(){
  const loader=new T.TextureLoader()
  const [stone,iron,casting,tooling,oxide,dial,enamel]=await Promise.all([
   surface('damaged_concrete_floor',11,0x68645f),surface('rusty_metal_02',1.3,0x655f58),
-  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure5':'')))
+  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure7g':'')))
  ])
  for(const tex of [casting,tooling,oxide,dial,enamel]){
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
@@ -84,10 +84,23 @@ export async function metals(){
     .replace('#include <normal_fragment_maps>',`
      #include <normal_fragment_maps>
      vec3 coat=texture2D(normalMap,sheetUV*.62,-.87).xyz*2.-1.;
+     // The rolled sheet on the far wall has shallower pits than the
+     // unpainted iron at the gauges. Leave streaks in the vertical grain.
+     float patina=1.-smoothstep(-3.83,-3.41,wallPoint.z);
+     normal=normalize(mix(normal,nonPerturbedNormal,.681*patina));
+     coat*=1.-.74*patina;
      normal=normalize(normal+.38*tbn*vec3(coat.xy,0.));`)
     .replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      roughnessFactor=clamp(roughnessFactor+.16*ferric+.094*(grit-.66),.38,.94);`)
+   .replace('#include <opaque_fragment>',`
+    // Frame members and the vertical return shade the far service bay.
+    float bay=1.-smoothstep(-3.91,-3.51,wallPoint.z);
+    float lee=smoothstep(1.67,2.736,wallPoint.x+.08*stain.g);
+    float uplight=1.-smoothstep(.57,1.77,wallPoint.y);
+    float recessShade=smoothstep(2.088,3.714,wallPoint.y);
+    outgoingLight*=1.-bay*(.476*lee+.31*recessShade+.23*uplight);
+    #include <opaque_fragment>`)
  }
  // A soft footprint at the saddle and corners preserves contact even with
  // only the main directional shadow map. World coordinates are in metres.
@@ -123,31 +136,31 @@ export async function metals(){
    float fresnel=.04+.96*pow(1.-clamp(viewDir.y,0.,1.),5.);
    float wallT=(floorPoint.z+3.956)/max(.01,-reflected.z);
    vec3 hit=floorPoint+reflected*wallT;
-   vec2 wallSpot=(hit.xy-vec2(1.64,.96))*vec2(.76,.95);
+   vec2 wallSpot=(hit.xy-vec2(1.433,1.32))*vec2(.812,.86);
    float falloff=exp(-dot(wallSpot,wallSpot));
    outgoingLight+=vec3(1.,.267,.058)*wet*fresnel*clamp(stress,0.,1.)*
-     (.215*falloff+.008)*smoothstep(1.61,3.04,floorPoint.x);
+     (.327*falloff+.001)*smoothstep(1.61,3.04,floorPoint.x);
    outgoingLight+=vec3(1.,.36,.079)*furnace*wet*fresnel*
      (2.86*pow(glint,77.)+.74*pow(glint,10.))/(1.+dot(lobe,lobe)*.24);
    // A long hot seam near the floor lights the wet slab on the release.
-   vec3 flash=vec3(1.84,.62,1.81)-floorPoint;
+   vec3 flash=vec3(2.21,.73,1.13)-floorPoint;
    // Broad and narrow reflections share a broken wet surface. The
    // tighter return concentrates on facets facing the advancing edge.
    float sheen=clamp(.49+.71*gritN.x-1.35*gritN.y+.26*(grit-.48),.04,.99);
    float roll=max(0.,dot(reflected,normalize(flash)));
    outgoingLight+=vec3(1.,.375,.102)*wave*wet*(.06+fresnel)*
-     (2.78*pow(roll,6.)+21.8*sheen*pow(roll,61.))/(1.+dot(flash,flash)*.057);
+     (5.76*pow(roll,5.)+29.7*sheen*pow(roll,57.))/(1.+dot(flash,flash)*.057);
    // The front lobe opens below the grate and reflects towards the camera.
-   vec3 front=vec3(-.58,.91,3.1)-floorPoint;
-   float flare=max(dot(reflected,normalize(front)),0.)*smoothstep(-1.52,-.26,floorPoint.x);
+   vec3 front=vec3(-.95,.86,2.65)-floorPoint;
+   float flare=max(dot(reflected,normalize(front)),0.)*smoothstep(-1.33,-.54,floorPoint.x);
    outgoingLight+=vec3(1.,.415,.118)*wave*wet*(.19+fresnel)*
-     (1.17*pow(flare,5.)+9.07*sheen*pow(flare,36.))/(1.+dot(front,front)*.041);
+     (1.03*pow(flare,6.)+7.65*sheen*pow(flare,42.))/(1.+dot(front,front)*.041);
    float edgeMask=smoothstep(-.84,.21,floorPoint.x);
    outgoingLight*=1.-.64*(1.-edgeMask)*smoothstep(.05,.49,wave);
    vec2 a=abs(floorPoint.xz+vec2(0.,.31))-vec2(1.085,2.32);
    float foot=length(max(a,vec2(0.)));
    float edge=min(min(abs(floorPoint.x+2.766),abs(floorPoint.z+3.956)),min(abs(6.5-floorPoint.x),abs(10.46-floorPoint.z)));
-   float pillar=length(floorPoint.xz-vec2(4.533,4.123));
+   float pillar=length(floorPoint.xz-vec2(4.657,4.123));
    float panel=length(max(abs(floorPoint.xz-vec2(-1.38,6.132))-vec2(.19,2.),0.));
    float clearance=min(min(foot,edge),min(pillar-.2,panel));
    outgoingLight*=1.-veil*mix(.56,.683,wet);
@@ -169,9 +182,9 @@ export async function metals(){
    float pebble=clamp(.62*gritFine.x+.51*gritFine.y,-.55,.65);
    float occlusion=.19+.51*smoothstep(-.02,.19,fixture)+.30*smoothstep(.03,.9,fixture);
    float spillway=smoothstep(1.29,2.69,slab.x)*(1.-smoothstep(-2.1,1.45,slab.y));
-   float shadeBank=1.-.51*spillway*(1.-veil);
-   vec3 returnSky=vec3(.028,.024,.021)*(.18+.82*fresnel)*(.12+.88*lane);
-   returnSky+=vec3(.044,.048,.052)*sparkle*(.215+.785*(1.-lane));
+   float shadeBank=1.-.73*spillway*(1.-veil);
+   vec3 returnSky=vec3(.024,.020,.015)*(.17+.82*fresnel)*(.12+.88*lane);
+   returnSky+=vec3(.044,.048,.052)*sparkle*(.156+.6*(1.-lane));
    // A finer layer of small facets catches the practicals at low
    // angles. The two scales have independent mill directions.
    vec2 rake=mat2(.855,.519,-.519,.855)*slab;
@@ -189,13 +202,18 @@ export async function metals(){
    float edgeSoil=max(shoulder,bankShade);
    float granular=(.065+.935*skimming)*(.73+.27*edgeSoil);
    returnSky*=1.-.55*edgeSoil;
-   returnSky+=vec3(.112,.121,.129)*exposed*(.31+.69*edgeSoil)*granular;
+   returnSky+=vec3(.073,.081,.086)*exposed*(.31+.69*edgeSoil)*granular;
    // Light escaping around the hinge warms the floor near the
    // service wall. The low smoke shades it during the release.
    vec2 hearthSpill=(slab-vec2(-1.42,2.88))*vec2(.92,.63);
-   returnSky+=vec3(.071,.027,.009)*furnace*exp(-dot(hearthSpill,hearthSpill));
+   returnSky+=vec3(.038,.012,.004)*furnace*exp(-dot(hearthSpill,hearthSpill));
    outgoingLight*=1.-.68*bankShade*fresnel;
-   outgoingLight*=1.+granular*(1.23*exposed-.53*(1.-drag));
+   outgoingLight*=1.+granular*(.87*exposed-.42*(1.-drag));
+   float underDoor=1.-smoothstep(.54,1.32,abs(slab.x+1.31));
+   float damp=smoothstep(1.01,1.93,slab.y)*(1.-smoothstep(3.48,5.19,slab.y));
+   vec2 warmPatch=(slab-vec2(.07,3.18))*vec2(1.78,.97);
+   returnSky+=vec3(.139,.033,.01)*furnace*exp(-dot(warmPatch,warmPatch));
+   outgoingLight*=1.-.48*underDoor*damp;
    outgoingLight*=shadeBank*occlusion*(.83+.17*lane)*max(.47,1.+pebble*(.84-.49*lane));
    outgoingLight+=returnSky*(.47+.53*wet)*(.65+.35*occlusion)*(1.-.71*veil);
    #include <opaque_fragment>`)
@@ -307,7 +325,7 @@ export async function metals(){
    const screen=ease(.288,.605,blast)*(1-ease(.798,1.104,blast))
    const surge=ease(.009,.054,blast)*(1-ease(.051,.211,blast))
    veil.value=variant===1?0:screen*Math.min(gain,1)
-   wave.value=variant===1?0:gain*pulse*(1.06+3.92*surge)*(1-.979*screen)
+   wave.value=variant===1?0:gain*pulse*(1.34+5.49*surge)*(1-.979*screen)
    returnLight.value=heat*(.066+.11*puff+.93*crack+3.4*pulse)
    furnace.value=heat*(.73+.53*puff+2.8*pulse)
    stress.value=heat>0?crack+.18*strain:0

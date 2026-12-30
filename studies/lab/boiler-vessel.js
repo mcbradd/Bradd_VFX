@@ -1,6 +1,6 @@
 import {T,V,tau,mesh,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure5'
-import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure5'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure7g'
+import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure7g'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
 const blackbody=()=>new T.MeshBasicMaterial({color:0x000000})
@@ -287,7 +287,7 @@ function crownValve(root,m){
   [.123,-.413],[.125,-.262],[.161,-.235],[.193,-.218],[.194,-.151],
   [.173,-.134],[.13,-.107],[.13,.042],[.001,.061]],m.cool,0,0,0,inlet,28))
  stem(.204,.019,m.steel,0,-.189,0,inlet)
- bonnet(inlet,m,0,-.057,0,.181)
+ bonnet(inlet,m,0,-.049,0,.202)
  shaft(.133,.245,m.cool,.117,0,0,inlet,20).rotation.y=PI/2
  shaft(.156,.051,m.steel,.243,0,0,inlet).rotation.y=PI/2
  shaft(.148,.028,m.caseMetal,.28,0,0,inlet,20).rotation.y=PI/2
@@ -296,7 +296,21 @@ function crownValve(root,m){
   nut(.016,m.steel,.289,.123*cos(a),.123*sin(a),inlet).rotation.y=PI/2
   up(nut(.016,m.steel,.166*cos(a),-.155,.166*sin(a),inlet))
  }
- valve(inlet,m,.274,0,0,.298,.196,PI/2-.19)
+ // Polished contact surface on the rear handwheel. The high strip of
+ // reflected light travels around the torus as the casting rocks.
+ const worn=m.steel.clone()
+ worn.roughness=.48
+ worn.metalness=.86
+ worn.normalScale.setScalar(.17)
+ worn.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
+   vec3 sky=reflect(-inverseTransformDirection(normalize(vViewPosition),viewMatrix),nWorld);
+   float skylight=smoothstep(.38,.71,sky.y)*smoothstep(-.83,-.09,sky.x);
+   outgoingLight+=vec3(.476,.44,.38)*skylight;
+   #include <opaque_fragment>`)
+ }
+ valve(inlet,{...m,bronze:worn},.274,0,0,.298,.217,PI/2-.124)
  pipe([[0,-.346,0],[0,-.346,.342],[-.239,-.346,.342],[-.239,-.539,.342]],.047,m.cool,inlet)
  stem(.069,.062,m.steel,-.239,-.483,.342,inlet,10)
 }
@@ -387,8 +401,8 @@ function trim(root,front,m){
  // Update the shared smoke origin in pre-rolling space.
  const length=flue.y-collar.position.y
  return sway=>{
-  const angle=-.0014334*sway
-  crown.rotation.z=.0140811*sway
+  const angle=-.003921*sway
+  crown.rotation.z=-.0022634*sway
   collar.rotation.z=angle
   flue.x=collar.position.x-length*sin(angle)
   flue.y=collar.position.y+length*cos(angle)

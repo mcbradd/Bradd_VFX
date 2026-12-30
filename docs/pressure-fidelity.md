@@ -271,3 +271,77 @@ The desktop player at the measured buffer size averages 7.02% full-frame error, 
 At a 375 px viewport on the same desktop GPU, the 468 by 266 buffer averages 6.90% full-frame error. The first gauge peaks at 4.41%. At that resolution the fixed 944 by 536 motion test must enlarge the frame. It misses three marks, with 6.34% error on the front wheel, 26.74% on the crown wheel and 14.09% on the flue. Preserve the measurements and check small-feature visibility before adjusting the shared motion.
 
 The renderer prepares the optics and the volume programs concurrently with the surface shaders. The early steam and late rupture programs overlap during release. Repeated fittings share geometry, and static parts merge by finish. The smallest scattered pieces have fewer faces. The burst ribbons and the stoking coals use separate batches. The fragment pass integrates coverage across the shutter before combining it with the bright gas.
+
+## Sixth pass specification
+
+Start with the published fifth capture, `5f44036`. Retain the film windows, absolute error threshold, fixed lamp and recoil coordinates. Verify the full 361 frames of the export and both player widths. Each local trial uses a newly rendered candidate. The source film remains on the workstation.
+
+1. At frame 335, the flash region has a 12.42% error. Across the picture, red trails the film by 18.8 code values, green by 9.1 and blue by 2.8. The deck on the right is 47 to 65 levels too dark in five horizontal bins while the pool just left of centre is already too bright. Let the two openings illuminate separate regions of the wet slab and roll into the denser gas. Check the bright area, onset, peak, shadow between the two fronts and silhouettes from behind the boiler.
+2. Between 345 and 360, the moving heads have too little overlap with the foreground uprights. Let the gas entrain ash on the outer shoulder. Check the opening between rolls, the colour of the exposed rim and the visibility of the four fragments. Keep the existing march and turbulence sample counts.
+3. At the furnace, compare the width of the hot column near the grate with the width of the faster outward jet. At 120, the red band about 90 pixels from the grate is approximately 84 pixels deep versus 53 in the film at the 472-pixel gate. Give the hot tongue and the recirculating sheet different velocities. Preserve the hinge silhouette during the return.
+4. Track the hubs and gauge ellipses from 55 through 333 with a single rigid bank. Preserve common axes through the valve seats, shafts, wheels and cap nuts. Keep the starting camera and the low recoil shot stable. The reference wheel projections disagree with a single fixed centre under the fifth rail. Test changes to the intermediate camera poses against the boiler, lamp housings and near wheels together.
+5. The dark chimney and ceiling bank both missed at 332. Follow fresh soot into a ceiling jet and let the return collect in the recess at the left. Split the light hitting the wet steam on the forward ring from the opposing dark column. Retain a clear path to the flue and measure both edges through the final kick.
+6. Check the small viewport separately. Thin metal and the flue occupy very few pixels at 468 by 266. Test subpixel motion with different drawing buffers, including after orbit and reset. Keep adaptive sizing under load. Measure the extra cost and keep it separate from the desktop comparison.
+
+## Sixth capture
+
+The film and both players use the same geometry, pressure curve and physical shutter times. The new manifold sits 16 mm lower in its own coordinates. The right and left reaches are 439 and 488 mm before the common bank scale. Both shaft axes have zero vertical component. Before batching, the distance from either hub centre to its shaft axis was below 1e-15 m. The rolled handwheels retain their three spokes and rotate with the valve stand when inspected.
+
+`tools/check-pressure.py` checks the two valve seats and hub transforms in the assembled scene. At both viewport sizes, verify horizontal axes, the same hub height, positive reach and wheel normals parallel to the spindle. At frame 95, more of the near rim is visible than in the film. The cast union below the second dial is too small. Correct the sleeve and seating geometry in the next fit without tilting the valves.
+
+The mid-shot camera adjustment runs from the key at 4 seconds to 8.5 seconds. The opening and recoil poses are unchanged. Across six hand-marked frames from 76 to 145, the vertical RMS discrepancy of the projected right rim centre dropped from 24.1 to 15.5 pixels on the 472-pixel gate. The left dropped from 21.6 to 16.3. The right hub is still about 26 pixels too low in the final wide view and most of the left wheel falls outside the frame. Bringing the stand forward enough to correct that mark puts it in front of the furnace during the earlier move. Keep that compromise visible in the comparison.
+
+The following figures are percentages of the full RGB range. Each mean covers the whole sample window, and each peak is the largest frame error in the window. Desktop and compact refer to 1360 and 375 CSS pixels in Chrome on the workstation.
+
+| Region | Fifth film mean | Sixth film mean | Sixth film peak | Peak frame | Desktop peak | Compact peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whole take | 7.15 | 6.74 | 11.76 | 335 | 11.30 | 11.30 |
+| First gauge | 4.48 | 4.48 | 4.94 | 16 | 4.46 | 4.46 |
+| Receding gauges | 4.74 | 4.74 | 6.91 | 38 | 6.89 | 6.90 |
+| Focus pull | 7.39 | 7.39 | 9.04 | 78 | 9.02 | 9.02 |
+| Relief stream | 7.44 | 7.33 | 8.66 | 80 | 8.41 | 8.41 |
+| Furnace surges | 6.96 | 6.65 | 9.49 | 106 | 9.28 | 9.28 |
+| Drum and fittings | 5.74 | 5.47 | 5.93 | 180 | 5.63 | 5.63 |
+| Chimney plume | 5.33 | 3.98 | 4.69 | 248 | 4.70 | 4.70 |
+| Ceiling bank | 6.33 | 4.12 | 4.87 | 333 | 4.84 | 4.84 |
+| Rising exhaust | 7.17 | 6.84 | 8.11 | 309 | 7.66 | 7.66 |
+| Jacket and seam | 7.24 | 6.49 | 7.40 | 303 | 7.11 | 7.11 |
+| Lit rear wall | 7.40 | 6.89 | 7.28 | 303 | 7.02 | 7.02 |
+| Base and floor | 5.66 | 5.44 | 5.71 | 308 | 5.54 | 5.53 |
+| Flash and lobes | 10.58 | 9.91 | 12.16 | 335 | 11.46 | 11.46 |
+| Airborne debris | 8.25 | 7.76 | 8.41 | 348 | 8.29 | 8.29 |
+| Cooling rolls | 9.07 | 7.39 | 9.69 | 345 | 9.33 | 9.33 |
+
+The ceiling flow includes the two time-delayed steam wakes and the expanding pulse at the break. The first combination displaced too much soot near the forward edge. At the 472-pixel gate its ceiling error reached 5.23%. Let the wet flow lift the lighter edge, reduce the lateral sweep in the core of the bank and test the whole 102-frame window.
+
+The first gauge, chimney and ceiling are within the strict limit throughout the exported film. Thirteen regions still miss at least once. The fastest expansion remains the largest discrepancy. At 335, the dark channel between the front jets is too broad while the far side reaches the jamb too soon. The cooler heads still overlap the service valves differently at 345.
+
+### Release and recoil
+
+The rear wheel was nearly lost against the high return pipe. Lowering the horizontal run and broadening the steel highlight separated its motion from the wall. Refit the small six-axis movement and component flex against the same five marks, without moving the tracking windows. Check both the steeper camera motion at 332 and the reversal before it. The next table gives absolute percentage error in peak-to-peak travel relative to the two fixed lamps.
+
+| Part | Film | Desktop | Compact |
+| --- | ---: | ---: | ---: |
+| Front wheel | 0.61 | 0.14 | 0.19 |
+| Crown wheel | 0.36 | 0.09 | 0.09 |
+| Flue | 2.99 | 0.72 | 0.78 |
+| Low wheel | 1.10 | 0.78 | 2.56 |
+| Rear wheel | 4.30 | 0.87 | 1.71 |
+
+All three first flash at 334 and peak at 340. The maximum difference in bright coverage was 3.33 percentage points on the export, 2.43 on desktop and 2.42 on the compact player. The players averaged 6.58% and 6.57% full-frame error.
+
+### Rendering cost
+
+The following comparison covers the instrument and performance pass immediately before the additional steam wakes from `409157c`. It excludes the cost of those wakes. Against the original `374a681`, two complete, interleaved runs per build at 1172 × 666 on the same RTX 4090 gave the following draw plus single-pixel readback times. Repeating the initial build at the end helps expose timing drift. The original build's two individual p95s were 10.2 and 7.3 ms. The table pools frames across both runs.
+
+| Frames | Original median / p95, ms | Pre-integration median / p95, ms |
+| --- | ---: | ---: |
+| 0–83 | 4.00 / 6.80 | 2.60 / 5.69 |
+| 84–192 | 4.50 / 7.31 | 3.10 / 6.32 |
+| 193–333 | 4.10 / 7.00 | 3.40 / 6.29 |
+| 334–360 | 9.10 / 12.47 | 5.65 / 10.21 |
+| All | 4.30 / 9.10 | 3.20 / 7.00 |
+
+The film handed off to WebGL at 3.30 and 3.47 seconds versus 4.42 and 3.21 seconds for the original. With audio running, the median and p95 callback intervals were 16.7 and 16.8 ms on both builds. The longest interval increased from 17.5 to 33.3 ms. Neither build exceeded one frame at 24 fps.
+
+At 375 CSS pixels, the earlier 468 × 266 surface produced unstable rim and stack measurements. The directed camera now requests 1172 × 666 with an upper bound on the pixel ratio and adaptive reduction under load. The change costs more on a small surface. In the isolated sampling test the median pre-release draw rose from 2.9 to 5.4 ms and the burst from 3.4 to 6.7 ms. The 0.4 scale floor on narrow screens lets the renderer fall back to about 469 pixels of width when slow. No physical phone was timed.

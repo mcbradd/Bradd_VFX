@@ -1,5 +1,5 @@
 import {T,mesh,rand} from './common.js'
-import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure5'
+import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure7g'
 const {PI}=Math
 
 function stanchion(root,m,x,z,yaw=0){
@@ -219,9 +219,9 @@ function walls(m){
  }
  // A cast stop body supplies two smaller returns. The hot upright
  // enters a reduced crossing instead of obscuring the service cover.
- pipe([[-1.96,3.873,-.034],[-1.96,3.873,.303],[1.317,3.873,.303],
+ pipe([[-1.96,3.581,-.034],[-1.96,3.581,.303],[1.317,3.581,.303],
        [1.317,2.617,.303]],.087,m.cool,r)
- for(const y of [2.307,2.766,3.632])stem(.116,.054,m.steel,1.317,y,.303,r)
+ for(const y of [2.307,2.766,3.349])stem(.116,.054,m.steel,1.317,y,.303,r)
  stem(.136,.425,m.cool,1.317,2.533,.303,r)
  for(const y of [2.34,2.72]){
   stem(.158,.046,m.steel,1.317,y,.303,r)
@@ -384,7 +384,7 @@ function footings(g,m){
  grit(-2.06,2.276,.57,.39,175)
  grit(-2.45,2.648,.62,.39,160)
  grit(-1.242,4.55,.6,.64,320)
- grit(4.533,4.123,.59,.52,215)
+ grit(4.657,4.123,.59,.52,215)
  for(let i=0;i<1280;i++){
   const side=i%2?1:-1,r=.004+.023*random()**2
   const x=i%3?side*(1.13+.664*random()):random()*2.85-1.41
@@ -404,7 +404,7 @@ export function foundry(m){
  }
  // Longitudinal stringers bear on the wall piers above the rising soot.
  for(const x of [-1.847,3.168,4.444])bar(.223,.296,14.42,m.cool,x,5.709,3.25,rafters).castShadow=false
- const post=pivot(4.533,0,4.123)
+ const post=pivot(4.657,0,4.123)
  post.rotation.y=.018
  const mast=pivot(0,0,0,post)
  mast.scale.set(.662,1,.683)

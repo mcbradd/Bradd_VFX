@@ -101,7 +101,7 @@ varying vec2 uv0;
 uniform sampler2D source,zMap,h1,h2,h3,h4,h5,h6;
 uniform mat4 shutterOpen,shutterClose;
 uniform vec2 px;
-uniform float limit,clock,exposure,flare,blast;
+uniform float limit,clock,exposure,flare,blast,rush;
 uniform vec4 bounds[4],sweep[4];
 uniform bool crossings;
 // The uncovered part of a chip pixel still receives light from the gas.
@@ -209,7 +209,7 @@ void main(){
  vec3 key=max(g3.rgb*.26+g4.rgb*.41+g5.rgb*.33-.135,0.);
  vec3 scatter=key/(1.+.29*luma(key));
  vec3 exposed=c;
- c=mix(c,glow,.18)+scatter*vec3(.198,.084,.028);
+ c=mix(c,glow,.18+.123*rush)+scatter*vec3(.198,.084,.028);
  c+=flare*vec3(.142,.065,.017)*min(wide,vec3(3.));
  vec3 veil=max(wide-.075,0.);
  c+=veil*vec3(.097,.046,.022)/(1.+luma(veil));
@@ -217,7 +217,7 @@ void main(){
  c=max(c-vec3(.0053,.00535,.0054),0.);
  vec2 off=uv0-.5;
  // Mild cos^4 lens shading with corner compensation.
- float falloff=1./pow(1.+(.43+.72*flare)*dot(off,off),2.);
+ float falloff=1./pow(1.+(.43+.72*flare-.24*rush)*dot(off,off),2.);
  c*=mix(vec3(.91,1.,1.145),vec3(1.055,.99,.926),smoothstep(.014,.24,luma(c)));
  // The exposure rolls off green before red in the warm, luminous
  // gases. Preserve neutral soot by keying on the source chroma.
@@ -233,6 +233,9 @@ void main(){
  rgb.b*=1.-.17*warm*(1.-hot);
  rgb.r+=.046*warm*blast*(1.-hot)*(1.-rgb.r);
  rgb*=1.-.035*smoothstep(.66,1.,luma(rgb))*blast;
+ // Let luminous gas reach white, while the veil remains amber.
+ rgb+=rush*warm*(vec3(.236,.081,.026)*rgb*(1.-rgb)+vec3(.077,.060,.048)*hot*hot);
+ rgb+=rush*vec3(.093,.003,.002)*(1.-rgb.r)*warm;
  rgb+=vec3(.000095,.00016,.00024)*(1.-smoothstep(.0,.10,luma(rgb)));
  gl_FragColor=vec4(rgb,1.);
  #include <colorspace_fragment>
@@ -251,7 +254,7 @@ export function optics(mist){
  const bounds=[],sweep=[]
  for(let i=0;i<4;i++){bounds.push(new T.Vector4());sweep.push(new T.Vector4())}
  const open=new T.Vector3(),close=new T.Vector3(),centre=new T.Vector3()
- const final=pass(resolve,{source:null,bounds,sweep,crossings:false,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutterOpen:null,shutterClose:null,limit:0,clock:0,exposure:1,flare:0,blast:0})
+ const final=pass(resolve,{source:null,bounds,sweep,crossings:false,zMap:null,px:pixel,h1:null,h2:null,h3:null,h4:null,h5:null,h6:null,shutterOpen:null,shutterClose:null,limit:0,clock:0,exposure:1,flare:0,blast:0,rush:0})
  let opaque,negative,pyramid
  const size=new T.Vector2()
  function prepare(renderer){
@@ -305,7 +308,7 @@ export function optics(mist){
   // Large-format gate and thin lens in metres. CoC diameter at the
   // image plane is f² / (N (S-f)) * abs(S/z - 1).
   const gate=.065,f=gate/(2*camera.aspect*Math.tan(camera.fov*Math.PI/360))
-  const N=inspecting?16:3.57-2.23*T.MathUtils.smoothstep(time,1.5,3.58)+.44*T.MathUtils.smoothstep(time,6.9,8.8)
+  const N=inspecting?16:3.57-2.23*T.MathUtils.smoothstep(time,1.5,3.58)+.17*T.MathUtils.smoothstep(time,6.9,8.8)
   const limit=Math.max(4,w*.0105)
   const {near,far}=camera
   const u=plate.uniforms
@@ -362,8 +365,13 @@ export function optics(mist){
   v.exposure.value+=.124*rise(2.02,3.06)*(1.-rise(4.18,5.39))
   v.exposure.value+=.135*rise(9.79,12.92)+.075*rise(13.83,13.946)
   v.blast.value=T.MathUtils.smoothstep(blast,0,.065)
+  v.rush.value=state.variant===1?0:Math.min(state.gain,1)*T.MathUtils.smoothstep(blast,.004,.049)*(1-T.MathUtils.smoothstep(blast,.297,.484))
   v.flare.value=state.variant===1?0:state.gain*pulse
   const iris=T.MathUtils.smoothstep(blast,.25,.425)*(1-T.MathUtils.smoothstep(blast,.46,1.13))
+  // A warm return from suspended dust lifts the midtones during
+  // the main pulse. The darker outer curtain then screens it.
+  const returnLight=rise(14.018,14.148)*(1-rise(14.203,14.40))
+  v.exposure.value+=.117*pulse*returnLight
   v.exposure.value+=.221*pulse+.058*pulse*state.low-.064*iris
   draw(final,null)
  }

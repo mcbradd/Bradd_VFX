@@ -30,6 +30,28 @@ with sync_playwright() as pw:
         page.wait_for_selector('#status:text("orbit")')
         assert page.locator('#time').input_value() == str(paused)
         assert page.locator('#variants button').all_text_contents() == ['Sequence','Steam','Firebox','Rupture']
+        # Batching bakes the metal into shared meshes. The assembly pivots
+        # still describe the seat, hub centre and face normal in world space.
+        axes = page.evaluate("""async () => {
+            const {world, V} = await import('./common.js')
+            world.updateWorldMatrix(true, true)
+            return ['inlet-left','inlet-right'].map(name => {
+                const seat = world.getObjectByName(name)
+                const hub = seat.getObjectByName('handwheel')
+                const shaft = seat.getWorldDirection(V())
+                const center = hub.getWorldPosition(V())
+                const delta = center.clone().sub(seat.getWorldPosition(V()))
+                return {
+                    height:center.y, pitch:shaft.y, reach:delta.dot(shaft),
+                    offset:delta.cross(shaft).length(),
+                    tilt:hub.getWorldDirection(V()).distanceTo(shaft)
+                }
+            })
+        }""")
+        assert abs(axes[0]['height']-axes[1]['height']) < 1e-6, axes
+        for axis in axes:
+            assert axis['reach'] > 0, axis
+            assert max(abs(axis['pitch']), axis['offset'], axis['tilt']) < 1e-6, axis
         def frame(t, gain=100):
             return page.evaluate("""([t, gain]) => new Promise(resolve=>{
               for(const [key,value] of [['time',t],['gain',gain]]){

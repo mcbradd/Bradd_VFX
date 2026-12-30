@@ -4,7 +4,7 @@ const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='walker'?'?v=stride3':key==='smoke'?'?v=pressure6':key==='water'?'?v=stone1':'?v=foam1'
+const mediaVersion=key=>key==='walker'?'?v=stride3':key==='smoke'?'?v=pressure7g':key==='water'?'?v=stone1':'?v=foam1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -74,7 +74,7 @@ preview.poster=id+'-stage.webp'+mediaVersion(id)
 preview.muted=true
 let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
-const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure6')).soundtrack(
+const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure7g')).soundtrack(
  preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
 const readout=document.createElement('span')
 if(boiler){
@@ -169,7 +169,7 @@ async function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
- const load=walker?import('./surveyor.js?v=stride3'):boiler?import('./boiler.js?v=pressure6'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+ const load=walker?import('./surveyor.js?v=stride3'):boiler?import('./boiler.js?v=pressure7g'):id==='water'?import('./water.js?v=stone1'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
  const module=await load
  progress.value=2
  const demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id)
@@ -229,7 +229,13 @@ async function run(){
  const normalLimit=boiler?1240000:id==='fire'?780000:id==='water'&&matchMedia('(pointer: coarse)').matches?720000:1350000
  if(inspecting&&active)scaleFactor=Math.max(.72,scaleFactor)
  const limit=inspecting?(matchMedia('(pointer: coarse)').matches?1440000:4200000):normalLimit
- renderer.setPixelRatio(capture?1:(inspecting&&!active?1:scaleFactor)*Math.min(boiler?Math.max(devicePixelRatio,1.25):devicePixelRatio,1.7,Math.sqrt(limit/(w*h))))
+ // The narrow rims at the crown flicker when undersampled. In the
+ // directed shot, request the same detail as the desktop frame. Keep
+ // the frame-time controller, pixel budget and free camera independent.
+ const ratio=boiler?Math.max(devicePixelRatio,1.25):devicePixelRatio
+ const detail=boiler&&!inspecting?Math.min(3.5,Math.max(1172/w,666/h)):0
+ const requested=Math.max(Math.min(ratio,1.7),detail)
+ renderer.setPixelRatio(capture?1:(inspecting&&!active?1:scaleFactor)*Math.min(requested,Math.sqrt(limit/(w*h))))
  renderer.setSize(w,h,false);camera.aspect=boiler?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
  dirty=true
  }
@@ -254,7 +260,8 @@ async function run(){
  if(active && !document.hidden){
   late=dt>.039?late+1:Math.max(0,late-1)
   stable=dt<.021?stable+1:0
-  const floor=inspecting?.72:.56
+  // Allow small GPUs to fall back to roughly the old minimum density.
+  const floor=inspecting ? .72 : boiler&&canvas.clientWidth<600 ? .4 : .56
   if(late>9&&scaleFactor>floor){scaleFactor=Math.max(floor,scaleFactor*.81);late=0;resize()}
   if(stable>200&&scaleFactor<1){scaleFactor=Math.min(1,scaleFactor+.08);stable=0;resize()}
  }

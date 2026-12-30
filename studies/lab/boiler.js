@@ -1,10 +1,10 @@
 import {T,put,scene,environment} from './common.js'
-import {atmosphere} from './boiler-fx.js?v=pressure6'
-import {direction} from './boiler-camera.js?v=pressure5'
-import {metals,ease} from './boiler-metal.js?v=pressure5'
-import {instruments} from './boiler-dials.js?v=pressure5'
-import {foundry} from './boiler-room.js?v=pressure5'
-import {vessel} from './boiler-vessel.js?v=pressure5'
+import {atmosphere} from './boiler-fx.js?v=pressure7g'
+import {direction} from './boiler-camera.js?v=pressure7g'
+import {metals,ease} from './boiler-metal.js?v=pressure7g'
+import {instruments} from './boiler-dials.js?v=pressure7g'
+import {foundry} from './boiler-room.js?v=pressure7g'
+import {vessel} from './boiler-vessel.js?v=pressure7g'
 import {score} from './boiler-cues.js?v=8'
 
 export async function build(renderer){
@@ -14,12 +14,12 @@ export async function build(renderer){
  const dials=instruments({...m,cool:m.bankIron}),hall=foundry(m),boiler=vessel(m)
  const lamp=(x,y,z,color,power,range)=>put(new T.PointLight(color,power,range),x,y,z,scene)
  const left=lamp(-2.2,3.29,1.2,0xffd29b,3.4,3.7)
- lamp(1.21,4.98,-3.31,0xffd299,5.1,5.1)
+ lamp(1.21,4.98,-3.31,0xffd299,3.38,4.55)
  const hearth=lamp(0,1.12,2.38,0xff8e36,0,5.7)
  const bank=lamp(-.31,2.58,5.81,0xe3eef2,.65,3.3)
  // Light returned from the advancing flame onto the near post and slab.
  const returnFlash=lamp(3.11,2.38,4.56,0xffb761,0,5.4)
- const flash=lamp(1.82,1.35,-1.94,0xff8729,0,12)
+ const flash=lamp(1.733,1.448,-1.972,0xff8729,0,12)
  // The key, room and shadow casters are stationary before the shell moves.
  // Keep the cache local to this view. Orbit can hide a whole wall.
  let restShadow=false,inspection=false

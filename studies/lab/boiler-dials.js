@@ -1,5 +1,5 @@
 import {T,mesh,mat,tau} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure5'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure7g'
 const {PI,cos,sin}=Math
 
 function printedFace(map,warning,angle,exposure){
@@ -81,7 +81,7 @@ function hand(m,g){
 function header(bank,m){
  // A continuous cast pipe runs behind the valve seats. The centre branch
  // has a thicker sleeve. Only the downstream union has a bolted joint.
- const level=-.755
+ const level=-.771
  const barrel=m.bankIron.clone()
  barrel.color.setHex(0x676665)
  barrel.metalness=.59
@@ -146,12 +146,13 @@ function header(bank,m){
   }
  }
  // Each seat, packing gland, shaft and handwheel shares the same local Z
- // axis. The two axes diverge only in plan, at the original tee mounts.
+ // axis. Both hubs project from the casting at the same working height.
  for(const x of [-.52,.52]){
   const right=x>0
-  const valve=pivot(x,level,.055,bank)
-  valve.rotation.y=right ? .28 : .49
-  const reach=right ? .365 : .475
+  const valve=pivot(right ? .491 : -.457,level,.055,bank)
+  valve.name=right ? 'inlet-right' : 'inlet-left'
+  valve.rotation.y=right ? .194 : .502
+  const reach=right ? .439 : .488
   turn([[.002,-.095],[.125,-.095],[.165,-.061],[.177,.018],
    [.176,.093],[.166,.132],[.151,.165],[.1,.173]],barrel,0,0,0,valve)
   for(const z of [.135,.181])flange(.192,.038,cast,0,0,z,valve,.121)
@@ -165,7 +166,8 @@ function header(bank,m){
    [.074,.257],[.07,.262],[.068,.274],[.049,.276]],cast,0,0,0,valve)
   bead(.068,.005,steel,0,0,.263,valve,32)
   shaft(.05,reach-.256,shaftMetal,0,0,(reach+.256)/2,valve)
-  const handwheel=wheel(right ? .298 : .268,metal,0,0,reach,valve,3)
+  const handwheel=wheel(right ? .29 : .27,metal,0,0,reach,valve,3)
+  handwheel.name='handwheel'
   // The rounded back of the rolled rim broadens the contact surface.
   bead(.915,.112,steel,0,0,-.013,handwheel,48)
   // Retaining bands and floor shoes keep both legs on the same bed.
