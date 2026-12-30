@@ -2,6 +2,12 @@
 
 [Play the film](../studies/salt-circuit/) · [Station and pilot](salt-station.md) · [Studio and discharge](salt-studio.md) · [Rally](salt-rally.md)
 
+## Pilot revision
+
+[Portrait construction and measured results](salt-portrait.md) · [Human modeling and motion guide](human-performance.md) · [Character tools](character-projects.md)
+
+The revised close-up is checked against a strict 4% limit for each full frame from 66 through 137. On Chrome 159 with D3D11 the local release candidate averaged 3.0080% for the pilot, peaking at 3.2868% on frame 113. The full 447-frame film averaged 4.1684%, with a 7.9873% maximum at frame 331. Earlier comparisons below document prior revisions. The separate portrait windows in the shot notes show where visible differences remain.
+
 ## Asset list
 
 The initial inventory covered the master, hero vehicles and rigging, salt flat and horizon, PBR materials, atmosphere, shadows, cameras, runtime exports and comparison renders. Inspection of the master resolved those categories into the following shot list.

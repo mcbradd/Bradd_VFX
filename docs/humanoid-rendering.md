@@ -2,6 +2,8 @@
 
 The project note on real-time scene realism covers general lighting, material variation and subsurface scattering. The Salt Circuit pilot notes in the Pages repository give the shot-specific camera and fitting history. The guidance below applies to portrait reconstruction and inspection in a real-time player. Treat the proposed checks as production tests. The linked research establishes the underlying techniques.
 
+See [Human performance](human-performance.md) for the modeling sequence, bind-pose tests, skinning, blink and gaze controls, material proofs and current research. The [project inventory](character-projects.md) lists tools by intended use.
+
 ## 1. Establish scale and identity
 
 Start with a neutral head in consistent physical units. Preserve a copy before fitting the helmet. Use the pupil centers, inner and outer eye corners, brow ridge, nasal bridge and tip, nostrils, mouth corners, chin and jaw as separate landmarks. Fit their projected positions at the authored focal length, then inspect the silhouette from the front, three-quarter view and both profiles. Use the same scale for the eyeballs, adhesive seals, head padding and diffusion radius.

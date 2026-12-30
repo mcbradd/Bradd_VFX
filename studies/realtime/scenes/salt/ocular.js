@@ -61,6 +61,8 @@ export function eyes(stage,texture){
       #include <opaque_fragment>`)
   }
   for(const side of [-1,1]){
+    // Let each lid finish independently while both eyes share a target.
+    const aperture=()=>T.MathUtils.clamp(closure.value+side*.088*closure.value*(1-closure.value),0,1)
     const cx=.010+side*.047,cy=.145+side*.0009
     function surface(name,m,cols,rows,point,animated=true){
       const g=new T.BufferGeometry(),idx=[]
@@ -94,7 +96,7 @@ export function eyes(stage,texture){
     }
     const width=.0203
     function opening(i,j){
-      const t=i*2-1,x=t*width,[lo,hi]=bounds(t,closure.value),y=lo+(hi-lo)*j
+      const t=i*2-1,x=t*width,[lo,hi]=bounds(t,aperture()),y=lo+(hi-lo)*j
       return [x,y,depth(x,y)]
     }
     surface('sclera',ball,64,20,(i,j)=>{
@@ -106,7 +108,7 @@ export function eyes(stage,texture){
     surface('iris and recessed pupil',iris,64,24,(i,j)=>{
       const u=i*2-1,h=Math.sqrt(Math.max(0,1-u*u)),radius=.00984
       const x=u*radius+side*gaze.value.x
-      const [lo,hi]=bounds(x/width,closure.value)
+      const [lo,hi]=bounds(x/width,aperture())
       const a=T.MathUtils.clamp(gaze.value.y-h*radius,lo,hi)
       const b=T.MathUtils.clamp(gaze.value.y+h*radius,lo,hi)
       const y=a+(b-a)*j,v=(y-gaze.value.y)/radius
@@ -122,7 +124,7 @@ export function eyes(stage,texture){
       const sign=upper?1:-1
       const edge=(t,b)=>bounds(t,b)[upper]
       function lip(t,v){
-        const x=t*width,arch=limb(t),blink=closure.value
+        const x=t*width,arch=limb(t),blink=aperture()
         const open=edge(t,0)
         const y0=edge(t,blink)-sign*.00008
         const end=open+sign*(.0016+.0052*arch)
@@ -132,7 +134,7 @@ export function eyes(stage,texture){
       }
       const flap=surface(upper?'upper lid':'lower lid',lid,64,15,(i,j)=>{
         const v=upper?j:1-j,x=i*2-1
-        const blinkFactor=closure.value
+        const blinkFactor=aperture()
         const crease=1-(.24-.17*blinkFactor)*Math.exp(-sq((v-.68)/.1))
         const k=(upper?1.15+blinkFactor*.25:.87)*crease*(.95+.03*Math.sin(x*13.5))
         return [...lip(x,v),[k,k,k],(side>0?.5:0)+.003+.494*i,.5-sign*(.029+.47*v)]
@@ -140,7 +142,7 @@ export function eyes(stage,texture){
       flap.renderOrder=5
       surface(upper?'lash root':'tear meniscus',upper?lash:wet,64,3,(i,j)=>{
         const t=i*2-1, [x,y,z]=lip(t,0)
-        return [x,y+(j-.48)*(upper?.00162:.00036)*limb(t),z+.00017+Math.sin(j*Math.PI)*.00022]
+        return [x,y+(j-.48)*(upper?.0022:.00036)*limb(t),z+.00017+Math.sin(j*Math.PI)*.00022]
       })
     }
     const g=new T.BufferGeometry(),indices=[],count=70
@@ -152,12 +154,12 @@ export function eyes(stage,texture){
     function groom(){
       for(let k=0;k<count;k++){
         const t=-.74+1.69*(k+.26*Math.sin(k*5))/count
-        const x=t*width,y=bounds(t,closure.value)[1],z=depth(x,y)+.0021
+        const x=t*width,y=bounds(t,aperture())[1],z=depth(x,y)+.0021
         const length=(.0029+.0044*limb(t))*(.94+.14*Math.sin(43*k))
         for(let j=0;j<5;j++){
-          const v=j/4,r=.000155*(1-v*.92)
+          const v=j/4,r=.000246*(1-v*.92)
           const q=side*(x+v*length*(.32+.49*t))
-          const h=y+v*length*(.62*v-.84*closure.value-.15+.12*Math.cos(k*5.7))
+          const h=y+v*length*(.62*v-.74*aperture()-.15+.12*Math.cos(k*5.7))
           const d=z+v*length*(1-.37*v)
           points.setXYZ(10*k+j*2,cx+q-r,cy+h,d)
           points.setXYZ(10*k+j*2+1,cx+q+r,cy+h,d)
@@ -173,7 +175,7 @@ export function eyes(stage,texture){
   return (pose,blink)=>{
     const t=(pose.frame-66)/24
     closure.value=blink
-    gaze.value.set(-.00094+.00036*Math.sin(2.3*t),-.00005+.00019*Math.cos(1.2*t))
+    gaze.value.set(-.00105+.00054*T.MathUtils.smoothstep(t,.53,.61)-.00048*T.MathUtils.smoothstep(t,1.45,1.52),-.00015-.0012*T.MathUtils.smoothstep(t,1.91,2.25))
     for(const fn of draw)fn()
   }
 }

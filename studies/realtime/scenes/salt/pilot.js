@@ -1,6 +1,10 @@
-import {fitHead} from './head-fit.js?v=1'
-import {makeHead} from './head.js?v=1'
-import {helmet} from './helmet.js?v=1'
+import {pigments} from './pigment.js?v=1'
+import {dress} from './garment.js?v=1'
+import {pilotAir} from './pilot-air.js?v=1'
+import {bindPortrait} from './performance.js?v=1'
+import {fitHead} from './head-fit.js?v=2'
+import {makeHead} from './head.js?v=2'
+import {helmet} from './helmet.js?v=2'
 import {extendSuit} from './suit.js?v=1'
 import {noiseGLSL} from './rally/desert.js?v=6'
 import {atmosphere,interpolate} from './base/stage.js?v=2'
@@ -17,14 +21,14 @@ function wisps(stage,skull,points){
     if(x>.021&&y>.04&&y<.165&&z>.145)cheek.push([x,y,z])
   }
   const xyz=[],index=[],tint=[]
-  for(let k=0;k<28;k++){
+  for(let k=0;k<33;k++){
     const a=Math.sin(45.32*k),b=Math.cos(73.741*k)
-    const root=.118+.016*a+.018*b
-    const tip=.116+.011*b-.014*(k%4===0)
-    const radius=.00083+.00036*Math.sin(k*3.7)
+    const root=.108+.016*a+.018*b
+    const tip=.106+.009*b-.009*(k%4===0)
+    const radius=.00107+.00052*Math.sin(k*3.7)
     for(let j=0;j<=24;j++){
       const t=j/24
-      const x=.128-(.080+.015*a)*t
+      const x=.128-(.077+.015*a)*t
       const y=root+(tip-root)*t-(.014+.009*b)*Math.sin(Math.PI*t)
       let sum=0,total=0
       for(const [u,v,w] of cheek){
@@ -42,11 +46,32 @@ function wisps(stage,skull,points){
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
   g.setIndex(index);g.computeVertexNormals()
-  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.66,transparent:true,opacity:.58})
+  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.66,transparent:true,opacity:.54})
   const strands=new T.Mesh(g,m)
   strands.name='Loose locks under pressure seal'
   stage.register(strands,m)
   skull.add(strands)
+  // Key the visible sweep of each lock, keeping its root fixed under the seal.
+  // Resample its own cheek path so a gust cannot pull hair through the face.
+  const gusts=[[66,.05],[74,.16],[81,.32],[87,.47],[91,.31],[98,.02],
+    [103,.08],[109,.31],[114,.5],[119,.39],[123,.34],[129,.21],[133,.09],[137,.17]]
+  const vertices=g.attributes.position
+  strands.frustumCulled=false
+  return frame=>{
+    const pull=interpolate(gusts,frame)[1]
+    for(let i=0;i<vertices.count;i++){
+      const root=i-i%50,j=Math.floor((i%50)/2),lock=root/50
+      const u=j*(1-pull*(1+.14*Math.cos(lock*3.1)))
+      const a=(root+2*Math.floor(u))*3,b=Math.min(a+6,(root+48)*3),t=u%1
+      const sample=c=>T.MathUtils.lerp(xyz[a+c],xyz[b+c],t)
+      const centre=.5*(sample(1)+sample(4))
+      const wave=pull*.007*(j/24)**2*Math.sin(frame*.36+lock*.6)
+      vertices.setXYZ(i,sample(0),centre+wave+xyz[i*3+1]-xyz[(root+2*j)*3+1]-
+        .5*(xyz[(root+2*j)*3+4]-xyz[(root+2*j)*3+1]),sample(2))
+    }
+    vertices.needsUpdate=true
+    g.computeVertexNormals()
+  }
 }
 
 export async function createShot(context){
@@ -57,7 +82,7 @@ export async function createShot(context){
     roughness:1,metalness:1,envMapIntensity:.48,side:T.DoubleSide
   })
   const motion={value:0}
-  const blink=[[66,.04],[80,.02],[89,.04],[100,.06],[110,.04],[114,.12],[117,.48],[119,.81],[122,.96],[125,.96],[128,.86],[131,.72],[137,.43]]
+  const blink=[[66,.04],[80,.02],[89,.04],[100,.06],[110,.04],[114,.12],[117,.44],[119,.67],[122,.87],[125,.97],[128,.9],[131,.76],[137,.43]]
   material.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 localPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPos=position;')
     shader.fragmentShader='varying vec3 localPos;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -94,14 +119,10 @@ export async function createShot(context){
   for(const mesh of [...groups.head.children])if(!suitParts.has(mesh))skull.add(mesh)
   groups.head.add(skull)
   const gear=helmet(stage)
-  for(const part of [skull,gear.shell,gear.visor]){
-    part.position.copy(bust.position)
-    part.scale.copy(bust.scale)
-  }
   const hair=face.mesh.geometry.attributes.position
-  fitHead(T,skull,scale,hair)
+  fitHead(T,hair)
   face.mesh.geometry.computeBoundingBox()
-  wisps(stage,skull,hair)
+  const sweep=wisps(stage,skull,hair)
   face.skin.userData.hood.value=1
   const scarfMat=new T.MeshStandardMaterial({color:0x491916,roughness:.95,side:T.DoubleSide})
   scarfMat.onBeforeCompile=shader=>{
@@ -162,38 +183,20 @@ export async function createShot(context){
   stage.register(loose,scarfMat)
   loose.position.copy(bust.position)
   loose.scale.copy(bust.scale)
+  dress(stage,bust)
   const sky=atmosphere(stage,true),desert=pilotDesert(stage)
-  const base=stage.motion.garment[0]
-  const rotation=new T.Quaternion().fromArray(base,4).invert()
-  const rest=groups.head.quaternion.clone()
+  const air=pilotAir(stage)
+  const perform=bindPortrait(stage,skull,gear)
+  try{
+    await pigments(stage,context.assetURL,context.signal)
+  }catch(error){
+    stage.dispose()
+    throw error
+  }
   return {scene,camera,orbitTarget,update(pose){
     stage.update(pose)
-    const body=interpolate(stage.motion.garment,pose.frame)
-    groups.head.position.copy(orbitTarget)
-    groups.head.position.x+=body[1]-base[1]+.0764
-    groups.head.position.y+=body[2]-base[2]+.0356
-    groups.head.position.z+=body[3]-base[3]
-    groups.head.quaternion.fromArray(body,4).multiply(rotation).multiply(rest)
-    // Follow the change in parallax between the nose and the ear piece
-    // without shearing the face or independently sliding the features.
-    const shift=T.MathUtils.smoothstep(pose.frame,80,107)
-    camera.position.x+=.017-.014*shift
-    camera.position.z+=.023-.006*shift
-    groups.head.position.z-=.041
-    groups.head.rotateY(-.074)
-    groups.head.rotateZ(-.017-.032*shift)
-    groups.head.rotateX(.016+.049*shift)
-    // Fit gaze and cheek position after the broad tracking movement.
-    groups.head.rotateY(.0562)
-    groups.head.rotateZ(.0786)
-    groups.head.position.x-=.025+.002*shift
-    groups.head.position.z-=.041*shift
-    groups.head.rotateY(-.054-.004*shift)
-    groups.head.rotateZ(.056-.020*shift)
-    groups.head.rotateX(.022)
-    const breath=Math.sin((pose.frame-66)*.14)
-    groups.head.rotateX(.0022*breath)
-    groups.head.rotateZ(.0016*breath)
+    perform(pose.frame)
+    sweep(pose.frame)
     face.update(pose,interpolate(blink,pose.frame)[1])
     gear.update(pose)
     motion.value=(pose.frame-66)*.18
@@ -206,6 +209,6 @@ export async function createShot(context){
     }
     ribbon.needsUpdate=true
     tail.computeVertexNormals()
-    sky(pose);desert(pose)
+    sky(pose);desert(pose);air(pose)
   },dispose:stage.dispose}
 }

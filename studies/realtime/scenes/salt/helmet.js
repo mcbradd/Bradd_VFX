@@ -1,6 +1,6 @@
 import {workshop} from './rally/workshop.js?v=3'
-import {skin,bubble,point,collar,section,centerX,rimY} from './helmet-shell.js?v=1'
-import {enamel,metal,visorMaterial} from './helmet-finish.js?v=1'
+import {skin,bubble,point,collar,section,centerX,rimY} from './helmet-shell.js?v=2'
+import {enamel,metal,visorMaterial} from './helmet-finish.js?v=2'
 
 function fittings(T,w,m){
   const arc=(dr=0,dz=0,steps=144)=>{
@@ -8,7 +8,7 @@ function fittings(T,w,m){
     for(let i=0;i<=steps;i++){
       const a=i*Math.PI*2/steps
       const p=point(a)
-      points.push([p[0]+dr*Math.cos(a),p[1]+dr*Math.sin(a),p[2]+dz])
+      points.push([p[0]+dr*Math.cos(a),p[1]+dr*Math.sin(a)*(Math.sin(a)<0&&dr<0?.13:1),p[2]+dz])
     }
     return points
   }
@@ -20,25 +20,28 @@ function fittings(T,w,m){
   strip([arc(-.008,.004),arc(-.009,-.005),arc(-.012,-.011)],m.rubber)
   strip([arc(-.012,-.011),arc(-.016,-.019),arc(-.022,-.031)],m.rim)
   const inner=arc(-.025,-.033)
-  const innerLip=inner.map(([x,y,z])=>[centerX+(x-centerX)*.96,rimY+(y-rimY)*.935,z-.012])
+  const innerLip=inner.map(([x,y,z])=>[centerX+(x-centerX)*.96,rimY+(y-rimY)*(y<rimY?1.075:.935),z-.012])
   strip([arc(-.022,-.031),inner,innerLip],m.gasket)
   w.pipe(arc(-.014,-.013,64).slice(0,-1),.0055,m.gasket,true,10)
   w.pipe(arc(.009,-.005,64).slice(0,-1),.0021,m.steel,true,8)
   // A fabric liner runs inboard from the ring to the coif at the temples.
-  const support=innerLip.map(([x,y,z])=>[centerX+(x-centerX)*.85,rimY+(y-rimY)*.88,z-.053])
+  const support=innerLip.map(([x,y,z])=>[centerX+(x-centerX)*.85,rimY+(y-rimY)*(y<rimY?1.08:.88),z-.053])
   const coif=support.map(([x,y,z])=>[centerX+(x-centerX)*.94,rimY+(y-rimY)*.97,z-.028])
   strip([innerLip,support,coif],m.coif)
   // The inner return extends back along the skull, with a padded brow and ear pockets.
-  const insert=coif.map(([x,y,z])=>[centerX+(x-centerX)*1.06,rimY+(y-rimY)*1.13,z-.058])
-  const skirt=insert.map(([x,y,z])=>[centerX+(x-centerX)*1.17,rimY+(y-rimY)*1.22,z-.050])
+  const insert=coif.map(([x,y,z])=>[centerX+(x-centerX)*1.06,rimY+(y-rimY)*1.13,z-.039])
+  const skirt=insert.map(([x,y,z])=>[centerX+(x-centerX)*1.17,rimY+(y-rimY)*1.22,z-.021])
   strip([coif,insert,skirt],m.coif)
   const hem=arc(-.016,-.023,64).slice(0,-1)
   w.pipe(hem,.0029,m.rubber,true,8)
   const cable=arc(-.022,-.030,64).slice(0,-1)
   w.pipe(cable,.0027,m.gasket,true,8)
-  const roll=arc(-.032,-.042,96).slice(0,-1)
-  w.pipe(roll,.0076,m.gasket,true,12)
+  const roll=arc(-.035,.004,96).slice(0,-1).map(([x,y,z])=>[x,y,z-.025*T.MathUtils.smoothstep(rimY-y,0,.108)])
+  w.pipe(arc(-.025,.005,96).slice(0,-1),.005,m.rubber,true,10)
+  w.pipe(roll,.0085,m.gasket,true,12)
   w.pipe(arc(.010,-.009,96).slice(0,-1),.0046,m.rubber,true,10)
+  w.pipe(arc(-.015,.002,96).slice(0,-1),.007,m.rubber,true,12)
+  w.pipe(arc(.003,.006,96).slice(0,-1),.0027,m.alloy,true,10)
   const bolts=arc(.003,.006,20)
   for(let i=0;i<20;i++){
     const [x,y,z]=bolts[i]
@@ -64,6 +67,16 @@ function fittings(T,w,m){
     w.rod(collar(a,.188,.009),collar(a,.191,.014),.0034,m.alloy,8)
     w.rod(collar(a,.191,.014),collar(a,.192,.015),.0018,m.graphite,6)
   }
+  // A compressible ribbed seal bridges the angled shell to the suit collar.
+  const folds=Array.from({length:49},(_,j)=>{
+    const t=j/48,r=.142-.017*Math.sin(t*Math.PI)+.0029*Math.cos(t*16*Math.PI)
+    return Array.from({length:113},(_,i)=>{
+      const a=i*Math.PI/56
+      const [x,y,z]=collar(a,r)
+      return [x,T.MathUtils.lerp(y+.009,-.146,t),z-.018*t]
+    })
+  })
+  strip(folds,m.rubber)
   // Inner pressure skirt runs into the neck opening. The shell remains hollow.
   strip([band(.151,-.006),band(.152,.008),band(.149,.022),band(.142,.032)],m.coif)
   for(const side of [-1,1]){
@@ -84,19 +97,24 @@ function service(T,w,m,origin,normal,radius,kind){
   const n=new T.Vector3(...normal).normalize()
   const u=new T.Vector3(0,1,0).cross(n).normalize()
   const v=n.clone().cross(u).normalize()
+  if(kind==='ear')u.multiplyScalar(.783)
   const pt=(h,r=0,a=0)=>new T.Vector3(...origin).addScaledVector(n,h).addScaledVector(u,Math.cos(a)*r).addScaledVector(v,Math.sin(a)*r).toArray()
   const ring=(h,r,thickness,mat)=>{
     const g=new T.TorusGeometry(r*radius,thickness,12,72)
     const matrix=new T.Matrix4().makeBasis(u,v,n).setPosition(...pt(h))
     w.append(g,mat,matrix)
   }
-  const part=(a,b,r1,r2,mat,steps=64)=>w.rod(pt(a),pt(b),radius*r1,mat,steps,radius*r2)
+  const part=(a,b,r1,r2,mat,steps=64)=>{
+    const piece=new T.CylinderGeometry(radius*r2,radius*r1,b-a,steps)
+    piece.rotateX(Math.PI/2)
+    w.append(piece,mat,new T.Matrix4().makeBasis(u,v,n).setPosition(...pt((a+b)/2)))
+  }
   const screw=(h,r,a,size)=>{
     w.rod(pt(h,r,a),pt(h+.0022,r,a),size,m.alloy,10)
     w.rod(pt(h+.0022,r,a),pt(h+.0025,r,a),size*.57,m.graphite,6)
   }
   if(kind==='ear'){
-    part(-.021,-.005,1.014,1.017,m.rubber)
+    part(-.033,-.005,1.014,1.017,m.rubber)
     part(-.005,.002,1.018,1.005,m.rim)
     part(.002,.006,1.005,.942,m.steel)
     part(.006,.008,.940,.894,m.graphite)
@@ -152,22 +170,30 @@ export function helmet(stage){
   shell.add(housing)
   fittings(T,w,m)
   for(const side of [-1,1]){
-    service(T,w,m,[centerX+side*.218,.132,.112],[side*.977,.035,.215],.059,'ear')
-    service(T,w,m,[centerX+side*.173,.006,.172],[side*.929,-.10,.34],.028,'air')
+    service(T,w,m,[centerX+side*.211,.128,.135],[side*.946,.005,.52],.053,'ear')
+    service(T,w,m,[centerX+side*.17,.008,.175],[side*.86,-.21,-.11],.023,'air')
   }
-  service(T,w,m,[centerX,-.055,.275],[0,-.17,.99],.032,'chin')
+  service(T,w,m,[centerX,-.056,.275],[0,-.17,.99],.038,'chin')
+  // Flush rivets follow the cheek line into the lower rolled seal.
+  for(const side of [-1,1])for(const a of [.38,.80,1.20,1.57,1.9,2.4]){
+    const angle=side*a
+    const p=section(-.033,angle)
+    const fastener=new T.SphereGeometry(.00345,12,8)
+    fastener.translate(...p)
+    w.append(fastener,m.alloy)
+  }
   // Reinforcing bridge with a recessed index plate above the brow.
   const bridge=[[.009,.277,.267],[.009,.289,.252],[.009,.309,.234],[.009,.319,.221]]
-  const plate=bridge.map(([x,y,z])=>[[-.037,y,z-.005],[x,y+.002,z],[.055,y,z-.005]])
+  const plate=bridge.map(([x,y,z])=>[[-.032,y,z+.019],[x,y+.002,z+.022],[.055,y,z+.019]])
   w.skin(plate,m.graphite)
   const brow=plate.map(row=>row.map(([x,y,z])=>[x,y-.007,z-.015]))
   for(const i of [0,2])w.skin([plate.map(row=>row[i]),brow.map(row=>row[i])],m.rim)
   for(const i of [0,3])w.skin([plate[i],brow[i]],m.rim)
-  for(const x of [-.024,.042])w.rod([x,.286,.256],[x,.288,.260],.0034,m.alloy,10)
-  w.pipe([[-.037,.283,.262],[.009,.286,.265],[.055,.283,.262]],.0028,m.rim)
+  for(const x of [-.024,.042])w.rod([x,.286,.276],[x,.288,.285],.0034,m.alloy,10)
+  w.pipe([[-.037,.283,.282],[.009,.286,.285],[.055,.283,.282]],.0028,m.rim)
   const browPad=new T.SphereGeometry(1,40,16)
-  browPad.scale(.122,.032,.053)
-  browPad.translate(centerX,.248,.185)
+  browPad.scale(.13,.042,.068)
+  browPad.translate(centerX,.213,.182)
   w.append(browPad,m.coif)
   w.finish()
   const glass=visorMaterial(T)
@@ -181,7 +207,7 @@ export function helmet(stage){
       group.add(mesh)
     }
   }
-  const light=new T.Vector3(-.52,.25,.817)
+  const light=new T.Vector3(-.772,.274,.575)
   const axis=new T.Vector3(0,1,0)
   function update(pose){
     glass.uniforms.sun.value.copy(light).applyAxisAngle(axis,pose.light??0).normalize()

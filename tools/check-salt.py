@@ -60,7 +60,7 @@ def main():
         raise ValueError('Wrong source encode')
     out = args.output
     out.mkdir(exist_ok=True, parents=True)
-    errors, rows = [], []
+    errors, rows, portrait = [], [], []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome', args=['--use-angle=d3d11'])
         page = browser.new_page(viewport={'width': 1650, 'height': 1050}, reduced_motion='reduce')
@@ -80,7 +80,12 @@ def main():
                 image = capture(page, i)
                 delta = cv2.absdiff(ref, cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
                 rows.append(np.array(cv2.mean(delta)[:3]) / 2.55)
-                if i in KEYS or i in CUTS or i == 333:
+                if 66 <= i < 138:
+                    portrait.append([i, delta.mean()/2.55, delta[:500,650:1170].mean()/2.55,
+                                     delta[185:420,716:880].mean()/2.55,
+                                     delta[230:296,740:865].mean()/2.55,
+                                     delta[510:,650:].mean()/2.55])
+                if i in KEYS or i in CUTS or i in (122,137,333):
                     cv2.imwrite(str(out / f'{i}.png'), image)
             if ff.stdout.read(1) or ff.wait():
                 raise ValueError('Unexpected master length or FFmpeg failure')
@@ -91,10 +96,20 @@ def main():
             x = score[a:b]
             print(f'{a}-{b-1} mean {x.mean():.4f}% peak {x.max():.4f}% at {a+x.argmax()}')
         print(f'Film {score.mean():.4f}% peak {score.max():.4f}% failures {sum(score >= 8)}', flush=True)
+        regions = np.array(portrait)
+        if not np.array_equal(regions[:,0], np.arange(66,138)):
+            raise ValueError('Pilot frames missing or duplicated')
+        np.savetxt(out / 'pilot.csv', regions, delimiter=',', fmt=['%d']+['%.6f']*5,
+                   header='frame,full,helmet_window,face,eyes,garment_window')
+        for k, label in enumerate(('full', 'helmet window', 'face', 'eyes', 'garment window'),1):
+            y = regions[:,k]
+            print(f'Pilot {label} mean {y.mean():.4f}% peak {y.max():.4f}% at {66+y.argmax()}')
         inspect(page, out)
         browser.close()
     if errors:
         raise RuntimeError(errors[:10])
+    if score[66:138].max() >= 4:
+        raise SystemExit('Pilot full-frame error must stay below 4% for every frame')
     if score.max() >= 8:
         raise SystemExit('Visual threshold failed')
 

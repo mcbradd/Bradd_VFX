@@ -1,6 +1,6 @@
 import {portraitGeometry} from './portrait.js?v=3'
 import {fetchData} from './base/stage.js?v=2'
-import {eyes} from './ocular.js?v=1'
+import {eyes} from './ocular.js?v=2'
 
 const noise=`
   float hash33(vec3 p){
@@ -25,15 +25,19 @@ export function skinMaterial(T,maps){
   const diffusion={value:1}
   mat.name='Epidermis and dermal diffusion'
   mat.userData.diffusion=diffusion
+  mat.userData.relief={value:1}
+  mat.userData.sebum={value:1}
   mat.userData.hood={value:0}
   mat.onBeforeCompile=shader=>{
     shader.uniforms.hood=mat.userData.hood
     shader.uniforms.dermalWeight=diffusion
+    shader.uniforms.relief=mat.userData.relief
+    shader.uniforms.sebum=mat.userData.sebum
     const vary='varying vec3 tissuePoint,shallowN,deepN;\n'
     shader.vertexShader='attribute vec3 shallow,deep;\n'+vary+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       tissuePoint=position; shallowN=normalMatrix*shallow; deepN=normalMatrix*deep;`)
-    shader.fragmentShader=vary+'uniform float dermalWeight,hood;\n'+noise+'\n'+shader.fragmentShader
+    shader.fragmentShader=vary+'uniform float dermalWeight,hood,relief,sebum;\n'+noise+'\n'+shader.fragmentShader
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       vec3 p=tissuePoint-vec3(.010,.145,0.);
@@ -45,7 +49,7 @@ export function skinMaterial(T,maps){
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.183,.076,.040),browBand*chalk*smoothstep(.075,.19,diffuseColor.r));
       float face=smoothstep(.12,.20,p.z);
       float skin=smoothstep(.042,.19,diffuseColor.r)*smoothstep(.01,.15,diffuseColor.r-diffuseColor.b);
-      float lip=face*radial(vec2(p.x/.039,(p.y+.081)/.011));
+      float lip=face*radial(vec2(p.x/.039,(p.y+.101)/.011));
       float nasal=face*radial(vec2(p.x/.022,(p.y+.035)/.043));
       float cheek=face*radial((p.xy-vec2(.065,-.041))/vec2(.042,.026));
       float orbit=face*radial((p.xy-vec2(.047,.001))/vec2(.031,.017));
@@ -54,8 +58,8 @@ export function skinMaterial(T,maps){
       vec3 micro=tissuePoint*1020.;
       float fine=1.-smoothstep(.55,2.3,length(fwidth(micro)));
       float pore=(tissue(micro)-.5)*fine;
-      float blush=(tissue(tissuePoint*119.)-.5)*.095;
-      diffuseColor.rgb*=mix(vec3(1.),vec3(1.08,.97,.93)+vec3(.08,-.014,-.022)*cheek+
+      float blush=(tissue(tissuePoint*119.)-.5)*.115;
+      diffuseColor.rgb*=mix(vec3(1.),vec3(1.02,1.03,.94)+vec3(.08,-.014,-.022)*cheek+
                          vec3(.72,-.48,-.31)*blush+.10*pore,skin);
       float shade=max(smoothstep(.028,.063,p.y),smoothstep(.075,.136,p.x));
       shade=max(shade,1.-smoothstep(-.131,-.067,p.y));
@@ -69,7 +73,7 @@ export function skinMaterial(T,maps){
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       vec3 grain=vec3(tissue(micro+22.),tissue(micro-7.),tissue(micro+4.))-.5;
-      normal=normalize(normal+mat3(viewMatrix) * skinBasis*grain*(.22-.07*lip)*skin*fine);
+      normal=normalize(normal+mat3(viewMatrix) * skinBasis*grain*relief*(.16-.07*lip)*skin*fine);
     `)
     shader.vertexShader='varying mat3 skinBasis;\n'+shader.vertexShader.replace('tissuePoint=position;', 'skinBasis=mat3(modelMatrix); tissuePoint=position;')
     shader.fragmentShader='varying mat3 skinBasis;\n'+shader.fragmentShader
@@ -81,7 +85,7 @@ export function skinMaterial(T,maps){
         float s0=max(0.,dot(normal,L));
         float s1=max(0.,(dot(normalize(shallowN),L)+.083)/1.083);
         float s2=max(0.,(dot(normalize(deepN),L)+.28)/1.28);
-        vec3 direct=mix(vec3(s0),mix(vec3(s1),vec3(s2),vec3(.61,.20,.09)),vec3(.77,.55,.41));
+        vec3 direct=mix(vec3(s0),mix(vec3(s1),vec3(s2),vec3(.61,.20,.09)),vec3(.86,.61,.47));
         float thin=clamp(ear*.86+nasal*.23+.12*orbit,0.,1.);
         float transmission=pow(max(0.,dot(-L,geometryViewDir)),3.)*thin;
         vec3 incoming=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb;
@@ -92,7 +96,7 @@ export function skinMaterial(T,maps){
       // shallow layer and the sebum distribution across the T-zone.
       #if NUM_DIR_LIGHTS > 0
         vec3 hSkin=normalize(geometryViewDir+directionalLights[0].direction);
-        reflectedLight.directSpecular+=directionalLights[0].color*skin*(.006+.009*nasal+.006*lip)*
+        reflectedLight.directSpecular+=directionalLights[0].color*skin*sebum*(.006+.009*nasal+.006*lip)*
           pow(max(0.,dot(normalize(shallowN),hSkin)),24.)*s1;
       #endif
     `)

@@ -34,8 +34,10 @@ TEST="""async () => {
       obj.material=mode==='clay'?clay:m
       obj.visible=mode!=='clay'||!obj.name.includes('corneal')
     }
-    const r=mode==='close'?.448:.945
-    const pivot=mode==='close'?new T.Vector3(.01,.122,.23):center
+    for(const channel of ['relief','sebum','diffusion'])head.skin.userData[channel].value=mode===channel?0:1
+    const tight=['close','relief','sebum','diffusion'].includes(mode)
+    const r=tight?.448:.945
+    const pivot=tight?new T.Vector3(.01,.122,.23):center
     camera.position.setFromSphericalCoords(r,Math.PI/2-pitch,yaw).add(pivot)
     camera.lookAt(pivot)
     renderer.render(scene,camera)
@@ -56,15 +58,20 @@ if __name__=='__main__':
         p.route(url,lambda route:route.fulfill(content_type='text/html',body='<script type="importmap">{"imports":{"three":"../realtime/vendor/three.module.js"}}</script>'))
         p.goto(url)
         print(p.evaluate(TEST))
-        grid=Image.new('RGB',(4*306,3*324))
+        grid=Image.new('RGB',(4*306,4*324))
         for i,view in enumerate([(0,0,0,0,''),(.83,0,0,0,''),(1.57,0,0,0,''),(-.88,.17,0,0,''),
                                  (0,0,1.6,0,'close'),(.79,.07,.8,0,'close'),(0,0,0,1,'close'),(0,0,0,0,'close'),
-                                 (0,0,0,0,'clay'),(.99,0,.8,0,'clay'),(3.14,.18,2.7,0,''),(.42,-.59,1.,0,'')]):
+                                 (0,0,0,0,'clay'),(.99,0,.8,0,'clay'),(3.14,.18,2.7,0,''),(.42,-.59,1.,0,''),
+                                 (0,0,.65,0,'close'),(0,0,.65,0,'relief'),(0,0,.65,0,'sebum'),(0,0,.65,0,'diffusion')]):
             png=p.evaluate('a=>shot(a)',view)
             im=Image.open(BytesIO(base64.b64decode(png.split(',')[1])))
             im.save(out/f'{i}.png')
             grid.paste(im.resize((306,324),Image.Resampling.LANCZOS),(i%4*306,i//4*324))
             if errors:raise RuntimeError(errors)
+        for i in (13,14,15):
+            from PIL import ImageChops
+            if not ImageChops.difference(Image.open(out/'12.png').convert('RGB'), Image.open(out/f'{i}.png').convert('RGB')).getbbox():
+                raise ValueError(f'Inactive skin channel at {i}')
         grid.save(out/'grid.jpg',quality=94)
         p.evaluate('release()')
         b.close()
