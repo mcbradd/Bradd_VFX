@@ -128,13 +128,33 @@ function render(pass, view = state) {
   else renderer.render(film.scene, camera)
 }
 
+// Continuous controls change state immediately. A playing film consumes
+// the edit in tick, while a paused film needs one frame of its own.
+let editFrame = null
+function queueEdit() {
+  if (editFrame !== null) return
+  editFrame = requestAnimationFrame(stamp => {
+    if (!state.playing) return draw()
+    // A play request may have arrived after a paused edit was queued.
+    cancelAnimationFrame(raf)
+    tick(stamp)
+  })
+}
+function clearEdit() {
+  if (editFrame !== null) cancelAnimationFrame(editFrame)
+  editFrame = null
+}
+
 function draw(pose, resuming = false) {
   if (!state.ready) return
+  const edited = editFrame !== null
+  clearEdit()
   const begin = performance.now()
   Object.assign(state, pose)
   try {
     const reused = layers.draw(state, render, resuming)
-    showTime()
+    if (edited) refresh()
+    else showTime()
     if (!reused) renderTime = .75 * renderTime + .25 * (performance.now() - begin)
   } catch (error) {
     fail(error)
@@ -179,7 +199,7 @@ function tick(stamp) {
   const pose = presentationAt(slug, elapsed(lead / 1000))
   pose.continuous = !reference
   if (reference) pose.presentationFrame = pose.frame
-  if (pose.presentationFrame !== (state.presentationFrame ?? state.frame)) draw(pose)
+  if (editFrame !== null || pose.presentationFrame !== (state.presentationFrame ?? state.frame)) draw(pose)
   if (state.playing) raf = requestAnimationFrame(tick)
 }
 
@@ -239,7 +259,7 @@ function play() {
   raf = requestAnimationFrame(tick)
 }
 
-function seek(index) {
+function seek(index, defer = false) {
   if (!state.ready) return
   if (soundRequest) soundRequest.playWhenReady = false
   const pose = poseAt(slug, index)
@@ -249,6 +269,11 @@ function seek(index) {
   pose.continuous = false
   pose.presentationFrame = pose.frame
   offset = pose.time
+  if (defer && !resume) {
+    Object.assign(state, pose)
+    queueEdit()
+    return
+  }
   draw(pose, resume)
   if (resume) play()
 }
@@ -258,9 +283,10 @@ function step(delta) {
   seek(stepFrame(slug, state.frame, delta))
 }
 
-function inspect(change) {
+function inspect(change, defer = false) {
   if (!state.ready) return
   state = updateView(state, change)
+  if (defer) return queueEdit()
   draw()
   refresh()
 }
@@ -343,6 +369,7 @@ async function sound(automatic = false) {
 }
 
 function release() {
+  clearEdit()
   loading.stopTimer?.()
   loading.finish?.()
   stop()
@@ -513,15 +540,30 @@ function bindDrag(node, move) {
     drag = {id: event.pointerId, x: event.clientX, y: event.clientY, yaw: state.yaw, pitch: state.pitch}
   }
   node.onpointermove = event => {
-    if (state.ready && drag?.id === event.pointerId) move(drag, event)
+    if (!state.ready || drag?.id !== event.pointerId) return
+    drag.lastX = event.clientX
+    drag.lastY = event.clientY
+    move(drag, event)
   }
-  node.onlostpointercapture = () => { drag = undefined }
+  node.onpointerup = event => {
+    if (drag?.id !== event.pointerId) return
+    const changed = event.clientX !== (drag.lastX ?? drag.x) || event.clientY !== (drag.lastY ?? drag.y)
+    if (state.ready && changed) move(drag, event)
+    drag = undefined
+  }
+  node.onpointercancel = node.onlostpointercapture = event => {
+    if (drag?.id === event.pointerId) drag = undefined
+  }
 }
 
 function bindCanvas() {
   bindDrag(canvas, (drag, event) => {
     const scale = Math.PI / canvas.clientWidth
-    orbit(drag.yaw + (event.clientX - drag.x) * scale, drag.pitch + (drag.y - event.clientY) * scale)
+    root.dataset.inspected = 'true'
+    inspect({
+      yaw: drag.yaw + (event.clientX - drag.x) * scale,
+      pitch: drag.pitch + (drag.y - event.clientY) * scale
+    }, true)
   })
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault()
@@ -532,7 +574,7 @@ function bindCanvas() {
 bindCanvas()
 bindDrag(find('[data-divider]'), (drag, event) => {
   const bounds = canvas.getBoundingClientRect()
-  setSplit((event.clientX - bounds.left) / bounds.width)
+  inspect({split: (event.clientX - bounds.left) / bounds.width}, true)
 })
 
 function startPlayback() {
@@ -580,9 +622,9 @@ slider('frame').max = edit.frames - 1
 slider('frame').oninput = event => {
   const frame = event.target.valueAsNumber
   pause()
-  seek(frame)
+  seek(frame, true)
 }
-slider('light').oninput = event => setLight(event.target.valueAsNumber * Math.PI / 180)
+slider('light').oninput = event => inspect({light: event.target.valueAsNumber * Math.PI / 180}, true)
 slider('rate').oninput = event => {
   const next = event.target.valueAsNumber
   const resume = state.playing
@@ -591,8 +633,8 @@ slider('rate').oninput = event => {
   if (resume) play()
   else refresh()
 }
-slider('split').oninput = event => setSplit(event.target.valueAsNumber / 100)
-slider('intensity').oninput = event => setIntensity(event.target.valueAsNumber / 100)
+slider('split').oninput = event => inspect({split: event.target.valueAsNumber / 100}, true)
+slider('intensity').oninput = event => inspect({intensity: event.target.valueAsNumber / 100}, true)
 
 document.addEventListener('keydown', event => {
   const {key, target} = event
