@@ -34,8 +34,10 @@ with sync_playwright() as p:
   video_filter='scale=800:-2' if water else 'scale=960:-2' if shot=='walker' else 'scale=672:-2'
   encoding=['-crf','23']
   if boiler:
-   video_filter='scale=1888:1072:out_color_matrix=bt709:out_range=tv,setsar=1'
-   encoding=['-crf','18','-preset','slow','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709']
+   # Decode the browser JPEG at full range before converting RGB to limited BT.709.
+   video_filter=('scale=1888:1072:in_range=pc,format=rgb24,'
+                 'scale=1888:1072:out_color_matrix=bt709:out_range=tv,setsar=1')
+   encoding=['-crf','18','-preset','slower','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709']
    # Keep BT.709 signalling in the stream when the source JPEG carries an ICC profile.
    encoding+=['-bsf:v','h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1']
   # Copy only original AAC, leaving out source pictures, covers and metadata.

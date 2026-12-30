@@ -101,9 +101,9 @@ void main(){
   spill(vec3(3.309,2.3856+4.0*radiance.y,-1.057),1.3784,ray,path,n,backFog);
   vec3 sheen=sqrt(max(lit,vec3(.001)));
   vec3 bounce=1.021*front*sheen;
-  float fog=.0287*frontFog+.1297*backFog;
+  float fog=.012*frontFog+.135*backFog;
   float clear=1.-vapor.a;
-  rgb+=radiance.x*vec3(1.,.468,.053)*(bounce+fog)*clear;
+  rgb+=radiance.x*vec3(1.,0.4486,.053)*(bounce+fog)*clear;
  }
  float coc=lens.w*(lens.z/meters(d)-1.);
  gl_FragColor=vec4(min(rgb,vec3(80.)),clamp(.5+.5*coc,0.,1.));
@@ -354,7 +354,7 @@ export function optics(mist){
   const lift=T.MathUtils.smoothstep(blast,.03,.48)
   const rebound=T.MathUtils.smoothstep(blast,.31,.48)*(1-T.MathUtils.smoothstep(blast,.49,.69))
   const flashRise=T.MathUtils.smoothstep(blast,.003,.053)*(1-T.MathUtils.smoothstep(blast,.077,.176))
-  const light=mode===0&&blast>0?state.gain*(pulse*(1.7819+1.6316*rebound)+0.03*flashRise):0
+  const light=mode===0&&blast>0?state.gain*(pulse*(1.594+1.902*rebound)+0.119*flashRise):0
   // Both terms belong to this exposure, including the first draw after a seek.
   u.radiance.value.set(light,lift)
   draw(plate,negative)

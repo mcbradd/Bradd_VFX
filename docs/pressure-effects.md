@@ -134,3 +134,31 @@ Clip a steam ray to its supported distance from the seat. Before searching along
 The valve bore, spindle, wheel centre and torus normal must share a line. Check the actual shaft endpoints before static batching. The surviving pivots also permit a second check of height, reach, direction and offset in the running scene. Do this at both viewport sizes. Projection and focus can change the apparent slope of the visible rim.
 
 The exposure pass takes both the current flash intensity and the height of the rising light. Set both values before the first draw even if the new values are zero. For a regression test, sample a quiet frame, jump into the flash and return to the quiet frame. Capture the first draw immediately. A second draw can hide a stale light.
+
+## Light on the two sides of the aisle
+
+At first release, the hottest pixels remain between the core of the plume and the ground. The light on the edges of the room arrives before the broad peak of the fire. The right flange stays cool on its sheltered face and catches orange on its narrow return. At the other edge the wall behind the gauges receives light through the gap beside the bearing. Early in the pan this light is still present while the rest of the aisle is dark.
+
+The [light interface in Physically Based Rendering](https://pbr-book.org/4ed/Light_Sources/Light_Interface) describes the set of directions subtended by a finite source at a surface. For a realtime approximation, use the orientation of the rolled edge, its position in the room, the height of the advancing front and its apparent width. Use a separate rise for the initial light through the slit and the broader reflection off the floor. Let roughness and flaking oxide locally interrupt that reflection. Verify the colour on the dark side of the post and the occupied area of the flame separately. Increasing exposure everywhere washes out the moving rim.
+
+### Finding the cost of an image
+
+Record the time of the solid pass, the media passes, the lens preparation, the six diffusion levels and the final exposure separately. Include the period when both media passes run. A cold frame after a seek can include additional shadow and shader work. Alternate complete frame tests in the two versions to check whether the isolated result persists. Use the same drawing buffer and shot times.
+
+[AMD's depth of field technique](https://gpuopen.com/manuals/fidelityfx_sdk/techniques/depth-of-field/) distinguishes focused areas from large blur kernels. If kernel cost dominates, small circles can use fewer taps, provided both foreground reach and shutter travel are small. [Microsoft's shader optimization guide](https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-optimize) discusses avoiding expensive work in coherent branches. In a volumetric pass, check whether the source actually contributes to the interval before taking samples. Compare the last few visible wisps through the first flash before accepting a speedup.
+
+A costly wall material can run behind a solid gauge or drum and contribute nothing to the frame. [GPU Gems on pipeline performance](https://developer.nvidia.com/gpugems/gpugems/part-v-performance-and-practicalities/chapter-28-graphics-pipeline-performance) recommends submitting large opaque occluders first so the hardware depth test can reject hidden pixels. Test a coarse split between the foreground, the machinery, the floor and the walls. Retain ordinary depth testing, transparent order and the original map resolution. Check contact seams where nearly coplanar objects meet.
+
+## Following the separated flow
+
+The first sheet of burning gas curves around the lip of the lifting jacket. Keep its shape attached to the moving steel while the two plumes beneath it continue in the room. The deepest shadow belongs inside the bend. Add radiance at the leading edge and entrain cooler gas into the lower return. Compare the position of the dark passage as well as the total bright area. [Feldman, O’Brien and Arikan](https://graphics.berkeley.edu/papers/Feldman-ASP-2003-08/Feldman-ASP-2003-08.pdf) separate expansion from advected material. [Nguyen, Fedkiw and Jensen](https://graphics.stanford.edu/~henrik/papers/fire/) distinguish the flame front from the material moving around it. The shot uses local analytic approximations to those behaviours.
+
+Measure the first horizontal plume at several distances from the door. Its centre can rise at the entrance, descend and then turn upward again. A single angle fitted to its tip misses that sequence. The [opening jet experiments](https://www.jstage.jst.go.jp/article/aije/89/825/89_659/_article/-char/en) give useful context for the heating of the surrounding wall. The furnace test uses a moving hot core, a cooler entrained layer and a delayed return alongside the opening.
+
+For gauges, inspect the moving hand separately from the case, ring and window. See the [Ashcroft 1009 construction](https://www.ashcroft.com/products/pressure/pressure-gauges/1009-25-35-pressure-gauge/) and the [conductor reflection discussion in Physically Based Rendering](https://pbr-book.org/4ed/Reflection_Models/Conductor_BRDF). The paper and enamel retain their print when a small specular reflection crosses the rolled rim. Look at the narrow strip of wall below a case when judging its brightness. A reflected strip which works during the pan can be much too strong in the close view.
+
+### Capture colour and motion
+
+[FFmpeg's filter reference](https://ffmpeg.org/ffmpeg-filters.html#scale) describes sample range, colour matrix and output pixel format. A matrix tag in the bitstream only describes how to interpret the stored samples. Compare a full-range JPEG decoded through RGB before conversion to limited-range BT.709 against a direct conversion. Decode the resulting H.264 at the same size for both tests. Preserve the original audio packets and time base.
+
+If a fixed lamp is moved, recheck the apparent rocking using its actual centre as well as the original tracking neighbourhood. At this scale the low valve travels about 1.56 pixels. A tenth of a pixel in the reference motion can move the relative error by more than six percentage points. Use the same neighbourhood size, optical flow and detrending in both comparisons. Keep the original marks for the release gate.

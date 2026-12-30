@@ -1,6 +1,6 @@
 import {T,V,scene,key} from './common.js'
-import {optics} from './boiler-post.js?v=pressure9m'
-import {frontVent} from './boiler-motion.js?v=pressure9m'
+import {optics} from './boiler-post.js?v=pressure10n'
+import {frontVent} from './boiler-motion.js?v=pressure10n'
 import {failure} from './boiler-cues.js?v=8'
 
 // Seconds, camera in metres, yaw/pitch/roll in radians, focal length in pixels
@@ -60,6 +60,15 @@ function sample(t){
 function pose(camera,time,offset,tilt,zoom,state){
  const {low,air,strain,blast}=state
  let [x,y,z,yaw,pitch,roll,f]=sample(time)
+ // Ease into the second case before the camera leaves the panel.
+ // Focal lengths use the same 354-pixel gate as the rail samples.
+ const turn=ease(1.14,1.595,time)*(1-ease(1.595,2.24,time))
+ const departure=ease(2.08,3.276,time)*(1-ease(3.276,4.96,time))
+ x+=.0041*turn-.0134*departure
+ z+=.0007*turn+.0018*departure
+ pitch+=.0032*departure-.0006*turn
+ yaw+=.001*departure
+ f+=2.0461*departure
  const age=blast>=0?Math.max(0,time-failure):0
  const impact=ease(.008,.104,age)*Math.exp(-2.95*Math.max(0,age-.12))
  z+=.032*impact

@@ -505,3 +505,73 @@ Chrome on the local RTX 4090 rendered both builds at 1172 by 666. The first test
 | Release 95th percentile | 11.50 ms | 15.07 ms |
 
 Four separate 16-second playback samples used the order previous, revised, revised, previous. The first series returned a false audio flag in the last instant on both versions. A repeat with the media clock logged throughout the test confirmed unmuted audio in all four runs, over 15.74 seconds of clock advance and a loop in each. Both versions gave 16.7 ms median and 16.8 ms 95th percentile frame intervals. One of 1,915 intervals exceeded 41.67 ms on the prior version. Three of 1,896 did on the revision. Other browser checks shared this machine for part of the repeat. The measurements do not establish an overall speedup. Profile the extra shading at the flash separately from the cost of the handoff.
+
+## Ninth pass specification
+
+Start at 334 to 337, the largest discrepancy in the released master. Match the hooked edge of the moving jacket, separate the two bright fronts and reopen the dark passage between them. Keep the first flash at 334, the peak at 340 and the peak area error below five percentage points. Check the right post, the service wall, the lower edges of the gauges and the reflected pool independently. Use the moving shell and the stationary room as separate coordinate systems. Verify that jumping backwards clears all transient light.
+
+Then inspect the door and the initial discharge at 83, 101 and 108. Fit the position of the hot lip and the direction of its vapour. Inspect the first cases, the reflected slit on the backing plate and the second gauge at 38 in both the small player and encoded film. Keep the shafts horizontal and the bearing centres coaxial. Check lens and fixture changes across the pan and at the far end of the dolly before keeping them.
+
+Profile each draw group and try to reduce the most expensive work with the existing resolution and comparison procedure. Require a paired benchmark and a check of continuous playback. Publish through the standard portfolio, verify the media and 3D handoff, and report every original window and motion mark even when it exceeds the limit.
+
+## Ninth capture
+
+The new cases have individual enamel shading and separate rolled highlights. The hand stops and the horizontal bearing axes stay attached to the castings. The focal length rises by up to 2.05 pixels on the 354-pixel calibration gate during the pan. Small rail corrections bring the second case into focus. The two lamp arms, service riser and girder foot are fitted to multiple views. The nearer wheel still leaves the frame early in the wide shot.
+
+The first discharge now has a hotter lip, a cooler shoulder and a second path past the sill. The moving edge of the jacket separates the two hot fronts. A short return catches the side of the girder and broken facets of the wet floor. The outer roll and loose fragments diverge most clearly at frame 343. The centre of the reference is more obscured by smoke as the fire subsides.
+
+The player retains the vendored Three.js r188 WebGL renderer, the existing loaders and the same postprocessing chain. Its opaque depth order now puts the wall and floor finishes behind the machinery. Standard materials skip direct shading for lights that cannot contribute. The pressure front clips rays against its moving extent. The interactive march uses up to 47 samples, with 76 retained for capture. On the 27 release frames the mean change from the denser player march was 0.192 of 255 per channel at the comparison size. Defocus and shutter quality are unchanged.
+
+The full-range browser JPEG is converted through RGB before the BT.709 export. On a 53-frame opening test the peak for the two smaller gauges fell from 5.06% to 4.92%. The final master uses the slower x264 preset at CRF 18. On the same rendered frames the slow preset gave a 6.23% crown displacement error. The chosen encode gave 3.77%. The original motion regions and five measurement points are unchanged. Measuring the export again against the actual lamp centres gave a maximum displacement error of 4.53%. The 31 video fragments plus the separate audio fragment carry the original audio samples. The master grew from 9,312,177 to 9,501,610 bytes.
+
+### Measurements
+
+All percentages below use the original comparison windows and thresholds. The film runs for 361 frames at 24 fps. Both interactive tests used the normal 1172 by 666 drawing buffer at viewport widths of 1360 and 375 CSS pixels. The smaller viewport used mobile browser emulation on the same machine.
+
+| Region | Prior film mean | Film mean | Film peak | Peak frame | Desktop peak | Compact peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whole take | 5.87 | 5.75 | 9.693 | 343 | 9.42 | 9.42 |
+| First gauge | 4.35 | 4.44 | 4.661 | 34 | 4.50 | 4.49 |
+| Receding gauges | 4.59 | 4.52 | 4.914 | 38 | 4.72 | 4.72 |
+| Focus pull | 6.30 | 6.12 | 7.351 | 78 | 7.19 | 7.20 |
+| Relief stream | 5.92 | 5.77 | 6.864 | 79 | 6.58 | 6.59 |
+| Furnace surges | 5.72 | 5.38 | 7.476 | 95 | 7.29 | 7.29 |
+| Drum and fittings | 4.41 | 4.29 | 4.577 | 173 | 4.57 | 4.57 |
+| Chimney plume | 3.75 | 3.66 | 4.477 | 333 | 4.24 | 4.24 |
+| Ceiling bank | 3.66 | 3.63 | 4.822 | 333 | 4.59 | 4.59 |
+| Rising exhaust | 6.54 | 6.40 | 7.439 | 310 | 7.04 | 7.05 |
+| Jacket and seam | 6.03 | 5.96 | 6.608 | 305 | 6.41 | 6.41 |
+| Lit rear wall | 5.90 | 5.80 | 6.203 | 294 | 6.18 | 6.18 |
+| Base and floor | 4.06 | 4.07 | 4.215 | 333 | 4.26 | 4.26 |
+| Flash and lobes | 8.25 | 7.95 | 8.602 | 335 | 8.36 | 8.36 |
+| Airborne debris | 7.05 | 6.93 | 7.866 | 348 | 7.66 | 7.66 |
+| Cooling rolls | 6.96 | 6.88 | 8.445 | 345 | 8.16 | 8.16 |
+
+All three versions pass six of the 16 peak image checks. The remaining ten exceed 5%. Both interactive full-frame means are 5.65%. The onset and peak occur at frames 334 and 340 in all three versions. The largest bright-area discrepancies are 1.83, 1.94 and 1.93 percentage points.
+
+### Recoil and flex
+
+The two lamp housings provide the reference for horizontal movement at each size. The following values are absolute percentage errors in peak-to-peak travel.
+
+| Part | Film | Desktop | Compact |
+| --- | ---: | ---: | ---: |
+| Front wheel | 0.26 | 1.94 | 2.41 |
+| Crown wheel | 3.77 | 3.27 | 2.59 |
+| Flue | 1.50 | 1.52 | 1.65 |
+| Low wheel | 0.41 | 1.37 | 1.04 |
+| Rear wheel | 0.99 | 1.75 | 1.83 |
+
+### Rendering time
+
+One paired Chrome test on an RTX 4090 at 1172 by 666 alternated the draw order between the two builds at each of 361 shot times. It includes one synchronous pixel readback per draw. Results are in milliseconds. These measurements describe this machine and browser session.
+
+| Paused draw and readback | Previous | Revised |
+| --- | ---: | ---: |
+| Median | 3.30 | 3.20 |
+| Mean | 3.69 | 3.64 |
+| 95th percentile | 6.20 | 6.00 |
+| Release median | 5.70 | 5.20 |
+| Release 95th percentile | 7.78 | 7.33 |
+| Opening mean | 2.85 | 3.07 |
+
+The opening was slightly slower on average. The largest measured improvement was during the release. Compare continuous playback separately because a forced readback stalls the normal rendering pipeline.

@@ -1,11 +1,11 @@
 import {T,put,scene,environment} from './common.js'
-import {prepareAtmosphere} from './boiler-fx.js?v=prime7'
-import {optics} from './boiler-post.js?v=pressure9m'
-import {direction} from './boiler-camera.js?v=prime7'
-import {metals,ease} from './boiler-metal.js?v=pressure9m'
-import {instruments} from './boiler-dials.js?v=pressure9m'
-import {foundry} from './boiler-room.js?v=pressure9m'
-import {vessel} from './boiler-vessel.js?v=pressure9m'
+import {prepareAtmosphere} from './boiler-fx.js?v=pressure10n'
+import {optics} from './boiler-post.js?v=pressure10n'
+import {direction} from './boiler-camera.js?v=pressure10n'
+import {metals,ease} from './boiler-metal.js?v=pressure10n'
+import {instruments} from './boiler-dials.js?v=pressure10n'
+import {foundry} from './boiler-room.js?v=pressure10n'
+import {vessel} from './boiler-vessel.js?v=pressure10n'
 import {score} from './boiler-cues.js?v=8'
 
 // Three submits the links synchronously, then polls completion. Restore
@@ -22,6 +22,26 @@ async function linear(renderer,submit){
  }
 }
 
+// At most surfaces only two or three of the practicals can contribute.
+// The standard finishes are single sided at each shaded fragment.
+// Skip their BRDF for dark, out-of-range and back-facing light sources.
+function limitLighting(){
+ const lights=T.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,',
+  'if(directLight.visible && dot(geometryNormal,directLight.direction)>0.) RE_Direct( directLight,')
+ const prepared=new Set()
+ scene.traverse(o=>{
+  const m=o.material
+  if(!m?.isMeshStandardMaterial||m.isMeshPhysicalMaterial||prepared.has(m))return
+  prepared.add(m)
+  const compile=m.onBeforeCompile,cacheKey=m.customProgramCacheKey()
+  m.customProgramCacheKey=()=>cacheKey+'.pressure'
+  m.onBeforeCompile=function(shader,renderer){
+   compile.call(this,shader,renderer)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',lights)
+  }
+ })
+}
+
 export async function build(renderer){
  const {mist,ready}=prepareAtmosphere()
  const assets=Promise.all([metals(),score(),ready,
@@ -34,13 +54,21 @@ export async function build(renderer){
  const lens=direction(mist,post)
  const dials=instruments({...m,cool:m.bankIron}),hall=foundry(m),boiler=vessel(m)
  const lamp=(x,y,z,color,power,range)=>put(new T.PointLight(color,power,range),x,y,z,scene)
- const left=lamp(-2.2,3.29,1.2,0xffd29b,3.4,3.7)
- lamp(1.21,4.98,-3.31,0xffd299,1.3,4.55)
+ const left=lamp(-2.068,3.135,1.398,0xffd29b,3.4,3.7)
+ lamp(1.051,4.92,-3.50,0xffd299,1.3,4.55)
  const hearth=lamp(0,1.12,2.38,0xff8e36,0,5.7)
  const bank=lamp(-.31,2.58,5.81,0xe3eef2,.65,3.3)
  // Light returned from the advancing flame onto the near post and slab.
  const returnFlash=lamp(3.11,2.38,4.56,0xffb761,0,5.4)
  const flash=lamp(1.733,1.448,-1.972,0xff8729,0,12)
+ // Give the depth test solid occluders before shading the enclosure.
+ scene.traverse(o=>{
+  if(!o.isMesh||o.material.transparent)return
+  if(o.material===m.wall)o.renderOrder=4
+  else if(o.material===m.stone)o.renderOrder=3
+  else if(o.material===m.graphite)o.renderOrder=2
+ })
+ limitLighting()
  // The key, room and shadow casters are stationary before the shell moves.
  // Keep the cache local to this view. Orbit can hide a whole wall.
  let restShadow=false,inspection=false
@@ -55,14 +83,14 @@ export async function build(renderer){
    const practical=.034+.966*ease(1.47,2.53,t)
    left.intensity=(5.6+3.2945*(1-ease(3.68,5.66,t)))*practical
    bank.intensity=(.57+.082*low)*(1-.62*ease(.91,3.31,t))
-   hall.practical.color.setRGB(10.3*practical,6.07*practical,2.97*practical)
+   hall.practical.color.setRGB(24.9*practical,14.48*practical,8.53*practical)
    const frame=boiler.update(t,heat,blast,strain)
    hearth.position.set(0,1.12,2.41+.37*puff).applyMatrix4(frame)
    state.fireCentre=hearth.position
    state.crossings=boiler.crossings
    hearth.intensity=heat*(.34+.19*puff+crack*.86)*(1-.78*ease(0,.18,blast))
-   returnFlash.intensity=variant===1?0:gain*90.13*pulse*ease(.009,.076,blast)
-   flash.intensity=variant===1?0:gain*(crack*3.5+strain*3.2+250.0*pulse)
+   returnFlash.intensity=variant===1?0:gain*75.3*pulse*ease(.009,.076,blast)
+   flash.intensity=variant===1?0:gain*(crack*3.5+strain*3.2+250*pulse)
    m.update(state)
    lens.update(state)
    dials.update(t,air,low)

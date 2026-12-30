@@ -1,21 +1,22 @@
 import {T,mesh,mat,tau} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure9m'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure10n'
 const {PI,cos,sin}=Math
 
 function printedFace(map,warning,angle,exposure,station){
  // The enamel is slightly eccentric in the case. Reference both the shadow
  // and the swept alarm sector to the same local pivot as the hand.
- const paint=mat([0xcde0ed,0xd5dff0,0xd2dff1][station],.038,.74,{map})
+ const paint=mat([0xcde0ed,0xd4e0f2,0xd1e0f5][station],.038,.74,{map})
  paint.color.multiplyScalar(exposure)
  paint.onBeforeCompile=s=>{
   s.uniforms.warning=warning;s.uniforms.directionOfHand=angle
-  s.fragmentShader='uniform float warning;uniform vec2 directionOfHand;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.uniforms.recess={value:station?1:0}
+  s.fragmentShader='uniform float warning,recess;uniform vec2 directionOfHand;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
    vec2 p=2.*vMapUv-1.;
    float r=length(p),theta=atan(p.x,p.y);
    float edge=smoothstep(.69,.94,r);
    diffuseColor.rgb*=max(.018,1.-edge*(-.114+1.38*max(p.y,0.)));
-   float band=smoothstep(.455,.467,r)*(1.-smoothstep(.912,.927,r));
+   float band=smoothstep(.455+.031*recess,.467+.031*recess,r)*(1.-smoothstep(.912,.927,r));
    band*=smoothstep(.37,.43,warning)*smoothstep(.32,.329,theta)*(1.-smoothstep(warning,warning+.013,theta));
    diffuseColor.rgb*=mix(vec3(1.),vec3(.815,.003,.001),band);
    // Area-light penumbra under the staff, blade and flared counterweight.
@@ -26,7 +27,16 @@ function printedFace(map,warning,angle,exposure,station){
    float shadow=min(min(blade,weight),length(d)-.068);
    diffuseColor.rgb*=.256+.744*smoothstep(-.046,.067,shadow);
    float lip=1.-smoothstep(.0,.02,abs(r-.928));
-   diffuseColor.rgb*=1.-.16*lip;`)
+   diffuseColor.rgb*=1.-.16*lip;
+   // The far cups receive a narrow return from the strip above the
+   // furnace. The lower side of the glass falls in the seat's shadow.
+   float shoulder=smoothstep(.5,.92,r);
+   float lower=smoothstep(-.18,.7,-p.y);
+   float upper=smoothstep(.18,.76,p.y);
+   float ink=1.-smoothstep(.22,.6,texture2D(map,vMapUv).r);
+   float paperMix=(.994+.2*ink)*(1.-.04*lower*shoulder)*(1.+.06*upper*shoulder);
+   diffuseColor.rgb*=1.+recess*(paperMix-1.);
+   `)
  }
  return paint
 }
@@ -82,8 +92,8 @@ function hand(m,g){
 function header(bank,m){
  // A continuous cast pipe runs behind the valve seats. The centre branch
  // has a thicker sleeve. Only the downstream union has a bolted joint.
- const level=-.702, axle=-.801
- const jacket=.201
+ const level=-.691, axle=-.801
+ const jacket=.205
  const barrel=m.bankIron.clone()
  barrel.color.setHex(0x62605e)
  barrel.metalness=.59
@@ -93,7 +103,8 @@ function header(bank,m){
   m.bankIron.onBeforeCompile(s)
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    // Dark oxide covers the broad cast surfaces between the turned lips.
-   outgoingLight*=.74;
+   outgoingLight*=.71;
+   outgoingLight+=vec3(.012,.009,.006)*smoothstep(.12,.83,nWorld.y);
    #include <opaque_fragment>`)
  }
  const steel=m.steel.clone()
@@ -106,7 +117,7 @@ function header(bank,m){
   m.bankIron.onBeforeCompile(s)
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    outgoingLight*=vec3(.83,.76,.71);
-   outgoingLight+=vec3(.128,.052,.009)*spill*smoothstep(.17,.96,-nWorld.z);
+   outgoingLight+=vec3(.166,.062,.011)*spill*smoothstep(.17,.96,-nWorld.z);
    #include <opaque_fragment>`)
  }
  const edge=m.rim.clone()
@@ -131,7 +142,7 @@ function header(bank,m){
  const line=pipe([[-.52,-1.95,0],[-.52,level,0],[.52,level,0],[.52,-1.95,0]],.174,cast,bank)
  line.name='instrument-manifold'
  const sleeve=turn([[.173,-.256],[.18,-.248],[.185,-.234],[.192,-.212],
-  [.198,-.192],[.201,-.168],[jacket,.167],[.199,.181],[.194,.19],
+  [.198,-.192],[jacket,-.168],[jacket,.167],[.201,.181],[.194,.19],
   [.183,.198],[.174,.2]],barrel,0,level,0,bank)
  sleeve.rotation.y=PI/2
  sleeve.name='cast-bridge'
@@ -150,13 +161,13 @@ function header(bank,m){
  }
  // The forged branch, two hexagonal locknuts and exposed thread meet the
  // underside of each case. The sockets run into the casting below the lip.
- for(const [x,z] of [[-.51867,-.01335],[-.00223,-.02064],[.45924,-.04209]]){
+ for(const [x,z] of [[-.51867,-.01335],[-.00223,-.02064],[.46424,-.04209]]){
   const tap=pivot(x,0,z,bank)
   tap.name=x<-.2 ? 'near-tap' : x>.2 ? 'far-tap' : 'centre-tap'
   // The outer branches widen into the two elbows. Their packed sockets
   // are turned on the same vertical axes as the threaded stems.
   const base=Math.abs(x)>.2?[
-   [.17,-.788],[.181,-.737],[.183,-.684],[.178,-.633],[.164,-.586],
+   [.17,-.788],[.181,-.737],[.189,-.684],[.186,-.633],[.166,-.586],
    [.143,-.549],[.123,-.515],[.112,-.484],[.101,-.45]
   ]:[]
   const socket=turn([...base,[.096,-.437],[.094,-.422],[.091,-.409],
@@ -167,11 +178,11 @@ function header(bank,m){
   if(!base.length){
    const vertices=[],uv=[],indices=[],steps=10,sides=48
    for(let i=0;i<=steps;i++){
-    const t=i/steps,r=.096+.073*t*t
+    const t=i/steps,r=.096+.079*t*t
     for(let k=0;k<=sides;k++){
      const a=tau*k/sides,d=r*sin(a)
      const seat=level+Math.sqrt(jacket*jacket-(z+d)**2)-.002
-     const y=seat+(-.437-seat)*(1-t)*(1-t)
+     const y=seat+(-.437-seat)*(1-t*t)**2
      vertices.push(r*cos(a),y,d)
      uv.push(k/sides,t)
      if(i&&k){
@@ -269,12 +280,12 @@ export function instruments(m){
    // The warm return on the raised lip catches the furnace and work light.
    vec3 position=cameraPosition-inverseTransformDirection(vViewPosition,viewMatrix)*length(vViewPosition);
    float height=smoothstep(1.45,2.21,position.y);
-   outgoingLight+=vec3(.241,.083,.027)*spill*max(0.,nWorld.x);
-   outgoingLight*=.89-.41*height;
+   outgoingLight+=vec3(.228,.092,.039)*spill*max(0.,nWorld.x);
+   outgoingLight*=.94-.47*height;
    #include <opaque_fragment>`)
  }
  bar(.049,5.34,.041,m.caseMetal,1.116,.72,.033,back)
- bar(.039,5.34,.03,facing,.886,.72,-.003,back)
+ bar(.039,5.34,.03,facing,.892,.72,-.003,back)
  bar(.064,5.34,.19,m.graphite,.882,.72,-.107,back)
  bar(.105,5.34,.04,m.cool,.965,.72,.038,back)
  bar(.018,5.34,.022,m.steel,.994,.72,.028,back)
@@ -296,7 +307,8 @@ export function instruments(m){
  brass.onBeforeCompile=s=>{
   m.bankIron.onBeforeCompile(s)
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-   outgoingLight+=vec3(.178,.046,.006)*spill*smoothstep(.23,.81,-nWorld.z);
+   outgoingLight+=vec3(.118,.039,.006)*spill*smoothstep(.23,.81,-nWorld.z);
+   outgoingLight*=.69;
 
    #include <opaque_fragment>`)
  }
@@ -327,20 +339,25 @@ export function instruments(m){
    // Roll the warm reflection onto the edge of the raised iron seat.
    float upper=smoothstep(.04,.83,nWorld.y);
    float side=smoothstep(-.28,.74,nWorld.z);
-   outgoingLight+=vec3(.71,.238,.056)*spill*(.07+.93*upper)*side;
-   outgoingLight*=vec3(.85,.84,.82);
+   outgoingLight+=vec3(.71,.247,.043)*spill*(.07+.93*upper)*side;
+   outgoingLight*=vec3(.66,.64,.62);
    #include <opaque_fragment>`)
  }
  const bezel=m.rim.clone()
  bezel.roughness=.63
  bezel.onBeforeCompile=s=>{
+  m.bankIron.onBeforeCompile(s)
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-   vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
    // A narrow glint along the inside of the lower rolled lip. The
    // lathe puts the bottom at the UV seam on every gauge.
    outgoingLight*=.59+.41*smoothstep(.28,.96,abs(nWorld.y));
    float arc=smoothstep(.253,.431,abs(vMapUv.x-.5));
    outgoingLight+=vec3(.658,.661,.636)*arc*smoothstep(.13,.75,nWorld.y)*max(nWorld.x,0.);
+   // Furnace return on the outer face of the rolled steel.
+   float upper=smoothstep(.49,.62,vMapUv.x)*(1.-smoothstep(.74,.85,vMapUv.x));
+   float lip=smoothstep(.27,.62,vMapUv.y)*(1.-smoothstep(.76,.96,vMapUv.y));
+   outgoingLight+=vec3(.44,.153,.022)*spill*spill*upper*lip;
+   outgoingLight*=.74;
    #include <opaque_fragment>`)
  }
  const housing=m.caseMetal.clone()
@@ -360,14 +377,14 @@ export function instruments(m){
  const boss=m.bronze.clone()
  boss.color.setHex(0xb39b79);boss.metalness=.66;boss.roughness=.88
  const windows=[]
- const dials=[.32683,.226,.212].map((yaw,i)=>{
+ const dials=[.32683,.228,.213].map((yaw,i)=>{
   const g=pivot(0,0,0,gauges)
   g.rotation.y=yaw
   if(i===0)g.position.set(-.51867,.00344,-.01335)
-  if(i===1)g.position.set(-.00223,-.00629,-.02064)
-  if(i===2)g.position.set(.45924,-.01510,-.04209)
-  g.scale.setScalar([1.17424,1.08226,1.01205][i])
-  const face=printedFace(m.dial,warning,axes[i],[.947,1.105,1.035][i],i)
+  if(i===1)g.position.set(-.00223,-.00729,-.02064)
+  if(i===2)g.position.set(.46424,-.01610,-.04209)
+  g.scale.setScalar([1.17424,1.07826,1.00905][i])
+  const face=printedFace(m.dial,warning,axes[i],[.947,1.094,1.015][i],i)
   windows.push(gauge(g,{...m,rim:bezel,rolled:i?rolled:null,caseMetal:housing},face,glass))
   return g
  })
@@ -407,7 +424,7 @@ export function instruments(m){
    }
    // The two smaller movements rebound slightly before the near pointer.
    if(i>0&&t>=31/24&&t<52/24){
-    const f=T.MathUtils.clamp(t*24+(i===1 ? .72 : .48),0,nearHand.length-1)
+    const f=T.MathUtils.clamp(t*24+(i===1 ? .79 : .58),0,nearHand.length-1)
     const j=Math.floor(f)
     const measured=T.MathUtils.lerp(nearHand[j],nearHand[Math.ceil(f)],f-j)
     reading=T.MathUtils.lerp(reading,measured,ease(31,35,t*24)*(1-ease(42,52,t*24)))

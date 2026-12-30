@@ -1,6 +1,6 @@
 import {T,V,tau,mesh,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure9m'
-import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure9m'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=pressure10n'
+import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure10n'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
 const blackbody=()=>new T.MeshBasicMaterial({color:0x000000})
@@ -30,6 +30,15 @@ function hood(w,h,lip=0,Path=T.Shape){
 // back to the pressure vessel axis so the front rim stays concentric.
 function firebox(root,m,coals,glow){
  const cx=.008,cy=-.472
+ // The freshly opened draft exposes a few incandescent faces through
+ // the darker coke. Keep the bed's geometry and material batch intact.
+ const ember={value:0}
+ coals.onBeforeCompile=shader=>{
+  shader.uniforms.ember=ember
+  shader.fragmentShader='uniform float ember;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   diffuseColor.rgb*=1.+ember*vec3(1.36,1.91,12.);`)
+ }
  const door=pivot(cx,cy,0,root)
  const sheet=new T.Shape()
  sheet.absarc(-cx,-cy,1.323,0,tau,false)
@@ -159,11 +168,13 @@ function firebox(root,m,coals,glow){
  }
  return (t,heat)=>{
   const pressure=ease(11.23,13.58,t)
-  const amber=heat*(.0078+.032*pressure)
+  const draw=ease(2.48,2.99,t)*(1.-ease(9.14,9.7,t))
+  ember.value=draw
+  const amber=heat*(.0078+.032*pressure+.019*draw*(1.-ease(3.58,4.19,t)))
   cast.emissive.setRGB(amber,.286*amber,.071*amber)
   const reflected=heat*(1-.616*ease(4.,6.93,t))
-  lining.emissive.setRGB(.077*reflected,.02*reflected,.017*reflected)
-  returnBrick.emissive.setRGB(2.019*heat,.683*heat,.154*heat)
+  lining.emissive.setRGB((.077+.047*draw)*reflected,(.02+.011*draw)*reflected,(.017+.002*draw)*reflected)
+  returnBrick.emissive.setRGB((2.019+2.64*draw)*heat,(.683+.27*draw)*heat,(.154+.053*draw)*heat)
  }
 }
 
@@ -459,8 +470,8 @@ function trim(root,front,m){
  // Update the shared smoke origin in pre-rolling space.
  const length=flue.y-collar.position.y
  return sway=>{
-  const angle=-.0045257*sway
-  crown.rotation.z=-.0206764*sway
+  const angle=-.003985*sway
+  crown.rotation.z=-.0189114*sway
   collar.rotation.z=angle
   flue.x=collar.position.x-length*sin(angle)
   flue.y=collar.position.y+length*cos(angle)

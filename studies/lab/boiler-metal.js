@@ -14,7 +14,7 @@ export async function metals(){
  const loader=new T.TextureLoader()
  const [stone,iron,casting,tooling,oxide,dial,enamel]=await Promise.all([
   surface('damaged_concrete_floor',11,0x68645f),surface('rusty_metal_02',1.3,0x655f58),
-  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure9m':'')))
+  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure10n':'')))
  ])
  for(const tex of [casting,tooling,oxide,dial,enamel]){
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
@@ -65,14 +65,20 @@ export async function metals(){
     // lower panel. Keep this gradient on the iron as the camera pans.
     if(abs(wallPoint.x+1.43)<.11){
      vec2 bank=(wallPoint.yz-vec2(2.29,5.28))*vec2(1.28,1.34);
-     float recess=1.-smoothstep(.18,.96,abs(bank.y+.04));
+     float recess=1.-smoothstep(.18,.96,abs(bank.y+0.04));
      float shade=smoothstep(-1.14,-.57,bank.y)*(1.-smoothstep(.32,.93,bank.y));
      diffuseColor.rgb*=.29+.71*shade;
      float opening=smoothstep(-.66,.38,bank.x)*recess;
-     vec3 wash=vec3(.152,.109,.0713)*opening;
-     float reflection=exp(-1.7769*abs(bank.y+.5804))*smoothstep(-.92,-.4859,bank.x)
+     float panelLight=smoothstep(-1.09,-.52,bank.y);
+     diffuseColor.rgb*=mix(vec3(.39,.25,.17),vec3(1.),panelLight);
+     vec3 wash=vec3(0.1637,0.105,.063)*opening;
+     float reflection=exp(-2.0466*abs(bank.y+0.4626))*smoothstep(-.92,-.4859,bank.x)
        *(1.-smoothstep(-.48,.2423,bank.x));
-     wash+=vec3(.8488,.1685,.048)*spill*reflection;
+     wash+=vec3(0.7493,0.176,.036)*spill*reflection;
+     // The narrow return falls across the web between the gauge stems.
+     float band=exp(-6.748*abs(bank.y+0.6794))*
+      (1.-smoothstep(-.54,.016,bank.x))*smoothstep(-1.25,-.331,bank.x);
+     wash+=vec3(1.,0.31,.046)*spill*0.6508*band;
      // The warm return reaches the lower instrument panel below
      // the handwheels. Dust on the rolled sheet breaks up the light.
      float sill=1.-smoothstep(-.9,.05,bank.x);
@@ -106,6 +112,12 @@ export async function metals(){
     // The reverse light path from the rear seam clears the shoulder
      // of the boiler before the overhead layer absorbs the bounce.
      float backlit=rearTear.x*bay;
+     // The grate illuminates the standing return beside the gauge bank.
+     // The opposite edge remains shaded underneath the channel.
+     vec2 upright=(wallPoint.xz-vec2(-2.28,3.421))*vec2(1.8,5.1);
+     float web=exp(-dot(upright,upright))*smoothstep(.22,.98,wallPoint.y)*
+       (1.-smoothstep(2.8603,2.8603+.931,wallPoint.y));
+     outgoingLight+=vec3(1.,0.302,.036)*1.177*spill*web*(.48+.52*worn);
      // The flood through the growing fissure travels up the back wall.
      // The riser casts a penumbra which widens away from the footing.
      vec2 toSeam=(wallPoint.xy-vec2(0.7523,2.3012))/vec2(1.9364,1.6449);
@@ -193,14 +205,14 @@ export async function metals(){
    vec2 a=abs(floorPoint.xz+vec2(0.,.31))-vec2(1.085,2.32);
    float foot=length(max(a,vec2(0.)));
    float edge=min(min(abs(floorPoint.x+2.766),abs(floorPoint.z+3.956)),min(abs(6.5-floorPoint.x),abs(10.46-floorPoint.z)));
-   float pillar=length(floorPoint.xz-vec2(4.615,4.123));
+   float pillar=length(floorPoint.xz-vec2(4.651,4.123));
    float panel=length(max(abs(floorPoint.xz-vec2(-1.38,6.132))-vec2(.19,2.),0.));
    float clearance=min(min(foot,edge),min(pillar-.2,panel));
    outgoingLight*=1.-veil*mix(.56,.683,wet);
    outgoingLight*=.16+.53*smoothstep(-.01,.28,clearance)+.31*smoothstep(.06,1.,clearance);
    vec2 slab=floorPoint.xz;
    float sill=length(max(abs(slab-vec2(-1.315,4.865))-vec2(.155,.664),0.));
-   float riser=length(slab-vec2(-1.759,2.508))-.175;
+   float riser=length(slab-vec2(-1.60,2.704))-.175;
    float pier=length(max(abs(slab-vec2(-2.497,2.648))-vec2(.21,.22),0.));
    float pipeBase=length(slab-vec2(3.205,-3.62))-.092;
    float fixture=min(min(sill,riser),min(pier,pipeBase));
@@ -259,6 +271,14 @@ export async function metals(){
    vec2 seamGlow=(slab-vec2(2.03,-2.127))*vec2(1.14,.78);
    returnSky+=vec3(.31,.089,.021)*stress*exp(-dot(seamGlow,seamGlow));
    outgoingLight*=1.-.48*underDoor*damp;
+   // The first light through the rupture travels along the wet edge.
+   // It reaches the jamb before the rolling front hides the slab.
+   if(rearTear.x>0.){
+    vec2 path=(slab-vec2(2.22,3.18))*vec2(0.7709,0.96);
+    float breakup=.47+.27*sparkle+.26*exposed;
+    outgoingLight+=vec3(1.,0.3007,.19)*2.21*rearTear.x*exp(-dot(path,path))*
+     (.28+.72*fresnel)*breakup*(.39+.61*lane);
+   }
    outgoingLight*=shadeBank*occlusion*(.83+.17*lane)*max(.47,1.+pebble*(.84-.49*lane));
    outgoingLight+=returnSky*(.612+.53*wet)*(.65+.35*occlusion)*(1.-.71*veil);
    #include <opaque_fragment>`)
@@ -282,7 +302,7 @@ export async function metals(){
  // discharge. The later pulse lifts a hotter pool onto the crown.
  const hatchReturn={value:new T.Vector3()}
  plate.onBeforeCompile=s=>{
-  s.uniforms.hatchReturn=hatchReturn
+  s.uniforms.hatchReturn=hatchReturn;s.uniforms.rearTear=rearTear
   s.vertexShader='varying vec3 platePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`
    #include <project_vertex>
    vec4 plateVertex=vec4(transformed,1.);
@@ -290,7 +310,7 @@ export async function metals(){
     plateVertex=instanceMatrix*plateVertex;
    #endif
    platePoint=(modelMatrix*plateVertex).xyz;`)
-  s.fragmentShader='varying vec3 platePoint;uniform vec3 hatchReturn;\n'+s.fragmentShader
+  s.fragmentShader='varying vec3 platePoint;uniform vec3 hatchReturn,rearTear;\n'+s.fragmentShader
   .replace('#include <map_fragment>',`
    #include <map_fragment>
    // Laid-over scale on the thicker sand casting has no axial mill finish.
@@ -320,6 +340,8 @@ export async function metals(){
    outgoingLight*=1.-.92*face*smoothstep(1.8,2.14,platePoint.z)*(.42+.58*door);
    outgoingLight+=vec3(0.007,.0095,.0081)*face*(.58+.42*smoothstep(.3,2.8,platePoint.y));
    outgoingLight+=sheet*bounce*vec3(1.,.24,.038);
+   // The escaping front silhouettes the cast-iron brow above the door.
+   outgoingLight*=1.-.65*sheet*face*rearTear.x;
    #include <opaque_fragment>`)
  }
  const shell=cast(0x686968,.94,.873,.17)
@@ -372,7 +394,7 @@ export async function metals(){
     outgoingLight*=1.-.51*min(1.,rearTear.x)*smoothstep(.05,.72,h);
     #include <opaque_fragment>`)
  }
- return {stone,iron,plate,dial,shell,bankIron,
+ return {stone,iron,plate,dial,shell,bankIron,rearTear,
   update({t,heat,puff,pulse,crack,strain,fireCentre,gain,variant,blast}){
    spill.value=variant===1?0:gain*ease(.69,2.03,t)*(1-.65*ease(4.2,7.3,t))
    grate.value.copy(fireCentre)

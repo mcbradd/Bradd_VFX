@@ -1,5 +1,5 @@
 import {T,mesh,rand} from './common.js'
-import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure9m'
+import {pivot,stem,shaft,rivet,bar,flange,bead,extrude,nut,pipe,wheel,batch} from './boiler-metal.js?v=pressure10n'
 const {PI}=Math
 
 function stanchion(root,m,x,z,yaw=0){
@@ -29,6 +29,8 @@ function columnSteel(m){
  face.normalScale.setScalar(.197)
  face.roughness=1
  face.onBeforeCompile=s=>{
+  s.uniforms.rearTear=m.rearTear
+  s.fragmentShader='uniform vec3 rearTear;\n'+s.fragmentShader
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 beamNormal=inverseTransformDirection(normal,viewMatrix);
    float sheltered=smoothstep(.36,.88,beamNormal.z);
@@ -39,6 +41,11 @@ function columnSteel(m){
    // The roof slit catches both rivet heads and the rolled inner edge.
    float grazing=pow(1.-min(1.,abs(beamNormal.z)),2.);
    outgoingLight=outgoingLight*mix(.54,.147,sheltered)+coolFill*(.61+.48*sheltered+.51*grazing);
+   // Red light from the gallery reaches the sheltered face of the
+   // rolled edge. The narrow lip sees more of the advancing front.
+   float iron=clamp(.39+.72*scale+.63*oxide,.25,1.3);
+   float reflected=rearTear.x*(1.-.52*sheltered)+.24*rearTear.z;
+   outgoingLight+=vec3(1.,.28,.049)*.061*iron*reflected;
    #include <opaque_fragment>`)
  }
  return face
@@ -148,15 +155,17 @@ function walls(m){
     rivet(.022,m.steel,x+.158*sign,y+dy,.393,leftParts)
   }
  }
- const globe=new T.MeshBasicMaterial({color:new T.Color(9,5.08,2.49)})
+ const globe=new T.MeshBasicMaterial({color:new T.Color(16,8.53,3.4)})
  const practical=globe.clone()
  function lamp(p,x,y,d){
   const g=pivot(x,y,d,p)
+  const size=p===leftParts ? .698 : .946
+  g.scale.set(size,size,1)
   shaft(.059,d,m.cool,0,0,-d*.54,g)
   shaft(.153,.037,m.cool,0,0,-.084,g).scale.y=.104
   flange(.129,.063,m.cool,0,0,-.146,g)
   const glass=mesh(new T.SphereGeometry(.126,24,12),p===leftParts?practical:globe,0,0,0,g)
-  glass.scale.set(1.223,.688,.78);glass.castShadow=false
+  glass.scale.set(1.3,.626,.754);glass.castShadow=false
   for(const z of [-.033,.059]){
    const cage=bead(.112,.009,m.cool,0,0,z,g);cage.scale.x=1.39
   }
@@ -166,9 +175,14 @@ function walls(m){
   }
   for(const x of [-.08,.08])pipe([[x,-.106,0],[x,-.09,.094],[x,0,.128],[x,.09,.094],[x,.106,0]],.007,m.cool,g)
  }
- lamp(leftParts,2.125,3.38,.451)
- lamp(rearParts,-.5,5.08,.456)
- pipe([[-.5,5.08,.138],[-.84,5.08,.138],[-.84,5.264,.138],[-.84,5.264,-.07]],.019,m.cool,rearParts)
+ // The left work light hangs clear of the service pipes on a
+ // braced arm. Its depth sets the parallax against the crown.
+ lamp(leftParts,1.422,3.021,1.243)
+ flange(.133,.036,m.cool,1.422,3.021,.031,leftParts)
+ pipe([[1.422,3.848,.028],[1.422,3.848,.155],[1.422,3.021,1.048]],.028,m.cool,leftParts)
+ for(const x of [1.347,1.497])nut(.02,m.steel,x,3.021,.072,leftParts)
+ lamp(rearParts,-.659,4.998,.326)
+ pipe([[-.659,4.998,.138],[-1.066,4.998,.138],[-1.066,5.264,.138],[-1.066,5.264,-.07]],.019,m.cool,rearParts)
  function run(g,x,y,z,r,d){
   const drop=Math.min(y*.3,3.9*r)
   stem(r,y-drop+.015,m.cool,x,(y-drop+.015)/2,z,g)
@@ -184,16 +198,16 @@ function walls(m){
  }
  // Cast stop valve in the narrow aisle between the gauge partition
  // and the hatch. Its spindle projects toward the boiler handwheel.
- const man=pivot(.742,0,1.007,leftParts)
+ const man=pivot(.546,0,1.166,leftParts)
  // The taller cheek of each bracket bridges the extra depth of the riser.
- for(const y of [1.855,2.401]){
-  bar(.072,.071,1.015,m.cool,0,y,-.496,man)
-  bar(.19,.237,.04,m.cool,0,y,-.969,man)
-  for(const sign of [-1,1])nut(.03,m.steel,.058*sign,y+.069,-.942,man)
+ for(const y of [1.9,2.384]){
+  bar(.072,.071,1.173,m.cool,0,y,-.576,man)
+  bar(.19,.237,.04,m.cool,0,y,-1.129,man)
+  for(const sign of [-1,1])nut(.03,m.steel,.058*sign,y+.069,-1.102,man)
   stem(.166,.04,m.steel,0,y,0,man,32)
  }
- stem(.143,3.42,m.cool,0,1.71,0,man)
- pipe([[0,3.39,0],[0,3.869,0],[0,3.869,-1.045]],.143,m.cool,man)
+ stem(.134,3.42,m.cool,0,1.71,0,man)
+ pipe([[0,3.39,0],[0,3.869,0],[0,3.869,-1.204]],.143,m.cool,man)
  stem(.18,.448,m.cool,0,2.117,0,man)
  stem(.168,.325,m.cool,0,.164,0,man)
  for(const y of [.09,.311,1.908,2.342,3.52]){
@@ -429,17 +443,24 @@ export function foundry(m){
  }
  // Longitudinal stringers bear on the wall piers above the rising soot.
  for(const x of [-1.847,3.168,4.444])bar(.223,.296,14.42,m.cool,x,5.709,3.25,rafters).castShadow=false
- const post=pivot(4.615,0,4.123)
+ const post=pivot(4.651,0,4.123)
  post.rotation.y=.018
  const mast=pivot(0,0,0,post)
- mast.scale.set(.821,1,.763)
+ mast.scale.set(.768,1,.713)
+ // A second plate pairs with the girder foot. The recessed
+ // web between both flanges stays dark at deck level.
  const face=columnSteel(m)
+ bar(.397,.071,.328,face,0,.036,0,post)
+ bar(.347,.087,.299,face,0,.1145,0,post)
+ bar(.374,.022,.322,m.cool,0,.169,0,post)
+ for(const x of [-.151,.151])for(const z of [-.126,.126])
+  nut(.02,m.steel,x,.18,z,post).rotation.x=-PI/2
  stanchion(mast,{...m,cool:face,plate:face},0,0)
  // The handwheel sits on a bushed spindle through the left cheek.
  // Pipe saddles bridge the far cheek and the vertical supply.
- shaft(.026,.146,m.cool,-.174,1.397,0,post).rotation.y=-PI/2
- shaft(.066,.043,m.steel,-.126,1.397,0,post).rotation.y=-PI/2
- wheel(.112,m,-.246,1.397,0,post).rotation.y=-PI/2
+ shaft(.026,.146,m.cool,-.174,1.329,0,post).rotation.y=-PI/2
+ shaft(.066,.043,m.steel,-.126,1.329,0,post).rotation.y=-PI/2
+ wheel(.112,m,-.253,1.329,0,post).rotation.y=-PI/2
  pipe([[.211,0,-.026],[.211,5.534,-.026],[.211,5.534,-8.116]],.061,m.cool,post)
  for(const y of [1.045,1.53,3.6,5.37]){
   stem(.084,.081,m.steel,.211,y,-.026,post)
