@@ -299,7 +299,7 @@ dialog p + p {margin-top:14px}
 #work {width:min(900px,92vw)}
 .credits {margin-top:28px}
 .credits a {display:flex;gap:26px;align-items:center;padding:22px 0;border-top:1px solid #ffffff32;line-height:1.55;letter-spacing:.002em;font-weight:500;color:#cdcdcf}
-.credits img {object-fit:cover;width:23%;aspect-ratio:1.68;border-radius:3px}
+.credits img {flex-shrink:0;object-fit:cover;width:23%;aspect-ratio:1.68;border-radius:3px}
 .credits strong {display:block;font-size:21px;letter-spacing:-.02em;color:var(--ink);transition:color .2s;line-height:1.25}
 .credits em {display:block;font-weight:650;font-style:normal;color:#ffa884;font-size:13px;margin:3px 0 7px}
 .credits svg {margin-left:auto}
@@ -1831,6 +1831,16 @@ document.addEventListener('keydown',e=>{
   }
 })
 
+// Keep the original header trigger across menu → About → reel transitions.
+let dialogTrigger, copyRequest=0
+function returnDialogFocus(id){
+  const triggers=$$('.bar [data-open]').filter(button=>button.getClientRects().length)
+  const visible=name=>triggers.find(button=>button.dataset.open===name)
+  const target=triggers.includes(dialogTrigger)?dialogTrigger:
+    visible(id)||visible('navigation')||visible('about')||triggers[0]
+  dialogTrigger=null
+  target?.focus({preventScroll:true})
+}
 for(const dialog of $$('dialog')){
   const close=$('#dismiss').content.firstElementChild.cloneNode(true)
   close.onclick=()=>dialog.close()
@@ -1840,15 +1850,29 @@ for(const dialog of $$('dialog')){
     if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
   })
   dialog.addEventListener('close',()=>{
+    // close is queued and may arrive after another dialog has opened.
+    if(dialog.open)return
     if(dialog.id==='reel')video.pause()
-    $('#status').textContent=''
+    if(dialog.id==='contact'){
+      copyRequest++
+      $('#status').textContent=''
+    }
+    if($('dialog[open]'))return
+    returnDialogFocus(dialog.id)
     wake()
   })
 }
 for(const button of $$('[data-open]'))button.onclick=()=>{
   const dialog=$('#'+button.dataset.open)
   if(cinema)pauseShot()
-  $('dialog[open]')?.close()
+  const previous=$('dialog[open]')
+  if(!previous)dialogTrigger=button
+  if(previous?.id==='reel')video.pause()
+  previous?.close()
+  if(dialog.id==='contact'){
+    copyRequest++
+    $('#status').textContent=''
+  }
   dialog.showModal()
   dialog.scrollTop=0
   if(dialog.id==='reel'){
@@ -1862,11 +1886,13 @@ for(const button of $$('[data-open]'))button.onclick=()=>{
   }
 }
 $('#copyEmail').onclick=async()=>{
-  const email=$('.email a')
+  const email=$('.email a'), request=++copyRequest
+  const current=()=>request===copyRequest&&$('#contact').open
   try {
     await navigator.clipboard.writeText(email.textContent)
-    $('#status').textContent='Email copied'
+    if(current())$('#status').textContent='Email copied'
   }catch{
+    if(!current())return
     const range=document.createRange()
     range.selectNodeContents(email)
     getSelection().removeAllRanges()

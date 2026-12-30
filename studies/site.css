@@ -107,7 +107,7 @@ dialog p + p {margin-top:14px}
 #work {width:min(900px,92vw)}
 .credits {margin-top:28px}
 .credits a {display:flex;gap:26px;align-items:center;padding:22px 0;border-top:1px solid #ffffff32;line-height:1.55;letter-spacing:.002em;font-weight:500;color:#cdcdcf}
-.credits img {object-fit:cover;width:23%;aspect-ratio:1.68;border-radius:3px}
+.credits img {flex-shrink:0;object-fit:cover;width:23%;aspect-ratio:1.68;border-radius:3px}
 .credits strong {display:block;font-size:21px;letter-spacing:-.02em;color:var(--ink);transition:color .2s;line-height:1.25}
 .credits em {display:block;font-weight:650;font-style:normal;color:#ffa884;font-size:13px;margin:3px 0 7px}
 .credits svg {margin-left:auto}

@@ -792,6 +792,16 @@ document.addEventListener('keydown',e=>{
   }
 })
 
+// Keep the original header trigger across menu → About → reel transitions.
+let dialogTrigger, copyRequest=0
+function returnDialogFocus(id){
+  const triggers=$$('.bar [data-open]').filter(button=>button.getClientRects().length)
+  const visible=name=>triggers.find(button=>button.dataset.open===name)
+  const target=triggers.includes(dialogTrigger)?dialogTrigger:
+    visible(id)||visible('navigation')||visible('about')||triggers[0]
+  dialogTrigger=null
+  target?.focus({preventScroll:true})
+}
 for(const dialog of $$('dialog')){
   const close=$('#dismiss').content.firstElementChild.cloneNode(true)
   close.onclick=()=>dialog.close()
@@ -801,15 +811,29 @@ for(const dialog of $$('dialog')){
     if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
   })
   dialog.addEventListener('close',()=>{
+    // close is queued and may arrive after another dialog has opened.
+    if(dialog.open)return
     if(dialog.id==='reel')video.pause()
-    $('#status').textContent=''
+    if(dialog.id==='contact'){
+      copyRequest++
+      $('#status').textContent=''
+    }
+    if($('dialog[open]'))return
+    returnDialogFocus(dialog.id)
     wake()
   })
 }
 for(const button of $$('[data-open]'))button.onclick=()=>{
   const dialog=$('#'+button.dataset.open)
   if(cinema)pauseShot()
-  $('dialog[open]')?.close()
+  const previous=$('dialog[open]')
+  if(!previous)dialogTrigger=button
+  if(previous?.id==='reel')video.pause()
+  previous?.close()
+  if(dialog.id==='contact'){
+    copyRequest++
+    $('#status').textContent=''
+  }
   dialog.showModal()
   dialog.scrollTop=0
   if(dialog.id==='reel'){
@@ -823,11 +847,13 @@ for(const button of $$('[data-open]'))button.onclick=()=>{
   }
 }
 $('#copyEmail').onclick=async()=>{
-  const email=$('.email a')
+  const email=$('.email a'), request=++copyRequest
+  const current=()=>request===copyRequest&&$('#contact').open
   try {
     await navigator.clipboard.writeText(email.textContent)
-    $('#status').textContent='Email copied'
+    if(current())$('#status').textContent='Email copied'
   }catch{
+    if(!current())return
     const range=document.createRange()
     range.selectNodeContents(email)
     getSelection().removeAllRanges()
