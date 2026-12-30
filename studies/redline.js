@@ -1,8 +1,8 @@
 import {rainSurface} from './redline-rain.js?v=2'
 import {createSpace,createProgramBatch} from './space.js?v=14'
 import {redlineMotion, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=14'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=20'
-import {fxLayers} from './redline-fx.js?v=17'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=21'
+import {fxLayers} from './redline-fx.js?v=18'
 import {createExposure} from './redline-post.js?v=7'
 
 // World coordinates are metres. The garage and the motorway are deliberately
@@ -510,7 +510,7 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float spread=.006+min(.032,.28*a);
  vec3 wave=vec3(0.);
  float beam=0.;
- if(directed==0&&amount>0.){
+ if(amount>0.){
    wave=rainWave(p,range)*smoothstep(.21,.59,damp);
    beam=inBeam(p)*lamp;
    vec2 side=normalize(vec2(dir.z,-dir.x)+vec2(.00001));
@@ -556,8 +556,8 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  vec3 c=vec3(.0022,.00192,.00262)*(.23+damp+.46*grit);
  float surface=cloud(p*vec3(1.99,1.,3.54));
  float pool=clamp(.44+2.21*(damp-.37)+1.96*(surface-.51)+.62*wetSpot,.025,1.);
- if(directed==0){
-   vec3 scatter=vec3(.64,.8,1.)*(.14*beam+.135*wave.z*(.52+2.8*beam));
+ {
+   vec3 scatter=vec3(.64,.8,1.)*(.14*beam+.29*wave.z*(.52+2.8*beam));
    c+=scatter*pool*(.24+.76*micro);
  }
  c+=reflected*coat*micro*mix(.21,.72,pool);
@@ -593,7 +593,7 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float grains=clamp(1.13+1.46*facets.x+.92*facets.y,.02,2.3);
  liquid*=mix(1.,grains,leading)*(1.-.69*axial*leading);
  liquid*=1.-.60*flank*forward*(1.-smoothstep(.56,.71,eyePos.y));
- if(directed==0)liquid*=max(.14,1.+3.2*dot(wave.xy,dir.xz));
+ liquid*=max(.14,1.+3.2*dot(wave.xy,dir.xz));
  float filmGrain=sat(.47+1.23*rivulet+.79*grit+.51*pebble);
  liquid*=exp((.728*leading+.226*rough)*(filmGrain-.5));
  // Ripple crests collect the transmitted red light in slivers that

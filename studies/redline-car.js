@@ -129,6 +129,24 @@ export function roofContacts(count=512){
   return hits
 }
 
+import {redlineDynamics} from './redline-motion.js?v=14'
+
+// Integrate effective horizontal acceleration in body axes at 60 Hz.
+// A prefix integral lets each overlapping population replay from birth
+// without any frame-to-frame simulation state. z,w encode yaw terms.
+const impulse=[[0,0,0,0]]
+function integrated(t){
+  const f=Math.max(0,t)*60,i=Math.floor(f)
+  while(impulse.length<=i+1){
+    const previous=impulse.at(-1)
+    const {side,forward,rate,alpha,lateral,longitudinal}=redlineDynamics((impulse.length-.5)/60)
+    const drag=.065*Math.hypot(side,forward)
+    const force=[-lateral-drag*side,-longitudinal-drag*forward,-alpha,rate*rate]
+    impulse.push(previous.map((v,j)=>v+force[j]/60))
+  }
+  return impulse[i].map((v,j)=>v+(impulse[i+1][j]-v)*(f-i))
+}
+
 const carVertex=`
 layout(location=0) in vec3 carPoint;
 layout(location=1) in vec3 carNormal;
@@ -172,68 +190,49 @@ in vec2 autoMask;
 flat in int autoFinish,autoPart;
 out vec4 pixel;
 
-vec3 canopyRun(vec2 flow){
- float lane=flow.x*36.;
- float id=floor(lane);
- float s=hash(id*11.+49.);
- float t=time*(.124+.37*amount)*(.42+.88*s)+hash(id+23.)*4.;
- float y=fract(flow.y*3.7+t);
- float x=fract(lane)-.5+.28*(hash(id*13.+5.)-.5);
- x+=.094*sin(flow.y*43.+s*16.)+.11*sin(flow.y*17.-s*19.);
- float d=(y-.13)*7.4;
- float edge=exp(-sq(x*6.1)-sq(d*3.9));
- float trail=exp(-sq(x*16.))*smoothstep(.12,.16,y)*(1.-smoothstep(.18,.76,y));
- float gain=amount*smoothstep(.14,.52,s);
- return vec3(x,d,1.)*((edge+.52*trail)*gain);
+uniform vec4 runoffA,runoffB;
+
+// Use body-space volumes so no UV seam or change of projection axis
+// can redirect water. The normal removes motion through the panel.
+vec3 runner(vec3 p,vec3 normal,vec4 drive,float age,float footprint){
+ vec2 travel=drive.xy+drive.z*vec2(p.z-.21,-p.x)+drive.w*(p.xz-vec2(0.,.21));
+ vec3 impulse=vec3(travel.x,-9.81*age,travel.y)*carBasis();
+ vec3 drift=impulse-normal*dot(normal,impulse);
+ float run=length(drift);
+ vec3 axis=drift/max(.001,run);
+ vec3 local=p-.009*drift;
+ local+=.0037*sin(local.yzx*73.+local.zxy*51.);
+ vec3 grid=local*25.;
+ vec3 cell=floor(grid);
+ float seed=1200000.+dot(cell,vec3(1.,137.,18359.));
+ vec3 q=fract(grid)-.5+.42*(vec3(hash(seed),hash(seed+8.),hash(seed+13.))-.5);
+ float r=.077+.074*hash(seed+25.);
+ float variance=r*r+.12*sq(footprint*25.);
+ float along=dot(q,axis);
+ vec3 radial=q-axis*along;
+ float trail=smoothstep(.3,3.,run);
+ float cap=exp(-dot(q,q)/variance);
+ float wake=exp(-(2.6*dot(radial,radial)+.64*sq(along+.125))/variance);
+ float gain=smoothstep(0.,.19+.27*hash(seed+71.),age)*(1.-smoothstep(.54+.26*hash(seed+57.),1.,age))*r*r/variance;
+ return vec3(cap,wake*trail,q.y*cap/r)*gain;
 }
 vec3 rainCoat(vec3 p,vec3 N,bool glass,out float water){
- vec2 flow=glass?vec2(p.x,p.y-.14*p.z):vec2(p.x+.42*p.z,p.y-.73*p.z);
- float run=time*(.027+.16*amount);
- vec2 cell=flow*vec2(119.,93.);
- cell+=1.28*vec2(n(p*11.),n(p*16.+.5));
- vec2 seed=floor(cell);
- vec2 q=fract(cell)-.5;
- float grain=n(vec3(seed+.5,11.5));
- q+=.68*(vec2(grain,n(vec3(seed+.5,22.5)))-.5);
- float bead=exp(-dot(q,q)*14.)*smoothstep(.49,.9,grain)*(.21+1.35*n(p*19.));
-
- // A pinned bead grows while the surrounding film drains. Release it
- // downhill, then leave a short wake. Integrate both footprint axes so
- // subpixel beads lose contrast smoothly at the distant end of a shot.
- vec2 patchUV=flow*vec2(44.,36.);
- vec2 extent=min(vec2(1.5),abs(dFdx(patchUV))+abs(dFdy(patchUV)));
- vec2 lane=floor(patchUV);
- vec2 dt=fract(patchUV)-.5;
- float phase=hash(dot(lane,vec2(11.791,109.435)));
- float size=hash(dot(lane,vec2(97.703,17.353)));
- float age=fract(time*(.128+.174*size)*(.35+amount)+phase);
- float roll=smoothstep(.411,.963,age);
- dt+=vec2(.35*(phase-.5),.428*roll-.207);
- float radius=.058+.066*size+.019*roll;
- vec2 variance=sq(radius)+.121*extent*extent;
- float area=radius*radius*inversesqrt(variance.x*variance.y);
- float shape=exp(-dot(dt/variance,dt));
- float cycle=smoothstep(.012,.219,age)*(1.-smoothstep(.731,.976,age));
- float cap=cycle*area*shape*(.71+.54*size);
- vec2 streak=dt-vec2(0.,.127*roll);
- float wake=cap+.24*cycle*area*roll*exp(-dot(streak/variance,streak*vec2(1.73,.51)));
- float line=sin(flow.x*223.+1.7*n(vec3(flow*vec2(31.,7.),run)));
- float trail=exp(-sq(line*8.))*n(vec3(flow.x*112.,flow.y*10.+run*9.,4.));
- float seal=glass?1.-smoothstep(.017,.082,abs(p.y-.708)):.0;
- water=amount*(bead+.38*trail*(glass?1.:.28)+.085*seal);
-
- vec3 perturb=carBasis()*vec3(q.x,q.y,-q.y*.57);
- vec3 slope=carBasis()*vec3(dt.x,dt.y,-dt.y*.73);
- float flowMask=amount*(glass?.59:1.)*.91;
- N+=slope*cap*flowMask*1.07;
- water+=wake*flowMask*1.07;
-
- if(glass&&directed==0){
-   vec3 drop=canopyRun(flow);
-   water+=drop.z;
-   N+=carBasis()*vec3(drop.x,drop.y,-drop.y*.14)*.75;
- }
- return normalize(N+perturb*water*.064);
+ vec3 normal=N*carBasis();
+ float footprint=min(.05,length(fwidth(p)));
+ vec3 a=runner(p,normal,runoffA,fract(time),footprint);
+ vec3 b=runner(p+vec3(.053,.017,.081),normal,runoffB,fract(time+.5),footprint);
+ vec3 drops=a+b;
+ // Small pinned beads share the same material coordinates at every angle.
+ vec3 grid=p*79.+.26*sin(p.yzx*132.+p.zxy*93.);
+ vec3 q=fract(grid)-.5;
+ float seed=9000000.+dot(floor(grid),vec3(1.,211.,35027.));
+ q+=.57*(vec3(hash(seed),hash(seed+19.),hash(seed+87.))-.5);
+ float variance=.038+.09*sq(footprint*79.);
+ float bead=.038/variance*exp(-dot(q,q)/variance);
+ float wet=amount*(glass?1.2:1.)*(.4+.6*smoothstep(-.28,.36,N.y));
+ water=wet*(.77*bead+1.18*drops.x+.69*drops.y);
+ vec3 perturb=carBasis()*(q*bead*.98+vec3(0.,drops.z*.48,0.));
+ return normalize(N+wet*(perturb-N*dot(perturb,N)));
 }
 void main(){
  if(pass==5){pixel=vec4(1.,float(autoFinish),float(autoPart),255.)/255.;return;}
@@ -289,8 +288,14 @@ void main(){
    if(m==13){base=vec3(.97,.105,.012);gloss=.083;}
    c=base*(.19+.55*key+.15*up)+gloss*(env+strips+sky+rim*vec3(.24,.27,.34));
  }
+ if(m==1||glass){
+   float filmNoise=n(autoRaw*vec3(7.,21.,9.))-.5;
+   c*=1.+.16*filmNoise;
+   // Cool wet pavement return on the lower flanks.
+   c+=vec3(.013,.017,.024)*(1.-up)*ao;
+ }
  c*=fill;
- c+=vec3(.51,.84,1.)*water*(.043+.21*water);
+ c+=vec3(.51,.84,1.)*water*(.102+.34*water+.12*bandLight);
  if(pass==2&&m!=5&&m!=8)c=.12*c+vec3(.26,.52,1.)*water*2.3;
  pixel=vec4(film(c),1.);
 }`
@@ -319,7 +324,14 @@ export function carLayer(gl,scene,lighting){
     gl.bindVertexArray(null)
     gl.bindBuffer(gl.ARRAY_BUFFER,null)
   }
-  function draw(gl,small,pass){
+  function draw(gl,small,pass,u,m){
+      if(u.runoffA && m){
+        const t=m.shotTime,now=integrated(t)
+        for(const [location,offset] of [[u.runoffA,0],[u.runoffB,.5]]){
+          const start=integrated(Math.floor(t+offset)-offset)
+          gl.uniform4fv(location,now.map((v,i)=>m.directed?v-start[i]:0))
+        }
+      }
       if(!main)prepare()
       const {vertices,indices}=geometry
       gl.enable(gl.DEPTH_TEST)

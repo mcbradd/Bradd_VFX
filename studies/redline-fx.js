@@ -1122,7 +1122,7 @@ void main(){
  float a=hash(seed),b=hash(seed+1.),c=hash(seed+2.),e=hash(seed+3.);
  vec3 p,v;
  float width,exposure,light;
- float rain=directed==1?.54:amount;
+ float rain=amount;
  float diffuser=0.;
  if(source==0){
    int wheel=id%4;
@@ -1197,11 +1197,11 @@ void main(){
        normal.xz=turn(-history(age).z)*normal.xz;
      }
    }else{
-     if(directed==0){
+     {
        vec3 drop=groundStrike(vec2(id%128,id/128)-64.);
        p=vec3(drop.x,0.,drop.y);
        t=drop.z;
-     }else p=vec3(23.*b-13.,0.,21.*c-13.);
+     }
      vec3 local=worldToCar(p);
      if(directed==1&&t>0.){
        vec4 pose=history(t);
@@ -1210,12 +1210,12 @@ void main(){
      if(abs(local.x)<1.118&&local.z> -2.259&&local.z<2.533)return;
    }
    if(t<=0.){
-     if(directed==0&&gl_VertexID>=4)return;
+     if(gl_VertexID>=4)return;
      v=fall;
      p+=fall*t;
      exposure=.017;
-     width=.0026;
-     light=.11;
+     width=.0032;
+     light=.23;
    }else{
      float phi=TAU*hash(seed+5.);
      vec3 h=vec3(sin(phi),0.,cos(phi));
@@ -1242,13 +1242,13 @@ void main(){
      width=.0029;
      light=.13;
    }
-   if(directed==0){
+   {
      exposure=t>0.?min(t,.009):.019;
      float beam=inBeam(p);
      light*=(carHit?1.62:1.48)+beam*(2.8+9.*lamp);
      if(t>0.)light*=1.95*(1.-smoothstep(.02,.195,t));
    }
-   light*=rain*(.37+.94*e)*(carHit?.67:1.);
+   light*=rain*(.37+.94*e)*(carHit?1.12:1.);
  }
  vec4 start=project(p),end=project(p-v*exposure);
  if(min(start.w,end.w)<.38)return;
@@ -1398,7 +1398,7 @@ export function fxLayers(gl,scene,lighting,contact,car){
        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,5600)
      }
      gl.uniform1i(u.source,2)
-     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,m.directed?(small?12500:17400):128*128)
+     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,128*128)
      gl.bindVertexArray(vao)
      gl.uniform1i(u.source,1)
      // Opposite arms keep the crown balanced at the smaller budget.
