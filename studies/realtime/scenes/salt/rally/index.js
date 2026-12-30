@@ -1,10 +1,11 @@
 import {packedBuffer} from '../../../packed.js'
 import {finishes} from './workshop.js?v=3'
 import {surfaceGrain} from './grain.js?v=1'
-import {coat} from './finish.js?v=5'
-import {vehicle} from './vehicle.js?v=4'
-import {terrain,sky} from './desert.js?v=5'
-import {dust} from './dust.js?v=4'
+import {coat} from './finish.js?v=6'
+import {vehicle} from './vehicle.js?v=5'
+import {terrain,sky} from './desert.js?v=6'
+import {dust} from './dust.js?v=6'
+import {sprayCrust} from './crust.js?v=2'
 
 function sample(rows,frame,extend=false){
  let hi=rows.findIndex(a=>a[0]>=frame)
@@ -149,6 +150,7 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
   return {x:v[0],z:v[1],yaw:v[2]}
  }
  const powder=dust(T,scene,far,uniforms,track,rig.W,rig.L,emission,kernel)
+ const crustSpray=far?sprayCrust(T,scene,uniforms,data,emission):null
  const depthPass=new T.WebGLRenderTarget(768,432,{depthTexture:new T.DepthTexture(768,432)})
  const viewport=new T.Vector2()
  scene.traverse(o=>{if(o.isMesh&&(o.layers.test(ortho.layers)||o.name==='Cut salt crust'||o.name==='Evaporite floor'||o.name==='crystals'))o.layers.enable(2)})
@@ -179,9 +181,9 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
      // Track the door and both near hub centres through the push-in.
      const reach=T.MathUtils.smoothstep(i,47,75)
      const a=azimuth-.0028*reach,side=shift-.011+.017*reach
-     const tilt=pitch+.00021-.00039*reach
-     const D=d+.020-.035*reach
-     const s=Math.sin(a),c=Math.cos(a),v=new T.Vector3(-s*D+c*side,H,c*D+s*side)
+     const tilt=pitch+.00021-.00056*reach
+     const D=d+.020-.016*reach
+     const s=Math.sin(a),c=Math.cos(a),v=new T.Vector3(-s*D+c*side,H+.011*T.MathUtils.smoothstep(i,70,85),c*D+s*side)
      camera.position.copy(v.applyAxisAngle(up,pos.yaw)).add(rig.root.position)
      const dir=new T.Vector3(s*Math.cos(tilt),-Math.sin(tilt),-c*Math.cos(tilt)).applyAxisAngle(up,pos.yaw)
      camera.lookAt(dir.add(camera.position));camera.fov=T.MathUtils.radToDeg(2*Math.atan(360/f))
@@ -197,6 +199,7 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
    uniforms.phase.value=t;uniforms.lightAngle.value=angle
    uniforms.intensity.value=intensity
    if(intensity>0&&edit!==powderFrame){powder.update(t);powderFrame=edit}
+   crustSpray?.update(t,{pass})
    if(pass!==passName){
      uniforms.mode.value=['final','clay','mesh','ids','effects'].indexOf(pass)
      for(const [o,mat] of items)o.material=({final:mat,clay,mesh:wire,ids:id(mat),effects})[pass]||mat
@@ -232,7 +235,7 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
   const geometry=new Set(),materials=new Set([...Object.values(m),clay,wire,effects,...diagnostic.values(),depth])
   scene.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)materials.add(o.material)})
   for(const g of geometry)g.dispose();for(const a of materials)a.dispose()
-  scene.environment.dispose();grain.dispose();lacquer.dispose();lacquerImage.close();target.dispose();depthPass.dispose();powder.dispose();tex.dispose();vol.dispose();crust.dispose();crustImage.close();pigment.dispose();pigmentImage.close()
+  scene.environment.dispose();uniforms.axlePath.value.dispose();grain.dispose();lacquer.dispose();lacquerImage.close();target.dispose();depthPass.dispose();powder.dispose();tex.dispose();vol.dispose();crust.dispose();crustImage.close();pigment.dispose();pigmentImage.close()
  }
  return {scene,camera,orbitTarget,eyeFloor:far?.74:.50,wheels:rig.wheels,depthPass,update,render,dispose}
 }

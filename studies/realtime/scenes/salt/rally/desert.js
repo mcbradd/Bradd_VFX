@@ -1,3 +1,4 @@
+import {trackField,impressions} from './impressions.js'
 export const noiseGLSL = `
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+1.),f.x),f.y);}
@@ -5,6 +6,7 @@ float fb(vec2 p){return noise2(p)*.55+noise2(p*2.12)*.28+noise2(p*4.23)*.13+nois
 `
 
 export function terrain(T,scene,far,data,u,strata){
+ u.axlePath={value:trackField(T,data,far)}
  const ground=new T.ShaderMaterial({uniforms:u,vertexShader:`
  varying vec3 P;
  void main(){P=(modelMatrix*vec4(position,1)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(P,1);}
@@ -15,6 +17,7 @@ export function terrain(T,scene,far,data,u,strata){
  uniform mat4 shadowMatrix,toRig;uniform sampler2D tireShadow,crust;
  uniform int mode;
  ${noiseGLSL}
+ ${impressions(data)}
  float shadow(){
    vec4 clip=shadowMatrix*vec4(P,1);vec3 s=clip.xyz/clip.w*.5+.5;
    if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;
@@ -44,10 +47,10 @@ export function terrain(T,scene,far,data,u,strata){
      float salt=clamp(terrainLuma-.815,-.30,.22);
      rgb=vec3(.862,.859,.859)+salt*vec3(.42,.47,.52)+fine*.024;
      float iron=smoothstep(.39,.73,vein*.58+ore*.35+bl*.15);
-     float seam=g.x+.24*g.y+2.74+.33*(bl-.5);
-     float silt=exp(-seam*seam*5.)*(1.-smoothstep(1.7,3.5,abs(g.y-.35)));
-     rgb+=vec3(.040,-.081,-.144)*silt*smoothstep(.30,.67,vein*.38+bl*.34+crusty.r*.68);
-     rgb+=vec3(.028,-.087,-.142)*iron*fade;
+     float seam=g.x+.27*g.y+2.82+.40*(bl-.5);
+     float silt=exp(-seam*seam*2.5)*(1.-smoothstep(1.6,3.4,abs(g.y-1.08)));
+     rgb+=vec3(.061,-.149,-.226)*silt*smoothstep(.26,.65,vein*.38+bl*.34+crusty.r*.68);
+     rgb+=vec3(.034,-.122,-.178)*iron*fade;
      // Broken crystalline crust and iron grains exposed by the passing wheels.
      float aggregate=fb(g*vec2(14.,19.)+vein);
      float crustEdge=smoothstep(.53,.74,aggregate+.17*grain);
@@ -55,16 +58,16 @@ export function terrain(T,scene,far,data,u,strata){
      float relief=clamp((aggregate-.5)*.23+(fine+.25*grain)*.18,-.15,.15);
      float scuff=smoothstep(.13,.65,iron+cracks*.64+.22*ore);
      rgb+=fade*fineLod*.47*(relief-vec3(.28,.32,.35)*(fleck+crustEdge*.42)*(.32+scuff));
-     rgb+=vec3(.013,-.064,-.095)*scuff*crustEdge*fade;
+     rgb+=vec3(.012,-.079,-.134)*scuff*crustEdge*fade;
      float drift=fb(vec2(g.x*1.4,g.y*.8)+.58*bl);
      rgb+=vec3(.035,.017,.006)*smoothstep(.36,.69,drift)*fade;
      for(int i=0;i<5;i++){
        float lane=-3.4+float(i)*1.14;
        float off=g.x-lane+.048*sin(g.y*.83+lane);
        float shoulder=exp(-pow(abs(abs(off)-.17)/.093,2.))*fade;
-       float tread=pow(.5+.5*cos(36.*(g.y+abs(off)*.70)),3.);
+
        rgb-=shoulder*vec3(.008,.043,.069)*(.3+bl);
-       rgb-=exp(-pow(abs(off)/.27,2.))*.024*vec3(.85,.91,1.)*tread*fade;
+
      }
    }
    if(chase>.5){
@@ -79,15 +82,15 @@ export function terrain(T,scene,far,data,u,strata){
      rgb-=vec3((1.-path)*.05);
      float grooves=0.;float ridges=0.;
      for(int j=-1;j<=1;j+=2){float s=float(j);
-       float off=g.x-s*(1.15+.04*sin(g.y*.22)+.028*sin(g.y*.34+.6))-.0014*g.y;
-       float track=(1.-smoothstep(.13,.23,abs(off)));
+       float off=g.x-s*1.1427;
+       float track=(1.-smoothstep(.12,.21,abs(off)));
        float flank=exp(-pow(abs(abs(off)-.22)/.07,2.));
        grooves+=track; ridges+=flank;
      }
      float centerTrack=exp(-pow(abs(g.x-.05)/.30,2.));
-     float tread=.5+.5*cos((g.x*9.+g.y)*51.);
+
      float channels=pow(.5+.5*cos(g.x*160.),3.);
-     rgb-=grooves*vec3(.28,.28,.26)*(.68+.39*channels+.27*tread)*fade;
+     rgb-=grooves*vec3(.28,.28,.26)*(.68+.39*channels)*fade;
      rgb-=centerTrack*vec3(.14,.15,.17)*(.38+channels)*fade;
      rgb+=ridges*vec3(.072,.042,.01)*(brush+.45)*fade;
      rgb=mix(rgb,vec3(.70,.59,.51)+v*.5,clamp((path*.21+grooves*.13+centerTrack*.28)*fade,0.,1.));
@@ -98,6 +101,10 @@ export function terrain(T,scene,far,data,u,strata){
      rgb+=vec3(.034,.038,.043)*smoothstep(30.,120.,distanceXZ);
    }
    vec3 local=(toRig*vec4(P,1)).xyz;
+   float mark=imprint(g,local);
+   float wash=exp(-pow(abs(local.x+1.65)/.64,2.))*(1.-smoothstep(.3,2.,abs(local.z+1.53)));
+   rgb+=vec3(.023,-.040,-.084)*wash*(1.-chase);
+   rgb-=vec3(.076,.112,.128)*mark*fade;
    float ambient=exp(-pow(abs(local.x)/.98,4.)-pow(abs(local.z)/1.85,4.));
    rgb*=1.-mix(.09,.23,chase)*ambient;
    float sh=shadow();
@@ -124,7 +131,7 @@ export function terrain(T,scene,far,data,u,strata){
      vec3 bounce=mix(vec3(.64,.34,.17),vec3(.24,.149,.12),chase);
      rgb=mix(bounce,rgb,exp(-mix(.14,.31,chase)*intensity*mass));
    }
-   if(mode==1)rgb=vec3(.67+v*.32)*(1.-sh*.44);
+   if(mode==1)rgb=vec3(.67+v*.32-.10*mark)*(1.-sh*.44);
    if(mode==2){vec2 grid=abs(fract(g*2.)-.5)/max(fwidth(g)*2.,.0001);rgb=mix(vec3(.1,.22,.22),vec3(.32,.65,.60),1.-smoothstep(0.,.75,min(grid.x,grid.y)));}
    if(mode==3)rgb=vec3(.20,.37,.58);
    if(mode==4)rgb=vec3(.012);
@@ -138,7 +145,7 @@ export function terrain(T,scene,far,data,u,strata){
  const pos=bed.getAttribute('position')
  for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),z=pos.getZ(i);let y=.008*Math.sin(x*13+Math.sin(z*4))+.005*Math.cos(z*7.2+x*2.4)
-   for(const lane of (far?[-1.15,1.15]:[-3.4,-2.26,-1.12,.02,1.16])){
+   for(const lane of (far?[-1.1427,1.1427]:[-3.4,-2.26,-1.1427,.02,1.1427])){
      const off=x-lane+.031*Math.sin(z*.24+lane),r=Math.abs(off)
      y-=.033*Math.exp(-Math.pow(off/.16,2))
      y+=.021*Math.exp(-Math.pow((r-.19)/.055,2))*(.8+.2*Math.sin(z*14.+lane))

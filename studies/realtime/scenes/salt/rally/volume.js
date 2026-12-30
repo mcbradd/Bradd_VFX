@@ -53,11 +53,13 @@ export function cloudVolume(T,scene,u,far,pending){
    float eyeDist=clipRange.x*clipRange.y/(clipRange.y-depth*(clipRange.y-clipRange.x));
    stop=min(stop,eyeDist/max(.01,dot(rd,cameraDir)));
    if(stop<=start)discard;
-   float stride=max(.047,(stop-start)/103.);float carry=1.;vec3 outputColor=vec3(0.);
+   float stride=max(.041,(stop-start)/124.);float carry=1.;vec3 outputColor=vec3(0.);
    vec3 sun=normalize(chase>.5?vec3(.15,.24,-.96):vec3(-.44,.74,-.51));
    sun=vec3(sun.x*cos(lightAngle)+sun.z*sin(lightAngle),sun.y,-sun.x*sin(lightAngle)+sun.z*cos(lightAngle));
-   float t=start+stride*.39;
-   for(int i=0;i<104;i++){
+   // A stable subpixel offset breaks up marching bands in the long wake.
+   float jitter=fract(dot(floor(gl_FragCoord.xy),vec2(.75487766,.56984029)));
+   float t=start+stride*mix(.39,jitter,chase*.75);
+   for(int i=0;i<125;i++){
      if(t>=stop||carry<.015)break;
      vec3 P=cameraPosition+rd*t;vec3 uv=(P-volOrigin)/volSize;
      vec2 field=textureLod(smokeField,uv,0.).rg;
@@ -80,7 +82,8 @@ export function cloudVolume(T,scene,u,far,pending){
        }
        float n=field.r>.013?curl(q):0.;
        float base=field.r*2.8;
-       float den=max(0.,base*(.19+1.98*smoothstep(.27,.69,n))-(.75-n)*1.12);
+       float den=max(0.,base*(.14+2.24*smoothstep(.33,.68,n))-(.78-n)*1.48);
+       den*=smoothstep(.04,.24,field.r)+.32;
        if(den>.008){
          float aerial=clamp(field.g,0.,1.);
          float shadow=textureLod(smokeField,uv+sun*.18/volSize,0.).r*.66+
@@ -88,35 +91,43 @@ export function cloudVolume(T,scene,u,far,pending){
             textureLod(smokeField,uv+sun*.85/volSize,0.).r*.53;
          float direct=exp(-shadow*intensity*(chase>.5?3.08:3.50));
          float lit=clamp(.06+direct*(.41+.64*n)+(n-curl(q+sun*.61))*1.34,0.,1.);
-         vec3 low=chase>.5?vec3(.17,.022,.008):vec3(.31,.017,.003);
+         vec3 low=chase>.5?vec3(.22,.053,.018):vec3(.18,.008,.002);
          vec3 high=chase>.5?vec3(1.,.60,.29):vec3(1.,.61,.27);
          vec3 code=mix(low,high,smoothstep(.10,.89,lit));
          float branch=smoothstep(.09,.52,P.y);
-         float airy=clamp(aerial*(chase>.5?.31:.81)+branch*(chase>.5?.07:.17),0.,1.);
+         float airy=clamp(aerial*(chase>.5?.67:.81)+branch*(chase>.5?.07:.17),0.,1.);
          if(chase<.5){
            vec3 local=(toRig*vec4(P,1.)).xyz;
            // Ferric grit stays low. A broad veil of pale salt rises above it.
            float oxide=(1.-smoothstep(.13,.70,P.y))*smoothstep(.36,1.48,-local.x);
            float lee=smoothstep(.22,.88,local.x)*(1.-smoothstep(.08,.48,P.y));
            float warm=oxide*(.55+.45*n);
-           code=mix(code,vec3(1.,.34,.045),warm*.39);
+           code=mix(code,vec3(1.,.29,.044),warm*.34);
            code*=mix(vec3(1.),vec3(.46,.23,.13),lee*.80);
            airy*=1.-.65*oxide;
            float band=1.-smoothstep(.44,1.50,P.y);
-           code+=vec3(.137,.021,.008)*band*(.35+.65*n);
+           code+=vec3(.075,.012,.004)*band*(.35+.65*n);
            // Retain the deep, self-shadowed core at the contact patch.
-           code*=mix(vec3(1.),vec3(.69,.48,.38),oxide*(1.-smoothstep(.07,.21,P.y))*(1.-lit));
+           code*=mix(vec3(1.),vec3(.39,.24,.12),oxide*(1.-smoothstep(.07,.21,P.y))*(1.-lit));
          }
          if(chase>.5){
            float rim=smoothstep(.14,.40,P.y)*(.25+.75*direct);
-           code*=mix(vec3(.31,.15,.08),vec3(1.),smoothstep(.02,.30,P.y));
-           code=mix(code,vec3(1.,.89,.80),.41*rim);
+           code*=mix(vec3(.50,.28,.19),vec3(1.),smoothstep(.02,.22,P.y));
+           code=mix(code,vec3(1.,.89,.80),.59*rim);
          }
          code=mix(code,chase>.5?vec3(.89,.82,.77):vec3(.91,.81,.76),airy);
          if(mode==1)code=vec3(.34+.43*lit);
          if(mode==2)code=vec3(.60,.39,.18);
          if(mode==3)code=vec3(.85,.57,.14);
-         float alpha=1.-exp(-den*intensity*stride*(6.5-aerial*2.2));
+         if(chase<.5 && mode==0){
+           float ground=1.-smoothstep(.07,.31,P.y);
+           float warm=1.-smoothstep(.21,.89,P.y);
+           float dustLight=smoothstep(.19,.65,P.y);
+           code+=vec3(.072,.006,-.012)*warm+vec3(.036,.001,-.016)*dustLight;
+           code*=mix(vec3(1.),vec3(.74,.36,.23),ground*(1.-lit));
+           code.r+=.092*(1.-ground)*warm;
+         }
+         float alpha=1.-exp(-den*intensity*stride*(6.1-aerial*2.25));
          outputColor+=code*carry*alpha;carry*=1.-alpha;
        }
      }

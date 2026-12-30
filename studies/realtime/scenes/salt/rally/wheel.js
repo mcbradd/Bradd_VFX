@@ -1,9 +1,10 @@
+import {sections,ribs,pitch} from './tread.js'
 import {workshop} from './workshop.js?v=3'
 
 /* Revolved carcass, modeled sidewall bands, raised split shoulder lugs and a perforated rim. */
 export function wheel(T,m,external=1) {
   const model=new T.Group(),w=workshop(T,model)
-  w.lathe([[-.205,.30],[-.216,.37],[-.21,.46],[-.193,.52],[-.161,.566],[-.115,.589],[0,.603],[.115,.589],[.161,.566],[.193,.52],[.21,.46],[.216,.37],[.205,.30],[-.205,.30]],m.rubber)
+  w.lathe([[-.205,.30],[-.216,.37],[-.21,.46],[-.193,.52],[-.161,.566],[-.115,.572],[0,.578],[.115,.572],[.161,.566],[.193,.52],[.21,.46],[.216,.37],[.205,.30],[-.205,.30]],m.rubber)
   for(const side of [-1,1]){
     for(const [r,t] of [[.325,.009],[.369,.004],[.391,.002],[.408,.002],[.473,.002],[.491,.002]]){
       const offset=r<.37?.205+(r-.30)*.011/.07:r<.46?.216-(r-.37)*.006/.09:.210-(r-.46)*.017/.06
@@ -15,25 +16,45 @@ export function wheel(T,m,external=1) {
     w.lathe([[side*.212,.289],[side*.223,.298],[side*.224,.330],[side*.218,.340],[side*.209,.342]],m.bead)
   }
   const at=(x,r,phi)=>[x,r*Math.cos(phi),r*Math.sin(phi)]
-  // Molded shoulder ribs continue the chevron on the outer sidewall.
-  for(let i=0;i<30;i++){
-    const angle=i*Math.PI/15
-    const start=.206*external
-    const groove=[at(start,.477,angle),at(start,.473,angle+.025),at(.201*external,.504,angle+.049),at(.201*external,.506,angle+.023)]
-    w.face(groove,m.sidewall)
-  }
-  // Swept, tapered tread blocks have their own crown and shoulder faces.
-  for(let n=0;n<30;n++)for(const side of [-1,1]){
-    const k=(n+(side>0?.3:0))*Math.PI*2/30
-    const outline=[[-.018,-.067,.608],[.066,-.071,.604],[.161,-.009,.578],[.208,.029,.529],[.209,.107,.526],[.159,.083,.581],[.074,.021,.606],[-.018,.042,.610]]
-    const low=outline.map(([x,a,r])=>at(x*side,r-.010,k+a*side))
-    const rim=outline.map(([x,a,r])=>at(x*side,r+.032,k+a*side))
-    const crown=outline.map(([x,a,r])=>at((.088+(x-.088)*.93)*side,r+.040,k+(a*.86+.003)*side))
-    for(let i=0;i<crown.length;i++){
-      const j=(i+1)%crown.length
-      w.face([rim[i],rim[j],low[j],low[i]],m.rubber);w.face([crown[i],crown[j],rim[j],rim[i]],m.tread)
+  // A swept shoulder is part of each rib. The thinner margin at the crown
+  // leaves a drainage slit. Each flank meets the carcass below its surface.
+  for(let n=0;n<ribs;n++)for(const side of [-1,1]){
+    const rows=[]
+    for(const [x,r,angle,half] of sections){
+      const phi=n*pitch+angle
+      const inset=Math.min(.007,x*.38)
+      const seat=r-.080
+      rows.push([
+        at(side*x,seat,phi-half-.011),
+        at(side*x,r-.006,phi-half),
+        at(side*(x-inset),r,phi-half+.006),
+        at(side*(x-inset),r,phi+half-.006),
+        at(side*x,r-.006,phi+half),
+        at(side*x,seat,phi+half+.011)
+      ])
     }
-    w.face(crown,m.tread,[0,1,6,0,6,7,1,2,5,1,5,6,2,3,4,2,4,5])
+    // Return the outermost lug tip around the sidewall.
+    const phi=n*pitch-.193
+    rows.push([at(side*.193,.493,phi-.081),at(side*.220,.506,phi-.074),
+      at(side*.228,.513,phi-.069),at(side*.228,.513,phi+.069),
+      at(side*.220,.506,phi+.074),at(side*.193,.493,phi+.081)])
+    // Split the bevel normals from the crown. A smoothed flank creates a
+    // soft highlight through the groove and hides the actual tread depth.
+    for(let j=0;j<5;j++){
+      w.skin(rows.map(row=>row.slice(j,j+2)),j===0||j===4?m.rubber:m.tread,side<0)
+    }
+    const end=rows.at(-1)
+    w.face(side>0?end:end.slice().reverse(),m.tread)
+    // A short outer block carries the wear lip onto the shoulder.
+    const tip=[at(side*.201,.498,phi-.061),at(side*.208,.535,phi-.069),
+      at(side*.232,.545,phi-.065),at(side*.233,.508,phi-.060)]
+    const other=tip.map(([x,y,z])=>at(x,Math.hypot(y,z),Math.atan2(z,y)+.122))
+    const reverse=side<0
+    w.skin([tip,other],m.tread,reverse)
+    w.face(reverse?tip:tip.slice().reverse(),m.tread)
+    w.face(reverse?other.slice().reverse():other,m.tread)
+    const center=rows[0]
+    w.face(side>0?center.slice().reverse():center,m.tread)
   }
   const s=external
   w.lathe([[-s*.198,.284],[-s*.175,.293],[s*.156,.284],[s*.203,.299],[s*.207,.323],[s*.195,.330]],m.rim)

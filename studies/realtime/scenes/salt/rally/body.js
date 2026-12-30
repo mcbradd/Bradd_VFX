@@ -1,3 +1,4 @@
+import {fenders} from './fenders.js?v=2'
 import {cabin,doorLine,lowerSill,mix,reflect,rearRim,windFoot} from './cabin.js?v=2'
 import {engine} from './engine.js?v=1'
 
@@ -340,6 +341,7 @@ export function buildBody(T,m,group,w){
   const doors=cabin(T,m,group,w)
   nose(T,w,m)
   tail(w,m)
+  fenders(T,group,m)
   engine(T,w,m)
   chassis(w,m)
   return doors

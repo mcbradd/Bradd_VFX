@@ -1,0 +1,9 @@
+# Salt Circuit wheel guards
+
+The reference at frames 253, 300, 335 and 338 shows a sharply rising front wheel opening and a raised rear deck over the exposed coilovers. The rover uses separate formed panels at all four wheel stations. Each has a top flange, angled face, rolled lip, dark return, fasteners and mounts. The rear returns bridge the kick in the cab quarter panel to the rocker. Brackets are mounted to the moving body group so the gap varies naturally with the independent wheel motion.
+
+The front panel starts at the original leading jamb and follows the bonnet's longitudinal stations. It transitions from the diagonal edge to a flatter crown over the tire. The rear panel extends to z = −2.626 m. The original hood, chassis, wheel and suspension dimensions are retained. Upper and lower surfaces use the existing enamel, edge, underside and arch materials.
+
+Run `node tools/check-fenders.mjs` from the site root. The test samples triangles on the new components at intervals no larger than 5 mm. It measures the closest point to the conservative rotating tire envelope with the body at its lowest position, the front wheels centered and steered to ±0.055 rad. The minimum sampled distances were 215.5 mm at the front and 218.3 mm at the rear. This check covers the added panels and brackets. The original chassis, suspension and wheels have separate clearance tests.
+
+During panel fitting, the local Chrome D3D11 player produced 86 directed frames at 1280 × 720. The mean absolute RGB error divided by 255 was 7.450% on frames 253–338. The maximum was 8.184% at frame 336, with nine frames above 8%. A separate capture without the added panels peaked at 8.180% at the same frame during concurrent wheel and dust changes. These measurements describe the complete picture, including the moving tires and dust. The fender surfaces were also inspected from eight camera angles.

@@ -1,7 +1,7 @@
 import {workshop} from './workshop.js?v=3'
-import {wheel} from './wheel.js?v=4'
+import {wheel} from './wheel.js?v=5'
 import {linkWheel,movingLinks,chassisHardware} from './mechanics.js?v=2'
-import {buildBody} from './body.js?v=2'
+import {buildBody} from './body.js?v=3'
 
 function differential(T,w,m,z,radius){
   // Formed carrier, flange, bolted inspection cover and CV boot.

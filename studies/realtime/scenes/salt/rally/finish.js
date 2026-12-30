@@ -1,4 +1,4 @@
-import {noiseGLSL} from './desert.js?v=5'
+import {noiseGLSL} from './desert.js?v=6'
 
 /** Separate factory finishes share the same measured world-space occlusion volumes. */
 export function coat(T,m,u,far){
@@ -116,18 +116,44 @@ export function coat(T,m,u,far){
        float radialFraction=smoothstep(.327,.46,radius)*(1.-smoothstep(.55,.63,radius));
        float exposed=abs(worldN.x)*(.44+.56*max(.0,worldN.y))+.63*max(0.,worldN.y);
        float grazing=pow(1.-abs(dot(worldN,normalize(cameraPosition-vRallyWorld))),2.);
-       float powderReflect=(.018+.103*radialFraction)*pow(clamp(exposed,0.,1.),1.1)+.145*max(0.,worldN.y);
+       float powderReflect=(.018+.071*radialFraction)*pow(clamp(exposed,0.,1.),1.1)+.072*max(0.,worldN.y);
        float topEdge=smoothstep(.46,.565,radius)*smoothstep(.12,.73,worldN.y);
-       powderReflect+=topEdge*.133;
+       float shoulder=smoothstep(.11,.19,abs(vRallyLocal.x));
+       float crest=smoothstep(.573,.634,radius+.062*shoulder);
+       float sector=dot(normalize(vRallyLocal.yz),normalize(vLocalNormal.yz));
+       float face=clamp(sector,0.,1.);
+       float lug=crest*face;
+       powderReflect+=topEdge*.105*lug;
+       float rimLight=pow(max(0.,worldN.y),2.)*smoothstep(.50,.62,radius);
+       powderReflect+=rimLight*.105*lug;
        outgoingLight+=vec3(.93,.98,1.)*(powderReflect+.049*grazing)*(.42+.58*hemi)*(1.-.79*sunBlock);
        outgoingLight*=mix(vec3(1.),vec3(.74,.81,.89),smoothstep(.45,.59,radius)*(1.-topEdge));
+       // The shoulder blocks stand proud of the dark rubber. Diffuse light
+       // falls off inside a recess, with salt retained on the outer corners.
+       float side=smoothstep(.15,.20,abs(vRallyLocal.x));
+       float recess=smoothstep(.46,.57,radius)*(1.-crest);
+       float dark=1.-.79*recess-.22*(1.-face)*smoothstep(.48,.59,radius);
+       outgoingLight*=max(.24,dark);
+       ${name==='tread'?`
+         float dustBand=smoothstep(.49,.555,radius)*smoothstep(.155,.216,abs(vRallyLocal.x));
+         outgoingLight+=vec3(.18,.165,.14)*dustBand*max(.35,face)*(.32+.68*max(0.,worldN.y));
+         outgoingLight*=mix(vec3(.69,.68,.67),vec3(1.),smoothstep(.38,.89,face));
+       `:`
+         float line=smoothstep(.364,.382,radius)*(1.-smoothstep(.432,.452,radius));
+         float print=fb(vRallyLocal.yz*vec2(102.,83.));
+         float label=smoothstep(.39,.64,print)*line*side;
+         outgoingLight+=vec3(.062,.052,.040)*label*(.4+.6*max(0.,worldN.y));
+       `}
        // Opposite wheels sit in the cast shadow of the armored body.
        vec3 tirePoint=(toRig*vec4(vRallyWorld,1.)).xyz;
        float occluded=smoothstep(.12,.85,dot(tirePoint.xz,vec2(cos(lightAngle),-sin(lightAngle))))*(1.-chase);
-       outgoingLight*=1.-occluded*(.71+.26*sunBlock);
+       outgoingLight*=1.-occluded*(.51+.27*sunBlock);
+       float rear=smoothstep(.54,1.41,-tirePoint.z)*(1.-chase);
+       float broadBounce=.36+.64*max(0.,worldN.y);
+       outgoingLight+=vec3(.075,.081,.088)*rear*broadBounce*(1.-.74*occluded);
        #include <opaque_fragment>`)
      if(name==='bead')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-       outgoingLight+=vec3(.175,.183,.192)*(.35+.65*hemi)*(1.-.88*sunBlock);
+       outgoingLight+=vec3(.119,.123,.127)*(.35+.65*hemi)*(1.-.88*sunBlock);
        ${far?'':'outgoingLight*=1.-.78*smoothstep(.55,.91,surface.x);'}
        #include <opaque_fragment>`)
      if(paint)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`

@@ -1,5 +1,23 @@
 # Salt Circuit pilot portrait
 
+## Current assets and rig
+
+The film loads a 224,994-triangle synthetic head, a separate garment and collar, an enamel pressure shell and an independently rendered clear visor. The face is a reconstruction from an original local portrait. Its unseen anatomy, fitted hair, pigmentation and scattering distances are artistic estimates. The master footage is used for visual comparison and timing.
+
+* Generate the head and eyelid atlas with `python tools/salt-head.py INPUT.glb NEUTRAL.png OUTPUT/head.glb`. The input pair is a matching local Pixal reconstruction and 1024 px neutral portrait. The fitted topology and projection are specific to this pair. The builder welds coincident vertices for normal filtering, preserves UV splits and removes eye color before projecting skin detail. Keep private source material outside the deployment tree.
+* Run `python tools/salt-garment.py portrait.glb garment.glb` on the old combined asset to retain the suit, pack and recessed pressure coupling. Place all three outputs under `studies/realtime/data/salt-circuit/station/pilot/`.
+* The head shader blends two spatially filtered diffuse normals with the original surface, weighted per color channel. The 2.1 and 5.7 mm filter settings use reconstruction units before rig scaling. Preserve sharp surface reflections on the lips and nose, soften the cheek response and suppress pore detail at distance. This is an approximation to subsurface transport. See [human rendering research](humanoid-rendering.md).
+* The cornea, iris, sclera, tear margin, lids and lashes move on a shared curved surface. Closing the aperture clips the iris and moves the lash roots. The blink depends on the source frame so scrubbing restores the same state. The face turns within the helmet and the coif compresses the tied hair only on the assembled rig.
+* The independent 144,560-triangle helmet assembly uses a common edge curve for the shell, gasket and clear bubble. Its surface uses a dielectric Fresnel response with an assumed index of 1.49. Reflected sky, ground and sun are analytic. The film hides the bubble for clay and wire inspection. See [NASA suit architecture](https://www.nasa.gov/reference/11-0-spacesuits-vol-2/), [PBRT on dielectric reflection](https://pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission) and [Filament materials](https://google.github.io/filament/Materials.html).
+
+## Repeatable checks
+
+Run `python tools/check-salt-head.py BASE_URL OUTPUT_DIR` to render twelve isolated head views in Chrome. Inspect the two profiles, clay, open and closed eyes, the rear hair and rotating key light. Run `node tools/check-salt-helmet.mjs` from the project root. The fitted head had 0 sampled vertices crossing the visor and a minimum axial separation of 0.0773 in helmet coordinates before the common 0.949 scale. This measures depth at each projected vertex within the aperture. It does not establish the nearest distance between continuous surfaces. All nine assembly meshes were registered and no invalid or zero-area triangles were found. Check the rear crown and both eyes again in the assembled scene after changing the head transform.
+
+## Earlier combined bust
+
+The following sections record the previous release and the source of the garment extraction.
+
 The close-up uses a new authored bust from a local Atelier concept and a Pixal3D reconstruction. Its fixed head, helmet, shoulders and backpack share one continuous mesh. The original portrait reconstruction had a distorted face at oblique views and abrupt seams around the shoulder. The replacement uses the original shot camera and garment tracks with a rigid pose around the helmet pivot.
 
 ## Asset preparation

@@ -21,7 +21,13 @@ export async function portraitGeometry(T,buffer,signal) {
   geometry.setAttribute('position',attr(primitive.attributes.POSITION))
   geometry.setAttribute('uv',attr(primitive.attributes.TEXCOORD_0))
   geometry.setIndex(attr(primitive.indices))
-  geometry.computeVertexNormals()
+  const attrs=primitive.attributes
+  if(attrs.NORMAL!==undefined)geometry.setAttribute('normal',attr(attrs.NORMAL))
+  else geometry.computeVertexNormals()
+  if(attrs._SHALLOW!==undefined && attrs._DEEP!==undefined){
+    geometry.setAttribute('shallow',attr(attrs._SHALLOW))
+    geometry.setAttribute('deep',attr(attrs._DEEP))
+  }
   geometry.computeBoundingBox()
   const pbr=doc.materials[primitive.material].pbrMetallicRoughness
   const image=async texture=>{
@@ -54,7 +60,7 @@ export async function portraitStage({THREE:T,renderer,assetURL,signal}) {
   const root='data/salt-circuit/station/pilot/'
   const [motion,buffer]=await Promise.all([
     fetchData(assetURL(root+'motion.json'),'json',signal),
-    fetchData(assetURL(root+'portrait.glb?v=2'),'arrayBuffer',signal)
+    fetchData(assetURL(root+'garment.glb'),'arrayBuffer',signal)
   ])
   const {geometry,maps}=await portraitGeometry(T,buffer,signal)
   const scene=new T.Scene()
@@ -63,8 +69,8 @@ export async function portraitStage({THREE:T,renderer,assetURL,signal}) {
   const groups={head:new T.Group(),suit:new T.Group()}
   const resources=new Set([geometry,...maps])
   const retain=(...items)=>items.forEach(item=>resources.add(item))
-  const sunlight=new T.DirectionalLight(0xfff3e1,Math.PI*.657)
-  const fill=new T.HemisphereLight(0xd8e8ff,0xffe2c1,Math.PI*.414)
+  const sunlight=new T.DirectionalLight(0xfff3e1,Math.PI*.332)
+  const fill=new T.HemisphereLight(0xd8e8ff,0xffe2c1,Math.PI*.534)
   const axis=new T.Vector3(0,1,0)
   scene.add(...Object.values(groups),sunlight,fill)
   const entries=[]

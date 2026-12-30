@@ -2,6 +2,14 @@
 
 [Rover body](salt-body.md) covers the shared vehicle and forward departure. Both shots now use the same full-resolution rig.
 
+## Wheel contact and salt breakup
+
+See [the four wheel guards](salt-fenders.md) for panel construction and the steering clearance test. Each tire has 18 pairs of swept ribs with a drainage gap, a bevel and a shoulder block. The shared section table in `rally/tread.js` drives the wheel, the surface imprints and the release angles. The front rolling radius is 0.643 and the rear is 0.677 in vehicle coordinates. A full turn advances by the circumference. Dividing by 18 gives longitudinal spacings of 0.224 and 0.236 respectively. The ground shader samples both axle paths and filters the tooth edges at distance.
+
+The contact patch leaves a track only after each axle reaches it. The receding view reverses the world travel axis. Keep the road coordinate forward-positive before comparing it with the wheel angle. At the shoulder, solve for the earlier time at which each rib lifted. Integrate the larger broken pieces, chips and fine grit from that instant, with gravity and a brief surface skid. Keep seed selection tied to that event so seeking back reproduces the same fragments. In the rear shot a second layer groups fragments into outward jets with a dense, grounded base. The volume layer carries the lighter suspended powder.
+
+Check frames 300, 331–338 and 380 from the directed camera, then orbit to a grazing side view. Inspect the tire silhouette separately from the imprint with effects at zero. A full-frame error can stay low even if the wake loses definition. Compare the track region separately and watch the motion across the cut. Both cuts use the same vehicle moving forward. The reference shows a different vehicle facing the camera in the second cut, which limits direct correspondence there.
+
 ## Original reconstruction and measurements before the model revision
 
 The original reel uses 1280 Ã— 720 display RGB at 24 fps. The rover enters on frame 253 and the pursuit enters on 339. The directed edit ends on frame 446. The two cuts have different truck silhouettes and wheel proportions. Treat each as an independently observed vehicle.
