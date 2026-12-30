@@ -2,6 +2,8 @@
 
 The numbered sections follow the supplied posts. Each experiment isolates a failure that can be observed in a small scene. The measurements below come from original fixtures, public project documentation and one live asset inspection. Source footage supplied design references. Model speed, cost and production quality depend on the host and the shot.
 
+[Ashfall production methods](ashfall-methods.md) covers fitting a moving suit, volcanic ejecta, local glass fracture, smoke and sound.
+
 ## Run the checks
 
 Use Python 3.12+ with NumPy, SciPy, OpenCV and Requests. Run from the Pages checkout. For the optional WebGL 2 test, install Python Playwright and use an installed Chrome. The board is a diagnostic image generated from analytic silhouettes. Keep it outside the checkout.

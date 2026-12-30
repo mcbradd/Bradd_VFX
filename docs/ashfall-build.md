@@ -1,0 +1,70 @@
+# Ashfall production handoff
+
+[Production board and asset register](ashfall.md) · [Field guide](ashfall-methods.md) · [Shot player](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall)
+
+## Integration contract
+
+The stage creates one WebGL2 context per gallery canvas and lazily requests this study. The originating lens sees x increasing right, y increasing down and z increasing away from the viewer. A pixel position p at distance d maps to ((p − (640,352)) × d / 1152, d). The reference frame is floor(24 × time), with an exposure at index 360. Cinema frames fit the full 20:11 aperture. A free camera rotates around the moving subject. Scale and the motion into depth are inferred from a single view. The off-camera terrain, materials and rigging are designed extensions. The build combines measured, time-varying material maps and procedural geometry, lighting and particles. It is specific to this camera path and performance.
+
+| Order | Accountable role and deliverable | Binding and invariant |
+|---|---|---|
+| 1 | Lead, high effort. runtime.js and ashfall.js | Set viewport, uniforms, clean depth and GL state. Depth origin is the camera. Trigger ages use elapsed time. A manual launch starts the whole take at 111. At 70 ticks the pane breaks. |
+| 2 | Environment, high effort. valley.py, drift.py and valley.js | Interpolate 38 surveys against 14 ridge stations. Remove foreground objects before fitting. Displace a 256 × 96 indexed grid. Sample separate near and far clinker charts, an emissive mask, a sky dome and the optical-depth integral. Sample forward and backward UV offsets on an 80 × 36 grid. Use two phases of flow for the crust. Draw coarser surrounding sectors on orbit. |
+| 3 | Effects, high effort. heat.py and vent.js | First and second jet volumes, spatter, shock-lit smoke, heat and falling slag. Read the current mouth from the survey. The first jet falls away before the damaged pane becomes the focus. |
+| 4 | Character, high effort. performer.py, kit.py and performer.js | Interpolate the 24 tracked joint and scale values after each time key. Generate each sleeve, pressure seal, hard case and digit from independent closed rings. Instance four sectional profiles, 12 intervals and 32 meridians each. Resolve visibility against a 960 × 528 depth target as the view leaves the captured angle. Always test the glove silhouette at release. |
+| 5 | Destruction, high effort. hatch.py, hatch_uv.py and hatch.js | Bake rigid hardware and triangulated pane with bevels, inside face, return and open cavity. Preserve the broken contour. Reverse seeks to 180 always restore the unbroken surface. |
+| 6 | Flight, high effort. flight.js, meteor.js, wake.py and wake.js | Draw hot stone, seams, sparks and jet in front of the target as it approaches. Sweep the 65 rings toward the lip with wind and turbulent roll. Allow the smoke to detach while the stone drops. |
+| 7 | Destruction, medium effort. chips.py and chips.js | Render depth-tested tetrahedral spray and measured glints after the stone. End short-lived highlights at 213, keep the sill deposits on the hatch. |
+| 8 | Playback, medium effort. site.js and sound.js | Preserve the stereo mix, output-time clock, explicit mute preference, media fallback, seek, resize and background pause. Render each distinct cinema exposure when needed. Retain free-view input response at browser cadence. |
+| 9 | Verification and release, independent high effort | Test the assembled stage with audio and controls, replay with reduced motion, check desktop and compact textures independently. Reject conclusions based solely on a mean over all pixels. Keep the reference, model weights and diagnostic captures external to the website. |
+
+## Rebuilding with the private source
+
+Use a clean external work directory. The implementer used FFmpeg, Python with OpenCV, NumPy, SciPy, Shapely 2.1 or later, Pillow, ONNX Runtime, Playwright, Chrome, WebKit and a separate CUDA PyTorch installation with Transformers and the cached Small depth model. The valley pass uses the locally cached LaMa ONNX file with its digest pinned in valley.py. It caches reconstructed material surveys in the external ground directory. Use a new directory after a change to the exclusion masks.
+
+~~~powershell
+$work = 'C:\Projects\AshEvidence'
+New-Item -ItemType Directory -Force "$work\frames"
+ffmpeg -v error -i "$work\target.mp4" -map 0:v:0 -start_number 0 -compression_level 1 -threads 6 "$work\frames\%03d.png"
+ffmpeg -v error -i "$work\target.mp4" -map 0:a:0 -af atrim=end_sample=481333 -c:a pcm_s16le studies/ashfall.wav
+G:\Atelier\env\Scripts\python.exe tools/ashfall/depth.py $work
+python tools/ashfall/hatch.py $work
+python tools/ashfall/performer.py $work
+python tools/ashfall/kit.py $work
+python tools/ashfall/valley.py $work "$env:TEMP\field-lama.onnx"
+python tools/ashfall/drift.py $work
+python tools/ashfall/heat.py $work
+python tools/ashfall/wake.py $work
+python tools/ashfall/chips.py $work
+python tools/ashfall/compact.py
+python tools/pack-gallery.py
+python tools/pack-gallery.py --check
+python tools/check-camera-controls.py
+~~~
+
+Serve the checkout root at port 8264 and use this sequence. For homepage checks use a server that also mounts the root at /Bradd_VFX/ or the public URL. The preview builder derives every poster and the independent muted four-second gallery loop from stage renders. The interactive shot never requests that movie.
+
+~~~powershell
+python tools/check-ashfall-audio.py "$work\target.mp4"
+python tools/ashfall/capture.py "$work\release" --views --profile
+python tools/ashfall/compare.py "$work\release" --reference "$work\frames" --depth "$work\depth" -o "$work\release.json"
+python tools/ashfall/capture.py "$work\compact" --touch --views --profile
+python tools/ashfall/compare.py "$work\compact" --reference "$work\frames" --depth "$work\depth" -o "$work\compact.json"
+python tools/ashfall/preview.py "$work\release"
+$env:PORTFOLIO = 'https://mcbradd.github.io/Bradd_VFX/'
+$env:SITE = $env:PORTFOLIO + 'studies/'
+python tools/ashfall/home.py --site $env:PORTFOLIO
+python tools/ashfall/player.py "$work\public-player" --site $env:PORTFOLIO
+python tools/ashfall/native.py
+node studies/tests/gallery-input.cjs
+node studies/tests/redline-startup.cjs
+node studies/tests/redline-playback.cjs
+~~~
+
+## Review decisions
+
+The first review challenged the implied 15-second endpoint, staging an instant break at the first contact rather than on rebound, posing a convincing second hand through the reflection, keeping a stable opening and estimating mobile cost from a workstation. Source inspection retained exposure 360 and contact 181. A later review found doubled projectile silhouettes, a missing air hose, metal smears, hard-edged plume extraction, split lava veins, excessive orbit geometry and a native audio loop stopping at zero. Directional masking, added rig parts, local re-registration, advected material coordinates, narrower emission coverage, reduced peripheral tessellation and a single boundary retry address those findings.
+
+The first version used 4096-wide charts and a 3648-high relief texture on all devices. The compact path selects half-size performer, stone-bank, sky and hatch charts for coarse pointers, device memory at most 4 GiB when reported, or texture limits below 4096. Relief and advection use two-dimensional layouts that fit 2048. The largest compact page is below that limit. The desktop retains higher optical detail. Device or driver memory pressure and subsequent scene switches remain separate tests.
+
+At 24 fps a new exposure is due every 41.67 ms. The performance gate counts distinct sequence frames across a complete wrap, records slow refreshes and tests controls after playback. An offscreen synchronized GPU profile and responsive browser emulation cannot establish thermal performance or speaker output on a physical mobile device. The capture tool also checks deterministic reverse seeks, every view mode, manual trigger states, rear views and low-angle inspection. A failed visual or physical-device gate keeps the goal open.

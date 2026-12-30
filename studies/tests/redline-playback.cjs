@@ -196,7 +196,7 @@ async function sound(browser){
     await hit('#sound')
   }
   await waitSource(1)
-  const decoded=await page.evaluate(async()=>{
+  const fingerprint=()=>page.evaluate(async()=>{
     const buffer=active.buffer
     const left=buffer.getChannelData(0),right=buffer.getChannelData(1)
     const pcm=new Int16Array(2*buffer.length)
@@ -210,6 +210,7 @@ async function sound(browser){
     return {length:buffer.length,rate:buffer.sampleRate,channels:buffer.numberOfChannels,
       hash:[...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('')}
   })
+  const decoded=await fingerprint()
   assert.deepEqual(decoded,{length:481333,rate:32000,channels:2,hash:pcmHash})
   await hit('#roll')
   assert.equal((await trace()).stops.length,1)
@@ -270,9 +271,13 @@ async function sound(browser){
   await page.waitForSelector('#studio.ready:not(.cinema)')
   assert.equal((await trace()).stops.length,6)
   await hit('#sequence')
-  assert.equal(await page.getAttribute('#seek','max'),'240')
-  assert(!await page.isVisible('#sound'))
+  assert.equal(await page.getAttribute('#seek','max'),'360')
+  assert(await page.isVisible('#sound'))
+  await waitSource(7)
+  assert.deepEqual(await fingerprint(),{length:481333,rate:32000,channels:2,
+    hash:'46365d5ef1d563cdef0bcc79448d291a8d3596c002d11b234789f0d8083c52b6'})
   await hit('#exit')
+  assert.equal((await trace()).stops.length,7)
   await page.goto(site+'?shot=redline#redline')
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.reload()

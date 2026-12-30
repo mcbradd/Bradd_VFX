@@ -1,0 +1,85 @@
+"""Render the active WebGL2 draw path at source timestamps. No reference supplied to web code."""
+from pathlib import Path
+import argparse, base64, time, json, sys
+from playwright.sync_api import sync_playwright
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('folder',type=Path)
+parser.add_argument('--site',default='http://127.0.0.1:8264/')
+parser.add_argument('--frames',nargs='*',type=int)
+parser.add_argument('--views',action='store_true')
+parser.add_argument('--touch',action='store_true',help='Use coarse-pointer assets at the same comparison resolution')
+parser.add_argument('--profile',action='store_true')
+args=parser.parse_args()
+out=args.folder
+out.mkdir(exist_ok=True,parents=True)
+with sync_playwright() as p:
+ b=p.chromium.launch(channel='chrome')
+ page=b.new_page(has_touch=args.touch,viewport={'width':1440,'height':920},reduced_motion='reduce')
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ page.on('console',lambda m:print(m.text[:350],flush=True) if m.type in ('error','warning') else None)
+ page.on('response',lambda r:errors.append([r.status,r.url]) if not r.ok else None)
+ base=args.site.rstrip('/')+'/studies/'
+ page.route('**/favicon.ico', lambda route: route.fulfill(status=204))
+ page.goto(base+'site.css')
+ began=time.monotonic()
+ info=page.evaluate("""async()=>{
+   const {createStage}=await import('./stage.js?v=81')
+   const c=document.createElement('canvas')
+   c.width=1280;c.height=704
+   const stage=createStage(c)
+   const gl=c.getContext('webgl2')
+   const dev=gl.getExtension('WEBGL_debug_renderer_info')
+   if(!await stage.select(0))throw Error('Selection failed')
+   window.capture=(f,pass=0,yaw=0,pitch=0,energy=.65,params={},image=true)=>{
+     const t=f/24
+     stage.draw(t,0,0,pass,energy,{shot:t,yaw,pitch,amount:.65,steering:.5,split:.5,...params})
+     const code=gl.getError()
+     if(code||gl.isContextLost())throw Error('WebGL '+code)
+     if(image)return c.toDataURL('image/png').split(',')[1]
+   }
+   window.bench=()=>{
+     const times=[],dst=new Uint8Array(4)
+     for(let i=-18;i<361;i++){
+       const t=performance.now()
+       capture(i<0?-i*18:i,0,0,0,.65,{},false)
+       gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,dst)
+       if(i>=0)times.push(performance.now()-t)
+     }
+     return times
+   }
+   capture(0,0,0,0,.65,{},false)
+   return {renderer:gl.getParameter(dev.UNMASKED_RENDERER_WEBGL),webgl:gl.getParameter(gl.VERSION),browser:navigator.userAgent}
+ }""")
+ info['startup']=time.monotonic()-began
+ print(info,flush=True)
+ def draw(name,*arg):
+    result=page.evaluate('(a)=>capture(...a)',arg)
+    (out/(name+'.png')).write_bytes(base64.b64decode(result))
+ for f in range(361) if args.frames is None else args.frames:
+    draw('%03d'%f,f)
+    if f%60==0:print(f,round(time.monotonic()-began,1),flush=True)
+ if args.views:
+    for f in (0,22,112,155,181,197,280,330):
+        for i,(yaw,pitch) in enumerate([(-.6,0),(.6,0),(1.6,.23),(3.11,.14),(.15,-.42)]):
+            draw('orbit-%03d-%d'%(f,i),f,0,yaw,pitch)
+        for mode in (1,2,3,4):
+            draw('pass-%03d-%d'%(f,mode),f,mode)
+    for i,age in enumerate([.3,1.98,70/24,3.56]):
+        draw('tap%d'%i,104,0,0,0,.65,{'shot':-1,'tap':{'time':104/24-age,'x':.5,'y':.5}})
+    for i in [181,0,180,190,181]:
+        name='repeat-%d'%i
+        expected=out/('%03d.png'%i)
+        draw(name,i)
+        if expected.exists() and expected.read_bytes()!=(out/(name+'.png')).read_bytes():
+            errors.append('Nondeterministic return to '+str(i))
+ if args.profile:
+    import numpy as np
+    elapsed=np.array(page.evaluate('bench()'))
+    info['synchronous_ms']={k:round(float(np.percentile(elapsed,q)),2) for k,q in [('median',50),('p95',95),('p99',99),('max',100)]}
+    info['over41ms']=int((elapsed>1000/24).sum())
+    print(info,flush=True)
+ info['errors']=errors
+ (out/'capture.json').write_text(json.dumps(info,indent=2))
+ b.close()
+ if errors:sys.exit(str(errors))

@@ -36,7 +36,7 @@
   // The renderer IDs stay fixed, independently of the order of the thumbnails.
   const galleryEntry=(()=>{
     const shots=[
-      {name:'Ashfall',frames:240,focus:59,technique:'Volumetric smoke & molten rock',alt:"A volcanic eruption reflected in an astronaut’s visor."},
+      {name:'Ashfall',frames:360,focus:50,technique:'Lava, smoke & glass fracture',alt:"An astronaut stands beside a glass hatch as a volcanic bomb arcs across a river of lava."},
       {name:'Undertow',focus:54,technique:'Bioluminescence & creature animation',alt:'A tiny diver swims below a luminous, winged sea creature.'},
       {name:'Flux',focus:65,technique:'3D filaments & meteor trails',alt:'Ribbons of electric blue and magenta light twist through a cloud of sparks.'},
       {name:'Redline',frames:360,focus:46,technique:'Drift smoke & wet reflections',alt:'A scarlet prototype car sits under red neon in the rain.'},
@@ -72,8 +72,7 @@
       const portrait=Math.min(1,Math.max(0,(1-innerWidth/innerHeight)*2))
       const shift=portrait*[0,.092,0,.136,.092,.07,.07,.07][id]
       const span=Math.min(1,.46+innerWidth/innerHeight*.51)-shift*1.96
-      const square=id===0&&innerWidth<=679&&innerHeight>=innerWidth
-      const ratio=square?1:id===7?16/9:25/11
+      const ratio=id===0?20/11:id===7?16/9:25/11
       // Keep the fitted camera still above the gallery controls if WebGL fails.
       // Resizing it to fill the portrait crop would trigger a second download.
       const cameraWidth=innerWidth-16
@@ -82,20 +81,21 @@
       poster.style.top=launch?'0':((shift+(span-height)/2)*100)+'%'
       poster.style.maskImage=!launch&&!stillCamera&&shift>0?'linear-gradient(transparent,black 15%,black 78%,transparent)':''
       // object-fit:cover can require a wider source than the visible portrait crop.
-      const width=launch||stillCamera?cameraWidth*Math.max(1,2.25/ratio):Math.max(innerWidth,span*innerHeight*2.25)
+      const printed=id===0?20/11:2.25
+      const width=launch||stillCamera?cameraWidth*Math.max(1,printed/ratio):Math.max(innerWidth,span*innerHeight*printed)
       const sizes=Math.ceil(width)+'px'
       if(poster.sizes!==sizes)poster.sizes=sizes
     }
     function select(id,pass,launch,stillCamera=false,retry=false){
       const base=names[id]+'-pass'+pass
-      const src=base+'.webp?v='+(id===7?1:id===3?52:21)
+      const src=base+'.webp?v='+(id===7?1:id===3?52:id===0?30:21)
       if(!retry&&poster?.dataset.source===src){
         fit(id,launch,stillCamera)
         return
       }
       // Never retain a previous shot or pass during a slow replacement.
       const previous=poster
-      const image=poster=new Image(1800,800)
+      const image=poster=new Image(1800,id===0?990:800)
       image.id='poster'
       image.fetchPriority='high'
       image.dataset.source=src
@@ -122,7 +122,7 @@
       previewTimer=setTimeout(()=>report('slow'),12000)
       if(pass===0&&!retry){
         const widths=names[id]==='eclipse'?[450]:id===3?[450,576,864]:[450,576]
-        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=52':'')+' '+w+'w'),src+' 1800w'].join(', ')
+        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=52':id===0?'?v=30':'')+' '+w+'w'),src+' 1800w'].join(', ')
       }
       image.src=retry?src+'&retry='+Date.now():src
       previous?.replaceWith(image)
@@ -131,7 +131,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=30","models/finishes.js?v=6","space.js?v=12","models/loader.js?v=13"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=71","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=41","redline-fx.js?v=26","redline-post.js?v=12"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=31","ashfall/runtime.js?v=1","ashfall/performer.js?v=1","ashfall/valley.js?v=1","ashfall/hatch.js?v=1","ashfall/hatch-uv.js?v=1","ashfall/hatch-track.js?v=1","ashfall/vent.js?v=1","ashfall/chips.js?v=1","ashfall/wake.js?v=1","ashfall/meteor.js?v=1","ashfall/flight.js?v=1"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=71","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=41","redline-fx.js?v=26","redline-post.js?v=12"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -139,7 +139,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=80').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=81').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -651,6 +651,7 @@ dialog p + p {margin-top:14px}
   --ratio:25 / 11
 }
 #studio.cinema.orrery {--ratio:16 / 9}
+#studio.cinema.ashfall {--ratio:20 / 11}
 #studio.cinema #stage {
   top:var(--top);bottom:var(--dock);margin:auto;height:auto;
   width:min(calc(100% - 2 * var(--margin)),calc((100dvh - var(--top) - var(--dock)) * var(--ratio)));
@@ -688,7 +689,7 @@ dialog p + p {margin-top:14px}
   #player .energy {margin-inline:12px}
 }
 @media(max-width:679px) and (orientation:portrait) {
-  #studio.cinema:not(.redline,.orrery) {--ratio:1 / 1}
+  #studio.cinema:not(.redline,.orrery,.ashfall) {--ratio:1 / 1}
 }
 @media(orientation:landscape) and (max-height:560px) {
   #studio.cinema {--top:env(safe-area-inset-top);--dock:calc(108px + var(--foot))}
@@ -737,7 +738,7 @@ dialog p + p {margin-top:14px}
   #studio #hero .tag::before {display:none}
 }
 
-#studio:not(.cinema.redline) #stage .muteBadge {display:none}
+#studio:not(.cinema.redline,.cinema.ashfall) #stage .muteBadge {display:none}
 .reelMedia {position:relative}
 @media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}
 
@@ -785,6 +786,7 @@ dialog p + p {margin-top:14px}
     --inset:max(0px,(100dvh - var(--top) - var(--dock) - var(--frame-height)) / 2 - 16px)
   }
   #studio.cinema.redline {--frame-height:calc((100vw - 2 * var(--margin)) * 11 / 25)}
+  #studio.cinema.ashfall {--frame-height:calc((100vw - 2 * var(--margin)) * 11 / 20)}
   #studio.cinema.orrery {--frame-height:calc((100vw - 2 * var(--margin)) * 9 / 16)}
   #shotHeader h2 {position:absolute;top:calc(100% + 12px + var(--inset));inset-inline:0;text-align:center;font-size:32px}
   .cinema #player {bottom:calc(var(--foot) + var(--inset))}
@@ -906,7 +908,7 @@ button.nativeMute {bottom:54px}
       </div>
       <nav id="strip" aria-label="Select a shot">
         <button aria-label="01 Redline" aria-current="true"><img alt="" loading="lazy" fetchpriority="low" src="redline-sm.webp?v=52"></button>
-        <button aria-label="02 Ashfall"><img alt="" loading="lazy" fetchpriority="low" src="ashfall-sm.webp?v=21"></button>
+        <button aria-label="02 Ashfall"><img alt="" loading="lazy" fetchpriority="low" src="ashfall-sm.webp?v=30"></button>
         <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=21"></button>
         <button aria-label="04 Flux"><img alt="" loading="lazy" fetchpriority="low" src="flux-sm.webp?v=21"></button>
         <button aria-label="05 Monolith"><img alt="" loading="lazy" fetchpriority="low" src="monolith-sm.webp?v=21"></button>
@@ -1006,7 +1008,7 @@ button.nativeMute {bottom:54px}
     <div id="player" hidden>
       <div id="transport" role="group" aria-label="Camera playback">
         <button id="roll" aria-label="Pause shot"><svg><use href="#pause"/></svg></button>
-        <input type="range" id="seek" min="0" max="240" step="1" value="0" aria-label="Shot frame">
+        <input type="range" id="seek" min="0" max="360" step="1" value="0" aria-label="Shot frame">
         <output id="counter" for="seek" aria-live="off">0.00 s</output>
         <button id="sound" aria-pressed="true" hidden>Sound on</button>
         <button id="again">Replay</button>
@@ -1084,12 +1086,12 @@ button.nativeMute {bottom:54px}
   </dialog>
   <dialog id="reel" aria-label="30-second VFX reel">
     <h2>Bradd McBrearty <span>/</span> VFX reel</h2>
-    <div class="reelMedia"><video controls playsinline preload="none" aria-label="Bradd McBrearty VFX reel" aria-describedby="reelText" data-poster="ashfall.webp" data-src="reel.mp4"></video></div>
+    <div class="reelMedia"><video controls playsinline preload="none" aria-label="Bradd McBrearty VFX reel" aria-describedby="reelText" data-poster="ashfall.webp?v=30" data-src="reel.mp4"></video></div>
     <p id="reelText" class="sr">An astronaut watches volcanic embers, a diver encounters a luminous creature, glowing filaments form a knot, rain streaks across a parked red car and a ring of stone floats over a lake. Instrumental score, no dialogue.</p>
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=82">
+  <script type="module" data-source="site.js?v=83">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1141,8 +1143,8 @@ const studio=$('#studio'), canvas=$('#film')
 const {shots,names,order}=galleryEntry
 const details=[
   {
-    detail:'Watch the spray arc above the crater and cool as it falls. Turn the helmet to see the same plume and lava field reflected across the curved visor.',
-    action:'Tap to ignite the crater. Drag to look around the helmet.'
+    detail:'Follow the volcanic bomb across the lava river. Watch the glass hatch beside the astronaut as the rock strikes.',
+    action:'Tap to launch a volcanic bomb. Drag to orbit the astronaut.'
   },{
     detail:'Follow the wave of light from the eye to the fins and tendrils. Below, a trail of bubbles marks the diver’s last few breaths.',
     action:'Drag to orbit the creature. Move to steer the diver’s lamp.'
@@ -1167,7 +1169,7 @@ const details=[
   }
 ]
 const directions=[
-  ['Ignite the crater','Tap to release hot embers. Drag to orbit the helmet.','Wind'],
+  ['Launch a volcanic bomb','Tap to launch a volcanic bomb. Drag to orbit the astronaut.','Wind'],
   ['Follow the dive','Tap for a wave of light. Drag to orbit the creature.','Sun angle'],
   ['Orbit the knot','Tap a strand to fire two pulses. Drag to turn the sculpture.','Shape'],
   ['Light the rain','Drag to orbit. Flash the headlights with a tap.','Rain angle'],
@@ -1191,6 +1193,8 @@ const fullSize={width:0,height:0}
 const seek=$('#seek'), sound=$('#sound')
 const counter=$('#counter'), roll=$('#roll'), rollIcon=$('#roll use')
 const fps=24, mixDuration=481333/32000
+const soundtracks={ashfall:'./ashfall.wav?v=1',redline:'./redline.wav?v=2'}
+const soundtrack=()=>soundtracks[names[index]]
 // iOS can silence Web Audio with the ringer even while its clock runs.
 // Use the native media path, including on iPads with a desktop user agent.
 const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
@@ -1277,7 +1281,7 @@ function sizeStage(){
 }
 // Input handlers update the model immediately. One scheduled frame consumes
 // the latest pose, including the last change before a pause or release.
-let pendingDraw=false, pendingSize=false
+let pendingDraw=false, pendingSize=false, lastExposure=-1
 function render(){
   if(!ready||!stage)return
   pendingDraw=true
@@ -1293,6 +1297,14 @@ function paint(){
   }
 }
 function drawStage(){
+  // No redraw of an unchanged directed Ashfall exposure. Keep transport
+  // polling at display cadence and invalidate for all inspection controls.
+  if(index===0&&cinema&&playing){
+    const stamp=[Math.floor(time*fps+1e-6),pass,intensity.value,yaw,pitch,
+      amount.value,steering.value,comparison.value,canvas.width,canvas.height].join('/')
+    if(lastExposure===stamp&&studio.classList.contains('ready'))return
+    lastExposure=stamp
+  }else lastExposure=-1
   stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
     quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
@@ -1440,7 +1452,9 @@ async function show(i,update=true,launch=false,initialPass=0){
   stillCamera=false
   const ticket=++token
   if(cinema)endShot()
+  const previous=index
   index=(i+shots.length)%shots.length
+  if(index!==previous){mix=null;media=null}
   const shot=shots[index], name=names[index]
   $('#sequence').hidden=!shot.frames||fallback
   $('#sequence').disabled=true
@@ -1451,6 +1465,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   }else if(studio.classList.contains('cinema')){
     studio.classList.remove('cinema','immersive')
   }
+  studio.classList.toggle('ashfall',index===0)
   studio.classList.toggle('redline',index===3)
   studio.classList.toggle('orrery',index===7)
   $('#explore').title=index===7?'WASD to orbit, F for a solar burst':''
@@ -1488,7 +1503,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=80')
+    const {createStage,warmDriver}=await import('./stage.js?v=81')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -1510,7 +1525,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     updateNotes()
     syncPlay()
     $('#sequence').disabled=false
-    $('#sequence').lastChild.textContent=index===3||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
+    $('#sequence').lastChild.textContent=soundtrack()||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
     if(opening){opening=false;startShot(!motion.matches,true)}
     else hintOrbit()
     render()
@@ -1530,7 +1545,7 @@ function updateNotes(){
   const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
   $('#credit').textContent=fallback?still:!ready
     ?'3D Scene Loading'
-    :directing()?directions[index][0]:'Procedural 3D · WebGL 2'
+    :directing()?directions[index][0]:index===0?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
 }
 function resetControls(){
   time=yaw=pitch=x=y=toX=toY=0
@@ -1606,7 +1621,7 @@ function updateShot(){
     rollIcon.setAttribute('href',playing?'#pause':'#start')
   }
 }
-const shotDuration=()=>index===3?mixDuration:shots[index].frames/fps
+const shotDuration=()=>soundtrack()?mixDuration:shots[index].frames/fps
 function clock(){
   if(!source)return performance.now()/1000
   if(source===media)return media.ended?mixDuration:media.currentTime
@@ -1630,6 +1645,14 @@ function advanceShot(){
   if(holdFrame)return
   if(media&&source===media&&media.error)retrySound()
   if(media&&source===media&&media.paused&&!media.ended){
+    // WebKit may pause a looping WAV at zero immediately after a tail
+    // seek. Recover just this boundary, once, while the take is active.
+    if(playing&&!document.hidden&&elapsed>mixDuration-.16&&media.currentTime<.08){
+      const ticket=audioTicket
+      elapsed=time=0
+      media.play().catch(()=>{if(ticket===audioTicket)retrySound()})
+      return
+    }
     playing=false
     stopSource()
     return
@@ -1660,7 +1683,7 @@ function setSound(on){
   sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
 }
 async function loadMix(){
-  const response=await fetch('./redline.wav?v=2')
+  const response=await fetch(soundtrack())
   if(!response.ok)throw new Error('Audio unavailable')
   const buffer=await audio.decodeAudioData(await response.arrayBuffer())
   // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
@@ -1733,7 +1756,7 @@ async function startSound(hold=false,automatic=false){
     }else{
       // Safari needs audible play() in the tap itself. Unmuting later can
       // lose the gesture and cause the browser to pause the element.
-      media??=new Audio('./redline.wav?v=2')
+      media??=new Audio(soundtrack())
       media.loop=true
       media.muted=false
       if(media.readyState||elapsed)media.currentTime=elapsed
@@ -1802,14 +1825,14 @@ function startShot(play,automatic=false){
   $('#player').hidden=false
   $('#transport').setAttribute('aria-label',shots[index].name+' camera playback')
   seek.max=shots[index].frames
-  sound.hidden=index!==3
+  sound.hidden=!soundtrack()
   if(!automatic)$('#roll').focus({preventScroll:true})
   resetControls()
   elapsed=0
   origin=clock()
   resetTiming()
   playing=play
-  if(index===3){
+  if(soundtrack()){
     muted=isMuted()
     setSound(!muted)
     if(play&&!muted)startSound(!automatic,automatic)
@@ -1841,7 +1864,7 @@ $('#roll').onclick=()=>{
   if(elapsed>=shotDuration())return startShot(true)
   origin=clock()-elapsed
   playing=true
-  if(index===3&&!muted){
+  if(soundtrack()&&!muted){
     setSound(true)
     startSound(true)
   }
@@ -1982,7 +2005,7 @@ studio.addEventListener('pointerdown',e=>{
   move(e)
 })
 function burst(x,y){
-  const age=index===7&&!playing?.14:0
+  const age=playing?0:index===0?.5:index===7?.14:0
   tap={time:time-age,x,y}
 }
 function endStroke(e){

@@ -436,6 +436,7 @@ dialog p + p {margin-top:14px}
   --ratio:25 / 11
 }
 #studio.cinema.orrery {--ratio:16 / 9}
+#studio.cinema.ashfall {--ratio:20 / 11}
 #studio.cinema #stage {
   top:var(--top);bottom:var(--dock);margin:auto;height:auto;
   width:min(calc(100% - 2 * var(--margin)),calc((100dvh - var(--top) - var(--dock)) * var(--ratio)));
@@ -473,7 +474,7 @@ dialog p + p {margin-top:14px}
   #player .energy {margin-inline:12px}
 }
 @media(max-width:679px) and (orientation:portrait) {
-  #studio.cinema:not(.redline,.orrery) {--ratio:1 / 1}
+  #studio.cinema:not(.redline,.orrery,.ashfall) {--ratio:1 / 1}
 }
 @media(orientation:landscape) and (max-height:560px) {
   #studio.cinema {--top:env(safe-area-inset-top);--dock:calc(108px + var(--foot))}
@@ -522,7 +523,7 @@ dialog p + p {margin-top:14px}
   #studio #hero .tag::before {display:none}
 }
 
-#studio:not(.cinema.redline) #stage .muteBadge {display:none}
+#studio:not(.cinema.redline,.cinema.ashfall) #stage .muteBadge {display:none}
 .reelMedia {position:relative}
 @media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}
 
@@ -570,6 +571,7 @@ dialog p + p {margin-top:14px}
     --inset:max(0px,(100dvh - var(--top) - var(--dock) - var(--frame-height)) / 2 - 16px)
   }
   #studio.cinema.redline {--frame-height:calc((100vw - 2 * var(--margin)) * 11 / 25)}
+  #studio.cinema.ashfall {--frame-height:calc((100vw - 2 * var(--margin)) * 11 / 20)}
   #studio.cinema.orrery {--frame-height:calc((100vw - 2 * var(--margin)) * 9 / 16)}
   #shotHeader h2 {position:absolute;top:calc(100% + 12px + var(--inset));inset-inline:0;text-align:center;font-size:32px}
   .cinema #player {bottom:calc(var(--foot) + var(--inset))}

@@ -1,0 +1,9 @@
+# Ashfall fountain
+
+Run `python tools/ashfall/heat.py PATH_TO_EVIDENCE` from the Pages checkout after generating the camera track. It needs NumPy, OpenCV, the original 1280 by 704 source decoded into `frames/000.png` through `frames/360.png`, the vent marks from `dolly.json` and the clast positions from `flight.js`. Two consecutive local builds produced identical WebP bytes.
+
+The generator measures the first burst on exposures 110 through 161 and the second on exposures 331 through 360. Each chart is 224 by 184 texels around the tracked opening. A moving mask follows the lip, two hot jets, radiating flecks and the cloud illuminated above the vent. It excludes the separately rendered clast. The red and green channels carry luminous power and a temperature proxy measured in the shot. Blue carries estimated optical density. The renderer reconstructs the blue light of the white core from temperature.
+
+Three overlapping ellipsoids carry the measured field in world space. The off-axis view transitions to independently moving jets, scattering volumes and seeded ballistic cinders. The strength of the measured contribution falls after frame 161 and reaches zero by 170. Wind and flow displace the heated material, with the largest offset near the top. The tracked aperture and hidden depth are estimates. The renderer drops simulated cinders below the lip.
+
+A local Chrome check sampled all 82 active exposures at 1280 by 704 using the project comparator's eruption rectangle and luma loss on the cropped regions. Mean full-scale RGB error was 2.53% and structural loss was 8.98%. The latter is above the requested 8%. Structural losses at frames 120, 145, 345 and 360 were 8.87%, 10.99%, 8.72% and 7.65%. These regions include the plume, rock, adjacent sky and the rim. The measurement applies to the integrated scene during development.

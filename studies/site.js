@@ -5,8 +5,8 @@ const studio=$('#studio'), canvas=$('#film')
 const {shots,names,order}=galleryEntry
 const details=[
   {
-    detail:'Watch the spray arc above the crater and cool as it falls. Turn the helmet to see the same plume and lava field reflected across the curved visor.',
-    action:'Tap to ignite the crater. Drag to look around the helmet.'
+    detail:'Follow the volcanic bomb across the lava river. Watch the glass hatch beside the astronaut as the rock strikes.',
+    action:'Tap to launch a volcanic bomb. Drag to orbit the astronaut.'
   },{
     detail:'Follow the wave of light from the eye to the fins and tendrils. Below, a trail of bubbles marks the diver’s last few breaths.',
     action:'Drag to orbit the creature. Move to steer the diver’s lamp.'
@@ -31,7 +31,7 @@ const details=[
   }
 ]
 const directions=[
-  ['Ignite the crater','Tap to release hot embers. Drag to orbit the helmet.','Wind'],
+  ['Launch a volcanic bomb','Tap to launch a volcanic bomb. Drag to orbit the astronaut.','Wind'],
   ['Follow the dive','Tap for a wave of light. Drag to orbit the creature.','Sun angle'],
   ['Orbit the knot','Tap a strand to fire two pulses. Drag to turn the sculpture.','Shape'],
   ['Light the rain','Drag to orbit. Flash the headlights with a tap.','Rain angle'],
@@ -55,6 +55,8 @@ const fullSize={width:0,height:0}
 const seek=$('#seek'), sound=$('#sound')
 const counter=$('#counter'), roll=$('#roll'), rollIcon=$('#roll use')
 const fps=24, mixDuration=481333/32000
+const soundtracks={ashfall:'./ashfall.wav?v=1',redline:'./redline.wav?v=2'}
+const soundtrack=()=>soundtracks[names[index]]
 // iOS can silence Web Audio with the ringer even while its clock runs.
 // Use the native media path, including on iPads with a desktop user agent.
 const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
@@ -141,7 +143,7 @@ function sizeStage(){
 }
 // Input handlers update the model immediately. One scheduled frame consumes
 // the latest pose, including the last change before a pause or release.
-let pendingDraw=false, pendingSize=false
+let pendingDraw=false, pendingSize=false, lastExposure=-1
 function render(){
   if(!ready||!stage)return
   pendingDraw=true
@@ -157,6 +159,14 @@ function paint(){
   }
 }
 function drawStage(){
+  // No redraw of an unchanged directed Ashfall exposure. Keep transport
+  // polling at display cadence and invalidate for all inspection controls.
+  if(index===0&&cinema&&playing){
+    const stamp=[Math.floor(time*fps+1e-6),pass,intensity.value,yaw,pitch,
+      amount.value,steering.value,comparison.value,canvas.width,canvas.height].join('/')
+    if(lastExposure===stamp&&studio.classList.contains('ready'))return
+    lastExposure=stamp
+  }else lastExposure=-1
   stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
     quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
@@ -304,7 +314,9 @@ async function show(i,update=true,launch=false,initialPass=0){
   stillCamera=false
   const ticket=++token
   if(cinema)endShot()
+  const previous=index
   index=(i+shots.length)%shots.length
+  if(index!==previous){mix=null;media=null}
   const shot=shots[index], name=names[index]
   $('#sequence').hidden=!shot.frames||fallback
   $('#sequence').disabled=true
@@ -315,6 +327,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   }else if(studio.classList.contains('cinema')){
     studio.classList.remove('cinema','immersive')
   }
+  studio.classList.toggle('ashfall',index===0)
   studio.classList.toggle('redline',index===3)
   studio.classList.toggle('orrery',index===7)
   $('#explore').title=index===7?'WASD to orbit, F for a solar burst':''
@@ -352,7 +365,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=80')
+    const {createStage,warmDriver}=await import('./stage.js?v=81')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -374,7 +387,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     updateNotes()
     syncPlay()
     $('#sequence').disabled=false
-    $('#sequence').lastChild.textContent=index===3||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
+    $('#sequence').lastChild.textContent=soundtrack()||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
     if(opening){opening=false;startShot(!motion.matches,true)}
     else hintOrbit()
     render()
@@ -394,7 +407,7 @@ function updateNotes(){
   const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
   $('#credit').textContent=fallback?still:!ready
     ?'3D Scene Loading'
-    :directing()?directions[index][0]:'Procedural 3D · WebGL 2'
+    :directing()?directions[index][0]:index===0?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
 }
 function resetControls(){
   time=yaw=pitch=x=y=toX=toY=0
@@ -470,7 +483,7 @@ function updateShot(){
     rollIcon.setAttribute('href',playing?'#pause':'#start')
   }
 }
-const shotDuration=()=>index===3?mixDuration:shots[index].frames/fps
+const shotDuration=()=>soundtrack()?mixDuration:shots[index].frames/fps
 function clock(){
   if(!source)return performance.now()/1000
   if(source===media)return media.ended?mixDuration:media.currentTime
@@ -494,6 +507,14 @@ function advanceShot(){
   if(holdFrame)return
   if(media&&source===media&&media.error)retrySound()
   if(media&&source===media&&media.paused&&!media.ended){
+    // WebKit may pause a looping WAV at zero immediately after a tail
+    // seek. Recover just this boundary, once, while the take is active.
+    if(playing&&!document.hidden&&elapsed>mixDuration-.16&&media.currentTime<.08){
+      const ticket=audioTicket
+      elapsed=time=0
+      media.play().catch(()=>{if(ticket===audioTicket)retrySound()})
+      return
+    }
     playing=false
     stopSource()
     return
@@ -524,7 +545,7 @@ function setSound(on){
   sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
 }
 async function loadMix(){
-  const response=await fetch('./redline.wav?v=2')
+  const response=await fetch(soundtrack())
   if(!response.ok)throw new Error('Audio unavailable')
   const buffer=await audio.decodeAudioData(await response.arrayBuffer())
   // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
@@ -597,7 +618,7 @@ async function startSound(hold=false,automatic=false){
     }else{
       // Safari needs audible play() in the tap itself. Unmuting later can
       // lose the gesture and cause the browser to pause the element.
-      media??=new Audio('./redline.wav?v=2')
+      media??=new Audio(soundtrack())
       media.loop=true
       media.muted=false
       if(media.readyState||elapsed)media.currentTime=elapsed
@@ -666,14 +687,14 @@ function startShot(play,automatic=false){
   $('#player').hidden=false
   $('#transport').setAttribute('aria-label',shots[index].name+' camera playback')
   seek.max=shots[index].frames
-  sound.hidden=index!==3
+  sound.hidden=!soundtrack()
   if(!automatic)$('#roll').focus({preventScroll:true})
   resetControls()
   elapsed=0
   origin=clock()
   resetTiming()
   playing=play
-  if(index===3){
+  if(soundtrack()){
     muted=isMuted()
     setSound(!muted)
     if(play&&!muted)startSound(!automatic,automatic)
@@ -705,7 +726,7 @@ $('#roll').onclick=()=>{
   if(elapsed>=shotDuration())return startShot(true)
   origin=clock()-elapsed
   playing=true
-  if(index===3&&!muted){
+  if(soundtrack()&&!muted){
     setSound(true)
     startSound(true)
   }
@@ -846,7 +867,7 @@ studio.addEventListener('pointerdown',e=>{
   move(e)
 })
 function burst(x,y){
-  const age=index===7&&!playing?.14:0
+  const age=playing?0:index===0?.5:index===7?.14:0
   tap={time:time-age,x,y}
 }
 function endStroke(e){
