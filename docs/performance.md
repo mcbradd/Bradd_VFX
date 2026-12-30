@@ -4,6 +4,8 @@ The public entry points come from the homepage links. Ashfall uses the hash rout
 
 ## Latest results
 
+See the [live Surveyor retest](perf-measurements.md#fourteenth-release--surveyor-on-pages), [Pressure precision tests](perf-measurements.md#pressure--moving-time-calculations-out-of-the-ray-loop) and [Ashfall geometry tradeoffs](perf-measurements.md#ashfall--index-storage-and-submission-cost).
+
 The [Surveyor startup experiment](perf-lab.md#fourteenth-iteration--surveyor-first-draw) records six paired launches, driver recovery tests, 433 rendered comparisons and the measured heap tradeoff.
 
 See the [live launch and GPU measurements](perf-measurements.md) for a54942a and the [follow-up Pressure compiler traces](perf-measurements.md#thirteenth-iteration--isolate-the-startup-bottleneck). The requested 90% reductions remain open.

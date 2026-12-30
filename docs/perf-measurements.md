@@ -79,4 +79,60 @@ Seven alternating pairs on the same simulated network reached the interactive ma
 
 The ten curling wave slots have independent vertex ranges. Test restricting normal calculations to the active prefix without changing the drawn indices, positions or material. Across 19 synthetic states at each of two resolutions, 933,432 active normal bytes matched. In 320 paused and 320 advancing updates per build, the median triangle count visited for these normals fell from 11,520 to 6,912 paused and 4,608 advancing. Median normal time fell from 1.0 to 0.8 ms paused and 1.0 to 0.4 ms advancing. Full measured callback medians moved from 3.8 to 3.7 and 6.2 to 5.4 ms respectively. The advancing reference had large outliers. Compare only within this instrumented run.
 
-Across 232 camera and time samples, 102 pixels differed by one channel level versus 160 on a repeated reference. Require repeated full-loop and wrap tests, diagnostic passes, resolution changes, context restoration and independent timing before release. Both this experiment and the Surveyor change remain local.
+Across 232 camera and time samples, 102 pixels differed by one channel level versus 160 on a repeated reference. Require repeated full-loop and wrap tests, diagnostic passes, resolution changes, context restoration and independent timing before release. The original overlays remained local. A revised Surveyor implementation shipped in 9dbb56d.
+
+## Fourteenth release · Surveyor on Pages
+
+Commit 9dbb56d reached Pages. All seven changed files matched and the camera check passed. The public Surveyor motion test passed 64,800 contact samples. The field guide, Pressure playback, homepage handoff under both motion preferences, Redline startup, construction and fidelity, gallery input and dialog checks passed. See the [Surveyor specification, review and 433 camera comparisons](perf-lab.md#fourteenth-iteration--surveyor-first-draw).
+
+| Desktop metric | Original | a54942a | 9dbb56d |
+|---|---:|---:|---:|
+| Lighthouse performance | 80 | 69 | 70 |
+| Initial transfer, MB | 4.76 | 4.30 | 4.30 |
+| Interactive marker, ms | 2,214 | 2,890 | 2,009 |
+| Video playing event, ms | 580 | 1,132 | 1,207 |
+| Startup renderer tasks, ms | 1,488 | 2,351 | 1,782 |
+| Renderer tasks in the next four seconds, ms | 787 | 785 | 870 |
+| JS heap sample, MB | 13.88 | 21.40 | 16.10 |
+| Median GPU interval, ms | 4.73 | 4.60 | 4.82 |
+
+Three new cold launches reached the interactive marker in 1,985, 2,009 and 2,110 ms with no page errors. This is a 30.5% reduction at the median from the previous release, 9.3% from the original. Startup renderer time improved from the preceding release but remains higher than the original. The video event can lag actual playback. The new 19.5-second GPU sample included 1,105 intervals at 849,325 pixels with a 6.96 ms p95. No sustained GPU reduction was established. The original GPU sample used the local original release. Other rows in the earlier six-route survey retain their original measurement dates.
+
+## Pressure · moving time calculations out of the ray loop
+
+The rupture shader contains 84 distinct smoothstep calls driven by age. Grouping four scalar [smoothstep](https://github.com/KhronosGroup/OpenGL-Refpages/blob/main/es3.0/smoothstep.xml) calls per vector preserves their inputs. The compiler can reorder the resulting instructions. The first trial evaluates all 21 groups just after the inactive-ray guard. The next two use 20 four-component and two two-component groups. Both compute the first 62 ramps near their first use. The remaining 22 are either evaluated after the empty-interval guard or inside the march.
+
+Two further trials move groups of ramps to the fullscreen quad vertices. The same uniform age goes to every vertex. Flat interpolation uses the value of a single vertex. This does not guarantee identical arithmetic across shader stages. Including the existing texture coordinates, moving the first 56 ramps requires 15 fragment input vectors, the minimum supported limit under [GLSL ES 3.00, sections 4.3 and 7.3](https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf). Moving the last 28 requires eight. Compare both shader stages and retain a validated fallback on devices with insufficient capacity.
+
+| Local trace group | Rupture compile ms | Live marker ms |
+|---|---:|---:|
+| 14 reference | 7,001 | 8,017 |
+| 14 grouped at entry | 5,675 | 6,703 |
+| 15 reference | 6,954 | 7,949 |
+| 15 after interval guard | 5,601 | 6,577 |
+| 15 in march | 5,852 | 6,903 |
+| 16 reference | 7,093 | 8,101 |
+| 16 first 56 at vertices | 5,321 | 6,309 |
+| 16 last 28 at vertices | 5,413 | 6,416 |
+
+Each row is the midpoint of two fresh local Chrome D3D11 runs, alternating forward and reverse within its group. All 16 launches produced 46 links and 92 compiler calls, no trace loss or page errors and the same translated steam fingerprint. Compilation overlaps other startup work. The first vertex trial improved native compilation by about 25% and interactive startup by 22% in these traces. The review identified the shader input limit, precision across stages, possible register pressure and driver variability. Require checks of direct color and depth values, transition endpoints, interaction, sustained GPU time and untraced starts before any publication. All Pressure variants here are local experiments.
+
+The 56-ramp vertex version changed 10 of 362 full-HD frame digests. The 28-ramp vertex version changed six of 28 late frames. The unchanged build reproduced all 28 late digests. A separate probe read the actual volume through an integer target, packing the stored half-float colors and sampled depth bits. Two unchanged launches matched in all 22 quick samples. Comparing at equal dimensions, the 56-ramp trial changed 14 color and 10 depth digests. The 28-ramp trial changed seven color and 11 depth digests. An initial probe with unequal dimensions was discarded and repeated after resize settled. Reject both vertex versions. Identical scalar inputs did not guarantee identical results across shader stages.
+
+The fragment-only implementation that evaluates 22 ramps before the march matched every late frame from 333 to 360 and all 22 quick capture-quality color and depth samples. A broader normal-quality sweep included 431 samples at ramp thresholds, on either side of those thresholds and under alternate views. It revealed nine reproducible stored-color differences and no depth differences. All reference repeats matched. The following ages, in seconds after rupture, reproduce the differences.
+
+    0.41401  0.43999  0.44001  0.46404  0.48700  0.50499  0.68000  0.69000  0.75001
+
+Replaying those ages plus twelve camera cases reproduced the nine differences for both group 15 variants. Reject both. The earlier all-at-entry version matched all 21 stress samples. This comparison is why checking only the film's frame timestamps is insufficient for an interactive scene.
+
+The group 14 version then matched all 431 normal-quality volume color and sampled depth digests. Each frame was 773 × 435 at the volume stage. Separate 1920 × 1080 final renders compared all 361 film frames and returned to frame zero. The first run matched the film but differed on the extra wrap sample. The reverse-order run matched every sample, including the wrap. The changed rupture program is inactive at time zero. The discrepancy remains unexplained. Retain the production shader until the loop, high-quality path and sustained runtime are verified.
+
+## Ashfall · index storage and submission cost
+
+The original suit uses 368,417 vertices and 1,594,242 indices. The first experiment restores the original geometry, then rewrites the indices as 16-bit offsets into seven contiguous ranges of the original vertex buffer. Six ranges cover the body and one covers the visor. Align each base to a multiple of three to preserve the existing vertex ID remainder. Keep every local index below the primitive restart value 65,535. Preserve triangle order, glass separation and the expanded wireframe. The second version fuses range validation, index decoding and vertex prediction in one pass over the compressed index lanes. Keep the independent full-mesh fallback.
+
+The CPU proof compared every corner and all 19,130,904 expanded wireframe bytes. The fused trial restored normal, fragmented and fallback inputs. Seven damaged fixtures fell back. The successful output allocation fell from 10,797,980 to 7,609,496 bytes. Over 24 alternating Node trials, median reconstruction fell from 15.86 to 12.55 ms. This excludes decompression and upload.
+
+Both browser trials reduced indexed geometry uploads from 10,797,972 to 7,609,488 bytes. Each compared 495 full-HD frames including orbit and inspection views. The first comparison differed in 41 frames. Repeating those 41 on the reference changed the same 48 channels by one level each. Both experimental paths matched one of the unchanged outputs on every frame.
+
+The adaptive runs used different pixel counts, so a second test fixed both sides at 1920 × 1080. In reference, fused, fused, reference order, 11-second median GPU intervals were 8.22, 8.52, 9.08 and 8.32 ms. The p95 values were 9.63, 10.36, 10.29 and 16.60 ms. Mean draws rose from about 7.45 to 18.46 per sample. Both candidate startup renderer task samples exceeded both controls. A 29.5% geometry saving alone cannot justify the extra submission cost. Retain the existing production path. No transfer saving was observed or expected.
