@@ -41,8 +41,8 @@ for(const site of sites){
      let replaced=0
      gl.deleteProgram=p=>{replaced++;remove(p)}
      stage.draw(0,0,0,0,.65,{upgrade:true,shot:0})
-     for(let i=0;i<500&&replaced<2;i++)await new Promise(r=>setTimeout(r,20))
-     if(replaced<2)throw Error('No backdrop upgrade')
+     for(let i=0;i<500&&replaced<3;i++)await new Promise(r=>setTimeout(r,20))
+     if(replaced!==3)throw Error('Expected exactly three retired backdrop programs, saw '+replaced)
     }
     window.capture=async ([frame,yaw,pitch,pass,interact])=>{
      const t=frame<0?5:frame/24

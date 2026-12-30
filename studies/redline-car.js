@@ -230,6 +230,30 @@ async function loadGeometry(){
   }
   return verifyMesh(await readMesh('./rosso.mesh?v='+meshDigest.slice(0,12),false))
 }
+// Main and inspection buffers must round every component in the same order.
+function writeVertex(packed,i,vertices,materials,j){
+  for(let k=0;k<3;k++){
+    vertices[j+k]=packed[i+k]/10000
+    vertices[j+k+3]=packed[i+k+3]/32767
+  }
+  // Recess the graphite intake vanes behind the painted nose.
+  // Move each end as a unit so both 2 mm bevels keep their normals.
+  if(packed[i+6]===3&&packed[i+2]>=19955&&packed[i+2]<=20485){
+    const inset=packed[i+2]>20220?650:215
+    vertices[j+2]=(packed[i+2]-inset)/10000
+  }
+  // The outer pair of central grille ribs crosses the same return.
+  if(packed[i+6]===2&&abs(packed[i])>=5350&&abs(packed[i])<=5430&&
+     packed[i+2]>=20270&&packed[i+2]<=20530&&packed[i+1]>2400)vertices[j+1]-=.065
+  materials[j+6]=(packed[i+6]&0xffff)|0x10000
+}
+function expandVertices(packed){
+  const vertices=new Float32Array(packed.length)
+  const materials=new Uint32Array(vertices.buffer)
+  for(let i=0;i<packed.length;i+=stride)writeVertex(packed,i,vertices,materials,i)
+  return vertices
+}
+
 export function prepareCar(){
   return pending??=loadGeometry()
     .then(buffer=>{
@@ -237,32 +261,14 @@ export function prepareCar(){
       if(buffer.byteLength!==8+n*4+count*14)throw Error('Invalid Rosso mesh')
       const indices=new Uint32Array(buffer,8,n)
       const packed=new Int16Array(buffer,8+n*4)
-      // Keep six floats and the original four detail values in one byte each.
-      const vertices=new Float32Array(count*stride)
-      const materials=new Uint32Array(vertices.buffer)
-      for(let i=0,j=0;i<packed.length;i+=7,j+=stride){
-        for(let k=0;k<3;k++){
-          vertices[j+k]=packed[i+k]/10000
-          vertices[j+k+3]=packed[i+k+3]/32767
-        }
-        // Recess the graphite intake vanes behind the painted nose.
-        // Move each end as a unit so both 2 mm bevels keep their normals.
-        if(packed[i+6]===3&&packed[i+2]>=19955&&packed[i+2]<=20485){
-          const inset=packed[i+2]>20220?650:215
-          vertices[j+2]=(packed[i+2]-inset)/10000
-        }
-        // The outer pair of central grille ribs crosses the same return.
-        if(packed[i+6]===2&&abs(packed[i])>=5350&&abs(packed[i])<=5430&&
-           packed[i+2]>=20270&&packed[i+2]<=20530&&packed[i+1]>2400)vertices[j+1]-=.065
-        materials[j+6]=(packed[i+6]&0xffff)|0x10000
-      }
-      // A view of the decoded mesh would keep the discarded source vertices alive.
-      geometry={vertices,indices:indices.slice()}
+      // Keep one decoded file backing both the triangle order and the
+      // original signed-short records. Expanded floats are staging data.
+      geometry={indices,packed,vertices:expandVertices(packed)}
     }).catch(e=>{pending=null;throw e})
 }
 function assemble(){
   if(!geometry)throw Error('Rosso not prepared')
-  return geometry
+  return geometry.vertices?geometry:{...geometry,vertices:expandVertices(geometry.packed)}
 }
 
 export function roofContacts(count=512){
@@ -300,7 +306,10 @@ export function roofContacts(count=512){
     }
     if(best>.25&&normal[1]>.31)hits.push({position:[x,best,z],normal})
   }
-  if(count===512)rainHits=hits
+  if(count===512){
+    rainHits=hits
+    if(geometry.uploaded)geometry.vertices=null
+  }
   return hits
 }
 
@@ -1050,8 +1059,8 @@ function liveryAtlas(gl){
 // Each triangle needs each basis vector once. The edge minimum is symmetric,
 // so prefer assignments that already exist for the same source vertex.
 // Triangle order, winding and all fetched attributes stay unchanged.
-function wireGeometry({vertices,indices}){
-  const slots=new Uint32Array(vertices.length/stride*3)
+function wireGeometry({packed,indices}){
+  const slots=new Uint32Array(packed.length/stride*3)
   const next=[0,1,2]
   const order=new Uint32Array(indices.length)
   function assign(key,color){
@@ -1076,18 +1085,18 @@ function wireGeometry({vertices,indices}){
     order[j+1]=assign(b,y)
     order[j+2]=assign(c,3-x-y)
   }
-  const words=new Uint32Array(vertices.buffer,vertices.byteOffset,vertices.length)
   const mesh=new Uint32Array((Math.max(...next)-2)*stride)
+  const floats=new Float32Array(mesh.buffer)
   for(let i=0;i<slots.length;i++){
     if(!slots[i])continue
     const from=Math.floor(i/3)*stride,to=(slots[i]-1)*stride
-    for(let k=0;k<stride;k++)mesh[to+k]=words[from+k]
+    writeVertex(packed,from,floats,mesh,to)
   }
   return {vertices:mesh,indices:order}
 }
 
 export function carLayer(gl,scene,lighting,probe){
-  let geometry,main,wire,atlas
+  let main,wire,atlas
 
   function upload({vertices:buffer,indices}){
     const vao=gl.createVertexArray()
@@ -1106,8 +1115,9 @@ export function carLayer(gl,scene,lighting,probe){
   function prepare(){
     if(main)return
     atlas=liveryAtlas(gl)
-    geometry=assemble()
-    main=upload(geometry)
+    main=upload(assemble())
+    geometry.uploaded=true
+    if(rainHits)geometry.vertices=null
     gl.bindVertexArray(null)
   }
   function draw(gl,small,pass,u,m){

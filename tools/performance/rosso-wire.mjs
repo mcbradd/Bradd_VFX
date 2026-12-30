@@ -2,6 +2,7 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {createHash} from 'node:crypto'
 
 // Serve the candidate and supply the original checkout for two reference renders.
 const [site,referenceRoot,...args]=process.argv.slice(2)
@@ -14,6 +15,12 @@ const root=new URL(site)
 assert(root.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(root.hostname),'Use a loopback test server')
 assert(flags.every(f=>['--full','--software','--reverse'].includes(f)))
 const baseline=readFileSync(join(referenceRoot,'studies/redline-car.js'),'utf8')
+const raw=readFileSync(join(referenceRoot,'studies/rosso.mesh'))
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
+assert.equal(sha(raw),'df3221d2cda08d8c651fcb08498d2fd3952d584dff1e140ede1dd005d7b8d5ed')
+assert.equal(raw.readUInt32LE(0),212280)
+assert.equal(raw.readUInt32LE(4),630204)
+const expectedIndexHash=sha(raw.subarray(8,8+630204*4))
 const width=1920,height=1080
 const poses=flags.includes('--full')?
   [-1,0,288].flatMap(frame=>[-1.7,-.4,0,.4,1.7].flatMap(pitch=>
@@ -39,10 +46,10 @@ for(const arm of order){
    const code=candidate?source:baseline
    assert(code.includes('function assemble()')&&code.includes('stride=7'))
    requested.push(new URL(route.request().url()).search)
-   await route.fulfill({response,body:code+'\nexport {assemble,stride,carVertex,carFragment}\n'})
+   await route.fulfill({response,body:code+'\nexport {assemble,stride,carVertex,carFragment,wireGeometry}\n'})
   })
   await page.goto(new URL('studies/site.css',root).href)
-  const report=await page.evaluate(async ({candidate,width,height,poses})=>{
+  const report=await page.evaluate(async ({candidate,width,height,poses,expectedIndexHash})=>{
    const check=(condition,message)=>{if(!condition)throw Error(message)}
    const digest=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('')
    const html=await (await fetch('./')).text()
@@ -65,23 +72,36 @@ for(const arm of order){
    const info=gl.getExtension('WEBGL_debug_renderer_info')
    const renderer=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'unknown'
    await car.prepareCar()
-   const {vertices,indices}=car.assemble()
+   const geometry=car.assemble()
+   const {vertices,indices}=geometry
    check(car.stride===7&&vertices instanceof Float32Array,'Unexpected CPU vertex layout')
    check(vertices.length===212280*7&&vertices.byteLength===5943840,'Unexpected CPU vertex count')
-   check(indices instanceof Uint32Array&&indices.length===630204&&indices.byteLength===2520816,'Unexpected CPU index count')
-   if(candidate)check(indices.byteOffset===0&&indices.buffer.byteLength===indices.byteLength,'CPU index view retains unrelated bytes')
+   check(indices.length===630204,'Unexpected CPU index count')
+   check(indices instanceof Uint32Array,'Wrong main index type')
+   if(candidate)check(indices.byteOffset===8&&indices.buffer.byteLength===5492744&&geometry.packed.buffer===indices.buffer,'Expected one decoded backing store')
+   check(indices.every(i=>i<212280),'CPU restart or overflow')
+   const indexHash=await digest(indices)
+   check(indexHash===expectedIndexHash,'CPU triangle order differs from original mesh')
+   const roofHashes=[]
+   for(const n of [512,1,31,513,1024]){
+    const hits=car.roofContacts(n)
+    check(hits.length===n,'Missing roof hits '+n)
+    const hash=await digest(new TextEncoder().encode(JSON.stringify(hits)))
+    if(n===512)check(hash==='d51edc8507d06bf05f260923ae44ab647a5dafdc932b401a8d6e37e182dd0cf8','Roof contact drift')
+    roofHashes.push(hash)
+   }
    const source=new Uint32Array(vertices.buffer,vertices.byteOffset,vertices.length)
    const sourceHash=await digest(vertices)
    check(sourceHash==='94be0cc9ca00ff1885c5f55efbabb5d1862c8f03ef151fd36e2d0981b689541a','CPU vertex bytes differ')
-   const indexHash=await digest(indices)
+   check(await digest(indices)===indexHash,'Roof samples mutated CPU indices')
    const shaderHash=await digest(new TextEncoder().encode(car.carVertex+'\n'+car.carFragment))
    const count=indices.length
-   const read=(buffer,expected)=>{
+   const read=(buffer,expected,Type=Uint32Array)=>{
     const old=gl.getParameter(gl.COPY_READ_BUFFER_BINDING)
     gl.bindBuffer(gl.COPY_READ_BUFFER,buffer)
     const bytes=gl.getBufferParameter(gl.COPY_READ_BUFFER,gl.BUFFER_SIZE)
     check(bytes===expected,'GPU buffer size '+bytes+' vs '+expected)
-    const raw=new Uint32Array(bytes/4)
+    const raw=new Type(bytes/Type.BYTES_PER_ELEMENT)
     gl.getBufferSubData(gl.COPY_READ_BUFFER,0,raw)
     gl.bindBuffer(gl.COPY_READ_BUFFER,old)
     check(!gl.getError()&&!gl.isContextLost(),'GPU buffer read failed')
@@ -97,10 +117,11 @@ for(const arm of order){
      uploads.push({target,n,buffer:gl.getParameter(target===gl.ARRAY_BUFFER?gl.ARRAY_BUFFER_BINDING:gl.ELEMENT_ARRAY_BUFFER_BINDING)})
     return bufferData(target,value,...args)
    }
-   function record(kind,args){
+   function record(args){
     const vao=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
     const vertex=gl.getVertexAttrib(0,gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)
     const element=gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING)
+    if(!vao||!vertex||gl.getVertexAttrib(0,gl.VERTEX_ATTRIB_ARRAY_STRIDE)!==28)return
     const attributes=[0,1,2].map(i=>[
      gl.getVertexAttrib(i,gl.VERTEX_ATTRIB_ARRAY_ENABLED),
      gl.getVertexAttrib(i,gl.VERTEX_ATTRIB_ARRAY_SIZE),
@@ -111,21 +132,21 @@ for(const arm of order){
      gl.getVertexAttribOffset(i,gl.VERTEX_ATTRIB_ARRAY_POINTER),
      gl.getVertexAttrib(i,gl.VERTEX_ATTRIB_ARRAY_DIVISOR),
      gl.getVertexAttrib(i,gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)===vertex])
-    const expected=[[true,3,gl.FLOAT,false,false,28,0,0,true],[true,3,gl.FLOAT,false,false,28,12,0,true],
-     [true,4,gl.UNSIGNED_BYTE,false,false,28,24,0,true]]
-    check(JSON.stringify(attributes)===JSON.stringify(expected),'Unexpected wire attribute binding')
-    check(vao&&vertex,'Missing VAO or vertex buffer')
-    check(args[0]===gl.TRIANGLES,'Expected triangles')
-    if(kind==='elements')check(args[1]===count&&args[2]===gl.UNSIGNED_INT&&args[3]===0&&element,'Incorrect indexed draw')
-    else check(args[1]===0&&args[2]===count&&!element,'Incorrect legacy draw')
-    calls.push({kind,vao,vertex,element})
+    const offset=attributes[0][6]
+    check(offset%28===0,'Misaligned base')
+    const expected=[[true,3,gl.FLOAT,false,false,28,offset,0,true],[true,3,gl.FLOAT,false,false,28,offset+12,0,true],
+     [true,4,gl.UNSIGNED_BYTE,false,false,28,offset+24,0,true]]
+    check(JSON.stringify(attributes)===JSON.stringify(expected),'Unexpected car attributes')
+    check(args[0]===gl.TRIANGLES&&element,'Missing indexed geometry')
+    calls.push({vao,vertex,element,base:offset/28,count:args[1],type:args[2],offset:args[3],
+     framebuffer:gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING),program:gl.getParameter(gl.CURRENT_PROGRAM)})
    }
    gl.drawElements=function(...args){
-    if(args[1]===count)record('elements',args)
+    record(args)
     return drawElements(...args)
    }
    gl.drawArrays=function(...args){
-    if(args[2]===count)record('arrays',args)
+    check(args[2]!==count,'Unexpected expanded array draw')
     return drawArrays(...args)
    }
    async function checkState(){
@@ -142,30 +163,42 @@ for(const arm of order){
      return calls.slice()
     }
     const normal=render([0,0,0],0)
-    check(normal.length>0&&normal.every(x=>x.kind==='elements'),'Missing original indexed draw')
+    check(normal.length>0,'Missing main draw')
     const main=normal[0]
-    check(normal.every(x=>x.vao===main.vao&&x.vertex===main.vertex&&x.element===main.element),'Main draws changed VAO')
+    const verifyMain=draws=>{
+     check(draws.length>0,'Missing car pass')
+     for(const draw of draws){
+      check(draw.vao===main.vao&&draw.vertex===main.vertex&&draw.element===main.element,'Main buffers changed')
+      check(draw.type===gl.UNSIGNED_INT&&draw.count===count&&draw.base===0&&draw.offset===0,'Main draw changed')
+     }
+    }
+    verifyMain(normal)
+    check(normal.some(x=>x.framebuffer===null)&&normal.some(x=>x.framebuffer!==null),'Missing display or mirror draw')
     const mainBytes=read(main.vertex,vertices.byteLength)
-    const mainIndices=read(main.element,indices.byteLength)
+    const mainIndices=read(main.element,indices.byteLength,indices.constructor)
     check(mainBytes.every((x,i)=>x===source[i]),'Main vertex bytes changed')
-    check(mainIndices.every((x,i)=>x===indices[i]),'Main index order changed')
+    check(mainIndices.every((x,i)=>x===indices[i]),'GPU local indices differ')
+    check(uploads.filter(x=>x.buffer===main.vertex).length===1&&uploads.filter(x=>x.buffer===main.element).length===1,'Main buffers duplicated')
     const before=uploads.length
+    const started=performance.now()
     const wireDraws=render(poses[0],4)
+    const firstMeshMs=performance.now()-started
     check(wireDraws.length===1,'Expected one car wire draw')
     const wire=wireDraws[0]
-    check(wire.vao!==main.vao,'Wire must use a separate VAO')
-    check(wire.kind===(candidate?'elements':'arrays'),'Wrong wire draw path')
-    if(candidate)check(wire.element!==main.element,'Wire must use a separate element buffer')
+    check(normal.every(x=>wire.vao!==x.vao)&&wire.vertex!==main.vertex&&wire.element!==main.element,'Wire must use separate buffers')
+    check(wire.type===gl.UNSIGNED_INT&&wire.count===count&&wire.offset===0&&wire.base===0,'Incorrect wire draw')
     const created=uploads.slice(before)
-    check(created.length===1+(candidate?1:0),'Unexpected lazy wire upload count '+created.length)
+    check(created.length===2,'Unexpected lazy wire upload count '+created.length)
     check(created.filter(x=>x.target===gl.ARRAY_BUFFER&&x.buffer===wire.vertex).length===1,'Missing wire vertex upload')
-    if(candidate)check(created.filter(x=>x.target===gl.ELEMENT_ARRAY_BUFFER&&x.buffer===wire.element&&x.n===indices.byteLength).length===1,'Missing wire index upload')
+    check(created.filter(x=>x.target===gl.ELEMENT_ARRAY_BUFFER&&x.buffer===wire.element&&x.n===count*4).length===1,'Missing wire index upload')
     const bytes=created.find(x=>x.target===gl.ARRAY_BUFFER).n
-    check(bytes%28===0&&bytes>0,'Invalid wire record size')
-    if(candidate)check(bytes+indices.byteLength<count*28,'Wire allocation did not shrink')
-    else check(bytes===count*28,'Unexpected reference wire allocation')
+    check(bytes%28===0&&bytes>0&&bytes+count*4<count*28,'Unexpected wire allocation')
     const wireWords=read(wire.vertex,bytes)
-    const wireIndices=candidate?read(wire.element,indices.byteLength):null
+    const wireIndices=read(wire.element,count*4)
+    const wireSource=car.wireGeometry(geometry)
+    check(wireSource.vertices instanceof Uint32Array&&wireSource.indices instanceof Uint32Array,'Expected original wire representation')
+    check(wireSource.vertices.length===wireWords.length&&wireSource.vertices.every((x,i)=>x===wireWords[i]),'CPU wire records differ from GPU')
+    check(wireSource.indices.length===count&&wireSource.indices.every((x,i)=>x===wireIndices[i]),'CPU wire indices differ from GPU')
     const records=wireWords.length/7
     let changedOrder=0
     const permutations=[0,0,0,0,0,0]
@@ -174,7 +207,7 @@ for(const arm of order){
      let mask=0,permutation=''
      for(let corner=0;corner<3;corner++){
       const slot=i+corner
-      const id=wireIndices?wireIndices[slot]:slot
+      const id=wireIndices[slot]
       check(id<records,'Out-of-range or restart element at '+slot)
       const color=id%3
       permutation+=color
@@ -188,7 +221,7 @@ for(const arm of order){
      permutations[texts.indexOf(permutation)]++
     }
     const wireHash=await digest(wireWords)
-    const elementHash=wireIndices?await digest(wireIndices):null
+    const elementHash=await digest(wireIndices)
     const rgba=()=>{
      const data=new Uint8Array(width*height*4)
      gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,data)
@@ -197,25 +230,41 @@ for(const arm of order){
     }
     // Re-render the first pose synchronously. The default framebuffer may
     // have been discarded during the asynchronous buffer hashes above.
-    const hashes=[]
+    const hashes=[],mainHashes=[],mainPasses=[]
     const initialUploadCount=uploads.length
     for(const pose of poses){
+     const beauty=render(pose,0)
+     verifyMain(beauty)
+     const programs=new Map(),targets=new Map()
+     const label=(map,key)=>{
+      if(!map.has(key))map.set(key,map.size)
+      return map.get(key)
+     }
+     mainPasses.push(beauty.map(draw=>[
+      label(programs,draw.program),draw.framebuffer===null?-1:label(targets,draw.framebuffer)]))
+     mainHashes.push(await rgba())
      const draws=render(pose,4)
-     check(draws.length===1&&draws[0].vao===wire.vao&&draws[0].element===wire.element,'Wire VAO or elements changed')
+     check(draws.length===1&&draws[0].vao===wire.vao&&draws[0].element===wire.element&&
+      draws[0].type===gl.UNSIGNED_INT&&draws[0].count===count&&draws[0].offset===0&&draws[0].base===0,
+      'Wire VAO or elements changed')
      hashes.push(await rgba())
     }
-    check(new Set(hashes).size>1,'Repeated or blank wire frames')
+    check(new Set(mainHashes).size>1&&new Set(hashes).size>1,'Repeated or blank wire frames')
     check(uploads.length===initialUploadCount,'Reallocated wire or other buffers during inspection')
     const returnDraw=render([0,0,0],0)
-    check(returnDraw.length>0&&returnDraw.every(x=>x.vao===main.vao&&x.element===main.element),'Main VAO lost original elements')
-    check(read(main.element,indices.byteLength).every((x,i)=>x===indices[i]),'Wire overwrote the main element buffer')
+    verifyMain(returnDraw)
+    check(read(main.element,indices.byteLength,indices.constructor).every((x,i)=>x===indices[i]),'Wire overwrote the main element buffer')
     check(await digest(vertices)===sourceHash&&await digest(indices)===indexHash,'CPU assembly mutated in the wire path')
-    return {report:{bytes,records,indexBytes:wireIndices?.byteLength??0,changedOrder,permutations,wireHash,elementHash,hashes},
+    return {report:{firstMeshMs,bytes,records,indexBytes:wireIndices.byteLength,changedOrder,permutations,wireHash,elementHash,hashes,mainHashes,mainPasses},
       main,wire}
    }
    const first=await checkState()
    let restored=null
    if(candidate){
+    check(geometry.vertices===null,'Expanded vertices retained after upload and rain contacts')
+    const rebuilt=car.assemble()
+    check(rebuilt.packed===geometry.packed&&rebuilt.indices===indices,'Lost packed data during re-expansion')
+    check(await digest(rebuilt.vertices)===sourceHash,'Fresh expansion differs')
     const ext=gl.getExtension('WEBGL_lose_context')
     check(ext,'Context loss extension unavailable')
     const waitEvent=(type,callback)=>new Promise((resolve,reject)=>{
@@ -232,16 +281,17 @@ for(const arm of order){
     await restore
     check(!gl.isContextLost(),'Context remained lost')
     const next=await checkState()
-    check(next.main.vao!==first.main.vao&&next.wire.vao!==first.wire.vao&&next.wire.element!==first.wire.element,
+    check(next.main.vao!==first.main.vao&&next.main.element!==first.main.element&&next.main.vertex!==first.main.vertex&&
+      next.wire.vao!==first.wire.vao&&next.wire.vertex!==first.wire.vertex&&next.wire.element!==first.wire.element,
       'Restoration reused invalid GPU objects')
     const before=first.report,after=next.report
     check(before.wireHash===after.wireHash&&before.elementHash===after.elementHash,'Restored wire bytes diverged')
     restored=after
    }
-   return {renderer,stageURL,sceneURL,carURL,sourceHash,indexHash,shaderHash,poses,
+   return {renderer,stageURL,sceneURL,carURL,sourceHash,indexHash,shaderHash,roofHashes,poses,
      cpu:{vertices:vertices.byteLength,indices:indices.byteLength,indexBacking:indices.buffer.byteLength},
      first:first.report,restored}
-  },{candidate,width,height,poses})
+  },{candidate,width,height,poses,expectedIndexHash})
   results[arm]={...report,errors,requested}
   save()
   assert.deepEqual(errors,[])
@@ -253,8 +303,13 @@ const {reference,repeat,candidate}=results
 for(const run of [repeat,candidate]){
  for(const key of ['renderer','stageURL','sceneURL','carURL','sourceHash','indexHash','shaderHash'])
   assert.equal(run[key],reference[key],key+' mismatch')
+ assert.deepEqual(run.roofHashes,reference.roofHashes,'Roof samples differ')
+ assert.deepEqual(run.first.mainPasses,reference.first.mainPasses,'Changed car pass count or order')
+ for(const key of ['wireHash','elementHash'])assert.equal(run.first[key],reference.first[key],key+' mismatch')
 }
-const groups={reference:reference.first.hashes,repeat:repeat.first.hashes,candidate:candidate.first.hashes,restored:candidate.restored.hashes}
+assert.deepEqual(candidate.restored.mainPasses,reference.first.mainPasses,'Restored car pass changes')
+const both=report=>[...report.hashes,...report.mainHashes]
+const groups={reference:both(reference.first),repeat:both(repeat.first),candidate:both(candidate.first),restored:both(candidate.restored)}
 results.differences={}
 for(const group of ['repeat','candidate','restored'])
  results.differences[group]=groups[group].flatMap((hash,i)=>hash===groups.reference[i]?[]:[i])

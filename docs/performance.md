@@ -2,6 +2,10 @@
 
 The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
+## Iteration 35
+
+[Redline CPU geometry storage and live Pressure results](perf-iteration35.md) includes single-draw and segmented trials, wire reconstruction, rain, context recovery and memory checks.
+
 ## Iteration 34
 
 [Pressure shadow reuse and GPU pass experiments](perf-iteration34.md) covers caster consistency, camera cutaways, restoration, timing and rejected shader changes.

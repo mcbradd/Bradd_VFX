@@ -32,8 +32,12 @@ try{
 const {vertices:v,indices}=assemble()
 // Retain the same element order. The three wire edge coordinates can
 // exchange labels, but no corner can fetch a different packed attribute.
-assert.equal(indices.byteOffset,0)
-assert.equal(indices.buffer.byteLength,indices.byteLength)
+assert.equal(indices.byteOffset,8)
+assert.equal(indices.buffer.byteLength,packed.byteLength)
+assert.equal(assemble().packed.buffer,indices.buffer)
+assert.equal(assemble().packed.byteOffset,8+indices.byteLength)
+assert.equal(assemble().packed.length,v.length)
+assert.deepEqual(Buffer.from(indices.buffer),packed)
 assert.deepEqual(indices,new Uint32Array(packed.buffer,packed.byteOffset+8,indices.length))
 const wire=wireGeometry(assemble())
 const words=new Uint32Array(v.buffer)
