@@ -1,5 +1,6 @@
-import {support} from './surveyor-support.js?v=glide1'
-import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js?v=glide1'
+import {hipAngle,hipRadius} from './surveyor-mounts.js'
+import {support} from './surveyor-support.js?v=hoses2'
+import {hydraulicKit,attachDrives,driveLength,kneeCosine} from './surveyor-drive.js?v=hoses2'
 import {T,V,mat,mesh,put,pi,tau} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 
@@ -338,10 +339,10 @@ export function buildLegs(parent,body){
  const upper=upperLink(materials),lower=lowerLink(materials),foot=footPad(materials)
  const kit=hydraulicKit(materials[0])
  const legs=Array.from({length:6},(_,i)=>{
-  const angle=tau*(i+.5)/6
+  const angle=hipAngle(i)
   const spread=[32,113,150,210,243,328][i]*pi/180
   const direction=V(Math.sin(spread),0,Math.cos(spread))
-  const mount=V(Math.sin(angle)*.772,-.092,Math.cos(angle)*.772)
+  const mount=V(Math.sin(angle)*hipRadius(i),-.092,Math.cos(angle)*hipRadius(i))
 
   function copy(group,name){
    const instance=group.clone()
@@ -351,7 +352,7 @@ export function buildLegs(parent,body){
   }
   const femur=copy(upper,'femur'),tibia=copy(lower,'tibia')
   return {angle:spread,direction,mount,upper:femur,lower:tibia,
-    foot:copy(foot,'foot'),drive:attachDrives(kit,copy,femur,tibia,upperLength,i===0?1:i===5?-1:0),
+    foot:copy(foot,'foot'),drive:attachDrives(kit,copy,femur,tibia,upperLength,body,i===0?1:i===5?-1:0),
     joints:[V(),V(),V()]}
  })
  const poses=legs.map(()=>({foot:V(),normal:V(),load:0}))
@@ -382,7 +383,7 @@ export function buildLegs(parent,body){
    const side=V().crossVectors(axis,up).normalize()
    const pole=V().crossVectors(side,axis).normalize()
    // Fixed knee poles keep the front hinges clear of the middle links.
-   const splay=[-.12,.34,0,0,-.14,.69][i]
+   const splay=[-.69,.34,0,0,-.14,.69][i]
    pole.applyAxisAngle(axis,splay)
    side.crossVectors(axis,pole).normalize()
    // Convert requested reach to cylinder stroke, then close the pinned linkage.
