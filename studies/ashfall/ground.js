@@ -1,5 +1,3 @@
-import {flightPoint} from './flight-world.js?v=64508'
-
 // Station along the valley, centre and half width of each channel in metres.
 // The spill winds east, then crosses the trunk at the saddle. Both beds
 // are part of the same relief from every viewpoint, including under the lab.
@@ -358,7 +356,6 @@ void main(){
 `;
 
 const fragment = `
-uniform vec3 bomb;
 uniform sampler3D field;
 ${channels}
 uniform int part;
@@ -991,25 +988,7 @@ void main(){
  float cutWest=1.-smoothstep(-.1,1.02,q.x);
  float lift=(1.-smoothstep(66.,128.,frame))*smoothstep(3.1,9.8,q.y);
  c+=vec3(.154,.084,.059)*lift*cutWest*(.29+.82*air)*0.84;
- // The dominant shard casts light on the scree through its skid.
- if(frame>=181.){
-   // Measure the hot runoff below the sill in lab coordinates.
-   vec2 apron=q+vec2(1.33456,1.107376);
-   vec2 local=vec2(dot(apron,vec2(.31,.951)),dot(apron,vec2(.951,-.31)));
-   float glass=length(vec2(max(0.,abs(local.x)-.18),local.y-.15));
-   float pools=length(apron-vec2(.852,-.601));
-   float run=smoothstep(195.,215.,frame)*exp(-.026*max(0.,frame-222.));
-   float landing=smoothstep(201.,204.,frame)*exp(-.032*max(0.,frame-214.));
-   c+=vec3(.54,.124,.025)*(.36+.79*detail)*(
-     run*exp(-8.*glass)+landing*exp(-5.7*pools));
-   vec3 delta=bomb-p;
-   float r=length(delta);
-   float gap=max(.0,r-mix(.163,.098,smoothstep(181.,185.,frame)));
-   float face=max(.0,dot(normal,delta)/max(.001,r));
-   float heat=(.49+.6*energy)*exp(-.039*max(0.,frame-189.));
-   c*=1.-.73*exp(-18.*gap);
-   c+=vec3(.87,.18,.033)*heat*face*exp(-6.*gap)*(.41+.93*detail);
- }
+ if(frame>=181.)c=runoffLight(c,p,normal,reflect(ray,normal),.38+.76*detail);
  int mode=view();
  if(mode==1)c=vec3(.36,.325,.3)*(.42+.74*light)*(1.-occlusion*.34);
  if(mode==4){
@@ -1235,7 +1214,7 @@ export function createGround(api,noise){
  const shader=program(vertex,fragment);
  let uniforms
  api.afterLinks(()=>{
-   uniforms=Object.fromEntries(['part','field','beds','geology','bomb'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+   uniforms=Object.fromEntries(['part','field','beds','geology'].map(k=>[k,gl.getUniformLocation(shader,k)]));
  })
  function mesh(data,instances,seat=false){
    const vao=gl.createVertexArray();
@@ -1285,7 +1264,6 @@ export function createGround(api,noise){
      indices:[0,3,1,1,3,2,2,3,0,0,1,4,1,2,4,2,0,4]},spatter())];
  return s=>{
    bind(shader,s);
-   gl.uniform3fv(uniforms.bomb,flightPoint([0,0,0],s.frame));
    gl.activeTexture(gl.TEXTURE1);
    gl.bindTexture(gl.TEXTURE_2D,beds);
    gl.uniform1i(uniforms.beds,1);

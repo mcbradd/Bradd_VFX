@@ -1,4 +1,6 @@
-import {pieces,orientation,position,contacts} from './spall.js?v=64508'
+import {deposits,lab} from './runoff.js?v=64515'
+import {bed} from './lava-bed.js?v=64515'
+import {pieces,orientation,position} from './spall.js?v=64508'
 import {impactPoint, panePoint, gravity} from './flight-world.js?v=64508'
 
 // Swept ribbons, pinching threads and free drops share the same hot interior.
@@ -6,45 +8,17 @@ import {impactPoint, panePoint, gravity} from './flight-world.js?v=64508'
 // Emissions are analytic in exposure time so a seek never needs pre-roll.
 const clamp=x=>Math.min(1,Math.max(0,x))
 function ease(a,b,t){const x=clamp((t-a)/(b-a));return x*x*(3-2*x)}
-const {sin,cos,exp,sqrt,hypot}=Math, tau=Math.PI*2
+const {sin,cos,exp}=Math, tau=Math.PI*2
 const sides=8, stride=7, capacity=15360
 const directions=Array.from({length:sides},(_,i)=>[cos(i*tau/sides),sin(i*tau/sides)])
 function random(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
 }
-// Each tuple identifies a ridge or seal hit by the initial fan. The last
-// column is the floor height sampled at the footprint of the falling bead.
-export const drains=[
- // rail, start, radius, arrival, flow time, drip interval, support
- [-.203,-.102,.021,183,10,24,1.596],
- [-.161,.031,.012,184,17,37,1.596],
- [-.041,.267,.025,184,10,22,1.598],
- [ .078,.224,.014,185,16,31,1.599],
- [ .177,-.048,.018,184,15,28,1.603],
- [ .248,.118,.016,185,21,34,1.604]
-]
 function face(u,y){
   const rail=ease(.15,.21,Math.abs(u-(u>0?.042:0)))
   const sill=ease(.471,.535,y)
   return .005+.025*rail+(.03-.015*rail)*sill+.016*ease(.53,.568,y)
 }
-const lip=.566
-export function release(row,cycle){
-  const [u,,width,birth,travel,interval,floor]=row
-  const t=birth+travel+interval*(cycle+.13*cycle*cycle)
-  const a=cycle*3.1+31*u
-  const vy=.59/(1+cycle*.24)
-  const r=width*(1.41-.139*cycle)
-  const span=(sqrt(vy*vy+2*gravity*(floor-lip-r))-vy)/gravity
-  const vx=.04*sin(a),vz=.102+.052*cos(a)
-  return {start:t,r,span,vx,vy,vz,floor,at(age){
-    const s=Math.min(span,Math.max(0,age))
-    return [u+vx*s,lip+s*(vy+.5*gravity*s),face(u,lip)+.006+vz*s]
-  }}
-}
-// After three pinch-offs the remaining skin has cooled enough to
-// stay attached. Material still radiates as the last drops settle.
-export const drops=drains.map(row=>Array.from({length:3},(_,i)=>release(row,i)))
 export function createMeltMesh(){
   const vertices=new Float32Array(capacity*stride)
   const indices=new Uint16Array(capacity*6)
@@ -76,79 +50,95 @@ export function createMeltMesh(){
       ring(u+a*slant,y+a*h,v+a*lean,b*r,b*z,heat-.054*a,seed,i>0)
     }
   }
-  function pool(u,y,v,width,age,heat,seed){
-    const grow=ease(-.8,5.8,age)
-    const r=width*(1.15+1.16*grow)
-    const h=width*(1.16-.81*grow)
-    glob(u,y-.55*h,v,r,h,1.19*r,heat,seed)
-    for(let j=0;j<3;j++){
-      const a=seed*21+j*2.094,d=r*(.47+.49*grow)
-      glob(u+d*cos(a),y-.34*h,v+d*sin(a),r*.53,h*.81,r*.48,heat*.87,seed+.41*j)
-    }
+  // Follow the terrain with a shallow irregular pool. The same closed
+  // surface makes the hot patch, the pendant, the falling mass and the
+  // cooling pool. Its top stays continuous through the landing.
+  function seat(grid,x,z){
+    const i=clamp(.5+x/7.04)*15.999,j=clamp(.5+z/7.04)*15.999
+    const a=Math.floor(i),b=Math.floor(j),k=17*b+a
+    const fx=i-a,fz=j-b
+    return 1.597+.001*((1-fz)*((1-fx)*grid[k]+fx*grid[k+1])+
+                         fz*((1-fx)*grid[k+17]+fx*grid[k+18]))
   }
   function drainage(f){
-    for(let i=0;i<drains.length;i++){
-      const [u,top,w,birth,travel]=drains[i]
-      if(f<birth)continue
-      const seed=i*1.713, age=f-birth
-      const front=top+(lip-top)*clamp(age/travel)**.83
-      const hot=1.05*exp(-.009*age)
-      let pulse=0
-      for(const drop of drops[i]){
-        const gap=f-drop.start
-        pulse+=exp(-.013*(gap+3)**2)
-        if(gap<0)continue
-        const seconds=gap/24
-        const [x,y,v]=drop.at(seconds)
-        const size=drop.r
-        const heat=(1.08-.0056*(drop.start-190))*exp(-.34*seconds)
-        if(seconds<drop.span){
-          const stretch=1+.94*exp(-seconds*8)+.47*seconds
-          const neck=clamp(1-gap/3.4)
-          // Two receding surfaces separate at a thinning capillary bridge.
-          if(neck>0)for(let j=0;j<=6;j++){
-            const t=j/6, pinch=1-.78*sin(Math.PI*t)
-            const rad=w*.91*pinch*neck
-            ring(u+(x-u)*t,lip+(y-lip)*t,face(u,lip)*(1-t)+v*t,rad,rad,heat,seed,j>0)
-          }
-          glob(x,y,v,size/sqrt(stretch),size*stretch,size/sqrt(stretch),heat,seed,.001,.002)
-        }else{
-          const landed=gap-24*drop.span
-          pool(x,drop.floor,v,size,landed,heat*exp(-.011*landed),seed)
-          // A short-lived crown breaks off at the leading edge.
-          if(landed<6){
-            const t=landed/6
-            for(let j=0;j<5;j++){
-              const a=seed+1.257*j, d=size*(1+3.5*t)
-              const h=4*t*(1-t)*size*(.9+.83*cos(a*2.3))
-              const r=size*.19*(1-.72*t)
-              glob(x+d*cos(a),drop.floor-h,v+d*sin(a),r,r*1.5,r,heat*1.19,a)
-            }
+    const segments=24
+    for(const [id,d] of deposits.entries()){
+      if(f<d.birth-2.5)continue
+      const {r,start,birth,impact,side}=d
+      const [u,y,v]=d.track(f)
+      const flow=ease(birth-2.5,birth+1.4,f)
+      const detach=ease(start-2,start+3,f)
+      const airborne=ease(start,start+6,f)
+      const droop=ease(birth,start,f)*(1-airborne)
+      const touch=Math.max(0,f-impact)
+      const squash=ease(0,3.7,touch)
+      const spread=ease(.3,id?6.1:8.9,touch)
+      const spreadR=1+.58*squash+(id?.29:.72)*spread
+      const slump=.51*spread*(id?.46:1.)
+      const seed=.38+id*2.15
+      const heat=d.heat(f)
+      const stretch=1+.55*(1-detach)+.31*droop+(.48-.21*airborne)*(1-squash)*detach
+      // Support the end on the apron. The body arrives rounded instead
+      // of visibly cutting into the ground before the impact time.
+      const length=stretch-(stretch-1)*ease(impact-3,impact,f)
+      const width=r*flow/Math.sqrt(length)
+      for(let j=0;j<=16;j++){
+        const angle=Math.PI*j/16
+        const h=cos(angle),a=sin(angle)
+        const row=count
+        const tail=ease(.15,.98,-h)
+        const hanging=(1-squash)*droop*tail
+        const taper=1+.22*h*(1-.45*airborne)*(1-squash)-.38*droop*tail
+        const height=y+r*flow*length*h-r*hanging*.82
+        const thickness=(1-.69*squash-.10*spread)*r
+        const takeup=1-(1-detach)*.36
+        const lean=side*r*(.17*h+.33*tail)*(1-squash)
+        for(let i=0;i<segments;i++){
+          const phi=i*tau/segments,dx=cos(phi),dz=sin(phi)
+          // Different torn margins on the two masses. The fold travels
+          // with the crust, so there is no sliding texture in free fall.
+          const rough=.12*cos(3*phi+seed+h)+.075*sin(5*phi-1.8*seed-.49*h)
+                     +.052*sin(8*phi+h*2+seed)
+          const lobe=a*width*taper*spreadR*(1+rough*(1.02+.24*spread))
+          const x=lobe*dx*(1.28-.28*detach-.095*spread)+lean
+          const rock=1+.13*cos(3*phi+seed)
+          const z=lobe*dz*(takeup+.16*spread)-hanging*r*.56+r*slump
+          const floor=seat(bed[id],x/r,z/r)
+          // Place the lower surface just inside the porous rock and
+          // preserve a convex centre above the toes of the spreading rim.
+          const cap=floor+thickness*(h*rock-.67+.19*a*a+.48*ease(-.2,.4,h)*a*a)+.002
+          const depth=height+(cap-height)*squash
+          const k=count++*stride
+          const pos=lab(u+x,depth,v+z)
+          vertices[k]=pos[0]
+          vertices[k+1]=pos[1]
+          vertices[k+2]=pos[2]
+          vertices[k+3]=heat*(1-.18*tail+.35*squash*tail-.12*spread*a*a+.095*rough)
+          vertices[k+4]=dx*a
+          vertices[k+5]=dz*a
+          vertices[k+6]=16+6*id+h
+          if(j){
+            const k0=row+i,n=row+(i+1)%segments
+            indices[end++]=k0-segments;indices[end++]=n-segments;indices[end++]=k0
+            indices[end++]=k0;indices[end++]=n-segments;indices[end++]=n
           }
         }
       }
-      // The glass and raised lips steer the film. A front bead pulls the
-      // feeding thread thin and leaves an irregular cooling skin behind.
-      const congeal=ease(29,109,age)
-      for(let j=0;j<=20;j++){
-        const t=j/20,y=top+(front-top)*t
-        const meander=(.007*sin(y*29+seed)+.004*sin(y*55-seed))*sin(t*Math.PI)
-        const ripple=sin(42*y+seed-.16*Math.min(age,62))*.15+.17*cos(81*y+seed)
-        const pin=ease(-.01,.12,t)*(1-.54*ease(.94,1.,t))
-        // The film drains away unevenly on the hot rail. A few thicker
-        // beads cling to the metal after the flow has slowed.
-        const beads=ease(.35,.94,sin(71*y+seed)*.58+.42*cos(162*y-2*seed))
-        const radius=w*(.61+ripple+.45*exp(-7*t)+pulse*.86*t**8)*pin*(1-(.92-.46*beads)*congeal)
-        const head=.14*exp(-8*(1-t))
-        ring(u+meander,y,face(u,y),radius,radius*.71,hot*(.86+.13*t+head)+.14*pulse*t,seed,j>0)
+      // The neck is fed by the lobe. It thins at one end, breaks once
+      // and vanishes before the mass has travelled a body length.
+      if(f>start-2.3&&f<start+4){
+        const pull=ease(start-2.3,start,f)*(1-ease(start+.15,start+4,f))
+        for(let j=0;j<=8;j++){
+          const q=j/8,rad=r*.49*(.16+.84*(1-sin(Math.PI*q)))*pull
+          ring(d.u+(u-d.u)*q,.548+(y-.548)*q,.053+(v-.053)*q,rad,rad*.86,heat*.83,4+id,j>0)
+        }
       }
-      const living=w*(.52+.59*pulse)*(1-.79*congeal)
-      glob(u,front,face(u,front),living,living*1.43,living,hot*(1+.18*pulse),seed)
     }
   }
   function splat(f){
     const rng=random(913)
     const age=f-181
+    if(age>22)return
     for(let i=0;i<25;i++){
       const a=(i+.5*rng())*tau/25,x=cos(a),y=sin(a)
       const spread=.192+.159*rng()+(y>.3?.067:0)
@@ -157,10 +147,10 @@ export function createMeltMesh(){
       const t=age+.89-lag
       const growth=1-exp(-Math.max(0,t)*(.69+.36*rng()))
       const reach=spread*growth
-      const scar=clamp(1-.88*ease(5,72,t))
+      const scar=clamp(1-ease(3,9,t))
       const heat=(.92+.29*rng())*exp(-.033*Math.max(0,t-3))
       const w=rad*scar
-      if(reach<.011)continue
+      if(reach<.011||scar===0)continue
       // The leading edge races out over the face. As the core peels
       // away, the roots tear free from the now open centre of the pane.
       const hole=.15+(y*y)*.123
@@ -175,37 +165,17 @@ export function createMeltMesh(){
         const depth=face(u,h)+(.065*(1.-k)+.018*k)*exp(-.49*t)
         ring(u,h,depth,r,r*.61,heat*(1-.22*k),seed,j>0,-y,x)
       }
-      // A viscous curtain stays attached to the lower edge. Gravity
-      // draws out its free end. The neck thins from the bottom up.
-      if(i%3===1 && t>0 && t<18){
-        // Keep the free end moving down as the feeding neck pinches.
-        // Only the cross-section vanishes. Retracting its length would
-        // pull the tip back up the pane after it has already fallen.
-        const drop=ease(.1,12,t),end=ease(9,18,t)
-        const u0=x*reach-.023,h0=y*reach+.035
-        const reachOut=.045+.091*Math.abs(sin(seed))
-        const tip=(.16+.19*Math.abs(sin(seed)))*drop+.5*gravity*(Math.max(0,t-9)/24)**2
-        for(let j=0;j<=9;j++){
-          const k=j/9,bow=sin(k*Math.PI)
-          const u=u0-.054*k*drop+.018*bow*sin(seed)
-          const h=h0+tip*k
-          const v=face(u,h)+reachOut*(.34*bow+k)*exp(-.18*t)
-          const neck=.59-.38*bow+.48*exp(-112*(k-.83)**2)
-          const r=1.22*w*neck*(1.-end)*(1.-.94*ease(7,12,t)*bow)*ease(.05,1.4,t)*Math.sqrt(1.-k**12)*ease(0,.16,k)
-          ring(u,h,v,r,r,heat*(1.-.15*k),seed,j>0)
-        }
-      }
     }
     // Airborne drops leave the glass in a skewed cone. The component
     // along the rails retains some of the incoming downward momentum.
-    if(age<49)for(let i=0;i<113;i++){
+    if(age<22)for(let i=0;i<113;i++){
       const a=rng()*tau,delay=3*rng()**3,speed=.41+2.46*rng()
       // Most liquid slides along the glazing. Only the torn edges
       // atomize into the air in front of the frame.
       const vx=cos(a)*speed-.55,vy=sin(a)*speed+.74,vz=.11+1.57*rng()**2
-      const radius=.0017+.016*rng()**4
+      const radius=.0017+.008*rng()**4
       const seed=rng()*7,t=(age+.12-delay)/24
-      const duration=.28+.95*rng()
+      const duration=.15+.55*rng()
       if(t<0||t>=duration)continue
       const u=.134*cos(a)+vx*t,y=.126*sin(a)+vy*t+.5*gravity*t*t
       const v=.061+vz*t
@@ -234,25 +204,6 @@ export function createMeltMesh(){
           vertices[j+4+k]=local[k]+piece.center[k]
         }
         vertices[j+3]=(fresh?-2:-1)-(local===corners[0]?.48:0)
-      }
-      // The crust scuffs through the loose ash. A small amount of
-      // residual melt strips off the cut faces on first contact only.
-      const age=f-piece.hit
-      if(age<0)continue
-      const start=contacts[id]
-      const x=start[0]-panePoint[0],z=start[2]-panePoint[2]
-      const u=.31*x+.951*z,v=.951*x-.31*z
-      const floor=start[1]-panePoint[1]
-      const hot=(id?.81:1.09)*exp(-.056*age)
-      const width=id?.016:.043
-      pool(u,floor,v,width,age,hot,id+.23)
-      if(age<11)for(let j=0;j<(id?4:13);j++){
-        const a=j*2.4+id,k=.5+.5*sin(j*27.13+id)
-        const t=clamp((age+.47)/(6.+4*k))
-        const d=t*width*(1.3+4.06*k)
-        const h=width*(.067+.128*k)*(1.-t**3)
-        glob(u+cos(a)*d,floor-h-1.59*width*4*t*(1-t),v+sin(a)*d,
-          h,h*(2.1-t),h,hot*(.74+.7*k),k)
       }
     }
   }
@@ -338,6 +289,37 @@ void main(){
      coal=vec3(1.,.57,.24);
    }
    pixel=vec4(coal,1.);
+   return;
+ }
+ // The deposit carries its material around the corner and into the
+ // puddle. Irregular insulated plates stay dark between hot fissures.
+ if(skin.w>14.){
+   float small=step(19.,skin.w);
+   vec3 shell=vec3(skin.y,skin.w-16.-6.*small,skin.z);
+   vec3 uvw=shell*(.064-.017*small)+vec3(.26+small*.48,.74,.21);
+   float slab=texture(veins,uvw).r;
+   float grain=texture(veins,uvw*3.85+.036*slab).r;
+   float pits=texture(veins,uvw*10.1).r;
+   float field=slab+.25*(grain-.5)+.09*(pits-.5);
+   float seam=1.-smoothstep(.016,.122,abs(field-.535));
+   float temp=skin.x*(1.03+.19*(grain-.5)-.27*abs(shell.y));
+   float open=smoothstep(.37,1.13,temp+.28*(pits-.5)-1.23*abs(field-.5));
+   float glow=clamp(open+.72*seam*smoothstep(.16,.59,temp),0.,1.);
+   float gold=smoothstep(.65,1.31,temp+.19*seam-.48*abs(field-.5))*glow;
+   vec3 lit=vec3(1.43*glow,.077*glow+.71*gold,.013*glow+.137*gold*gold);
+   vec3 basalt=vec3(.085,.064,.059)*(.48+.68*grain+.64*pits)*(.47+.62*facing);
+   vec3 halfway=normalize(eye+turnCamera(normalize(vec3(.6,-.6,.5))));
+   float wet=pow(abs(dot(normal,halfway)),17.)*(.22+.78*temp);
+   vec3 c=lit+basalt+vec3(.49,.29,.19)*wet+.074*pow(1.-facing,3.);
+   if(view()==1)c=vec3(.41,.36,.32)*(.42+.58*facing);
+   if(view()==2)c=lit;
+   if(view()==4){
+     vec2 bands=vec2(atan(shell.x,shell.z)*3.81972,acos(clamp(shell.y,-1.,1.))*5.09296);
+     vec2 edge=abs(fract(bands+.5)-.5)/max(fwidth(bands),vec2(.001));
+     if(min(edge.x,edge.y)>.72)discard;
+     c=vec3(.91,.5,.21);
+   }
+   pixel=vec4(c,1.);
    return;
  }
  float phase=skin.w;

@@ -10,20 +10,20 @@ A viewer can jump from the landing to the repair without playing the intervening
 
 | Region | Authored field | Playback samples | Packed bytes |
 |---|---|---|---:|
-| Astronaut, lab and strike | 40 × 30 × 44, 112.5 mm spacing at 24 Hz | 20 × 15 × 22 at 12 Hz, 181 times | 1,854,321 |
+| Astronaut, lab and strike | 40 × 30 × 44, 112.5 mm spacing at 24 Hz | 20 × 15 × 22 at 12 Hz, 181 times | 1,855,098 |
 | Valley and approach | 24 × 13 × 30, 600 mm spacing | 6 Hz, 91 times | 1,014,387 |
 
-The local [boundary sampler](../tools/ashfall/ash/boundaries.mjs) follows 32 spheres on the animated suit and the 163 mm flight sphere. Over the first four frames after the strike the sphere shrinks to a 98 mm proxy for the largest shard. The [solver](../tools/ashfall/ash/bake.py) uses lab metres with positive Y down, a planar floor and an oriented laboratory boundary. Warm up for 48 steps. Add local buoyancy above the [hot frame and spilled lava](ashfall-impact.md) as each surface cools. Advect staggered velocities, apply forces, impose solid face motion and project the fluid velocities with 88 red-black relaxation sweeps. This follows the moving boundary and pressure projection principles in [Crane, Llamas and Tariq, GPU Gems 3, chapter 30](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids).
+The local [boundary sampler](../tools/ashfall/ash/boundaries.mjs) follows 32 spheres on the animated suit and the 163 mm flight sphere. Over the first four frames after the strike the sphere shrinks to a 98 mm proxy for the largest shard. The [solver](../tools/ashfall/ash/bake.py) uses lab metres with positive Y down, a planar floor and an oriented laboratory boundary. Warm up for 48 steps. Sample the two [runoff centres](../studies/ashfall/runoff.js) and their remaining heat on each tick. Follow each load off the jamb onto the apron. The head boundary also follows the flinch and rising gaze. Advect staggered velocities, apply forces, impose solid face motion and project the fluid velocities with 88 red-black relaxation sweeps. This follows the moving boundary and pressure projection principles in [Crane, Llamas and Tariq, GPU Gems 3, chapter 30](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids).
 
 Rebuild the valley field whenever channelProfile changes, including edits to bank width. A successful pack check alone only confirms that the compressed data matches the raw file. Run weather.mjs --check to verify the current beds. With the revised fork the maximum divergence before encoding was 9.26 × 10⁻¹⁶ per second or less. Peak wind speed was 4.842 m/s.
 
-Pale flakes lose direct light in the rising cloud. Hot particles and backlit powder retain their emission. In a 350 × 170 patch of upper sky at 181, the [impact probe](../tools/ashfall/impact_profile.py) counted 41 compact bright features. At 187 it counted 28. The guide has zero at both times. This residual is partly intentional because the brief calls for pervasive falling ash. The probe also picks up small sparks.
+Pale flakes lose direct light in the rising cloud. Hot particles and backlit powder retain their emission. In a 350 × 170 patch of upper sky at 181, the [impact probe](../tools/ashfall/impact_profile.py) counted 39 compact bright features. At 187 it counted 27. The guide has zero at both times. This residual is partly intentional because the brief calls for pervasive falling ash. The probe also picks up small sparks.
 
 The [valley field](../tools/ashfall/ash/weather.mjs) follows both eruptions, the two molten channels and the recent flight path. Take the discrete curl of a vector potential before adding the background drift. This permits broad rolling motion without spurious sinks, following [Bridson, Hourihan and Nordenstam, Curl-Noise for Procedural Fluid Flow](https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph2007-curlnoise.pdf). Two ghost layers support the centred stencils. All implementations here are local to this project.
 
 ## Runtime and limits
 
-- The first 32 bytes of each raw cache give little-endian uint32 X, Y, Z and time counts followed by float32 corner XYZ and spacing. X varies fastest. Encode velocity as three signed square-root channels about 128, with a fourth linear curl channel. Separate channel deltas over time and gzip them. [Decode](../studies/ashfall/wind-codec.js) once on load. Both compressed files total 2,868,662 bytes. The fallback raw files total 8,185,504 bytes.
+- The first 32 bytes of each raw cache give little-endian uint32 X, Y, Z and time counts followed by float32 corner XYZ and spacing. X varies fastest. Encode velocity as three signed square-root channels about 128, with a fourth linear curl channel. Separate channel deltas over time and gzip them. [Decode](../studies/ashfall/wind-codec.js) once on load. Both compressed files total 2,869,485 bytes. The fallback raw files total 8,185,504 bytes.
 - Each snapshot occupies a brick in a WebGL2 volume. Clamp to cell centres within the brick, trilinearly sample adjacent snapshots and blend in time. Fourteen short emitter and collision tracks support subcell contacts. Drag, settling and rotation vary by seed. A particle lives at most 73 frames and takes at most 22 integration steps per draw. The stage submits 69,400 candidate seeds on fine pointers or 36,500 on coarse pointers. Age, clipping and occlusion reduce the visible count.
 - Depth-test flakes at scene resolution. Integrate suspended dust along the view ray up to the closest opaque depth, with 19 samples on fine pointers and 11 on coarse pointers. Cap the optical buffer at 652 pixels wide. Filter against depth during composition so near edges survive the upsample. The path-length and transmission approach draws on [Wronski, Volumetric Fog, SIGGRAPH 2014](https://advances.realtimerendering.com/s2014/wronski/bwronski_volumetric_fog_siggraph2014.pdf). Light leaking through hot dust is art-directed.
 - These volumes cover the playable set. Distant haze extends the apparent scale. The suit, wall, vents and rock drive the air. Flakes exert no reaction force on the rock or astronaut. Boot and impact bursts are timed impulses. There is no global planetary solve, granular pile simulation or individually simulated wake for every shard. Orbit changes the view. Manual launch retimes the same sequence. Editing the motions or boundaries requires a new bake.
@@ -38,11 +38,11 @@ The [visibility probe](../tools/ashfall/ash/visibility.py) captures 14 frames at
 
 | Camera depth | Previous 05b9b76 | Storm field | Applied | Applied with touch layout |
 |---|---:|---:|---:|---:|
-| 0–4 m | 3.14% | 19.61% | 19.61% | 19.61% |
-| 4–8 m | 20.00% | 50.20% | 50.20% | 49.80% |
-| 8–12 m | 18.04% | 47.84% | 47.84% | 48.24% |
-| 12–18 m | 17.65% | 74.12% | 65.49% | 65.88% |
-| Beyond 18 m | 19.61% | 99.61% | 69.41% | 69.41% |
+| 0–4 m | 3.14% | 20.00% | 20.00% | 20.00% |
+| 4–8 m | 20.00% | 45.10% | 45.10% | 44.71% |
+| 8–12 m | 18.04% | 54.12% | 53.73% | 54.12% |
+| 12–18 m | 17.65% | 74.90% | 67.84% | 67.84% |
+| Beyond 18 m | 19.61% | 99.61% | 70.59% | 70.59% |
 
 Run these captures with the same site root as the gallery. Touch emulation still uses the workstation GPU.
 
@@ -70,10 +70,10 @@ The first three commands write checkpoints. The next three rebuilt them byte for
 
 | Check | Result for this take |
 |---|---|
-| Projection | Mean frame RMS divergence fell from 0.20203 to 0.00150 per second at solver resolution. After spatial reduction and quantization the centred stencil reads 0.1274 per second locally and 0.0116 in the valley. Only the native projection reduced divergence by 99.26%. |
+| Projection | Mean frame RMS divergence fell from 0.20266 to 0.00150 per second at solver resolution. After spatial reduction and quantization the centred stencil reads 0.1275 per second locally and 0.0115 in the valley. Only the native projection reduced divergence by 99.26%. |
 | Reverse-order sampling | All 256 interpolated samples per field agreed exactly. |
 | Slipstream | Half a metre behind the stone, mean along-track air speed was 4.43 m/s locally over 9 samples and 1.20 m/s in the valley over 69. The same positions a second earlier and later averaged 0.25 and 0.41 m/s. Mean curl also increased in both fields. |
-| Local contacts | Boot curl rose at 44, 61, 76 and 92 compared with 12 frames earlier. Signed flow at the pane changed from −0.210 m/s at 176 to +0.375 at 182. |
+| Local contacts | Boot curl rose at 44, 61, 76 and 92 compared with 12 frames earlier. Signed flow at the pane changed from −0.204 m/s at 176 to +0.380 at 182. |
 | GPU repeatability | Across 18 jump, orbit, resize and launch returns, each pair matched pixel for pixel on the test workstation. Fail above 1/255 channel error or above 0.1% changed pixels. |
 | Pass isolation | Air changed all fourteen sampled final images. Removing flakes alone changed all four sampled views. Three clay and three wire pairs were identical with and without air. |
 

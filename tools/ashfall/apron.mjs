@@ -44,7 +44,7 @@ function vertex(k,i){
   const x=Math.fround(r*Math.cos(a)),z=Math.fround(r*Math.sin(a))
   return [x,height(x,z),z]
 }
-function ground(x,z){
+export function ground(x,z){
   const r=Math.hypot(x,z)
   const k=Math.floor(169*(Math.max(0,r-.005)/22)**(1/1.74))
   const i=Math.floor(Math.atan2(z,x)*sector/(2*Math.PI))

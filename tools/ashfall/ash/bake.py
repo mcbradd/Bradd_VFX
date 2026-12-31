@@ -68,7 +68,7 @@ def solids(terrain, bodies, motion, mask, surface):
 
 
 @njit
-def advect(old, new, mask, surface, wind, heat, rock, flight, landing, frame, feet):
+def advect(old, new, mask, surface, wind, heat, rock, flight, landing, runoff, frame, feet):
     # Backtrace each face through the previous velocity. Use the face
     # component itself and interpolate the other two at the same point.
     for i in range(1, NX + 2):
@@ -125,20 +125,18 @@ def advect(old, new, mask, surface, wind, heat, rock, flight, landing, frame, fe
                             force += impulse * (dx, dy, dz)[axis] / DT
                             if axis == 1:
                                 force -= 0.21 * impulse / DT
-                    # The hot film clings to the rail even after the
-                    # shard leaves. Buoyancy grows down the window,
-                    # with a smaller plume over the single landing.
+                    # Both masses heat the air around their current position.
+                    # The animation supplies their relative brightness and cooling.
                     if frame >= 181 and axis == 1:
-                        wx = X0 + H * (x - 0.5) + 1.33456
-                        wy = Y0 + H * (y - 0.5) + 1.597
-                        wz = Z0 + H * (z - 0.5) + 1.107376
-                        along = 0.31 * wx + 0.951 * wz
-                        depth = 0.951 * wx - 0.31 * wz
-                        run = min(0.55, 0.035 * (frame - 181))
-                        height = max(0.0, wy - run, -wy - 0.18)
-                        rim = abs(along) - 0.18
-                        hot = 37 * rim**2 + 61 * (depth - 0.095)**2 + 17 * height**2
-                        force -= 4.1 * math.exp(-hot - 0.033 * (frame - 181))
+                        for n in range(2):
+                            strength = runoff[n, 3]
+                            if strength <= 0:
+                                continue
+                            dx = X0 + H * (x - 0.5) - runoff[n, 0]
+                            dy = Y0 + H * (y - 0.5) - runoff[n, 1]
+                            dz = Z0 + H * (z - 0.5) - runoff[n, 2]
+                            distance2 = dx * dx + dy * dy + dz * dz
+                            force -= 4.1 * strength * math.exp(-17 * distance2)
                         if frame >= 203:
                             lx = X0 + H * (x - 0.5) - landing[0]
                             ly = Y0 + H * (y - 0.5) - landing[1]
@@ -309,6 +307,8 @@ def bake(scene):
     bodies = np.asarray(scene["frames"], np.float32)
     names = scene["names"]
     assert bodies.shape == (361, len(names), 4) and np.isfinite(bodies).all()
+    runoff = np.asarray(scene["runoff"], np.float32)
+    assert runoff.shape == (len(bodies), 2, 4) and np.isfinite(runoff).all()
     motion = np.diff(bodies[:, :, :3], axis=0, prepend=bodies[:1, :, :3]) / DT
     rock = names.index("rock")
     motion[bodies[:, :, 3] <= 0] = 0
@@ -341,6 +341,7 @@ def bake(scene):
             bodies[f, rock],
             motion[f, rock],
             bodies[203, rock],
+            runoff[f],
             frame,
             feet.get(frame, empty),
         )

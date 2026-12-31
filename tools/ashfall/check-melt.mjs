@@ -2,9 +2,10 @@
 // node tools/ashfall/check-melt.mjs from the Pages checkout.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {createMeltMesh,drains,drops} from '../../studies/ashfall/melt.js'
-import {gravity,panePoint,radius} from '../../studies/ashfall/flight-world.js'
-import {terrainY} from './apron.mjs'
+import {createMeltMesh} from '../../studies/ashfall/melt.js'
+import {deposits,lab} from '../../studies/ashfall/runoff.js'
+import {gravity,radius} from '../../studies/ashfall/flight-world.js'
+import {landingY,terrainY} from './apron.mjs'
 import {pieces,contacts} from '../../studies/ashfall/spall.js'
 const fragments=pieces()
 const hardVertices=fragments.reduce((n,p)=>n+3*p.tris.length,0)
@@ -28,7 +29,7 @@ assert.ok(maxAreaFraction<.4,'Oversized outbound piece')
 const draw=createMeltMesh()
 const hash=({vertices,indices})=>createHash('sha256').update(vertices).update(indices).digest('hex')
 const signatures=[]
-let maxVertices=0,peak=0,first=Infinity,last=0,landings=0
+let maxVertices=0,peak=0,maxFloorError=0
 for(let f=0;f<=360;f++){
   const mesh=draw(f)
   const {vertices:v,indices:t}=mesh
@@ -36,8 +37,19 @@ for(let f=0;f<=360;f++){
   assert.equal(n>0,f>=181)
   // Soft ring sections and flat-shaded rock triangles now share
   // one indexed draw. Check their actual layout independently.
+  assert.ok(Number.isInteger(n)&&n<=15360&&t.length<=15360*6,'Buffer size at '+f)
   let solid=0
-  for(let i=3;i<v.length;i+=7)if(v[i]<0)solid++
+  const counts=[0,0]
+  for(let i=3;i<v.length;i+=7){
+    if(v[i]<0)solid++
+    else if(f>=211){
+      const phase=v[i+3]
+      if(phase>=15&&phase<=17)counts[0]++
+      else if(phase>=21&&phase<=23)counts[1]++
+      else assert.fail('Unexpected soft material at '+f+' with phase '+phase)
+    }
+  }
+  if(f>=211)assert.deepEqual(counts,[408,408],'Deposit vertices at '+f)
   assert.equal(solid,f>=181?hardVertices:0)
   assert.equal((n-solid)%8,0)
   assert.ok(t.length>0||!n)
@@ -52,25 +64,44 @@ for(let f=0;f<=360;f++){
   signatures.push(hash(mesh))
 }
 for(let f=360;f>=0;f--)assert.equal(hash(draw(f)),signatures[f],'Seek at '+f)
-assert.equal(drains.length,6)
-let maxFloorError=0
-assert.equal(drops.flat().length,18)
-for(const [k,row] of drains.entries())for(const drop of drops[k]){
-  const {start,r,span,at,floor}=drop
-  const [u,y,v]=at(span)
+assert.equal(deposits.length,2)
+const [large,small]=deposits
+assert.ok(large.mass>small.mass&&small.mass>0)
+assert.ok(large.start-large.birth<small.start-small.birth,'Slide durations')
+assert.ok(large.impact<small.impact)
+const retained=({heat,impact})=>heat(impact+24)/heat(impact)
+assert.ok(retained(small)<retained(large),'Smaller pool should quench faster')
+for(const [i,d] of deposits.entries()){
+  const {birth,start,impact,r,span,at,track,heat}=d
+  assert.ok([birth,start,impact,r,span,d.mass].every(Number.isFinite))
+  assert.ok(r>.02&&r<radius&&Math.abs(d.mass-(r/large.r)**3)<1e-9)
+  assert.ok(birth>=181&&start>birth&&span>0&&Math.abs(impact-start-24*span)<1e-8)
+  assert.ok(Math.abs(impact-[208,223][i])<1,'Landing frame')
   const launch=at(0)
-  assert.ok(Math.abs(launch[0]-row[0])<1e-7 && launch[2]>.03 && launch[1]>.53)
-  assert.ok(Math.abs(y+r-floor)<1e-8,'Landing mismatch')
-  assert.ok(Math.abs(at(0)[1]+drop.vy*span+.5*gravity*span*span-y)<1e-9)
-  for(let k=1;k<50;k++)assert.ok(at(span*k/50)[1]<y)
-  const x=panePoint[0]+.31*u+.951*v,z=panePoint[2]+.951*u-.31*v
-  const gap=Math.abs(terrainY(x,z)-panePoint[1]-floor)
-  assert.ok(gap<r,'Missed apron '+gap+' m at '+x+','+z)
+  assert.ok(launch[2]>.03&&launch[1]>.53)
+  for(const frame of [start,impact]){
+    const point=track(frame)
+    for(const offset of [-1e-5,1e-5]){
+      assert.ok(Math.hypot(...sub(track(frame+offset),point))<1e-5,'Track discontinuity')
+    }
+  }
+  for(let k=0;k<=50;k++){
+    const age=span*k/50
+    const point=track(start+24*age)
+    assert.ok(Math.hypot(...sub(point,at(age)))<1e-8)
+    assert.ok(Math.abs(point[1]-launch[1]-d.vy*age-.5*gravity*age**2)<1e-9,'Airborne gravity')
+    if(k<50)assert.ok(point[1]<d.floor-r)
+  }
+  const [u,y,v]=track(impact)
+  assert.ok(Math.abs(y+r-d.floor)<1e-8,'Landing mismatch')
+  const [x,h,z]=lab(u,y,v)
+  const gap=Math.abs(landingY(x,z,r)-h)
+  assert.ok(gap<.0001,'Missed apron '+gap+' m at '+x+','+z)
   maxFloorError=Math.max(gap,maxFloorError)
-  const frame=start+span*24
-  first=Math.min(frame,first)
-  last=Math.max(frame,last)
-  assert.ok(frame<360)
-  landings++
+  for(let f=181;f<=360;f++){
+    assert.ok(track(f).every(Number.isFinite)&&heat(f)>=0&&heat(f)<2)
+    if(f>impact)assert.ok(heat(f)<heat(f-1))
+  }
 }
-console.log({maxVertices,hardVertices,maxAreaFraction,peak,reverseSamples:signatures.length,landings,first,last,maxFloorError})
+console.log({maxVertices,hardVertices,maxAreaFraction,peak,reverseSamples:signatures.length,
+  landings:deposits.map(d=>d.impact),maxFloorError})

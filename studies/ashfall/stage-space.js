@@ -125,9 +125,9 @@ export function stageSpace(s,p){
   for(let i=0;i<3;i++)s.anchor[i]+=move[i]
   // Hold the impact until the basalt separates. Ease back for the
   // skid, then lift the framing as the astronaut checks the damage.
-  const landing=smooth(188,203,s.frame)*(1-smooth(219.5,228,s.frame))
-  s.anchor[1]-=.99*landing
-  s.anchor[2]+=.79*landing
+  const landing=smooth(188,203,s.frame)*(1-smooth(235,254,s.frame))
+  s.anchor[1]-=1.025*landing
+  s.anchor[2]+=.83*landing
   const hold=smooth(170,181,s.frame)*(1-smooth(185,193,s.frame))
   s.anchor[0]+=.009*hold-.018*landing
   s.anchor[1]+=.014*hold
@@ -142,6 +142,7 @@ export function stageSpace(s,p){
   s.inspect=1
   const target=[root[0]-.035,-1.105,root[2]]
   const focus=s.anchor.map((v,i)=>mix(i===2?s.pivot:0,target[i]+v,k))
+  focus[1]+=landing*smooth(.04,.24,Math.abs(yaw))*(1-smooth(.3,.65,Math.abs(yaw)))*mix(.14,.34,1-smooth(-.35,-.12,yaw))
   const distance=mix(s.pivot,4.12,k)
   // The lab's pressure wall intersects a leftward orbit. Use the
   // elevation to its roof on the camera ray as a continuous lower bound.
@@ -165,8 +166,18 @@ export function stageSpace(s,p){
   // The river banks rise behind the operator. Ease the lowest orbit up
   // as the lens crosses the valley, leaving the tracked camera untouched.
   s.pitch-=(.024*hold+.012*landing)*(1-k)
+  // Raise the tracked eye above the near clinker as the first load
+  // reaches the floor. Keep both pools in view through the second
+  // landing. Fade out this move when the viewer takes the camera.
+  const crane=smooth(192,208,s.frame)*(1-smooth(235,254,s.frame))
+  s.anchor[1]+=.337*crane*(1-k)
+  s.anchor[2]+=.55*crane*(1-k)
+  focus[1]+=crane*smooth(.05,.22,Math.abs(yaw))*(1-smooth(.28,.5,Math.abs(yaw)))*.2
+  s.pitch+=.56*crane*(1-k)
   const bank=smooth(1.28,1.98,Math.abs(yaw))
-  s.pitch=Math.max(s.pitch,mix(-.207,-.015,bank))
+  // Looking up at the sill from the far side of the pools would
+  // otherwise drag the orbit eye below the basalt at low pitch.
+  s.pitch=Math.max(s.pitch,mix(-.207+.055*landing,-.015,bank))
   if(correction){
     s.yaw+=(1-k)*(correction[3]+mix(.158,.140,release)*seat)
     s.pitch+=(1-k)*(correction[4]-mix(.024,.012,release)*seat)
@@ -178,6 +189,6 @@ export function stageSpace(s,p){
   // Pan gently back to the far seal as the dust clears.
   s.yaw-=.003*smooth(222,249,s.frame)*(1-k)
   s.focus=focus
-  s.distance=distance
+  s.distance=distance+.68*landing*(1-k)
   return s
 }

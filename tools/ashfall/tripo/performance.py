@@ -77,10 +77,19 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         brace=1-ramp(frame,24,58)
         lean=wave(189,221,242,279)+.87*ramp(frame,294,319)
         put('Hips',rot('hips'),pos('hips')+[14*brace+31*lean,13-11*brace+8*lean,0])
-        put('Spine',spin(rot('hips'),rot('waist'),.55),point('Hips','Spine'))
-        put('Spine1',rot('waist'),point('Spine','Spine1'))
+        # The eruption's first attack is in exposure 111. A fast tuck
+        # precedes the turn. Leave the root and both leg chains untouched.
+        tuck=wave(110,112.8,113,119)
+        recoil=wave(110.8,114,114,121)
+        follow=wave(114,131,159,175)
+        settle=wave(119,137,154,177)
+        load=wave(114,132,163,178)
+        hip=rot('hips')
+        put('Spine',spin(hip,rot('waist'),.55)@turn(Y,1.3*settle),point('Hips','Spine'))
+        put('Spine1',rot('waist')@turn(Y,7.2*settle),point('Spine','Spine1'))
         chest=rot('chest')@turn(X,-2.2*gasp+.14*breath)
-        put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp)+N*11*hold+X*12*lean)
+        chest=chest@turn(Y,18.4*follow)@turn(X,2.1*recoil-2.6*load-8.2*wave(155,166,169,177))@turn(Z,-2.1*load)
+        put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*11*hold+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
         # Follow the deflection down to the pad. Pick the torn seal
@@ -101,7 +110,35 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         inspect=9*(1-ramp(frame,12,38))+16*wave(23,55,66,104)
         intent=intent@turn(X,-inspect)
         head=spin(chest,intent,.90)
-        neck=spin(chest,head,.55)
+        # The vent lies almost aft of the suit. Turn over the left
+        # shoulder within the collar, with the eyes taking the remainder.
+        # Lead the zenith crossing, where atan2 of the azimuth alone
+        # would cause a near half-turn in two frames.
+        acquire=wave(113,127,182,193)
+        head=head@turn(X,13.8*tuck)@turn(Z,-4.1*tuck)
+        if acquire:
+            target=min(181,frame+.65*wave(160,170,175,180))
+            i=int(target)
+            rock=clast[i]+(target-i)*(clast[i+1]-clast[i])
+            pivot=point('Spine2','Neck')
+            def gaze(eye):
+                x,y,z=chest.T@(rock-eye)
+                az=np.degrees(np.arctan2(x,z))
+                elev=np.degrees(np.arctan2(y,np.hypot(x,z)))
+                # Transfer the turn into chin lift well before the
+                # object crosses the crown. Unwind onto the impact.
+                sweep=ramp(frame,158,176)
+                yaw=(1-sweep)*min(83,az%360)+sweep*ramp(frame,171,175)*np.clip(az,-8,8)
+                pitch=58*np.tanh(elev/60)+2.4*load+7*wave(149,168,173,178)
+                bank=7.5*load+4*wave(158,165,169,175)
+                return chest@turn(Y,yaw)@turn(X,-pitch)@turn(Z,bank)
+            looking=gaze(pivot+chest@(Y*150))
+            for _ in range(2):
+                hinge=spin(chest,looking,.38)
+                eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+looking@np.array([0,37,14])
+                looking=gaze(eye)
+            head=spin(head,looking,acquire)
+        neck=spin(chest,head,.55-.17*acquire)
         put('Neck',neck,point('Spine2','Neck'))
         put('Head',head,point('Neck','Head')+neck@np.array([0.,-6.,-7*hold]))
         out[idx('HeadTop_End')]=move('Head')
@@ -142,7 +179,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             for key in ['ToeBase','Toe_End']:out[k(key)]=out[k('Foot')]
             # The two hands release separately. Shoulder movement follows
             # the reach rather than lengthening the forearm to reach glass.
-            clav=rot(prefix+'clavicle')
+            clav=rot(prefix+'clavicle')@turn(Z,s*(5.8-.9*s)*recoil)@turn(Y,4*follow)
             a=point('Spine2',side+'Shoulder')
             place('Shoulder',clav,a)
             base=transform(out[k('Shoulder')],p('Arm'))

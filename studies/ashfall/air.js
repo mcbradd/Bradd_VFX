@@ -4,14 +4,13 @@ import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
 // One 3D atlas per scale. A snapshot occupies a single brick. Constrain
 // trilinear filtering to cell centres in that brick, then interpolate time.
 const velocity=`
-const vec3 pane=vec3(${panePoint.join(',')});
 float shardHeat(vec3 p,vec3 bomb){
- float split=smoothstep(181.,185.,frame);
- float cool=exp(-.052*max(0.,frame-185.));
- float core=exp(-3.5*length(p-bomb))*mix(1.,.32*cool,split);
- vec3 runoff=pane+vec3(0.,min(.55,.035*max(0.,frame-181.)),0.);
- float film=exp(-3.5*length(p-runoff)-.033*max(0.,frame-181.));
- return core+split*.79*film;
+ float core=exp(-3.5*length(p-bomb))*(1.-smoothstep(181.,185.,frame));
+ for(int i=0;i<2;i++){
+   vec4 load=lavaLoads[i];
+   core+=.62*load.w*exp(-5.*length(p-load.xyz));
+ }
+ return core;
 }
 uniform sampler3D localAir, valleyAir;
 uniform vec4 localMin, valleyMin;
@@ -130,7 +129,7 @@ void main(){
      if(windowHit)impulse+=n*(1.41-dot(impulse,n)*.68);
      else impulse.y=-abs(impulse.y)*.75-.16;
      nearSet=true;
-     thermal=windowHit?.2:.32;
+     thermal=windowHit?.2:0.;
    }else if(event<.88){
      int stride=int(floor(seed.x*4.));
      int f=stride==0?44:stride==1?61:stride==2?76:92;
@@ -457,16 +456,18 @@ void main(){
    }
    tr-=lost;
  }
- // Integrate the compact ember separately. Coarse quadrature would
- // otherwise strobe as the shell crosses two successive sample planes.
+ // Integrate the compact sources separately to avoid flicker between samples.
  if(frame>=111.){
-   float split=smoothstep(181.,185.,frame);
-   vec3 runoff=pane+vec3(0.,min(.55,.035*max(0.,frame-181.)),0.);
-   vec3 delta=mix(bomb,runoff,split)-eye;
-   float hit=dot(delta,dir);
-   float separation=length(delta-dir*hit);
-   float range=smoothstep(-.44,.38,hit)*smoothstep(-.55,.51,stop-hit);
-   heat+=.264*exp(-3.7*separation)*range*exp(-.033*max(0.,frame-188.))*strength;
+   for(int i=0;i<3;i++){
+     vec4 source=i<2?lavaLoads[i]:vec4(bomb,1.-smoothstep(181.,185.,frame));
+     if(source.w<=0.)continue;
+     vec3 delta=source.xyz-eye;
+     float hit=dot(delta,dir);
+     float separation=length(delta-dir*hit);
+     float range=smoothstep(-.44,.38,hit)*smoothstep(-.55,.51,stop-hit);
+     float glow=i<2?.083:.264;
+     heat+=glow*exp(-3.7*separation)*range*source.w*strength;
+   }
  }
  // Store both sources in the warm band. The independent fourth
  // channel carries the cold light inside the cloud.
@@ -475,7 +476,7 @@ void main(){
 }`
 
 async function getWind(file){
- const version=file==='ash'?6:4
+ const version=file==='ash'?7:4
  // Native gzip streams on modern browsers. A prepacked file has its own
  // suffix so a CDN does not mistake it for an HTTP content encoding.
  if(typeof DecompressionStream==='function'){

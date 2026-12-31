@@ -1,3 +1,5 @@
+import {runoffLights} from './runoff.js?v=64515'
+
 // The tracked camera looks along +Z. A fragment at source pixel (x,y) and
 // depth d lies on the same ray in every department, including the glass.
 const common = `#version 300 es
@@ -6,6 +8,7 @@ precision highp int;
 precision highp sampler3D;
 uniform float frame,energy,wind,flow,tapAge,yaw,pitch,pivot,split;
 uniform int pass;
+uniform vec4 lavaLoads[2];
 uniform vec3 anchor, focus;
 uniform vec4 boots;
 uniform float inspect, distanceToTarget;
@@ -41,6 +44,25 @@ vec4 project(vec3 point){
 }
 `
 const fragment=`
+// Contact shadows and reflected light follow the same two bodies as the mesh.
+vec3 runoffLight(vec3 base,vec3 p,vec3 n,vec3 reflection,float textureWeight){
+ for(int i=0;i<2;i++){
+   vec4 load=lavaLoads[i];
+   if(load.w<=0.)continue;
+   vec3 delta=load.xyz-p;
+   float d=length(delta);
+   float radius=i==0?.073:.039;
+   float gap=max(0.,d-radius);
+   vec3 direction=delta/max(.001,d);
+   float bounce=max(0.,dot(n,direction));
+   float shine=pow(max(0.,dot(reflection,direction)),8.);
+   float contact=exp(-gap*2.4/radius);
+   base*=1.-.37*contact*smoothstep(0.,.12,load.w);
+   float glow=load.w*exp(-8.*gap)*(.27*bounce+.13*shine);
+   base+=vec3(.83,.21,.041)*glow*textureWeight;
+ }
+ return base;
+}
 int view(){return pass==3?(gl_FragCoord.x<split*resolution.x?1:0):pass;}
 `
 export function runtime(gl,field,inspector=false){
@@ -78,11 +100,13 @@ export function runtime(gl,field,inspector=false){
    programs.add(p)
    return p
  }
+ let lightFrame, loads
  function bind(p,s){
    let u=locations.get(p)
    if(!u){
      verify(p)
      u=Object.fromEntries(['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split','pass','resolution','focus','anchor','boots','distanceToTarget','inspect'].map(k=>[k,gl.getUniformLocation(p,k)]))
+     u.lavaLoads=gl.getUniformLocation(p,'lavaLoads[0]')
      if(inspector){
        u.orbitBasis=gl.getUniformLocation(p,'orbitBasis')
        u.magnification=gl.getUniformLocation(p,'magnification')
@@ -90,6 +114,13 @@ export function runtime(gl,field,inspector=false){
      locations.set(p,u)
    }
    gl.useProgram(p)
+   if(u.lavaLoads!==null){
+     if(lightFrame!==s.frame){
+       loads=runoffLights(s.frame)
+       lightFrame=s.frame
+     }
+     gl.uniform4fv(u.lavaLoads,loads)
+   }
    gl.uniform2f(u.resolution,gl.drawingBufferWidth,gl.drawingBufferHeight)
    if(inspector){
      gl.uniformMatrix3fv(u.orbitBasis,false,s.orbitBasis)

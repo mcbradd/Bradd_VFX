@@ -8,9 +8,9 @@ All frames start at zero at 24 fps. The joke depends on the instant failure of t
 |---|---|---|
 | 111–180 | Bright flame catching on a tumbling dark crust, with a growing smoke column behind | Detached fire, identical repeating puffs or a hole opening early |
 | 181–186 | The hot face spreads along the pane, tears and sheds material while glass bursts outward | A round silhouette surviving the hit or lava floating over the hole |
-| 187–202 | Ten jagged pieces spin apart as the strands thin and streams reach the lower lip | A second ball, a stationary glow or strands that follow the camera |
-| 203–220 | The largest fragment skids, ash rises and drops land below the sill | Drops vanishing above the apron or an impact obscured by the camera |
-| 221–330 | Look back up at the ruined seal. The last beads cool to dark crust | A glowing trail that resets during the hold |
+| 187–202 | Ten jagged pieces spin apart as the larger lobe slides off the lower lip | A second ball, a stationary glow or strands that follow the camera |
+| 203–220 | The largest fragment skids, ash rises and the larger mass spreads over the ground | Drops vanishing above the apron or an impact obscured by the camera |
+| 221–330 | The small mass reaches the apron at 223. Hold through 235 before returning to the seal | A glowing trail that resets during the hold |
 
 ## Flight and fire
 
@@ -28,11 +28,18 @@ The [intact pane](../studies/ashfall/hatch.js) samples the core in lab space. Te
 
 [Surface deformation](../studies/ashfall/clast.js) compresses the leading face in the pane normal and spreads the rim along the oblique strike. At 181 the liquid spreads across the window as the [broken core](../studies/ashfall/spall.js) emerges through it. The liquid sheet stays in pane coordinates while the basalt moves away. A weighted Voronoi cut divides a flattened, oblique core into ten angular pieces. Matching faces share the same irregular relief. Fresh breaks cool quickly, leaving thin orange veins on the darker facets. To prevent a second round silhouette, check half the surface area of each closed piece against the incoming disk. This upper bound on the orthographic projected area fell from 87.93% to 38.58% for the largest piece. It does not account for perspective or overlapping fragments.
 
-Each hard piece has its own exit direction, spin and landing time. Solve the vertical velocity from gravity and the target height. Pieces land at 194, 196, 198, 201, 203, 205, 207, 208, 211 and 215. Each slides for five frames with diminishing speed, following the [terrain triangles](../tools/ashfall/apron.mjs). The largest lands at 203 and stays put from 208. That contact drives one burst of ash. Anchor the small splashes beneath all ten pieces to the first point of contact on the terrain. After edits to the shards or apron, run `node tools/ashfall/seat-spall.mjs --write` to regenerate each contact and the six heights along each skid. Rebuild the [near wind](ashfall-air.md) when the lead trajectory changes, then run the checks below.
+Each hard piece has its own exit direction, spin and landing time. Solve the vertical velocity from gravity and the target height. Pieces land at 194, 196, 198, 201, 203, 205, 207, 208, 211 and 215. Each slides for five frames with diminishing speed, following the [terrain triangles](../tools/ashfall/apron.mjs). The largest lands at 203 and stays put from 208. That contact drives one burst of ash. The hard pieces leave no pools. After edits to the shards or apron, run `node tools/ashfall/seat-spall.mjs --write` to regenerate each contact and the six heights along each skid. Rebuild the [near wind](ashfall-air.md) when the lead trajectory changes, then run the checks below.
 
-The [melt pass](../studies/ashfall/melt.js) builds one indexed mesh. Twenty-five radial paths spread across the glass, then thin curtains hang from the edges, stretch down and tear. As they drain, reduce their cross section while the free tips keep falling. Up to 113 small spray fragments follow short ballistic arcs. The longer-lived runoff follows six ridges on the remaining glass and [frame](../studies/ashfall/hatch.js). The lip sits 566 mm below impact. Each path releases three progressively smaller drops at increasing intervals. A gravity solve gives the time of contact with the sampled ground. The cooling strands pinch into beads and leave narrow, irregular deposits. Little crowns and pools form there, with reflected light on the [terrain](../studies/ashfall/ground.js).
+The [melt pass](../studies/ashfall/melt.js) makes a short impact fan and fine spray. Only two loads remain on the jamb. Each closed surface stretches into a pendant, pinches free and collapses into lobes on a separate patch of [sampled terrain](../studies/ashfall/lava-bed.js). The shader keeps the fractured crust in material coordinates. The same two positions drive bounce light on the glass, ground and suit and buoyancy in the ash field.
 
-The shot clock and fixed seeds control the effect. The paths are authored. Fragments move independently after separation and can overlap. The mesh does not conserve melt volume, trace heat transfer through the glazing or feed the ash velocities back into the trajectory. If the frame moves, resample all drain heights and the sill, rerun the launch solver, rebake both wind fields and check the camera sweep.
+| Initial radius | Relative mass | Release | Contact | Half-life on apron |
+|---|---:|---:|---:|---:|
+| 73 mm | 1.00 | 194.83 | 208.09 | 1.60 s |
+| 39 mm | 0.15 | 206.58 | 222.59 | 0.86 s |
+
+In the [motion model](../studies/ashfall/runoff.js), weight scales with the cube of radius and pinning force with the contact perimeter. Integrate a linear drag law to the lip, 584 mm below the strike. The heavier load slides faster and leaves with greater momentum. Both then accelerate at 2.7 m/s². The smaller mass loses more heat per unit volume. The loss rates, pinning coefficient and launch speeds are art direction. The deforming shell approximates spreading without solving conservation of volume or phase change. The camera cranes over the near ridge to show both contacts, then rises back toward the seal by 254. On a free orbit terrain can still occlude either pool.
+
+If a landing moves, update its support using landingY in apron.mjs and regenerate the two height grids with seat-runoff.mjs. Rebuild the local wind and check the camera sweep.
 
 ## Measuring the approach
 
@@ -42,13 +49,11 @@ Use the private 1280 × 704 PNG sequences. Run the [profile](../tools/ashfall/im
 python tools/ashfall/impact_profile.py $frames $captures > "$review/approach.json"
 ~~~
 
-At frames 120–180, locate the bright tip independently in each image, then divide the distance between centroids by the apparent stone diameter from the original flight measurements. This reports the position of the luminous gas. The projected stone size is approximate. The test fails for a missing tip or a mean offset of at least 8% of that diameter. A reference self-comparison gave zero error. Relative to 179c063, the mean fell from 18.83% to 5.506%. The largest error is 47.27% at 159. The threshold applies to the mean. Inspect the turnover near the crest and the final five exposures in motion.
+At frames 120–180, locate the bright tip independently in each image, then divide the distance between centroids by the apparent stone diameter from the original flight measurements. This reports the position of the luminous gas. The projected stone size is approximate. The test fails for a missing tip or a mean offset of at least 8% of that diameter. A reference self-comparison gave zero error. Relative to 179c063, the mean fell from 18.83% to 5.509%. The largest error is 47.28% at 159. The threshold applies to the mean. Inspect the turnover near the crest and the final five exposures in motion.
 
-The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 23 pixels against 51 in the guide. At 182 it found 62 against 96. This moves the 24-pixel glint threshold one frame later than the physical break at 181. The later cue at 198 still differs, with 0 against 27. The landing camera already shows the sill by then. Keep the ten angular ricochets separate from the liquid sheet.
+The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 23 pixels against 51 in the guide. At 182 it found 62 against 96. Only the latter clears the 24-pixel threshold. The two-consecutive-frame glint test misses the physical break at 181. The later cue at 198 still differs, with 0 against 27. The landing camera already shows the sill by then. Keep the ten angular ricochets separate from the liquid sheet.
 
-In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Tune the flame spread after any change to the shell thickness or shutter. Mean bright tip area error is 2.12%.
-
-In the [glazing shader](../studies/ashfall/hatch.js), the thermal response of the deposit is separate from its coverage. Between 48 and 120 frames after each stain arrives, the thinner edges flake away. Keep a partial dark trace and thicker black inclusions along the scar. This is an authored surface change. The sheet, strands and falling drops retain their original paths.
+In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Tune the flame spread after any change to the shell thickness or shutter. Mean bright tip area error is 6.06%.
 
 ## Regression checks
 
@@ -58,6 +63,7 @@ Run from the Pages checkout with Node 24.16.0. Follow the [capture and encoding 
 node tools/ashfall/solve-launch.mjs --check
 node tools/ashfall/seat-spall.mjs
 node tools/ashfall/check-flight.mjs
+node tools/ashfall/seat-runoff.mjs --check
 node tools/ashfall/check-melt.mjs
 node tools/ashfall/orbit-clearance.mjs
 ~~~
@@ -66,5 +72,5 @@ node tools/ashfall/orbit-clearance.mjs
 - The flight check rotates both the centre and the corners through yaw and pitch. Minimum clearance for the core with its 10% allowance and the leading shard was 31.45 pixels. The separate raster check with --verify-shell includes the molten layer, shutter and surface displacement. Minimum clearance was 13 pixels at 182 in the 1280 × 704 shot.
 - Check that the projected centre of the largest shard drops from 181 through 187 as the splatter separates. Once the lens follows the landing the piece can rise in the frame while it continues to fall in the lab.
 - The maximum gap magnitude at landing was 0.664 mm. Across the skids, signed surface gaps ranged from −1.333 to +3.651 mm. The lead shard never rose during its skid.
-- The mesh peaked at 11,878 of 15,360 vertices including 2,862 solid vertices at frame 185. All 361 buffer signatures repeated in reverse. The 18 drops reached the apron between frames 209.07 and 311.82, with at most 2.99 mm difference between the sampled heights and the terrain triangles.
+- The mesh peaked at 10,830 of 15,360 vertices including 2,862 solid vertices at frame 184. All 361 buffer signatures repeated in reverse. From 211 onward exactly two liquid bodies remain, with 408 vertices each. At first contact both centres agree with the sampled sphere support to within 0.001 mm. This test checks first contact, not every point of the spreading surface.
 - On the test workstation, 66 times from 0 to 334 at authored yaw and a 0.6 radian offset matched exactly on reverse playback. Recheck both angles and cold starts after shader edits. Full-frame image error and physical device testing remain separate acceptance criteria.

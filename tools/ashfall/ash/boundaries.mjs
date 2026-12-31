@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {anchors, names as palette} from '../../../studies/ashfall/operator-buffer.js'
 import {fabrication} from '../../../studies/ashfall/habitat.js'
 import {flightPoint, flightRadius, panePoint, radius} from '../../../studies/ashfall/flight-world.js'
+import {runoffLights} from '../../../studies/ashfall/runoff.js'
 
 const count = 361
 const stride = palette.length * 16
@@ -92,6 +93,12 @@ function sample(frame) {
 const names = [...spheres.map(sphere => sphere.name), 'rock']
 const frames = Array.from({length: count}, (_, frame) => sample(frame))
 const lab = labBounds()
+const runoff = Array.from({length: count}, (_, frame) => {
+  const lights = runoffLights(frame)
+  assert.equal(lights.length, 8)
+  assert.ok(lights.every(Number.isFinite))
+  return [lights.slice(0, 4), lights.slice(4, 8)]
+})
 
 // Unit and coordinate checks: a planted boot, a metre-scale operator,
 // and a rock tangent to the real pane at impact, before any stage offset.
@@ -109,4 +116,4 @@ assert.equal(frames[203].at(-1)[3], .098)
 assert.ok(Math.hypot(...panePoint.map((point, i) => contact[i] - point - radius * normal[i])) < 1e-7)
 assert.ok(Math.abs(.951 * (panePoint[0] + 1.28) - .31 * (panePoint[2] + .94)) < 1e-6)
 
-process.stdout.write(JSON.stringify({frames, names, lab, panePoint, normal}))
+process.stdout.write(JSON.stringify({frames, names, lab, panePoint, normal, runoff}))

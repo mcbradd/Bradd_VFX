@@ -1,5 +1,5 @@
 import {flightPoint} from './flight-world.js?v=64508'
-import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64513'
+import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64515'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -282,11 +282,10 @@ void main(){
    lit+=vec3(1.,.315,.067)*flash*max(0.,-n.x)*(.029+diffuse)*visibility;
    // Directional warmth sweeps from the helmet to the boots, and
    // through the moving specular lobe as the rock passes overhead.
-   if(frame>=111.){
+   if(frame>=111.&&frame<185.){
      vec3 delta=clastCenter-p;
-     float pulse=1.-.49*smoothstep(181.,186.,frame)+.49*exp(-.23*abs(frame-203.));
-     float fade=exp(-.028*max(0.,frame-206.));
-     float irradiance=pulse*fade/(.12+dot(delta,delta));
+     float pulse=1.-smoothstep(181.,185.,frame);
+     float irradiance=pulse/(.12+dot(delta,delta));
      vec3 l=normalize(delta);
      float sheen=pow(max(.0,dot(n,normalize(l+eye))),35.);
      lit+=vec3(1.,.174,.029)*visibility*irradiance*
@@ -364,12 +363,13 @@ void main(){
    float scatter=ao*(1.-.56*hood)*(1.-.68*body)*max(.35,1.-.62*sleeves);
    vec3 ambient=vec3(.061,.045,.032)*haze+vec3(.059,.019,.006)*bounce;
    lit+=ambient*(diffuse+.003*cloth)*scatter*contact*(1.-.82*reveal)*(1.-visor);
-   // Molten glass runoff illuminates the side of the suit facing the sill.
-   if(frame>181.){
-     vec3 runoff=vec3(-1.33,-1.27,-1.11)-p;
-     float heat=smoothstep(181.,193.,frame)*(1.-smoothstep(226.,265.,frame));
-     float irradiance=heat/(.24+dot(runoff,runoff));
-     lit+=brdf(n,eye,normalize(runoff),diffuse,f0,rough)*vec3(.39,.072,.012)*irradiance*scatter;
+   if(frame>=181.){
+     for(int i=0;i<2;i++){
+       vec4 load=lavaLoads[i];
+       vec3 delta=load.xyz-p;
+       float irradiance=load.w/(.24+dot(delta,delta));
+       lit+=brdf(n,eye,normalize(delta),diffuse,f0,rough)*vec3(.29,.061,.011)*irradiance*scatter;
+     }
    }
    // The exposed outer bevel catches a narrow line of sunset.
    float sunset=pow(1.-facing,5.)*smoothstep(.24,.83,dot(n,normalize(key)));
@@ -472,8 +472,8 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='ac38926b19f1f44472320c1a90cb90e0f2eac2610b1dc4f6508b8e8cf73ceeee',takePackedSHA='674fd889e8214292ade64acaff17be9179a777279038bf6aab52b7e5c7a0e4e0'
-const takeBytes=1755904,takePayload=1057290,takeWire=495196
+const takeSHA='ca00a65c84c872ee467953d16dadcdbbfb66b834b85d4871ad5d77d2a343a828',takePackedSHA='dbb0b7e104e6cdae1786bd386d977086621af1d758c02426b05a4eac404c7bfb'
+const takeBytes=1755904,takePayload=1057290,takeWire=498009
 const takeRows=361,takeColumns=730
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 

@@ -214,24 +214,10 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  return color;
 }
 
-// Molten rock adheres to the exposed front of the hatch. Work in metres
-// from the point of impact, with Y down and Z out from the window.
-vec3 paneSpace(vec3 p){
- vec3 q=p-anchor+vec3(1.28,1.597,.94);
- return vec3(dot(q,vec3(.31,0.,.951))+.176,q.y,dot(q,vec3(.951,0.,-.31)));
-}
-
-// A splash flattens along the direction of travel. Its outer skin
-// freezes first, leaving incandescent seams between the crust plates.
-float splash(vec2 p,vec2 center,vec2 size,float age){
- vec2 delta=p-center;
- delta.y-=.38*delta.x*sign(center.x);
- float reach=mix(.29,1.,smoothstep(0.,3.,age));
- return 1.-length(delta/size)/reach;
-}
-
 vec3 strikeHeat(vec3 base,vec3 n,vec3 reflection){
- vec3 p=paneSpace(world);
+ vec3 point=world-anchor;
+ vec3 q=point+vec3(1.28,1.597,.94);
+ vec3 p=vec3(dot(q,vec3(.31,0.,.951))+.176,q.y,dot(q,vec3(.951,0.,-.31)));
  if(p.z<-.012||abs(p.x)>.41||abs(p.y)>.71)return base;
  vec3 normal=vec3(dot(n,vec3(.31,0.,.951)),n.y,dot(n,vec3(.951,0.,-.31)));
  vec3 ray=vec3(dot(reflection,vec3(.31,0.,.951)),reflection.y,
@@ -244,78 +230,7 @@ vec3 strikeHeat(vec3 base,vec3 n,vec3 reflection){
  float highlight=pow(max(0.,dot(ray,light)),8.);
  base+=vec3(1.48,.365,.048)*pulse*(bounce+.64*highlight)*exposure;
 
- // The moving film casts an orange return onto the raised rails and
- // the glass. Its leading edge reaches the lower seal ahead of the drops.
- float travel=smoothstep(1.,17.,since);
- float reach=mix(.063,.594,travel);
- float left=min(abs(p.x+.203),abs(p.x+.161));
- float right=min(abs(p.x-.177),abs(p.x-.248));
- float wall=min(left,right);
- float foot=min(abs(p.x+.041),abs(p.x-.078));
- float lower=smoothstep(.22,.31,p.y);
- float separation=mix(wall,min(wall,foot),lower);
- float run=smoothstep(-.16,-.07,p.y)*(1.-smoothstep(reach-.05,reach+.06,p.y));
- float cool=1.-smoothstep(23.,137.,since);
- float heat=exp(-separation*24.)*run*cool;
- float contact=exp(-abs(p.y-.518)*21.)*smoothstep(9.,18.,since);
- heat+=.58*contact*exp(-foot*17.)*(1.-smoothstep(39.,124.,since));
- float shine=pow(max(0.,dot(ray,normalize(vec3(0.,-.34,.94)))),6.);
- float flare=1.+.21*exp(-.12*abs(since-14.));
- base+=vec3(.47,.106,.019)*heat*(.54+.52*shine)*exposure*flare;
-
- // The impact throws a broken fan of smaller deposits onto the
- // seals, the shoulders of the tear and the lower glazing.
- vec2 q=p.xy;
- float age=since-1.4-7.*length(q);
- if(age<0.||p.z<-.005||abs(q.x)>.29||q.y<-.23||q.y>.59)return base;
- vec2 offset=vec2(grain(vec3(q*47.,1.)),grain(vec3(q*59.,3.)))-.5;
- q+=offset*.012;
- float stain=splash(q,vec2(-.181,.019),vec2(.038,.052),age);
- stain=max(stain,splash(q,vec2(-.154,-.117),vec2(.019,.028),age));
- stain=max(stain,splash(q,vec2(-.207,.087),vec2(.026,.031),age));
- stain=max(stain,splash(q,vec2(.191,-.051),vec2(.047,.032),age));
- stain=max(stain,splash(q,vec2(.163,.077),vec2(.026,.056),age));
- stain=max(stain,splash(q,vec2(.248,.108),vec2(.024,.018),age));
- stain=max(stain,splash(q,vec2(.098,.266),vec2(.029,.034),age));
- stain=max(stain,splash(q,vec2(-.065,.319),vec2(.033,.046),age));
- // Thin satellites break away on the shoulders and lower seal.
- stain=max(stain,splash(q,vec2(-.196,-.077),vec2(.013,.008),age));
- stain=max(stain,splash(q,vec2(.136,.186),vec2(.013,.017),age));
- stain=max(stain,splash(q,vec2(-.121,.254),vec2(.014,.018),age));
- stain=max(stain,splash(q,vec2(.068,.452),vec2(.018,.017),age));
- if(stain<-.68)return base;
- vec3 grainPoint=vec3(q*vec2(124.,92.),p.z*66.);
- float crust=grain(grainPoint);
- float fleck=grain(grainPoint*2.7);
- float fissure=grain(grainPoint*.52+2.3*crust);
- float shape=stain+.72*(crust-.5)+.48*(fleck-.5);
- float rim=1.-smoothstep(.015,.19,abs(shape));
- float burnt=smoothstep(-.56,.14,shape);
- float skin=smoothstep(-.12,.08,shape);
- float dark=smoothstep(5.,34.,age);
- base*=1.-burnt*(.18+.24*dark);
- vec3 slag=vec3(.078,.044,.032)*(.62+.54*crust+.29*fleck);
- slag+=vec3(.087,.057,.041)*(.25+.75*shine)*smoothstep(.52,.84,fleck);
- // The thin edges of a cooling deposit break away first. Leave
- // a smoky trace and small, glassy flakes across the chipped face.
- float crusted=smoothstep(48.,120.,age);
- float coverage=.91-crusted*(.57-.28*smoothstep(.57,.84,crust));
- base=mix(base,slag,coverage*skin);
- float core=smoothstep(.08,.56,shape);
- float seam=1.-smoothstep(.013,.115,abs(fissure-.51));
- // The thinnest deposits cool faster. The thickest pockets remain
- // incandescent under the shell after the skin has closed.
- float mass=.60+.4*smoothstep(.04,.7,stain);
- float liquid=(1.-smoothstep(3.,55.*mass,age))*(.26+.74*core);
- float crack=(1.-smoothstep(12.,149.*mass,age))*seam*(.25+.75*core);
- float molten=(liquid*(.71+.46*crust)+crack)*skin;
- vec3 ember=vec3(1.34,.083,.008)*molten+vec3(.44,.59,.12)*molten*molten;
- // Narrow highlights at the raised crust catch the light as the
- // camera rotates. A dim return survives even after the core cools.
- float edgeLight=smoothstep(.35,.59,crust)*rim;
- base+=vec3(.20,.124,.077)*edgeLight*(.28+.72*shine);
- base+=ember+vec3(.32,.052,.009)*rim*liquid;
- return base;
+ return runoffLight(base,point,n,reflection,.62+.46*grain(point*82.));
 }
 
 void main(){
