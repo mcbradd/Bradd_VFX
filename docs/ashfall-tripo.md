@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Reaction to the falling core
+
+At the breach, keep the first recoil. Let the helmet pick up the central piece of basalt after the split. The target is the position of spall cell zero two exposures earlier, transformed into the torso frame and solved from the moving eye. Ease into that target from 184 to 199, hold through 216 and turn back toward the seal. The collar shares the rotation with the head. Check the hose at 185, 199, 210 and 231 from both sides in the suit inspector.
+
+Run `node tools/ashfall/check-gaze.mjs` against the exported palette. Between 195 and 216 the average angle between visor forward and the current central fragment fell from 46.32 degrees on dfeba6a to 8.99 degrees. It is 9.87 degrees at landing on 203. The peak angle to the breach over frames 243–282 remains 0.41 degrees. These angles describe the opaque visor, not the hidden eyes.
+
 ## Staggered glove release
 
 Compare the change in height of each wrist from its last held pose to frame 42, with First_Three_Seconds.mp4 as the timing guide. The high glove falls 276 mm while the rail glove falls 114 mm. In 34c5e72 those distances were 175 and 100 mm. Keep contact through frames 33 and 36 respectively. Retime the arm swing in rotation space, lag the palm roll and reconstruct the sleeve and glove from the original link lengths. The local finger curls retain their own timing.

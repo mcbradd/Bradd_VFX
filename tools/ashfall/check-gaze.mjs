@@ -27,6 +27,20 @@ for(let f=110;f<=181;f++){
   errors[f]=angle(forward(m),rock.map((x,i)=>x-eye[i]))
   turns[f]=angle(forward(m),forward(matrix(f-1,head)))
 }
+// After the recoil, follow spall cell zero to the deck and hold
+// through the last landing. Measure against its current position,
+// including the two-frame reaction time in the authored motion.
+const core=[]
+for(let f=195;f<=216;f++){
+  const m=matrix(f,head)
+  const eye=[0,1,2].map(i=>m[i+12]-1.785*m[i+4]-.045*m[i+8])
+  const target=flightPoint([0,0,0],f)
+  core.push(angle(forward(m),target.map((x,i)=>x-eye[i])))
+}
+const coreMean=core.reduce((sum,value)=>sum+value,0)/core.length
+console.log('Visor to central fragment (degrees), frames 195–216',
+  {mean:coreMean,peak:Math.max(...core),landing:core[203-195]})
+assert.ok(coreMean<11 && Math.max(...core)<13,'Lost the falling core')
 // The gaze returns to the exact point of impact while the arms drop.
 // Use the same eye approximation as the incoming trajectory check.
 const inspection=[]

@@ -327,6 +327,20 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+looking@np.array([0,37,14])
                 looking=gaze(eye)
             head=spin(head,looking,acquire)
+        # Recoil first. Pick up the falling central fragment a few
+        # exposures late, then pause on the ground before checking the seal.
+        follow_core=wave(184,199,216,241)
+        if follow_core:
+            pivot=point('Spine2','Neck')
+            focus=head
+            for _ in range(3):
+                hinge=spin(chest,focus,.55)
+                eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+focus@np.array([0,37,14])
+                x,y,z=chest.T@(clast[frame-2]-eye)
+                yaw=64*np.tanh(np.degrees(np.arctan2(x,z))/44)
+                pitch=45*np.tanh(np.degrees(np.arctan2(-y,np.hypot(x,z)))/27)
+                focus=chest@turn(Y,yaw)@turn(X,pitch)@turn(Z,3)
+            head=spin(head,focus,follow_core)
         # Follow the debris down, then hold on the actual breach until
         # the chin drops. Iterate the eye position as the neck turns.
         stare=wave(222,243,282,306)
