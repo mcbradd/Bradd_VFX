@@ -6,7 +6,7 @@ The local cinema build misses the [8% target](ashfall.md#production-sequence-and
 
 ## Measurements
 
-I captured all 361 exposures at 1280 Ã— 704 and 24 fps in Chrome on an RTX 4090. The [comparison tool](../tools/ashfall/compare.py) used the same film frames and depth maps for the earlier 64421 capture and this working build. The table gives per-frame means in percent of full scale. Structural loss is 100 Ã— (1 âˆ’ luma SSIM). Motion error measures the difference between successive signed luma changes. The last column gives the frame and value of the highest RGB error.
+I captured all 361 exposures at 1280 × 704 and 24 fps in Chrome on an RTX 4090. The [comparison tool](../tools/ashfall/compare.py) used the same film frames and depth maps for the earlier 64421 capture and this working build. The table gives per-frame means in percent of full scale. Structural loss is 100 × (1 − luma SSIM). Motion error measures the difference between successive signed luma changes. The last column gives the frame and value of the highest RGB error.
 
 | Region | Earlier RGB | Current RGB | Luma | Structural loss | Motion | Worst RGB |
 |---|---:|---:|---:|---:|---:|---|
@@ -27,8 +27,8 @@ The [landmark checks](../tools/ashfall/landmarks.py) found all 61 wake tips. Mea
 
 ## Visual review and priorities
 
-- **Launch and descent.** Frames 120, 132 and 151 show a brighter, more detailed crust and a more legible trail against the larger smoke column. At 174â€“180, the hot rim spreads across the stone and the bright pocket narrows abruptly before contact. Reduce the green contribution of the added rim and exhaust through 178, then check the pocket separately at 179â€“180. Keep the dark leading face readable.
-- **Vent and sky.** At 120â€“151 the first jet has a broader orange halo and less distinct white filaments. The eruption window averages 3.17 percentage points brighter than the film. Narrow the halo and recover the thin jets. At 260, 335 and 350 the smoke separates into rounded lobes above the cone. Break up their silhouettes and retain the second flare's clear onset.
+- **Launch and descent.** Frames 120, 132 and 151 show a brighter, more detailed crust and a more legible trail against the larger smoke column. At 174–180, the hot rim spreads across the stone and the bright pocket narrows abruptly before contact. Reduce the green contribution of the added rim and exhaust through 178, then check the pocket separately at 179–180. Keep the dark leading face readable.
+- **Vent and sky.** At 120–151 the first jet has a broader orange halo and less distinct white filaments. The eruption window averages 3.17 percentage points brighter than the film. Narrow the halo and recover the thin jets. At 260, 335 and 350 the smoke separates into rounded lobes above the cone. Break up their silhouettes and retain the second flare's clear onset.
 - **Terrain.** At 8, 49 and 103 the bright threads read well, but the foreground river forks and dark banks diverge from the film. The lava field's mean luma is within 0.17 percentage points while its RGB error is 8.71%. Prioritize channel placement and bank relief. The reference hot pixels average 56.48% luma against 40.45% in the render, so a global exposure increase would also brighten the surrounding rock.
 - **Impact.** At 181 and 192 the fracture reads clearly. The film shows a wider fan of fine glints and larger airborne chips. The render retains more molten surface around the rebound. Concentrate the remaining glow on the right edge and review the spray against the dark pane.
 
