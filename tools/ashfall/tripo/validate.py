@@ -204,12 +204,24 @@ def validate(low):
             kind='incoming' if frame<=181 and i==0 else 'fragments'
             check_sphere(frame,kind,p,sphere)
         if frame<=68:
-            h=hatch(frame=frame)
             panel=window_pose(frame)
+            h=hatch(frame=frame,panel=panel)
         for hand,off in [('LeftHand',36),('RightHand',33)]:
             if frame>68:continue
             mask=np.array([hand in names[i] for i in ids[:,0]])
             gap,zone=clearance(h,section(p[mask]),panel)
+            # The moving shoe has a 4 mm bevel and clipped corners.
+            # Test the top and bevel separately from the fixed jamb.
+            rotation,offset=panel
+            center=offset+np.array([-1280.,1597.,940.])
+            from performance import U,Y,N
+            u,y,z=((p[mask]-center)@rotation@np.stack([U,Y,N]).T).T
+            du,dy=abs(u+398),abs(y+172)
+            border=np.maximum.reduce([du-45,dy-116,(du+dy-153)/2])
+            shoe=z-51+np.maximum(border,0)
+            closer=(border<=4)&(shoe<gap)
+            gap[closer]=shoe[closer]
+            zone[closer]=18
             closest_pad=float(gap.min())
             # Once the fingers have peeled off, the descending cuff can
             # still catch the rail. No projected overlap gives +infinity.
@@ -226,7 +238,7 @@ def validate(low):
                 if 0<frame<16:
                     continue
             if frame<=off:
-                assert zone[gap.argmin()]==int(hand=='RightHand'),(hand,frame,zone[gap.argmin()])
+                assert zone[gap.argmin()] in ((18,1) if hand=='LeftHand' else (1,)),(hand,frame,zone[gap.argmin()])
                 holds.setdefault(hand,[]).append(closest_pad)
                 for digit in ('Index','Middle','Ring','Pinky','Thumb'):
                     vertices=np.array([hand+digit+'3' in names[i] for i in ids[mask,0]])
@@ -235,7 +247,7 @@ def validate(low):
                     # Track one material point per distal pad through
                     # the lift. A fresh closest point can hide sliding.
                     key=hand+digit
-                    part=int(hand=='RightHand' or digit=='Thumb')
+                    part=1 if hand=='RightHand' or digit=='Thumb' else 18
                     rotation,offset=panel
                     center=offset+np.array([-1280.,1597.,940.])
                     if frame==0 or (hand=='RightHand' and frame==16):

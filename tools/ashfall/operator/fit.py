@@ -2,7 +2,7 @@
 from movement import *
 
 
-def hatch(stroke=0.,frame=None):
+def hatch(stroke=0.,frame=None,panel=None):
     raw=np.fromfile(Path(__file__).resolve().parents[3]/'studies/ashfall/hatch.bin','<i2').reshape(-1,3,4).astype(float)
     raw=raw[np.isin(raw[:,0,3],[0,1,3,4,6,7,8,13,14,15,16,17])]
     q=raw[:,:,0]/16-178
@@ -11,6 +11,13 @@ def hatch(stroke=0.,frame=None):
     recess=raw[:,:,2]
     moving=np.isin(part,[1,6,15])|((part==16)&(recess>=32))|((part==14)&(recess>=47))
     v[:,:,2]+=stroke*moving
+    if panel is not None:
+        # Compare in the moving pane frame, leaving the outer jamb in
+        # the lab. Only the glass and carrier travel with the fingers.
+        rot,offset=panel
+        axes=np.stack([U,Y,N])
+        pivot=np.array([0.,1597.,0.])
+        v[~moving]=(v[~moving]-pivot-axes@offset)@(axes@rot@axes.T)+pivot
     if frame is not None:
         for y,click in [(295,26),(414,29)]:
             head=np.isin(part,[14,16,17])&(recess<=2)&(abs(raw[:,:,0]/16-125)<5)&(abs(raw[:,:,1]/16-y)<5)

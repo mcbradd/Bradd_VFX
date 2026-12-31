@@ -23,7 +23,8 @@ def check(site, output):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome')
         normal, _ = page_for(browser, site, errors)
-        control, _ = page_for(browser, site, errors, hatch_control=remove_contact)
+        control, _ = page_for(browser, site, errors, hatch_control=remove_contact,
+                              fittings_control=remove_contact)
         held = None
         for frame in (0, 4, 8, 12, 16, 26, 33, 36, 39, 42, 48, 54, 36):
             image = capture(normal, output / f'{frame}.png', frame)

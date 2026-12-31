@@ -1,4 +1,4 @@
-import {loadFittings,seating} from './fittings.js?v=5'
+import {loadFittings,seating} from './fittings.js?v=6'
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
 import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=64514'
 
@@ -1286,18 +1286,18 @@ export async function createHatch(api,meshes){
    const age=s.tapAge<4.3?24*s.tapAge-70:s.frame-181
    const old=gl.getParameter(gl.CURRENT_PROGRAM), oldVAO=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
    habitat(s)
-   fittings(s)
+   if(s.frame<54&&operator){
+     for(let i=0;i<contactKeys.length;i++)
+       contacts.set(operator.point(s.frame,contactKeys[i]),3*i)
+   }
+   fittings(s,contacts)
    bind(casing,s)
    gl.uniform1f(casingAge,age)
    const flight=age+181
    if(flight>=168&&flight<181){
      gl.uniform4f(approach,...flightPoint([0,0,0],flight),clastRadius)
    }
-   if(s.frame<54&&operator){
-     for(let i=0;i<contactKeys.length;i++)
-       contacts.set(operator.point(s.frame,contactKeys[i]),3*i)
-     gl.uniform3fv(pads,contacts)
-   }
+   if(s.frame<54&&operator)gl.uniform3fv(pads,contacts)
    const previousMap=gl.getParameter(gl.TEXTURE_BINDING_2D)
    gl.bindTexture(gl.TEXTURE_2D,fractureMap)
    gl.bindVertexArray(vao)

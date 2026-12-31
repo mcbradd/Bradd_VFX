@@ -49,6 +49,39 @@ def palm(j,k):
 BRACE={'Index':(7.2,0.22),'Middle':(7.6,0.6),'Ring':(8.4,-0.45),'Pinky':(8.5,-2.24)}
 PRESS={'Index':(15.3,1.725),'Middle':(15.3,.575),'Ring':(15.3,-.575),'Pinky':(15.3,-1.725)}
 
+# Additional MCP, PIP, DIP and fan angles fitted to the raised grip shoe.
+# The thumb stays on the pane. The other four fingers hook over the land.
+SHOE=((-32.406,16.067,9.638,-.661),(-31.187,17.239,10.968,-.583),
+      (-27.807,19.452,12.039,-.413),(-31.834,19.8,13.278,-.589))
+# Material points in the supplied low poly glove. Each has full distal weight.
+PADS={'Left':(12753,12250,12210,12174),'Right':(8038,7167,7111,7047)}
+
+def squeeze(pose,joints,chain,axis,vertex,degrees):
+    """Roll the middle hinge under load while keeping the same pad planted.
+
+    Changing PIP flexion fixes a new MCP-to-DIP vector. In the plane normal
+    to the hinge axis it forms a triangle with the pad and knuckle. Solve
+    the near branch, then close the last link on the original surface point.
+    """
+    if abs(degrees)<1.e-6:return
+    def flat(v):return v-axis*(axis@v)
+    def angle(a,b):return np.arctan2(axis@np.cross(a,b),a@b)
+    def rotate(indices,about,r):
+        pose[indices]=matrix(r,about,about)@pose[indices]
+    m,p,d=[transform(pose[i],joints[i]) for i in chain[:3]]
+    pad=transform(pose[chain[2]],vertex)
+    rotate(chain[1:],p,turn(axis,degrees))
+    first=flat(transform(pose[chain[2]],joints[chain[2]])-m)
+    last=flat(pad-d)
+    line=flat(pad-m)
+    cosine=(line@line+first@first-last@last)/(2*np.linalg.norm(line)*np.linalg.norm(first))
+    assert abs(cosine)<1.00001,('overextended glove',cosine)
+    bend=np.copysign(np.arccos(np.clip(cosine,-1,1)),angle(flat(d-m),line))
+    rotate(chain,m,Rotation.from_rotvec(axis*(angle(first,line)-bend)).as_matrix())
+    tip=transform(pose[chain[2]],joints[chain[2]])
+    now=transform(pose[chain[2]],vertex)
+    rotate(chain[2:],tip,Rotation.from_rotvec(axis*angle(flat(now-tip),flat(pad-tip))).as_matrix())
+
 # Lift continuously through the intermediate marks. Only the opening
 # hold and latch are stationary. Match paneSeat in fittings.js.
 lift_curve=CubicSpline([0,10,20,26],[[215,125,5.5],[132,82,3.4],[24,19,0.8],[0,0,0]],
@@ -494,7 +527,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 phase=min(frame,16-frame)
                 split=8*(1-1/np.sqrt(2))
                 air=(phase**3-2*max(0,phase-split)**3)/(512-2*(8-split)**3)
-                palmTarget+=panel@(roll*(-27*U-34*Y)+air*(70*N+9*U))
+                palmTarget+=panel@(roll*(-27*U-34*Y)+air*(71*N+9*U))
             palmTarget+=N*lift*(86 if s>0 else 107)-Y*lift*34
             wrist=(1-free)*palmTarget+free*wrist
             if s<0:
@@ -554,6 +587,14 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 delay=(4,3,1,0,2)[finger]
                 load=1-ramp(frame,release+delay,release+13+delay)
                 straighten=load
+                # The little finger comes off first, the index last.
+                # Keep an open interval before the glove springs back into
+                # its partly closed rest pose. The thumb folds across later.
+                peel=wave(release,release+5+.75*delay,release+6+delay,release+13+delay)
+                recover=wave(release+4+delay,release+13+delay,release+18+delay,release+33+delay)
+                gather=wave(53+delay,69+delay,103,120)
+                curl=(12,19,27,33,11)[finger]*recover+(9,15,20,24,9)[finger]*gather
+                curl-=(3,6,11,16,6)[finger]*peel
                 for level in range(1,5):
                     name=side+'Hand'+digit+str(level)
                     parent=parents[idx(name)]
@@ -564,6 +605,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                         else:
                             angle=(.45,.55,.28)[level-1]*(rest+11*grip-12*gasp)*(1-straighten)
                             angle-=(4,14,10)[level-1]*straighten
+                            if s>0:angle+=(-9,7,-8,-7)[finger]*(.48,.4,.12)[level-1]*ramp(frame,305,329)
                         r=turn(hand@Z,-s*angle)@r
                         # Cup the middle joints and draw the thumb inward.
                         # The finger spread comes from the knuckles alone.
@@ -572,10 +614,15 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                             fold=opposition*(.48,.31,.12)[level-1]*load
                             tilt=cup*(.72,.25,.08)[level-1]*load
                             r=turn(hand@X,tilt)@turn(hand@Z,-fold)@r
+                            if level==1 and s>0:
+                                # Oppose the thumb to clear the inner lip on release.
+                                r=turn(hand@Z,-22*wave(36,42,43,54))@r
                         else:
-                            curl,fan=(BRACE if s>0 else PRESS)[digit]
-                            r=turn(hand@Z,-s*curl*(.45,.58,.37)[level-1]*load)@r
-                            if level==1:r=turn(hand@X,fan*load)@r
+                            heldCurl,fan=(BRACE if s>0 else PRESS)[digit]
+                            r=turn(hand@Z,-s*heldCurl*(.45,.58,.37)[level-1]*load)@r
+                            if level==1:
+                                spread=(-11,1,0,3) if s>0 else (0,0,0,3)
+                                r=turn(hand@X,fan*load+spread[finger]*ramp(frame,294,314))@r
                         # Flex at the MCP/PIP joints, spread at the MCP only.
                         curlFit=((5.4763,.2574,-6.089,7.1347,9.616) if s>0 else
                                  (5.627,-1.033,-5.005,1.147,5.45))[finger]
@@ -585,9 +632,40 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                             r=turn(hand@X,fanFit[finger]*load)@r
                         # Relax the distal pads in flight, most at the little finger.
                         if air:
-                            curlAir=(5,7,10,13,5)[finger]*air
+                            curlAir=(6,10,14,20,7)[finger]*air
                             r=turn(hand@Z,curlAir*(.3,.55,.15)[level-1])@r
+                        if s>0 and finger<4:
+                            seat=1-ramp(frame,release+1,release+12+delay)
+                            fit=SHOE[finger]
+                            r=turn(hand@Z,-fit[level-1]*seat)@r
+                            if level==1:r=turn(hand@X,fit[3]*seat)@r
+                        r=turn(hand@Z,-s*curl*(.34,.48,.18)[level-1])@r
                     put(name,r,transform(out[parent],loc(name)))
+                if finger<4:
+                    chain=[k('Hand'+digit+str(j)) for j in range(1,5)]
+                    # Fan at the knuckles, carrying each shell and its
+                    # liner together. Compensate the reach on the rail.
+                    relax=ramp(frame,release,release+11)*(1-ramp(frame,283,309))
+                    fan=(-9,-1,4,10)[finger]*relax
+                    bendFinger=0.
+                    if s>0:
+                        contact=1-ramp(frame,release,release+11)
+                        fan+=(-6,-3,1,9)[finger]*contact
+                        bendFinger=(2.9075,1.0888,-.2993,-1.9611)[finger]*contact
+                    if fan or bendFinger:
+                        at=transform(out[chain[0]],joints[chain[0]])
+                        change=hand@turn(Z,-bendFinger)@turn(X,fan)@hand.T
+                        out[chain]=matrix(change,at,at)@out[chain]
+                    # The little finger takes the weight first. Transfer
+                    # pressure to the other hand as its heel comes down.
+                    if s>0:
+                        force=wave(1+delay,10+delay,14+delay,23+delay)
+                        force+=.78*wave(20+delay,27+delay,30,36)
+                        flex=-(10+finger*1.6)*force
+                    else:
+                        flex=-(8+finger)*wave(16,23+.5*delay,26+.5*delay,33)
+                    if flex:
+                        squeeze(out,joints,chain,-s*(hand@Z),suit.points[PADS[side][finger]],flex)
         frames.append(out)
     if draft:
         for key,sigma in [('root',2.75),('L',3.2),('R',3.2),('look',1.65)]:
@@ -812,6 +890,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 clearance+=5*ramp(f,162,178)*(1-ramp(f,183,196))
             else:
                 clearance=6*ramp(f,155,174)*(1-ramp(f,182,194))
+            clearance+=1.85*ramp(f,58,71)*(1-ramp(f,99,125))
             arc=turn(front,sign*(openOut*(5.7 if sign>0 else 6.0)+clearance))
             pose[chain]=matrix(arc,pivot,pivot)@pose[chain]
         # Peel outward around the shoulder before the bent elbows pass
@@ -866,15 +945,15 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # contact with the upper leg while the shoulders finish settling.
         thigh=idx(side+'UpLeg')
         reference=result[340]
-        shift,tilt,poleBias=(( [99,42,-44],[36,-24,32],[50,0,115]) if sign>0 else
-                             ( [73,48,108],[-16,24,2],[-75,0,-95]))
+        shift,tilt,poleBias=(([131.828,46.883,-46.139],[43.772,-6.278,34.764],[50,0,115]) if sign>0 else
+                             ([86.583,27.124,61.727],[-25.229,6.455,-2.563],[-75,0,-95]))
         rx,ry,rz=tilt
         grip=turn(Z,rz)@turn(X,rx)@turn(Y,ry)
         anchor=transform(reference[wrist],joints[wrist])+shift
         support=np.linalg.inv(reference[thigh])@matrix(grip,anchor,anchor-shift)@reference[wrist]
         for f in range(305,361):
             pose=result[f]
-            t=min(1.,(f-304)/(30 if sign>0 else 28))
+            t=min(1.,(f-304)/(30 if sign>0 else 25))
             load=t**3*(10-15*t+6*t*t)
             goal=pose[thigh]@support
             shoulder=transform(pose[arm],joints[arm])

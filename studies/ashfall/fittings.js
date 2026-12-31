@@ -44,6 +44,7 @@ void main(){
 }
 `
 const fs=`
+uniform vec3 gripPads[8];
 uniform highp sampler2D enamel,finish;
 uniform bool isPane;
 flat in int seal;
@@ -86,6 +87,32 @@ void main(){
    vec3(.69,.408,.23)*key);
  c+=vec3(.85,.601,.387)*(.061*rim+(.30+.39*metal)*sheen);
  c*=.71+.29*smoothstep(.01,.59,xyz.y);
+ if(seal>=10){
+   // Ribbed rubber, metal bevel and recessed hex fasteners.
+   vec2 mm=xyz.xy*1000.-vec2(-398.,1425.);
+   float bevel=smoothstep(38.,45.,abs(mm.x));
+   float ribs=smoothstep(.18,.75,cos(mm.y*.72))*(1.-bevel);
+   vec2 q=vec2(mm.x,abs(mm.y)-99.);
+   float hex=max(abs(q.x),dot(abs(q),vec2(.5,.866)));
+   float bolt=1.-smoothstep(6.,7.,hex);
+   float socket=1.-smoothstep(2.,3.,hex);
+   float wear=.67+.33*sin(mm.y*1.83+sin(mm.x*.68));
+   vec3 rubber=vec3(.205,.173,.137)*(.86+.24*ribs+.11*wear);
+   vec3 steel=vec3(.40,.36,.30)*(.71+.29*wear);
+   vec3 baseGrip=mix(rubber,steel,max(bolt,seal==10?bevel:1.));
+   c=baseGrip*(.33+.65*key+.22*sky)+vec3(.92,.61,.32)*rim*.11;
+   c*=1.-.84*socket;
+   if(frame<54.){
+     float occlusion=0.;
+     for(int j=0;j<8;j+=2){
+       vec3 a=gripPads[j],d=gripPads[j+1]-a;
+       vec3 r=world-anchor-a;
+       r-=d*clamp(dot(r,d)/max(dot(d,d),1.e-6),0.,1.);
+       occlusion=max(occlusion,exp(-dot(r,r)/.00112));
+     }
+     c*=1.-.94*occlusion;
+   }
+ }
  float age=tapAge<4.3?tapAge*24.-70.:frame-181.;
  float strike=exp(-abs(age)*.21)*exp(-length(xyz-vec3(-.17,1.6,0.))*2.4);
  c+=vec3(1.6,.37,.074)*strike*(.4+.83*key);
@@ -102,9 +129,10 @@ void main(){
 export async function loadFittings(api){
  const {gl,program,bind,texture}=api
  const shader=program(vs,fs)
- let pane,color,detail,start
+ let pane,color,detail,start,pads
  api.afterLinks(()=>{
    start=gl.getUniformLocation(shader,'sealStart')
+   pads=gl.getUniformLocation(shader,'gripPads[0]')
    pane=gl.getUniformLocation(shader,'isPane')
    color=gl.getUniformLocation(shader,'enamel')
    detail=gl.getUniformLocation(shader,'finish')
@@ -134,6 +162,28 @@ export async function loadFittings(api){
      const n=u.map((_,i)=>u[(i+1)%3]*v[(i+2)%3]-u[(i+2)%3]*v[(i+1)%3])
      const length=Math.hypot(...n)
      for(const p of [a,b,c,a,c,d])data.push(...p.map(x=>Math.round(x*1e4)),...n.map(x=>Math.round(32767*x/length)),j,0)
+   }
+   // Closed grip shoe on the moving bezel. Its face stands 21 mm
+   // proud of the stationary jamb. All dimensions in millimetres.
+   function ring(w,h,z){
+     return [[-w+8,-h],[w-8,-h],[w,-h+8],[w,h-8],
+             [w-8,h],[-w+8,h],[-w,h-8],[-w,-h+8]].map(([x,y])=>[x-398,y+1425,z])
+   }
+   function triangle(a,b,c,material){
+     const u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i])
+     const n=u.map((_,i)=>u[(i+1)%3]*v[(i+2)%3]-u[(i+2)%3]*v[(i+1)%3])
+     const length=Math.hypot(...n)
+     for(const p of [a,b,c])data.push(...p.map(x=>10*x),...n.map(x=>Math.round(32767*x/length)),material,0)
+   }
+   const top=ring(45,116,51),edge=ring(49,120,47),foot=ring(49,120,9)
+   for(let i=0;i<8;i++){
+     const k=(i+1)%8
+     triangle([-398,1425,51],top[i],top[k],9)
+     triangle([-398,1425,9],foot[k],foot[i],10)
+     for(const [a,b] of [[top,edge],[edge,foot]]){
+       triangle(a[i],b[i],b[k],10)
+       triangle(a[i],b[k],a[k],10)
+     }
    }
    return data
  }
@@ -166,8 +216,9 @@ export async function loadFittings(api){
    return {vao,start:count,count:dst.length/8,albedo,material,moving:name==='bezel'}
  }
  const set=await Promise.all(['bezel','module'].map(load))
- return s=>{
+ return (s,contacts)=>{
    bind(shader,s)
+   if(s.frame<54)gl.uniform3fv(pads,contacts,0,24)
    gl.uniform1i(color,6)
    gl.uniform1i(detail,7)
    for(const h of set){
