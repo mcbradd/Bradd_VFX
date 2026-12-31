@@ -5,14 +5,14 @@ import {flightPoint} from './flight-world.js?v=64508'
 // are part of the same relief from every viewpoint, including under the lab.
 const beds=[
  [0,2.82,.26,3.48,.13],[1.2,2.1,.35,2.95,.17],[1.65,1.7,.35,2.46,.14],
- [2.02,1.907,.304,2.57,.124],[2.36,1.893,.27,2.689,.108],[2.62,1.767,.22,2.672,.117],
- [2.96,1.713,.197,2.439,.108],[3.21,1.651,.203,2.183,.095],[3.46,1.337,.219,1.799,.116],
+ [2.02,1.907,.304,2.57,.124],[2.36,1.893,.27,2.689,.108],[2.62,1.687,.246,2.672,.117],
+ [2.96,1.58,.218,2.439,.108],[3.21,1.492,.22,2.183,.095],[3.46,1.251,.23,1.799,.116],
  [3.73,.81,.225,1.29,.155],[3.98,.567,.156,1.036,.156],[4.32,.528,.126,.815,.164],
  [4.65,.705,.133,.91,.133],[4.97,.971,.112,1.044,.156],[5.21,.918,.115,1.181,.158],
- [5.62,.591,.144,1.367,.172],[5.82,.533,.152,1.529,.181],[6.13,.699,.141,1.639,.192],
+ [5.62,.591,.144,1.46,.179],[5.82,.533,.152,1.574,.186],[6.13,.699,.141,1.639,.192],
  [6.59,1.031,.149,1.53,.141],[7.,1.22,.154,1.384,.13],[7.49,1.317,.147,1.153,.162],
- [7.93,1.509,.166,1.025,.151],[8.62,1.821,.146,.934,.179],[9.19,1.864,.17,1.232,.189],
- [9.75,1.72,.185,1.447,.197],[10.5,1.772,.219,1.919,.231],[11.12,2.228,.229,2.12,.222],
+ [7.93,1.509,.166,1.025,.151],[8.62,1.818,.129,.934,.179],[9.19,1.864,.17,1.232,.189],
+ [9.75,1.876,.159,1.447,.197],[10.5,1.884,.211,1.919,.231],[11.12,2.228,.229,2.12,.222],
  [12.24,2.598,.197,2.47,.21],[12.91,2.812,.222,3.042,.219],[14.,2.89,.326,4.42,.27],
  [15.23,3.42,.26,5.12,.23],[17.,3.62,.22,4.73,.10],[20.,3.36,.08,4.57,.09]
 ]
@@ -446,7 +446,7 @@ void main(){
        // The upper overflow loses heat under a skin of ash. Preserve
        // scattered orange fissures along its inactive shoulder.
        spill*=1.-.54*smoothstep(6.57,7.73,q.y);
-       spill+=highWater*(.074+.827*arc);
+       spill+=highWater*(.074+1.16*arc);
        spill*=.82-.35*(1.-smoothstep(3.13,3.52,q.y));
        glow+=divide*spill*molten(offset.y,banks.w+.012*highWater,q,seam,grit,rough,detail,filterWidth);
      }
@@ -606,7 +606,7 @@ void main(){
    // Compress the ridges of the moving skin. Broad pools stay darker
    // than the thin incandescent joints around the rafts.
    float jointHeat=smoothstep(.11,.52,hot);
-   float incandescent=mix(.952,1.12,jointHeat);
+   float incandescent=mix(.957,1.163,jointHeat);
    hot*=incandescent*(.37+1.055*energy);
    c*=1.-.19*(1.-smoothstep(45.,110.,frame))*smoothstep(1.8,3.,distance);
    c+=vec3(.96,.128,.017)*side*(.072+.13*rim+.085*shadow)*(.44+energy);
@@ -632,6 +632,20 @@ void main(){
      hot+=late*glass*overflow*(.37+.62*gash)*(.36+.93*detail);
    }
    // The incandescent edges approach yellow under a dark red skin.
+   // Crust jams on the inside of the bend. Keep the hot face in
+   // narrow seams, with an intermittent breakout on the high bank.
+   if(part==0 && q.y>1.65){
+     float pool=smoothstep(1.65,2.3,q.y)*(1.-smoothstep(3.17,3.74,q.y));
+     float shoal=smoothstep(3.24,3.87,q.y)*(1.-smoothstep(5.43,6.4,q.y));
+     float swift=smoothstep(6.04,6.81,q.y)*(1.-smoothstep(7.55,8.69,q.y));
+     float shear=bank.x+.14*seam+.067*grit;
+     float joint=exp(-abs(shear+.024)*54.);
+     float breakout=exp(-abs(shear-.073-.18*seam)*43.);
+     hot*=1.-.24*pool-.39*swift*ash;
+     hot+=mask*(.5+.57*energy)*(.62*joint+.43*breakout)*
+       (.37+.91*detail)*(.16+.64*pool+.32*shoal);
+     hot*=1.+.36*smoothstep(3.7,4.05,q.y)*(1.-smoothstep(4.61,5.21,q.y))*(1.-.69*ash);
+   }
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
    vec3 core=vec3(2.12,.45,.053)*hot+vec3(.93,1.18,.36)*flash;
    c+=min(core,vec3(1.27,.78,.26)+vec3(.24,.15,.14)*smoothstep(.7,1.3,hot));
@@ -668,6 +682,18 @@ void main(){
    c+=vec3(.55,.36,.253)*shoulder*(.06+skim+.37*rim)*crest*(.21+1.23*detail);
    c+=vec3(.103,.058,.037)*shoulder*skim*smoothstep(.52,.71,fold+.12*grit);
  }
+ // On cold basalt, sky reflections run across the tilted edges
+ // of the shelves. Keep the vertical, ash-filled cracks in shadow.
+ if(part==3 || part==1){
+   float bluff=smoothstep(1.82,3.34,q.y)*(1.-smoothstep(6.5,9.32,q.y));
+   vec3 facet=normalize(stone+.17*normal+.18*vec3(grit,rough-.5,detail-.5));
+   float sunward=max(0.,dot(facet,normalize(vec3(-.26,-.53,.89))));
+   float terrace=exp(-abs(facet.y+.63+.32*(rough-.5)+.1*grit)*31.);
+   float sky=smoothstep(.15,.9,-facet.y);
+   float shine=.38*terrace+.57*pow(sunward,16.)+.052*sky;
+   c*=1.-bluff*.53*(1.-sky);
+   c+=vec3(.78,.47,.28)*bluff*shine*(.18+.82*detail)*(.26+.74*sunward);
+ }
  // Incandescent dust lifts off the valley as the second cloud rolls in.
  float atmospheric=smoothstep(5.,15.,distance);
  float air=fieldAt(p*2.7);
@@ -685,7 +711,7 @@ void main(){
  c+=vec3(.048,.027,.016)*smoothstep(4.6,8.7,distance)*smoothstep(.13,.59,c.r);
  c=mix(c,haze,atmospheric*(.41-.19*smoothstep(.04,.54,embers)));
  float veil=smoothstep(3.9,8.2,q.y)*smoothstep(30.,75.,frame);
- c+=veil*vec3(.102,.066,.037)*(.36+.87*air)*(.41+.59*bank);
+ c+=veil*vec3(.059,.042,.03)*(.36+.87*air)*(.41+.59*bank);
  // Light, low-lying wisps collect in hollows. Confine them to the
  // basalt surface, away from the plinth and moving boots.
  float ashBed=smoothstep(3.3,5.9,distance)*(1.-smoothstep(5.8,9.4,distance));
@@ -808,6 +834,11 @@ export function pressureRidges(){
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const blocks=[]
  function add(x,z,r,h,stretch){
+   // Low sills break the current into separate tongues without
+   // blocking the hot throat where the two channels overlap.
+   const [main,mw,spill,sw]=channelProfile(z)
+   const dry=Math.min(Math.abs(x-main)-mw,Math.abs(x-spill)-sw)
+   if(z>3.1 && z<6.2 && dry<r+.06)h*=.56+.44*Math.min(1,Math.max(0,dry/r))
    blocks.push(x,z,r,.72+.39*rand(),-1.06+2.09*rand(),h,stretch,.66+.38*rand())
  }
  for(let i=0;i<640;i++){

@@ -229,21 +229,31 @@ void main(){
     // Runoff starts in three gaps in the near rim. Rivulets drift
     // apart as they descend the fluted apron.
     float channel=angle+.162-.025*sin(3.4*r)-.052*bend-.034*ripples;
+    // A broad bend at the break in slope sends the inner strand west.
+    float bendBack=smoothstep(1.34,1.89,r)*(1.-smoothstep(2.04,2.7,r));
+    channel+=.019*bendBack-.011*smoothstep(2.,2.65,r);
     float side=angle+.961-.045*sin(r*2.24)-.058*bend;
-    float fork=channel+.035+.017*smoothstep(1.8,2.34,r)-.04*ripples;
+    float fork=channel+.03+.035*smoothstep(1.7,2.33,r)-.05*ripples;
+    float split=channel-.016-.052*smoothstep(1.62,2.29,r)+.015*sin(6.2*r);
     float runout=smoothstep(128.+r*10.,139.+r*13.,frame)*(1.-smoothstep(2.55,3.39,r));
     float current=fbm(vec3(angle*15.,r*5.-t*flow*3.,2.));
     float crust=fbm(vec3(angle*61.,r*14.-t*flow*4.5,7.));
     float w=(.031+.032*current)*mix(1.,.28,smoothstep(1.25,2.12,r));
     float branch=angle+.23+.064*sin(2.58*r)-.051*bend-.06*ripples;
     float lobe=smoothstep(1.46,2.4,r)*(.58+.61*crust);
-    float stream=exp(-abs(channel)/w)+.86*exp(-abs(fork)/(.73*w));
+    float stream=exp(-abs(channel)/(.9*w))+.93*exp(-abs(fork)/(.56*w));
+    stream+=.91*exp(-abs(split)/(.57*w))*smoothstep(1.32,1.89,r);
+    float drip=channel+.129-.045*sin(4.7*r)+.071*bend-.08*ripples;
+    stream+=.49*exp(-abs(drip)/(.29*w))*smoothstep(1.3,1.7,r)*smoothstep(.32,.61,crust);
     stream+=lobe*(.41*exp(-abs(branch)/(.89*w))+.28*exp(-abs(channel+.05)/(.063+.05*crust)));
     float tongue=angle+.32-.066*ripples-.052*sin(2.1*r);
     float sheet=.91*exp(-abs(side)/(.6*w))+1.18*exp(-abs(channel-.49)/(.74*w))
                +.62*exp(-abs(channel-.46)/(.47*w))+.32*exp(-abs(tongue)/(.29*w));
+    float eastFork=channel-.63+.04*sin(2.1*r)-.072*ripples;
+    sheet+=.73*exp(-abs(eastFork)/(.42*w));
     float pulse=smoothstep(130.,157.,frame)*(1.-smoothstep(180.,231.,frame));
-    stream+=sheet*(.13+.52*pulse+.9*smoothstep(.4,.67,crust+1.16*ripples));
+    float bankRun=smoothstep(183.,211.,frame)*(1.-smoothstep(1.8,2.79,r));
+    stream+=sheet*(.13+.52*pulse+.24*bankRun+.9*smoothstep(.4,.67,crust+1.16*ripples));
     float spill=max(exp(-abs(side+.015)/.072),exp(-abs(channel-.51)/.085));
     stream+=spill*(.24+.43*pulse)*smoothstep(.41,.74,crust+ripples);
     // Filaments break into hot clinkers as the branches rejoin.
@@ -260,6 +270,8 @@ void main(){
     float surge=exp(-abs(frame-342.-r*6.)*.073)*smoothstep(331.,343.,frame);
     float fire=.29+.52*current+.61*crust+.6*filament-.47*skin;
     float flowHeat=fire*runout*min(1.08,stream)*(.5+energy)*cooling*(1.+.66*surge);
+    float collar=smoothstep(1.,1.36,r)*(1.-smoothstep(1.83,2.66,r));
+    flowHeat*=1.+.025*collar-.055*smoothstep(2.,2.9,r)-.116*smoothstep(310.,332.,frame);
     float flare=max(exp(-abs(frame-124.)*.054),exp(-abs(frame-343.)*.061)*smoothstep(330.,341.,frame));
     float glow=exp(-max(0.,r-.76)*2.45)*(.026+.63*flare)*(.62+.66*chips);
     float ridges=fbm(vec3(unitDir*14.,r*2.8));
@@ -279,7 +291,9 @@ void main(){
     float flash=smoothstep(111.,117.,frame)*(1.-smoothstep(146.,178.,frame));
     flash+=.51*smoothstep(331.,338.,frame)*(1.-.34*smoothstep(343.,360.,frame));
     float throat=exp(-abs(r-1.07)*2.22)*smoothstep(.15,.75,unitDir.y);
+    float hotWall=smoothstep(111.,120.,frame)*(1.-smoothstep(127.,173.,frame));
     c+=vec3(.59,.153,.018)*flash*throat*(.54+flutes);
+    c+=vec3(.27,.094,.026)*hotWall*throat*(.37+.63*chips);
     c+=vec3(.25,.07,.01)*flash*exp(-abs(r-1.12)*4.21)*(.66+chips);
     float discharge=smoothstep(110.,117.,frame)*(1.-smoothstep(150.,181.,frame));
     discharge+=.35*smoothstep(331.,338.,frame);
@@ -328,6 +342,22 @@ void main(){
     c+=vec3(.39,.071,.001)*rim*nearFace*lighting*(.66+.74*chips);
     float shoulder=smoothstep(.42,.93,-unitDir.x)*smoothstep(.97,1.55,r);
     c+=vec3(.113,.054,.024)*shoulder*(.35+key*.45)*lighting;
+    // Thick folds break across the radial ribs as the crust buckles.
+    float slope=smoothstep(.88,1.41,r);
+    float folds=fbm(vec3(unitDir*15.,r*8.+.9*flutes));
+    float bevel=smoothstep(.46,.69,folds+.23*(grain-.5));
+    float shadow=smoothstep(.51,.71,flutes+.34*(folds-.5));
+    float granite=slope*(1.-smoothstep(.16,.63,flowHeat));
+    c*=1.-granite*(.21+.14*shadow-.09*bevel)*(1.-.48*smoothstep(310.,340.,frame));
+    c+=vec3(.115,.063,.037)*granite*bevel*key;
+    float lipGlow=exp(-abs(r-1.04+.11*bend)*4.2);
+    float radiance=smoothstep(112.,118.,frame)*(1.-smoothstep(126.,149.,frame));
+    radiance+=.42*smoothstep(332.,342.,frame);
+    float lingering=smoothstep(164.,202.,frame);
+    c+=vec3(.47,.104,.014)*lipGlow*(.26*lingering+.36*radiance)*(.42+.68*chips);
+    c+=vec3(.12,.035,.004)*collar*spillLight*runout*(.36+.65*crust);
+    float rimFire=exp(-abs(r-.89)*5.6)*smoothstep(.18,.7,-unitDir.y);
+    c+=vec3(.43,.144,.026)*rimFire*(hotWall+.43*lingering)*(.61+.63*chips);
     float drift=fbm(vec3(p.xz*vec2(1.22,2.84)-vec2(.08*t*wind,.03*t),4.));
     float smoke=smoothstep(.34,.68,drift)*smoothstep(1.4,2.76,r);
     c+=vec3(.22,.092,.045)*smoke*(.19+.54*bankLight+.27*spillLight)*(.42+.46*flare);

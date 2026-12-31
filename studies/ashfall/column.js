@@ -57,13 +57,19 @@ void main(){
    vec3 streams=textureLod(turbulence,crossFlow*2.65+jet*.21+warp*.15-tangent*(.71*t),0.).rgb-.5;
    float fold=dot(warp,vec3(.93,.72,.35))+.49*ribs.y+.37*ribs.z;
    float turbulenceAge=smoothstep(.4,8.,a);
-   float roll=sin(a*1.19+.082*frame+3.*fold);
+   float billow=kind==0?smoothstep(5.,12.,a):0.;
+   float phase=a*1.19+.082*frame+3.*fold;
+   // Shear the broad vortices across the stream. Parcels on the shaded
+   // side roll at a different phase from the sunlit outer edge.
+   float twist=dot(r,vec3(.6,-.74,.25))*2.7+dot(warp,vec3(4.,-2.,3.));
+   float roll=sin(phase+billow*(twist+1.5*sin(.33*a+.03*frame)));
    // Convect larger rolls along the core, then curl their edges with
    // finer turbulence. Gas nearer the axis travels faster.
    float spread=kind==0?turbulenceAge:0.;
-   float eddy=sin(.83*a+.062*frame+3.7*fold+2.5*dot(r,warp));
+   float eddy=sin(.83*a+.062*frame+3.7*fold+2.5*dot(r,warp)+billow*(twist+1.9*sin(.24*a-.061*frame)));
    float swell=spread*(.082*eddy+.039*roll);
-   float envelope=.594-length(r+warp*(.48+.57*turbulenceAge))+.60*fold+.46*ribs.b+.29*streams.g+.061*roll+swell;
+   float envelope=.594-length(r+warp*(.48+.57*turbulenceAge+.18*billow))+.60*fold+.46*ribs.b+.29*streams.g+.061*roll+swell;
+   envelope+=billow*(-.042+.24*warp.y+.13*ribs.x+.05*streams.b);
    float back=smoothstep(.28,.78,r.x*.48-r.y*.72+.6*fold+.4*ribs.x);
    float cover=smoothstep(-.174,.224,envelope)*(1.-smoothstep(.64,.956,length(r)));
    if(cover<.002)continue;
@@ -75,12 +81,15 @@ void main(){
    if(kind==0){
      // Scattered furnace light rims the billows while their cooler
      // interiors stay dark. The light falls off into the sky.
-     float rim=1.-smoothstep(.012,.37,envelope+.054*eddy);
+     // In the mature column, integrated gas scatters along its surface.
+     // Let the broad folds carry this light through the darker eddies.
+     float rim=1.-smoothstep(-.018,.38,envelope+.038*eddy);
+     rim=mix(rim,1.-smoothstep(-.03,.44,envelope+.04*fold),billow*.72);
      float flank=dot(r,vec3(.37,-.82,-.23));
      float shaft=smoothstep(3.5,8.,a);
-     float entrained=smoothstep(.17,.77,flank+.31*fold+.53*ribs.y);
-     vec3 cool=vec3(.071,.032,.021)*(.7+.26*fold+.22*eddy);
-     cool+=vec3(.51,.31,.235)*rim*(.34+.49*entrained+.22*eddy);
+     float entrained=smoothstep(.07,.73,flank+.54*fold+.56*ribs.y+.28*warp.z);
+     vec3 cool=vec3(.065,.03,.019)*(.68+.29*fold+.14*eddy);
+     cool+=vec3(.56,.34,.25)*rim*(.44+.49*entrained+.10*eddy);
      smoke=mix(smoke,cool,.82*shaft*smoothstep(143.,162.,frame));
      smoke=mix(smoke,vec3(.028,.016,.014),.72*spread*shield);
      smoke+=spread*vec3(.159,.104,.082)*rim*(.71+.32*eddy+.29*fold)*(1.-.84*shaft*smoothstep(143.,162.,frame));
@@ -133,6 +142,7 @@ void main(){
    if(rising) density*=smoothstep(.5,3.5,age)*(1.-smoothstep(min(23.,frame-(kind==3?203.:181.)-4.),min(26.,frame-(kind==3?203.:181.)),age));
    density*=.38+.93*smoothstep(.3,2.1,a);
    if(kind==0){
+     density*=1.+billow*(.12+.17*fold);
      float nearTip=1.-smoothstep(.36,.68,lip);
      density*=1.-.96*nearTip;
      density*=1.-.43*smoothstep(168.,180.,frame)*(1.-smoothstep(2.,7.,a));
@@ -180,11 +190,13 @@ export function createColumn(api,field){
    if(points.length<3)return
    // Fair the carrier before sweeping it. A bend tighter than the
    // radius would fold the outside of the integrator through itself.
-   for(let pass=0;pass<9;pass++){
+   for(let pass=0;pass<(kind===0?24:9);pass++){
      let last=points[0][0]
      for(let i=1;i<points.length-1;i++){
        const current=points[i][0]
-       points[i][0]=current.map((x,j)=>(2*x+last[j]+points[i+1][0][j])*.25)
+       // Keep the short, bright inlet attached to the clast. Further
+       // along the wake the gas smooths out over a wider arc.
+       if(pass<9 || points[i][2]>6)points[i][0]=current.map((x,j)=>(2*x+last[j]+points[i+1][0][j])*.25)
        last=current
      }
    }
@@ -241,9 +253,11 @@ export function createColumn(api,field){
          +swell*(.054*sin(born*1.12+.085*age)+.026*cos(born*.76))
        // Older parcels rise unevenly as the column bends into the descent.
        const lag=Math.min(1,Math.max(0,(f-137)/19))*Math.min(1,Math.max(0,(age-6)/6))
-       const curlPhase=sin(1.15*born+.09*age)
-       q[1]-=lag*(.114+.104*curlPhase)
-       arc.push([q,radius*(1-lag*(.18-.13*curlPhase)),age])
+       const curlPhase=sin(1.15*born+.09*age+1.38*sin(.36*born)+.64*cos(.19*born))
+       q[0]+=lag*.039*sin(.72*born+.047*age)
+       q[2]+=lag*.035*cos(.55*born+.11*age)
+       q[1]-=lag*(.089+.042*curlPhase)
+       arc.push([q,radius*(1-lag*(.18-.052*curlPhase)),age])
      }
      tube(arc,0)
    }

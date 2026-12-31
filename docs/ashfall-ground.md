@@ -16,6 +16,14 @@ The east bank uses 622 instances of one closed 80-triangle rock. The blocks shar
 
 The rear orbit revealed a glowing line across the hillside. It occurred where the unsigned distance to the encircling stream blended into a negative distance to a channel. The shader now evaluates the ring independently, then blends the two light contributions over the transition. Inspect a reverse view at yaw 1.6 and pitch 0.23 radians on frames 0 and 280 after changing the beds.
 
+## Bank heights and molten seams
+
+The closer fork turns west sooner at stations 2.62 to 3.46 m. Lower the blocks within a radius plus 60 mm of either channel, keeping their feet buried. This exposes hot seams in the narrowing gap between the banks. Reflected skylight catches the upward-facing bevels of the dark rock. Breakouts follow the distance to the primary channel and the same noise field as the glassy crust. They stay attached to the bank in an orbit.
+
+To reproduce the adjustment, compare the terrain map to the guide at several distances before increasing the heat. A hot guide pixel on a solid block suggests checking the bank profile first. A hot pixel over an exposed bed may need a brighter liquid lip. Compare against the previous release with the same ash settings. A broad boost lit the protected pool and raised the lava-field RGB error from 8.39% to 8.81% on the 20 development frames. We rejected it. The [current measurements](ashfall-tripo.md#comparison) include the rebaked wind and all 361 frames.
+
+After changing the beds, rerun orbit-clearance.mjs, seat-spall.mjs and check-melt.mjs from tools/ashfall. Rebuild both valley wind files as described in the [ash notes](ashfall-air.md).
+
 ## River and crust
 
 At frame 8 follow the spill behind the pack. The secondary channel passes about 1.55 m east of the valley axis at station 5.82 m. The old alignment was 2.51 m east. At frames 103 and 275 the nearer fork opens toward the viewer, leaving a darker island between the branches. Both paths cut into the same radial mesh. Twelve taller outcrops break up the far bend. The current lighting picks out their upper faces through the ash while the banks cast darker bands along the edges of the flow.

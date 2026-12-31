@@ -4,6 +4,18 @@ The supplied reference contains 32 kHz stereo AAC. The gallery uses its decoded 
 
 The source peaks at 1.027917 in floating point. Nine of 962,666 channel samples exceed full scale. PCM16 saturates those samples, giving a peak absolute error of 0.0279174. The RMS of the sample differences divided by the source RMS is **0.04261837%** across both channels. The track keeps its original gain and timing.
 
+## Draw timing against the audio clock
+
+Run [cadence.py](../tools/ashfall/cadence.py) in Chrome with the gallery's sound enabled. Choose a private output folder outside the checkout. Run each device profile separately.
+
+~~~powershell
+python tools/ashfall/cadence.py "$review/clock" --site $site --profile workstation --loops 2
+~~~
+
+The probe wraps the stage module in the test browser. It records the time that each draw returns, counts WebGL calls on the film canvas and estimates the audio phase from the active loop and getOutputTimestamp. It ignores the initial loop. Each subsequent loop should submit all 361 exposures, with the audio phase at the return of frame 181 within one frame of 181/24 seconds. Positive phase means the audio clock is ahead. Inspect the maximum gap as well as mean rate. Report skipped exposures separately from timing jitter.
+
+The result measures CPU submissions and an estimated clock. It cannot verify display scanout, acoustic output or the onset of a specific sound in the recording. Phone and tablet profiles emulate viewport size and input in desktop Chrome.
+
 ## Local verification
 
 Run the following from the project root with FFmpeg, NumPy and Playwright Chromium installed and the local site serving port 8264.

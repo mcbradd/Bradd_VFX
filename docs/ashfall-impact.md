@@ -30,6 +30,20 @@ The [melt pass](../studies/ashfall/melt.js) builds one indexed mesh. Twenty-five
 
 The shot clock and fixed seeds control the effect. The paths are authored. Fragments move independently after separation and can overlap. The mesh does not conserve melt volume, trace heat transfer through the glazing or feed the ash velocities back into the trajectory. If the frame moves, resample all drain heights and the sill, rerun the launch solver, rebake both wind fields and check the camera sweep.
 
+## Measuring the approach
+
+Use the private 1280 × 704 PNG sequences. Run the [profile](../tools/ashfall/impact_profile.py) alongside landmarks.py. The area of the hot tip can agree while the jet arrives too far behind the stone in screen space.
+
+~~~powershell
+python tools/ashfall/impact_profile.py $frames $captures > "$review/approach.json"
+~~~
+
+At frames 120–180, locate the bright tip independently in each image, then divide the distance between centroids by the apparent stone diameter from the original flight measurements. This reports the position of the luminous gas. The projected stone size is approximate. The test fails for a missing tip or a mean offset of at least 8% of that diameter. A reference self-comparison gave zero error. The previous take measured 19.37% and this take measures 18.83%. Peak error is 51.32% at 180. Watch the final five exposures in motion.
+
+The glass probe counts green-channel values above 148 at the original cue. It includes warm debris. It found 623 pixels at 182 against 96 in the guide and zero at 198 against 27. The altered molten breakup contributes to this difference. Keep the ten angular ricochets separate from the liquid sheet.
+
+In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Smoothing the entire sweep disturbed flame attachment and raised the mean area error to 7.29%. Restricting the smoothing brought it back to 1.83%.
+
 ## Regression checks
 
 Run from the Pages checkout with Node 24.16.0. Follow the [capture and encoding steps](ashfall-tripo.md#rebuild) for paired intact images, alternate cameras, playback modes and video. Keep the supplied reference and overlays private.

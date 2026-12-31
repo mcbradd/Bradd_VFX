@@ -272,6 +272,13 @@ void main(){
    ash=mix(ash,vec3(1.12,0.5,.067),inner);
    alpha*=1.-0.69*inner;
  }
+ // Accumulated soot veils pale flakes away from direct furnace
+ // light. Leave lofted powder and hot debris lit from within.
+ if(!dark && !puff){
+   float soot=smoothstep(60.,136.,frame)*(1.-smoothstep(222.,287.,frame));
+   float shadow=soot*(1.-smoothstep(.075,.58,heat));
+   ash*=1.-shadow*vec3(.31,.33,.34);
+ }
  if(pass==2)ash=ash*1.18+vec3(.14,.122,.099);
  pigment=vec4(ash,alpha);
 }`
@@ -386,7 +393,7 @@ void main(){
 }`
 
 async function getWind(file){
- const version=file==='ash'?5:3
+ const version=file==='ash'?5:4
  // Native gzip streams on modern browsers. A prepacked file has its own
  // suffix so a CDN does not mistake it for an HTTP content encoding.
  if(typeof DecompressionStream==='function'){

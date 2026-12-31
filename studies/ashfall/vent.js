@@ -138,6 +138,12 @@ void main(){
   float alpha=kind.y*edge*cutoff;
   if(core>.5) alpha*=smoothstep(.09,.72,face+.58*(sheet-.5));
   alpha*=mix(smoothstep(.01,.45,body)*(.14+.86*melt),smoothstep(.01,.98,face),core);
+  // The fresh gas at the mouth lights the inner faces of the sheets.
+  float burst=smoothstep(112.,119.,frame)*(1.-smoothstep(129.,157.,frame));
+  burst+=.66*smoothstep(332.,339.,frame)*(1.-smoothstep(344.,359.,frame));
+  float base=burst*(1.-smoothstep(.23,.81,rise));
+  c=mix(c,vec3(1.,.97,.65),.35*base*smoothstep(.15,.79,body));
+  alpha*=1.+.45*base*(1.-alpha);
   color=vec4(c,alpha);
 }
 `;
