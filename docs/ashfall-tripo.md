@@ -436,3 +436,11 @@ Run `python tools/ashfall/tripo/brace_motion.py <installer-frames> <capture-fold
 | Helmet fitting mean displacement error | 6.24 | 3.16 |
 
 The glove ends 1.77 pixels from the reference displacement. The upper glove starts more upright than in the clip. The comparison measures travel, so check the spread and release by eye too. Across the first 72 frames the mean RGB difference from the installation clip increased from 12.02 to 12.12 percent. This change favors motion. The rig and all six sole holds are unchanged.
+
+### Upper glove lift and second contact
+
+In First_Three_Seconds the right glove starts in contact, separates visibly, then turns upright for the push. This supersedes the continuous upper hold described above. The left hand carries the rail through frame 36. Measure the right pads at frame 0 and again from 16 through 33. Reset their material point origins on landing. Check the intervening gaps for a single smooth positive arc. The glass and fingertip shadows share the pose palette.
+
+The raised hand turns from 51.34 to 79.34 degrees in the pane basis. The wrist lifts 70 mm along the pane normal and the fingers curl separately. The closest point on the glove clears 63.66 mm at frame 8. The two cubic segments on each side of the apex meet at continuous velocity and acceleration. Peak wrist jerk over the lift and landing is 2.98 mm per frame cubed at 24 Hz. Run stance.py and validate.py to measure the distinct lift and hold intervals. Check the film view at 0, 4, 8, 12 and 16 with check_contact.py.
+
+Against 1131282 the pose changes affect only frames 0 through 15. The leg and pelvis matrices match throughout. Blender reconstruction across all 361 poses differs from the source palette by at most 0.003 mm at the vertices. The mean absolute RGB difference in the upper glove crop (x 255 to 534, y 68 to 323, 1280 by 704, frames 0 through 16) falls from 12.01 to 11.28 percent against the installation clip. The reference hand still appears more edge-on during the lift.

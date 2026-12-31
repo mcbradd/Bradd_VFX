@@ -483,6 +483,18 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             pivot=np.array([-1280.,1597.,940.])
             palmTarget=pivot+offset+panel@(ux*U+uy*Y+depth*N)
             lift=ramp(frame,release,release+(7 if s>0 else 9))
+            # The rail carries the pane while the upper glove lifts,
+            # turns and lands again. Keep the arc in the moving pane basis.
+            roll=air=0.
+            if s<0 and frame<16:
+                t=frame/16
+                roll=1-t**3*(10-15*t+6*t*t)
+                # A symmetric cubic lift joins both holds at zero normal
+                # speed and acceleration. Match zero speed at the apex.
+                phase=min(frame,16-frame)
+                split=8*(1-1/np.sqrt(2))
+                air=(phase**3-2*max(0,phase-split)**3)/(512-2*(8-split)**3)
+                palmTarget+=panel@(roll*(-27*U-34*Y)+air*(70*N+9*U))
             palmTarget+=N*lift*(86 if s>0 else 107)-Y*lift*34
             wrist=(1-free)*palmTarget+free*wrist
             if s<0:
@@ -520,7 +532,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 if s>0 else [[-.896617,.422104,.133814],[-.437369,-.891416,-.118687],[.069186,-.164943,.983874]])
             # Brace the rail with the lower cuff and turn the high
             # glove upright against the glass. Both follow panel pitch.
-            held=panel@turn(N,23 if s>0 else -17)@Rotation.from_matrix(gripBasis).as_matrix()
+            held=panel@turn(N,23 if s>0 else -17+28*roll)@Rotation.from_matrix(gripBasis).as_matrix()
             # Ease the wrist into the free swing independently of the elbow.
             if s<0 and frame<60:
                 # Aim for the relaxed orientation before the elbow unwinds.
@@ -571,6 +583,10 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                         if level==1:
                             fanFit=(-5,-.75,2.25,5,0) if s>0 else (-8,-2,3,10,-8)
                             r=turn(hand@X,fanFit[finger]*load)@r
+                        # Relax the distal pads in flight, most at the little finger.
+                        if air:
+                            curlAir=(5,7,10,13,5)[finger]*air
+                            r=turn(hand@Z,curlAir*(.3,.55,.15)[level-1])@r
                     put(name,r,transform(out[parent],loc(name)))
         frames.append(out)
     if draft:

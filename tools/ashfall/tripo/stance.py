@@ -38,8 +38,11 @@ def evaluate(path):
         step=angle(pole[1:],pole[:-1])
         upper,elbow,hand=[point(side+n) for n in ('Arm','ForeArm','Hand')]
         # Isolate the lift through seating. The two intermediate marks
-        # should carry momentum even though the glove is fixed to glass.
+        # should carry momentum during the continuous rail hold.
         lift=hand[:27]*1000
+        if side=='Right':
+            metrics['RegripJerk']=float(np.linalg.norm(np.diff(lift[:19],3,axis=0),axis=1).max())
+            lift=lift[16:]
         metrics[side+'LiftJerk']=float(np.linalg.norm(np.diff(lift,3,axis=0),axis=1).max())
         release=36 if side=='Left' else 33
         metrics[side+'DropAt42']=float(1000*(hand[42,1]-hand[release,1]))
@@ -71,6 +74,11 @@ def evaluate(path):
         ray=tip[26]-hand[26]
         tangent=unit(np.array([[.31,0.,.951]]))[0]
         metrics[side+'PaneAngle']=float(np.degrees(np.arctan2(-ray[1],-ray@tangent)))
+        if side=='Right':
+            # Rotate the fingertip ray back into the tilted pane basis.
+            from performance import window_pose
+            ray0=window_pose(0)[0].T@((tip[0]-hand[0])*[1,-1,-1])
+            metrics['InitialPressAngle']=float(np.degrees(np.arctan2(ray0[1],-ray0@(tangent*[1,-1,-1]))))
         wrist=angle(hand-elbow,middle-hand)
         metrics[side+'Wrist']=bend_stats(wrist)
         metrics[side+'Release']=bend_stats(wrist[33:65])
@@ -132,6 +140,8 @@ if __name__=='__main__':
     # the arm begin to straighten as the pane reaches the seal.
     start,mid,press,seat=report['LeftPressFlexion']
     assert 38 < start < mid < 70 and start+10 < press < 72 and 40 < seat < press
+    assert 49 < report['InitialPressAngle'] < 54
+    assert report['RegripJerk']<3.1
     assert -11 < report['LeftPaneAngle'] < -4
     assert 76 < report['RightPaneAngle'] < 83
     # The high hand drops first as the lower glove braces the rail.

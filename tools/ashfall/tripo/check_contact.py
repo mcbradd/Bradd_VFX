@@ -25,7 +25,7 @@ def check(site, output):
         normal, _ = page_for(browser, site, errors)
         control, _ = page_for(browser, site, errors, hatch_control=remove_contact)
         held = None
-        for frame in (0, 26, 33, 36, 39, 42, 48, 54, 36):
+        for frame in (0, 4, 8, 12, 16, 26, 33, 36, 39, 42, 48, 54, 36):
             image = capture(normal, output / f'{frame}.png', frame)
             flat = capture(control, output / f'{frame}-control.png', frame)
             delta = flat.astype(np.int16) - image

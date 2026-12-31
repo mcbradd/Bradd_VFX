@@ -115,6 +115,7 @@ def validate(low):
     peak=np.zeros(len(rest))
     # Check the deformed pads and tread, not just the end effector.
     withdrawal={}
+    regrip=[]
     pads={}
     contacts={}
     slip={}
@@ -206,6 +207,12 @@ def validate(low):
                     withdrawal[hand]=min(withdrawal.get(hand,(np.inf,0)),(closest_pad,frame))
                 continue
             assert np.isfinite(closest_pad) and closest_pad>0,(hand,frame,closest_pad)
+            # The right hand unloads once, then lands in a new place.
+            # Check clearance on every exposure, including the airborne arc.
+            if hand=='RightHand' and frame<=16:
+                regrip.append(closest_pad)
+                if 0<frame<16:
+                    continue
             if frame<=off:
                 assert zone[gap.argmin()]==int(hand=='RightHand'),(hand,frame,zone[gap.argmin()])
                 holds.setdefault(hand,[]).append(closest_pad)
@@ -219,7 +226,7 @@ def validate(low):
                     part=int(hand=='RightHand' or digit=='Thumb')
                     rotation,offset=panel
                     center=offset+np.array([-1280.,1597.,940.])
-                    if frame==0:
+                    if frame==0 or (hand=='RightHand' and frame==16):
                         contacts[key]=(nearest,rotation.T@(p[mask][nearest]-center))
                     fixed,origin=contacts[key]
                     assert zone[nearest]==zone[fixed]==part,(key,frame)
@@ -228,6 +235,8 @@ def validate(low):
                     assert slip[key]<.1,(key,frame,slip[key])
                     pads.setdefault(hand+digit,[]).append(float(gap[nearest]))
             if frame>=off:releases.setdefault(hand,[]).append(closest_pad)
+    assert len(regrip)==17 and 60<regrip[8]<68,regrip
+    assert min(np.diff(regrip[:9]))>0 and max(np.diff(regrip[8:]))<0,regrip
     assert len(withdrawal)==2
     for hand,path in releases.items():
         assert len(path)==6 and min(np.diff(path))>0,(hand,path)
@@ -255,7 +264,7 @@ def validate(low):
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
         joint_motion=joint_motion(names,local,stream),
-        pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
+        regrip_mm=regrip,pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
         lift_clearance_mm_frame=lift,release_clearance_mm_frame=peel,tracking_clearance_mm_frame=tracking,
         opening_margin_px_frame=margins,retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
         withdrawal_mm_frame=withdrawal,
