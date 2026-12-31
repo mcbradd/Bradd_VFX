@@ -1,3 +1,4 @@
+import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
 import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
 
@@ -410,6 +411,21 @@ void main(){
    float film=puff?.079+.072*churn:.37+.24*edge;
    alpha=film*opacity*floorFade*appear*depthFade*budget*(.49+.54*streak+.42*churn);
  }
+ // The suit shadows airborne powder. Keep the scattering brighter
+ // at the edges of a gust and let hot grains emit their own light.
+ if(pass!=2 && p.y<-.12 && p.y> -2.4){
+   vec3 body=emission(int(frame),7);
+   vec3 hood=emission(int(frame),9);
+   vec3 axis=hood-body;
+   vec3 nearest=body+axis*clamp(dot(p-body,axis)/max(.001,dot(axis,axis)),-1.45,1.);
+   vec3 toSuit=nearest-p;
+   vec3 sunDir=normalize(vec3(.46,-.26,.85));
+   float reach=clamp(dot(toSuit,sunDir),0.,1.3);
+   float shade=1.-smoothstep(.17,.59+.19*reach,length(toSuit-sunDir*reach));
+   shade*=1.-smoothstep(.36,1.48,length(toSuit));
+   shade*=1.-smoothstep(.045,.39,heat);
+   ash*=1.-vec3(.64,.67,.69)*shade;
+ }
  if(pass==2)ash=ash*1.18+vec3(.14,.122,.099);
  pigment=vec4(ash,alpha);
 }`
@@ -818,6 +834,7 @@ export async function prepareAir(api,field){
  const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'11':'19'))
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91)])
  if(!gl.isTexture(field))throw Error('Context changed while preparing ash')
+ const smoke=smokeTracks(jobs[0])
  const local=upload(gl,jobs[0],6,6),valley=upload(gl,jobs[1],5,4)
  const surface=gl.createFramebuffer(),layer=gl.createFramebuffer()
  const color=texture2D(gl,gl.LINEAR),depth=texture2D(gl,gl.NEAREST),mist=texture2D(gl,gl.LINEAR)
@@ -836,6 +853,7 @@ export async function prepareAir(api,field){
  }
  function begin(s,operator){
    if(s.pass===1||s.pass===4||!gl.drawingBufferWidth||!gl.drawingBufferHeight)return
+   s.smoke=smoke
    if(!sources){
      sources=emitters(gl,operator)
      gl.bindTexture(gl.TEXTURE_2D,null)

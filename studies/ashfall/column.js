@@ -1,4 +1,5 @@
-import {flightPoint,panePoint} from './flight-world.js?v=64508'
+import {smokeRings} from './impact-smoke.js?v=1'
+import {flightPoint} from './flight-world.js?v=64508'
 
 // Continuous sweep through the gas centres. Each ring provides the local
 // tangent, radius and age for a short ray integral through the hot column.
@@ -41,7 +42,7 @@ void main(){
  float tr=1.;
  vec3 sum=vec3(0.);
  float retire=kind==0?1.-smoothstep(200.,222.,frame):
-              kind==1?1.-smoothstep(211.,241.,frame):
+              kind==1?1.-smoothstep(203.,226.,frame):
               kind==2?1.-smoothstep(194.,237.,frame):1.-smoothstep(231.,295.,frame);
  for(int i=0;i<STEPS;i++){
    float d=(float(i)+.5)*stepT;
@@ -59,9 +60,9 @@ void main(){
    vec3 streams=textureLod(turbulence,crossFlow*2.65+jet*.21+warp*.15-tangent*(.71*t),0.).rgb-.5;
    float fold=dot(warp,vec3(.93,.72,.35))+.49*ribs.y+.37*ribs.z;
    float turbulenceAge=smoothstep(.4,8.,a);
-   float billow=kind==0?smoothstep(5.,12.,a):0.;
+   float billow=smoothstep(5.,12.,a);
    float born=frame-a;
-   float diffuse=kind==0?smoothstep(5.,24.,a):0.;
+   float diffuse=smoothstep(5.,24.,a);
    // Keep folds on their parcel as the gas ages, then progressively
    // erode the cross section. No fixed-opacity core down the old path.
    float phase=mix(a*1.19+.082*frame,.89*born+.114*a,diffuse)+3.*fold;
@@ -165,7 +166,17 @@ void main(){
      density*=1.-.43*smoothstep(168.,180.,frame)*(1.-smoothstep(2.,7.,a));
      density*=smoothstep(.85,5.2,frame-a-111.);
      density*=smoothstep(.14,.238,lip);
-   }else if(kind==1)density*=smoothstep(.091,.186,lip);
+   }else{
+     // Growing eddies dilute the same soot mass. Fade at the ends
+     // of the advected segment, independent of camera orientation.
+     float scale=1.+(kind==1?.087:.049)*age;
+     float breakup=mix(1.,.15+1.1*shred,smoothstep(2.,15.,age));
+     density*=breakup/(scale*scale);
+     if(kind==1){
+       density*=smoothstep(.091,.186,lip)*(1.-smoothstep(14.,26.,age));
+       density*=smoothstep(0.,4.,203.-born);
+     }
+   }
    density*=mix(.82,1.18,turbulenceAge);
    float lost=tr*(1.-exp(-stepT*density));
    sum+=lost*mix(smoke,fire,clamp(luminous,0.,1.));
@@ -283,33 +294,9 @@ export function createColumn(api,field){
      tube(arc,0)
    }
    if(f>=181){
-     // The newly exposed melt smokes independently of the sheared-off
-     // approach plume. A thin wisp follows the freshly torn stone.
-     if(f<241){
-       const plume=[]
-       for(let i=0;i<=Math.min(f-181,26);i++){
-         const q=flightPoint(zero,f-i)
-         q[0]+=.022*i+.016*sin(i*.24+.14*f)
-         q[1]-=.037*i+.06
-         q[2]+=.019*i
-         plume.push([q,.064+.0029*i,i])
-       }
-       tube(plume,1)
-     }
-     for(let kind=2;kind<=3;kind++){
-       const birth=kind===2?181:203
-       if(f<birth||kind===2&&f>=237)continue
-       const origin=kind===2?panePoint:flightPoint(zero,birth)
-       const puff=[]
-       for(let j=0;j<=Math.min(28,f-birth);j++){
-         const w=j/28
-         const q=[origin[0]+.113+w*(.148+.054*sin(.27*j+.17*f)),
-           origin[1]+(kind===2?.21:.054)-.049*j,
-           origin[2]-.083+w*(.22+.068*sin(.22*j-.11*f))]
-         puff.push([q,.124+.14*w,j])
-       }
-       tube(puff,kind)
-     }
+     // The falling fragment stops feeding its wake when it hits
+     // the floor. The two deposits keep venting independently.
+     for(let kind=1;kind<=3;kind++)tube(smokeRings(s.smoke,kind,f),kind)
    }
    gl.depthMask(true)
    gl.blendFunc(gl.ONE,gl.ZERO)

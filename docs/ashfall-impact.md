@@ -113,3 +113,9 @@ Run `python tools/ashfall/flight_overlay.py REFERENCE CAPTURE OUTPUT` with both 
 The hot pocket uses 24 Hz radius keys. For each new render, flight.csv gives the measured area ratio raised to 0.35 as a suggested radius multiplier, limited to 0.70–1.38. For the current tuning, bound the cumulative change from the previous release to that same range. Measure again after each change and retain the closest area per exposure over three passes. Review the composite separately for displacement and discontinuities. The later descent has the largest offset, reaching 88.63 px on frame 179. Avoid shifting the physical contact point to compensate for framing.
 
 For the approach, recover the front crust depth from the changing distance scale before accumulating ash light. Compare 130, 143, 148, 153 and 159. The fissures should remain distinct as the rock leaves the distant plume. Check orbit views for darkening beyond the silhouette. On the pane, the same asymmetric displacement applies to each broken layer and its matching edge faces. The gasket remains fixed.
+
+### Impact wake and actor visibility
+
+Track each smoke sample through the baked ash field from its emission time. The falling fragment stops emitting on landing. The wall and floor retain their own cooling schedules. The renderer can smooth the ring positions without writing back to the tracks. The suit shades airborne powder using the animated head and torso positions.
+
+Run `node tools/ashfall/check-impact-smoke.mjs` to test reverse seeks, repeat construction, clearance and step bounds. The 361-frame take used 86,868 bytes of track data and checked 4,913 samples. Inspect frame 214 from the film camera for a vertical streak through the helmet, then orbit to check the remaining smoke along the wall. The original glove mask and release timing still disagree with the later installation direction. Full-frame mean RGB error measured 9.545 percent against the original, above the 8 percent target.
