@@ -3,9 +3,16 @@
 export const seating=`
 vec3 paneSeat(vec3 q){
  if(frame>=26.)return q;
- vec3 k=mix(vec3(.46,.27,18.),vec3(.25,.205,10.),smoothstep(0.,10.,frame));
- k=mix(k,vec3(.042,.065,2.),smoothstep(10.,20.,frame));
- k*=1.-smoothstep(20.,26.,frame);
+ // Clamped lift_curve in tripo/performance.py, in metres and
+ // degrees. Interior tangents keep the load moving through both marks.
+ vec3 a0=vec3(.46,.27,18.), a1=vec3(.25,.205,10.), a2=vec3(.042,.065,2.);
+ vec3 v1=vec3(-.02810163934,-.01140163934,-1.059016393);
+ vec3 v2=vec3(-.01299344262,-.01589344262,-.563934426);
+ float t=frame<10.?frame*.1:frame<20.?(frame-10.)*.1:(frame-20.)/6.;
+ float u=1.-t, w=t*t*(3.-2.*t);
+ vec3 k=frame<10.?mix(a0,a1,w)-10.*t*t*u*v1:
+        frame<20.?mix(a1,a2,w)+10.*t*u*(u*v1-t*v2):
+                  (1.-w)*a2+6.*t*u*u*v2;
  float a=radians(k.z), c=cos(a), s=sin(a);
  vec2 yz=mat2(c,s,-s,c)*vec2(q.y-1.597,q.z);
  return vec3(q.x,yz.x+1.597-k.x,yz.y+k.y);

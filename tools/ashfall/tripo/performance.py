@@ -2,7 +2,7 @@
 from inputs import HERE, np, Rotation, json
 import subprocess
 from weights import STATIONS, ramp
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.ndimage import gaussian_filter1d
 
 I=np.eye(3)
@@ -49,12 +49,13 @@ def palm(j,k):
 BRACE={'Index':(7.2,0.22),'Middle':(7.6,0.6),'Ring':(8.4,-0.45),'Pinky':(8.5,-2.24)}
 PRESS={'Index':(15.3,1.725),'Middle':(15.3,.575),'Ring':(15.3,-.575),'Pinky':(15.3,-1.725)}
 
+# Lift continuously through the intermediate marks. Only the opening
+# hold and latch are stationary. Match paneSeat in fittings.js.
+lift_curve=CubicSpline([0,10,20,26],[[460,270,18],[250,205,10],[42,65,2],[0,0,0]],
+                       bc_type='clamped')
+
 def window_pose(frame):
-    # Translation and pitch of the carried panel about the centre of the opening.
-    pose=np.array([460,270,18])*(1-ramp(frame,0,10))
-    pose+=np.array([250,205,10])*(ramp(frame,0,10)-ramp(frame,10,20))
-    pose+=np.array([42,65,2])*(ramp(frame,10,20)-ramp(frame,20,26))
-    drop,depth,pitch=pose
+    drop,depth,pitch=lift_curve(frame) if frame<26 else (0.,0.,0.)
     return turn(U,pitch),N*depth-Y*drop
 
 def motion(suit,names,parents,joints,bones,weights,targets=None):
@@ -104,6 +105,11 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         roll=4*phase*(1-phase)*(13-20*phase)
         return p+Y*height,spin(r0,r1,.32*a+.68*b)@turn(X,roll)
     # Move off the working boot and settle between the two new contacts.
+    # Settle into each contact, rising gently as the trailing boot
+    # clears. Millimetre offsets fitted to both knee flexion curves
+    # together. Keep the held poses and every ankle target unchanged.
+    transfer=CubicSpline([39,44,52,62,69,78,86,88,95,101],
+                         [0,4,-9,3,-6,4,-10,-11,4,0],bc_type='clamped')
     retreat=PchipInterpolator([39,46,53,60,67,72,78,85,90,96,105],
         [[-685,1007,1065],[-680,976,1043],[-568,958,892],[-501,971,749],
          [-485,966,549],[-449,962,420],[-371,923,286],[-269,952,138],
@@ -179,6 +185,8 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         root+=ramp(frame,185,207)*np.array([-.52*(root[0]+230),0,-.84*root[2]])
         if draft:targets['root'].append(root.copy())
         else:root=targets['root'][frame].copy()
+        if not draft and 39<frame<101:
+            root[1]+=transfer(frame)
         # Both links must reach their contact without pulling a sole
         # off the ground. Lower the pelvis smoothly at full extension.
         for side in ('Left','Right'):

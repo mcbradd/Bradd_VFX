@@ -8,6 +8,10 @@ Keep both hands inside the opening shot, including the bottom edge of the near g
 
 The first twelve lens controls in [stage-space.js](../studies/ashfall/stage-space.js) follow the lift before easing out. Evaluate the uniform cubic spline at every integer frame from 0 to 125. Compared with 81ee314, peak anchor travel increases from 22.13 to 24.77 mm per frame, while peak second difference falls from 1.42 to 0.82 mm per frame squared. Peak pan step falls from 0.40° to 0.24°. These measure the authored camera path only. The lens matches the previous path from 120 through 360. Run `node tools/ashfall/orbit-clearance.mjs` after any move.
 
+Keep momentum through frames 10 and 20. A clamped cubic spline in `performance.py` hits both marks and seats at 26. The Hermite form in `fittings.js` uses the same derivatives in metres and degrees per frame. After a timing edit, run [check_seating.py](../tools/ashfall/tripo/check_seating.py) with Playwright and Chrome installed. It collects WebGL vertex results for four points per quarter frame through release and rejects mismatches above 0.01 mm. Also run the skin and stance checks. Compared with ed67d90, the largest third difference in world wrist position during frames 0–26 dropped from 11.68 to 0.98 mm per frame cubed. This measures the hand trajectory, separate from contact error.
+
+During the four steps, use the pelvis height curve before the leg reach limit. The low points absorb load during double support. Retain the exact ankle paths. The largest knee flexion change per exposure fell from 5.43° to 4.90° on the left and from 4.68° to 3.70° on the right. Check the final transfer around 86–90 in orbit.
+
 The opening follows the installation in Habitat.mp4. Start the loose pressure cartridge 460 mm below the reveal, 270 mm out and tipped 18 degrees. Lift and seat all three layers together. Two mechanical contacts from First_Three_Seconds.mp4 land at exposures 26 and 29. Release the gloves on separate clocks. The eruption draws on the radial burst near seven seconds in Habitat.mp4. Retain the first eruption cue from Ashfall_Source.mp4 at 111. The blast starts at the crater while the worker’s hands are down.
 
 The new lab shell and moving bezel use two text-prompted Tripo high detail masters, kept privately alongside the separate Smart Low Poly exports. The packed module has 19,291 triangles and the bezel has 11,924. The glazing, fracture and seal remain independent geometry. Run Blender 5.2 in background mode with [unpack_lab.py](../tools/ashfall/unpack_lab.py) and pass each realtime GLB after --. Run [pack_lab.py](../tools/ashfall/pack_lab.py) with the resulting NPZ and either module or bezel. Keep the image extracts next to the NPZ. Review the materials and silhouette from the roof and side in addition to the opening view.
@@ -61,6 +65,7 @@ python tools/ashfall/tripo/transfer.py $low $high $orm
 python tools/ashfall/tripo/build.py $low $orm
 python tools/ashfall/tripo/validate.py $low
 python tools/ashfall/tripo/stance.py
+python tools/ashfall/tripo/check_seating.py
 python tools/ashfall/tripo/footprints.py
 python tools/ashfall/pack-operator.py
 python tools/ashfall/pack_take.py

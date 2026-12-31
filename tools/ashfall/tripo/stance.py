@@ -37,6 +37,10 @@ def evaluate(path):
         flex=angle(knee-hip,ankle-knee)
         step=angle(pole[1:],pole[:-1])
         upper,elbow,hand=[point(side+n) for n in ('Arm','ForeArm','Hand')]
+        # Isolate the lift through seating. The two intermediate marks
+        # should carry momentum even though the glove is fixed to glass.
+        lift=hand[:27]*1000
+        metrics[side+'LiftJerk']=float(np.linalg.norm(np.diff(lift,3,axis=0),axis=1).max())
         metrics[side+'Elbow']=bend_stats(angle(elbow-upper,hand-elbow))
         metrics[side+'Knee']=bend_stats(flex)
         # The angle from forearm to middle metacarpal exposes wrist
@@ -84,8 +88,9 @@ if __name__=='__main__':
         assert 5<m['flex_min_deg']<m['flex_max_deg']<85
         assert m['largest_pole_step_deg']<10
         assert m['last_moving_frame']<=100
+        assert report[side+'LiftJerk'] < 1.2,side
         knee=report[side+'Knee']
-        assert knee['peak_step']<6 and knee['peak_change']<4,(side,knee)
+        assert knee['peak_step']<5.1 and knee['peak_change']<3,(side,knee)
         assert report[side+'Wrist']['max_deg']<70
         assert report[side+'Release']['max_deg']<55
         assert report[side+'GloveStep']<11
