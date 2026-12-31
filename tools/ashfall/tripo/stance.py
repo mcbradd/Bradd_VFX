@@ -41,6 +41,11 @@ def evaluate(path):
         # should carry momentum even though the glove is fixed to glass.
         lift=hand[:27]*1000
         metrics[side+'LiftJerk']=float(np.linalg.norm(np.diff(lift,3,axis=0),axis=1).max())
+        release=36 if side=='Left' else 33
+        metrics[side+'DropAt42']=float(1000*(hand[42,1]-hand[release,1]))
+        for label,joint in [('Wrist',hand),('Elbow',elbow)]:
+            peak=np.linalg.norm(np.diff(joint[30:72]*1000,3,axis=0),axis=1).max()
+            metrics[side+label+'PeelJerk']=float(peak)
         metrics[side+'Elbow']=bend_stats(angle(elbow-upper,hand-elbow))
         metrics[side+'Knee']=bend_stats(flex)
         # Include planted samples around each swing so an abrupt
@@ -87,6 +92,8 @@ if __name__=='__main__':
     if len(sys.argv)>1:print('Comparison',evaluate(sys.argv[1]))
     print('Delivered',report)
     assert not report['unsupported_intervals']
+    # The high hand drops first as the lower glove braces the rail.
+    assert report['RightDropAt42']-report['LeftDropAt42']>140
     for side in ['Left','Right']:
         m=report[side]
         assert m['max_bend_to_toe_deg']<16
@@ -101,6 +108,8 @@ if __name__=='__main__':
         assert report[side+'Wrist']['max_deg']<70
         assert report[side+'Release']['max_deg']<55
         assert report[side+'GloveStep']<11
+        assert report[side+'WristPeelJerk']<5.9
+        assert report[side+'ElbowPeelJerk']<5.2
 
         for joint,limit in [('Elbow',115),('Knee',85)]:
             bend=report[side+joint]

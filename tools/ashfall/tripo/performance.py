@@ -611,4 +611,36 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 weight=ramp(f,39,46)*(1-ramp(f,54,65))
                 roll=Rotation.from_rotvec(axis*(axis@delta)*weight).as_matrix()
                 pose[glove]=matrix(roll,at,at)@pose[glove]
+        # Let the glass hand fall ahead of the bracing hand. Retime
+        # the free arm swing while letting the wrist roll lag behind.
+        # The three fixed poses at each end protect the hold and recovery.
+        times=np.arange(release-2,72)
+        lead=(0.25 if side=='Left' else 3.5)
+        sample=times+lead*ramp(times,release,47)*(1-ramp(times,49,69))
+        axes=[arm,fore,wrist]
+        track=result[times[:,None],axes,:3,:3]
+        swing=CubicSpline(times,track[:,:2])(sample)
+        roll=CubicSpline(times,track[:,2])(times+.28*(sample-times))
+        diff=np.diff(np.eye(len(times)),3,axis=0)
+        origins=np.array([transform(result[f,arm],joints[arm]) for f in times])
+        target=np.c_[swing.reshape(len(times),18),roll.reshape(len(times),9),origins]
+        penalty=140.*diff.T@diff
+        free=slice(3,-3)
+        target[free]-=np.linalg.solve((np.eye(len(times))+penalty)[free,free],(penalty@target)[free])
+        u,_,v=np.linalg.svd(target[:,:27].reshape(track.shape))
+        for f,(upper,lower,palmRot) in zip(times[free],(u@v)[free]):
+            pose=result[f]
+            shoulder=target[f-times[0],27:]
+            # Sweep the raised cuff past the lower rail before it drops.
+            if side=='Right':
+                reach=upper@(joints[fore]-joints[arm])+lower@(joints[wrist]-joints[fore])
+                arc=turn(unit(np.cross(reach,N)),3.8*ramp(f,33,42)*(1-ramp(f,44,57)))
+                upper,lower=arc@upper,arc@lower
+            elbow=shoulder+upper@(joints[fore]-joints[arm])
+            targetPos=elbow+lower@(joints[wrist]-joints[fore])
+            pose[arm]=matrix(upper,shoulder,joints[arm])
+            pose[fore]=matrix(lower,elbow,joints[fore])
+            pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
+            delta=palmRot@pose[wrist,:3,:3].T
+            pose[glove]=matrix(delta,targetPos,transform(pose[wrist],joints[wrist]))@pose[glove]
     return result

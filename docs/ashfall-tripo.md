@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Staggered glove release
+
+Compare the change in height of each wrist from its last held pose to frame 42, with First_Three_Seconds.mp4 as the timing guide. The high glove falls 276 mm while the rail glove falls 114 mm. In 34c5e72 those distances were 175 and 100 mm. Keep contact through frames 33 and 36 respectively. Retime the arm swing in rotation space, lag the palm roll and reconstruct the sleeve and glove from the original link lengths. The local finger curls retain their own timing.
+
+Check frames 30–71 with `stance.py`. Peak third differences of left and right elbow positions fell from 6.71 and 6.08 to 4.79 and 4.56 mm per frame cubed. Use `validate.py` to check the closest projected glove vertex against the moving pane and rail. Require increasing clearance during the first five intervals after contact, then over 10 mm clearance where the projections overlap through frame 68. The high cuff passes closest at frame 41 with 17.05 mm clearance in the latter interval. These are discrete samples, so inspect the release from above as well.
+
 ## Boot contact and swing
 
 Review frames 37–100 at half speed in the film camera and from behind the suit (yaw 2.25, pitch 0.02 radians). Each set of airborne keys in `performance.py` starts one frame after liftoff and ends one frame before landing. Keep both endpoints locked. The offsets are in bind-space millimetres before the knee solve. After changes, run `stance.py` and `validate.py`, then rebuild the operator, packed take and ash field.

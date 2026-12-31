@@ -67,6 +67,7 @@ def validate(low):
     rest=length(suit.points)
     peak=np.zeros(len(rest))
     # Check the deformed pads and tread, not just the end effector.
+    withdrawal={}
     pads={}
     contacts={}
     slip={}
@@ -113,14 +114,21 @@ def validate(low):
         for i,sphere in enumerate(spheres[frame]):
             kind='incoming' if frame<=181 and i==0 else 'fragments'
             check_sphere(frame,kind,p,sphere)
-        if frame<=41:
+        if frame<=68:
             h=hatch(frame=frame)
             panel=window_pose(frame)
         for hand,off in [('LeftHand',36),('RightHand',33)]:
-            if frame>off+5:continue
+            if frame>68:continue
             mask=np.array([hand in names[i] for i in ids[:,0]])
             gap,zone=clearance(h,section(p[mask]),panel)
             closest_pad=float(gap.min())
+            # Once the fingers have peeled off, the descending cuff can
+            # still catch the rail. No projected overlap gives +infinity.
+            if frame>off+5:
+                assert closest_pad>10,(hand,frame,closest_pad)
+                if np.isfinite(closest_pad):
+                    withdrawal[hand]=min(withdrawal.get(hand,(np.inf,0)),(closest_pad,frame))
+                continue
             assert np.isfinite(closest_pad) and closest_pad>0,(hand,frame,closest_pad)
             if frame<=off:
                 assert zone[gap.argmin()]==int(hand=='RightHand'),(hand,frame,zone[gap.argmin()])
@@ -144,6 +152,7 @@ def validate(low):
                     assert slip[key]<.1,(key,frame,slip[key])
                     pads.setdefault(hand+digit,[]).append(float(gap[nearest]))
             if frame>=off:releases.setdefault(hand,[]).append(closest_pad)
+    assert len(withdrawal)==2
     for hand,path in releases.items():
         assert len(path)==6 and min(np.diff(path))>0,(hand,path)
     for gaps in holds.values():assert min(gaps)>0 and max(gaps)<4,gaps
@@ -171,6 +180,7 @@ def validate(low):
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
         pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
         glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
+        withdrawal_mm_frame=withdrawal,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))
 
