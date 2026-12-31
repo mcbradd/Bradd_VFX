@@ -92,6 +92,20 @@ export const clastSurface = `
       c = mix(c,lava,crust*fresh*(.58+.42*strike));
       c = mix(c,vec3(1.,.75,.19),smoothstep(.38,1.01,brightSeam));
       c += vec3(.33,.043,.009)*exp(-channel*7.)*(.21+.79*strike)*(1.-cooling);
+      // A second, recessed lip follows the native fracture field.
+      // Thermal cracks widen at junctions but break at the cold islands.
+      // The shutter integrates the hot plates in the rotating rock frame.
+      float activeHeat = smoothstep(111.,121.,time)*(1.-smoothstep(176.,181.,time));
+      float fault = min(channel+.027,fissure+.014*warp.r);
+      float rimHeat = smoothstep(.32,.74,.48*grain.g+.38*swirls.r+.21*current+.13*warp.r);
+      float widthHot = .028+.061*rimHeat+.09*scale;
+      float splitEdge = 1.-smoothstep(.022,widthHot+.051,fault);
+      float coreHeat = (1.-smoothstep(.017,widthHot,fault))*rimHeat;
+      float seam = splitEdge*(.34+.66*rimHeat);
+      float rindHeat = activeHeat*(1.03-.46*speed)*(.54+.46*breach);
+      c *= 1.-activeHeat*.35*(1.-seam)*(1.-crest);
+      c += rindHeat*(vec3(1.32,.057,.019)*seam+vec3(.89,.24,.069)*coreHeat);
+      c += vec3(.47,.047,.012)*rindHeat*exp(-8.5*fault);
       float gloss = pow(max(0.,dot(plateNormal,normalize(eye+sun))),16.);
       c += vec3(.49,.21,.09)*gloss*(.24+.76*swirls.g)*(.4+.6*strike);
       c += vec3(.34,.063,.009)*contactHeat*pow(1.-max(0.,dot(eye,plateNormal)),2.);

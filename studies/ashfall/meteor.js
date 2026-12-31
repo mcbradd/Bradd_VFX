@@ -1,5 +1,5 @@
 import {createColumn} from './column.js?v=64514';
-import {rind,clastVertex,clastSurface} from './clast.js?v=64511';
+import {rind,clastVertex,clastSurface} from './clast.js?v=64516';
 import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
 
 const vertex = `

@@ -371,6 +371,22 @@ void main(){
        lit+=brdf(n,eye,normalize(delta),diffuse,f0,rough)*vec3(.29,.061,.011)*irradiance*scatter;
      }
    }
+   // Grazing light from the incandescent valley catches the raised
+   // shoulders and throws a rim across the dome. Respond separately
+   // to the vent pulses, including the one after the final bow.
+   vec3 ridge=normalize(vec3(.55,-.16,.91));
+   vec3 cone=vec3(5.845,-2.77,10.6)-p;
+   float pressure=exp(-.071*abs(frame-127.))*smoothstep(110.,116.,frame)
+       +exp(-.085*abs(frame-344.))*smoothstep(330.,334.,frame);
+   float horizon=pow(max(0.,dot(n,ridge)),1.36);
+   float trimKey=pow(1.-facing,2.3)*(.31+.69*shade)*ao;
+   float lightMask=trimKey*(1.-.68*cloth)*(.29+.71*high);
+   lit+=vec3(.97,.47,.16)*lightMask*(2.51*horizon+.41*sun);
+   lit+=vec3(1.,.32,.047)*pressure*
+     (brdf(n,eye,normalize(cone),diffuse,f0,rough)*scatter*1.31+.89*lightMask*horizon);
+   // Broad sky through the dust gives the pale laminate some separation
+   // from the graphite fabric and the dark seals between the plates.
+   lit+=vec3(.185,.148,.12)*diffuse*scatter*(.49+.51*up)*polish*contact;
    // The exposed outer bevel catches a narrow line of sunset.
    float sunset=pow(1.-facing,5.)*smoothstep(.24,.83,dot(n,normalize(key)));
    lit+=vec3(.57,.31,.11)*sunset*ao*shade*(1.-.72*cloth);
@@ -459,6 +475,20 @@ void main(){
      glass+=vec3(.39,.37,.33)*arc*sky;
      glass+=vec3(.16,.12,.09)*exp(-51.*abs(reflectRay.y+.13))*(1.-block)*(.3+.7*arc);
      glass+=vec3(.09,.046,.023)*pow(1.-facing,5.);
+     // The curved smoked glass only returns the clast when the reflected
+     // ray actually crosses its angular extent. The core occludes the
+     // hotter rim. Discard the reflection when the shell comes apart.
+     if(frame>=111. && frame<183.){
+       vec3 delta=clastCenter-(world-anchor);
+       float d=dot(delta,reflectRay);
+       float miss=length(delta-d*reflectRay);
+       float width=.025+.012*abs(d);
+       float heat=1.-smoothstep(.21-width,.21+width,miss);
+       float core=1.-smoothstep(.118-width,.118+width,miss);
+       float shown=smoothstep(0.,.15,d)*(1.-smoothstep(180.,183.,frame));
+       glass+=vec3(1.,.41,.07)*(heat-.68*core)*shown*(.48+.48*arc);
+       glass+=vec3(.22,.038,.01)*shown*exp(-3.3*miss)/(.9+.4*d*d);
+     }
    }
    c=mix(c,glass,visor);
  }

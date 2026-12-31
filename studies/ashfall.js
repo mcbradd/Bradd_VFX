@@ -1,13 +1,13 @@
 import {createMelt} from './ashfall/melt.js?v=64515'
-import {prepareAir} from './ashfall/air.js?v=64515'
+import {prepareAir} from './ashfall/air.js?v=64516'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64515'
 import {runtime} from './ashfall/runtime.js?v=64515'
-import {createPerformer} from './ashfall/performer.js?v=64515'
-import {createValley} from './ashfall/valley.js?v=64515'
-import {createHatch} from './ashfall/hatch.js?v=64515'
+import {createPerformer} from './ashfall/performer.js?v=64516'
+import {createValley} from './ashfall/valley.js?v=64516'
+import {createHatch} from './ashfall/hatch.js?v=64516'
 import {createVent} from './ashfall/vent.js?v=64510'
-import {createMeteor} from './ashfall/meteor.js?v=64514'
+import {createMeteor} from './ashfall/meteor.js?v=64516'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
@@ -91,7 +91,11 @@ vec3 veil(vec2 uv,vec3 color){
  // entire optical depth of the sky behind it.
  float gas=1.-texelFetch(image,ivec2(gl_FragCoord.xy),0).a;
  integral.xy*=1.-gas*smoothstep(3.,13.,z);
- vec3 scatter=vec3(.119,.118,.134)*integral.x+vec3(.568,.234,.081)*integral.y;
+ // Cold soot absorbs skylight on the shadow side of each billow.
+ // Preserve a warmer rim wherever the ash actually intercepts the sun.
+ float bank=smoothstep(6.,16.,z);
+ vec3 umbra=mix(vec3(.058,.051,.047),vec3(.098,.082,.071),bank);
+ vec3 scatter=umbra*integral.x+vec3(.713,.301,.115)*integral.y;
  scatter+=vec3(.422,.576,.857)*integral.z;
  float fire=smoothstep(.64,.98,color.r)*smoothstep(.23,.53,color.g);
  float white=smoothstep(.59,.97,color.g);
@@ -107,8 +111,24 @@ vec3 veil(vec2 uv,vec3 color){
  core*=1.-.63*smoothstep(18.,32.,z)*(1.-gas)*(1.-smoothstep(.68,.87,color.g));
  vec3 hot=color*mix(through,1.,.99*core)+scatter*(1.-core);
  bed=mix(bed,max(bed,hot),luminous);
+ // Keep the ridges of distant smoke in silhouette. Preserve the
+ // sharp edges of luminous metal above the shoulder of the curve.
  float local=1.-smoothstep(4.,7.,z);
  bed+=vec3(.038,.113,.029)*fire*local*(1.-bed)*(.74+.32*energy);
+ if(view()==0){
+   // Darken the toe without clipping the cool underside of the cloud.
+   float mid=dot(bed,vec3(.302,.60,.098));
+   float toe=1.-smoothstep(.056,.23,mid);
+   vec3 tint=mix(vec3(1.01,.98,.94),vec3(1.035,.97,.89),bank);
+   vec3 deep=bed*tint*(1.-.34*toe);
+   float shoulder=smoothstep(.207,.41,mid)*(1.-smoothstep(.416,.632,mid));
+   deep+=vec3(.109,.054,.026)*shoulder;
+   // Burnished haze picks up the glow around the river. Suppress the
+   // cool skylight under strongly backlit ledges.
+   float warm=smoothstep(.32,.67,bed.r)*smoothstep(.06,.27,bed.r-bed.b);
+   deep+=vec3(.071,.022,.009)*warm*(1.-bank);
+   bed=mix(deep,bed,max(luminous,smoothstep(.49,.83,bed.r)));
+ }
  return bed;
 }
 uniform sampler3D air;
@@ -130,7 +150,7 @@ void main(){
  float hi=max(mid,max(max(l.x,l.y),max(l.z,l.w)));
  float edge=smoothstep(.019,.132,hi-lo);
  vec3 soft=.25*(a+b+c+d);
- vec3 outColor=mix(center,soft,.112+.424*edge);
+ vec3 outColor=mix(center,soft,.092+.371*edge);
  if(edge>0.){
    vec2 axis=vec2((l.x+l.y)-(l.z+l.w),(l.y+l.w)-(l.x+l.z));
    axis*=stepUV*1.21*inversesqrt(.0004+dot(axis,axis));
@@ -144,7 +164,11 @@ void main(){
  vec3 spill=.25*(texture(image,uv+reach).rgb+texture(image,uv-reach).rgb+
     texture(image,uv+vec2(1.28,-2.4)*stepUV).rgb+texture(image,uv-vec2(1.28,-2.4)*stepUV).rgb);
  float glare=smoothstep(.49,.92,spill.r)*smoothstep(.236,.54,spill.g);
- outColor=mix(outColor,spill,.102*edge-.029);
+ // Tight local contrast at the scale of plate detail, without
+ // outlining silhouettes against the vent.
+ vec3 detail=outColor-spill;
+ float diffuse=1.-smoothstep(.49,.84,outColor.r);
+ outColor+=mix(detail*(.029-.102*edge),clamp(detail,-.064,.064)*(.34-.24*edge),diffuse);
  outColor+=vec3(.111,.044,.012)*glare*(1.-outColor);
  // Rising air bends the image a few pixels above hot surfaces.
  // Use the current exposure to locate the heat so the effect

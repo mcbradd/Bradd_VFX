@@ -387,52 +387,46 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float speed=1.-.62*margin;
    float a=fract(frame*.0115*flow),b=fract(a+.5);
    float blend=abs(2.*a-1.);
-   vec2 uv=vec2(v*15.,q.y*1.94);
+   vec2 uv=vec2(v*9.7,q.y*2.24);
    vec2 drift=vec2(0.,2.37*speed);
    float swell=mix(fieldAt(vec3(uv+a*drift,2.)),fieldAt(vec3(uv+b*drift,2.)),blend);
-   vec2 cell=uv*vec2(2.52,2.18)+vec2(.81*seam,1.2*swell);
+   vec2 cell=uv*vec2(2.24,2.18)+vec2(.71*seam,1.13*swell);
    float raft=mix(fieldAt(vec3(cell+2.18*a*drift,9.)),fieldAt(vec3(cell+2.18*b*drift,9.)),blend);
-   // Narrow seams open between irregular rafts of cooling crust.
-   // The downstream side of a fold rolls over a brighter liquid lip.
-   float torn=.52*(raft-.5)+.29*grit+.19*seam;
-   float crossFlow=v+.085*seam+.038*grit+.092*(swell-.5)+.104*torn;
-   // The edge of the molten skin overruns the bed on the outside
-   // of the bend, while a tongue of crust sits in its lee.
+   vec2 braid=cell*vec2(1.67,.71)+vec2(.31*raft,0.);
+   float strands=mix(fieldAt(vec3(braid+vec2(0.,1.62*a),6.)),
+                     fieldAt(vec3(braid+vec2(0.,1.62*b),6.)),blend);
+   // The current opens around clinker. Stretch the folds along the
+   // bed, then tear the skin against the slower margins.
+   float fold=.63*swell+.37*raft;
    float bend=smoothstep(2.49,3.2,q.y)*(1.-smoothstep(3.68,4.3,q.y));
    float fan=smoothstep(4.14,4.88,q.y)*(1.-smoothstep(6.06,7.3,q.y));
-   crossFlow-=bend*.035;
-   width+=.021*bend+.018*fan;
-   float edge=width-abs(crossFlow);
-   float band=smoothstep(-.019,.014,edge);
-   float side=exp(-abs(edge)*8.1);
-   float swellHeight=.62*swell+.38*raft;
-   float skin=smoothstep(.37,.66,swellHeight+.14*(rough-.5));
-   float ridge=abs(.58*raft+.42*swell-.46+.07*seam);
-   float split=exp(-ridge*29.);
-   float crest=exp(-abs(swellHeight-.62)*33.);
-   // Jagged tongues weld to the bank, then a change of speed opens
-   // a brighter moving fissure behind each tongue.
-   float lip=exp(-abs(edge)*66.)*(.34+.98*smoothstep(.24,.69,raft+.34*rough-.14));
-   float vein=exp(-abs(edge-.044-.049*(swell-.5))*37.);
-   float spine=exp(-abs(crossFlow+.084*(swell-.5)+.041*seam)*29.);
-   float surge=.64+.58*swell+.15*raft+.12*detail;
-   float hot=band*(.027+.6*split+.26*crest+.27*spine)*(1.-.79*skin);
-   hot+=band*.16*smoothstep(.52,.76,raft+.12*seam)*(1.-skin);
-   hot+=.53*lip*(.59+.63*detail)+.33*vein*(1.-.78*skin);
-   // Smaller threads fracture the surface along the flow direction.
-   vec2 braid=cell*vec2(1.74,.68)+vec2(.12,0.);
-   float trace=fieldAt(vec3(braid+vec2(0.,1.48*a),6.));
-   float traceNext=fieldAt(vec3(braid+vec2(0.,1.48*b),6.));
-   float strands=mix(trace,traceNext,blend);
-   float thread=exp(-abs(strands-.52+.14*seam)*34.);
-   float crust=abs(.58*strands+.42*raft+.27*seam-.48);
-   float tear=exp(-crust*37.)*smoothstep(.19,.65,rough+.29*seam);
-   hot+=band*(.31*thread+.023+.28*tear)*(1.-.74*skin);
-   hot+=.135*tear*exp(-abs(edge-.11*torn)*9.);
-   hot*=.917-.16*skin;
-   hot*=surge*(.81+.37*detail);
-   hot=mix(hot,.248*band+.123*side,filterWidth*.48);
-   hot*=1.-.42*smoothstep(.19,.38,width)*(1.-smoothstep(3.,4.6,q.y));
+   float crossFlow=v+.038*seam+.011*grit+.04*(fold-.5)+.014*(strands-.5)-.035*bend;
+   float edge=width+.019*bend+.042*fan-abs(crossFlow);
+   float band=smoothstep(-.034,.037,edge);
+   float side=exp(-abs(edge)*7.6);
+   float plate=.57*raft+.43*swell+.13*grit+.11*seam;
+   float skin=smoothstep(.39,.51,plate)*(1.-smoothstep(.58,.74,plate));
+   float split=exp(-abs(plate-.51)*19.);
+   float crease=exp(-abs(.71*strands+.29*raft-.5+.09*grit)*24.);
+   float lip=exp(-abs(edge)*36.)*(.22+.92*smoothstep(.23,.7,raft+.22*rough));
+   float vein=exp(-abs(edge-.077-.093*(swell-.5))*30.);
+   float spine=exp(-abs(crossFlow+.116*(swell-.5)+.075*seam)*23.);
+   float hot=band*(.054+.26*split+.27*crease+.25*spine+.36*vein)*(1.-.84*skin);
+   hot+=band*.42*smoothstep(.57,.74,plate)*(1.-.84*skin);
+   hot+=.58*lip;
+   float smoothEdge=width-abs(v+.028*seam+.018*grit+.046*(swell-.5));
+   hot+=.21*exp(-abs(smoothEdge)*25.)*(.23+.85*raft);
+   // Spill beyond the lip in short tongues. The fork grows out of
+   // the moving skin, then rejoins the current below each obstacle.
+   float throat=fieldAt(vec3(q.y*1.8,sign(v)*2.2,13.));
+   float spread=.11+.18*(throat-.5)+.085*(swell-.5);
+   float fork=exp(-abs(edge+spread+.047*(strands-.5))*31.);
+   float reserve=smoothstep(.16,.55,throat+.4*raft-.24);
+   hot+=.58*fork*reserve*(.21+1.17*detail);
+   hot+=.11*crease*exp(-abs(edge+.07)*7.);
+   hot*=.51+.81*detail+.36*rough;
+   hot=mix(hot,.16*band+.09*side,filterWidth*.27);
+   hot*=1.-.26*smoothstep(.19,.38,width)*(1.-smoothstep(3.,4.6,q.y));
    return vec2(max(0.,hot),side);
 }
 float boot(vec2 r){
@@ -747,18 +741,24 @@ void main(){
    hot*=incandescent*(.37+1.055*energy);
    c*=1.-.19*(1.-smoothstep(45.,110.,frame))*smoothstep(1.8,3.,distance);
    c+=vec3(.96,.128,.017)*side*(.072+.13*rim+.085*shadow)*(.44+energy);
-   // Folded ropes of crust separate along the liquid margin. Tie the
-   // shallow seams to the local flow and keep their far-field average.
+   // The outside of the bend splits around a low mound. The
+   // slower inner runnel curls back into the wake of the mound.
    if(part==0 && edgeBlend>0.){
-     float crossBed=mix(offset.x,offset.y,step(bank.y,bank.x));
+     float crossBed=offset.x;
      float slide=q.y+frame*.014*flow;
      float ripple=fieldAt(vec3(crossBed*13.,slide*5.,18.));
      float low=smoothstep(1.98,2.53,q.y)*(1.-smoothstep(4.44,5.72,q.y));
-     float drift=.16*seam+.048*grit+.11*(ripple-.5);
-     float shock=abs(crossBed+drift)-mix(banks.y,banks.w,step(bank.y,bank.x));
-     float exposed=exp(-abs(shock-.051)*45.)+.67*exp(-abs(shock-.135-.18*seam)*63.);
+     float drift=.127*seam+.034*grit+.087*(ripple-.5);
+     float shock=abs(crossBed+drift)-banks.y;
+     float exposed=exp(-abs(shock-.051)*35.)+.71*exp(-abs(shock-.18-.22*seam)*40.);
      float wrinkle=smoothstep(.27,.72,ripple+.63*grit);
-     hot+=mask*edgeBlend*exposed*(.164+.19*low)*(.13+wrinkle)*(1.-.56*ash*divide);
+     hot+=mask*edgeBlend*exposed*(.141+.21*low)*(.13+wrinkle);
+     float split=fieldAt(vec3(q.y*1.72,1.,11.));
+     float arc=smoothstep(2.86,3.57,q.y)*(1.-smoothstep(4.26,4.94,q.y));
+     float width=.22+.22*arc+.16*(split-.5);
+     float trace=abs(crossBed+width+banks.y+.13*seam+.04*grit+.052*(ripple-.5));
+     float fork=exp(-trace*28.)+.69*exp(-abs(trace-.086-.11*seam)*43.);
+     hot+=mask*edgeBlend*fork*(.22+.72*detail+.56*rough)*(.23+.7*arc);
      hot*=1.-.11*(1.-filterWidth)*smoothstep(.42,.76,ripple+.38*grit)*low;
    }
    if(part==0){
@@ -783,10 +783,74 @@ void main(){
        (.37+.91*detail)*(.16+.64*pool+.32*shoal);
      hot*=1.+.36*smoothstep(3.7,4.05,q.y)*(1.-smoothstep(4.61,5.21,q.y))*(1.-.69*ash);
    }
-   hot*=1.17;
+   hot*=.79;
+   float bendHeat=smoothstep(3.59,4.04,q.y)*(1.-smoothstep(6.53,7.29,q.y));
+   hot*=1.-.03*bendHeat;
+   float cascade=smoothstep(1.83,2.79,q.y)*(1.-smoothstep(3.26,3.83,q.y));
+   float tip=exp(-abs(bank.x-.058-.14*seam-.032*grit)*33.);
+   hot+=mask*edgeBlend*tip*(.27+.22*cascade)*(.42+.77*detail);
+   float strand=abs(bank.x+.12*seam+.036*grit+.051*(rough-.5)-.225);
+   hot+=mask*edgeBlend*exp(-strand*40.)*(.23+.18*cascade)*(.36+.85*rough);
+   if(part==0){
+     float wedge=exp(-abs(q.x-.59-.206*cos((q.y-2.72)*3.5)+.09*seam+.04*grit)*9.);
+     hot+=.36*wedge*cascade*(.18+.91*detail);
+     float inner=q.x-.72-.38*cos((q.y-2.95)*2.7)+.089*seam+.035*grit;
+     float ring=abs(inner)-.145-.064*seam;
+     float channel=exp(-abs(ring)*32.)+.46*exp(-abs(inner)*25.);
+     hot+=.43*channel*cascade*(.41+.82*detail);
+   }
+   // Splintered clinker collects at the margins. Thin open joints
+   // expose the red underside beneath a dark glassy surface.
+   float hotBed=mask*edgeBlend*exp(-max(0.,min(bank.x,bank.y))*2.17);
+   float fissure=abs(.64*chip+.28*rough+.18*grit+.11*seam-.49);
+   float split=exp(-fissure*39.)*smoothstep(.26,.65,detail);
+   float broken=exp(-abs(grit+.4*seam+.3*rough-.164)*48.)*smoothstep(.42,.68,chip);
+   hot+=hotBed*(.4*split+.41*broken)*(.36+.74*rough);
+   hot*=.73+.64*detail+.12*grit;
+   if(part==0){
+     float shoal=smoothstep(3.12,3.75,q.y)*(1.-smoothstep(4.57,5.19,q.y));
+     float back=smoothstep(5.14,6.31,q.y)*(1.-smoothstep(8.7,9.97,q.y));
+     float tongue=abs(offset.x+.23*shoal+.094*seam+.023*grit);
+     float span=.151+.067*shoal+.057*rough;
+     float ribbon=exp(-abs(tongue-span)*28.);
+     float skin=fieldAt(vec3(tongue*12.,q.y*2.91+frame*.041*flow,12.));
+     float swell=exp(-abs(tongue+.121*skin-.121)*20.);
+     float strand=exp(-abs(offset.y+.104*seam+.037*grit-.146)*31.);
+     float brook=ribbon*(.66+.54*detail)+.41*swell;
+     hot+=mask*edgeBlend*(.36*shoal*brook+(.43*back+.39*shoal)*strand)*(.41+.61*rough);
+     float base=smoothstep(1.83,2.62,q.y)*(1.-smoothstep(3.17,3.72,q.y));
+     float pocket=exp(-abs(q.x-.59-.206*cos((q.y-2.72)*3.5)+.118*seam)*7.);
+     hot*=1.-.38*base*pocket;
+     float valley=smoothstep(4.64,5.23,q.y)*(1.-smoothstep(6.74,7.46,q.y));
+     float spill=abs(offset.y+.06*seam+.05*grit);
+     hot*=1.-.46*valley*smoothstep(.108,.31,spill);
+     float crest=exp(-abs(spill-.13-.045*grit)*32.);
+     hot+=mask*edgeBlend*.26*crest*valley*(.39+.67*rough);
+     float f=exp(-abs(offset.x+.08*seam+.031*grit)*11.);
+     hot+=mask*edgeBlend*.16*f*valley*(.38+.87*detail);
+     float runnel=exp(-abs(offset.y-.19-.23*seam-.08*grit)*45.);
+     hot+=.36*mask*edgeBlend*runnel*base*(.61+.68*detail);
+     float distant=smoothstep(6.34,8.4,q.y)*(1.-smoothstep(10.25,11.7,q.y));
+     hot+=.38*mask*edgeBlend*distant*exp(-abs(bank.x-.098-.35*seam)*16.)*(.23+.71*rough);
+   }
+   hot*=1.-.21*(1.-smoothstep(2.71,4.5,q.y));
+
+   float backwater=smoothstep(4.56,5.3,q.y)*(1.-smoothstep(6.13,7.59,q.y));
+   float edgeWash=abs(offset.y+.11*seam+.038*grit);
+   float bankWash=exp(-abs(edgeWash-.17-.23*seam)*25.);
+   hot+=mask*edgeBlend*backwater*(.29*bankWash+.14*exp(-edgeWash*9.))*(.41+.81*detail);
+   hot*=1.-.13*backwater;
+   float splitFlow=smoothstep(4.78,5.37,q.y)*(1.-smoothstep(6.47,7.83,q.y));
+   float centerLine=offset.y+.077*seam+.023*grit;
+   float wreck=exp(-abs(centerLine)*13.);
+   hot*=1.-.51*splitFlow*wreck;
+   float tail=smoothstep(3.61,4.27,q.y)*(1.-smoothstep(5.42,6.2,q.y));
+   float shoulder=exp(-abs(offset.x-.147+.097*seam+.032*grit)*26.);
+   hot+=mask*edgeBlend*.28*tail*shoulder*(.39+.72*rough);
+   hot*=1.-.18*smoothstep(.87,1.31,hot);
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
-   vec3 core=vec3(2.12,.45,.053)*hot+vec3(.93,1.18,.36)*flash;
-   c+=min(core,vec3(1.27,.78,.26)+vec3(.24,.15,.14)*smoothstep(.7,1.3,hot));
+   vec3 core=vec3(2.56,.47,.021)*hot+vec3(.51,.81,.19)*flash;
+   c+=min(core,vec3(1.46,.58,.145)+vec3(.31,.118,.13)*smoothstep(.7,1.3,hot));
    float sparkle=smoothstep(.63,.78,detail+.24*grit)*smoothstep(.49,.65,chip);
    c+=vec3(.27,.078,.018)*sparkle*(.15+.67*bankFacing)*bounce;
    c+=vec3(.47,.23,.11)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;
@@ -939,13 +1003,29 @@ void main(){
    ash+=vec3(.49,.315,.22)*skim+bounce*.74;
    ash+=vec3(.147,.087,.037)*exp(-18.*abs(.63-powder))*smoothstep(.38,.72,gust);
    ash*=1.-.4*shadow;
-   c=mix(c,ash,coverage);
+   // Heat keeps loose ash off freshly split clinker near the bed.
+   float scour=bluff*exp(-1.01*river);
+   c=mix(c,ash,coverage*(1.-.84*scour));
+
    c*=1.-.52*arc*terraces*dry;
    c*=1.-.76*fracture*dry*bluff;
    c+=vec3(.23,.095,.048)*exp(-abs(split-.1)*54.)*bluff*dry*skim;
    float fissure=exp(-abs(split-.043)*82.)*layer;
    float buried=smoothstep(.42,.74,bedding+.28*scar);
    c+=vec3(.86,.158,.018)*fissure*(.13+.89*arc)*dry*bluff*buried*(.1+.81*glow);
+ }
+ if(part!=2){
+   // A thin glass rind reflects the sky in interrupted highlights
+   // across the crest. Leave the shadow side of each fold in relief.
+   float apron=smoothstep(2.1,3.7,q.y)*(1.-smoothstep(7.3,10.1,q.y));
+   float well=apron*smoothstep(.04,.66,footing);
+   float edge=pow(max(0.,dot(fine,normalize(vec3(-.29,-.59,.83)))),7.);
+   float glance=pow(1.-abs(dot(fine,ray)),3.);
+   float glaze=smoothstep(.22,.72,rough+.57*grit);
+   float chipped=exp(-abs(.53*scar+.47*rough+.13*grit-.56)*43.);
+   c*=1.-well*(.79-.43*glaze)*(1.-smoothstep(.026,.37,embers));
+   c+=well*vec3(.71,.397,.227)*(.68*edge+.53*glance)*(.67*chipped+.36*glaze)*(.23+detail);
+   c+=well*vec3(.31,.131,.062)*glance*lip*glaze;
  }
  // Incandescent dust lifts off the valley as the second cloud rolls in.
  float atmospheric=smoothstep(5.,15.,distance);

@@ -34,6 +34,8 @@ The wind carries ash toward negative X and negative Z. The [terrain](ashfall-gro
 
 Draw the flakes after the atmosphere and compare each fragment with opaque depth. A flake passing in front of the helmet now keeps its own attenuation as it crosses the distant skyline. The storm march takes smaller steps near the viewer. It follows turbulent sheets near the floor, the low cloud base and the deeper bank across the cone. The surface alpha channel estimates how much of the opaque background remains behind smoke and hot gas. This avoids fogging the leading wake at sky depth. Two branching discharges travel across the charged cells near frames 65 and 261. Their paths, illumination and timing are deterministic.
 
+Light the powder separately from its density. The near layer sits in the shadow of the ridge. The edges facing the vent catch the light while deeper folds absorb it. Screen the hot exhaust with the leading face of the stone using the distance along the camera ray. The [gas columns](../studies/ashfall/plumes.js) carry separate estimates for the length of the foreground path. Recheck the applied values whenever the coverage or lighting of the plumes changes.
+
 The [visibility probe](../tools/ashfall/ash/visibility.py) captures 14 frames at 1280 × 704. It reads the median fractional loss of the underlying image along the view ray, before highlights and additional foreground flakes. The applied column includes the adjustment for translucent plumes. Different depths cross different parts of the storm. These are authored optical values, not measurements of actual volcanic dust.
 
 | Camera depth | Previous 05b9b76 | Storm field | Applied | Applied with touch layout |
@@ -41,8 +43,8 @@ The [visibility probe](../tools/ashfall/ash/visibility.py) captures 14 frames at
 | 0–4 m | 3.14% | 20.00% | 20.00% | 20.00% |
 | 4–8 m | 20.00% | 45.10% | 45.10% | 44.71% |
 | 8–12 m | 18.04% | 54.12% | 53.73% | 54.12% |
-| 12–18 m | 17.65% | 74.90% | 67.84% | 67.84% |
-| Beyond 18 m | 19.61% | 99.61% | 70.59% | 70.59% |
+| 12–18 m | 17.65% | 74.90% | 67.45% | 67.45% |
+| Beyond 18 m | 19.61% | 99.61% | 66.27% | 66.27% |
 
 Run these captures with the same site root as the gallery. Touch emulation still uses the workstation GPU.
 

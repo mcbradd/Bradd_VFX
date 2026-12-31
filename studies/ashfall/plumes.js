@@ -165,52 +165,59 @@ void main(){
      curlPos.x-=.56+.24*ventRush;
      curlPos.y-=.39+.45*ventRush+.29*front;
      float pocket=smoothstep(283.,328.,frame)*(1.-smoothstep(336.,352.,frame));
-     float ring=.54*ventRush+.43*front+.45*pocket-length(curlPos*vec3(1.13,1.08,.88));
+     float ring=.42*ventRush+.43*front+.45*pocket-length(curlPos*vec3(1.13,1.08,.88));
      bowl=max(bowl,ring);
      bowl=max(bowl,.14+.43*surge-bank);
      float drift=-.152+loft*.07+dispersal*.09;
      // A stem column mushrooms under the inversion layer. The upper
      // lobe rises through the first burst and detaches in the crosswind.
-     float capY=.71+loft*.138+dispersal*.442+.429*smoothstep(251.,336.,frame);
-     vec3 crown=w-vec3(-.48-drift,capY,.06);
+     float capY=.73+loft*.13+dispersal*.415+.42*smoothstep(251.,336.,frame);
+     vec3 crown=w-vec3(-.48-drift-.024*dispersal,capY,.06);
      crown.y-=.043*sin(crown.x*4.1+liftPhase*.58);
      crown.x+=.03*sin(crown.z*5.7+liftPhase);
      crown.x+=.069*sin(crown.y*4.+t*.87);
      crown.y+=.042*sin(crown.x*3.-t*.82);
-     float pillar=.46+.24*dispersal-length(crown*vec3(.94,1.09,1.15));
-     float ear=.43+.19*dispersal-length((crown-vec3(1.13-.01*dispersal,.14*dispersal-.16,-.11))*vec3(.94,1.02,1.03));
+     float pillar=.47+.14*dispersal-length(crown*vec3(.94,1.09,1.15));
+     float ear=.46+.119*dispersal-length((crown-vec3(1.065+.035*dispersal,.18*dispersal-.17,-.11))*vec3(.94,1.02,1.03));
      float curl=.23+.123*loft-.247*dispersal;
      float wisp=curl-length((crown-vec3(.53,.89,.35))*vec3(.69,1.28,1.02));
-     float fold=.57*dispersal-length((crown-vec3(.6,-.17,-.42))*vec3(.77,1.05,1.12));
+     float fold=.54*dispersal-length((crown-vec3(.6,-.17,-.42))*vec3(.77,1.05,1.12));
      // Smaller folds turn up from the neck into the mushroom cap.
      float knot=.42*dispersal-length((crown-vec3(.26,-.49,.02))*vec3(.87,1.01,1.1));
-     float crest=.42*dispersal-length((crown-vec3(.83,.39,.12))*vec3(1.1,1.19,.97));
+     float crest=.37*dispersal-length((crown-vec3(.83,.39,.12))*vec3(1.1,1.19,.97));
      float swell=smoothstep(178.,201.,frame)*(1.-smoothstep(232.,287.,frame));
      float escape=.42*swell-length((crown-vec3(.48,.81,.11))*vec3(.73,1.19,1.13));
      float eddy=.51*swell-length((crown-vec3(1.23,-.35,-.08))*vec3(.96,1.09,1.19));
      fold=max(fold,max(escape,eddy));
      fold=max(fold,max(knot,crest));
      float billow=max(max(pillar,ear),max(wisp,fold))-1.6*(1.-smoothstep(142.,188.,frame));
-     float chute=.43+.11*surge-.061*dispersal-length(w.xz-vec2(.04,0.))*.92;
+     float chute=.39+.13*surge-.088*dispersal-length(w.xz-vec2(.04,0.))*.92;
      chute-=.029*smoothstep(.47,.95,height)*dispersal;
      float mass=max(bowl, max(billow,chute-1.6*smoothstep(1.36,2.32,height)));
+     // The fresh updraft turns under the old cap and fans across
+     // the rim. Its lee side stays in the shadow of the fountain.
+     float pressure=ventRush*(.64+.13*rush);
+     vec3 jet=w-vec3(.02,.85+.14*pressure,.04);
+     float mantle=.63*pressure-length(jet*vec3(1.24,.86,1.18));
+     float side=.46*pressure-length((vec3(abs(jet.x),jet.y,jet.z)-vec3(.67,-.24,-.08))*vec3(1.16,1.1,1.33));
+     mass=max(mass,max(mantle,side));
      float detail=turb(sheetUV);
      float fine=n(sheetUV*2.5+warp*2.06);
      float shear=sin(rollPhase+.66*swash+1.64*detail);
-     float turbulent=mass+.42*(f-.5)+.38*(detail-.5);
-     turbulent+=.077*(fine-.5)*entrain+.024*shear*curlStrength;
-     shape=smoothstep(-.04,.23,turbulent)*(.75+.62*f);
+     float turbulent=mass+.53*(f-.5)+.42*(detail-.5);
+     turbulent+=.118*(fine-.5)*entrain+.024*shear*curlStrength;
+     shape=smoothstep(-.056,.18,turbulent)*(.75+.62*f);
      shape*=mix(.75,1.,rise)*onset;
      float taper=1.-smoothstep(2.65,3.3,height);
      shape*=smoothstep(-.34,.07,height-.127*length(w.xz)+.089*warp.y);
      taper*=1.-smoothstep(1.55,2.3,length(w.xz));
      if(taper<=0. || (shape<=0. && (crown.y<.18 || entrain<=0.)))continue;
-     float density=shape*5.83*(1.-.63*swell*smoothstep(.44,.79,crown.y));
+     float density=shape*6.84*(1.-.63*swell*smoothstep(.44,.79,crown.y));
      // Fines escape through the top of the rising cap. They remain
      // suspended above the dense layer as the hot ash curls below.
      vec3 driftUV=crown-vec3(.24,.68,.11);
      float veil=1.-smoothstep(.38,1.44,length(driftUV*vec3(1.03,.91,1.23)));
-     density+=veil*entrain*(.51+.69*f)*smoothstep(.18,.7,crown.y)*(.42+.58*detail);
+     density+=veil*entrain*(.32+.53*f)*smoothstep(.18,.7,crown.y)*(.42+.58*detail);
      density*=stepT*taper;
      if(density<=0.)continue;
      float roll=n(w*3.4+warp+vec3(0.,-.57*t,1.));
@@ -240,7 +247,18 @@ void main(){
      float fire=exp(-max(0.,height+.096)*2.51)*(.3+.69*rush+.46*ventRush);
      fire*=1.-smoothstep(.24,1.46,length(w.xz)*.81);
      ash+=vec3(1.,.29,.022)*fire*(.43+.58*f+.41*detail);
-     ash+=vec3(.29,.088,.012)*exp(-abs(height-.56)*2.4)*ventRush*(.47+.62*detail);
+     // Approximate the incident path through neighboring folds with
+     // two spaced probes along the diagonal backlight direction.
+     float cover=n(sheetUV*.48+vec3(.69,-.27,-.64));
+     float exposed=smoothstep(.17,.68,detail+.21*fine-.36*shadow-.27*cover);
+     float shade=exp(-max(turbulent,0.)*5.8);
+     float sun=shade*(.46+.72*edge)*(.31+.89*exposed);
+     float heat=exp(-1.49*length((w-vec3(.04,.42,.05))*vec3(1.26,1.03,1.)));
+     ash*=.21+.24*exposed+.23*shade;
+     ash+=vec3(.34,.20,.12)*sun*(.54+.53*detail);
+     ash+=vec3(1.42,.48,.064)*pressure*heat*(.33+.89*detail)*(.60+.85*shade);
+     ash+=vec3(.64,.19,.022)*exp(-max(height+.09*warp.y,0.)*3.21)*(.47+.53*detail)*smoothstep(-.33,.08,height-.09*warp.y);
+     ash+=vec3(.17,.071,.031)*shade*smoothstep(.55,1.18,height)*(.48+.61*edge);
      if(view()==2)ash*=.06+fire;
      sum+=tr*a*ash;
      tr*=1.-a;
@@ -263,7 +281,7 @@ void main(){
    float climb=smoothstep(16.,84.,frame);
    float baseLobe=.87+.13*climb-length((puff-vec3(.62+.15*climb,.82,-.25))*vec3(1.12,1.12,1.45));
    float midLobe=1.+.158*climb-length((puff-vec3(.66+.55*climb,2.34,-.2))*vec3(.84,1.11,1.04));
-   float lean=.14+.59*climb+.34*smoothstep(152.,272.,frame);
+   float lean=.31+.67*climb+.26*smoothstep(152.,272.,frame);
    float bud=.73+.46*climb+.187*smoothstep(170.,283.,frame)
              -length((puff-vec3(lean,3.36,.21))*vec3(.87,1.25,.98));
    float shoulder=.62*climb-length((puff-vec3(1.335,2.76,-.34))*vec3(1.4,.98,1.32));
@@ -272,11 +290,15 @@ void main(){
    float d=length(local);
    float capNoise=turb(uv*3.9+warp*1.96);
    float windLift=smoothstep(119.,225.,frame);
-   float mushroom=.55*climb+.44*windLift-length((puff-vec3(1.75,3.86,.06))*vec3(.85,1.19,1.14));
+   float mushroom=.77*climb+.46*windLift-length((puff-vec3(1.72,3.74,.06))*vec3(.82,1.13,1.14));
    // Knuckles on the lee side leave open channels between eddies.
    float toe=.58-length((puff-vec3(1.4,.8,.23))*vec3(1.08,1.28,1.3));
    float bank=1.04-length((puff-vec3(-1.06,1.44,.12))*vec3(.88,.88,1.1));
    float billow=max(max(rolls,max(toe,bank)),mushroom);
+   // Overlapping shoulder eddies tumble out from the updraft.
+   float shoulderRoll=.59*climb-length((puff-vec3(2.11,2.42,.16))*vec3(1.12,1.22,1.03));
+   float breakaway=.63*climb-length((puff-vec3(1.56,1.62,-.37))*vec3(.95,1.22,1.11));
+   billow=max(billow,max(shoulderRoll,breakaway));
    float core=max(1.-d,billow)+.64*(f-.5)+.48*(capNoise-.5);
    float fine=n(uv*7.63+warp*3.2);
    // Fine shears cut into the outer folds. Preserve a dense core.
@@ -335,6 +357,13 @@ void main(){
    float skylight=1.-smoothstep(24.,88.,frame);
    float deep=exp(-abs(height-1.81)*.77);
    c+=vec3(.34,.158,.073)*deep*skylight*(.13+.89*fold)*(.19+.81*smoothstep(.62,1.97,height))*0.63;
+   float depth=exp(-3.44*max(core,0.));
+   float shade=smoothstep(.47,.92,.45*shadow+.34*capNoise+.21*fine);
+   float cover=smoothstep(1.7,3.7,height);
+   c*=1.-cover*(.5+.29*cavity);
+   c*=.76+.23*fold;
+   c+=vec3(.42,.196,.081)*depth*(.33+.67*shade)*(.39+.61*rim);
+   c+=vec3(.15,.073,.038)*bounce*(.42+.58*fold)*(.68+.32*back);
    if(view()==2)c*=max(.12,exp(-abs(height))*rush);
    sum+=tr*a*c;
    tr*=1.-a;
@@ -356,9 +385,8 @@ export function createPlumes(api,field){
    gl.bindVertexArray(null)
    gl.depthMask(false)
    gl.enable(gl.BLEND)
-   // Approximate the remaining optical path through suspended ash
-   // for the mid-distance plumes, short of the far horizon.
-   gl.blendColor(0,0,0,.48)
+   // Encode each gas column's share of the optical path in alpha.
+   // The summit leaves a shorter foreground path than the far bank.
    gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.CONSTANT_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
    gl.activeTexture(gl.TEXTURE2)
    gl.bindTexture(gl.TEXTURE_3D,field)
@@ -369,6 +397,7 @@ export function createPlumes(api,field){
    for(const [x,y,z,a] of [[-8.2,-1.8,15.,.36],[4.54,-1.04,14.3,.26],[1.15,-1.09,12.8,.26],[...ventPoint,(.062+.31*ramp(110,124,s.frame))+burst]]){
      // Summit density is zero until ash reaches the rim.
      if(x===ventPoint[0] && s.frame<=123)continue
+     gl.blendColor(0,0,0,x===ventPoint[0] ? .31 : .42)
      gl.uniform1i(u.summit,x===ventPoint[0]?1:0)
      gl.uniform3f(u.origin,x,y,z)
      gl.uniform1f(u.activity,a)
@@ -377,6 +406,7 @@ export function createPlumes(api,field){
    // The small breach draws last, in front of the older gas columns.
    const release=ramp(22,66,s.frame)
    const pressure=1.-.84*release*release*(3.-2.*release)
+   gl.blendColor(0,0,0,.48)
    gl.uniform1i(u.breach,1)
    gl.uniform1i(u.summit,0)
    gl.uniform3fv(u.origin,flankVent)

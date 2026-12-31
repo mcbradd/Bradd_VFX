@@ -149,7 +149,7 @@ float cracks(vec2 offset,float radius,float width){
    // Each fracture returns a fine specular line alongside a diffuse
    // shoulder. Integrate the narrow core across a pixel footprint.
    float d=abs(uv.x-branch.x-run*branch.y+.29*fork+.11*chip);
-   float span=.18+width;
+   float span=.11+.81*width;
    float core=1.-smoothstep(.02,span,d);
    float shoulder=1.-smoothstep(.06,span*1.9,d);
    fan=max(fan,branch.z*(.8*core+.2*shoulder));
@@ -181,14 +181,18 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  haze*=1.-.53*smoothstep(ridge-.003,ridge+.003,reflection.y);
  float bed=reflection.y-.074-.29*drift+.0022*(clinker-.5);
  bed+=.003*(ash-.5)+.001*sin(149.*reflection.z);
- float vein=exp(-414.*abs(bed))+.74*exp(-451.*abs(bed+.007+.008*(ash-.5)));
+ float vein=exp(-391.*abs(bed))+.74*exp(-405.*abs(bed+.007+.008*(ash-.5)));
+ // The thin reflection forks around a dark raft of cooled lava.
+ vein+=.61*exp(-490.*abs(bed+.004*sin(reflection.z*23.)+.008*(clinker-.5)));
  vein+=.23*exp(-435.*abs(bed-.043+.02*cloud));
  // A close reflection of the ash cloud obscures the distant flow
  // where the glass has powdered and settled after the impact.
  vein*=mix(1.,.16,smoothstep(.0,15.,since));
  vec3 color=vec3(.218,.115,.074)+vec3(.036,.025,.021)*sky;
- color+=vec3(.52,.241,.115)*haze*(.55+.32*ash);
- color+=vec3(1.54,.545,.109)*vein*(.14+.95*clinker)*(.44+.54*energy);
+ color+=vec3(.65,.28,.12)*haze*(.44+.39*ash);
+ // A denser streamer picks up the warm underside of the ash cloud.
+ color+=vec3(.164,.065,.036)*exp(-abs(h+.025)*28.)*smoothstep(.46,.76,cloud);
+ color+=vec3(1.82,.664,.15)*vein*(.14+.95*clinker)*(.44+.54*energy);
  color+=vec3(.09,.065,.047)*ash*clinker+vec3(.26,.16,.089)*fresnel;
  // Reflection of the inner reveal is visible behind the soot stains.
  float top=uv.y-212.-.57*(uv.x-133.);
@@ -282,8 +286,10 @@ void main(){
        float rim=min(min(q.x-133.,237.-q.x),min(top,bottom));
        float bead=exp(-abs(rim-3.)*.64);
        float strip=1.-smoothstep(1.,6.,rim);
-       rgb*=1.-.22*strip;
-       rgb+=vec3(.38,.211,.119)*bead*(.56+.44*stain);
+       // The buried interlayer absorbs the reflection along its edge.
+       rgb*=1.-.32*strip;
+       rgb+=vec3(.28,.14,.07)*exp(-abs(rim-6.)*.83)*(.55+.45*stain);
+       rgb+=vec3(.51,.276,.14)*bead*(.56+.44*stain);
      }
      float backing=1.-smoothstep(194.,233.,uv.x);
      // A thin interior film darkens the bottom of the pane. The
@@ -311,6 +317,16 @@ void main(){
      rgb+=vec3(.39,.22,.16)*smoothstep(.83,.97,pits)*smoothstep(.72,.9,scuff);
      float wash=1.-smoothstep(139.,162.,uv.x);
      rgb*=1.-.18*wash*smoothstep(341.,510.,uv.y);
+     // Oblique paths through the smoked laminate absorb more of
+     // the sky. Warm returns from the ridgeline remain visible.
+     float path=1.-clamp(dot(v,vec3(.951,0.,-.31)),0.,1.);
+     rgb*=vec3(.98,.973,.956)-path*vec3(.16,.14,.12);
+     // Amber light scattered by the outer dust film remains visible
+     // in the gasket reflection even where the rear glass is dark.
+     rgb+=vec3(0.046,.014,.004)*(.68+.54*stain);
+     float gritLight=hash(vec3(floor(uv*vec2(3.3,1.4)),3.));
+     rgb+=vec3(.41,.32,.225)*smoothstep(.981,.998,gritLight)*(.48+.52*stain)
+         *(1.-smoothstep(.52,1.5,footprint));
      if(since>=-13.&&since<0.){
        // The unlit leading face replaces the reflected sky. A rough
        // surface widens the edge of its return with distance.
@@ -386,8 +402,22 @@ void main(){
      float chippedRim=exp(-distanceToLip*.39);
      rgb+=vec3(.62,.58,.54)*(fracture*(.71+.38*tilt)+.31*frost+.08*crush);
      // Brief reflection of the exposed core on newly cleaved faces.
-     float flash=(1.-smoothstep(0.,1.,since))*fracture*(.43+.86*tilt);
-     rgb+=vec3(1.,.88,.73)*0.48*flash;
+     // Each cleaved sliver has a different normal on the torn edge.
+     // A bright, broad source at contact falls away as the shards
+     // obscure the core. The sky still catches the powdered glass.
+     vec2 chipCell=uv*vec2(.61,.39);
+     vec2 grainID=floor(chipCell);
+     vec2 slope=vec2(hash(vec3(grainID,3.)),hash(vec3(grainID,1.)))-.5;
+     vec3 cut=normalize(n+vec3(.31,0.,.951)*slope.x+vec3(0.,slope.y,0.));
+     vec3 halfLight=normalize(v+normalize(vec3(.79,-.56,.18)));
+     float spec=pow(max(0.,dot(cut,halfLight)),12.);
+     float lit=1.-smoothstep(0.,2.7,since);
+     float frostLine=1.-smoothstep(4.,23.,distanceToLip+5.*(splinter-.5));
+     float splinters=smoothstep(.4,.85,tilt)*(.35+.65*facet);
+     float powderReturn=frostLine*(.12+.31*splinters);
+     float cleft=fracture*(.46+.74*tilt);
+     rgb+=vec3(.44,.38,.35)*powderReturn;
+     rgb+=vec3(1.,.91,.8)*(.68*lit)*(cleft*(.81+spec)+powderReturn*(.81+1.4*spec));
      rgb+=vec3(.35,.28,.22)*chippedRim*splinterLight;
      float glint=pow(max(0.,dot(r,normalize(vec3(.8,-.32,-.5)))),4.);
      float scatter=hash(vec3(floor(uv*vec2(.95,.77)),6.));
@@ -478,6 +508,7 @@ void main(){
    float mm=1000.*depth;
    float front=mm<50.?38.:mm<75.?61.:85.;
    float band=exp(-abs(mm-front-1.)*.63);
+   float seam=1.-smoothstep(.4,3.2,abs(mm-front+2.));
    float facet=smoothstep(.35,.78,pits);
 
    float chip=hash(vec3(floor(uv*vec2(.94,.83)),front));
@@ -490,7 +521,9 @@ void main(){
    // Grazing facets on the shattered rim return a little more light
    // than the cut interior, particularly where the chips collect.
    rgb*=1.+.09*smoothstep(493.,519.,uv.y);
-   if(front>38.)rgb*=.72;
+   if(front>38.)rgb*=.78;
+   rgb*=1.-.78*seam;
+   rgb+=vec3(.63,.52,.39)*band*(.4+.6*chip);
    float settled=smoothstep(41.,92.,since);
    float glisten=(.44+.56*chip)*(.55+.45*facet);
    rgb+=vec3(.115,.081,.053)*glisten*settled;

@@ -435,12 +435,21 @@ void main(){
    // Sample optical cover along the same fixed light direction.
    float cover=noiseAt(high+vec3(.35,-.31,.64)+vec3(.018*t,.57*n,.11*t));
    float clear=1.-smoothstep(.18,.85,.67*cover+.33*cloud);
-   float skylight=.021+1.19*clear*clear;
+   // The low sun is below the cloud deck. Dense banks bury their
+   // interior, leaving a translucent rim on the side facing the vent.
+   float skylight=.023+1.37*clear*clear;
+   float underside=smoothstep(-1.56,.1,p.y-.13*max(0.,p.z));
+   float shelter=1.-.69*underside;
    float bounce=(.062+.81*phase+.132*dust)*(1.-.56*lid);
    bounce*=mix(1.,skylight,layer);
    bounce+=.074*ground+.19*lifted+.035*(1.-cloud)+.19*layer*smoothstep(.51,.89,tuft)*clear;
+   // Fines in the near field sit inside the mountain shadow. Gusts
+   // carry some particles out into the low, warm grazing light.
+   float lip=smoothstep(.24,.68,cloud)*(1.-smoothstep(.69,.92,cloud))*clear;
+   bounce*=mix(0.54,1.04,smoothstep(1.1,5.3,-p.y))*shelter;
+   bounce+=.29*lip*layer*phase+.15*lifted*clear;
    light+=lost*min(1.,bounce);
-   heat+=lost*crater*(.53+3.53*pulse);
+   heat+=lost*crater*(.39+2.97*pulse);
    if(arc>.016){
      vec3 delta=p-cell-fork*clamp(.14*strike,0.,1.);
      delta.y+=.41*(tuft-.5);
@@ -465,7 +474,17 @@ void main(){
      float hit=dot(delta,dir);
      float separation=length(delta-dir*hit);
      float range=smoothstep(-.44,.38,hit)*smoothstep(-.55,.51,stop-hit);
-     float glow=i<2?.083:.264;
+     // Stop the bright exhaust at the crust rather than adding the
+     // same billow on top of the shadowed leading face of the clast.
+     float exposed=smoothstep(-.21,.024,stop-hit);
+     float glow=i<2?.083:.264*(.08+.92*exposed);
+     if(i==2){
+       // A backlit object also screens the incandescent cloud behind it.
+       float rim=(1.-smoothstep(.132,.245,separation))*(1.-exposed);
+       float dark=source.w*rim*smoothstep(-.31,-.125,stop-hit);
+       heat*=1.-.89*dark;
+       light*=1.-.53*dark;
+     }
      heat+=glow*exp(-3.7*separation)*range*source.w*strength;
    }
  }
