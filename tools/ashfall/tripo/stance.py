@@ -81,6 +81,8 @@ if __name__=='__main__':
         assert 5<m['flex_min_deg']<m['flex_max_deg']<85
         assert m['largest_pole_step_deg']<10
         assert m['last_moving_frame']<=100
+        knee=report[side+'Knee']
+        assert knee['peak_step']<6 and knee['peak_change']<4,(side,knee)
         assert report[side+'Wrist']['max_deg']<70
         assert report[side+'Release']['max_deg']<55
         assert report[side+'GloveStep']<13

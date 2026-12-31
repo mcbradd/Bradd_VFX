@@ -80,7 +80,9 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
     # Sample the original first and final contact frames exactly. The
     # intermediate footholds stay beneath the pelvis during the retreat.
     def footfall(prefix,f):
-        stop,via,lift,land=(86,[-361,149,838],37,53) if prefix=='L' else (100,[-481,149,377],54,69)
+        # Split the retreat between the strides so the rear knee
+        # stays loaded while the other boot takes his weight.
+        stop,via,lift,land=(86,[-352,149,807],37,53) if prefix=='L' else (100,[-455,149,302],54,69)
         depart=70 if prefix=='L' else 87
         def contact(k):
             m=take['foot'+prefix][k].astype(float)
@@ -92,7 +94,10 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         a=ramp(f,lift,land)
         b=ramp(f,depart,stop)
         p=first*(1-a)+np.array(via)*(a-b)+last*b
-        height=68*4*(a*(1-a)+b*(1-b))
+        # Allow less lift on the shorter closing steps. The toe
+        # clears the deck with less knee travel as his weight settles.
+        arc=4*(a*(1-a)+b*(1-b))
+        height=(51 if prefix=='L' else 45)*arc*(.87+.13*arc)
         # Ease the heel clear, let the toe trail through the swing,
         # then present the tread for landing. Both endpoints remain flat.
         phase=a if f<depart else b
@@ -166,6 +171,10 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         root+=np.array([54, -5, 14])*wave(47,58,62,72)
         root+=np.array([-54,-6,30])*wave(63,74,79,88)
         root+=np.array([62,-10,-12])*wave(79,89,93,105)
+        # Soften the supporting knee before the final push. Carry
+        # the pelvis through the transfer instead of reaching full
+        # extension and compressing in the first airborne exposure.
+        root-=Y*13*wave(79,86,88,96)
         # Recover over the arches instead of sitting behind the heels.
         root+=ramp(frame,185,207)*np.array([-.52*(root[0]+230),0,-.84*root[2]])
         if draft:targets['root'].append(root.copy())

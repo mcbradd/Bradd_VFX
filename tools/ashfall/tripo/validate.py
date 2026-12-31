@@ -125,15 +125,25 @@ def validate(low):
     for digit,gap in max_gap.items():
         assert gap<(6 if digit.endswith('Thumb') else 3),(digit,gap)
     drift={}
+    clearance={}
     for side,intervals in plants.items():
         values=np.asarray(tread[side])
         drift[side]=[float(np.linalg.norm(values[i:j+1]-values[i],axis=2).max())
                      for i,j in intervals]
         assert max(drift[side])<.5,(side,drift[side])
+        # Every airborne sample must clear the deck. Check both sides of
+        # the boot roll and catch overly high lifts or a second bounce.
+        clearance[side]=[]
+        for (_,start),(end,_) in zip(intervals,intervals[1:]):
+            height=values[start:end+1,:,1].min(axis=1)
+            apex=int(height.argmax())
+            assert min(height[1:-1])>0 and 30<height[apex]<60,(side,start,height)
+            assert np.all(np.diff(height[:apex+1])>0) and np.all(np.diff(height[apex:])<0),(side,start,height)
+            clearance[side].append((start+apex,float(height[apex])))
     # Catch broken geodesic assignments such as a holster that follows the hand.
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
-        pad_gap_max_mm=max_gap,sole_displacement_mm=drift,
+        pad_gap_max_mm=max_gap,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
         projectile_clearance_mm_frame=closest,release_mm=releases,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))
