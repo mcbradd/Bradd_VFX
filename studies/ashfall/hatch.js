@@ -75,6 +75,10 @@ void main(){
    cut.x+=inset*exit*(1.35*exp(-abs(uv.y-376.)*.1)-1.1*exp(-abs(uv.y-402.)*.09));
    cut.x-=inset*smoothstep(180.,194.,uv.x)*(1.-smoothstep(324.,345.,uv.y))*1.55;
    cut.y+=inset*1.2*exp(-abs(uv.y-309.)*.16-abs(uv.x-182.)*.12);
+   // Bias the tear toward the incoming side. Keep all three layers
+   // registered at the perimeter and open the waist a little farther.
+   cut.x+=inset*(-2.65+.013*(uv.x-178.)+1.6*waist+
+                 heel*(1.75*left-1.65*exit)-1.45*toe);
    world=surface(cut,point.z*.001);
  }
  if(part>=9&&part<=12){

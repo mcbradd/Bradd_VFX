@@ -96,3 +96,12 @@ node tools/ashfall/orbit-clearance.mjs
 - The maximum gap magnitude at landing was 0.664 mm. Across the skids, signed surface gaps ranged from −1.333 to +3.651 mm. The lead shard never rose during its skid.
 - The mesh peaked at 10,830 of 15,360 vertices including 2,862 solid vertices at frame 184. All 361 buffer signatures repeated in reverse. From 211 onward exactly two liquid bodies remain, with 408 vertices each. At first contact both centres agree with the sampled sphere support to within 0.001 mm. This test checks first contact, not every point of the spreading surface.
 - On the test workstation, 66 times from 0 to 334 at authored yaw and a 0.6 radian offset matched exactly on reverse playback. Recheck both angles and cold starts after shader edits. Full-frame image error and physical device testing remain separate acceptance criteria.
+
+
+## Checking the rock and glass together
+
+Run `python tools/ashfall/flight_overlay.py REFERENCE CAPTURE OUTPUT` with both sequences at 1280 × 704, numbered 000.png through 360.png. Keep the reference and output off the public site. The first two columns of flight.png show matching crops from the reference and renderer. The third blends them without recentering. The glass triplets show the same two views followed by the opening masks. White is overlap, blue is reference only and green is render only.
+
+The hot pocket uses 24 Hz radius keys. For each new render, flight.csv gives the measured area ratio raised to 0.35 as a suggested radius multiplier, limited to 0.70–1.38. For the current tuning, bound the cumulative change from the previous release to that same range. Measure again after each change and retain the closest area per exposure over three passes. Review the composite separately for displacement and discontinuities. The later descent has the largest offset, reaching 88.63 px on frame 179. Avoid shifting the physical contact point to compensate for framing.
+
+For the approach, recover the front crust depth from the changing distance scale before accumulating ash light. Compare 130, 143, 148, 153 and 159. The fissures should remain distinct as the rock leaves the distant plume. Check orbit views for darkening beyond the silhouette. On the pane, the same asymmetric displacement applies to each broken layer and its matching edge faces. The gasket remains fixed.

@@ -480,14 +480,19 @@ void main(){
  // Decode the rock's approach in the same scale as its wake.
  // The distance-to-camera field alone would bury the entire shell
  // behind the valley's maximum optical length until it reached us.
+ float crustShade=0.;
  if(frame>=111. && frame<159.){
    vec3 center=approachPoint(bomb,frame)-eye;
    float r=.19*(1.+95.*pow(1.-smoothstep(111.,159.,frame),2.));
    float offset=length(center-dir*dot(dir,center));
    float nearBody=smoothstep(.68,.94,(rangeDepth>.999045?farZ:z)*length(slope)/length(center));
-   float travel=1.-smoothstep(143.,159.,frame);
-   float shell=(1.-smoothstep(r*.78,r*1.13,offset))*nearBody;
-   stop=mix(stop,min(stop,length(bomb-eye)),travel*shell);
+   // The survey scale changes nonlinearly. Recover the front surface
+   // along this ray before integrating the illuminated ash in front.
+   float travel=1.-smoothstep(154.,159.,frame);
+   float shell=(1.-smoothstep(r*.73,r*.99,offset))*nearBody;
+   float front=sqrt(max(0.,.163*.163-pow(offset*.19/r,2.)));
+   crustShade=travel*shell*step(0.,dot(dir,center));
+   stop=mix(stop,min(stop,length(bomb-eye)-front),crustShade);
  }
  float t=frame/24.;
  float phase=pow(max(0.,dot(dir,normalize(vec3(.52,-.20,.83)))),5.);
@@ -639,7 +644,10 @@ void main(){
  }
  // Store both sources in the warm band. The independent fourth
  // channel carries the cold light inside the cloud.
+ // Backlit ash behind the approaching crust is screened by the rock.
  light+=1.19*heat;
+ light*=1.-.78*crustShade;
+ tr=mix(tr,1.,.55*crustShade);
  // The sunlit crown is higher than the densest ground suspension.
  tr=mix(tr,1.,.26*ridge);
  light*=1.-.37*ridge;
