@@ -7,7 +7,7 @@ const read=(name,root=base)=>fs.readFileSync(new URL(name,root))
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const {createPerformer}=await import(new URL('performer.js',trial))
 const {runtime}=await import(new URL('runtime.js',trial))
-const {names,tableBytes,boneCount,weightCount}=await import(new URL('operator-buffer.js?v=64301',trial))
+const {names,tableBytes,boneCount,weightCount}=await import(new URL('operator-buffer.js?v=64415',trial))
 const glb=read('astronaut.glb'),offset=glb.readUInt32LE(12)
 const doc=JSON.parse(glb.toString('utf8',20,20+offset))
 const prim=doc.meshes[0].primitives[0]
@@ -16,6 +16,7 @@ const bytes=index=>{
  const pos=offset+28+(view.byteOffset||0)
  return glb.subarray(pos,pos+view.byteLength)
 }
+const poseBytes=doc.skins[0].joints.length*64
 const attrs=Object.values(prim.attributes).map(bytes)
 const indices=bytes(prim.indices),corners=new Uint32Array(indices.buffer,indices.byteOffset,indices.length/4)
 const layout=JSON.parse(read('operator-buffer.js',trial).toString().split('\n')[0].slice(13))
@@ -23,9 +24,9 @@ const poses=JSON.parse(read('pose.json')),take=read('take.bin'),loops=read('oper
 const header=JSON.parse(read('operator-buffer.js').toString().split('\n')[0].slice(13))
 assert.deepEqual(layout,header)
 assert.equal(layout.source,hash(glb))
-assert.equal(tableBytes,16*(header.counts[4]+header.counts[5]))
+assert.equal(tableBytes,16*(Math.ceil(header.counts[4]/4)+header.counts[5]))
 assert.ok(tableBytes>0&&tableBytes<=16384)
-assert.equal(names.length,153)
+assert.equal(names.length,150)
 assert.equal(poses.length,361)
 const loaded=new Map()
 globalThis.matchMedia=()=>({matches:false})
@@ -106,8 +107,8 @@ function validate(draw,wire,studio){
      const j=arr[4].readUInt16LE(slot*4),w=arr[4].readUInt16LE(slot*4+2)
      if(j>=boneCount||w>=weightCount)throw Error('Dictionary range')
      for(let c=0;c<4;c++){
-       if(table.readUInt32LE(j*16+c*4)!==attrs[4][point*4+c])throw Error('Joint mismatch')
-       if(table.readUInt32LE((boneCount+w)*16+c*4)!==attrs[5].readUInt32LE(point*16+c*4))throw Error('Weight mismatch')
+       if(table[j*4+c]!==attrs[4][point*4+c])throw Error('Joint mismatch')
+       if(table.readUInt32LE((Math.ceil(boneCount/4)+w)*16+c*4)!==attrs[5].readUInt32LE(point*16+c*4))throw Error('Weight mismatch')
      }
    }
    checked++
@@ -158,7 +159,7 @@ for(const mode of ['gallery','studio','master','limit','link','invalid','size','
    const result=draws.slice(first)
    for(const draw of result){
      assert.equal(draw.skin,compact)
-     assert.ok(draw.pose.equals(take.subarray(frame*9792,(frame+1)*9792)))
+     assert.ok(draw.pose.equals(take.subarray(frame*poseBytes,(frame+1)*poseBytes)))
    }
    return result
  }

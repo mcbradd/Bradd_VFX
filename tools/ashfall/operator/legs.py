@@ -113,6 +113,18 @@ def _body(sign, angle, y, radial=0):
     return [sign*(center+(rx+radial)*sin(angle)), y, depth+(rz+radial)*cos(angle)]
 
 
+def _press(sign, angle, y, radial, corners):
+    """Map the plate onto tangent flats, with folds shared by all overlays."""
+    index = np.searchsorted(corners, angle, side='right') - 1
+    index = min(max(index, 0), len(corners) - 2)
+    left, right = corners[index:index+2]
+    bisector = (left+right)*.5
+    center, depth, rx, rz = _section(y)
+    scale = 1/cos(angle-bisector)
+    return (sign*(center+(rx+radial)*scale*sin(angle)), y,
+            depth+(rz+radial)*scale*cos(angle))
+
+
 def _garment(mesh, side, sign):
     # Fan the loop spacing into the popliteal fold, then restore a common
     # horizontal station before the calf and the two thigh attachment points.
@@ -185,11 +197,15 @@ def _panel(mesh, name, material, bone, surface, span, heights, thickness,
     inner, outer = thickness
     vertices = []
     half_w, half_h = radians(b-a)*47, (hi-lo)*.5
+    if material in ('edge', 'ivory', 'graphite', 'ceramic', 'steel'):
+        bevel = min(bevel, .85)
     bevel = min(bevel, (outer-inner)*.32, .18*min(half_w,half_h))
     if exponent==1.:
         outline=[(cos(j*2*pi/count),sin(j*2*pi/count)) for j in range(count)]
     else:
-        cut=min(18, .32*min(half_w,half_h))
+        cut = min(18, .32*min(half_w, half_h))
+        if name.startswith(('Thigh', 'Shin', 'Knee')):
+            cut = min(23, .46*min(half_w, half_h))
         u,v=1-cut/half_w,1-cut/half_h
         # Large facets have extra room at the inner corners to clear hinges.
         c=np.array([(1,v),(u,1),(-u,1),(-1,v),(-1,-v),(-u,-1),(u,-1),(1,-v)])
@@ -212,18 +228,39 @@ def _panel(mesh, name, material, bone, surface, span, heights, thickness,
     mesh(name, material, vertices, faces, bone)
 
 
+def _return(mesh, name, bone, surface, span, heights, thickness, count):
+    """Sweep a chamfered section across a plate's folds."""
+    lo, hi = heights
+    inner, outer = thickness
+    cut = .7
+    profile = [(lo+cut, inner), (lo, inner+cut), (lo, outer-cut),
+               (lo+cut, outer), (hi-cut, outer), (hi, outer-cut),
+               (hi, inner+cut), (hi-cut, inner)]
+    angles = np.radians(np.linspace(*span, count))
+    vertices = [surface(a, y, h) for a in angles for y, h in profile]
+    faces = _connect(len(profile), count)
+    center = ((lo+hi)*.5, (inner+outer)*.5)
+    _cap(vertices, faces, len(profile), surface(angles[0], *center),
+         surface(angles[-1], *center))
+    mesh(name, 'edge', vertices, faces, bone)
+
+
 def _thigh(mesh, side, sign):
     bone = 'thigh'+side
 
     def surface(a, y, h):
         return _body(sign, a, y, h)
 
+    folds = np.radians([-30, -12, 19, 47, 75, 101, 120])
+
     def armor(a, y, h):
-        # Bevel the inner rise, leave the knee roll exposed and turn the
-        # lower edge down around the outside of the thigh.
-        y -= 38*sin(a-.42) * np.clip((830-y)/170, 0, 1)
-        y += 44*sin(a-.85) * np.clip((y-760)/130, 0, 1)
-        return surface(a, y, h)
+        # Straight cuts define the knee clearance and the upper break
+        # below the belt. Both follow the same folds as the carrier.
+        lower = np.interp(a, folds, [28, 22, 5, -8, -23, -29, -29])
+        upper = np.interp(a, folds, [-38, -36, -20, 0, 21, 30, 30])
+        y += lower*np.clip((830-y)/170, 0, 1)
+        y += upper*np.clip((y-760)/130, 0, 1)
+        return _press(sign, a, y, h, folds)
 
     if side == 'L':
         _panel(mesh, 'ThighCarrierL', 'graphite', bone, armor, (-30, 120), (654, 920), (1, 11), 28)
@@ -233,6 +270,9 @@ def _thigh(mesh, side, sign):
         _panel(mesh, 'ThighClipL', 'edge', bone, armor, (59, 91), (742, 878), (15, 22), 16)
         _panel(mesh, 'ThighClipLidL', 'ivory', bone, armor, (61, 89), (746, 872), (21, 27), 16)
         _panel(mesh, 'ThighClipCatchL', 'graphite', bone, armor, (67, 83), (770, 782), (26, 29), 12)
+        # The stepped lower return ties the two cheek plates together.
+        _return(mesh, 'ThighReturnL', bone, armor,
+               (-22, 110), (667, 684), (14, 18), 24)
         # Raised folded flange, thumb recess, stepped slide and keyed lock.
         for j,angle in enumerate((27,103)):
             _panel(mesh,'ThighFoldL'+str(j),'edge',bone,armor,
@@ -245,10 +285,13 @@ def _thigh(mesh, side, sign):
     else:
         _panel(mesh, 'ThighCarrierR', 'graphite', bone, armor, (22, 112), (659, 912), (1, 10), 24)
         _panel(mesh, 'ThighFlankR', 'ceramic', bone, armor, (24, 110), (664, 909), (9, 15), 24)
+        _return(mesh, 'ThighReturnR', bone, armor,
+               (29, 105), (668, 679), (14, 17), 20)
+
         def webbing(a, y, h):
             angle = np.degrees(a) % 360
             rise = np.interp(angle, [0, 15, 30, 45, 105, 120, 135, 360],
-                             [0, 5, 17, 17, 17, 8, 0, 0])
+                             [0, 5, 20, 22, 22, 8, 0, 0])
             return surface(a, y, h+rise)
 
         for i, y in enumerate((682, 745)):
@@ -277,13 +320,16 @@ def _greave(mesh, side, sign):
         # Offset the rigid strike face towards the patella and let the
         # shell wrap around the outside edge near the hinge rather than below.
         # Shallow strike flat and a pair of folded side planes.
-        radius = (86+h-3*((y-557)/77)**2)/cos(a-radians(32)*round(a/radians(32)))
+        setback = max(0, abs(y-557)-39)*.13
+        radius = (86+h-setback)/cos(a-radians(32)*round(a/radians(32)))
         return (sign*(135+radius*sin(a)), y, 18+radius*cos(a))
 
+    folds = np.radians([-69, -40, -16, 16, 33, 61, 89, 99])
+
     def shell(a, y, h):
-        # Flatter tibial face with a reserved groove for the signal stripe.
-        x, _, z = _body(sign, a, y, h)
-        z += 9*cos(a)**4
+        # The signal sits entirely on a single flat between the folds.
+        x, _, z = _press(sign, a, y, h, folds)
+        z += np.interp(a, folds, [0, 4, 9, 9, 5, 0, 0, 0])
         return x, y, z
 
     _panel(mesh, 'KneeBoot'+side, 'rubber', knee, cup, (-71, 71), (490, 624), (-9, 6), 24)
@@ -295,11 +341,15 @@ def _greave(mesh, side, sign):
     for i, angle in enumerate((-48, 48)):
         _panel(mesh, 'KneeStud'+side+str(i), 'edge', knee, cup,
                (angle-2.3, angle+2.3), (578, 586), (18, 21), 8, 1.)
+    _panel(mesh, 'KneeBridge'+side, 'edge', knee, cup,
+           (-15, 15), (588, 601), (19, 23), 12)
     _panel(mesh, 'ShinBacking'+side, 'graphite', shin, shell, (-69, 99), (202, 456), (0, 9), 28)
     _panel(mesh, 'ShinFace'+side, 'ceramic', shin, shell, (-65, 33), (209, 450), (8, 14), 24)
     _panel(mesh, 'ShinFlank'+side, 'ivory', shin, shell, (36, 96), (208, 450), (8, 14), 20)
     _panel(mesh, 'ShinSignal'+side, 'red', shin, shell, (-39, -17), (236, 409), (13, 15), 16)
-    _panel(mesh, 'ShinBrow'+side, 'edge', shin, shell, (-54, 74), (424, 444), (13, 17), 16)
+    _return(mesh, 'ShinBrow'+side, shin, shell, (-54, 74), (424, 444), (13, 17), 16)
+    _return(mesh, 'ShinHeel'+side, shin, shell,
+           (-58, 89), (214, 228), (13, 17), 24)
     # Long narrow channels use a constant profile along the shin.
     # Station rows keep the UV island from folding over at the ends.
     for i,angle in enumerate((29,42)):

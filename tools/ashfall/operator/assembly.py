@@ -53,15 +53,18 @@ def editable(parts,items,frames,path):
     source=[]
     for p,q in zip(parts,items,strict=True):
         assert p['name']==q['name']
-        tex=[];k=0
+        tex=[];corners=[];k=0
         for face in p['faces']:
             ii=q['triangles'][k:k+len(face)-2].ravel()
             m={int(q['source'][i]):q['uv'][i].tolist() for i in ii}
             tex.extend(m[j] for j in face)
+            if p['rigid']:
+                fan={int(q['source'][i]):q['normals'][i].tolist() for i in ii}
+                corners.extend(fan[j] for j in face)
             k+=len(face)-2
         assert k==len(q['triangles'])
         source.append(dict(name=p['name'],material=p['material'],verts=(p['verts']/1000).tolist(),
-            faces=p['faces'],uv=tex,bones=p['bones'].tolist(),weights=p['weights'].tolist(),rigid=p['rigid']))
+            faces=p['faces'],uv=tex,cornerNormals=corners,bones=p['bones'].tolist(),weights=p['weights'].tolist(),rigid=p['rigid']))
     tracks=[{k:[(x/1000).tolist(),r.tolist()] for k,(x,r) in t.items()} for t in frames]
     path.write_text(json.dumps(dict(parts=source,joints=model.joints,tracks=tracks),separators=(',',':')))
 
@@ -77,7 +80,7 @@ def animation(arm):
         anchors.append([w[k][:3,3].round(4).tolist() for k in ['hips','chest','head','Lhand','Rhand']])
     return tracks,anchors,np.array(matrices,dtype='<f4')
 
-def combine(args):
+def combine(args, unpack=unpack):
     model.build()
     arm=model.joints.copy()
     cage=model.parts.copy()
@@ -90,16 +93,17 @@ def combine(args):
     items+=double(fabric,arm)
     source=model.parts+double(cage,arm)
     for key in ['base','normal','orm']:
-        if args.bake or not (args.work/(key+'.png')).is_file():
-            pic=Image.new('RGB',(4096,2048))
-            for i,d in enumerate([args.work/'body',args.arm]):
-                pic.paste(Image.open(d/(key+'.png')),(2048*i,0))
-            pic.save(args.work/(key+'.png'),compress_level=2)
+        pic=Image.new('RGB',(4096,2048))
+        for i,d in enumerate([args.work/'body',args.arm]):
+            pic.paste(Image.open(d/(key+'.png')),(2048*i,0))
+        pic.save(args.work/(key+'.png'),compress_level=2)
     tracks,anchors,mats=animation(arm)
     assert np.isfinite(mats).all()
     print('skeleton',len(model.joints),'parts',len(items),'rigid',sum(bool(q['rigid']) for q in items),
       'quads',sum(len(f)==4 for p in source for f in p['faces']),'triangles',sum(len(p['triangles']) for p in items),flush=True)
-    if args.editable:editable(source,items,tracks,args.work/'assembly.json')
+    if args.editable:
+        editable(source,items,tracks,args.work/'assembly.json')
+        model.glove.save_fit(args.work)
     export_arm.glb(args.output/'astronaut.glb',items,args.work,animation=tracks,meta=dict(fps=24,frames=len(tracks)))
     (args.output/'take.bin').write_bytes(mats.tobytes())
     (args.work/'anchors.json').write_text(json.dumps(anchors))

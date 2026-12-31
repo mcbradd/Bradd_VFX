@@ -68,7 +68,7 @@ h1{font-size:25px;margin:0 0 5px}#angles{font-size:15px;bottom:2%}
 </style>
 </head>
 <body>
-<header><a href="suit.html"><strong>←</strong> Pressure suit</a><div class="row"><span class="micro">Ashfall &nbsp; / &nbsp; Rig study</span><a href="arm.blend?v=64301" download>Blender <span>↓</span></a><a href="arm.glb?v=64301" download>GLB <span>↓</span></a></div></header>
+<header><a href="suit.html"><strong>←</strong> Pressure suit</a><div class="row"><span class="micro">Ashfall &nbsp; / &nbsp; Rig study</span><a href="arm.blend?v=64415" download>Blender <span>↓</span></a><a href="arm.glb?v=64415" download>GLB <span>↓</span></a></div></header>
 <main>
 <canvas tabindex="0" aria-label="Three-dimensional arm study. Drag or use arrow keys to orbit. Pinch or scroll to zoom."></canvas>
 <div id="status" role="status">Loading arm…</div>
@@ -77,7 +77,7 @@ h1{font-size:25px;margin:0 0 5px}#angles{font-size:15px;bottom:2%}
 <button data-mode="final" aria-pressed="true">Final</button><button data-mode="clay">Clay</button><button data-mode="loops">Edge loops</button><button data-mode="tris">Triangles</button><button data-mode="skin">Weights</button>
 </nav></section>
 <aside>
-<select id="layer" aria-label="Parts"><option value="full">Full assembly</option><option value="jamb">Curl test</option><option value="soft">Soft layers</option><option value="hard">Rigid parts</option><option value="sleeve">Sleeve only</option><option value="hand">Glove only</option></select>
+<select id="layer" aria-label="Parts"><option value="full">Full assembly</option><option value="jamb">Curl test</option><option value="soft">Soft layers</option><option value="hard">Rigid parts</option><option value="sleeve">Sleeve only</option><option value="hand">Glove only</option><option value="liner">Glove liner</option><option value="fit" disabled>Fitted hand</option></select>
 <select id="view" aria-label="Camera"><option value="whole">Full arm</option><option value="elbow">Elbow</option><option value="hand">Glove</option><option value="cap">Shoulder</option><option value="back">Reverse</option></select>
 <label class="micro" for="light">Key light <output id="degrees">0°</output></label>
 <input id="light" type="range" min="-180" max="180" value="0">
@@ -90,6 +90,6 @@ h1{font-size:25px;margin:0 0 5px}#angles{font-size:15px;bottom:2%}
 <input id="timeline" type="range" aria-label="Test frame" min="0" max="200" value="0">
 <button id="bend">120°</button><button id="reset">Reset</button>
 </footer>
-<script type="module" src="./arm.js?v=64301"></script>
+<script type="module" src="./arm.js?v=64415"></script>
 </body>
 </html>

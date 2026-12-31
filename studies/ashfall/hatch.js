@@ -28,7 +28,7 @@ void main(){
  corners[gl_VertexID%3]=1.;
  world=surface(uv,point.z*.001);
  // The operator presses the pane home inside the raised gasket.
- if(part==1||part==6)world+=vec3(.951,0.,-.31)*.006*(1.-smoothstep(1.,10.,frame));
+ if((part==1||part==6)&&recess<=45.)world+=vec3(.951,0.,-.31)*.006*(1.-smoothstep(1.,10.,frame));
  if(part==2||part==5){
    // Keep the pane seated at the gasket and narrow only the torn lip.
    float inset=smoothstep(0.,7.,min(uv.x-133.,237.-uv.x));
@@ -201,6 +201,21 @@ void main(){
  if(part==1||part==2){
    rgb=glazing(r,grazing,stain,grit);
    if(part==1){
+     // Trace the eye through the 23 and 47 mm setbacks to the two
+     // buried seals. Refraction compresses the apparent separation.
+     vec3 along=vec3(.31,0.,.951);
+     float slope=dot(v,along)/max(.35,dot(v,vec3(.951,0.,-.31)));
+     vec2 shift=vec2(-slope/.00385,v.y/.00243)*.023;
+     for(int layer=1;layer<=2;layer++){
+       vec2 q=uv+float(layer)*shift;
+       float top=q.y-202.-.635*(q.x-136.);
+       float bottom=620.-.16*(q.x-133.)-q.y;
+       float rim=min(min(q.x-133.,237.-q.x),min(top,bottom));
+       float bead=exp(-abs(rim-3.)*.64);
+       float strip=1.-smoothstep(1.,6.,rim);
+       rgb*=1.-.53*strip;
+       rgb+=vec3(.38,.211,.119)*bead*(.56+.44*stain);
+     }
      float backing=1.-smoothstep(194.,233.,uv.x);
      // A thin interior film darkens the bottom of the pane. The
      // polished edge reflects the brass strip on the near seal.
@@ -267,6 +282,11 @@ void main(){
      rgb=mix(rgb,ledge,bed*.92*smoothstep(6.,29.,since));
      rgb=max(rgb,vec3(.235,.128,.075)*(1.-smoothstep(2.,9.,distanceToLip)));
    }
+   // The deeper rims catch less light behind the first fractured pane.
+   if(recess>45.){
+     rgb=vec3(.36,.237,.171)*(.62+.31*stain);
+     rgb+=vec3(.46,.37,.31)*(.49*fracture+.31*stain+.32*pits);
+   }
  }else if(part==4){
    // Twin channels in the inner access cover and its recessed fasteners.
    float x=uv.x-209.;
@@ -278,9 +298,35 @@ void main(){
    rgb=vec3(.129,.094,.067)*(.89+.18*stain+.52*reveal)*shadow*occlusion;
    rgb+=vec3(.036,.024,.018)*exp(-abs(x+7.)*.84);
  }else if(part==5){
-   // Broken cross-section of the seven-millimetre pane.
+   // Three exposed cross-sections, with dark interlayers and bright
+   // crushed facets at the front edge of each lamination.
+   float depth=.038-dot(world-anchor+vec3(1.28,0.,.94),vec3(.951,0.,-.31));
+   float mm=1000.*depth;
+   float front=mm<50.?38.:mm<75.?61.:85.;
+   float band=exp(-abs(mm-front-1.)*.63);
+   float facet=smoothstep(.35,.78,pits);
+
    rgb=vec3(.82,.76,.68)*(.33+.33*sun+.45*pits+.14*grazing);
    rgb*=1.-.19*exp(-.19*since);
+   rgb*=.68+.46*band+.21*facet;
+   if(front>38.)rgb*=.72;
+ }else if(part>=14){
+   float direct=max(0.,dot(n,normalize(vec3(.83,-.54,-.18))));
+   float glint=pow(max(0.,dot(r,normalize(vec3(.65,-.35,-.67)))),9.);
+   float rough=.84+.24*stain+.19*grit;
+   vec3 metal=vec3(.43,.28,.19)*(.43+.57*direct);
+   vec3 amber=vec3(1.,.62,.32)*(.74+.42*energy);
+   if(part==14){
+     rgb=metal+amber*(.25+.78*direct+.53*glint);
+   }else if(part==15){
+     rgb=vec3(.10,.073,.056)+amber*(.19*direct+.21*glint);
+     rgb+=vec3(.14,.115,.095)*grazing;
+   }else if(part==16){
+     rgb=vec3(.063,.046,.038)+vec3(.22,.116,.068)*direct;
+   }else{
+     rgb=vec3(.17,.12,.095)+amber*(.14*direct+.46*glint);
+   }
+   rgb*=rough;
  }else{
    vec3 base=vec3(.123,.128,.149);
    if(part==0){
@@ -385,6 +431,10 @@ void main(){
        float inner=exp(-abs(x-126.)*.92);
        float crown=exp(-abs(top-11.)*.56);
        rgb+=gilt*(.25*inner*(.32+.68*cap)+.14*crown);
+       // A thin polished rail around the outer land.
+       rgb+=gilt*.38*exp(-abs(lip-3.)*1.25);
+       rgb*=1.-.24*exp(-abs(lip-5.)*.9);
+       rgb+=gilt*.31*exp(-abs(x-126.)*.93);
        if(x>249.){
          float socket=length(vec2(x-255.,mod(y-309.,127.)-63.));
          rgb*=.33+.67*smoothstep(.6,2.5,socket);
@@ -398,6 +448,8 @@ void main(){
        float sides=1.-smoothstep(131.,141.,x);
        float hot=max(sides,crown);
        float corner=smoothstep(244.,249.,x);
+       float shoulder=min(min(x-127.,252.-x),min(top,bottom));
+       float roll=exp(-abs(shoulder-1.)*1.2);
        rgb=mix(vec3(.465,.281,.183),vec3(.823,.464,.259),hot);
        rgb+=sill*vec3(.344,.186,.108)+gilt*(.38*corner+.23*hot);
        rgb+=chrome*(.14*exp(-abs(rim-2.)*.82)+.23*exp(-abs(bottom-12.)*1.12));
@@ -407,6 +459,8 @@ void main(){
        rgb+=chrome*.077*smoothstep(321.,574.,y)*smoothstep(237.,248.,x);
        rgb+=gilt*.27*exp(-abs(top-9.)*.16)*exp(-abs(x-198.)*.022);
        rgb*=1.-.34*crown*smoothstep(221.,251.,x);
+       rgb*=.85+.23*roll;
+       rgb+=gilt*(.33*roll+.19*exp(-abs(shoulder-4.)*.67));
        // The bevel under the glass picks up a broad band of light
        // from the spray. The bare brass beneath is darker when clean.
        float powder=smoothstep(5.,27.,since);
@@ -648,7 +702,7 @@ export async function createHatch(api,meshes){
  const {gl,program,bind}=api
  const habitatReady=createHabitat(api,meshes)
  const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
- const hatchReady=fetch(new URL('./hatch.bin?v=2',import.meta.url)).then(r=>{
+ const hatchReady=fetch(new URL('./hatch.bin?v=3',import.meta.url)).then(r=>{
      if(!r.ok)throw Error('Ashfall hatch mesh failed to load')
      return r.arrayBuffer()
    }).then(async buffer=>({buffer,mesh:await meshes.request('hatch',buffer)}))
@@ -686,18 +740,18 @@ export async function createHatch(api,meshes){
    if(s.frame<30&&operator){
      const point=operator.point
      gl.uniform3fv(pads,[
-       ...point(s.frame,'Lindex3',.227,-.710,-.040),
-       ...point(s.frame,'Llittle3',.226,-.726,.039),
+       ...point(s.frame,'Lindex3',0.2330,-0.7090,-0.0450),
+       ...point(s.frame,'Llittle3',0.2317,-0.7242,0.0435),
        // Far glove pad centroids and middle joints, in the bind pose.
-       ...point(s.frame,'Rindex3',-.231,-.712,-.040),
-       ...point(s.frame,'Rindex2',-.240,-.748,-.040),
-       ...point(s.frame,'Rmiddle3',-.232,-.702,-.013),
-       ...point(s.frame,'Rmiddle2',-.242,-.742,-.013),
-       ...point(s.frame,'Rring3',-.232,-.709,.014),
-       ...point(s.frame,'Rring2',-.241,-.746,.014),
-       ...point(s.frame,'Rlittle3',-.230,-.727,.039),
-       ...point(s.frame,'Rlittle2',-.238,-.759,.039),
-       ...point(s.frame,'Rthumb3',-.204,-.779,-.104),
+       ...point(s.frame,'Rindex3',-0.2330,-0.7090,-0.0450),
+       ...point(s.frame,'Rindex2',-0.2548,-0.7355,-0.0450),
+       ...point(s.frame,'Rmiddle3',-0.2349,-0.6991,-0.0150),
+       ...point(s.frame,'Rmiddle2',-0.2571,-0.7280,-0.0150),
+       ...point(s.frame,'Rring3',-0.2341,-0.7060,0.0150),
+       ...point(s.frame,'Rring2',-0.2557,-0.7330,0.0150),
+       ...point(s.frame,'Rlittle3',-0.2317,-0.7242,0.0435),
+       ...point(s.frame,'Rlittle2',-0.2517,-0.7480,0.0435),
+       ...point(s.frame,'Rthumb3',-0.1840,-0.7883,-0.0705),
        ...point(s.frame,'Rhand',-.213,-.817,0),
        ...point(s.frame,'Rhand',-.208,-.855,0)])
    }

@@ -1,7 +1,10 @@
-const layout={"file":28247376,"source":"16e7916b449d6be15776123d928c079bb7972c565b18bbf174d3e77389a4345c","palette":["hips","waist","chest","neck","head","thighL","shinL","kneeL","footL","thighR","shinR","kneeR","footR","Helmet_Hose1_R","Helmet_Hose2_R","Helmet_Hose3_R","Helmet_Hose4_R","Helmet_Hose5_R","Helmet_Hose6_R","Helmet_Hose7_R","Helmet_Hose8_R","Helmet_Hose9_R","Helmet_Hose1_L","Helmet_Hose2_L","Helmet_Hose3_L","Helmet_Hose4_L","Helmet_Hose5_L","Helmet_Hose6_L","Helmet_Hose7_L","Helmet_Hose8_L","Helmet_Hose9_L","legFoldL_1_0","legFoldL_1_1","legFoldL_2_0","legFoldL_2_1","legFoldL_3_0","legFoldL_3_1","legFoldL_4_0","legFoldL_4_1","legFoldL_5_0","legFoldL_5_1","legFoldL_6_0","legFoldL_6_1","legFoldL_7_0","legFoldL_7_1","legFoldR_1_0","legFoldR_1_1","legFoldR_2_0","legFoldR_2_1","legFoldR_3_0","legFoldR_3_1","legFoldR_4_0","legFoldR_4_1","legFoldR_5_0","legFoldR_5_1","legFoldR_6_0","legFoldR_6_1","legFoldR_7_0","legFoldR_7_1","Lclavicle","Lupper","Lfore","Lcup","Lfold_01_0","Lfold_01_1","Lfold_02_0","Lfold_02_1","Lfold_03_0","Lfold_03_1","Lfold_04_0","Lfold_04_1","Lfold_05_0","Lfold_05_1","Lfold_06_0","Lfold_06_1","Lfold_07_0","Lfold_07_1","Lfold_08_0","Lfold_08_1","Lfold_09_0","Lfold_09_1","Lfold_10_0","Lfold_10_1","Lfold_11_0","Lfold_11_1","Ltwist1","Ltwist2","Ltwist3","Ltwist4","Lguard","Lhand","Lindex1","Lindex2","Lindex3","Lmiddle1","Lmiddle2","Lmiddle3","Lring1","Lring2","Lring3","Llittle1","Llittle2","Llittle3","Lthumb1","Lthumb2","Lthumb3","Rclavicle","Rupper","Rfore","Rcup","Rfold_01_0","Rfold_01_1","Rfold_02_0","Rfold_02_1","Rfold_03_0","Rfold_03_1","Rfold_04_0","Rfold_04_1","Rfold_05_0","Rfold_05_1","Rfold_06_0","Rfold_06_1","Rfold_07_0","Rfold_07_1","Rfold_08_0","Rfold_08_1","Rfold_09_0","Rfold_09_1","Rfold_10_0","Rfold_10_1","Rfold_11_0","Rfold_11_1","Rtwist1","Rtwist2","Rtwist3","Rtwist4","Rguard","Rhand","Rindex1","Rindex2","Rindex3","Rmiddle1","Rmiddle2","Rmiddle3","Rring1","Rring2","Rring3","Rlittle1","Rlittle2","Rlittle3","Rthumb1","Rthumb2","Rthumb3"],"points":205600,"corners":803796,"counts":[105321,157261,157261,157261,253,721,376943],"bytes":10534666,"sizes":[2207925,2962490,4047597],"mesh":"8555133850c2bc09818d28fd66b957db6da24caa05ad5f20224de7fd354b844c","images":"566c13bacd4dbcd2a8f6cb5a1b11ecda89ed3c226af21c50a84d707a859c8de6","helmet":[[118044,184512],[319356,7320],[330696,7320]],"mirror":[108922,157261,436740,620268]}
+const layout={"file":31787608,"source":"5303e656ae6a81fcab7c210b93b29cf740ee280e8d0af911581cdd4e84a12218","palette":["hips","waist","chest","neck","head","thighL","shinL","kneeL","footL","thighR","shinR","kneeR","footR","Helmet_Hose1_L","Helmet_Hose2_L","Helmet_Hose3_L","Helmet_Hose4_L","Helmet_Hose5_L","Helmet_Hose6_L","Helmet_Hose7_L","Helmet_Hose8_L","Helmet_Hose9_L","legFoldL_1_0","legFoldL_1_1","legFoldL_2_0","legFoldL_2_1","legFoldL_3_0","legFoldL_3_1","legFoldL_4_0","legFoldL_4_1","legFoldL_5_0","legFoldL_5_1","legFoldL_6_0","legFoldL_6_1","legFoldL_7_0","legFoldL_7_1","legFoldR_1_0","legFoldR_1_1","legFoldR_2_0","legFoldR_2_1","legFoldR_3_0","legFoldR_3_1","legFoldR_4_0","legFoldR_4_1","legFoldR_5_0","legFoldR_5_1","legFoldR_6_0","legFoldR_6_1","legFoldR_7_0","legFoldR_7_1","Lclavicle","Lupper","Lfore","Lcup","Lfold_01_0","Lfold_01_1","Lfold_02_0","Lfold_02_1","Lfold_03_0","Lfold_03_1","Lfold_04_0","Lfold_04_1","Lfold_05_0","Lfold_05_1","Lfold_06_0","Lfold_06_1","Lfold_07_0","Lfold_07_1","Lfold_08_0","Lfold_08_1","Lfold_09_0","Lfold_09_1","Lfold_10_0","Lfold_10_1","Lfold_11_0","Lfold_11_1","Ltwist1","Ltwist2","Ltwist3","Ltwist4","Lguard","Lhand","Lpalm_index","Lpalm_ring","Lpalm_little","Lindex1","Lindex2","Lindex3","Lmiddle1","Lmiddle2","Lmiddle3","Lring1","Lring2","Lring3","Llittle1","Llittle2","Llittle3","Lthumb1","Lthumb2","Lthumb3","Rclavicle","Rupper","Rfore","Rcup","Rfold_01_0","Rfold_01_1","Rfold_02_0","Rfold_02_1","Rfold_03_0","Rfold_03_1","Rfold_04_0","Rfold_04_1","Rfold_05_0","Rfold_05_1","Rfold_06_0","Rfold_06_1","Rfold_07_0","Rfold_07_1","Rfold_08_0","Rfold_08_1","Rfold_09_0","Rfold_09_1","Rfold_10_0","Rfold_10_1","Rfold_11_0","Rfold_11_1","Rtwist1","Rtwist2","Rtwist3","Rtwist4","Rguard","Rhand","Rpalm_index","Rpalm_ring","Rpalm_little","Rindex1","Rindex2","Rindex3","Rmiddle1","Rmiddle2","Rmiddle3","Rring1","Rring2","Rring3","Rlittle1","Rlittle2","Rlittle3","Rthumb1","Rthumb2","Rthumb3"],"points":262467,"corners":804948,"counts":[106841,200948,200948,164706,549,693,385621],"bytes":12394453,"sizes":[2267028,2637775,4022932],"mesh":"0523f0b056f2cc41919a5b499d0f87a421bc33f86dc601e1e5575825f322c7c8","images":"80f8af2f8d5426051b01dbf090db334cb5aeaf49a3bdf38c3c4dd362c47ccf9d","helmet":[[121608,180576],[318984,14664]],"mirror":[139429,200948,446940,625944]}
 export const names=layout.palette
 export const boneCount=layout.counts[4],weightCount=layout.counts[5]
-export const tableBytes=(boneCount+weightCount)*16
+// One 32-bit word per four joint indices. Align the weight table
+// to a std140 vector so the expanded hand rig fits a 16 KiB block.
+export const boneRows=Math.ceil(boneCount/4)
+export const tableBytes=(boneRows+weightCount)*16
 const attributes=['POSITION','NORMAL','TANGENT','TEXCOORD_0','JOINTS_0','WEIGHTS_0']
 const widths=[3,3,4,2,4,4]
 const types=[5126,5126,5126,5126,5121,5126]
@@ -184,12 +187,7 @@ function restore(bytes,compact=false){
    const table=words(count,size,mode)
    const indexed=compact&&k>=4
    const output=indexed?null:new Uint32Array(layout.points*size)
-   if(indexed){
-     if(k===4){
-       for(let i=0;i<count;i++)for(let j=0;j<4;j++)
-         tables[4*i+j]=(table[i]>>>(j*8))&255
-     }else tables.set(table,4*boneCount)
-   }
+   if(indexed)tables.set(table,k===4?0:4*boneRows)
    let frontier=0
    for(let i=0,j=0;i<rows;i++,j+=size){
      const back=bytes[distance+i]|bytes[distance+rows+i]<<8
@@ -230,9 +228,9 @@ function expandSkin(model){
  const {vertex,tables}=model
  const ids=vertex[4],bones=new Uint8Array(layout.points*4),weights=new Uint32Array(layout.points*4)
  for(let i=0;i<layout.points;i++){
-   const b=ids[i*2]*4,w=(boneCount+ids[i*2+1])*4
+   const b=tables[ids[i*2]],w=(boneRows+ids[i*2+1])*4
    for(let j=0;j<4;j++){
-     bones[i*4+j]=tables[b+j]
+     bones[i*4+j]=(b>>>(j*8))&255
      weights[i*4+j]=tables[w+j]
    }
  }
@@ -242,8 +240,8 @@ function expandSkin(model){
 async function packed(names,controller,check,compact){
  if(names.length!==layout.palette.length||names.some((name,i)=>name!==layout.palette[i]))throw Error('Mismatched palette')
  const [geometry,images]=await Promise.all([
-   download('./operator.geo?v=64301',layout.bytes,layout.mesh,controller,true,check).then(bytes=>restore(bytes,compact)),
-   download('./operator.maps?v=64301',layout.sizes.reduce((a,b)=>a+b),layout.images,controller,false,check).then(bytes=>{
+   download('./operator.geo?v=64415',layout.bytes,layout.mesh,controller,true,check).then(bytes=>restore(bytes,compact)),
+   download('./operator.maps?v=64415',layout.sizes.reduce((a,b)=>a+b),layout.images,controller,false,check).then(bytes=>{
      let start=0
      return layout.sizes.map(size=>{
        const blob=new Blob([bytes.subarray(start,start+size)],{type:'image/jpeg'})
@@ -256,7 +254,7 @@ async function packed(names,controller,check,compact){
 }
 
 async function master(names,controller,check){
- const bytes=await download('./astronaut.glb?v=64301',layout.file,null,controller,false,check)
+ const bytes=await download('./astronaut.glb?v=64415',layout.file,null,controller,false,check)
  const file=bytes.buffer
  const header=new Uint32Array(file,0,5)
  if(header[0]!==0x46546c67||header[1]!==2||header[2]!==file.byteLength)throw Error('Invalid astronaut GLB')

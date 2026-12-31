@@ -1,0 +1,27 @@
+# Hands for a realtime character
+
+Use the [character guide](human-performance.md) for the whole body. Use the supplied film for shape, proportion, materials and performance. The research below informs how to construct and test the hand.
+
+## Diagnose from the elbow out
+
+1. Freeze contact. View the arm from the side, along the forearm, from the palm and from the back. Remove the rigid shell temporarily. A missing backplate may be inside the forearm. Check the reach and elbow plane before moving a single finger.
+2. Draw three lines on the model. Follow the radius into the middle metacarpal, trace the descending knuckle arc, then trace the webs. The flexion pivots sit behind the webs. A rigid rectangular palm with four identical tubes will fold at the web even if the joint count is correct.
+3. Check each joint in isolation, then with the neighboring joints flexed. Compare the source cage, the weighted surface and the exported triangles under the same pose and light. The [indexed thumb study](https://x.com/saschkaunseld/status/2135772202599670137), [auto-rig audit](https://x.com/GasimGasimzada/status/2135446072394920309) and [grip study](https://x.com/i/status/2132093428347404408) prompted these separate checks. See the [index](character-posts.md) for scope.
+
+## Build a hand inside the glove
+
+* Mark wrist, knuckle centers, middle and end hinges, tip pads, thumb base and thumb web. Vary length, breadth and height across the rays. Form the heel, a hollow in the palm and a fleshy mass running from the heel to the thumb. Preserve space for the thumb to turn across the palm.
+* Run longitudinal strips from the back and palm through each root. Bridge adjacent fingers with a rounded web. Keep poles outside the main fold. Put a row through the hinge and supporting rows on both sides. Let the outside open over a broad knuckle while the palm side makes a shorter crease. Check the bent silhouette before subdividing. See [ArtBlast's topology walkthrough](https://artblast.co/hand-topology/) and [Thunder Cloud Studio's deformation loops](https://thundercloudstudio.artstation.com/blog/G980G/topology-for-low-poly-game-characters-essential-tips-and-tricks-part-2).
+* Taper from padded proximal segments through narrower bends to flattened tips. Wrap traction material around the pad. Give each short guard a recessed bed, clearance from the fold and one rigid owner. Put flex relief in the cloth. [Vanderbilt's EVA glove research](https://ntrs.nasa.gov/api/citations/19930018658/downloads/19930018658.pdf#page=63) describes fabric tucks and a flexed pressurized resting pose on an experimental glove. Its angles are specific to that prototype.
+
+## Rig and animate
+
+* Establish the palm plane and signed local curl axis. Verify both mirrored hands with a small positive bend. Place the metacarpophalangeal (MCP) pivots at the knuckles. Give them individual spread and flexion. Use separate proximal and distal interphalangeal (PIP and DIP) hinges. A curl control is useful for blocking. Keep individual controls for the final contact. [Rigify's palm and finger controls](https://docs.blender.org/manual/en/5.3/addons/rigify/rig_types/limbs.html) are a useful comparison.
+* Spread weights across the pivot on the back of the hand and bias the inside separately. Blend the base through the palm into the first phalanx. The web has two neighbors. Keep unrelated rays out of the shaft. Normalize after pruning to the shipping influence budget. Watch especially for two adjacent rows at almost the same station, flipped quads, diagonal creases and lost volume when the skin contracts.
+* Turn the thumb at the saddle, then flex the two distal segments in its own plane. The pad should turn toward the fingers. [In vivo thumb motion](https://pubmed.ncbi.nlm.nih.gov/28888568/) and [coordination during opposition](https://pubmed.ncbi.nlm.nih.gov/16643926/) motivate this separate path.
+* Relax with a shallow curl that increases toward the little finger. Let the wrist, thumb and fingertips settle at different times. Fit loaded contact independently. [A study of 26 activities](https://pubmed.ncbi.nlm.nih.gov/36213496/) found that a relationship fitted in free motion can predict the distal joint poorly in manipulation. A fingertip can flatten while the middle joint remains bent.
+* Set a reachable wrist and elbow before solving the pads. Carry pronation through the forearm. Transport planted samples with their surface, transfer load to the remaining fingers, then peel and recover. In Ashfall the far hand seats the glass and the near hand braces the frame. The cylinder in the isolated arm exercise is a bench fixture only.
+
+## Reject a broken take
+
+Inspect the opening, release, free swing, startle, recovery and loop. Check the loaded pad, the thumb web and the underside of the cuff in close-up. Track signed gap, slip, wrist swing after removing twist, and the angular change of each phalanx. Sweep liner self-intersections, neighboring hard guards and glove against cuff. Verify exact rigid weights, unchanged bone lengths and a matching export. A small gap on all four tips can coexist with a severe wrist collision. Record visual failures separately from numeric checks.

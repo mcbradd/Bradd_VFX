@@ -187,13 +187,19 @@ def contacts(loaded, ranges, hand):
                 radius_mm=glove.JAMB_RADIUS, samples=report)
 
 
-def verify(path, work):
+def verify(path, work, split=None):
     start = time.perf_counter()
     model.build()
     doc, read, digest = read_glb(path)
     names, animation, bind_error = decode_motion(doc, read)
-    split = pickle.loads((work / "split.pkl").read_bytes())
+    if split is None:
+        split = pickle.loads((work / "split.pkl").read_bytes())
     xyz, bones, weights, source, mapping, ranges, weight_error, rest = geometry(doc, read, split, names)
+    # Verify the inspector uses the corresponding male fitting point
+    # at every UV split, in the exact order of the animated outer shell.
+    liner = next(p for p in split if p['name']=='Glove_Liner')
+    fitted = np.array(doc['extras']['fittedHand']).reshape(-1,3)*1000
+    np.testing.assert_allclose(fitted,glove.fit()[0][liner['source']],rtol=0,atol=.000051)
     rigid = np.zeros(len(xyz), bool)
     for section, owner in ranges.values():
         if owner:

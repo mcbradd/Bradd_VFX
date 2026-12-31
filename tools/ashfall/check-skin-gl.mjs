@@ -28,10 +28,11 @@ const check=async()=>{
    const result=await page.evaluate(async url=>{
      const check=(ok,message)=>{if(!ok)throw Error(message)}
      const get=name=>fetch(new URL(name,url)).then(r=>{check(r.ok,name);return r.arrayBuffer()})
-     const [source,pose,raw]=await Promise.all([get('astronaut.glb?v=64301'),get('pose.json?v=1'),get('take.bin')])
+     const [source,pose,raw]=await Promise.all([get('astronaut.glb?v=64415'),get('pose.json?v=1'),get('take.bin')])
      const docSize=new DataView(source).getUint32(12,true)
      const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(source,20,docSize)))
      const prim=doc.meshes[0].primitives[0]
+     const poseBytes=doc.skins[0].joints.length*64
      function accessor(index){
        const view=doc.bufferViews[doc.accessors[index].bufferView]
        return new Uint8Array(source,28+docSize+(view.byteOffset||0),view.byteLength)
@@ -42,8 +43,8 @@ const check=async()=>{
      const indices=new Uint32Array(corners.buffer,corners.byteOffset,corners.length/4)
      const poses=JSON.parse(new TextDecoder().decode(pose))
      const {runtime}=await import(new URL('runtime.js?v=6408',url))
-     const {tableBytes}=await import(new URL('operator-buffer.js?v=64301',url))
-     const {createPerformer}=await import(new URL('performer.js?v=64414',url))
+     const {tableBytes}=await import(new URL('operator-buffer.js?v=64415',url))
+     const {createPerformer}=await import(new URL('performer.js?v=64415',url))
      const canvas=document.createElement('canvas')
      canvas.width=1920;canvas.height=1080
      const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
@@ -102,7 +103,7 @@ const check=async()=>{
        gl.transformFeedbackVaryings(program,['probeBones','probeWeights','probePose'],gl.INTERLEAVED_ATTRIBS)
        gl.linkProgram(program)
        check(gl.getProgramParameter(program,gl.LINK_STATUS),gl.getProgramInfoLog(program))
-       block(program,'Take',9792,0);block(program,'SkinTables',tableBytes,1)
+       block(program,'Take',poseBytes,0);block(program,'SkinTables',tableBytes,1)
        gl.useProgram(program)
        gl.bindBufferBase(gl.UNIFORM_BUFFER,0,d.take)
        gl.bindBufferBase(gl.UNIFORM_BUFFER,1,d.table)
@@ -137,10 +138,10 @@ const check=async()=>{
            if(output[slot*12+4+k]!==expectedWeights[point*4+k])throw Error('Weight mismatch '+corner)
          }
        }
-       const takeData=new Uint8Array(9792)
+       const takeData=new Uint8Array(poseBytes)
        gl.bindBuffer(gl.UNIFORM_BUFFER,d.take)
        gl.getBufferSubData(gl.UNIFORM_BUFFER,0,takeData)
-       const expectedTake=new Uint8Array(raw,360*9792,9792)
+       const expectedTake=new Uint8Array(raw,360*poseBytes,poseBytes)
        check(takeData.every((v,j)=>v===expectedTake[j]),'Frame mismatch')
        reports.push({span,corners:indices.length,stage:i===0?'caster':i===1?'solid':'wire'})
        gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null)

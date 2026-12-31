@@ -8,7 +8,7 @@ import argparse,json
 from pathlib import Path
 import numpy as np
 import cv2, shapely
-from shapely import Polygon
+from shapely import Polygon, affinity
 from scipy.interpolate import PchipInterpolator
 
 out=Path(__file__).resolve().parents[2]/'studies'/'ashfall'
@@ -93,6 +93,9 @@ labels=cv2.connectedComponents(mask)[1]
 contour=max(cv2.findContours((labels==labels[410,174]).astype('uint8'),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0],key=cv2.contourArea)
 outline=cv2.approxPolyDP(contour,.85,True)[:,0].astype(float)+.5
 outline[:,0]+=(outline[:,1]-414)*.034
+# Compensate for perspective at the two ends of the tear.
+outline[:,0]+=np.interp(outline[:,1],[309,350,390,420,445,475,510,528],[-.8,-2.1,-1.25,-.3,.8,1.2,.25,0])
+outline[:,1]+=np.interp(outline[:,1],[309,357,405,470,528],[-2,-1,0,0,1.7])
 print('aperture',outline.min(0),outline.max(0),len(outline), Polygon(outline).area)
 
 # Each exposed region has its own front, edge and back faces. Split long
@@ -122,12 +125,62 @@ pane=Polygon([(133,213),(136,202),(232,263),(237,272),(237,588),(233,604),(133,6
 gasket=Polygon([(127,204),(130,187),(138,184),(245,251),(252,267),(252,590),(249,610),(243,617),(136,636),(127,623)])
 lip=Polygon([(118,199),(126,177),(138,169),(249,237),(258,254),(258,598),(251,626),(138,655),(122,645),(118,633)])
 door=Polygon([(81,85),(260,239),(260,640),(85,684)])
-for face,offset in [(door-lip,.052),(lip-gasket,.008),(gasket-pane,.024)]:
-    plate(face,offset,.125,0)
-# Interior compartment behind the aperture; no flat black paint on the glass.
+def bevel(outer,inner,front,back,material):
+    # Corresponding stations keep the mitered corners planar.
+    a=np.array(outer.exterior.coords)
+    b=np.array(inner.exterior.coords)
+    assert a.shape==b.shape
+    # Buffering a ring can change its winding and first corner.
+    if outer.exterior.is_ccw!=inner.exterior.is_ccw:
+        b=b[::-1]
+    first=np.argmin(np.linalg.norm(b[:-1]-a[0],axis=1))
+    b=np.roll(b[:-1],-first,axis=0)
+    b=np.vstack([b,b[0]])
+    for i in range(len(a)-1):
+        count=int(np.ceil(max(np.linalg.norm(a[i+1]-a[i]),np.linalg.norm(b[i+1]-b[i]))/17))
+        for j in range(count):
+            u,v=j/count,(j+1)/count
+            c=(*((1-u)*a[i]+u*a[i+1]),front)
+            d=(*((1-v)*a[i]+v*a[i+1]),front)
+            e=(*((1-u)*b[i]+u*b[i+1]),back)
+            f=(*((1-v)*b[i]+v*b[i+1]),back)
+            tri(c,d,e,material)
+            tri(d,f,e,material)
+
+def offset(shape,width):
+    return shape.buffer(width,join_style='mitre')
+
+# The pressure collar is shouldered into the casing. The two lands
+# preserve the original 8 and 24 mm contact planes under the gloves.
+plate(door-lip,.052,.125,0)
+outer=offset(lip,-2)
+outer=Polygon([(118 if x==120 else x,y) for x,y in outer.exterior.coords])
+inner=offset(gasket,2)
+inner=Polygon([(127 if x==125 else x,y) for x,y in inner.exterior.coords])
+bevel(lip,outer,.016,.008,14)
+plate(outer-inner,.008,.125,0)
+bevel(inner,gasket,.008,.017,14)
+plate(gasket-offset(pane,3),.024,.125,0)
+bevel(offset(pane,3),offset(pane,1),.024,.032,15)
+plate(offset(pane,1)-pane,.032,.110,16,16)
+# Extruded spacer bars with a metal web between two rubber shoulders.
+for depth in (.045,.069):
+    plate(pane-offset(pane,-2.5),depth,depth+.016,16,16)
+    plate(offset(pane,-2.5)-offset(pane,-3.5),depth+.002,depth+.014,14,14)
+plate(pane-offset(pane,-3.5),.094,.118,16,16)
+
+# The two inner lights have their own irregular cut faces. The widening
+# cone opens into the compartment, leaving a succession of chipped rims.
 plate(pane.buffer(1),.118,.13,4)
-plate(pane,.038,.045,1,6)
-plate(pane-Polygon(outline),.038,.045,2,5)
+tear=Polygon(outline)
+for index,(front,back) in enumerate(((.038,.045),(.061,.069),(.085,.094))):
+    cut=tear
+    if index:
+        cut=affinity.translate(tear,xoff=8.8*index,yoff=1.8*index)
+        cut=cut.buffer(1.8*index,quad_segs=2).simplify(.45)
+        cut=cut.intersection(offset(pane,-1))
+    plate(pane,front,back,1,6)
+    plate(pane-cut,front,back,2,5)
 poly([(-24,-31),(14,-31),(101,22),(108,78),(100,680),(90,752),(-25,757)],.092,.166,0)
 rect(-72,-34,-21,752,.102,.16,3)
 rect(-52,-31,-26,741,.069,.145,7)
@@ -151,8 +204,22 @@ rect(276,638,300,661,.019,.076,0)
 for y,h in [(245,19),(619,30)]:
     rect(292,y,316,y+h,.026,.115,0)
     rect(260,y+13,285,y+17,.094,.117,0)
+# Captive hex bolts with a recessed drive and a turned washer.
+def bolt(x,y,r):
+    def circle(radius,sides):
+        return shapely.Point(x,y).buffer(radius,quad_segs=sides)
+    collar=circle(r,4)
+    head=circle(.75*r,3)
+    drive=Polygon([(x+.34*r*np.cos(t),y+.45*r*np.sin(t))
+                   for t in np.arange(6)*np.pi/3])
+    plate(collar,.002,.012,17,16)
+    bevel(head,offset(head,-.4),-.002,-.005,14)
+    plate(offset(head,-.4)-drive,-.005,.002,17,16)
+    plate(drive,-.001,.002,16,16)
 for y in [206,295,414,607]:
-    plate(shapely.Point(125,y).buffer(6,quad_segs=3),-.004,.067,0)
+    bolt(125,y,5.9)
+for y in [277,392,507,592]:
+    bolt(255,y,2.7)
 # Bake only the visible hardware into isolated atlas cells. The open spaces
 # between the side rails and the door never receive a landscape texture.
 # Rear access door with three recessed, ribbed inspection panels and

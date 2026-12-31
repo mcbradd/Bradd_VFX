@@ -76,6 +76,12 @@ export function stageSpace(s,p){
   }
   const correction=s.frame<108?approachOffset(s.frame):null
   if(correction)for(let i=0;i<3;i++)s.anchor[i]+=correction[i]
+  // Truck along the window reveal and turn back toward the far jamb.
+  // Keep a single lens and rigid architecture from the hold into the orbit.
+  const seat=1-smooth(16,59,s.frame)
+  s.anchor[0]+=0.041*seat
+  s.anchor[1]+=0.004*seat
+  s.anchor[2]-=.025*seat
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))
@@ -108,8 +114,8 @@ export function stageSpace(s,p){
   const bank=smooth(1.28,1.98,Math.abs(yaw))
   s.pitch=Math.max(s.pitch,mix(-.207,-.015,bank))
   if(correction){
-    s.yaw+=(1-k)*correction[3]
-    s.pitch+=(1-k)*correction[4]
+    s.yaw+=(1-k)*(correction[3]+.158*seat)
+    s.pitch+=(1-k)*(correction[4]-.024*seat)
   }
   s.focus=focus
   s.distance=distance

@@ -5,11 +5,25 @@ WRIST = np.array([0., -627., 0.])
 X, DOWN, Z = np.array([[1., 0., 0.], [0., -1., 0.], [0., 0., 1.]])
 # name, transverse position, knuckle station, thickness offset, radius, lengths, curls
 DIGITS = (
-    ('index', -40., 88., 1., 12.7, (43, 25, 24), (48, 54, 35)),
-    ('middle', -13., 91., 3., 13.1, (46, 28, 26), (50, 55, 36)),
-    ('ring', 14., 89., 2., 12.6, (44, 26, 24), (49, 54, 34)),
-    ('little', 39., 83., -1., 11.2, (37, 22, 22), (45, 47, 30)),
+    ('index', -45., 88., 1., 14.1, (43, 25, 24), (48, 54, 35)),
+    ('middle', -15., 91., 3., 14.5, (46, 28, 26), (50, 56, 36)),
+    ('ring', 15., 89., 2., 14.0, (44, 26, 24), (49, 55, 34)),
+    ('little', 43.5, 83., -1., 12.7, (37, 22, 22), (45, 46.5, 30)),
 )
+# Wrist-aligned MPFB male reference, mm. See import_hand.py.
+from pathlib import Path
+import json
+from scipy.interpolate import RBFInterpolator
+from scipy.sparse import csr_matrix
+
+with np.load(Path(__file__).with_name('male-hand.npz')) as data:
+    HAND, CAGE, RAYS, SKIN = (data[k] for k in ('P','F','J','W'))
+
+def unit(d):
+    return d/np.maximum(np.linalg.norm(d,axis=-1,keepdims=True),1e-9)
+
+THUMB=RAYS[0].copy()
+THUMB_HINGE=unit(np.cross(THUMB[2]-THUMB[1],X))
 JAMB = (0., -694., -54.)
 JAMB_RADIUS = 21.7
 
@@ -18,10 +32,6 @@ def _perimeter(n):
     """Clockwise when viewed along the length of a finger."""
     return ([(i, 0) for i in range(n)] + [(n, i) for i in range(n)]
             + [(i, n) for i in range(n, 0, -1)] + [(0, i) for i in range(n, 0, -1)])
-
-
-def _disk(u, v):
-    return np.array([u * np.sqrt(1 - v*v/2), v * np.sqrt(1 - u*u/2)])
 
 
 class Surface:
@@ -53,111 +63,92 @@ class Surface:
              bone if bone else self.weights)
 
 
-def _blend(t, stations, bones, spans):
-    weights = {'hand': 1.}
-    for pivot, bone, span in zip(stations, bones, spans):
-        factor = np.clip(.5 + (t-pivot) / (2*span), 0., 1.)
-        if factor > 0:
-            weights = {key: val*(1-factor) for key, val in weights.items() if factor < 1}
-            weights[bone] = float(factor)
-    return weights
+def fit():
+    """Fit the male hand to the open glove pattern before adding insulation."""
+    # Keep the native CMC, MCP, IP and tip. Open the four finger rays
+    # from the stock A-pose to fit the separate padded finger stalls.
+    controls = [np.zeros(3),[0,20,0],[-24,0,2],[24,0,2],*THUMB]
+    target = list(controls)
+    for ray,(_,x,t,z,_,lengths,_) in zip(RAYS[1:],DIGITS):
+        controls.extend(ray)
+        target.extend([[x,-t-l,z] for l in np.cumsum((0,*lengths))])
+    register = RBFInterpolator(np.array(controls),np.array(target),smoothing=12.)
+    body = register(HAND)
+    # Trim along the first closed forearm loop. Keep the original quads
+    # and the finger webs through the fitted liner and its inner hand.
+    faces = CAGE[HAND[CAGE,1].max(1)<20]
+    used = np.unique(faces)
+    f = np.searchsorted(used,faces)
+    v = body[used].copy()
+    # Landmarks are on the back of the real fingers. Centre the
+    # pattern between the pads and the nails, allowing for the web.
+    v[:,2]+=np.interp(-v[:,1],[0,55,95,135,185],[0,2,6,5,1])*np.clip((v[:,0]+81)/29,0,1)
+    raw = SKIN[used]
+    ids = [d+str(k) for d in ('thumb','index','middle','ring','little') for k in (1,2,3)]
+    ids += ['palm_index','hand','palm_ring','palm_little']
+    # Combine wrist and middle metacarpal. Limit to the four strongest
+    # influences for the real-time skin. Normalise on a shared grid.
+    a = raw[:,:19].copy()
+    a[:,16] += raw[:,19]
+    a[:,16] += np.maximum(0,1.-a.sum(1))
+    weights=[]
+    for row in a:
+        k=np.argsort(-row)[:4]
+        g=row[k]/row[k].sum()
+        n=np.rint(g*32).astype(int)
+        n[0]+=32-n.sum()
+        weights.append({ids[j]:int(x)/32 for j,x in zip(k,n) if x})
+    # Fair over the fingernail rims before building the insulation.
+    edges=np.concatenate([f[:,[i,i-1]] for i in range(4)])
+    edges=np.unique(np.vstack([edges,edges[:,::-1]]),axis=0)
+    i,j=edges.T
+    H=csr_matrix((1./np.bincount(i)[i],(i,j)),shape=(len(v),len(v)))
+    shell=v.copy()
+    def normals(p):
+        q=p[f]
+        n=np.cross(q[:,2]-q[:,0],q[:,3]-q[:,1])
+        r=np.zeros_like(p)
+        for k in range(4):np.add.at(r,f[:,k],n)
+        return unit(r)
+    for k in range(5):
+        shell += .38*(H@shell-shell)
+    n=normals(shell)
+    for k in range(3):n=unit(n+H@n)
+    # Reinforce the dorsal metacarpals and carry the heel down
+    # to the pressure seal. Use a smaller allowance inside the web.
+    depth=-shell[:,1]
+    thumb=a[:,:3].sum(1)
+    glove=shell.copy()
+    side=np.interp(depth,[0,55,83,102,120,150],[14,10,6,2,1.5,4.5])
+    side=side*(1-thumb)+thumb*5
+    height=np.interp(depth,[0,53,82,108,129,170],[18,21,16,11,10,9])
+    height=np.where(n[:,2]<0,np.interp(depth,[0,60,85,105,140,170],[15,12,9,3,3,5]),height)
+    height=height*(1-thumb)+thumb*5.2
+    glove+=n*np.column_stack((side,side*.59,height))
+    # Give the tips a rounded cap and align the sleeves with the
+    # finger plates, distributing the slack at each flexion zone.
+    for i,(key,x,t,z,r,lengths,_) in enumerate(DIGITS):
+        mask=(a[:,3*i+3:3*i+6].sum(1)>.5)
+        end=t+sum(lengths)
+        xy=shell[:,[0,2]]-[x,z]
+        d=np.maximum(0,depth-(end-11))
+        radial=unit(np.column_stack((xy[:,0],d,xy[:,1])))
+        reach=np.clip((depth-t-17)/22,0,1)*mask
+        # Flatten the bearing surface where the traction pad sits.
+        breadth=r*np.interp(depth-t,[0,lengths[0]-5,lengths[0],lengths[0]+6,sum(lengths)],[1,.97,1,.96,.90])
+        shaped=np.stack((x+radial[:,0]*breadth,
+                        -np.minimum(depth,end-11)-radial[:,1]*10,
+                        z+radial[:,2]*breadth*np.where(radial[:,2]<0,.91,1.18)),1)
+        glove+=reach[:,None]*(shaped-glove)
+    for k in range(3):
+        glove+=.28*(H@glove-glove)
+    return v+WRIST,glove+WRIST,f.tolist(),weights
 
 
-def _palm(skin):
-    # Palm section at the wrist and the metacarpal arch, in descending order.
-    profile = [(-18, 45, 37), (-12, 47, 39), (-5, 46, 38), (1, 45, 36),
-               (6, 47, 36), (12, 48, 34), (20, 49, 33), (32, 51, 32),
-               (44, 53, 31), (53, 55, 30), (62, 55, 29), (69, 55, 28),
-               (75, 54, 26), (82, 54, 23), (88, 54, 20), (94, 53, 17),
-               (99, 53, 15)]
-    points = ([(i,0) for i in range(16)] + [(16,i) for i in range(4)]
-              + [(i,4) for i in range(16,0,-1)] + [(0,i) for i in range(4,0,-1)])
-    rows = []
-    for t, width, depth in profile:
-        row = {}
-        for i,j in points:
-            if 6 < len(rows) < 10 and i == 0 and 0 < j < 4:
-                continue
-            u, v = i/8-1, 1-j/2
-            a,b = _disk(u,v)
-            flat = np.clip((t-65)/34, 0, 1)
-            x = width * (a*(1-flat) + u*flat)
-            z = depth * (b*(1-flat) + v*flat) + (3.5-5*u*u)*flat
-            y = t + flat*(-6-6*u*u - 2*max(u,0))
-            row[i,j] = skin.add(WRIST + X*x + DOWN*y + Z*z, {'hand': 1.})
-        rows.append(row)
-    for r, (a,b) in enumerate(zip(rows,rows[1:])):
-        for k,p in enumerate(points):
-            if 6 <= r < 10 and p[0] == points[k-1][0] == 0:
-                continue
-            prev = points[k-1]
-            skin.faces.append((a[prev], b[prev], b[p], a[p]))
-    saddle = ([rows[6][0,j] for j in range(4,0,-1)]
-              + [rows[r][0,0] for r in range(6,10)]
-              + [rows[10][0,j] for j in range(4)]
-              + [rows[r][0,4] for r in range(10,6,-1)])
-    web = rows[-1]
-    for i in (4,8,12):
-        for j in range(1,4):
-            a, b = skin.vertices[web[i,0]], skin.vertices[web[i,4]]
-            web[i,j] = skin.add(a + (b-a)*j/4, {'hand': 1.})
-    return web, saddle
-
-
-def _digit(skin, ring, origin, across, along, dorsal, radius, lengths, bones, thumb=False):
-    a, b, c = lengths
-    end = a+b+c
-    pivots = (0, a, a+b)
-    spans = (23, 14, 10)
-    # Paired compression rows leave a deeper fold on the palm side.
-    profile = [(17, 1.0), (20, .99), (a-14, .98),
-               (a-10, .97), (a-6, 1.), (a-3, .96), (a, .93),
-               (a+3, .96), (a+6, .98), (a+10, .94), (a+14, .93),
-               (a+b-8, .9), (a+b-4, .91), (a+b, .88), (a+b+4, .89),
-               (end-12, .88), (end-8, .84), (end-4, .67), (end-1, .41)]
-    if thumb:
-        profile = [(14, 1.17), (24, 1.06)] + profile[2:]
-    if thumb:
-        root = [ring]
-        flare = []
-        for p in ring:
-            v = skin.vertices[p]
-            flare.append(skin.add(v-X*7 + DOWN*(v[1]+662)*.19, {'hand': 1.}))
-        skin.join(ring, flare)
-        ring = flare
-        root.append(ring)
-    for t, scale in sorted(dict(profile).items()):
-        new = []
-        for i,j in _perimeter(4):
-            u,v = _disk(i/2-1, 1-j/2)
-            depth = scale * radius * v * 1.09
-            width = scale * radius * u
-            point = origin + along*t + across*width + dorsal*depth
-            if thumb:
-                point -= X * max(0, 34-t)*.18
-            weights = _blend(t, pivots, bones, spans)
-            if thumb and t < 24:
-                point -= DOWN*5
-                fraction = .3 + .15*i/4
-                weights = {'hand': 1-fraction, bones[0]: fraction}
-            new.append(skin.add(point, weights))
-        skin.join(ring, new)
-        ring = new
-        if thumb and t < 32:
-            root.append(ring)
-    if thumb:
-        # Round the thenar transition with a restrained fairing pass.
-        for _ in range(3):
-            contour = np.array(skin.vertices)[root]
-            relaxed = (np.roll(contour,1,axis=1)+np.roll(contour,-1,axis=1)
-                       +np.roll(contour,1,axis=0)+np.roll(contour,-1,axis=0))*.25
-            for i in range(1,4):
-                for j,p in enumerate(root[i]):
-                    skin.vertices[p] += (relaxed[i,j]-contour[i,j])*.6
-    def apex(u,v):
-        x,z = _disk(u,v)
-        return origin + along*(end - (x*x+z*z)) + radius*.41*(across*x+dorsal*z*1.09)
-    skin.cap(ring, apex)
+def save_fit(directory):
+    v,_,faces,w=fit()
+    (directory/'hand-fit.json').write_text(json.dumps(dict(
+        verts=v.tolist(),faces=faces,weights=w)))
 
 
 def _tile(mesh, name, material, bone, point, half_w, half_h, bottom, top, bevel=1.):
@@ -165,11 +156,15 @@ def _tile(mesh, name, material, bone, point, half_w, half_h, bottom, top, bevel=
     part = Surface()
     ring = None
     def face(w, h, z, u, v):
-        # Rounded corners without pinching the central quads.
-        x = w*u*(1-.18*v*v)
-        y = h*v*(1-.18*u*u)
+        # Clip only the corners. Keep the bearing edges straight.
+        corner = max(0.,2*(abs(u)+abs(v)-1.5))
+        cut = min(w,h)*(.24 if max(w,h)<17 else .13)*corner
+        x = u*(w-cut)
+        y = v*(h-cut)
         return point(x,y,z)
     n = 2 if half_w < 3 or half_h < 3 else 4
+    bevel = min(bevel, .45*(top-bottom))
+    if name.endswith("Pad") and half_w<16: n=8
     for inset, z in [(bevel, bottom), (0, bottom+bevel), (0, top-bevel), (bevel, top)][::-1]:
         w,h = half_w-inset, half_h-inset
         new = [part.add(face(w,h,z,2*i/n-1,1-2*j/n),bone) for i,j in _perimeter(n)]
@@ -200,35 +195,44 @@ def _bolt(mesh, name, point):
 
 
 def _shell(mesh):
-    # Top plate follows the metacarpal arch. Narrow ribs break the lateral returns.
-    def arch(x,t,z):
-        height = 36 - .115*(t-14) - .0049*x*x
-        return WRIST + X*x + DOWN*t + Z*(height+z)
-    def panel(name, material, x, t, w, h, bottom, top, bevel=1.):
-        _tile(mesh,name,material,'hand',lambda u,v,z: arch(x+u,t+v,z),
-              w,h,bottom,top,bevel)
-    panel('Backer','graphite',0,44,51,34,-6,1,2)
-    panel('Rim','edge',0,44,50,33,0,3.4)
-    panel('Backplate','ceramic',0,44,33,30,2.5,5.5)
+    from plating import pressing, blank
+    # A rigid dorsal shell rides on the hand. Its two pressed returns
+    # wrap the outside of the metacarpals, leaving the MCP row free.
+    def crown(x, t, h):
+        return WRIST + X*x + DOWN*t + Z*(37.8-.102*t+h)
+    def plate(name, mat, frame, outline, lo, hi, bevel=.78):
+        pressing(mesh,'Glove_'+name,mat,'hand',frame,outline,lo,hi,bevel)
+    plate('Backer','graphite',crown,blank(-40,40,13,88,9),-8,1.7,1.25)
+    plate('Rim','edge',crown,blank(-39,39,10,87,7),1,4,1.05)
+    plate('Backplate','ceramic',crown,[(-33,17),(-28,12),(28,12),(33,17),
+          (33,74),(26,82),(10,85),(-18,85),(-33,78)],3.4,8,.95)
     for sign, side in [(-1,'Radial'),(1,'Ulnar')]:
-        panel(side+'Seam','slot',sign*33,44,1.7,27,3,4.2,.35)
-        panel(side+'Wing','ivory',sign*40,44,6,28,2.6,5.4)
-        panel(side+'Lip','ceramic',sign*47,44,2.4,22,2.5,5.2,.7)
-        for end, t in [('Root',20),('End',68)]:
-            _bolt(mesh,side+end,lambda u,v,z:arch(sign*26+u,t+v,z+5.5))
-        for k in range(2):
-            panel(side+'Relief'+str(k),'edge',sign*(24-k*4),44,1.1,22,5.1,5.86,.24)
-    for end, t in [('Root',13),('End',75)]:
-        panel(end+'Brow','ivory',0,t,42,2.3,2.7,6,.7)
+        def cheek(x,t,h):
+            return crown(sign*(33+.79*x+.61*h),t,.79*h-.61*x)
+        end = 79 if sign<0 else 74
+        plate(side+'Seat','graphite',cheek,blank(-2,29,16,end,6),-5,2.6)
+        plate(side+'Wing','ivory',cheek,[(1,16),(18,16),(24,22),(24,end-11),
+              (18,end-4),(1,end)],1.6,6.8,1.)
+        plate(side+'Lip','edge',cheek,blank(24.4,30,22,end-12,1.7),.5,6)
+        plate(side+'Rail','ivory',crown,blank(*sorted((sign*28,sign*34)),18,76,1.9),
+              6.6,10.5,.88)
+        for pos,t in [('Root',20),('End',74)]:
+            _bolt(mesh,side+pos,lambda u,v,z:crown(sign*23+u,t+v,z+8))
+        for i in range(2):
+            x=sign*(21-4*i)
+            plate(side+'Rib'+str(i),'edge',crown,blank(x-1,x+1,32,69,.47),7.7,8.9,.24)
+    plate('RootBrow','edge',crown,blank(-26,26,10,14,1.25),5,9)
+    plate('EndBrow','ivory',crown,blank(-18,18,80,86,1.8),6,9.5)
     for k in range(3):
-        panel('Vent'+str(k),'slot',-15+k*4,21,1.2,3.4,5.4,5.8,.18)
-    panel('Latch','steel',14,21,6,3.5,5,6.6,.6)
-    panel('Catch','slot',14,21,3.4,1.5,6.4,6.8,.16)
+        x=-15+k*4
+        plate('Vent'+str(k),'slot',crown,blank(x,x+2.4,18,26,.58),7.75,8.55,.22)
+    plate('Latch','steel',crown,blank(6,18,18,25,1.8),7.4,9.7)
+    plate('Catch','slot',crown,blank(8,16,20,23,.8),9.4,10,.19)
     # The heel and central palm form the two bearing areas on the palm side.
     def palm(x,t,z):
         return WRIST - X*x + DOWN*t - Z*(37.6 - .111*t - .003*x*x + z)
-    for name, t, w, h in [('Heel',24,36,16),('Palm',62,41,17)]:
-        point = lambda u,v,z: palm(u,t+v,z)
+    for name, t, w, h in [('Heel',24,36,16),('Palm',62,35,17)]:
+        point = lambda u,v,z: palm(u-6,t+v,z)
         _tile(mesh,name+'Pad','leather','hand',point,w,h,-5,1,2)
         for k in range(4):
             _tile(mesh,name+'Tread'+str(k),'rubber','hand',
@@ -240,11 +244,11 @@ def _digit_armor(mesh, name, origin, across, along, dorsal, radius, lengths, bon
     def cover(t, side=1):
         return lambda x,y,z: (origin + along*(t+y) + across*x*side
                               + dorsal*side*(z - x*x/(2*radius)))
-    w = radius*.83
-    for label,t,h,depth,bone in [('Knuckle',a*.47,a*.28,1.06,bones[0]),
-                                  ('Guard',a+b*.5,b*.32,.99,bones[1])]:
+    w = radius*.924
+    for label,t,h,depth,bone in [('Knuckle',a*.495,a*.33,1.06,bones[0]),
+                                  ('Guard',a+b*.5,b*.387,.99,bones[1])]:
         point = cover(t)
-        z = radius*depth
+        z = radius*depth + 1.65
         _tile(mesh,name+label+'Bed','graphite',bone,point,w+1,h+1,z-3,z+1.5)
         _tile(mesh,name+label,'edge' if label == 'Knuckle' else 'ivory',
               bone,point,w,h,z+.8,z+3.3,.86)
@@ -253,42 +257,70 @@ def _digit_armor(mesh, name, origin, across, along, dorsal, radius, lengths, bon
                   lambda x,y,z: point(x+side*w*.7,y,z),.78,h*.71,z+3,z+3.5,.22)
         if label == 'Knuckle':
             _tile(mesh,name+'Ridge','steel',bone,point,w*.5,h*.68,z+3,z+4.1,.4)
+            # Separate sewn-in hinge welt at the base of each hard finger cap.
+            for d in (-1,1):
+                _tile(mesh,name+'Flex'+str(d),'rubber',bone,
+                      lambda x,y,z:point(x,y+d*(h-2),z),w*.56,.86,z+3.15,z+4.52,.32)
     point = cover(a+b+c*.46,-1)
     z = radius*.94
-    _tile(mesh,name+'Pad','rubber',bones[2],point,w,c*.35,z-3,z+1.25,1.3)
+    # A continuous rubber thimble rolls from the pad around the tip.
+    # Keep the same contact surface throughout a fingertip peel.
+    def wrap(x,y,h):
+        r = h + .34
+        t = (y+c*.53)/(c*1.06)
+        theta = max(0.,(t-.39)/.61)*1.72
+        d = c*.49 + min(0.,t-.39)*c + r*np.sin(theta)
+        height = r*np.cos(theta) - .34
+        crown = (1.-.53*(x/w)**2)
+        return (origin + along*(a+b+d - r*np.sin(theta)*(1.-crown))
+                - across*x - dorsal*(height*crown))
+    _tile(mesh,name+'Pad','rubber',bones[2],wrap,w,c*.53,z-5.4,z+1.25,1.3)
     for k in range(3):
         _tile(mesh,name+'Grip'+str(k),'leather',bones[2],
               lambda x,y,z: point(x,y+4*k-4,z),w*.72,1.23,z+.8,z+1.7,.31)
     # Black transverse guards above the fingertip.
-    _tile(mesh,name+'Nail','leather',bones[2],cover(a+b+c*.4),w,c*.29,z-3,z+1.5,1.1)
+    _tile(mesh,name+'Nail','leather',bones[2],cover(a+b+c*.4),w,c*.315,z-3,z+3.6,1.1)
+    for i in (-1,1):
+        _tile(mesh,name+'TipRib'+str(i),'rubber',bones[2],
+                  cover(a+b+c*.4+i*2.8),w*.8,1.09,z+3.3,z+4.7,.45)
 
 
 def build(mesh, joint):
-    skin = Surface()
-    web,saddle = _palm(skin)
+    _,shell,faces,weights=fit()
+    # Cupping across the palm is independent of bending the knuckles.
+    # The central ray anchors the plate. The outer two rays can roll in.
+    for name,x in [('index',-18),('ring',7),('little',18)]:
+        joint('palm_'+name,'hand',WRIST+X*x+DOWN*26-Z*2,-DOWN,0)
     for idx,(name,x,t,z,r,lengths,curls) in enumerate(DIGITS):
         origin = WRIST + X*x + DOWN*t + Z*z
         bones = [name+str(i) for i in (1,2,3)]
-        parent, offset = 'hand', 0
+        parent, offset = ('hand' if name=='middle' else 'palm_'+name), 0
         for bone,length,angle in zip(bones,lengths,curls):
             joint(bone,parent,origin+DOWN*offset,X,angle)
             offset += length
             parent = bone
-        ring = [web[4*idx+i,j] for i,j in _perimeter(4)]
-        _digit(skin,ring,origin,X,DOWN,Z,r,lengths,bones)
         _digit_armor(mesh,name.title(),origin,X,DOWN,Z,r,lengths,bones)
-    origin = WRIST - X*68 + DOWN*35 - Z*8
-    along = np.array([-.57,-.75,-.34])
-    along /= np.linalg.norm(along)
-    dorsal = np.cross(along,Z)
-    dorsal /= np.linalg.norm(dorsal)
-    across = np.cross(dorsal,along)
-    lengths = (39,28,25)
+    # Thumb pivots come directly from the adult male rig. Its guard
+    # and contact pad follow two different axes and rigid owners.
     bones = ['thumb1','thumb2','thumb3']
-    joint('thumb1','hand',origin,[.925,-.115,.361],56)
-    joint('thumb2','thumb1',origin+along*39,[.229,-.177,.957],65)
-    joint('thumb3','thumb2',origin+along*67,[.939,-.109,-.326],13)
-    _digit(skin,saddle,origin,across,along,dorsal,15,lengths,bones,True)
-    _digit_armor(mesh,'Thumb',origin,across,along,dorsal,15,lengths,bones)
-    skin.send(mesh,'Liner','fabric')
+    joint('thumb1','hand',WRIST+THUMB[0],[0.4551281,-0.1978242,-0.8681728],48.552670)
+    joint('thumb2','thumb1',WRIST+THUMB[1],[0.2783425,-0.7898864,0.5464476],37.861662)
+    joint('thumb3','thumb2',WRIST+THUMB[2],[0.9608283,-0.1410437,0.2385702],26.353901)
+    def thumb_cover(k,side):
+        start,end=THUMB[k:k+2]
+        ray=unit(end-start)
+        out=unit(np.cross(ray,THUMB_HINGE))
+        across=np.cross(out,ray)
+        return lambda x,y,z: WRIST+(start+end)*.5+ray*y+side*(across*x+out*(z-.031*x*x))
+    heel=thumb_cover(1,1)
+    _tile(mesh,'ThumbGuardBed','graphite',bones[1],heel,13,15,5,15.5,1)
+    _tile(mesh,'ThumbGuard','ivory',bones[1],heel,12,13,15,18,1)
+    for i in [-1,1]:
+        _tile(mesh,'ThumbGuardSeam'+str(i),'slot',bones[1],
+              lambda x,y,z:heel(x+8*i,y,z),.82,9,17.8,18.5,.2)
+    # Cut a deep return into the leather, past the rounded stall,
+    # so the distal cover stays seated when the knuckle straightens.
+    _tile(mesh,'ThumbNail','leather',bones[2],thumb_cover(2,1),12,12,3,13,1.5)
+    _tile(mesh,'ThumbPad','rubber',bones[2],thumb_cover(2,-1),12,11,6,15,1.3)
+    mesh('Glove_Liner','fabric',shell,faces,weights)
     _shell(mesh)

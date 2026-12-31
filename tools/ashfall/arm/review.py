@@ -53,6 +53,11 @@ def run(site,output):
         option('layer','jamb')
         shot('grip');frame(22);shot('clear')
         option('layer','hand');frame(54);shot('open')
+        option('layer','liner');liner=shot('liner')
+        option('layer','fit');fitted=shot('fitted')
+        assert np.mean(np.abs(liner.astype(float)-fitted))>1.
+        option('layer','liner')
+        assert np.mean(np.abs(np.asarray(Image.open(BytesIO(page.screenshot())))[:,:,:3].astype(float)-liner))<.04
         page.locator('#reset').click()
         option('view','back');shot('back')
         page.locator('#reset').click()
@@ -61,7 +66,8 @@ def run(site,output):
         orbit=shot('orbit')
         assert np.abs(orbit.astype(float)-front).mean()>3
         page.locator('#reset').click()
-        assert np.mean(np.abs(shot('reset').astype(float)-front))<.04
+        reset_error=np.abs(shot('reset').astype(float)-front)
+        assert reset_error.max()<=1 and reset_error.mean()<.0001
         page.locator('#play').click()
         page.wait_for_function("Number(document.querySelector('#timeline').value)>18")
         page.locator('#play').click()
@@ -86,7 +92,10 @@ def run(site,output):
             page.set_viewport_size(dict(width=w,height=h));page.locator('#reset').click()
             page.wait_for_timeout(100);shot(name)
             assert page.evaluate("document.body.scrollWidth<=innerWidth+1 && document.body.scrollHeight<=innerHeight+1")
-        assert len(set(shots.values()))==len(shots)-2,shots
+        # Compare repeat and reset above with pixel tolerances. A one-step
+        # RGB rounding difference has an entirely different PNG digest.
+        distinct=[h for k,h in shots.items() if k not in ('repeat','reset')]
+        assert len(set(distinct))==len(distinct),shots
         print('Captured',len(shots),'views. Warnings/errors:',errors)
         (out/'review.json').write_text(json.dumps(dict(url=page.url,shots=shots,errors=errors,playback=playback),indent=2))
         assert not errors,errors

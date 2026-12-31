@@ -261,7 +261,7 @@ def sha(data):
 meta=dict(file=len(data),source=sha(data),palette=palette,points=n,corners=count,counts=counts,
           bytes=len(decoded),sizes=list(map(len,images)),mesh=sha(decoded),images=sha(photos))
 # Keep the same index buffer for the complete actor and the isolated helmet.
-# Exclude the flexible hoses and the fixed collar at the neck disconnect.
+# Exclude the flexible hose and the fixed collar at the neck disconnect.
 helmet=[]
 for name,material,first,length,start,size,owner in doc['extras']['parts']:
     if not name.startswith('Helmet_') or owner!='head':continue
@@ -276,7 +276,7 @@ runtime=target/'operator-buffer.js'
 script=runtime.read_text(encoding='utf-8')
 assert script.startswith('const layout=')
 assert "const widths=[3,3,4,2,4,4]" in script and "const types=[5126,5126,5126,5126,5121,5126]" in script
-assert "download('./operator.geo?v=64301'" in script and "download('./operator.maps?v=64301'" in script
+assert "download('./operator.geo?v=64415'" in script and "download('./operator.maps?v=64415'" in script
 line='const layout='+json.dumps(meta,separators=(',',':'))
 outputs=[('operator.geo',encoded),('operator.maps',photos)]
 if 'edges' in doc.get('extras',{}):

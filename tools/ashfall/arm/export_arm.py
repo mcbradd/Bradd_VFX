@@ -72,6 +72,12 @@ def glb(path,items,images=None,*,animation=None,meta=None):
     pbr=dict(metallicFactor=0,roughnessFactor=.6)
     mat=dict(name='Ashfall | pressure suit',pbrMetallicRoughness=pbr)
     extras=dict(parts=ranges,edges=base64.b64encode(bytes(mask)).decode(),joints=joints,poses=meta if full else CUES.tolist())
+    if not full:
+        # The two inspection layers use one skinned topology. Store
+        # the fitted hand in the same order as the UV-split outer layer.
+        under=glove.fit()[0]
+        index=next(p['source'] for p in items if p['name']=='Glove_Liner')
+        extras['fittedHand']=(under[index]/1000).round(7).ravel().tolist()
     doc=dict(asset=dict(version='2.0',generator='Ashfall' if full else 'Ashfall arm production'),nodes=nodes,meshes=[dict(primitives=[primitive])],
              skins=[rig],scene=0,scenes=[dict(nodes=[0,len(keys)])],animations=[a],materials=[mat],extras=extras)
     if images:
@@ -102,6 +108,7 @@ def main():
     a=parser.parse_args()
     a.work.mkdir(exist_ok=True,parents=True)
     build()
+    glove.save_fit(a.work)
     if a.finish or a.repose:
         items=pickle.loads((a.work/'split.pkl').read_bytes())
         for p,q in zip(parts,items,strict=True):
@@ -113,14 +120,17 @@ def main():
         source=[]
         for p,q in zip(parts,items):
             # Preserve the UV coordinate at each original face corner.
-            tex=[];k=0
+            tex=[];corners=[];k=0
             for face in p['faces']:
                 indices=q['triangles'][k:k+len(face)-2].ravel()
                 m={int(q['source'][i]):q['uv'][i].tolist() for i in indices}
                 tex.extend(m[j] for j in face)
+                if p['rigid']:
+                    fan={int(q['source'][i]):q['normals'][i].tolist() for i in indices}
+                    corners.extend(fan[j] for j in face)
                 k+=len(face)-2
             source.append(dict(name=p['name'],material=p['material'],verts=(p['verts']/1000).tolist(),
-              faces=p['faces'],uv=tex,bones=p['bones'].tolist(),weights=p['weights'].tolist(),rigid=p['rigid']))
+              faces=p['faces'],uv=tex,cornerNormals=corners,bones=p['bones'].tolist(),weights=p['weights'].tolist(),rigid=p['rigid']))
         tracks=[{k:[(x/1000).tolist(),r.tolist()] for k,(x,r) in pose(control(i)).items()} for i in range(201)]
         (a.work/'assembly.json').write_text(json.dumps(dict(parts=source,joints=joints,tracks=tracks),separators=(',',':')))
     if a.bake:

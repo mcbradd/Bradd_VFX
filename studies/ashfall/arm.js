@@ -40,6 +40,7 @@ lines.onBeforeCompile=s=>{
  `)
 }
 const weightSurface=new T.MeshBasicMaterial({vertexColors:true})
+const gloveViews=['hand','liner','fit']
 function setMaterial(){
  if(!actor)return
  const layer=$('#layer').value
@@ -48,15 +49,22 @@ function setMaterial(){
  const indices=[]
  let pieces=0
  for(const [name,,first,count,,,owner] of state.parts){
+   if((layer==='fit'||layer==='liner')&&name!=='Glove_Liner')continue
    if(layer==='jamb'&&!name.startsWith('Glove_')&&!name.startsWith('Bracer_Lock')&&!name.startsWith('Bracer_Wrist'))continue
    if(layer==='soft'&&owner||layer==='hard'&&!owner||layer==='sleeve'&&name!=='Pressure_Sleeve'||layer==='hand'&&!name.startsWith('Glove_'))continue
    pieces++
    for(let j=first;j<first+count;j++)indices.push(j)
  }
  const src=original.index.array
+ const search=original.clone()
+ search.setIndex(indices.map(i=>src[i]))
+ if(layer==='fit'){
+   const [,,,,offset]=state.parts.find(([name])=>name==='Glove_Liner')
+   search.attributes.position.array.set(state.fittedHand,offset*3)
+   search.computeVertexNormals()
+ }
+ if(display)display.dispose()
  if(edge){
-   const search=original.clone()
-   search.setIndex(indices.map(i=>src[i]))
    const geo=search.toNonIndexed()
    const c=new Float32Array(indices.length*3),d=new Float32Array(c.length)
    for(let i=0;i<indices.length;i+=3){
@@ -68,13 +76,10 @@ function setMaterial(){
    }
    geo.setAttribute('edgeCoord',new T.BufferAttribute(c,3))
    geo.setAttribute('showEdge',new T.BufferAttribute(d,3))
-   if(display)display.dispose()
    display=geo
    search.dispose()
  }else{
-   if(display)display.dispose()
-   display=original.clone()
-   display.setIndex(indices.map(i=>src[i]))
+   display=search
    if(mode==='skin'||(mode==='final'&&plain)){
      const c=new Float32Array(original.attributes.position.count*3)
      const w=original.attributes.skinWeight,bi=original.attributes.skinIndex
@@ -102,9 +107,9 @@ function setMaterial(){
  }
  mesh.geometry=display
  mesh.castShadow=!(edge||mode==='skin')
- mesh.material=edge?lines:mode==='skin'?weightSurface:mode==='clay'?clay:tex
+ mesh.material=edge?lines:mode==='skin'?weightSurface:mode==='clay'||layer==='fit'?clay:tex
  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode)
- $('#meta').innerHTML=pieces+' parts &nbsp; / &nbsp; '+mesh.skeleton.bones.length+' joints<br>'+(indices.length/3).toLocaleString('en-US')+' triangles'
+ $('#meta').innerHTML=pieces+(pieces===1?' part':' parts')+' &nbsp; / &nbsp; '+mesh.skeleton.bones.length+' joints<br>'+(indices.length/3).toLocaleString('en-US')+' triangles'
  boxKey=''
  render()
 }
@@ -197,9 +202,10 @@ $('#bend').onclick=()=>{stop();seek(106)}
 $('#view').onchange=viewpoint
 $('#layer').onchange=()=>{
  const layer=$('#layer').value
- $('#view').value=['hand','jamb'].includes(layer)?'hand':'whole'
+ const keepOrbit=gloveViews.includes(layer)&&$('#view').value==='hand'&&!jamb.visible
+ $('#view').value=gloveViews.includes(layer)||layer==='jamb'?'hand':'whole'
  if(layer==='jamb'){stop();seek(0)}
- viewpoint()
+ if(!keepOrbit)viewpoint()
  if(layer==='jamb'){yaw=-2.54;pitch=.19}
  setMaterial()
 }
@@ -236,8 +242,10 @@ const resize=()=>{boxKey='';renderer.setSize(canvas.clientWidth,canvas.clientHei
 new ResizeObserver(resize).observe(canvas)
 resize()
 try{
- const g=await new GLTFLoader().loadAsync('./arm.glb?v=64301')
+ const g=await new GLTFLoader().loadAsync('./arm.glb?v=64415')
  state=g.parser.json.extras
+ const liner=state.parts.find(([name])=>name==='Glove_Liner')
+ $('#layer option[value="fit"]').disabled=!liner||state.fittedHand?.length!==liner[5]*3
  state.mask=atob(state.edges)
  actor=g.scene
  actor.traverse(o=>{if(o.isSkinnedMesh)mesh=o})
@@ -256,6 +264,14 @@ try{
  // Its axis spans -49 to +79 mm across the initial hand pose.
  jamb.position.copy(palm.localToWorld(new T.Vector3(.015,-.067,-.054)))
  jamb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(1,0,0).transformDirection(palm.matrixWorld))
+ // Start the fitting comparison in the same relaxed three-quarter pose.
+ const part=location.hash.slice(1)
+ if(gloveViews.includes(part)&&!$('#layer option[value="'+part+'"]').disabled){
+   $('#layer').value=part
+   $('#layer').onchange()
+   yaw=-1.07;pitch=-.17;$('#zoom').value=118
+   seek(41)
+ }
  $('#status').hidden=true
  new HDRLoader().load('../../terrain/assets/studio/softbox.hdr',map=>{
    const pmrem=new T.PMREMGenerator(renderer)

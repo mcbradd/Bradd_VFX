@@ -89,15 +89,17 @@ def seat(f):return 6*(1-smooth(1,10,f))
 def contact(s,f):
     if s>0:
         palm=turn(N,-14)@ry(73)@np.stack([-Y,N,-U],axis=1)
-        return lab(-251,1370,112),palm
-    reach=unit(.495*Y-.865*U)
+        return lab(-289.718,1381,173.316),palm@rx(28)@ry(10.471)
+    reach=unit(.575*Y-.818*U)
     palm=np.stack([np.cross(reach,N),-reach,N],axis=1)
-    return lab(-82,1593,40.04+seat(f)),palm@rx(-1.18)
+    return lab(-109,1610,40.04+seat(f)),palm@rx(-1.18)
 
 def hold(origin,orientation,s,f):
     m=mirror(s)
     wrist,palm=contact(s,f)
     pole=np.array([.27,-.75,.61]) if s>0 else np.array([.12,-.36,-1])
+    if s>0:pole=turn(unit(wrist-origin),-80)@pole
+    else:pole=turn(unit(wrist-origin),4)@pole
     elbow=bend(origin,wrist,pole,328,299)
     upper=m.T@orientation.T@unit(elbow-origin)
     fore=m.T@orientation.T@unit(wrist-elbow)
@@ -214,6 +216,48 @@ def shoulder(f,s):
     # Flexion is forward around -X in body space, -Z on the sleeve pattern.
     return m.T@rz(s*spread)@rx(-swing)@ry(-s*axial)@m,flex,roll
 
+# In each row the knuckle, middle hinge and end joint are in degrees.
+# The long fingers seat on different surfaces with independent pad angles.
+LOADED = {
+    1: ((12.74,15.62,9.91),(.56,9.27,8.18),(2.85,7.58,5.99),(15.83,12.41,9.92)),
+    -1: ((14.307,13,6),(12.677,15,7),(13.485,15,8),(13.425,19,9))
+}
+
+def articulate(native,s,f,recoil,gait):
+    def set_joint(key,r):
+        native[key]=(native[key][0],R.from_matrix(r).as_quat())
+    # The thumb leaves the moving pane before the brace releases. Follow
+    # the drop with a widening, then a settle into a partial fist.
+    off = 16 if s>0 else 11
+    for i,key in enumerate(('index','middle','ring','little')):
+        lag=(3-i)*.74
+        peel=smooth(off+lag,off+8+lag,f)
+        follow=wave(f,off+1+lag,off+10+lag,off+12+lag,off+24+lag)
+        rest=(1-.47*recoil+.16*follow + .16*smooth(205,226,f) +
+              .16*s*gait + .047*np.sin(.088*f+.8*i+s))
+        # Roll the ulnar edge in under the hand plate as the palm unloads.
+        if key!='middle':
+            cup=peel*rest
+            set_joint('palm_'+key,ry((-5,0,5,12)[i]*cup)@rx((1,0,3,7)[i]*cup))
+        flex=np.array([(13,22,10),(19,27,13),(25,34,16),(31,38,19)][i])*rest
+        spread=(-3.4,-.4,1.85,4.1)[i]*(1+.85*recoil)
+        for j,bend in enumerate(flex):
+            t=smooth(off+lag+j*.74,off+9+lag+j*1.2,f)
+            r=rx(blend(LOADED[s][i][j],bend,t))
+            if j==0:r=rz(spread*t)@r
+            set_joint(key+str(j+1),r)
+    opening=smooth(off,off+12,f)
+    # Opposition starts inside the hand. Both exposed segments curl on
+    # the thumb's own oblique axis. No additional kink at the web.
+    seated=ry(-32)@rx(1)@rz(6) if s>0 else rx(-24)@ry(10)@rz(-15)
+    free=ry(-26)@rx(1-3*recoil+2*s*gait)@rz(2)
+    set_joint('thumb1',spin(seated,free,opening))
+    for j,key in enumerate(('thumb2','thumb3')):
+        t=smooth(off+j,off+9+j*3,f)
+        curl=blend((9,6)[j] if s>0 else (3,3)[j],(11,8)[j]-4*recoil+2*gait*s,t)
+        set_joint(key,turn(model.glove.THUMB_HINGE,curl))
+
+
 def evaluate(f,arm,drivers=()):
     tracks={};world={}
     for k,j in model.joints.items():
@@ -245,6 +289,7 @@ def evaluate(f,arm,drivers=()):
     # Turn into the step, then square the shoulder plates toward the valley.
     turn_body-=5*wave(f,21,41,63,86)
     turn_body+=14*wave(f,88,107,120,146)
+    turn_body-=4*(1-smooth(16,60,f))
     hip_yaw=turn_body*.77
     pelvis=ry(hip_yaw)
     boots=walk(f)
@@ -254,7 +299,7 @@ def evaluate(f,arm,drivers=()):
     # Push the hips back as the shoulders drop, with the boots still planted.
     root[0]+=89*wave(f,230,261,274,301)+66*bow
     root[2]-=44*bow
-    lean=8.4*take-12*recoil-4.4*up+38*bow-2.3*(1-take)
+    lean=8.9*take-12*recoil-4.4*up+38*bow-2.3*(1-take)
     lean-=4.5*wave(f,164,181,192,202)
     lean+=5*wave(f,192,208,223,242)
     waist=ry(blend(hip_yaw,turn_body,.56))@rx(lean)@rz(gait*1.5)
@@ -295,7 +340,7 @@ def evaluate(f,arm,drivers=()):
     glance+=12*wave(f,38,55,78,90)
     glance+=15*wave(f,201,227,278,303)+26*bow
     limit=37-11*bow
-    tilt=16+3*take-29*wave(f,32,81,105,128)-46*up-25*recoil+48*bow
+    tilt=16+5*take-29*wave(f,32,81,105,128)-46*up-25*recoil+48*bow
     tilt+=5*wave(f,239,264,287,310)
     # Tuck the chin during the upward glance. Let the returning gaze
     # lead the chest toward the window through the recovery.
@@ -308,7 +353,7 @@ def evaluate(f,arm,drivers=()):
     head=ry(glance)@rx(tilt)@rz(4*recoil-3*bow)
     neck=spin(chest,head,.49)
     place('neck',chest.T@neck)
-    place('head',neck.T@head, np.array([0.,151.+up-take,-24.*take]))
+    place('head',neck.T@head, np.array([0.,151.+up-19*take,-2.*take]))
     for prefix,s in SIDES.items():
         hip=root+pelvis@tracks['thigh'+prefix][0]
         thigh,shin=solve_leg(hip,boots[prefix],hip_yaw,s)
@@ -324,64 +369,45 @@ def evaluate(f,arm,drivers=()):
         # The shoulder girdle slides forward and outward during the hold.
         # Solve each wrist from that displaced socket so the glove stays put.
         reach = 1-smooth(21,36,f)
-        slide = np.array([11 if s>0 else -25, 2, 4])*reach
+        slide = np.array([11 if s>0 else -25, 28 if s>0 else 2, 14])*reach
         place(prefix+'clavicle',clav,tracks[prefix+'clavicle'][0]+slide)
         socket=locate(prefix+'clavicle')+chest@clav@tracks[prefix+'upper'][0]
-        k=smooth(16 if s>0 else 11,34 if s>0 else 32,f)
+        # The near hand maintains contact longer. Ease back to the body clock
+        # by frame 25, with no change to the seated pose or the walk.
+        release=f-.92*wave(f,16,18,20,25) if s>0 else f
+        k=smooth(16 if s>0 else 11,34 if s>0 else 32,release)
         if s>0:
-            k+=.11*wave(f,19,25,26,34)
+            k+=.11*wave(release,19,25,26,34)
         motion,flex,roll=shoulder(f,s)
         wrist=ry(roll)@rz(-5-5*recoil+smooth(194,211,f)*(8 if s>0 else 15))
-        grip=.26-.11*recoil+.065*gait*s+.10*smooth(194,214,f)
         if k<1:
             held,angle,twist,hand=hold(socket,chest@clav,s,f)
             motion=spin(held,motion,k)
             flex=blend(angle,flex,k);roll=blend(twist,roll,k)
             wrist=spin(hand,wrist,k)
-            grip=blend(.33 if s>0 else 0.,.26,k)
             if s>0:
-                shift=N*114*wave(f,16,21,21,32)-U*54*wave(f,16,18,18,24)-Y*18*wave(f,16,22,22,29)
+                shift=N*114*wave(release,16,21,21,32)-U*54*wave(release,16,18,18,24)-Y*18*wave(release,16,22,22,29)
             else:
                 shift=N*227*wave(f,11,20,26,32)-Y*38*wave(f,11,21,23,30)-U*97*wave(f,11,21,23,30)
             if np.linalg.norm(shift)>0:motion,flex,wrist=peel(chest@clav@m,motion,flex,wrist,shift)
-        if s<0:
+        if k<1:
             # Let the forearm carry the roll. Limit wrist deviation as the
             # palm leaves the glass so the liner clears the rigid cuff.
             rotation=R.from_matrix(wrist).as_quat()
             twist=R.from_quat([0,rotation[1],0,rotation[3]]).as_matrix()
             swing=R.from_matrix(twist.T@wrist).as_rotvec()
-            limit=blend(.49,.41,smooth(12,16,f))
+            limit=blend(.56,.39,smooth(16,21,f)) if s>0 else blend(.49,.41,smooth(12,16,f))
             wrist=twist@R.from_rotvec(swing*min(1.,limit/max(1e-6,np.linalg.norm(swing)))).as_matrix()
-        native=model.pose([flex,0,roll,grip,0,0,0],arm)
-        if prefix=='L' and f<28:
-            # Load each fingertip against the near seal. Relax the outer
-            # fingers first as the wrist turns away from the window.
-            for digit,amount,start in [('index',.19191,17),('middle',.14864,17),
-                                       ('ring',.18572,16),('little',.31282,16),('thumb',.68,16)]:
-                u=smooth(start,28,f)
-                for i in '123':
-                    key=digit+i
-                    p,q=native[key]
-                    j=arm[key]
-                    r=turn(unit(np.array(j['axis'])),j['degrees']*amount)
-                    if key=='thumb1':r=rz(16)@r
-                    native[key]=(p,R.from_matrix(spin(r,R.from_quat(q).as_matrix(),u)).as_quat())
-        if prefix=='R' and f<27:
-            # Independent pad closures on the face of the pane.
-            u=smooth(11,27,f)
-            for digit,amt in [('index',.27508),('middle',.25487),('ring',.27604),('little',.334)]:
-                for i in '123':
-                    key=digit+i
-                    p,q=native[key]
-                    d=arm[key]['degrees']*amt
-                    native[key]=(p,R.from_matrix(spin(rx(d),R.from_quat(q).as_matrix(),u)).as_quat())
-            for i,r in enumerate([rz(27)@ry(12.25),rz(8),rx(1)]):
-                key='thumb'+str(i+1)
-                p,q=native[key]
-                native[key]=(p,R.from_matrix(spin(r,R.from_quat(q).as_matrix(),u)).as_quat())
+        native=model.pose([flex,0,roll,0,0,0,0],arm)
+        articulate(native,s,release,recoil,gait)
         for name,(offset,rot) in native.items():
             if name=='clavicle':continue
             local=motion if name=='upper' else wrist if name=='hand' else R.from_quat(rot).as_matrix()
+            if name=='cup' and s>0:
+                # Roll the guard out of the bracer cheek as the elbow braces.
+                brace=1-smooth(18,34,f)
+                local=local@ry(-55*brace)
+                offset=offset+local@np.array([16,0,6])*brace
             place(prefix+name,m@local@m.T,m@offset)
     for fn in drivers:fn(world,tracks)
     return tracks,world

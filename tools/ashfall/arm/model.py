@@ -31,6 +31,11 @@ def mesh(name,material,verts,faces,weights,uv=None):
         for k,(key,value) in enumerate(wt.items()):
             a[i,k]=list(joints).index(key)
             b[i,k]=value
+    # Two-joint rows share a 1/256 grid. The 16 KiB mobile uniform table
+    # also has to hold the independent four-way web and sleeve weights.
+    pair=(b[:,1]>0)&(b[:,2]==0)
+    b[pair,0]=np.rint(b[pair,0]*256)/256
+    b[pair,1]=1-b[pair,0]
     t=[]
     f=[list(map(int,q)) for q in faces]
     used=np.unique([i for face in f for i in face])
@@ -75,7 +80,7 @@ CUES=np.array([[0,61,38,0,1.,0,0,0],[15,61,38,0,1.,0,0,0],[16,61.6,38,0,.78,0,0,
  [18,61.5,37,0,.44,0,0,5.5],[22,56,22,-4,.09,0,0,10],[27,52,16,-9,.1,3,1,12],
  [40,20,11,0,.25,0,0,0],[54,0,0,0,0,0,0,0],[72,45,14,0,.35,0,0,0],
  [90,90,14,0,.64,0,0,0],[106,120,14,0,.84,0,0,0],[116,120,14,0,.84,0,0,0],
- [130,90,16,65,.56,0,0,0],[148,90,16,-65,.56,0,0,0],
+ [130,90,15.5,65,.56,0,0,0],[148,90,15.5,-65,.56,0,0,0],
  [155,95,8,-39,.47,0,2,25],[166,41,73,7,.12,0,4,24],[180,80,50,12,.44,0,-4,-24],
  [185,82,12,0,.34,0,0,-6],[190,54,21,-2,.22,2,0,12],[195,61,38,0,.44,0,0,6],
  [198,61.6,38,0,.78,0,0,.08],[200,61,38,0,1.,0,0,0]],float)
@@ -128,6 +133,52 @@ def skin(p,m):
     q=np.einsum('ij,ijkl->ikl',p['weights'],m[p['bones']])
     return np.einsum('ijk,ik->ij',q[:,:3,:3],p['verts'])+q[:,:3,3]
 
+def machined(p,source,indices,uv):
+    """Group corners on the authored cage, independent of atlas seams.
+
+    A triangulation diagonal must never divide a face. Small rolling changes
+    share a fan. At a folded return the two faces get independent normals.
+    Split only the delivery vertices. Keep skin weights and UVs coincident.
+    """
+    if not p['rigid'] or p['material'] in ('fabric','hood','leather','stitch','rubber'):
+        return source,indices,uv,p['normals'][source]
+    faces=p['faces']
+    tr=p['triangles']
+    xyz=p['verts'][tr]
+    f=np.repeat(np.arange(len(faces)),[len(q)-2 for q in faces])
+    area=np.zeros((len(faces),3))
+    np.add.at(area,f,np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0]))
+    direction=norm(area)
+    limit=np.cos(np.radians(32 if p['material']=='visor' else 26))
+    # One union per end of a smooth edge. Preserve distinct fans at a corner.
+    fans={}
+    edges={}
+    for i,face in enumerate(faces):
+        for v in face:fans[i,v]=len(fans)
+    root=list(range(len(fans)))
+    def find(i):
+        while root[i]!=i:
+            root[i]=root[root[i]]
+            i=root[i]
+        return i
+    for i,face in enumerate(faces):
+        for a,b in zip(face,face[1:]+face[:1]):
+            k=(min(a,b),max(a,b))
+            j=edges.setdefault(k,i)
+            if i==j or direction[i]@direction[j]<limit:continue
+            for v in (a,b):
+                root[find(fans[i,v])]=find(fans[j,v])
+    sums=np.zeros((len(root),3))
+    for k,idx in fans.items():
+        root[idx]=find(idx)
+        sums[root[idx]]+=area[k[0]]
+    corner=np.array([root[fans[i,v]] for i,face in zip(f,tr) for v in face])
+    unique,back=np.unique(np.column_stack((indices.ravel(),corner)),axis=0,return_inverse=True)
+    take,fan=unique.T
+    normals=norm(sums[fan])
+    assert (np.linalg.norm(normals,axis=1)>.99).all(),p['name']
+    return source[take],back.reshape(indices.shape).astype(np.uint32),uv[take],normals
+
 def unwrap():
     import xatlas
     atlas=xatlas.Atlas()
@@ -138,11 +189,17 @@ def unwrap():
     atlas.generate(chart,pack)
     print('UV packing',atlas.width,atlas.height,atlas.chart_count,flush=True)
     assert atlas.atlas_count==1
+    return split(atlas)
+
+def split(atlas):
+    """Apply new or checkpointed UV charts to the current authored cage."""
     out=[]
     for i,p in enumerate(parts):
         v,t,uv=atlas[i]
         assert np.array_equal(v[t],p['triangles']),p['name']
-        a={k:p[k][v] for k in ('verts','normals','bones','weights')}
+        v,t,uv,n=machined(p,v,t,uv)
+        a={k:p[k][v] for k in ('verts','bones','weights')}
+        a['normals']=n
         a.update(triangles=t,uv=uv,name=p['name'],material=p['material'],rigid=p['rigid'],masks=p['masks'],source=v)
         # Tangents on the final triangulation, respecting sign on UV islands.
         x=a['verts'][t];y=uv[t]

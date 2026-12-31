@@ -75,7 +75,7 @@ def material(name, maps):
         else:
             channels = tree.nodes.new('ShaderNodeSeparateColor')
             channels.location = (-330, y)
-            channels.label = 'Occlusion · Roughness · Metallic'
+            channels.label = 'Occlusion Â· Roughness Â· Metallic'
             tree.links.new(tex.outputs['Color'], channels.inputs[0])
             tree.links.new(channels.outputs['Green'], shader.inputs['Roughness'])
             tree.links.new(channels.outputs['Blue'], shader.inputs['Metallic'])
@@ -121,6 +121,8 @@ def armature(group, joints):
                 bone.tail = bone.head + (bone.head-origins[parent])*.8
             else:
                 bone.tail = bone.head + Vector((.018,0,.003))
+        elif k.startswith('palm_'):
+            bone.tail = origins[k[5:]+'1']
         elif k.startswith('fold_'):
             # Separate the coincident bend controls in the rest display.
             _, i, side = k.split('_')
@@ -202,6 +204,9 @@ def parts(root, rig, joints, entries, maps):
         mesh.from_pydata([C @ Vector(v) for v in entry['verts']], [], entry['faces'])
         mesh.update()
         mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
+        if entry.get('cornerNormals'):
+            # Preserve flat lands, narrow bevels and curved walls in the source.
+            mesh.normals_split_custom_set([C @ Vector(n) for n in entry['cornerNormals']])
         uv = mesh.uv_layers.new(name='Atlas')
         assert len(mesh.loops) == len(entry['uv']), name
         uv.uv.foreach_set('vector', np.asarray(entry['uv'], dtype=np.float32).ravel())
@@ -224,6 +229,46 @@ def parts(root, rig, joints, entries, maps):
         mod.object = rig
         mod.use_deform_preserve_volume = False
     return objects
+
+
+def fitting_hands(root, rig, path):
+    """Add the optional MPFB fitting reference outside the suit parts."""
+    if not path.is_file():
+        return
+    fit = json.loads(path.read_text())
+    vertices = np.asarray(fit['verts'])
+    group = collection(root, 'Glove fit - MPFB adult male')
+    group.hide_render = True
+    sides = [('L', 1), ('R', -1)] if 'hips' in rig.data.bones else [('', 1)]
+    for prefix, side in sides:
+        points, faces = vertices, fit['faces']
+        if prefix:
+            # Match operator/assembly.py double() in Y-up millimetres.
+            x, y, z = vertices.T
+            points = np.column_stack((side * (z + 239), y + 1506, -x))
+            if side < 0:
+                faces = [face[::-1] for face in faces]
+        name = 'Right hand fit' if prefix == 'R' else 'Left hand fit'
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([C @ Vector(v) / 1000 for v in points], [], faces)
+        mesh.update()
+        mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
+        obj = bpy.data.objects.new(name, mesh)
+        group.objects.link(obj)
+        obj.parent = rig
+        obj.display_type = 'WIRE'
+        obj.hide_render = True
+        for i, weights in enumerate(fit['weights']):
+            for bone, weight in weights.items():
+                if weight <= 0:
+                    continue
+                key = prefix + bone
+                if key not in rig.data.bones:
+                    raise ValueError(f'{name}: unknown bone {key}')
+                vertex_group = obj.vertex_groups.get(key) or obj.vertex_groups.new(name=key)
+                vertex_group.add([i], weight, 'REPLACE')
+        obj.modifiers.new(rig.name, 'ARMATURE').object = rig
+        obj.hide_set(True)
 
 
 def validate(scene, objects, assembly):
@@ -262,7 +307,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     full='hips' in assembly['joints']
-    scene.name = 'Ashfall · Operator' if full else 'Ashfall · Left arm'
+    scene.name = 'Ashfall Â· Operator' if full else 'Ashfall Â· Left arm'
     scene.render.fps = 24
     scene.frame_start, scene.frame_end = 0, len(assembly['tracks']) - 1
     root = collection(scene.collection, scene.name)
@@ -272,6 +317,7 @@ def main():
     maps = images(directory)
     objects = parts(root, rig, joints, assembly['parts'], maps)
     validate(scene, objects, assembly)
+    fitting_hands(root, rig, directory / 'hand-fit.json')
     rig.select_set(False)
     rig.hide_set(True)
     bpy.context.view_layer.objects.active = objects['L_Pressure_Sleeve' if full else 'Pressure_Sleeve']

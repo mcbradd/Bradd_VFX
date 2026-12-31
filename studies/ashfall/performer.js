@@ -1,4 +1,4 @@
-import {names,skinBuffer,boneCount,weightCount,tableBytes} from './operator-buffer.js?v=64301'
+import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64415'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -25,11 +25,12 @@ const compactSkin=skinVertex.replace(
  'layout(location=4) in vec4 bones;\nlayout(location=5) in vec4 weight;',
  `layout(location=4) in uvec2 skinIds;
 layout(std140) uniform SkinTables {
- uvec4 boneTable[${boneCount}];
+ highp uvec4 boneTable[${boneRows}];
  vec4 weightTable[${weightCount}];
 };
 vec4 bones,weight;`).replace('mat4 boneMatrix(){',`mat4 boneMatrix(){
- bones=vec4(boneTable[skinIds.x]);
+ highp uint lane=boneTable[skinIds.x>>2u][skinIds.x&3u];
+ bones=vec4((uvec4(lane)>>uvec4(0,8,16,24))&255u);
  weight=weightTable[skinIds.y];`)
 const castVertex=skinVertex+shadowSpace+`
 void main(){
@@ -149,11 +150,13 @@ void main(){
  color*=dirt*(.98+.09*(wear.b-.5)*textile);
  color=mix(color,vec3(.02,.026,.042),visor);
  if(studio<.5){
-   // Broaden the lobe on the weathered enamel and filter glints from
+   // Tighten the specular lobe on hard surfaces and filter glints from
    // partially resolved bevels as the operator moves away from the hatch.
    float spread=dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n));
-   rough=min(.96,sqrt(rough*rough+.105*coating+.06*metal+min(.24,.24*spread)));
-   delta.xy*=1.+.49*textile+.19*coating;
+   float hard=max(coating,metal);
+   rough=mix(rough,max(.26,rough*.73),hard);
+   rough=min(.96,sqrt(rough*rough+min(.18,.16*spread)));
+   delta.xy*=1.+.66*textile+.28*coating;
    color*=1.+(.24+.68*textile)*(wear.b-.5)-.23*chip;
    color*=1.+.15*(wear.r-.5);
    color.g+=.045*smoothstep(.13,.3,color.r-color.g);
@@ -219,10 +222,10 @@ void main(){
    // the helmet. The head cuts off that light as the operator bows.
    float up=.5-.5*n.y;
    float overhead=cover(head,vec3(0.,-1.,0.),.198)*(1.-shell);
-   vec3 sky=vec3(.045,.018,.01)+vec3(.349,.263,.232)*up*up*up;
+   vec3 sky=vec3(.035,.017,.011)+vec3(.39,.36,.34)*up*up*up;
    sky*=1.-.85*overhead;
    sky+=vec3(.064,.015,.003)*bounce;
-   vec3 h=brdf(n,eye,normalize(fill),diffuse,f0,rough)*vec3(.409,.274,.222);
+   vec3 h=brdf(n,eye,normalize(fill),diffuse,f0,rough)*vec3(.48,.417,.392);
    float high=smoothstep(1.26,1.62,-p.y);
    float armor=coating*smoothstep(1.18,1.39,-rest.y);
    lit=(diffuse*sky+h)*visibility;
@@ -237,8 +240,12 @@ void main(){
    float cloth=textile*(1.-metal);
    vec3 direct=brdf(n,eye,normalize(key),diffuse,f0,rough)*vec3(3.63,1.458,.471);
    direct+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*vec3(1.32,.52,.13);
-   lit+=direct*(.055+.945*shade)*(.095+.905*visibility)*(1.-.68*cloth)*(1.-.51*metal);
-   lit+=reflectance*fresnel(f0,facing)*visibility*(.042+.082*(1.-rough)+.048*metal);
+   lit+=direct*(.055+.945*shade)*(.095+.905*visibility)*(1.-.68*cloth);
+   lit+=reflectance*fresnel(f0,facing)*visibility*(.042+.21*(1.-rough)+.21*metal);
+   // The bright horizon reflects off beveled plate edges. Keep the
+   // grazing response on exposed steel even where enamel has chipped.
+   float edgeLight=pow(1.-facing,4.)*smoothstep(-.08,.58,dot(n,normalize(key)));
+   lit+=vec3(1.18,.563,.173)*edgeLight*(.12+.88*shade)*ao*(1.-.85*cloth);
    lit+=vec3(.55,.157,.039)*welt*(.23+.77*shade)*visibility*(1.-.84*cloth);
    // Low amber light grazes the dome and shoulder.
    float sun=pow(max(0.,dot(n,normalize(key))),2.);
@@ -250,8 +257,8 @@ void main(){
    // downward-facing folds stay dark under the rigid guards.
    float nap=smoothstep(.55,.82,finish.g)*cloth;
    float fibre=pow(max(0.,dot(n,normalize(vec3(-.21,-.91,-.47)))),4.);
-   lit+=vec3(.027,.024,.021)*nap*fibre*visibility*(.32+1.36*wear.b);
-   lit*=1.-.27*cloth;
+   lit+=vec3(.037,.043,.052)*nap*fibre*visibility*(.32+1.36*wear.b);
+   lit*=mix(vec3(1.),vec3(.36,.47,.53),cloth);
    // Tint from the lab side. Close to the glass the fingertips lose
    // sky visibility and the warm pressure wall fills in the gauntlet.
    float distanceToWall=dot(p.xz+vec2(1.28,.94),vec2(.951,-.31));
@@ -271,7 +278,10 @@ void main(){
    lit+=vec3(.189,.067,.026)*grazing*lintel*(.49+wear.b);
    lit+=vec3(.054,.037,.026)*nap*fibre*apron*ao*(.29+wear.b);
    lit*=contact*(1.+(energy-.65)*.35);
-   lit*=mix(vec3(.808,.711,.662),vec3(1.264,1.232,1.206),high);
+   lit*=mix(vec3(.84,.79,.773),vec3(1.24,1.21,1.18),high);
+   // A cool sky reflection on upward-facing creases and plate bevels.
+   float skyGlint=pow(max(0.,-reflectRay.y),5.);
+   lit+=vec3(.23,.26,.29)*fresnel(f0,facing)*skyGlint*ao*ao*(1.-.82*cloth);
  }
  vec3 c=pow(max(vec3(0.),lit*(1.+lit*.18)/(1.+lit*.72)),vec3(.454545));
  if(visor>.001){
@@ -312,13 +322,13 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='d19e53b7f07c14b071cb32ee130af42b8931df2dd65aefb689162e1433439e2a',takePackedSHA='b61ae6168533fa2ed298f444a969b33358d932b5d9161800d1e0c2048ad9c60c'
-const takeBytes=3534912,takePayload=1786274,takeWire=903731
-const takeRows=359,takeColumns=1240
+const takeSHA='46279ff5fdac0ec241412cedf249faf57942c84329178f3f881449b80486ea35',takePackedSHA='cc52d0d4aaae6dc7b8dd75c01036bf3429ac198b3cd2eea3478f34631db684d2'
+const takeBytes=3465600,takePayload=1777562,takeWire=899467
+const takeRows=359,takeColumns=1234
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
 function restoreTake(data){
- const frames=361,stride=2448,rows=takeRows,cols=takeColumns,block=64
+ const frames=361,stride=takeBytes/(frames*4),rows=takeRows,cols=takeColumns,block=64
  const header=new DataView(data.buffer,data.byteOffset,data.byteLength)
  if(data.length!==takePayload||header.getUint32(0,true)!==0x314b5441||
     [frames,stride,rows,cols,block,4].some((v,i)=>header.getUint16(4+2*i,true)!==v))
@@ -490,7 +500,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
    caster=program(castVertex,'void main(){}')
    return {program:shader,compact:false}
  }:null
- const geometry=studio?fetch(new URL('./operator.loops?v=64301',import.meta.url),{signal})
+ const geometry=studio?fetch(new URL('./operator.loops?v=64415',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
     .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m),select)}):skinBuffer(gl,shader,names,current,null,select)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,
