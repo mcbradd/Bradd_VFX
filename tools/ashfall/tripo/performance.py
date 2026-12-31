@@ -209,17 +209,17 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         # Let the chest absorb the largest share of the turn.
         # Follow the deflection down to the pad. Pick the torn seal
         # back up with the visor before the hands finish dropping.
-        down=wave(193,207,216,229)
-        back=wave(217,229,254,271)
+        down=wave(196,213,223,241)
+        back=wave(224,241,257,278)
         # Head leads the shoulders into the final resigned hold.
         nod=wave(289,302,305,322)
-        intent=rot('head')@turn(Y,28*down+20*back)
-        intent=intent@turn(X,-3*gasp+23*down-14*back+14*nod)
-        track=wave(180,194,216,228)
+        intent=rot('head')@turn(Y,12*down+11*back)
+        intent=intent@turn(X,-3*gasp+14*down-12*back+8*nod)
+        track=wave(180,194,205,223)
         if track:
             aim=clast[max(181,frame-2)]-point('Spine2','Neck')
             aimed=align(intent@Z,aim)@intent
-            intent=spin(intent,aimed,track*.63)
+            intent=spin(intent,aimed,track*.40)
         # Raise the visor to inspect the upper seal, then ease back into
         # the turn. Neck and breathing hose follow this same head target.
         inspect=9*(1-ramp(frame,31,51))+16*wave(35,59,66,104)
@@ -463,6 +463,35 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             pose[fore]=matrix(lower,elbow,joints[fore])
             pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
             pose[glove,:3,3]+=target-transform(pose[wrist],joints[wrist])
+        # Flinch with open elbows, then let the gloves fall on separate
+        # beats. The far wrist clears the belt first. Resolve gravity in
+        # world space so the gloves keep hanging as the torso folds.
+        sign=1 if side=='Left' else -1
+        lag=4 if sign>0 else 0
+        for f in range(183,len(result)):
+            pose=result[f]
+            chest=pose[idx('Spine2'),:3,:3]
+            t=f-lag
+            raise_arm=ramp(t,182,196)
+            drop=ramp(t,215,252)
+            hang=ramp(t,232,267)
+            fold=ramp(t,309,332)
+            sway=np.sin((t-240)*.17)*np.exp(-max(t-240,0)/22)*drop
+            outward=chest@X*sign
+            forward=unit(np.cross(chest@X,Y))
+            up=unit(-Y+outward*(.42+.07*drop-.07*fold)+forward*(.43-.41*drop-.03*fold+.05*sway))
+            low=unit(-Y*(.21+1.05*drop)+forward*(1-.67*drop+.14*sway)+outward*(.09+.09*drop-.07*fold))
+            shoulder=transform(pose[arm],joints[arm])
+            upper,lower=links[f]
+            upper=spin(I,align(upper@(joints[fore]-joints[arm]),up),.92*raise_arm)@upper
+            follow=spin(I,align(lower@(joints[wrist]-joints[fore]),low),raise_arm*(.83+.12*hang))
+            lower=follow@lower
+            elbow=shoulder+upper@(joints[fore]-joints[arm])
+            target=elbow+lower@(joints[wrist]-joints[fore])
+            pose[arm]=matrix(upper,shoulder,joints[arm])
+            pose[fore]=matrix(lower,elbow,joints[fore])
+            pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
+            pose[glove]=matrix(follow,target,transform(pose[wrist],joints[wrist]))@pose[glove]
         raw=result[:,wrist,:3,:3]
         u,_,v=np.linalg.svd(gaussian_filter1d(raw,4.0,axis=0,mode='nearest'))
         for f,r in enumerate(u@v):

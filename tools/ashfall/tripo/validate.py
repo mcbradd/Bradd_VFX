@@ -79,6 +79,13 @@ def validate(low):
         soles[side]=mask&(suit.points[:,1]<suit.points[mask,1].min()+5)
         assert soles[side].sum()>5
     tread={side:[] for side in plants}
+    # A hanging glove can disappear into a pouch even with a valid
+    # elbow angle. Sample deformed vertices independently on both sides.
+    from scipy.spatial import cKDTree
+    body=np.array([not any(k in names[i] for k in
+                   ('Hand','Arm','Elbow','Shoulder','Breather')) for i in ids[:,0]])
+    gloves={side:np.array([side+'Hand' in names[i] for i in ids[:,0]]) for side in plants}
+    hanging={side:(np.inf,None) for side in plants}
     holds={}
     releases={}
     spheres=projectiles()
@@ -96,6 +103,12 @@ def validate(low):
         v=np.einsum('ij,ijkl->ikl',weights,matrix[ids])
         p=np.einsum('ijk,ik->ij',v[:,:3,:3],suit.points)+1000*v[:,:3,3]
         peak=np.maximum(peak,length(p)-rest)
+        if frame>181:
+            tree=cKDTree(p[body])
+            for side,mask in gloves.items():
+                gap=float(tree.query(p[mask])[0].min())
+                hanging[side]=min(hanging[side],(gap,frame))
+                assert gap>20,(side,frame,gap)
         for side in plants:tread[side].append(p[soles[side]])
         for i,sphere in enumerate(spheres[frame]):
             kind='incoming' if frame<=181 and i==0 else 'fragments'
@@ -157,7 +170,7 @@ def validate(low):
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
         pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
-        projectile_clearance_mm_frame=closest,release_mm=releases,
+        glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))
 
