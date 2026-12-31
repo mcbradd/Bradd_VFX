@@ -1,3 +1,4 @@
+import {flankVent} from './caldera.js?v=64512'
 import {ventPoint} from './flight-world.js?v=64508'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
@@ -6,8 +7,15 @@ import {ventPoint} from './flight-world.js?v=64508'
 const domain=`
 uniform vec3 origin;
 uniform bool summit;
-vec3 extent(){return summit?vec3(3.5,1.9,2.8):vec3(5.2,4.,4.);}
-vec3 offset(){return vec3(0.,summit?-1.51:-3.72,0.);}
+uniform bool breach;
+vec3 extent(){
+ if(breach)return vec3(.91,.72,.53);
+ return summit?vec3(3.5,1.9,2.8):vec3(5.2,4.,4.);
+}
+vec3 offset(){
+ if(breach)return vec3(0.,-.54,0.);
+ return vec3(0.,summit?-1.51:-3.72,0.);
+}
 `
 const vs=domain+`
 out vec3 location;
@@ -47,6 +55,45 @@ void main(){
  vec3 hash=fract(gl_FragCoord.xyx*vec3(.1031,.1030,.0973));
  hash+=dot(hash,hash.yzx+33.33);
  float start=.3+.4*fract((hash.x+hash.y)*hash.z);
+ // Small gas pockets break through the west wall. Integrate them
+ // separately from the tall column because the fuel bed is very thin.
+ if(breach){
+   const int count=STEPS>30?16:9;
+   float ds=farT/float(count);
+   float trans=1.;
+   vec3 light=vec3(0.);
+   float boil=1.+.22*sin(14.*t)+.1*sin(31.*t);
+   float vigor=activity*(.62+.62*energy);
+   for(int i=0;i<count;i++){
+     vec3 q=p+ray*((float(i)+start)*ds);
+     float level=-q.y+.132*q.x;
+     if(level<-.16||level>1.13)continue;
+     float h=max(.0,level);
+     vec3 loft=q*vec3(8.8,5.1,7.2)+vec3(-.52*t,4.51*t,0.);
+     float curl=n(loft);
+     vec2 local=q.xz+vec2(.14+(.5-wind)*.32,.1)*h;
+     local+=vec2(.34,-.17)*h*(curl-.5);
+     float left=length((local+vec2(.079,.015))*vec2(.81,1.13));
+     float right=length((local-vec2(.226,.066))*vec2(.89,1.));
+     float r=min(left,right+.029);
+     float body=(1.-smoothstep(.09,.38+.11*h,r))*smoothstep(-.16,-.015,level);
+     if(body<.003)continue;
+     float grain=.56*curl+.3*n(loft*2.64+curl)+.14*n(loft*6.7);
+     float mist=body*(1.-smoothstep(.12,1.1,h))*smoothstep(.18,.68,grain);
+     float envelope=.216*boil*(.43+.57*vigor)-r-.69*h;
+     float burning=smoothstep(-.022,.078,envelope+(grain-.5)*.58)*body;
+     float core=smoothstep(-.018,.15,envelope+(grain-.5)*.42);
+     float density=(0.4*mist+9.*burning)*vigor;
+     float a=1.-exp(-ds*density);
+     vec3 hot=vec3(1.62,.45,.031)+vec3(.51,.76,.37)*core;
+     vec3 soot=mix(vec3(.24,.127,.094),vec3(1.26,.39,.089),exp(-3.5*h)*vigor);
+     vec3 emission=mix(soot,hot,smoothstep(.04,.64,burning));
+     light+=trans*a*emission;
+     trans*=1.-a;
+   }
+   pixel=vec4(light,1.-trans);
+   return;
+ }
  float stepT=farT/float(STEPS);
  vec3 sum=vec3(0.);
  float tr=1.;
@@ -298,7 +345,7 @@ export function createPlumes(api,field){
  const shader=program(vs,fs.replaceAll('STEPS',String(steps)))
  let u
  api.afterLinks(()=>{
-   u=Object.fromEntries(['field','origin','activity','summit'].map(k=>[k,gl.getUniformLocation(shader,k)]))
+   u=Object.fromEntries(['field','origin','activity','summit','breach'].map(k=>[k,gl.getUniformLocation(shader,k)]))
  })
  return s=>{
    if(s.pass===1||s.pass===4)return
@@ -312,6 +359,7 @@ export function createPlumes(api,field){
    gl.uniform1i(u.field,2)
    const ramp=(a,b,f)=>Math.min(1,Math.max(0,(f-a)/(b-a)))
    const burst=Math.exp(-Math.abs(s.frame-126)*.041)+Math.exp(-Math.abs(s.frame-348)*.072)
+   gl.uniform1i(u.breach,0)
    for(const [x,y,z,a] of [[-8.2,-1.8,15.,.36],[4.54,-1.04,14.3,.26],[1.15,-1.09,12.8,.26],[...ventPoint,(.062+.31*ramp(110,124,s.frame))+burst]]){
      // Summit density is zero until ash reaches the rim.
      if(x===ventPoint[0] && s.frame<=123)continue
@@ -320,6 +368,14 @@ export function createPlumes(api,field){
      gl.uniform1f(u.activity,a)
      gl.drawArrays(gl.TRIANGLES,0,36)
    }
+   // The small breach draws last, in front of the older gas columns.
+   const release=ramp(22,66,s.frame)
+   const pressure=1.-.84*release*release*(3.-2.*release)
+   gl.uniform1i(u.breach,1)
+   gl.uniform1i(u.summit,0)
+   gl.uniform3fv(u.origin,flankVent)
+   gl.uniform1f(u.activity,0.53*(pressure+.18*burst))
+   gl.drawArrays(gl.TRIANGLES,0,36)
    gl.activeTexture(gl.TEXTURE0)
    gl.blendFunc(gl.ONE,gl.ZERO)
    gl.disable(gl.BLEND)

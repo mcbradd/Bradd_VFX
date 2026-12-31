@@ -1,6 +1,8 @@
 // Free camera set. All coordinates are in the lab frame, in metres.
 // The cone has a separate, radial mesh so its fluted sides retain their
 // silhouette at grazing angles. No camera-dependent surveys are sampled.
+// Shared world-space origin for the exposed fissure and its gas plume.
+export const flankVent=[3.23,-1.38,10.04]
 const vs=`
 layout(location=0) in vec2 st;
 uniform sampler3D field;
@@ -361,6 +363,15 @@ void main(){
     float drift=fbm(vec3(p.xz*vec2(1.22,2.84)-vec2(.08*t*wind,.03*t),4.));
     float smoke=smoothstep(.34,.68,drift)*smoothstep(1.4,2.76,r);
     c+=vec3(.22,.092,.045)*smoke*(.19+.54*bankLight+.27*spillLight)*(.42+.46*flare);
+    // Fissures and reflected firelight around the west vent.
+    vec3 pocket=p-vec3(${flankVent.join(',')});
+    float falloff=exp(-length(pocket*vec3(1.56,3.21,2.32))*2.4);
+    float pressure=1.-.84*smoothstep(22.,66.,frame);
+    float splitSeam=exp(-abs(pocket.z-.15*pocket.x+.22*(melt-.5)+.093*(grain-.5))*32.);
+    float pocketLight=smoothstep(.18,.73,chips+.24*(grain-.5));
+    float backHeat=0.32*falloff*pressure*(.56+.66*energy);
+    hot+=backHeat*(.25+2.8*splitSeam)*(.18+pocketLight);
+    c+=vec3(1.5,.37,.044)*backHeat*(.35+pocketLight+2.7*splitSeam)+vec3(.17,.84,.32)*backHeat*splitSeam;
   }else{
     float high=smoothstep(1.6,3.7,-p.y);
     float mist=.56*high+.26*key+.33*grain;

@@ -23,10 +23,12 @@ export function blocking(f){
 // key rejoins the trajectory before the first eruption.
 const approachKeys=[
   [0,.114,-.008,-.034,-.016,.001],[14,.084,-.012,-.025,-.016,.001],
-  [23,.067,-.002,-.023,-.011,0],[34,.088,.014,-.073,.015,-.004],
-  [50,.149,-.009,-.007,.042,-.003],[67,.178,-.015,.088,.022,.007],
-  [83,.233,.019,.183,-.003,.025],[91,.208,.02,.217,-.009,.024],
-  [101,.101,.013,.06,-.002,.018],[108,0,0,0,0,0]]
+  [23,.067,-.002,-.023,-.011,0],[29,.085,.006,-.068,.006,-.004],
+  [34,.096,.011,-.068,.019,-.005],[41,.11,.004,-.044,.035,-.005],
+  [50,.15,-.008,.007,.047,-.004],[57,.167,-.013,.046,.042,-.001],
+  [67,.178,-.015,.098,.026,.007],[74,.199,.001,.134,.012,.017],
+  [83,.23,.027,.199,-.003,.028],[91,.208,.029,.221,-.006,.028],
+  [101,.1,.017,.058,-.001,.021],[108,0,0,0,0,0]]
 // Pick up the rising clast, then track its descent into the glass.
 // As above, lab metres followed by yaw and pitch in radians.
 const flightKeys=[
@@ -173,6 +175,8 @@ export function stageSpace(s,p){
     s.yaw+=(1-k)*aim[3]
     s.pitch+=(1-k)*aim[4]
   }
+  // Pan gently back to the far seal as the dust clears.
+  s.yaw-=.003*smooth(222,249,s.frame)*(1-k)
   s.focus=focus
   s.distance=distance
   return s

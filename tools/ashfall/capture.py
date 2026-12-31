@@ -13,13 +13,16 @@ parser.add_argument('--profile',action='store_true')
 parser.add_argument('--verify-break',action='store_true',help='Compare the impact against a second render with intact glazing')
 parser.add_argument('--verify-shell',action='store_true',help='Check the displaced rind and shutter silhouette against the frame edges')
 parser.add_argument('--river-map',action='store_true',help='Write terrain coordinates for river.py in place of regular exposures')
+parser.add_argument('--lens-depth',action='store_true',help='Export camera depth in millimetres for lens_fit.py')
 args=parser.parse_args()
+if args.lens_depth and (args.river_map or args.double or args.views or args.profile or args.verify_break or args.verify_shell or args.touch):
+ parser.error('Capture lens depth separately at the native film resolution')
 if args.river_map and (args.double or args.views or args.profile or args.verify_break or args.verify_shell):
  parser.error('Use a separate native capture for the river map')
 out=args.folder
 out.mkdir(exist_ok=True,parents=True)
-if args.river_map and any(out.iterdir()):
- parser.error('Use an empty directory for the river map')
+if (args.river_map or args.lens_depth) and any(out.iterdir()):
+ parser.error('Use an empty directory for diagnostic captures')
 with sync_playwright() as p:
  b=p.chromium.launch(channel='chrome')
  page=b.new_page(has_touch=args.touch,viewport={'width':1440,'height':920},reduced_motion='reduce')
@@ -29,6 +32,21 @@ with sync_playwright() as p:
  page.on('response',lambda r:errors.append([r.status,r.url]) if not r.ok else None)
  base=args.site.rstrip('/')+'/studies/'
  page.route('**/favicon.ico', lambda route: route.fulfill(status=204))
+ if args.lens_depth:
+    # Only replace the final color write. Keep the actual depth buffer,
+    # clipping, camera and visible surfaces, including the actor and lab.
+    def lens_depth(route):
+        response=route.fetch()
+        script=response.text()
+        marker='pixel=vec4(veil(uv,outColor),1.);'
+        if script.count(marker)!=1:
+            raise RuntimeError('Check the Ashfall resolve pass before fitting')
+        route.fulfill(response=response,body=script.replace(marker,'''
+          float rangeZ=.03/max(.0002,1.0002-texelFetch(depth,ivec2(gl_FragCoord.xy),0).r);
+          float mm=clamp(floor(rangeZ*1000.+.5),0.,65535.);
+          pixel=vec4(floor(mm/256.),mod(mm,256.),0.,255.)/255.;
+        '''))
+    page.route('**/studies/ashfall.js*',lens_depth)
  if args.river_map:
     # Rasterize the actual bed and occluding bank geometry. Keep the normal
     # set transform and camera but omit the actor, glazing and atmosphere.
@@ -191,6 +209,7 @@ with sync_playwright() as p:
     info['shell_margin_px']=margins
     if margins:
         print('Smallest shell margin',min(margins.values()),'px at',min(margins,key=margins.get),flush=True)
+ if args.lens_depth:info['map']='camera-z-mm-v1'
  if args.river_map:info['map']='river-xz-v1'
  info['errors']=errors
  (out/'capture.json').write_text(json.dumps(info,indent=2))

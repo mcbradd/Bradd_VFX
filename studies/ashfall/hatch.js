@@ -993,6 +993,25 @@ void main(){
    float crown=1.-smoothstep(310.,393.,uv.y);
    rgb*=1.-.16*crown*(1.-.68*min(1.,fracture));
  }
+ if(part==1){
+   // Ash catches on the underside of the inner pressure bar. The warm
+   // horizon is reflected between that shadow and the raised gasket.
+   float shelf=1.-smoothstep(384.,531.,uv.y);
+   float glancing=smoothstep(.26,.61,dot(v,vec3(.951,0.,-.31)));
+   float horizon=smoothstep(.37,.82,abs(r.x));
+   float falloff=smoothstep(140.,194.,uv.x)*(1.-smoothstep(220.,239.,uv.x));
+   rgb*=.897+.091*shelf;
+   rgb+=vec3(.083,.046,.021)*shelf*falloff*(.63+.4*horizon+.32*stain);
+   float edgeReturn=exp(-abs(uv.x-136.2)*.54);
+   rgb+=vec3(.20,.111,.062)*shelf*edgeReturn*(.84+.35*glancing);
+ }
+ if(part==2){
+   // Transmitted light is lost at the frosted shoulder. Keep the
+   // high-frequency white fractures over the darker surviving sheet.
+   float stainEdge=smoothstep(210.,236.,uv.x);
+   float soot=1.-smoothstep(4.,42.,since);
+   rgb*=1.-(.04+.11*stainEdge+.101*soot)*(1.-smoothstep(.24,.87,fracture));
+ }
  if(mode==2)rgb*=part==2||part==5?.84:.085;
  rgb+=flash*(part==4?.008:mode==2?1.:.09+.16*fracture);
  pixel=vec4(rgb,1.);
