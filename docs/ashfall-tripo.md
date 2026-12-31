@@ -16,14 +16,16 @@ The first animation pass samples unconstrained motion. The second filters the pe
 
 | Motion check at 24 fps | 13ca836 | Revised |
 | --- | ---: | ---: |
-| Maximum right elbow bend change per frame | 25.59° | 8.72° |
-| Maximum right knee bend change per frame | 21.64° | 10.10° |
-| Maximum left elbow bend change per frame | 13.69° | 9.65° |
-| Maximum left knee bend change per frame | 12.40° | 7.41° |
+| Maximum right elbow bend change per frame | 25.59° | 8.85° |
+| Maximum right knee bend change per frame | 21.64° | 9.93° |
+| Maximum left elbow bend change per frame | 13.69° | 10.08° |
+| Maximum left knee bend change per frame | 12.40° | 6.68° |
 
-The left boot stays planted on 0–37, 53–70 and 86–360. The right boot stays planted on 0–54, 69–87 and 100–360. The skinned tread samples show zero displacement in each interval. Rebuild the local ash when these paths change. A ring of displaced dust follows each descending sole. Check all four landings for increased local curl over the preceding stride apex.
+Measure the bend between the forearm and the line from the wrist to the middle knuckle. Compared to 37031e2, peak left bend at pickup fell from 86.4° to 67.1°. During release (frames 33–64), the right peak fell from 74.2° to 47.8°. Peak glove rotation per frame fell from 8.28° to 6.48° on the left and 13.87° to 12.67° on the right. These are shot measurements in the delivered rig. The second pass smooths the free glove as a unit about its wrist pivot, leaving local digit rotations and the pressure poses intact.
 
-The film uses a continuous cubic spline and holds the torn window after impact. In the 1280 × 704 captures, optical tracking of the lab on the left gave peak displacement of 7.92 px/frame versus 32.81 previously and 6.93 in the original clip. Vertical displacement from frames 185 to 205 was −51.3 px versus −361.0 previously and −29.3 in the clip. A gradual 116 mm drop from frames 169 to 233 raises the broken seal in the final composition. The settled opening mask error fell from 13.78% to 7.29% across 136 frames. The two vent ignitions and the first glass glint register at 111, 331 and 181 respectively. The bright tip area error fell from 16.83% to 2.92%. The center offset rose from 24.06 to 24.94 pixels. The local ballistic path and strike point remain unchanged. The new installation differs from the old fingertip release and glove mask. These measurements do not establish an overall match. The opening framing and release timing deliberately differ from the original.
+Shift the pelvis toward each supporting boot before lifting the other foot. Pitch the boot during the swing only and return to the original ground transform before taking weight. The left boot stays planted on 0–37, 53–70 and 86–360. The right boot stays planted on 0–54, 69–87 and 100–360. The skinned tread samples show zero displacement in each interval. Rebuild the local ash when these paths change. A ring of displaced dust follows each descending sole. Check all four landings for increased local curl over the preceding stride apex.
+
+The film uses a continuous cubic spline and holds the torn window after impact. In the 1280 × 704 captures, optical tracking of the lab on the left gave peak displacement of 7.94 px/frame versus 32.81 previously and 6.93 in the original clip. Vertical displacement from frames 185 to 205 was −51.7 px versus −361.0 previously and −29.3 in the clip. A gradual 116 mm drop from frames 169 to 233 raises the broken seal in the final composition. The settled opening mask error fell from 13.78% to 7.28% across 136 frames. The two vent ignitions and the first glass glint register at 111, 331 and 181 respectively. The bright tip area error fell from 16.83% to 3.02%. The center offset rose from 24.06 to 24.94 pixels. The local ballistic path and strike point remain unchanged. The new installation differs from the old fingertip release and glove mask. These measurements do not establish an overall match. The opening framing and release timing deliberately differ from the original.
 
 ## Character
 

@@ -93,7 +93,11 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         b=ramp(f,depart,stop)
         p=first*(1-a)+np.array(via)*(a-b)+last*b
         height=68*4*(a*(1-a)+b*(1-b))
-        return p+Y*height,spin(r0,r1,.32*a+.68*b)
+        # Ease the heel clear, let the toe trail through the swing,
+        # then present the tread for landing. Both endpoints remain flat.
+        phase=a if f<depart else b
+        roll=4*phase*(1-phase)*(13-20*phase)
+        return p+Y*height,spin(r0,r1,.32*a+.68*b)@turn(X,roll)
     # Move off the working boot and settle between the two new contacts.
     retreat=PchipInterpolator([39,46,53,60,67,72,78,85,90,96,105],
         [[-685,1007,1065],[-680,976,1043],[-568,958,892],[-501,971,749],
@@ -155,6 +159,13 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         root=pos('hips')+[14*brace+31*lean,13-11*brace+8*lean,0]+carry*(60*N-145*Y)
         if 39<frame<105:
             root+=(retreat(frame)-root)*wave(39,46,95,105)
+        root+=carry*(64*U-43*Y)
+        # Anticipate each transfer before the loaded boot leaves the
+        # ground. Carry the pelvis toward the supporting side of the suit.
+        root+=np.array([-32, -12, -65])*wave(24,39,44,55)
+        root+=np.array([54, -5, 14])*wave(47,58,62,72)
+        root+=np.array([-54,-6,30])*wave(63,74,79,88)
+        root+=np.array([62,-10,-12])*wave(79,89,93,105)
         # Recover over the arches instead of sitting behind the heels.
         root+=ramp(frame,185,207)*np.array([-.52*(root[0]+230),0,-.84*root[2]])
         if draft:targets['root'].append(root.copy())
@@ -315,12 +326,13 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             free=ramp(frame,release,release+19)
             # Wrist coordinates in the pane frame. The left pads load the
             # proud rail, the right glove presses the recessed view light.
-            ux,uy,depth=(-220,-142,142.76) if s>0 else (-35,6,67.933)
+            ux,uy,depth=(-222.67,-107.07,142.76) if s>0 else (-35,6,67.933)
             pivot=np.array([-1280.,1597.,940.])
             palmTarget=pivot+offset+panel@(ux*U+uy*Y+depth*N)
-            lift=ramp(frame,release,release+(7 if s>0 else 10))
+            lift=ramp(frame,release,release+(7 if s>0 else 9))
             palmTarget+=N*lift*(86 if s>0 else 107)-Y*lift*34
             wrist=(1-free)*palmTarget+free*wrist
+            if s<0:wrist+=wave(36,45,48,61)*(-35*U+58*N-28*Y)
             if s<0:pole+=(N*230-Y*185)*(1-ramp(frame,23,38))
             # Follow the reaching shoulder a little before the elbow hits
             # extension. Transport the elbow pole without crossing the wrist.
@@ -329,6 +341,10 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             if excess>-18:
                 base+=unit(wrist-base)*min(65,excess if excess>18 else (excess+18)**2/72)
             elbow,wrist=bend(base,wrist,pole+chest@(s*X*23-Y*(21+44*seat)),l,r)
+            if s<0:
+                # Keep the elbow under the hand as it rolls off the glass.
+                bendAxis=unit(wrist-base)
+                elbow=base+turn(bendAxis,38*wave(34,47,49,62))@(elbow-base)
             upper=rot(prefix+'upper')@align(u,-Y)
             upper=align(upper@u,elbow-base)@upper
             low=rot(prefix+'guard')@align(v,-Y)
@@ -340,7 +356,9 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             # Orthonormalize the fitted pressure pose before interpolating.
             gripBasis=([[.573517,.772189,.273499],[-.337081,-.081840,.937912],[.746629,-.630100,.213354]]
                 if s>0 else [[-.896617,.422104,.133814],[-.437369,-.891416,-.118687],[.069186,-.164943,.983874]])
-            held=panel@Rotation.from_matrix(gripBasis).as_matrix()
+            # Roll the lower cuff around the planted finger pads so
+            # the forearm carries the weight on the initial lift.
+            held=panel@turn(N,12 if s>0 else 0)@Rotation.from_matrix(gripBasis).as_matrix()
             # Ease the wrist into the free swing independently of the elbow.
             if s<0 and frame<60:
                 # Aim for the relaxed orientation before the elbow unwinds.
@@ -348,6 +366,12 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                 sampled=take['Rhand'][55,:,:3]@palm(joints,k).T
                 hand=spin(sampled,hand,ramp(frame,50,60))
             hand=spin(held,hand,ramp(frame,release+(0 if s>0 else 6),release+24))
+            # After separation the metacarpals follow the trailing elbow.
+            # Preserve the twist of the reference by using the shortest swing.
+            trail=wave(release+3,release+12,release+19,release+32)
+            if trail:
+                axis=hand@(p('HandMiddle1')-p('Hand'))
+                hand=spin(I,align(axis,wrist-elbow),.46*trail)@hand
             load=1-free
             place('Hand',hand,wrist)
             for finger,(digit,rest) in enumerate(zip(['Index','Middle','Ring','Pinky','Thumb'],[4.,7.,10.,15.,5.])):
@@ -399,4 +423,23 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                 smooth[182:189,1]+=[4.1,6.1,6.5,5.6,3.9,2.,.6]
             targets[key]=smooth
         return motion(suit,names,parents,joints,bones,weights,targets)
-    return np.asarray(frames)
+    # Carry the glove through release as one articulated unit. Smooth
+    # its world orientation about the moving wrist, retaining every local
+    # finger rotation. Leave the planted pads and the impact untouched.
+    result=np.asarray(frames)
+    for side,release in [('Left',36),('Right',33)]:
+        glove=[i for i,n in enumerate(names) if n.startswith(side+'Hand')]
+        wrist=idx(side+'Hand')
+        raw=result[:,wrist,:3,:3]
+        u,_,v=np.linalg.svd(gaussian_filter1d(raw,4.0,axis=0,mode='nearest'))
+        for f,r in enumerate(u@v):
+            strength=ramp(f,release+3,release+8)*(1-ramp(f,66,84))
+            if strength==0:continue
+            at=transform(result[f,wrist],loc(side+'Hand'))
+            if side=='Right':
+                # The high hand uncurls over the full withdrawal.
+                arc=spin(raw[release],raw[64],ramp(f,release,64))
+                r=spin(r,arc,.36*(1-ramp(f,54,64)))
+            correction=spin(I,r@raw[f].T,strength)
+            result[f,glove]=matrix(correction,at,at)@result[f,glove]
+    return result

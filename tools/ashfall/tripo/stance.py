@@ -39,6 +39,15 @@ def evaluate(path):
         upper,elbow,hand=[point(side+n) for n in ('Arm','ForeArm','Hand')]
         metrics[side+'Elbow']=bend_stats(angle(elbow-upper,hand-elbow))
         metrics[side+'Knee']=bend_stats(flex)
+        # The angle from forearm to middle metacarpal exposes wrist
+        # kinks even with good pad clearance and an acceptable elbow arc.
+        middle=point(side+'HandMiddle1')
+        wrist=angle(hand-elbow,middle-hand)
+        metrics[side+'Wrist']=bend_stats(wrist)
+        metrics[side+'Release']=bend_stats(wrist[33:65])
+        rotations=matrices[:,names.index(side+'Hand'),:3,:3].astype(float)
+        trace=(rotations[1:]*rotations[:-1]).sum((1,2))
+        metrics[side+'GloveStep']=float(np.degrees(np.arccos(np.clip((trace-1)/2,-1,1))).max())
         boot=matrices[:,names.index(side+'Foot')]
         planted=np.max(np.abs(np.diff(boot,axis=0)),axis=(1,2))<1.e-6
         contact.append(planted)
@@ -65,6 +74,9 @@ if __name__=='__main__':
         assert 5<m['flex_min_deg']<m['flex_max_deg']<85
         assert m['largest_pole_step_deg']<10
         assert m['last_moving_frame']<=100
+        assert report[side+'Wrist']['max_deg']<70
+        assert report[side+'Release']['max_deg']<55
+        assert report[side+'GloveStep']<13
 
         for joint,limit in [('Elbow',115),('Knee',85)]:
             bend=report[side+joint]
