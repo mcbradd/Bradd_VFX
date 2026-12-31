@@ -422,3 +422,17 @@ Run stance.py against the preceding take.bin and validate.py against the source 
 Use a local server with the same base path as Pages. Run `python tools/ashfall/tripo/check_contact.py http://127.0.0.1:8289/Bradd_VFX/ <capture-folder>` in the browser test environment. This compares two renders with the same palette. Only the glove occlusion and reflection are disabled in the control. Check that the shadows remain through the latch, separate with the fingers and disappear by 54. Seeking back to 36 must produce identical pixels. Use the installer clip to judge the action and inspect the pose from both sides in orbit.
 
 The bracing patch still moves 21.6 pixels less to the left than the clip through frame 26. Against the original film across 361 frames, RGB mean error moved from 9.554 to 9.559 percent. The original glove mask and release time still disagree with the chosen installation clip.
+
+### Opening camera and glove travel
+
+Keep the pane, finger contacts and boot supports in their shared space. The first seven camera controls change translation only. The existing cubic spline rejoins the previous path at frame 70. The lens turns at the same rate as before, keeping the sky steady during the push.
+
+Run `python tools/ashfall/tripo/brace_motion.py <installer-frames> <capture-folder>` at 1280 by 704 and 24 Hz. Use frames 0 through 26 of First_Three_Seconds. Compare displacement from each starting point so differences in glove size and framing do not count as travel. Check the final offset independently to catch an early stop.
+
+| Measure in pixels | aaba7d9 | Revised |
+|---|---:|---:|
+| Bracing glove mean displacement error | 20.98 | 5.34 |
+| Bracing glove leftward travel against 43.22 in the clip | 21.63 | 42.24 |
+| Helmet fitting mean displacement error | 6.24 | 3.16 |
+
+The glove ends 1.77 pixels from the reference displacement. The upper glove starts more upright than in the clip. The comparison measures travel, so check the spread and release by eye too. Across the first 72 frames the mean RGB difference from the installation clip increased from 12.02 to 12.12 percent. This change favors motion. The rig and all six sole holds are unchanged.

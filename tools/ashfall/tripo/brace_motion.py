@@ -52,7 +52,11 @@ if __name__ == '__main__':
         print(name, 'displacement', path[-1].round(2), 'vertical span', round(float(np.ptp(path[:,1])),2))
     error = np.linalg.norm(test-ref, axis=1).mean()
     print('Mean displacement error in pixels', round(float(error),2))
-    if test[-1,0] >= 0 or np.ptp(test[:,1]) > 25 or error > 28:
+    # Bound the final seat as well as the average. A shortened push can
+    # otherwise pass when the glove is stationary for most of the hold.
+    seat_error = np.linalg.norm(test[-1] - ref[-1])
+    print('Seat displacement error in pixels', round(float(seat_error),2))
+    if seat_error > 6 or np.ptp(test[:,1]) > 16 or error > 8:
         raise SystemExit('Check bracing hand travel through seating')
 
     # The ear fitting is a rigid landmark. The visor reflection can move
@@ -61,5 +65,5 @@ if __name__ == '__main__':
     rendered = track(args.capture, *args.helmet_center)
     travel = np.linalg.norm(rendered - ear, axis=1)
     print('Helmet mean displacement error in pixels', round(float(travel.mean()),2))
-    if travel.mean() > 10 or rendered[20,0] >= 0 or rendered[-1,0] <= rendered[20,0]:
+    if travel.mean() > 7 or rendered[20,0] >= 0 or rendered[-1,0] <= rendered[20,0]:
         raise SystemExit('Check helmet approach and recovery through seating')
