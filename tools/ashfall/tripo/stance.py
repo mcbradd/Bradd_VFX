@@ -16,6 +16,12 @@ def evaluate(path):
         return v/np.linalg.norm(v,axis=1,keepdims=True)
     def angle(a,b):
         return np.degrees(np.arccos(np.clip((unit(a)*unit(b)).sum(1),-1,1)))
+    # Record speed and change in speed per 24 Hz exposure. All angles
+    # are from the delivered palette rather than authored control keys.
+    def bend_stats(curve):
+        return dict(min_deg=float(curve.min()),max_deg=float(curve.max()),
+                    peak_step=float(abs(np.diff(curve)).max()),
+                    peak_change=float(abs(np.diff(curve,2)).max()))
     contact=[]
     metrics={}
     for side in ['Left','Right']:
@@ -30,6 +36,9 @@ def evaluate(path):
         error=angle(pole,plane(aim))
         flex=angle(knee-hip,ankle-knee)
         step=angle(pole[1:],pole[:-1])
+        upper,elbow,hand=[point(side+n) for n in ('Arm','ForeArm','Hand')]
+        metrics[side+'Elbow']=bend_stats(angle(elbow-upper,hand-elbow))
+        metrics[side+'Knee']=bend_stats(flex)
         boot=matrices[:,names.index(side+'Foot')]
         planted=np.max(np.abs(np.diff(boot,axis=0)),axis=(1,2))<1.e-6
         contact.append(planted)
@@ -37,6 +46,12 @@ def evaluate(path):
                            flex_min_deg=flex.min(),flex_max_deg=flex.max(),
                            largest_pole_step_deg=step.max(),last_moving_frame=np.where(~planted)[0][-1]+1)
     metrics['unsupported_intervals']=int(np.sum(~np.logical_or(*contact)))
+    chest=matrices[:,names.index('Spine2'),:3,:3]
+    head=matrices[:,names.index('Head'),:3,:3]
+    from scipy.spatial.transform import Rotation
+    rel=chest.transpose(0,2,1)@head
+    for axis,values in zip(('Yaw','Pitch','Roll'),Rotation.from_matrix(rel).as_euler('YXZ',degrees=True).T):
+        metrics['Visor'+axis]=bend_stats(values)
     return metrics
 
 if __name__=='__main__':
@@ -50,3 +65,12 @@ if __name__=='__main__':
         assert 5<m['flex_min_deg']<m['flex_max_deg']<85
         assert m['largest_pole_step_deg']<10
         assert m['last_moving_frame']<=100
+
+        for joint,limit in [('Elbow',115),('Knee',85)]:
+            bend=report[side+joint]
+            assert 10 < bend['min_deg'] < bend['max_deg'] < limit
+            assert bend['peak_step'] < 11 and bend['peak_change'] < 6
+    for axis,limit in [('Yaw',84),('Pitch',65),('Roll',18)]:
+        visor=report['Visor'+axis]
+        assert max(abs(visor['min_deg']),abs(visor['max_deg'])) < limit
+        assert visor['peak_step'] < 10 and visor['peak_change'] < 5

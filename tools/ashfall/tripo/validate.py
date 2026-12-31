@@ -66,6 +66,17 @@ def validate(low):
     length=lambda p:np.linalg.norm(p[a]-p[b],axis=1)
     rest=length(suit.points)
     peak=np.zeros(len(rest))
+    # Check the deformed pads and tread, not just the end effector.
+    pads={}
+    soles={}
+    plants={'Left':[(0,37),(53,70),(86,360)],
+            'Right':[(0,54),(69,87),(100,360)]}
+    for side in plants:
+        foot=names.index('mixamorig:'+side+'Foot')
+        mask=(ids[:,0]==foot)&(weights[:,0]>.5)
+        soles[side]=mask&(suit.points[:,1]<suit.points[mask,1].min()+5)
+        assert soles[side].sum()>5
+    tread={side:[] for side in plants}
     holds={}
     releases={}
     spheres=projectiles()
@@ -83,6 +94,7 @@ def validate(low):
         v=np.einsum('ij,ijkl->ikl',weights,matrix[ids])
         p=np.einsum('ijk,ik->ij',v[:,:3,:3],suit.points)+1000*v[:,:3,3]
         peak=np.maximum(peak,length(p)-rest)
+        for side in plants:tread[side].append(p[soles[side]])
         for i,sphere in enumerate(spheres[frame]):
             kind='incoming' if frame<=181 and i==0 else 'fragments'
             check_sphere(frame,kind,p,sphere)
@@ -98,13 +110,30 @@ def validate(low):
             if frame<=off:
                 assert zone[gap.argmin()]==int(hand=='RightHand'),(hand,frame,zone[gap.argmin()])
                 holds.setdefault(hand,[]).append(closest_pad)
+                for digit in ('Index','Middle','Ring','Pinky','Thumb'):
+                    vertices=np.array([hand+digit in names[i] for i in ids[mask,0]])
+                    nearest=np.where(vertices,gap,np.inf).argmin()
+                    assert vertices[nearest]
+                    if digit!='Thumb':
+                        assert zone[nearest]==int(hand=='RightHand'),(hand,digit,frame)
+                    pads.setdefault(hand+digit,[]).append(float(gap[nearest]))
             if frame>=off:releases.setdefault(hand,[]).append(closest_pad)
     for hand,path in releases.items():
         assert len(path)==6 and min(np.diff(path))>0,(hand,path)
     for gaps in holds.values():assert min(gaps)>0 and max(gaps)<4,gaps
+    max_gap={digit:max(gaps) for digit,gaps in pads.items()}
+    for digit,gap in max_gap.items():
+        assert gap<(6 if digit.endswith('Thumb') else 3),(digit,gap)
+    drift={}
+    for side,intervals in plants.items():
+        values=np.asarray(tread[side])
+        drift[side]=[float(np.linalg.norm(values[i:j+1]-values[i],axis=2).max())
+                     for i,j in intervals]
+        assert max(drift[side])<.5,(side,drift[side])
     # Catch broken geodesic assignments such as a holster that follows the hand.
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
+        pad_gap_max_mm=max_gap,sole_displacement_mm=drift,
         projectile_clearance_mm_frame=closest,release_mm=releases,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))

@@ -149,7 +149,13 @@ def advect(old, new, mask, surface, wind, heat, rock, flight, landing, runoff, f
                             dz = Z0 + H * (z - 0.5) - feet[n, 2]
                             dy = Y0 + H * (y - 0.5) + 0.06
                             pulse = math.exp(-19 * (dx * dx + dy * dy + dz * dz))
-                            force += pulse * 1.9 * (dx, dy - 0.25, dz)[axis] / DT
+                            # Curl the displaced powder outward under the sole,
+                            # up at the rim, then back into the low-pressure core.
+                            # This solenoidal ring survives pressure projection.
+                            radial = 38 * dy
+                            lift = 2 - 38 * (dx * dx + dz * dz)
+                            force += pulse * (1.9 * (dx, dy - 0.25, dz)[axis]
+                                              + 1.25 * (dx * radial, lift, dz * radial)[axis]) / DT
                     new[i, j, k, axis] = carried + DT * force
     # Ghost samples extrapolate the nearest velocity. Pressure, unlike
     # velocity, is fixed to zero outside the open faces.

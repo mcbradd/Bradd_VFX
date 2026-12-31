@@ -3,6 +3,7 @@ from inputs import HERE, np, Rotation, json
 import subprocess
 from weights import STATIONS, ramp
 from scipy.interpolate import PchipInterpolator
+from scipy.ndimage import gaussian_filter1d
 
 I=np.eye(3)
 X,Y,Z=I
@@ -56,7 +57,11 @@ def window_pose(frame):
     drop,depth,pitch=pose
     return turn(U,pitch),N*depth-Y*drop
 
-def motion(suit,names,parents,joints,bones,weights):
+def motion(suit,names,parents,joints,bones,weights,targets=None):
+    # Filter the free control paths before IK. Never filter baked matrices:
+    # a planted ankle or a fingertip on the moving pane must remain fixed.
+    draft=targets is None
+    if draft:targets={'root':[], 'L':[], 'R':[], 'look':[]}
     take=dict(np.load(HERE/'blocking.npz'))
     # Sample the same trajectory as WebGL, converting lab metres to
     # the suit's bind coordinates. The helmet lags behind the impact.
@@ -75,7 +80,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
     # Sample the original first and final contact frames exactly. The
     # intermediate footholds stay beneath the pelvis during the retreat.
     def footfall(prefix,f):
-        stop,via,lift,land=(86,[-368,149,919],37,53) if prefix=='L' else (100,[-585,149,519],54,69)
+        stop,via,lift,land=(86,[-361,149,838],37,53) if prefix=='L' else (100,[-481,149,377],54,69)
         depart=70 if prefix=='L' else 87
         def contact(k):
             m=take['foot'+prefix][k].astype(float)
@@ -94,6 +99,18 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         [[-685,1007,1065],[-680,976,1043],[-568,958,892],[-501,971,749],
          [-485,966,549],[-449,962,420],[-371,923,286],[-269,952,138],
          [-224,960,78],[-252,990,26],[-271,993,47]])
+    # Ease the noisy source keys in rotation space. The nearest rotation
+    # from the polar decomposition avoids Euler seams in the arm swing.
+    for name,values in take.items():
+        if name.startswith('foot'):continue
+        filtered=gaussian_filter1d(values.astype(float),1.65,axis=0,mode='nearest')
+        u,_,v=np.linalg.svd(filtered[:,:,:3])
+        filtered[:,:,:3]=u@v
+        if name in ('Lhand','Rhand','Lguard','Rguard','Lupper','Rupper'):
+            q=gaussian_filter1d(filtered[:,:,:3],3.25,axis=0,mode='nearest')
+            u,_,v=np.linalg.svd(q)
+            filtered[:,:,:3]=u@v
+        take[name]=filtered
     frames=[]
     for frame in range(361):
         out=np.tile(np.eye(4),(len(names),1,1))
@@ -140,6 +157,8 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             root+=(retreat(frame)-root)*wave(39,46,95,105)
         # Recover over the arches instead of sitting behind the heels.
         root+=ramp(frame,185,207)*np.array([-.52*(root[0]+230),0,-.84*root[2]])
+        if draft:targets['root'].append(root.copy())
+        else:root=targets['root'][frame].copy()
         # Both links must reach their contact without pulling a sole
         # off the ground. Lower the pelvis smoothly at full extension.
         for side in ('Left','Right'):
@@ -147,11 +166,11 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             socket=rot('hips')@(loc(side+'UpLeg')-loc('Hips'))
             thigh=loc(side+'Leg')-loc(side+'UpLeg')
             shin=loc(side+'Foot')-loc(side+'Leg')
-            reach=np.linalg.norm(thigh)+np.linalg.norm(shin)-2
+            reach=np.linalg.norm(thigh)+np.linalg.norm(shin)-6
             gap=ankle-root-socket
             ceiling=ankle[1]-socket[1]+np.sqrt(reach**2-gap[0]**2-gap[2]**2)
             excess=root[1]-ceiling
-            if excess>-8:root[1]-=max(excess,0) if excess>=8 else (excess+8)**2/32
+            if excess>-26:root[1]-=excess if excess>=26 else (excess+26)**2/104
         put('Hips',rot('hips'),root)
         # The eruption's first attack is in exposure 111. A fast tuck
         # precedes the turn. Solve the knees from the held pelvis to the original boot contacts.
@@ -164,7 +183,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle),point('Hips','Spine'))
         put('Spine1',rot('waist')@turn(Y,10.5*settle),point('Spine','Spine1'))
         chest=rot('chest')@turn(X,-2.2*gasp+.14*breath)
-        chest=turn(U,-2.6*pressure+6*carry)@chest@turn(Y,24*follow)@turn(X,2.1*recoil-6.1*load-7.2*wave(155,166,169,177))@turn(Z,-2.1*load)
+        chest=turn(U,-2.6*pressure+6*carry)@chest@turn(Y,24.8*follow)@turn(X,2.1*recoil-6.1*load-7.2*wave(155,166,169,177))@turn(Z,-2.1*load)
         put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*(11*hold-19*pressure+52*carry)+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
@@ -218,6 +237,13 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                 eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+looking@np.array([0,37,14])
                 looking=gaze(eye)
             head=spin(head,looking,acquire)
+        # Limit the cervical arc in chest space. Keep the rapid acoustic
+        # startle and the pursuit while damping the recovery from impact.
+        angles=Rotation.from_matrix(chest.T@head).as_euler('YXZ',degrees=True)
+        if draft:targets['look'].append(angles)
+        else:
+            yaw,pitch,roll=targets['look'][frame]
+            head=chest@Rotation.from_euler('YXZ',[yaw,pitch,roll],degrees=True).as_matrix()
         neck=spin(chest,head,.55-.17*acquire)
         put('Neck',neck,point('Spine2','Neck'))
         put('Head',head,point('Neck','Head')+neck@np.array([0.,-6.,-7*hold]))
@@ -282,32 +308,27 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             pole=pos(prefix+'fore')-pos(prefix+'upper')
             fore=pos(prefix+'hand')-pos(prefix+'fore')
             wrist=base+unit(pole)*np.linalg.norm(u)+unit(fore)*np.linalg.norm(v)
-            # Set the hand in the existing seal frame, then follow the
-            # filmed withdrawal using the native forearm length.
-            # Different grips at the raised seam and the recessed pane.
-            gripOffset=(U*8.3-3.2*Y+42.4*N if s>0 else U*10-25*Y+43.4*N)
-            if s>0:
-                # Rock the wrist down the reveal. Press with the middle
-                # pads, then ease away along the surface normal.
-                load=1-ramp(age,17,29)
-                lower=8.-10*ramp(age,1,12)-9*ramp(age,11,17)-10*ramp(age,17,20)
-                clear=26*ramp(age,16,20)*load
-                gripOffset+=load*(-8*U+11.7*N+Y*lower)+clear*N
-            else:
-                # The raised hand rolls off the glass first. Draw the wrist
-                # back toward the shoulder before the reaching arm lowers.
-                load=1-ramp(age,15,29)
-                withdraw=ramp(age,11,19)
-                gripOffset+=load*(6.6*U-7*Y+10.3*N+withdraw*(66*N+37*Y))
-                gripOffset+=U*64+Y*42+N*(3.6-6*(1-ramp(age,1,10)))
-            retreatOffset=(root-pos('hips')-[14*brace,13-11*brace,0]) if 39<frame<65 else 0
-            wrist+=(pos(prefix+'hand')+retreatOffset-wrist+gripOffset)*seat
-            if frame<26:
-                pivot=np.array([-1280.,1597.,940.])
-                if s>0:wrist+=Y*138*carry-N*1.8*wave(3,8,11,12)
-                wrist=pivot+panel@(wrist-pivot)+offset
+            # First pass supplies unconstrained targets for the arm swing.
+            if draft:targets[prefix].append(np.r_[wrist,pole])
+            else:wrist,pole=np.split(targets[prefix][frame],2)
+            release=36 if s>0 else 33
+            free=ramp(frame,release,release+19)
+            # Wrist coordinates in the pane frame. The left pads load the
+            # proud rail, the right glove presses the recessed view light.
+            ux,uy,depth=(-220,-142,142.76) if s>0 else (-35,6,67.933)
+            pivot=np.array([-1280.,1597.,940.])
+            palmTarget=pivot+offset+panel@(ux*U+uy*Y+depth*N)
+            lift=ramp(frame,release,release+(7 if s>0 else 10))
+            palmTarget+=N*lift*(86 if s>0 else 107)-Y*lift*34
+            wrist=(1-free)*palmTarget+free*wrist
             if s<0:pole+=(N*230-Y*185)*(1-ramp(frame,23,38))
-            elbow,wrist=bend(base,wrist,pole+chest@(s*X*23-Y*(21+44*seat)),np.linalg.norm(u),np.linalg.norm(v))
+            # Follow the reaching shoulder a little before the elbow hits
+            # extension. Transport the elbow pole without crossing the wrist.
+            l,r=np.linalg.norm(u),np.linalg.norm(v)
+            excess=np.linalg.norm(wrist-base)-(l+r-7)
+            if excess>-18:
+                base+=unit(wrist-base)*min(65,excess if excess>18 else (excess+18)**2/72)
+            elbow,wrist=bend(base,wrist,pole+chest@(s*X*23-Y*(21+44*seat)),l,r)
             upper=rot(prefix+'upper')@align(u,-Y)
             upper=align(upper@u,elbow-base)@upper
             low=rot(prefix+'guard')@align(v,-Y)
@@ -316,20 +337,22 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             place('ForeArm',low,elbow)
             place('ElbowSleeve',spin(upper,low,.49),elbow)
             hand=rot(prefix+'hand')@palm(joints,k).T
-            twist=[-12.2,1.56,-4.03] if s>0 else [4.21,-1.13,6.71]
-            hand=Rotation.from_rotvec(np.radians(twist)*seat).as_matrix()@hand
-            if s>0:
-                roll=.5*U-.65*Y+.47*N
-            else:
-                roll=-2.46*U+4.16*Y-5.7*N
-            hand=Rotation.from_rotvec(np.radians(roll)*load).as_matrix()@hand
-            if s<0:
-                hand=turn(U,-1.2*seat)@turn(N,-24*seat)@hand
-            if frame<26:hand=panel@turn(N,27*carry if s>0 else 0)@hand
+            # Orthonormalize the fitted pressure pose before interpolating.
+            gripBasis=([[.573517,.772189,.273499],[-.337081,-.081840,.937912],[.746629,-.630100,.213354]]
+                if s>0 else [[-.896617,.422104,.133814],[-.437369,-.891416,-.118687],[.069186,-.164943,.983874]])
+            held=panel@Rotation.from_matrix(gripBasis).as_matrix()
+            # Ease the wrist into the free swing independently of the elbow.
+            if s<0 and frame<60:
+                # Aim for the relaxed orientation before the elbow unwinds.
+                # A moving blend endpoint here caused a single-frame flick.
+                sampled=take['Rhand'][55,:,:3]@palm(joints,k).T
+                hand=spin(sampled,hand,ramp(frame,50,60))
+            hand=spin(held,hand,ramp(frame,release+(0 if s>0 else 6),release+24))
+            load=1-free
             place('Hand',hand,wrist)
-            for digit,rest in zip(['Index','Middle','Ring','Pinky','Thumb'],[4.,7.,10.,15.,5.]):
+            for finger,(digit,rest) in enumerate(zip(['Index','Middle','Ring','Pinky','Thumb'],[4.,7.,10.,15.,5.])):
                 grip=ramp(age,off,off+13)*(1-ramp(age,off+20,off+44))+.8*wave(198,226,262,310)
-                straighten=1-ramp(age,off-1,off+12)
+                straighten=load
                 for level in range(1,5):
                     name=side+'Hand'+digit+str(level)
                     parent=parents[idx(name)]
@@ -352,6 +375,28 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                             curl,fan=(BRACE if s>0 else PRESS)[digit]
                             r=turn(hand@Z,-s*curl*(.45,.58,.37)[level-1]*load)@r
                             if level==1:r=turn(hand@X,fan*load)@r
+                        # Flex at the MCP/PIP joints, spread at the MCP only.
+                        curlFit=((.43,-2.934,-6.413,4.943,3.223) if s>0 else
+                                 (5.5,-1.088,-4.928,1.096,-2.565))[finger]
+                        r=turn(hand@Z,-s*curlFit*(.65,.3,.05)[level-1]*load)@r
+                        if level==1:r=turn(hand@X,(-8,-2,3,10,0)[finger]*load)@r
                     put(name,r,transform(out[parent],loc(name)))
         frames.append(out)
+    if draft:
+        for key,sigma in [('root',2.75),('L',3.2),('R',3.2),('look',1.65)]:
+            raw=np.array(targets[key])
+            if key=='look':
+                raw=np.degrees(np.unwrap(np.radians(raw),axis=0))
+                raw=np.clip(raw,[-82,-64.5,-17],[83,46,17])
+            smooth=gaussian_filter1d(raw,sigma,axis=0,mode='nearest')
+            if key=='look':
+                # Keep the sound cue and the last four frames of pursuit exact.
+                t=np.arange(len(raw))
+                sharp=ramp(t,105,110)*(1-ramp(t,114,119))+ramp(t,155,164)*(1-ramp(t,181,187))
+                smooth+=(raw-smooth)*sharp[:,None]
+                # Let the visor carry through impact and settle. The rock
+                # stops in one exposure, the neck cannot brake that fast.
+                smooth[182:189,1]+=[4.1,6.1,6.5,5.6,3.9,2.,.6]
+            targets[key]=smooth
+        return motion(suit,names,parents,joints,bones,weights,targets)
     return np.asarray(frames)

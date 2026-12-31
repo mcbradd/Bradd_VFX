@@ -32,18 +32,18 @@ def condition(suit, args, moves):
             mask=live[vertices]
             length=np.linalg.norm(rest[a]-rest[b],axis=1)
             # Also constrain the returning limbs so the same weights work after release.
-            samples=moves[[0,7,12,18,22,26,29,34,36,38,47,49,55,85,103,182,202,221,280,325] if region=='arm'
-                          else [0,3,12,26,38,43,47,49,52,56,62,67,72,77,85,94,103,182,202,221,280,325,350]]
+            samples=moves[[0,7,12,18,22,26,29,34,36,38,41,44,47,49,52,55,58,62,71,78,85,90,103,182,202,221,280,325] if region=='arm'
+                          else [0,3,12,26,38,43,47,49,52,56,62,67,72,77,81,85,88,91,94,103,182,202,221,280,325,350]]
             posed=(samples[:,active,:3,:]@np.c_[rest,np.ones(len(rest))].T).transpose(0,3,2,1)
             prior=result[vertices][:,active]
             w=prior.copy()
             diff=posed-posed.mean(3,keepdims=True)
             # Keep fixed neighbours on their own joints, including forearm and collar.
             fixed=np.einsum('fjcd,vd,vj->fvc',samples[:,:,:3],np.c_[rest,np.ones(len(rest))],result[vertices])
-            for _ in range(85 if region=='arm' else 160):
+            for _ in range(165 if region=='arm' else 240):
                 now=fixed+np.einsum('fvck,vk->fvc',diff,w-prior)
                 r=now[:,a]-now[:,b]
-                excess=np.maximum(0,1-(1.15*length+1.7)/np.maximum(1.e-6,np.linalg.norm(r,axis=2)))
+                excess=np.maximum(0,1-(1.12*length+1.4)/np.maximum(1.e-6,np.linalg.norm(r,axis=2)))
                 g=np.zeros_like(now)
                 force=r*excess[:,:,None]
                 np.add.at(g.transpose(1,0,2),a,force.transpose(1,0,2))
