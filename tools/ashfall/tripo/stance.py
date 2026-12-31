@@ -58,6 +58,13 @@ def evaluate(path):
     chest=matrices[:,names.index('Spine2'),:3,:3]
     head=matrices[:,names.index('Head'),:3,:3]
     from scipy.spatial.transform import Rotation
+    # Elbow flexion alone misses axial roll. Compare angular velocity
+    # vectors in a common world basis so a direction reversal counts too.
+    for name in ('LeftArm','RightArm','LeftForeArm','RightForeArm','Head','Neck'):
+        r=Rotation.from_matrix(matrices[:,names.index(name),:3,:3].astype(float))
+        v=(r[1:]*r[:-1].inv()).as_rotvec(degrees=True)
+        metrics[name+'Motion']={key:float(np.linalg.norm(np.diff(v,n=i,axis=0),axis=1).max())
+                                 for i,key in enumerate(('step','change','jerk'))}
     rel=chest.transpose(0,2,1)@head
     for axis,values in zip(('Yaw','Pitch','Roll'),Rotation.from_matrix(rel).as_euler('YXZ',degrees=True).T):
         metrics['Visor'+axis]=bend_stats(values)
@@ -86,3 +93,10 @@ if __name__=='__main__':
         visor=report['Visor'+axis]
         assert max(abs(visor['min_deg']),abs(visor['max_deg'])) < limit
         assert visor['peak_step'] < 10 and visor['peak_change'] < 5
+
+    # All values are per exposure at the 24 Hz authoring rate.
+    for name in ('LeftArm','RightArm','LeftForeArm','RightForeArm'):
+        turn=report[name+'Motion']
+        assert turn['step']<12.5 and turn['change']<2.5 and turn['jerk']<2.5,(name,turn)
+    assert report['HeadMotion']['jerk']<5.5
+    assert report['NeckMotion']['jerk']<3.2

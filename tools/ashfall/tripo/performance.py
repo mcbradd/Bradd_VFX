@@ -185,7 +185,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         put('Hips',rot('hips'),root)
         # The eruption's first attack is in exposure 111. A fast tuck
         # precedes the turn. Solve the knees from the held pelvis to the original boot contacts.
-        tuck=wave(110,112.8,113,119)
+        tuck=wave(110,113.27,113.27,120)
         recoil=wave(110.8,114,114,121)
         follow=wave(114,128,158,175)
         settle=wave(118,133,156,176)
@@ -430,6 +430,24 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
     for side,release in [('Left',36),('Right',33)]:
         glove=[i for i,n in enumerate(names) if n.startswith(side+'Hand')]
         wrist=idx(side+'Hand')
+        # The arm pole unwinds rapidly as the glove leaves the pane.
+        # Ease the free swing in rotation space, then forward-solve the
+        # links from the shoulder. Never average translations or contacts.
+        arm,fore,sleeve=[idx(side+n) for n in ('Arm','ForeArm','ElbowSleeve')]
+        links=result[:,[arm,fore],:3,:3]
+        left,_,right=np.linalg.svd(gaussian_filter1d(links,3.25,axis=0,mode='nearest'))
+        for f,pair in enumerate(left@right):
+            weight=ramp(f,release+3,release+10)*(1-ramp(f,93,106))
+            if not weight:continue
+            upper,lower=[spin(a,b,weight) for a,b in zip(links[f],pair)]
+            pose=result[f]
+            shoulder=transform(pose[arm],joints[arm])
+            elbow=shoulder+upper@(joints[fore]-joints[arm])
+            target=elbow+lower@(joints[wrist]-joints[fore])
+            pose[arm]=matrix(upper,shoulder,joints[arm])
+            pose[fore]=matrix(lower,elbow,joints[fore])
+            pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
+            pose[glove,:3,3]+=target-transform(pose[wrist],joints[wrist])
         raw=result[:,wrist,:3,:3]
         u,_,v=np.linalg.svd(gaussian_filter1d(raw,4.0,axis=0,mode='nearest'))
         for f,r in enumerate(u@v):
@@ -439,7 +457,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             if side=='Right':
                 # The high hand uncurls over the full withdrawal.
                 arc=spin(raw[release],raw[64],ramp(f,release,64))
-                r=spin(r,arc,.36*(1-ramp(f,54,64)))
+                r=spin(r,arc,.48*(1-ramp(f,54,64)))
             correction=spin(I,r@raw[f].T,strength)
             result[f,glove]=matrix(correction,at,at)@result[f,glove]
     return result

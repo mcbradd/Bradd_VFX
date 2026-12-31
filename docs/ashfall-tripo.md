@@ -16,12 +16,14 @@ The first animation pass samples unconstrained motion. The second filters the pe
 
 | Motion check at 24 fps | 13ca836 | Revised |
 | --- | ---: | ---: |
-| Maximum right elbow bend change per frame | 25.59° | 8.85° |
+| Maximum right elbow bend change per frame | 25.59° | 6.93° |
 | Maximum right knee bend change per frame | 21.64° | 9.93° |
-| Maximum left elbow bend change per frame | 13.69° | 10.08° |
+| Maximum left elbow bend change per frame | 13.69° | 8.36° |
 | Maximum left knee bend change per frame | 12.40° | 6.68° |
 
-Measure the bend between the forearm and the line from the wrist to the middle knuckle. Compared to 37031e2, peak left bend at pickup fell from 86.4° to 67.1°. During release (frames 33–64), the right peak fell from 74.2° to 47.8°. Peak glove rotation per frame fell from 8.28° to 6.48° on the left and 13.87° to 12.67° on the right. These are shot measurements in the delivered rig. The second pass smooths the free glove as a unit about its wrist pivot, leaving local digit rotations and the pressure poses intact.
+Measure the bend between the forearm and the line from the wrist to the middle knuckle. Compared to 37031e2, peak left bend at pickup fell from 86.4° to 67.1°. During release (frames 33–64), the right peak fell from 74.2° to 47.4°. Peak glove rotation per frame fell from 8.28° to 6.48° on the left and 13.87° to 11.83° on the right. These are shot measurements in the delivered rig. The second pass smooths the free glove as a unit about its wrist pivot, leaving local digit rotations and the pressure poses intact.
+
+Check forearm twist even when elbow flexion passes. For each pair of adjacent world rotations, convert the relative rotation to a rotation vector in world space. Take consecutive differences of those vectors before measuring their lengths so a sudden reversal remains visible. Compared with f395da8, the right forearm’s peak step fell from 17.1° to 11.9° and the largest velocity change fell from 6.5° to 1.9° per frame squared. The free arm pass filters orientations and reconstructs the links from the shoulder at fixed lengths. Its weight is zero while the fingers press the glass. Keep the initial recoil at frame 111 and let the chin finish tucking just after 113. Peak head jerk fell from 7.7 to 5.0 degrees per frame cubed, although peak angular acceleration rose from 4.6 to 4.9 degrees per frame squared. These limits apply to this shot at 24 fps.
 
 Shift the pelvis toward each supporting boot before lifting the other foot. Pitch the boot during the swing only and return to the original ground transform before taking weight. The left boot stays planted on 0–37, 53–70 and 86–360. The right boot stays planted on 0–54, 69–87 and 100–360. The skinned tread samples show zero displacement in each interval. Rebuild the local ash when these paths change. A ring of displaced dust follows each descending sole. Check all four landings for increased local curl over the preceding stride apex.
 
