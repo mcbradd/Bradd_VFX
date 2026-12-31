@@ -1,0 +1,333 @@
+{
+  "status": "REVIEW",
+  "failures": [
+    "glove_mask",
+    "full.rgb_mae",
+    "full.luma_mae",
+    "full.ssim_loss",
+    "astronaut.rgb_mae",
+    "astronaut.luma_mae",
+    "astronaut.ssim_loss",
+    "hatch.rgb_mae",
+    "hatch.luma_mae",
+    "hatch.ssim_loss",
+    "glass.rgb_mae",
+    "glass.luma_mae",
+    "glass.ssim_loss",
+    "landscape.ssim_loss",
+    "crater.rgb_mae",
+    "crater.luma_mae",
+    "crater.ssim_loss",
+    "sky_smoke.ssim_loss",
+    "lava_field.rgb_mae",
+    "lava_field.luma_mae",
+    "lava_field.ssim_loss",
+    "hot_pixels.rgb_mae",
+    "hot_pixels.luma_mae",
+    "hot_pixels.ssim_loss",
+    "hot_pixels.heat_mae",
+    "gloves.rgb_mae",
+    "gloves.luma_mae",
+    "gloves.ssim_loss",
+    "eruption.rgb_mae",
+    "eruption.luma_mae",
+    "eruption.ssim_loss",
+    "projectile.ssim_loss",
+    "projectile_context.rgb_mae",
+    "projectile_context.ssim_loss",
+    "wake.rgb_mae",
+    "wake.luma_mae",
+    "wake.ssim_loss",
+    "broken_glass.rgb_mae",
+    "broken_glass.luma_mae",
+    "broken_glass.ssim_loss",
+    "hole.ssim_loss",
+    "fragments.ssim_loss"
+  ],
+  "event_checks": {
+    "frame_pairs": 361,
+    "fps": 24,
+    "events": {
+      "fingertips_clear": {
+        "reference": 21,
+        "capture": 21,
+        "delta_frames": 0
+      },
+      "first_hot_core": {
+        "reference": 111,
+        "capture": 111,
+        "delta_frames": 0
+      },
+      "fracture_glints": {
+        "reference": 181,
+        "capture": 181,
+        "delta_frames": 0
+      },
+      "second_hot_core": {
+        "reference": 331,
+        "capture": 331,
+        "delta_frames": 0
+      }
+    },
+    "percentages": {
+      "glove_mask": {
+        "n": 20,
+        "mean": 26.825,
+        "p95": 51.705,
+        "worst": 56.095,
+        "worst_frame": 19
+      },
+      "settled_hole": {
+        "n": 136,
+        "mean": 6.399,
+        "p95": 6.73,
+        "worst": 6.995,
+        "worst_frame": 262
+      },
+      "tip_area": {
+        "n": 61,
+        "mean": 4.018,
+        "p95": 9.577,
+        "worst": 18.637,
+        "worst_frame": 180
+      }
+    },
+    "tip_centroid_distance_px": {
+      "n": 61,
+      "mean": 1.744,
+      "p95": 4.572,
+      "worst": 17.91,
+      "worst_frame": 180
+    },
+    "missing_detections": [],
+    "definitions": {
+      "mask": "100 times one minus intersection over union",
+      "tip_area": "absolute percent difference relative to reference hot-pixel count",
+      "tip": "bright leading wake, not projectile center or radius",
+      "glove": "near dark fingertip patch, not whole glove"
+    },
+    "checks": "Exact two-exposure onset, all tip detections, each mean percentage below 8. Pixel distances descriptive.",
+    "failures": [
+      "glove_mask"
+    ]
+  },
+  "regions": {
+    "full": {
+      "rgb_mae": 8.203975,
+      "luma_mae": 8.046901,
+      "ssim_loss": 44.906382,
+      "temporal_mae": 2.870015,
+      "edges_mae": 1.663675,
+      "heat_mae": 0.80936
+    },
+    "astronaut": {
+      "rgb_mae": 10.429534,
+      "luma_mae": 10.330698,
+      "ssim_loss": 71.897057,
+      "temporal_mae": 5.067923,
+      "edges_mae": 2.64083,
+      "heat_mae": 0.262473
+    },
+    "hatch": {
+      "rgb_mae": 9.893949,
+      "luma_mae": 9.760342,
+      "ssim_loss": 59.058403,
+      "temporal_mae": 3.878222,
+      "edges_mae": 2.627647,
+      "heat_mae": 0.680973
+    },
+    "glass": {
+      "rgb_mae": 10.26462,
+      "luma_mae": 10.167487,
+      "ssim_loss": 58.933353,
+      "temporal_mae": 3.985312,
+      "edges_mae": 2.821672,
+      "heat_mae": 0.904406
+    },
+    "landscape": {
+      "rgb_mae": 7.384971,
+      "luma_mae": 7.212206,
+      "ssim_loss": 36.349891,
+      "temporal_mae": 2.085884,
+      "edges_mae": 1.245289,
+      "heat_mae": 1.005501
+    },
+    "crater": {
+      "rgb_mae": 9.013441,
+      "luma_mae": 8.854301,
+      "ssim_loss": 45.926697,
+      "temporal_mae": 2.39013,
+      "edges_mae": 1.590034,
+      "heat_mae": 1.774185
+    },
+    "sky_smoke": {
+      "rgb_mae": 6.423495,
+      "luma_mae": 6.318543,
+      "ssim_loss": 18.208956,
+      "temporal_mae": 1.083168,
+      "edges_mae": 0.488578,
+      "heat_mae": 0.909504
+    },
+    "lava_field": {
+      "rgb_mae": 8.709636,
+      "luma_mae": 8.472492,
+      "ssim_loss": 64.718411,
+      "temporal_mae": 3.379766,
+      "edges_mae": 2.35136,
+      "heat_mae": 1.20305
+    },
+    "hot_pixels": {
+      "rgb_mae": 21.995583,
+      "luma_mae": 23.404962,
+      "ssim_loss": 67.901178,
+      "temporal_mae": 5.500152,
+      "edges_mae": 3.608667,
+      "heat_mae": 12.162164
+    },
+    "gloves": {
+      "rgb_mae": 9.825354,
+      "luma_mae": 9.761963,
+      "ssim_loss": 57.337069,
+      "temporal_mae": 4.910645,
+      "edges_mae": 1.990473,
+      "heat_mae": 0.426613
+    },
+    "eruption": {
+      "rgb_mae": 8.46728,
+      "luma_mae": 8.280787,
+      "ssim_loss": 35.188984,
+      "temporal_mae": 2.77997,
+      "edges_mae": 1.175945,
+      "heat_mae": 2.844717
+    },
+    "projectile": {
+      "rgb_mae": 6.414016,
+      "luma_mae": 5.226594,
+      "ssim_loss": 46.130169,
+      "temporal_mae": 7.260399,
+      "edges_mae": 2.066603,
+      "heat_mae": 0.775715
+    },
+    "projectile_context": {
+      "rgb_mae": 8.248692,
+      "luma_mae": 7.773568,
+      "ssim_loss": 44.63173,
+      "temporal_mae": 6.839088,
+      "edges_mae": 1.901681,
+      "heat_mae": 1.698107
+    },
+    "wake": {
+      "rgb_mae": 9.844697,
+      "luma_mae": 9.759085,
+      "ssim_loss": 40.518655,
+      "temporal_mae": 4.923182,
+      "edges_mae": 1.29341,
+      "heat_mae": 3.053706
+    },
+    "broken_glass": {
+      "rgb_mae": 9.98842,
+      "luma_mae": 9.882363,
+      "ssim_loss": 63.563553,
+      "temporal_mae": 2.124425,
+      "edges_mae": 3.510589,
+      "heat_mae": 0.99731
+    },
+    "hole": {
+      "rgb_mae": 6.897891,
+      "luma_mae": 6.765178,
+      "ssim_loss": 49.088863,
+      "temporal_mae": 2.040011,
+      "edges_mae": 2.773556,
+      "heat_mae": 0.019576
+    },
+    "fragments": {
+      "rgb_mae": 7.703132,
+      "luma_mae": 7.513791,
+      "ssim_loss": 46.364108,
+      "temporal_mae": 4.074192,
+      "edges_mae": 1.621204,
+      "heat_mae": 0.218725
+    }
+  },
+  "unverified": [
+    "physical phone, tablet and laptop",
+    "full silhouette and likeness",
+    "audio and perceptual equivalence",
+    "off-camera surfaces",
+    "independent high-poly projection",
+    "all remaining material and mask differences"
+  ],
+  "final24": {
+    "median": 2.4,
+    "p95": 5.3,
+    "p99": 10.64,
+    "max": 11.3
+  },
+  "final24-touch": {
+    "median": 2.3,
+    "p95": 4.7,
+    "p99": 5.4,
+    "max": 7.3
+  },
+  "import_blender": {
+    "max_mm": 0.000811,
+    "poses": [
+      0,
+      8,
+      11,
+      16,
+      19,
+      21,
+      41,
+      83,
+      103,
+      181,
+      192,
+      275,
+      320,
+      360
+    ]
+  },
+  "crops_8": {
+    "008": {
+      "bounds": null,
+      "rgb_mae_percent": 10.4398
+    },
+    "008-near-hand": {
+      "bounds": [
+        190,
+        296,
+        466,
+        262
+      ],
+      "rgb_mae_percent": 10.3606
+    },
+    "008-far-hand": {
+      "bounds": [
+        224,
+        108,
+        332,
+        248
+      ],
+      "rgb_mae_percent": 10.2138
+    },
+    "008-helmet": {
+      "bounds": [
+        484,
+        10,
+        378,
+        324
+      ],
+      "rgb_mae_percent": 10.8257
+    },
+    "008-shoulder-pack": {
+      "bounds": [
+        540,
+        170,
+        468,
+        484
+      ],
+      "rgb_mae_percent": 10.9005
+    }
+  }
+}

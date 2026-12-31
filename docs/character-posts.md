@@ -1,8 +1,10 @@
 # Character research from nine X searches
 
+[Expanded search for Astra character modeling](character-search-audit.md) · [Realtime character workflow](realtime-character/SKILL.md)
+
 On 30 December 2026 the nine searches produced 374 recorded appearances. We opened all 281 distinct post pages. For posts without a retained author name, the link uses the numeric X status ID. X ranks and changes results over time. These counts refer to the captured set. A post page can describe a technique without supplying the source, a playable clip or a reproducible benchmark.
 
-Use the [modeling and deformation guide](human-performance.md) for joint construction and the [surfacing and delivery guide](humanoid-rendering.md) for high-to-low baking, materials and optimization. The [tool inventory](character-projects.md) records software leads. The [pilot measurements](salt-portrait.md) document a separate shot.
+[Hand modeling and rigging](hands.md) · Use the [modeling and deformation guide](human-performance.md) for joint construction and the [surfacing and delivery guide](humanoid-rendering.md) for high-to-low baking, materials and optimization. The [tool inventory](character-projects.md) records software leads. The [pilot measurements](salt-portrait.md) document a separate shot.
 
 ## How to use the results
 

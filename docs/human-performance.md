@@ -2,7 +2,7 @@
 
 Start with the movement most likely to break the character. Build enough of the body, costume and surroundings to perform it. Show the editable edge flow, the compressed side of the joint and the exported result in motion **before detailing the rest of the character**.
 
-[Hand modeling and rigging](hands.md) · [Indexed X research](character-posts.md) · [Surface and lighting guide](humanoid-rendering.md) · [Ashfall production plan](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/ashfall-operator.md) · [Tool inventory](character-projects.md)
+[Realtime character pipeline](realtime-character/SKILL.md) · [Hand modeling and rigging](hands.md) · [Indexed X research](character-posts.md) · [Surface and lighting guide](humanoid-rendering.md) · [Ashfall production plan](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/ashfall-operator.md) · [Tool inventory](character-projects.md)
 
 The linked posts identify production problems. The construction choices and review tests below are this project's interpretation. The numerical examples come from controlled exercises in the [field notebook](https://github.com/mcbradd/Bradd_VFX/blob/main/docs/field-craft.md). They illustrate failure modes. Set tolerances against the character's scale and cameras.
 

@@ -1,0 +1,337 @@
+record,capture,source,text_access,links_to_status,finding,video_attachments,photo_attachments
+p1,both,https://x.com/EvanFurniss/status/2137652826583322942,FxTwitter post,q2137603789439840377,Separate matching gridded body rotations from face rotations.,0,3
+p2,both,https://x.com/handsomehuang01/status/2137645441022046291,FxTwitter article,,"Separate modeling, materials, lighting, lens and composition decisions.",0,0
+p3,both,https://x.com/maxt3chno/status/2137178032917930148,FxTwitter post,,"Test planted-foot IK, FK recovery, pelvic counterrotation and delayed arm movement.",1,0
+p4,both,https://x.com/zone__online/status/2136994997354541066,FxTwitter post,q2136454054998118677,Use generated rotation sheets to inspect proportions before sculpting.,1,0
+p5,both,https://x.com/handsomehuang01/status/2136930727887585737,FxTwitter article,,"Test a cheek patch and vary pigment, relief and sebum separately.",0,0
+p6,both,https://x.com/Voxyz_ai/status/2136839465096155565,FxTwitter post,,Model separate volumes from a front view. Check invented depth from the sides and back. Avoid projecting the source image onto the mesh.,1,0
+p7,archive,https://x.com/voxel8/status/2136753657647595941,FxTwitter post,,Use flowing cloth and hair to expose simplified forms.,1,0
+p8,both,https://x.com/dextune/status/2132030262678634696,FxTwitter post,,"Check MOV2RIG transfer against foot, hip and wrist trajectories.",1,0
+p9,both,https://x.com/vm3jp6u04/status/2131923368039641600,FxTwitter post,,Look for depth consistency when turning a four-view reference into geometry.,1,0
+p10,both,https://x.com/kzky87/status/2131633566648082458,FxTwitter post,,Compare a concept image with separate three-view feedback.,1,0
+p11,both,https://x.com/0x4C756973/status/2099459183984734484,FxTwitter post,,Separate accessories before reconstruction to prevent fused parts.,0,1
+p12,both,https://x.com/YomiAISlight/status/2096814136315511108,FxTwitter post,,A seven-photo Blender and GLB reconstruction exposes weak hair and likeness after rigging. Test identity independently of export.,1,0
+p13,both,https://x.com/toyxyz3/status/2138059297473044656,FxTwitter post,,Timelapse reference for character blockout.,1,0
+p14,both,https://x.com/heynexushq/status/2137980054818677150,FxTwitter post,p101,Tool roundup. Check each repository for usable exports.,1,0
+p15,both,https://x.com/mrzzaro/status/2137959823060656351,FxTwitter post,p101,Reconstruction and strand tool list including ECON and GaussianHaircut.,1,0
+p16,archive,https://x.com/soulseeler/status/2137843042216513833,FxTwitter post,,Blender reference handoff example.,1,0
+p17,both,https://x.com/byteonai/status/2137761729341960682,FxTwitter post,,Same eleven repository destinations as p20. Compare reconstruction and render review tools.,1,0
+p18,both,https://x.com/theeakiraxx/status/2137752976903004378,FxTwitter post,,Vehicle modeling reference.,1,0
+p19,both,https://x.com/heynexushq/status/2137624872855429552,FxTwitter post,p101,Repository collection. Treat workflow claims as leads.,1,0
+p20,both,https://x.com/heynexushq/status/2137254463631155366,FxTwitter post,p101,Same eleven repository destinations as p17. Compare reconstruction and render review tools.,1,0
+p21,both,https://x.com/semichenkko/status/2137242231924764743,FxTwitter post,q2125607927939551327,Snowstorm visibility and first-person camera study.,1,0
+p22,both,https://x.com/0xCodder/status/2137211175368892472,FxTwitter post,q2125607927939551327,Prompt discussion. Compare stage outputs under fixed conditions.,1,0
+p23,both,https://x.com/copenzafan/status/2137164890599219471,FxTwitter post,q2137126451765813603,Early custom engine example.,0,1
+p24,both,https://x.com/semichenkko/status/2136988146738880984,FxTwitter post,q2125607927939551327,Wet surface response as a comparison for coated metal.,1,0
+p25,archive,https://x.com/jitsukawaM/status/2136749782073020522,FxTwitter post,,Plasticity and Blender handoff for mechanical pieces.,1,0
+p26,both,https://x.com/softpoo/status/2136732801563009281,FxTwitter post,,Three.js character scene workflow breakdown.,1,0
+p27,both,https://x.com/everyonebpup/status/2136497988281176551,FxTwitter post,q2131667061084446925,Repository list. Check tooling against its original source.,1,0
+p28,both,https://x.com/heynexushq/status/2136173697773789239,FxTwitter post,q2133949526553567667,Animation repository inventory.,1,0
+p29,both,https://x.com/FarhanBuildsAI/status/2136005863706173884,FxTwitter post,,Evaluate where mesh generation needs separate tools.,1,0
+p30,archive,https://x.com/0xAjax/status/2135980579975786979,FxTwitter post,,Live2D close match is a separate goal from orbitable geometry.,1,0
+p31,archive,https://x.com/heynexushq/status/2135801829636157779,FxTwitter post,q2133949526553567667,Cross-check listed reconstruction projects against available source.,1,0
+p32,archive,https://x.com/carverfomo/status/2135772196307960020,FxTwitter post,,Mechanical modeling reference for service hardware.,1,0
+p33,archive,https://x.com/zachknicker/status/2135768573389729889,FxTwitter post,,Stylized proportion and rig transfer comparison.,0,1
+p34,both,https://x.com/saschkaunseld/status/2135492242555224416,FxTwitter post,,Look for persistent deformation problems in a full rig demonstration.,1,0
+p35,both,https://x.com/javpixel_art/status/2134760290939974116,FxTwitter post,,Compare the first Humanoit draft with iterative modeling using the same reference and pose.,0,2
+p36,both,https://x.com/fan1769311/status/2134579745463599395,FxTwitter post,,Humanoit lead for future editor-driven rigging.,0,2
+p37,both,https://x.com/KairoJiang/status/2134545303378550830,FxTwitter post,q2133998121222836352,Second Humanoit mention. Deduplicate project evidence.,0,0
+p38,both,https://x.com/RealMarvelX/status/2133615040804614563,FxTwitter post,,Multi-agent object construction. Check continuity between parts.,1,0
+p39,both,https://x.com/Fun63880905/status/2133097121901605114,FxTwitter post,,"Inspect the public rig demo for hair, cloth and bone overhead.",1,0
+p40,both,https://x.com/dycwjb5992363/status/2132818193072955787,FxTwitter post,,Blender model showcase without a controlled benchmark.,1,0
+p41,both,https://x.com/0xcloudvex/status/2132527927786938567,FxTwitter post,,Iterative render review demonstration.,1,0
+p42,both,https://x.com/Tangwingho/status/2132188422785871880,FxTwitter post,,Interactive hard-surface vehicle reference.,1,0
+p43,both,https://x.com/zer0point_eth/status/2132125211768053930,FxTwitter post,q2130640929291698416,Build independent low-poly parts and inspect joint seams.,1,0
+p44,both,https://x.com/TimTsuiAI/status/2132023993347797093,FxTwitter post,,Look development comparison.,4,0
+p45,both,https://x.com/softpoo/status/2132014677224030323,FxTwitter post,q2131907495841112341,Keep lighting out of base color. Relight the hair and inspect editable layers.,1,0
+p46,both,https://x.com/y4h22/status/2131590374149832849,FxTwitter post,,Anecdote about character animation. Revisit only for a qualitative workflow comparison.,1,1
+p47,both,https://x.com/fal/status/2131547952401309803,FxTwitter post,,3D modeling update.,1,0
+p48,both,https://x.com/Dorianxxbt/status/2130439754458230880,FxTwitter post,q2130029508795457948,Same-reference comparison across models.,1,0
+p49,both,https://x.com/SteveBlackbeard/status/2127160499553108420,FxTwitter post,q2105598614844166502,Fabrication and print preparation reference.,1,0
+p50,both,https://x.com/RisingSunInt_/status/2108738953213862136,FxTwitter post,,Compare facial proportions and detail separately from viewer physics.,1,0
+p51,both,https://x.com/irinatoxi/status/2099553805750661246,FxTwitter post,,Character modeling comparison.,1,0
+p52,both,https://x.com/0x4C756973/status/2098356315818979497,FxTwitter post,q2097264418534866970,Character modeling experiment.,1,1
+p53,both,https://x.com/AleiahLock/status/2096619125552316914,FxTwitter post,q2096607552628781312,Browser refraction and particle editor example.,1,0
+p54,both,https://x.com/thebuggeddev/status/2096141728487178503,FxTwitter post,q2095867379326844982,Auto-rig and run combat animations. General character showcase.,1,0
+p55,both,https://x.com/MarkBaii/status/2138175759189754116,FxTwitter post,p67,Cross-model demonstration.,1,0
+p56,both,https://x.com/combatsheep/status/2137753030762394014,FxTwitter post,q2137390402487623687,Game anecdote in a reply.,0,0
+p57,both,https://x.com/thsottiaux/status/2137685978311720999,FxTwitter post,,Off-topic product discussion.,0,0
+p58,both,https://x.com/0xGatiti/status/2135914606929531132,FxTwitter post,q2135545928383680536,Multiple environment demos.,1,0
+p59,both,https://x.com/SimReportHQ/status/2135278075222872075,FxTwitter post,,Model news.,4,0
+p60,both,https://x.com/AlexZhang_Philo/status/2134657507276513772,FxTwitter article,,Essay on future video workflows.,0,0
+p61,both,https://x.com/dravenip/status/2099136017169342659,FxTwitter post,q2096673944548065591,Identical body text in p61 and p62. Count this Blender demo claim once.,1,0
+p62,both,https://x.com/irinatoxi/status/2098718107904712827,FxTwitter post,,Identical body text in p61 and p62. Count this Blender demo claim once.,1,0
+p63,live,https://x.com/badboyfoxy/status/2138271029591998695,FxTwitter post,,"Break a flight film into character, vehicle and camera checks. Duration is author-reported.",1,0
+p64,live,https://x.com/sorenxet/status/2138010641927434685,FxTwitter post,q2132187700958572639,Tool list for motion delivery. Validate reduced meshes under animation before export.,1,0
+p65,live,https://x.com/byshindo/status/2138370504788480444,FxTwitter post,q2131667061084446925,Substantially overlaps the preceding motion tools. Count shared projects once.,1,0
+p66,live,https://x.com/N1n3VASthR33H/status/2138309224618926253,FxTwitter post,,Hide fur and disable denoising to inspect underlying volume before polishing reflections.,1,0
+p67,live,https://x.com/vastxie/status/2137898430576083395,FxTwitter post,,Code-generated animation comparison. No geometric benchmark.,1,0
+p68,live,https://x.com/semichenkko/status/2138012251198239139,FxTwitter post,q2125607927939551327,Isolate prompt changes and freeze the camera for comparisons.,1,0
+p69,live,https://x.com/heynexushq/status/2138337400019427811,FxTwitter post,p101,Hair and character tools. Compare curve grooms with strand reconstruction from video.,1,0
+p70,live,https://x.com/memuringo7544/status/2136791462620590081,FxTwitter article,q2098760566672417240 q2132131703481360391 q2132837487890550820 q2135025955135721672 q2096190894403952869,"VRM workflow. Test coordinate scale, expression binding, licensing metadata and export validation separately.",0,0
+p71,live,https://x.com/N1n3VASthR33H/status/2137024347038781484,FxTwitter post,,Check inherited knee bends and the rig rest pose before refining a crooked silhouette.,1,0
+p72,live,https://x.com/CuriousOne_01/status/2138295701910217165,FxTwitter post,q2138271744305844644,"Viewer reaction, no method supplied.",0,0
+p73,live,https://x.com/Heyotter666/status/2131788637293674852,FxTwitter post,q2131743374155690094,"Select key stills, test clipping at low resolution and reserve full renders for verified motion.",0,0
+p74,live,https://x.com/everyonebpup/status/2136142302598902074,FxTwitter post,q2133949526553567667,Engineering and animation tools. Separate mechanical articulation from skin deformation.,1,0
+p75,live,https://x.com/mikewty/status/2136490021700128991,FxTwitter post,,Four-view handoff across tools. Confirm scale and landmark consistency.,0,3
+p76,live,https://x.com/saschkaunseld/status/2135772202599670137,FxTwitter article,,Practitioner reports an animated rig that still failed game readiness. Require explicit export and runtime checks.,0,0
+p77,live,https://x.com/BK_7195/status/2136830435145752696,FxTwitter post,,Compare eye and expression revisions in motion as well as in stills.,1,3
+p78,live,https://x.com/handsomehuang01/status/2137281673763102853,FxTwitter article,,Stage the key poses and contact before simulating wardrobe. Recheck lighting with hair present.,0,0
+p79,live,https://x.com/vib3coded/status/2137580914502684880,FxTwitter post,,Water racing example outside character modeling.,1,0
+p80,live,https://x.com/One2xDatalab/status/2136368393502814287,FxTwitter post,p106,Single Blender lighting run. Check horizon and depth with matched renders.,1,0
+p81,live,https://x.com/KentuckyGardner/status/2137223127708938518,FxTwitter post,,Distinguish imported models and motion clips from newly authored work.,0,1
+p82,live,https://x.com/VeyroAI/status/2132941361766969387,FxTwitter post,q2125607927939551327,VRM showcase. Check blink shapes and head turns before assuming speech readiness.,1,0
+p83,live,https://x.com/gptmordor/status/2137534103826125082,FxTwitter post,,Mesh and splat processing links. Preserve editable geometry for deformations.,1,0
+p84,live,https://x.com/handsomehuang01/status/2136874807459553341,FxTwitter post,,The character used a Genesis base. Identify supplied meshes before judging modeling effort.,0,4
+p85,live,https://x.com/mrzzaro/status/2134922964399231265,FxTwitter post,,Three.js versus Blender comparison. Separate asset generation from how it is displayed.,1,0
+p86,live,https://x.com/Arcane_Aii/status/2096169051747938418,FxTwitter post,,General Blender demonstration. No reusable character artifact linked.,1,0
+p87,live,https://x.com/Hugejacksss/status/2138407551230148774,FxTwitter post,,Uncontrolled model detail comparison.,0,2
+p88,live,https://x.com/longcwse/status/2137523220291166326,FxTwitter post,,Creator reports repeated intervention to achieve a usable mesh.,0,2
+p89,live,https://x.com/IzharHussan53/status/2131961106595786950,FxTwitter post,,Scene recreation demonstration outside the original character study.,1,0
+p90,live,https://x.com/Miracrise_en/status/2136209044235038772,FxTwitter post,,NPC generation estimate. Check variation and runtime load independently.,1,0
+p91,live,https://x.com/Kinzf2121/status/2098142214845321507,FxTwitter post,q2096673944548065591,Parallel coding and modeling demonstration. No geometric validation.,1,0
+p92,live,https://x.com/agneau123/status/2099155464592515298,FxTwitter post,,Cat photo comparison. Check reverse profile and fur volume.,0,3
+p93,live,https://x.com/TokenGremlin/status/2098505886280909258,FxTwitter post,,Personal character experiment. Check identity in profile.,1,0
+p94,live,https://x.com/lopez_gillopez/status/2136642704708653293,FxTwitter post,q2136309663293387101,Short film production account. Isolate reusable stages.,1,0
+p95,live,https://x.com/NgeviyGames/status/2137835249513959779,FxTwitter post,,Creator proposes a quality baseline for avatar variants.,0,2
+p96,live,https://x.com/CrowSteelEmpire/status/2136151632958128607,FxTwitter post,,Community character invitation. No rig supplied.,0,3
+p97,live,https://x.com/meent0/status/2132477523631948176,FxTwitter post,q2132266861261676932,Sculpt comparison disputed in p98. Do not rank models from this pair.,1,0
+p98,live,https://x.com/bosunagulmusum/status/2132612337781952948,FxTwitter post,,Counterclaim to p97. Authorship unresolved by this exchange.,1,0
+p99,live,https://x.com/BenMildenhall/status/2136197002346263020,FxTwitter post,,Organic clip comparison highlights expressions and materials. Video metadata only.,1,0
+p100,live,https://x.com/w1379_/status/2133606953922564278,FxTwitter post,,Scripted head showcase claims facial controls. No editable source linked.,1,0
+p101,live,https://x.com/everyonebpup/status/2137120456121409974,FxTwitter article,,Cross-domain tool directory. Deduplicate the project URLs.,0,0
+p102,live,https://x.com/handsomehuang01/status/2136479195727560745,FxTwitter article,,Rally film workflow. Check asset provenance and shot staging.,0,0
+p103,live,https://x.com/BK_7195/status/2136149262832721973,FxTwitter post,,Starts with GNM Head and Body. Compare eyelids and nasal bridge before and after changes.,0,4
+p104,live,https://x.com/everyonebpup/status/2137587247692030059,FxTwitter post,p101,Tool roundup. Check original licenses and compatibility individually.,1,0
+p105,live,https://x.com/semichenkko/status/2137596515564605878,FxTwitter post,,"Cinematic world-building workflow, peripheral.",1,0
+p106,live,https://x.com/One2xDatalab/status/2135176730159817111,FxTwitter article,,Compare gray material and rear views across asset types before judging generation.,0,0
+p107,live,https://x.com/N1n3VASthR33H/status/2137566948993212591,FxTwitter post,,Lock the rotation axis and expose asymmetric offsets from a revealing angle.,0,2
+p108,live,https://x.com/zer0point_eth/status/2136142238312751509,FxTwitter post,,Shared Tripo input isolates animation choices from asset creation.,1,0
+p109,live,https://x.com/dontstopmirage/status/2137603773811904673,FxTwitter post,,Repeated repository recommendations. Check original projects.,1,0
+p110,live,https://x.com/kobaHUB/status/2137140811217174967,FxTwitter post,q2132776194412044495,Broad tool directory. Separate production tools from modeling methods.,1,0
+p111,live,https://x.com/yiyangleex/status/2132156547254125038,FxTwitter post,,Godot action prototype. Check foot and prop contact.,1,0
+p112,live,https://x.com/bdsqlsz/status/2137610873816625228,FxTwitter post,q2137426477197263258,Compare three orthographic views to a source model after each revision.,0,4
+p113,live,https://x.com/tripoai/status/2110946794519802042,FxTwitter post,q2110613666500673812,"Vendor links an author workflow. Separate facial, hair and hand fixes from automated generation.",0,0
+p114,live,https://x.com/FoundJ48340/status/2131708450099147176,FxTwitter post,,Environment and motion assessment. No quantitative actor comparison.,1,0
+p115,live,https://x.com/sccly2026ai/status/2137111148604575780,FxTwitter post,,Cycles city film. No character source supplied.,1,0
+p116,live,https://x.com/seergioo_gil/status/2135895735103267319,FxTwitter post,q2123577061306667360,Control camera and lighting before comparing engines.,1,0
+p117,live,https://x.com/PravusMedia/status/2099573578588975372,FxTwitter post,,Organic modeling and animation showcase. Linked viewer response only.,1,0
+p118,live,https://x.com/top3dai/status/2099020936636989514,FxTwitter post,,Tool news. No controlled result.,0,0
+p119,live,https://x.com/RuanTianlong/status/2136344383662493930,FxTwitter post,,Differentiable rendering suggested. Reserve camera angles to detect overfitting.,0,4
+p120,live,https://x.com/bleed811/status/2132000832518308023,FxTwitter post,,Facial and cinematic showcase. Check motion in a neutral light.,1,0
+p121,live,https://x.com/Menorah1111/status/2133491590681313660,FxTwitter article,,"Blender scene tutorial, secondary to character construction.",0,0
+p122,live,https://x.com/rionaifantasy/status/2137894444087271694,FxTwitter article,,Browser game workflow uses external asset generation. Track asset provenance.,0,0
+p123,live,https://x.com/copenzafan/status/2096992788151726372,FxTwitter post,,Game mod depends on existing content. No reuse assumed.,1,0
+p124,live,https://x.com/eddyvustg/status/2096900232319742188,FxTwitter post,,General command-driven modeling claim.,1,0
+p125,live,https://x.com/MusiVirus/status/2099477551542583687,FxTwitter post,,Clothing showcase. Check seams under motion.,1,0
+p126,live,https://x.com/irinatoxi/status/2134600052953800855,FxTwitter post,,Game assembled with generated assets. No manual modeling comparison.,1,0
+p127,live,https://x.com/BenjaminDEKR/status/2135147014341947521,FxTwitter post,,Shared reference test. No repeated trials.,0,1
+p128,live,https://x.com/TwipsX/status/2137852729582354736,FxTwitter post,,Single-image animation. Check occluded surfaces during turns.,1,0
+p129,live,https://x.com/cutetoxicguy/status/2135993431235191292,FxTwitter article,q2125620527532552385 q2125831921645326647 q2125983418425229802 q2126194309800050940 q2126767836605689996 q2126889639726227515 q2127009682380234946 q2127160684949520731 q2127205977023766946 q2127319225224069158 q2127356971892314366 q2127424917251449122 q2127492612453994921 q2127538174943744429 q2127553270893948982 q2127674073929191644 q2127681608987648432 q2127991154692305196 q2128315031477715432 q2128459236787306912 q2128466787817922637 q2129033013321236660 q2129297255333335408 q2129508651295772771 q2129718314263830932 q2129923890587848945 q2129954089719259166 q2130022033106833725 q2130162072616931782 q2130188126844862545 q2130240989532922060 q2130566942775759352 q2130671311861026937 q2130739263914275021 q2130991998307868797 q2131177149935849943 q2131320589986230488 q2131328139188195778 q2131343259649847474 q2131388554517549543 q2131411183798485333 q2131494242916716701 q2131667875345657888 q2131758662876057690 q2131796226458698036 q2131817490074214722 q2132000065086435621 q2132007622039757034 q2132022717389930741 q2132037824279163309 q2132052912331211066 q2132060463273820491 q2132098218511012351 q2132207923988504754 q2132249221176668283 q2132264312890659011 q2132347352287793428 q2132377551683420657 q2132407755147465097 q2132422849327751427 q2132611595574432117 q2132672002167095696 q2132687090047386053 q2132770143721959750 q2132853201753796863 q2132860734430191982 q2133049484569723271 q2133162729233846478 q2133170278196728308 q2133177823917735940 q2133230680721309942 q2133238226672554122 q2133268421118988648 q2133396785687343459 q2133426970679468125 q2133442067040698591 q2133464716756545848 q2133600609336950968 q2133653205816910045 q2133668562829201463 q2133728957258404211 q2133819564202786949 q2133827103393296435 q2133857301866094824 q2133879951942127699 q2133970549332197377 q2133978096680493102 q2134076254546522608 q2134121560663281688 q2134166851764514836 q2134234791738298825 q2134302757355986951 q2134310291361992974 q2134536780393418888 q2134544331138609568 q2134589632738136506 q2134619830623891902 q2134733074739192218,"Large field guide. Selected links cover character meshes, grooming, motion, fitting and review.",0,0
+p130,live,https://x.com/ayush_dev_87/status/2136496886181990815,FxTwitter post,q2136478641848463818,Market prediction outside modeling.,0,0
+p131,live,https://x.com/_everythingism/status/2136561369210380741,FxTwitter post,,Shared chat reply outside modeling.,0,0
+p132,live,https://x.com/margo_mara_lago/status/2136565509420454199,FxTwitter post,,Subscription comparison outside modeling.,1,1
+p133,live,https://x.com/kraleolx/status/2137317725449924936,FxTwitter article,,"Motion graphics tool list, peripheral.",0,0
+p134,live,https://x.com/Futuristmd1996/status/2131753835123106269,FxTwitter post,,Code animation demonstration. No rig inspection.,1,0
+p135,live,https://x.com/Gyome1_/status/2133629667999449572,FxTwitter article,,Game production tutorial. Check viewer and asset handoff.,0,0
+p136,live,https://x.com/linchenghu3/status/2137520713695137959,FxTwitter post,,Car shot iteration cost outside character modeling.,1,0
+p137,live,https://x.com/N1n3VASthR33H/status/2137228246194458782,FxTwitter post,,Single-view perspective ambiguity. Match camera before changing geometry.,0,1
+p138,live,https://x.com/chasinglightX64/status/2131980540366704772,FxTwitter post,,Mod quality estimate is subjective.,0,5
+p139,live,https://x.com/JNavok/status/2097597424990629899,FxTwitter post,q1990136368757186996,Market commentary outside modeling.,0,4
+p140,live,https://x.com/givros/status/2100292951356440961,FxTwitter post,,"Village study, outside character modeling.",1,0
+p141,live,https://x.com/kloss_xyz/status/2097408627510493400,FxTwitter post,q2097394956457623964,"Image control examples, not mesh validation.",0,0
+p142,live,https://x.com/juminoz/status/2123007152826830906,FxTwitter post,q2122974142756761742,Vision model opinion. No controlled geometry test.,0,1
+p143,live,https://x.com/HerozaZhang/status/2112064402954617149,FxTwitter post,,Comic-to-3D adaptation account. Compare silhouettes across views.,1,0
+p144,live,https://x.com/de1lymoon/status/2135367377093050517,FxTwitter article,,"Motion design course, peripheral.",0,0
+p145,live,https://x.com/hakimel/status/2137218084553273692,FxTwitter post,,Reported web frame rate lacks a comparable device test.,1,0
+p146,live,https://x.com/AlfinCodes/status/2137485462604247143,FxTwitter post,,Question about Blender usage answered in p147.,0,0
+p147,live,https://x.com/hakimel/status/2137548823702683908,FxTwitter post,,Author separates modeling from image-based movement studies.,0,0
+p148,live,https://x.com/Aiinplan/status/2137948709862146433,FxTwitter post,,Budget comparison lacks equivalent production scope.,1,0
+p149,live,https://x.com/a_real_society/status/2132223919109357749,FxTwitter post,,Personal mechanical character benchmark.,0,5
+p150,live,https://x.com/quxiaoyin/status/2133977658698633596,FxTwitter post,,"Prediction about video generation, no mesh evidence.",0,0
+p151,live,https://x.com/marfinxx/status/2135348553409036761,FxTwitter article,,Production tutorial. Separate direction from actual rig delivery.,0,0
+p152,live,https://x.com/heyedisonwong/status/2136477243530785243,FxTwitter post,,Track cloth and collision separately from building construction.,0,4
+p153,live,https://x.com/ALwith_ai/status/2109664580721160261,FxTwitter post,,Uncontrolled visual cost comparison.,1,0
+p154,live,https://x.com/fightraccoon/status/2101573777461223559,FxTwitter post,q2101154814788825545 q2101563403634716996,Three.js prototype. Review credits for existing assets.,0,0
+p155,live,https://x.com/isofunds/status/2081485013074293038,FxTwitter article,,Agent payments outside modeling.,0,0
+p156,live,https://x.com/bnj/status/2135839324822532257,FxTwitter post,q2135190442975379857,Stylized animal animation comparison.,1,0
+p157,live,https://x.com/fan1769311/status/2134824233226449234,FxTwitter post,,Action game workflow. Check character source independently.,0,0
+p158,live,https://x.com/nelsonwerd/status/2134855903543488697,FxTwitter article,q2133291081135722730,Spider game article describes supplied assets and character interaction. Teaser metadata checked.,0,0
+p159,live,https://x.com/thatandrew28/status/2133620516405793269,FxTwitter post,q2133295916090261980,"Typing dataset, outside character geometry.",1,0
+p160,live,https://x.com/HellaBayArea/status/2132052557233365033,FxTwitter post,,Game development announcement.,2,0
+p161,live,https://x.com/Lumesssss/status/2131509225251799446,FxTwitter post,q2125607927939551327,Three-model animal demonstration.,1,0
+p162,live,https://x.com/Lumesssss/status/2131510826079019339,FxTwitter post,,Hare prompt. Anatomical language alone does not establish a valid rig.,0,0
+p163,live,https://x.com/TraffAlex/status/2096581190576701845,FxTwitter post,,"Visual news roundup, peripheral.",0,0
+p164,live,https://x.com/0xSoulAI/status/2137759109818511738,FxTwitter post,q2137534531716452591,"Model sentiment discussion, outside modeling.",0,1
+p165,live,https://x.com/TraffAlex/status/2100592484581544428,FxTwitter post,,"Camera generation roundup, no verified actor mesh.",0,0
+p166,live,https://x.com/kptshk/status/2137540114880295398,FxTwitter article,q2135468954890199178 q2135472005160083748 q2136141099563618377,Preview article links a workflow using generated characters. Modeling and rigging credited separately.,0,0
+p167,live,https://x.com/EpicVogel/status/2133658694986657957,FxTwitter post,,General production debate.,0,0
+p168,live,https://x.com/kiaran_ritchie/status/2097348108187537832,FxTwitter post,,Treehouse prop showcase.,1,0
+p169,live,https://x.com/PinoZlatan/status/2097352510193185026,FxTwitter post,,Workflow question about treehouse software.,0,0
+p170,live,https://x.com/emmanuel_2m/status/2096202764300771455,FxTwitter post,,Architectural relief example.,0,3
+p171,live,https://x.com/latentpanic/status/2096263775909228948,FxTwitter post,,Author flags asset sourcing during a character request.,0,1
+p172,live,https://x.com/MattiasMagito/status/2096347827865620642,FxTwitter post,,Reply on limits of procedural construction.,0,0
+p173,live,https://x.com/wcaianime/status/2133280934900502541,FxTwitter post,,Blender scene comparison.,1,0
+p174,live,https://x.com/TheZemmouri/status/2133416533972181501,FxTwitter post,,Question on p173.,0,0
+p175,live,https://x.com/grok/status/2133416748460183914,FxTwitter post,,Automated account describes behind-the-scenes footage. No independent validation.,0,0
+p176,live,https://x.com/codex_astra34/status/2137967659715346435,FxTwitter article,,Creative article without an applicable rig workflow.,0,0
+p177,live,https://x.com/jack_in_crypto/status/2135398355802980845,FxTwitter article,,Commercial advice outside modeling.,0,0
+p178,live,https://x.com/tuncerdeniz/status/2138275580680212891,FxTwitter article,q2128739070125965727,Games industry essay.,0,0
+p179,live,https://x.com/Engputer/status/2138109798671663452,FxTwitter article,,Games industry review.,0,0
+p180,live,https://x.com/pokertableAI/status/2136044119869059191,FxTwitter article,,Board game AI discussion.,0,0
+p181,live,https://x.com/TheZvi/status/2137531841884115402,FxTwitter article,q2135116259197145310 q2135195597607223386 q2135520114954949076 q2135538045424140555 q2135574985015976284 q2135685137975202282 q2135700543490183512 q2136184150348669269,Model comparison with anecdotes about faces. No like-for-like geometry.,0,0
+p182,live,https://x.com/CephalonAI/status/2135014147398271222,FxTwitter article,,General AI essay.,0,0
+p183,live,https://x.com/PLUT0_0TULP/status/2136657852144181739,FxTwitter post,,Video production account.,1,0
+p184,live,https://x.com/dariyangates/status/2136668717174182284,FxTwitter post,,Video generation advice.,0,0
+p185,live,https://x.com/gregoryblotnick/status/2046312053925646623,FxTwitter article,,Finance article outside modeling.,0,0
+q2137603789439840377,linked,https://x.com/scottyfost/status/2137603789439840377,FxTwitter post,,Concept quality reportedly fell on Blender and Unity import. Check each handoff. Referenced by p1,0,1
+q2136454054998118677,linked,https://x.com/zone__online/status/2136454054998118677,FxTwitter post,,The author describes an orbit without geometry. Referenced by p4,1,0
+q2125607927939551327,linked,https://x.com/semichenkko/status/2125607927939551327,FxTwitter article,,Blender setup and prompt guide. Review any bridge separately. Referenced by p21 p22 p24 p68 p82 p161,0,0
+q2137126451765813603,linked,https://x.com/copenzafan/status/2137126451765813603,FxTwitter post,,Custom engine motion showcase. Referenced by p23,1,0
+q2131667061084446925,linked,https://x.com/0xCodez/status/2131667061084446925,FxTwitter article,,Prompt advice without an independent 3D comparison. Referenced by p27 p65,0,0
+q2133949526553567667,linked,https://x.com/0xMovez/status/2133949526553567667,FxTwitter article,,Studio tutorial combines local and remote tools. Referenced by p28 p31 p74,0,0
+q2133998121222836352,linked,https://x.com/azakhary/status/2133998121222836352,FxTwitter post,,Humanoit editor announcement. Check the neutral GLB option. Referenced by p37,1,0
+q2130640929291698416,linked,https://x.com/zer0point_eth/status/2130640929291698416,FxTwitter post,,Modular parts workflow depends on Tripo. Referenced by p43,1,0
+q2131907495841112341,linked,https://x.com/softpoo/status/2131907495841112341,FxTwitter post,,Editable brush experiment underlying the later 3D comparison. Referenced by p45,1,0
+q2130029508795457948,linked,https://x.com/Dorianxxbt/status/2130029508795457948,FxTwitter post,,"Architectural comparison, outside actor fitting. Referenced by p48",1,0
+q2105598614844166502,linked,https://x.com/vtuberkaibou/status/2105598614844166502,FxTwitter post,,"CatPin fabrication aid, not a deformation method. Referenced by p49",1,0
+q2097264418534866970,linked,https://x.com/0x4C756973/status/2097264418534866970,FxTwitter post,,Overnight Blender and Three.js experiment with visible artifacts reported. Referenced by p52,1,0
+q2096607552628781312,linked,https://x.com/AleiahLock/status/2096607552628781312,FxTwitter article,,General game creation article. Referenced by p53,0,0
+q2095867379326844982,linked,https://x.com/thebuggeddev/status/2095867379326844982,FxTwitter post,,External model link challenged. Generated mesh not inspected. Referenced by p54,1,0
+q2137390402487623687,linked,https://x.com/combatsheep/status/2137390402487623687,FxTwitter post,,Author compares production time across game experiments. Referenced by p56,1,0
+q2135545928383680536,linked,https://x.com/0xGatiti/status/2135545928383680536,FxTwitter post,,"CAD, physics and graphics repository directory. Referenced by p58",1,0
+q2096673944548065591,linked,https://x.com/soniacuts/status/2096673944548065591,FxTwitter article,,Agent usage and budget discussion. Referenced by p61 p91,0,0
+q2132187700958572639,linked,https://x.com/slash1sol/status/2132187700958572639,FxTwitter article,,"Motion design tutorial, separate from modeling. Referenced by p64",0,0
+q2098760566672417240,linked,https://x.com/Dstudio_ai/status/2098760566672417240,FxTwitter post,,Sponsored Tripo and Blender workflow. Do not infer model rights. Referenced by p70,1,0
+q2132131703481360391,linked,https://x.com/hajimetwi3/status/2132131703481360391,FxTwitter post,,Avatar construction with C++ and multiple references. Referenced by p70,1,0
+q2132837487890550820,linked,https://x.com/hajimetwi3/status/2132837487890550820,FxTwitter post,,Author describes one trial of GLB and VRM generation. Referenced by p70,1,1
+q2135025955135721672,linked,https://x.com/nabe_ai_dev_pt/status/2135025955135721672,FxTwitter article,,"Compare foot contact, center of mass and leg timing after retargeting. Synthetic examples only. Referenced by p70",0,0
+q2138271744305844644,linked,https://x.com/akakuma0219/status/2138271744305844644,FxTwitter post,,"Demonstration with prepared skills, no independent benchmark. Referenced by p72",1,0
+q2131743374155690094,linked,https://x.com/Heyotter666/status/2131743374155690094,FxTwitter post,,"Street reconstruction, no actor comparison. Referenced by p73",1,0
+q2136309663293387101,linked,https://x.com/lopez_gillopez/status/2136309663293387101,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p94,1,0
+q2132266861261676932,linked,https://x.com/meent0/status/2132266861261676932,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p97,1,0
+q2132776194412044495,linked,https://x.com/kobaHUB/status/2132776194412044495,FxTwitter article,,Supporting post. No separate character benchmark. Referenced by p110,0,0
+q2137426477197263258,linked,https://x.com/bdsqlsz/status/2137426477197263258,FxTwitter post,,Front and side view comparison. Video page blocked. Referenced by p112,1,0
+q2110613666500673812,linked,https://x.com/LidaMidorin/status/2110613666500673812,FxTwitter post,,"Build head, body and hair separately. Repair eyes and hands before final weights. Referenced by p113",2,1
+q2123577061306667360,linked,https://x.com/seergioo_gil/status/2123577061306667360,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p116,1,0
+q2125620527532552385,linked,https://x.com/cutetoxicguy/status/2125620527532552385,FxTwitter post,,3DGenStudio directory entry. See linked source where available. Referenced by p129,0,1
+q2125831921645326647,linked,https://x.com/cutetoxicguy/status/2125831921645326647,FxTwitter post,,3AGameFactory-Motion directory entry. See linked source where available. Referenced by p129,4,0
+q2125983418425229802,linked,https://x.com/cutetoxicguy/status/2125983418425229802,FxTwitter post,,HeadAnything directory entry. See linked source where available. Referenced by p129,1,0
+q2126194309800050940,linked,https://x.com/cutetoxicguy/status/2126194309800050940,FxTwitter post,,LuxAvatar directory entry. See linked source where available. Referenced by p129,0,4
+q2126767836605689996,linked,https://x.com/cutetoxicguy/status/2126767836605689996,FxTwitter post,,Cascadeur 2026.3 directory entry. See linked source where available. Referenced by p129,1,0
+q2126889639726227515,linked,https://x.com/cutetoxicguy/status/2126889639726227515,FxTwitter post,,likeness-splat directory entry. See linked source where available. Referenced by p129,0,2
+q2127009682380234946,linked,https://x.com/cutetoxicguy/status/2127009682380234946,FxTwitter post,,FlashMotion directory entry. See linked source where available. Referenced by p129,3,0
+q2127160684949520731,linked,https://x.com/cutetoxicguy/status/2127160684949520731,FxTwitter post,,Gameable Character Gen directory entry. See linked source where available. Referenced by p129,0,1
+q2127205977023766946,linked,https://x.com/cutetoxicguy/status/2127205977023766946,FxTwitter post,,Cinevva directory entry. See linked source where available. Referenced by p129,1,0
+q2127319225224069158,linked,https://x.com/cutetoxicguy/status/2127319225224069158,FxTwitter post,,Layer Mesh Builder directory entry. See linked source where available. Referenced by p129,4,0
+q2127356971892314366,linked,https://x.com/cutetoxicguy/status/2127356971892314366,FxTwitter post,,StereoHand directory entry. See linked source where available. Referenced by p129,1,2
+q2127424917251449122,linked,https://x.com/cutetoxicguy/status/2127424917251449122,FxTwitter post,,VolMusCo directory entry. See linked source where available. Referenced by p129,4,0
+q2127492612453994921,linked,https://x.com/cutetoxicguy/status/2127492612453994921,FxTwitter post,,ComfyUI-SHARP-Portrait directory entry. See linked source where available. Referenced by p129,0,1
+q2127538174943744429,linked,https://x.com/cutetoxicguy/status/2127538174943744429,FxTwitter post,,OmniFaceRig directory entry. See linked source where available. Referenced by p129,1,0
+q2127553270893948982,linked,https://x.com/cutetoxicguy/status/2127553270893948982,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p129,0,0
+q2127674073929191644,linked,https://x.com/cutetoxicguy/status/2127674073929191644,FxTwitter post,,TERZI directory entry. See linked source where available. Referenced by p129,4,0
+q2127681608987648432,linked,https://x.com/cutetoxicguy/status/2127681608987648432,FxTwitter post,,GALA Geometry-Aware Object Arrangement directory entry. See linked source where available. Referenced by p129,0,1
+q2127991154692305196,linked,https://x.com/cutetoxicguy/status/2127991154692305196,FxTwitter post,,Effigy directory entry. See linked source where available. Referenced by p129,0,1
+q2128315031477715432,linked,https://x.com/cutetoxicguy/status/2128315031477715432,FxTwitter post,,SAGE Gesture Generation directory entry. See linked source where available. Referenced by p129,0,0
+q2128459236787306912,linked,https://x.com/cutetoxicguy/status/2128459236787306912,FxTwitter post,,SAFE-Hair directory entry. See linked source where available. Referenced by p129,0,3
+q2128466787817922637,linked,https://x.com/cutetoxicguy/status/2128466787817922637,FxTwitter post,,AgentAssemble directory entry. See linked source where available. Referenced by p129,1,1
+q2129033013321236660,linked,https://x.com/cutetoxicguy/status/2129033013321236660,FxTwitter post,,Sablewren Animation Studio directory entry. See linked source where available. Referenced by p129,3,0
+q2129297255333335408,linked,https://x.com/cutetoxicguy/status/2129297255333335408,FxTwitter post,,GameFoundry Motion Capture directory entry. See linked source where available. Referenced by p129,0,0
+q2129508651295772771,linked,https://x.com/cutetoxicguy/status/2129508651295772771,FxTwitter post,,Mesh Eightview QA directory entry. See linked source where available. Referenced by p129,0,1
+q2129718314263830932,linked,https://x.com/cutetoxicguy/status/2129718314263830932,FxTwitter post,,MetaHumanMaker directory entry. See linked source where available. Referenced by p129,1,1
+q2129923890587848945,linked,https://x.com/cutetoxicguy/status/2129923890587848945,FxTwitter post,,Bonedry directory entry. See linked source where available. Referenced by p129,0,4
+q2129954089719259166,linked,https://x.com/cutetoxicguy/status/2129954089719259166,FxTwitter post,,GC-Motion directory entry. See linked source where available. Referenced by p129,0,2
+q2130022033106833725,linked,https://x.com/cutetoxicguy/status/2130022033106833725,FxTwitter post,,DSH Blender Plugin directory entry. See linked source where available. Referenced by p129,0,0
+q2130162072616931782,linked,https://x.com/cutetoxicguy/status/2130162072616931782,FxTwitter post,,Autodesk Flow Studio Live AI Mocap directory entry. See linked source where available. Referenced by p129,3,0
+q2130188126844862545,linked,https://x.com/cutetoxicguy/status/2130188126844862545,FxTwitter post,,Blender Procedural Animation Skill directory entry. See linked source where available. Referenced by p129,1,0
+q2130240989532922060,linked,https://x.com/cutetoxicguy/status/2130240989532922060,FxTwitter post,,Charakuru directory entry. See linked source where available. Referenced by p129,2,2
+q2130566942775759352,linked,https://x.com/cutetoxicguy/status/2130566942775759352,FxTwitter post,,Rig-from-Motion directory entry. See linked source where available. Referenced by p129,2,1
+q2130671311861026937,linked,https://x.com/cutetoxicguy/status/2130671311861026937,FxTwitter post,,SYSTMS Pose directory entry. See linked source where available. Referenced by p129,4,0
+q2130739263914275021,linked,https://x.com/cutetoxicguy/status/2130739263914275021,FxTwitter post,,Blender Game Style Skills directory entry. See linked source where available. Referenced by p129,0,2
+q2130991998307868797,linked,https://x.com/cutetoxicguy/status/2130991998307868797,FxTwitter post,,Hy3D PolyGen 3.0 directory entry. See linked source where available. Referenced by p129,0,0
+q2131177149935849943,linked,https://x.com/cutetoxicguy/status/2131177149935849943,FxTwitter post,,toyxyz Motion AI Tool directory entry. See linked source where available. Referenced by p129,1,0
+q2131320589986230488,linked,https://x.com/cutetoxicguy/status/2131320589986230488,FxTwitter post,,FORM-HOI directory entry. See linked source where available. Referenced by p129,1,1
+q2131328139188195778,linked,https://x.com/cutetoxicguy/status/2131328139188195778,FxTwitter post,,Hello 3DNeko directory entry. See linked source where available. Referenced by p129,0,2
+q2131343259649847474,linked,https://x.com/cutetoxicguy/status/2131343259649847474,FxTwitter post,,Splat People directory entry. See linked source where available. Referenced by p129,3,1
+q2131388554517549543,linked,https://x.com/cutetoxicguy/status/2131388554517549543,FxTwitter post,,ViDiHand2 directory entry. See linked source where available. Referenced by p129,1,0
+q2131411183798485333,linked,https://x.com/cutetoxicguy/status/2131411183798485333,FxTwitter post,,Motion Mamba 2.0 directory entry. See linked source where available. Referenced by p129,1,0
+q2131494242916716701,linked,https://x.com/cutetoxicguy/status/2131494242916716701,FxTwitter post,,Keyframe Coach directory entry. See linked source where available. Referenced by p129,2,0
+q2131667875345657888,linked,https://x.com/cutetoxicguy/status/2131667875345657888,FxTwitter post,,UE5 AI Mocap directory entry. See linked source where available. Referenced by p129,0,1
+q2131758662876057690,linked,https://x.com/cutetoxicguy/status/2131758662876057690,FxTwitter post,,FlowHMR-Windows directory entry. See linked source where available. Referenced by p129,0,1
+q2131796226458698036,linked,https://x.com/cutetoxicguy/status/2131796226458698036,FxTwitter post,,SysMocap directory entry. See linked source where available. Referenced by p129,1,3
+q2131817490074214722,linked,https://x.com/cutetoxicguy/status/2131817490074214722,FxTwitter post,,Cascadeur directory entry. See linked source where available. Referenced by p129,4,0
+q2132000065086435621,linked,https://x.com/cutetoxicguy/status/2132000065086435621,FxTwitter post,,vid2anim directory entry. See linked source where available. Referenced by p129,1,0
+q2132007622039757034,linked,https://x.com/cutetoxicguy/status/2132007622039757034,FxTwitter post,,Scenario Rigging directory entry. See linked source where available. Referenced by p129,1,0
+q2132022717389930741,linked,https://x.com/cutetoxicguy/status/2132022717389930741,FxTwitter post,,Video to 3D Mocap directory entry. See linked source where available. Referenced by p129,0,0
+q2132037824279163309,linked,https://x.com/cutetoxicguy/status/2132037824279163309,FxTwitter post,,GeomHair directory entry. See linked source where available. Referenced by p129,0,0
+q2132052912331211066,linked,https://x.com/cutetoxicguy/status/2132052912331211066,FxTwitter post,,Rigel3D directory entry. See linked source where available. Referenced by p129,0,2
+q2132060463273820491,linked,https://x.com/cutetoxicguy/status/2132060463273820491,FxTwitter post,,TailorRig directory entry. See linked source where available. Referenced by p129,0,2
+q2132098218511012351,linked,https://x.com/cutetoxicguy/status/2132098218511012351,FxTwitter post,,Blender AI Character Skill directory entry. See linked source where available. Referenced by p129,0,2
+q2132207923988504754,linked,https://x.com/cutetoxicguy/status/2132207923988504754,FxTwitter post,,RigPAPR directory entry. See linked source where available. Referenced by p129,4,0
+q2132249221176668283,linked,https://x.com/cutetoxicguy/status/2132249221176668283,FxTwitter post,,wrong.systems directory entry. See linked source where available. Referenced by p129,0,1
+q2132264312890659011,linked,https://x.com/cutetoxicguy/status/2132264312890659011,FxTwitter post,,VibeMetaHumans directory entry. See linked source where available. Referenced by p129,0,0
+q2132347352287793428,linked,https://x.com/cutetoxicguy/status/2132347352287793428,FxTwitter post,,RigFit directory entry. See linked source where available. Referenced by p129,1,1
+q2132377551683420657,linked,https://x.com/cutetoxicguy/status/2132377551683420657,FxTwitter post,,Mumblebox Foundry directory entry. See linked source where available. Referenced by p129,2,0
+q2132407755147465097,linked,https://x.com/cutetoxicguy/status/2132407755147465097,FxTwitter post,,Three.js to 3D Model directory entry. See linked source where available. Referenced by p129,0,3
+q2132422849327751427,linked,https://x.com/cutetoxicguy/status/2132422849327751427,FxTwitter post,,AniGen directory entry. See linked source where available. Referenced by p129,4,0
+q2132611595574432117,linked,https://x.com/cutetoxicguy/status/2132611595574432117,FxTwitter post,,Brainfish Motion directory entry. See linked source where available. Referenced by p129,4,0
+q2132672002167095696,linked,https://x.com/cutetoxicguy/status/2132672002167095696,FxTwitter post,,Three Drape directory entry. See linked source where available. Referenced by p129,0,0
+q2132687090047386053,linked,https://x.com/cutetoxicguy/status/2132687090047386053,FxTwitter post,,EPIC Neural Cloth directory entry. See linked source where available. Referenced by p129,0,3
+q2132770143721959750,linked,https://x.com/cutetoxicguy/status/2132770143721959750,FxTwitter post,,Charbaby directory entry. See linked source where available. Referenced by p129,0,0
+q2132853201753796863,linked,https://x.com/cutetoxicguy/status/2132853201753796863,FxTwitter post,,Capybala Blender Skill directory entry. See linked source where available. Referenced by p129,0,1
+q2132860734430191982,linked,https://x.com/cutetoxicguy/status/2132860734430191982,FxTwitter post,,MeshTailor directory entry. See linked source where available. Referenced by p129,1,2
+q2133049484569723271,linked,https://x.com/cutetoxicguy/status/2133049484569723271,FxTwitter post,,Animatica Marionette directory entry. See linked source where available. Referenced by p129,1,1
+q2133162729233846478,linked,https://x.com/cutetoxicguy/status/2133162729233846478,FxTwitter post,,PocketTAKE directory entry. See linked source where available. Referenced by p129,0,1
+q2133170278196728308,linked,https://x.com/cutetoxicguy/status/2133170278196728308,FxTwitter post,,Neural Motion Path directory entry. See linked source where available. Referenced by p129,1,0
+q2133177823917735940,linked,https://x.com/cutetoxicguy/status/2133177823917735940,FxTwitter post,,Pianoid directory entry. See linked source where available. Referenced by p129,1,0
+q2133230680721309942,linked,https://x.com/cutetoxicguy/status/2133230680721309942,FxTwitter post,,UniBody directory entry. See linked source where available. Referenced by p129,1,0
+q2133238226672554122,linked,https://x.com/cutetoxicguy/status/2133238226672554122,FxTwitter post,,AnyGarment directory entry. See linked source where available. Referenced by p129,1,1
+q2133268421118988648,linked,https://x.com/cutetoxicguy/status/2133268421118988648,FxTwitter post,,MVCHead directory entry. See linked source where available. Referenced by p129,0,2
+q2133396785687343459,linked,https://x.com/cutetoxicguy/status/2133396785687343459,FxTwitter post,,Anneal directory entry. See linked source where available. Referenced by p129,1,0
+q2133426970679468125,linked,https://x.com/cutetoxicguy/status/2133426970679468125,FxTwitter post,,Homunculus directory entry. See linked source where available. Referenced by p129,1,0
+q2133442067040698591,linked,https://x.com/cutetoxicguy/status/2133442067040698591,FxTwitter post,,ComfyUI Blender Toolbox directory entry. See linked source where available. Referenced by p129,0,1
+q2133464716756545848,linked,https://x.com/cutetoxicguy/status/2133464716756545848,FxTwitter post,,DeepSeek-chan 3D Motion Playground directory entry. See linked source where available. Referenced by p129,0,0
+q2133600609336950968,linked,https://x.com/cutetoxicguy/status/2133600609336950968,FxTwitter post,,AlignDeformer directory entry. See linked source where available. Referenced by p129,1,1
+q2133653205816910045,linked,https://x.com/cutetoxicguy/status/2133653205816910045,FxTwitter post,,GauHuman directory entry. See linked source where available. Referenced by p129,1,0
+q2133668562829201463,linked,https://x.com/cutetoxicguy/status/2133668562829201463,FxTwitter post,,PIFuHD directory entry. See linked source where available. Referenced by p129,1,0
+q2133728957258404211,linked,https://x.com/cutetoxicguy/status/2133728957258404211,FxTwitter post,,BYORig directory entry. See linked source where available. Referenced by p129,2,0
+q2133819564202786949,linked,https://x.com/cutetoxicguy/status/2133819564202786949,FxTwitter post,,Anyone3D directory entry. See linked source where available. Referenced by p129,0,1
+q2133827103393296435,linked,https://x.com/cutetoxicguy/status/2133827103393296435,FxTwitter post,,GMR-v4 directory entry. See linked source where available. Referenced by p129,0,0
+q2133857301866094824,linked,https://x.com/cutetoxicguy/status/2133857301866094824,FxTwitter post,,DreamWaltz-G directory entry. See linked source where available. Referenced by p129,2,0
+q2133879951942127699,linked,https://x.com/cutetoxicguy/status/2133879951942127699,FxTwitter post,,MotionDiffuse directory entry. See linked source where available. Referenced by p129,1,0
+q2133970549332197377,linked,https://x.com/cutetoxicguy/status/2133970549332197377,FxTwitter post,,Pantin directory entry. See linked source where available. Referenced by p129,0,1
+q2133978096680493102,linked,https://x.com/cutetoxicguy/status/2133978096680493102,FxTwitter post,,PhysPony directory entry. See linked source where available. Referenced by p129,0,1
+q2134076254546522608,linked,https://x.com/cutetoxicguy/status/2134076254546522608,FxTwitter post,,CAMDM directory entry. See linked source where available. Referenced by p129,1,0
+q2134121560663281688,linked,https://x.com/cutetoxicguy/status/2134121560663281688,FxTwitter post,,InterMask directory entry. See linked source where available. Referenced by p129,2,1
+q2134166851764514836,linked,https://x.com/cutetoxicguy/status/2134166851764514836,FxTwitter post,,MotionLCM directory entry. See linked source where available. Referenced by p129,1,1
+q2134234791738298825,linked,https://x.com/cutetoxicguy/status/2134234791738298825,FxTwitter post,,Animatable Gaussians directory entry. See linked source where available. Referenced by p129,3,0
+q2134302757355986951,linked,https://x.com/cutetoxicguy/status/2134302757355986951,FxTwitter post,,Plask directory entry. See linked source where available. Referenced by p129,0,0
+q2134310291361992974,linked,https://x.com/cutetoxicguy/status/2134310291361992974,FxTwitter post,,Sculpt3D directory entry. See linked source where available. Referenced by p129,3,0
+q2134536780393418888,linked,https://x.com/cutetoxicguy/status/2134536780393418888,FxTwitter post,,Move AI directory entry. See linked source where available. Referenced by p129,1,0
+q2134544331138609568,linked,https://x.com/cutetoxicguy/status/2134544331138609568,FxTwitter post,,HumanNeRF directory entry. See linked source where available. Referenced by p129,0,0
+q2134589632738136506,linked,https://x.com/cutetoxicguy/status/2134589632738136506,FxTwitter post,,MotionStreamer directory entry. See linked source where available. Referenced by p129,1,0
+q2134619830623891902,linked,https://x.com/cutetoxicguy/status/2134619830623891902,FxTwitter post,,Human Motion Diffusion Model directory entry. See linked source where available. Referenced by p129,0,0
+q2134733074739192218,linked,https://x.com/cutetoxicguy/status/2134733074739192218,FxTwitter post,,Kinetix AI Emotes directory entry. See linked source where available. Referenced by p129,4,0
+q2136478641848463818,linked,https://x.com/higgsfield_ai/status/2136478641848463818,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p130,1,0
+q1990136368757186996,linked,https://x.com/JNavok/status/1990136368757186996,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p139,0,0
+q2097394956457623964,linked,https://x.com/OpenAI/status/2097394956457623964,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p141,1,0
+q2122974142756761742,linked,https://x.com/juminoz/status/2122974142756761742,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p142,0,0
+q2101154814788825545,linked,https://x.com/fightraccoon/status/2101154814788825545,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p154,0,1
+q2101563403634716996,linked,https://x.com/threejs/status/2101563403634716996,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p154,1,0
+q2135190442975379857,linked,https://x.com/bnj/status/2135190442975379857,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p156,0,0
+q2133291081135722730,linked,https://x.com/nelsonwerd/status/2133291081135722730,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p158,1,0
+q2133295916090261980,linked,https://x.com/localghost/status/2133295916090261980,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p159,1,0
+q2137534531716452591,linked,https://x.com/0xSoulAI/status/2137534531716452591,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p164,0,2
+q2135468954890199178,linked,https://x.com/xikhar/status/2135468954890199178,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p166,1,0
+q2135472005160083748,linked,https://x.com/xikhar/status/2135472005160083748,FxTwitter post,,"Author credits Tripo, Blender refinement and MetaHuman rigging. Referenced by p166",0,0
+q2136141099563618377,linked,https://x.com/alexkoumpas/status/2136141099563618377,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p166,1,0
+q2128739070125965727,linked,https://x.com/levelsio/status/2128739070125965727,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p178,0,3
+q2135116259197145310,linked,https://x.com/theo/status/2135116259197145310,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p181,0,0
+q2135195597607223386,linked,https://x.com/jessi_cata/status/2135195597607223386,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p181,0,0
+q2135520114954949076,linked,https://x.com/ChuckFlay/status/2135520114954949076,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p181,0,0
+q2135538045424140555,linked,https://x.com/___pursuit___/status/2135538045424140555,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p181,0,0
+q2135574985015976284,linked,https://x.com/carl_feynman/status/2135574985015976284,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p181,0,0
+q2135685137975202282,linked,https://x.com/Elliot__Davies/status/2135685137975202282,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p181,0,1
+q2135700543490183512,linked,https://x.com/Roert32/status/2135700543490183512,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p181,0,0
+q2136184150348669269,linked,https://x.com/Przemotar/status/2136184150348669269,FxTwitter post,,Supporting post. No separate character benchmark. Referenced by p181,1,0
+q2096190894403952869,linked,https://x.com/posi_posi8/status/2096190894403952869,FxTwitter article,,Compare proportions and head thickness against matched views. Re-test after edits. Referenced by p70,0,0

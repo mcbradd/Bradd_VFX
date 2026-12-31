@@ -28,22 +28,8 @@ The [surface bake](../tools/ashfall/arm/relief.py) evaluates a 4096² relief fie
 | Bench curl | Five finger pads and the heel sample showed zero tangential slide. Finger gaps were 0.99–1.54 mm. | Frames 0–15 of the isolated cylinder exercise. Check window contact separately. |
 | Clearance | No intersections found in the tested pairs | 201 poses across 12,606 listed interfaces and additional candidate pairs. Rigid self-intersection checked at frame 0. |
 
-See the [full performance checks](ashfall-take.md) for the fitted window, separate glove poses, pack, legs, animated hoses and device limits. This isolated proof does not establish whole-scene similarity.
+See the [full performance checks](ashfall-take.md) for the fitted window, separate glove poses, pack, legs, a single animated breathing hose and device limits. This isolated proof does not establish whole-scene similarity.
 
 ## Reproduce the test
 
-Run from the Pages repository. Use a local Python environment with NumPy, SciPy, Pillow, Numba, embreex and xatlas 0.0.11. Use Blender 5.2 in background mode and installed Chrome with Python Playwright for the browser check. Keep temporary files outside the site. The split cache is a trusted local build artifact. Use only a cache created in this build.
-
-~~~powershell
-$work = Join-Path $env:TEMP 'AshfallArm'
-$tool = 'tools/ashfall/arm'
-$blender = 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
-python "$tool/export_arm.py" $work "$work/arm.glb"
-& $blender --background --factory-startup --python-exit-code 1 --python "$tool/clearance.py" -- $work
-python "$tool/verify.py" --work $work --glb "$work/arm.glb"
-python "$tool/export_arm.py" $work "$work/arm.glb" --finish --bake
-python "$tool/verify.py" --work $work --glb "$work/arm.glb"
-& $blender --background --factory-startup --python-exit-code 1 --python "$tool/editable.py" -- $work "$work/arm.blend"
-~~~
-
-The unwrap can vary in chart placement. Keep the GLB, split cache, baked maps and Blender source from the same run. Serve the reviewed files from their paths under `studies/ashfall/`. Run `python tools/ashfall/arm/review.py http://127.0.0.1:8266/ "$work/local"` against that checkout, then use the Pages root URL and a fresh capture directory for the live review.
+Run the [locked character build](../tools/ashfall/pipeline/README.md). It writes the arm to the private build first and validates its weights and animation independently. The original direct export path performs a fresh unwrap. It is unsuitable for byte comparisons. For an approved revision, test the arm inspector against the candidate checkout and repeat against the live root using the [review commands](realtime-character/SKILL.md).

@@ -1,5 +1,5 @@
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
-import {stageSpace} from './ashfall/stage-space.js?v=64415'
+import {stageSpace} from './ashfall/stage-space.js?v=64416'
 import {runtime} from './ashfall/runtime.js?v=6408'
 import {createPerformer} from './ashfall/performer.js?v=64415'
 import {createValley} from './ashfall/valley.js?v=64414'

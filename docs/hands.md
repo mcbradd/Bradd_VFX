@@ -25,3 +25,11 @@ Use the [character guide](human-performance.md) for the whole body. Use the supp
 ## Reject a broken take
 
 Inspect the opening, release, free swing, startle, recovery and loop. Check the loaded pad, the thumb web and the underside of the cuff in close-up. Track signed gap, slip, wrist swing after removing twist, and the angular change of each phalanx. Sweep liner self-intersections, neighboring hard guards and glove against cuff. Verify exact rigid weights, unchanged bone lengths and a matching export. A small gap on all four tips can coexist with a severe wrist collision. Record visual failures separately from numeric checks.
+
+## Ashfall fitting source
+
+The [MakeHuman licensing FAQ](https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html) covers the bundled output assets under CC0. Keep add-on code licensing separate. The [importer](../tools/ashfall/arm/import_hand.py) checks five source blobs at [MPFB revision 894957c4](https://github.com/makehumancommunity/mpfb2/tree/894957c40086d0751655c05fd75554014d186503/src/mpfb/data). It reads the base, three adult male targets and the stock weights locally. The male target blend is an anatomical starting point. The operator's identity is unknown.
+
+The extract contains 1,685 vertices, 1,673 quads, 20 joint landmarks and 20 weight columns. The fitted 1,638-quad hand keeps the thumb chain through the saddle, knuckle, interphalangeal joint and tip. The tip is an endpoint. [The fitting code](../tools/ashfall/arm/glove.py) aligns the remaining rays with a radial basis function, trims the wrist and builds insulation around the continuous palm and webs. The hidden hand shares the liner's pose and has no separate draw in the shot. A fit comparison can expose a poor silhouette despite matching weights.
+
+Reimport with the locked build interpreter and a local checkout using `python tools/ashfall/arm/import_hand.py PATH_TO_MPFB2 PRIVATE_HAND.npz`. The checked-in extract and repeat import both hashed to `35e478537224b04dd8cff5398a6365f0c7f3b1c1ad80d04d097f271e41f8251c` with SHA-256. The [primer](realtime-character/SKILL.md) explains the validation sequence.

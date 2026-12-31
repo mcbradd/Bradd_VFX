@@ -79,8 +79,11 @@ export function stageSpace(s,p){
   // Truck along the window reveal and turn back toward the far jamb.
   // Keep a single lens and rigid architecture from the hold into the orbit.
   const seat=1-smooth(16,59,s.frame)
-  s.anchor[0]+=0.041*seat
-  s.anchor[1]+=0.004*seat
+  // Keep the bracing hand framed through the hold, then start the
+  // lateral move with the far hand as it comes away from the glass.
+  const release=smooth(11,20,s.frame)
+  s.anchor[0]+=mix(.041,.023,release)*seat
+  s.anchor[1]+=mix(.013,.016,release)*seat
   s.anchor[2]-=.025*seat
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
@@ -114,8 +117,8 @@ export function stageSpace(s,p){
   const bank=smooth(1.28,1.98,Math.abs(yaw))
   s.pitch=Math.max(s.pitch,mix(-.207,-.015,bank))
   if(correction){
-    s.yaw+=(1-k)*(correction[3]+.158*seat)
-    s.pitch+=(1-k)*(correction[4]-.024*seat)
+    s.yaw+=(1-k)*(correction[3]+mix(.158,.140,release)*seat)
+    s.pitch+=(1-k)*(correction[4]-mix(.024,.012,release)*seat)
   }
   s.focus=focus
   s.distance=distance

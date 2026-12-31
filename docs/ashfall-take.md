@@ -6,9 +6,9 @@
 
 [Open the helmet at frame 0](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html#helmet) to inspect the profile that fills the opening shot. Drag through the crown and under the chin. Pinch to change magnification. Select **Full suit** to see the helmet on the neck or **Life support** to see the connections to the pack. Switching views preserves the current frame. The direct link starts on the profile and Reset returns to the full figure at frame 103.
 
-[Inspect the armor](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html#armor) at frame 103. Each cap has a narrower front cheek and a steeper lower diagonal. The crown, pivot and outer tip retain their original dimensions. The gusset stays visible below it. The shoulder webbing narrows as it meets the upper breastplate. The lower arch extends 11 mm farther down at the sides. The pouch row sits 13 mm lower. The dark pleated hood flares into the vest between two padded straps. Follow the arm openings down to the lower arch above the cargo row. Scrub to 0 and 21 to inspect the strap clearance as each shoulder rolls away from the lab.
+[Inspect the gloves at frame 8](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html#window). Orbit behind the wrist to see the rigid bridge, latch and hinge on the forearm side, the flexible seal and the separate hand guard. The latch is modeled closed. For a comparison at the same pose and angle use the arm study's [fitted hand](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/arm.html#fit), [liner](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/arm.html#liner) and [assembled glove](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/arm.html#hand). Change layers in the same window to retain the orbit.
 
-The annotated profile and upward view guide the oval shell, projecting visor, ear cartridge, sloping jaw and overhang at the nape. With rigid fittings the shell spans 289 mm across, 317 mm high and 385 mm front to back. The dimensions and hidden closures are inferred. The interior is a dark liner. The visor reflects a simplified lab wall and sky. Compare the upward turn at 83, recoil at 192 and bow at 320.
+[Inspect the armor](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html#armor) at frame 103. Look for the rigid shoulder cheeks, separate elbow cup, chest return behind the storage row and the pleated hood between the straps. The two portrait stills guide the truncated oval shell, projecting visor, inset orange panel, gray crown, ear cartridge and overhang behind the jaw. The smoked visor hides the face and hair throughout. Check the reflection at 83, recoil at 192 and bow at 320.
 
 Choose **Elbow** and **Edge loops** in the suit inspector. Compare frames 0, 21, 107 and 200 from both sides. **Mesh** shows delivery triangles. **Weights** blends bone colors according to influence. Switch to **Life support** and scrub the turn and bow to see the hose articulation. The Blender file opens at frame 107. Enable overlays and reveal the armature in the Outliner to edit the bones.
 
@@ -16,73 +16,66 @@ The visual references are the supplied film and the marked-up stills from it. Fr
 
 ## Construction
 
-* [Torso](../tools/ashfall/operator/torso.py) has a continuous garment under separate rigid chest panels, harness hardware, cargo, belt and pack. [Helmet](../tools/ashfall/operator/helmet.py) has a solid dark faceplate, panel returns, separate ear seals, neck bellows and breathing lines with nine helpers on each side. [Legs](../tools/ashfall/operator/legs.py) use curved compression rows, guided kneecaps, boots and individual tread blocks.
+* [Torso](../tools/ashfall/operator/torso.py) has a continuous garment under separate rigid chest panels, harness hardware, cargo, belt and pack. [Helmet](../tools/ashfall/operator/helmet.py) has a solid dark faceplate, panel returns, separate ear seals, neck bellows and one breathing hose with nine helpers and a separate short jaw lead. [Legs](../tools/ashfall/operator/legs.py) use curved compression rows, guided kneecaps, boots and individual tread blocks.
 * Both arms share the [tested pattern](ashfall-arm.md). The opposite hand reverses the winding, tangent sign and source-edge flags. The finger poses differ on the fixed seal and moving glass. [Performance](../tools/ashfall/operator/movement.py) solves leg reach, clavicle movement and two independent hand constraints, then carries the body through the turn, recoil and bow. Every track contains translation or rotation. No limb scale tracks are used.
-* The source contains 1,268 mesh objects and 127,556 quads. 1,240 pieces have a single rigid mount. The other 28 use per-vertex ownership. The delivery mesh has 205,600 render vertices and 267,932 triangles. A single indexed draw uses the 153-joint palette. The same positions cast a shadow from the key light. A paused orbit reuses that depth map. The studio reads the source-edge flags for the loop view.
-* [Surface baking](../tools/ashfall/arm/relief.py) evaluates displacement along smooth normals on matched component triangles. The two 4096² masters contain 5,299,137 body and 6,364,683 shared arm samples with zero overlapping interior samples. The local masters record triangle, height, pigment and surface properties. This is sampled relief on authored forms. A separately sculpted high-poly body and a comparison against its projected bake remain open.
-* The 4096 × 2048 delivery maps hold base color, tangent-space normals and packed occlusion, roughness and metalness. They combine one body panel and one panel shared by both arms. Blender embeds lossless PNGs. The browser reads 3,798,390 bytes of geometry, 9,218,012 bytes of JPEGs and 903,731 bytes of packed motion that expand to 3,534,912 bytes. Three RGBA8 maps with mip chains occupy about 128 MiB. The 28,247,376-byte GLB is available for download and geometry fallback.
+* The source has 1,567 separate costume meshes and 126,800 quads. Of these meshes 1,540 move on single rigid mounts. The other 27 have per-vertex assignments. The browser uses 262,467 render vertices, 268,316 triangles and 150 joints. The studio can reconstruct the cage edges. The separate fitting hand remains hidden in the editable file.
+* [Baking](../tools/ashfall/arm/relief.py) samples displacement and surface properties at 4096². The body had 5,050,332 samples and six reported overlaps. The arm had 6,455,267 and zero overlaps. Retain the masters for diagnosis. A separately sculpted high mesh and projected comparison remain open.
+* Base color, tangent-space normals and packed occlusion, roughness and metalness share a 4096 × 2048 layout. Blender embeds lossless PNGs. The browser loads 4,298,194 bytes of geometry, 8,927,735 bytes of maps and 899,467 bytes of motion, which expands to 3,465,600 bytes. Mipmapped RGBA8 textures occupy about 128 MiB. The downloadable GLB is 31,787,608 bytes.
 
 ## Evidence and open issues
 
-| Check | Observed result |
+| Check | Result |
 |---|---|
-| [Animation audit](../tools/ashfall/operator/check_take.py) | All 361 GLB poses matched the runtime matrices within 0.000000264 per component. Maximum rigid vertex drift was 0.000133 mm. |
-| [Editable source](../tools/ashfall/arm/editable.py) | Blender 5.2 evaluated all parts at 12 poses with maximum positional error below 0.0016 mm. |
-| [Opening contacts](../tools/ashfall/operator/fit.py) | The four near pads stay 1.30 mm from the seal through frame 16. The four far pads stay 1.19–1.44 mm from the pane through frame 11. The nearest far liner vertex starts 0.80 mm away. The far central palm pad sits 7.63 mm off the glass. No tested glove vertex enters the selected window surfaces over frames 0–34. This test excludes triangle interiors and does not measure pressure. |
-| [Self-intersection sweep](../tools/ashfall/arm/clearance.py) | Blender found no self-intersections in 1,240 rigid parts checked individually in the first pose or nine deforming pieces across all 361 poses. These include the sleeves, glove liners, legs, hood and breathing hoses. Shared vertices are excluded from the self-intersection test. |
-| Moving interfaces | Blender tested 548 pairs across 361 poses. The chest returns cleared the main pockets. These cleared the hip bags, and the front shoulder pieces cleared the sampled harness, hoses and sleeves. The test excludes other pairs, such as fasteners inserted into a mounting tile. |
-| Motion limits | Sampled edge lengths span 0.184 times rest length on the left hose at 158 to 2.354 on the right sleeve at 22. A point on the far little finger moves 114.2 mm in one frame at 26. Some hidden webbing and gussets still intersect during the reach. A separate 120° knee test caused thigh and calf overlap outside this take. |
-| [Camera sweep](../tools/ashfall/orbit-clearance.mjs) | 3,317,229 sampled camera centers. Minimum clearances were 147 mm to the padded lab, 193 mm to the pressure ridge bounds and 212 mm to terrain. Loose stones and near-plane corners are outside this check. |
-| Frame comparison | Over 361 paired 1280 × 704 frames, mean RGB error relative to full scale fell from 8.60% to 7.98%. Mean luma error measured 7.81%. The astronaut region still exceeds 8%. It includes some background, and the score includes pose, lighting and framing. |
-| Effects | The glove cleared at frame 21, hot cores first appeared at 111 and 331 and fracture glints appeared at 181. All four cues match. The settled opening mask averaged 7.40% disagreement over 136 frames. The near fingertip mask averaged 30.79% over 20 frames, peaking at 60.36% on frame 19. All 61 wake tips registered with 4.02% mean area error, 9.58% p95 and 1.74 px mean center distance. |
-| Full-shot checks | Mean structural loss measured 44.26%. Glove RGB error fell to 9.43%, glass to 9.37% and the eruption region to 8.47%. Hot pixels worsened from 21.29% to 21.60%. Bright streaks along the lava channels remain displaced during the pullback. Neither gesture timing nor overall color establishes a match across all domains. |
-| [Touch regression](../tools/ashfall/operator/review_touch.py) | The previous pitch clamp froze the model after the first vertical swipe in either direction. All twelve successive vertical drags changed the image with the new quaternion controller. Pinch, cancellation, re-entry and dragging across the stage boundary passed in Chrome touch emulation. No page scroll occurred in that environment on either build. Physical browser bounce remains unverified. |
-| Workstation | Chrome on one RTX 4090 rendered all 361 frames with a one-pixel readback. The desktop profile took 3.6 ms p95 and 21.2 ms maximum. The coarse pointer profile took 3.1 ms p95 and 4.7 ms maximum, with mean RGB error of 7.98%. These measure draw and sync cost. Physical mobile, tablet and laptop budgets remain unverified. |
+| [Animation](../tools/ashfall/operator/check_take.py) | 361 frames, 239 tracks. Maximum matrix difference 2.41 × 10⁻⁷. Rigid vertex drift 0.000132 mm. |
+| [Editable](../tools/ashfall/arm/editable.py) and [clean GLB import](../tools/ashfall/pipeline/reopen.py) | Blender 5.2 checked the editable arm and operator at 12 poses each with maximum differences of 0.000408 and 0.001524 mm. All 262,467 reimported vertices agreed with the take within 0.000811 mm over 14 poses. |
+| [Contact](../tools/ashfall/operator/fit.py) | Four near pads remained within 2 mm of the seal through frame 16, starting at 1.26–1.32 mm. Far finger pads began at 1.30 mm from the moving pane and passed through frame 11. No sampled glove vertex crossed the tested planes up to frame 34. The far central palm pad starts 7.74 mm away. This checks vertices, with no pressure estimate. |
+| [Clearance](../tools/ashfall/arm/clearance.py) | No detected penetration among 25,756 selected pairs in 361 poses or 12,606 pairs in 201 isolated arm poses. The test skips adjacent triangles sharing vertices and omits many interfaces, including intentional insertions. |
+| Deformation still under review | Liner edge ratios range from 0.229 at frame 3 to 3.335 at frame 16. The right little finger joint travels 101.86 mm from 25 to 26. Check the thumb web and finger bases for tension before accepting the glove. |
+| [Camera sweep](../tools/ashfall/orbit-clearance.mjs) | 3,317,229 camera centers. Minimum clearance was 147 mm to the padded lab, 193 mm to pressure ridge bounds and 212 mm to terrain. Loose stones and near-plane corners are excluded. |
+| [Visible events](../tools/ashfall/landmarks.py) | Fingertips clear at 21, hot cores appear at 111 and 331 and fracture glints appear at 181. The settled opening disagrees by 6.40% on average over 136 frames. The near fingertip patch disagrees by 26.83% over frames 0–19, peaking at 56.10% on 19. Wake area error averages 4.02% over 61 detections. |
+| [Touch](../tools/ashfall/operator/review_touch.py) | Successive vertical drags, pinch, cancellation, re-entry and crossing the stage boundary passed in Chrome touch emulation. Browser bounce and performance need physical hardware checks. |
+| Workstation | On one RTX 4090 the sync draw probe with one-pixel readback at 1280 × 704 measured 5.3 ms p95, 11.3 ms maximum. With a coarse pointer it measured 4.7 ms p95, 7.3 ms maximum. Physical phone, tablet and laptop frame times are unknown. |
 
 ## Regional comparison
 
-The previous column uses the captured installation take from 9cab1f8. The current pass updates the light on the same rig, the glove reflection, the sill and the volcanic landscape. The current results cover all 361 frame pairs at 24 fps. Each row uses the active exposures of its own reference mask. Regions overlap. Numbers are percentages, rounded to two decimals. [RGB error](../tools/ashfall/compare.py) measures mean absolute color difference relative to full scale. Structural loss uses 100 times one minus luma SSIM. [Timing and shape tests](../tools/ashfall/landmarks.py) run separately. The shot remains above the 8% target across several domains.
+The previous column is the take published before the MPFB glove rebuild. The current results cover 361 paired exposures at 24 fps. [RGB error](../tools/ashfall/compare.py) is mean absolute error relative to full scale. Structural loss is 100 times one minus luma SSIM. The reference masks overlap and depend on estimated depth. Regions can include surrounding scenery. **The shot fails the 8% target.** The new construction improved the opening mask and fingertip alignment while several color scores regressed.
 
 | Reference region | Previous RGB error | Current RGB error | Current structural loss |
 |---|---:|---:|---:|
-| Full | 8.60 | 7.98 | 44.26 |
-| Astronaut | 11.07 | 10.00 | 70.59 |
-| Hatch | 10.29 | 9.47 | 57.28 |
-| Glass | 10.59 | 9.37 | 55.64 |
-| Landscape | 7.68 | 7.18 | 36.21 |
-| Crater | 9.94 | 8.65 | 45.90 |
-| Sky smoke | 6.56 | 6.46 | 18.56 |
-| Lava field | 8.95 | 8.23 | 64.07 |
-| Hot pixels | 21.29 | 21.60 | 67.15 |
-| Gloves | 11.13 | 9.43 | 55.60 |
-| Eruption | 10.15 | 8.47 | 35.19 |
-| Projectile | 6.81 | 6.41 | 46.10 |
-| Projectile context | 8.54 | 8.19 | 44.32 |
-| Wake | 10.02 | 9.84 | 40.52 |
-| Broken glass | 9.49 | 8.67 | 59.43 |
-| Hole | 7.63 | 7.05 | 49.86 |
-| Fragments | 7.86 | 7.55 | 45.55 |
+| Full | 7.98 | 8.20 | 44.91 |
+| Astronaut | 10.00 | 10.43 | 71.90 |
+| Hatch | 9.47 | 9.89 | 59.06 |
+| Glass | 9.37 | 10.26 | 58.93 |
+| Landscape | 7.18 | 7.38 | 36.35 |
+| Crater | 8.65 | 9.01 | 45.93 |
+| Sky smoke | 6.46 | 6.42 | 18.21 |
+| Lava field | 8.23 | 8.71 | 64.72 |
+| Hot pixels | 21.60 | 22.00 | 67.90 |
+| Gloves | 9.43 | 9.83 | 57.34 |
+| Eruption | 8.47 | 8.47 | 35.19 |
+| Projectile | 6.41 | 6.41 | 46.13 |
+| Projectile context | 8.19 | 8.25 | 44.63 |
+| Wake | 9.84 | 9.84 | 40.52 |
+| Broken glass | 8.67 | 9.99 | 63.56 |
+| Hole | 7.05 | 6.90 | 49.09 |
+| Fragments | 7.55 | 7.70 | 46.36 |
+
+## Camera comparison and next correction
+
+The [lens track](../studies/ashfall/stage-space.js) is estimated from the film. Both references and captures use zero-based exposures. At 8, compare the jamb, front visor, center of the ear seal, outer shoulder stripe, fan axis and both contacts before adjusting light. Changing the camera for the whole approach made the far-hand error worse. Keeping the hold stable until 11 and easing into the retreat by 20 recovered that crop. The lens rejoins the original path by 59. The camera stays independent of the model.
+
+| Frame 8 measure | First new build | Revised camera |
+|---|---:|---:|
+| Near fingertip mask loss | 27.74% | 21.92% |
+| Near glove RGB error | 10.41% | 10.36% |
+| Far glove RGB error | 10.23% | 10.21% |
+| Helmet RGB error | 10.94% | 10.83% |
+| Shoulder and pack RGB error | 10.86% | 10.90% |
+
+The [proof script](../tools/ashfall/validation.py) records exact crop coordinates, exposure IDs and file hashes. The shot comparison is a fitting check. The camera has seen the source. The ear and chin still sit too far right, the shoulder stripe slopes too low, the far thumb opens away from the palm, the elbow guard hangs low and the cargo row sits below its filmed position. Adjust these in rig or geometry space with the approved camera fixed. The profile needs its own silhouette review even when the color score improves.
 
 ## Rebuild
 
-Prepare the [arm bake](ashfall-arm.md) first. Use a private scratch folder for the bake cache and interchange. From the Pages checkout run the following with the Python environment used for the arm.
+Follow the [realtime character pipeline](realtime-character/SKILL.md) and [locked replay instructions](../tools/ashfall/pipeline/README.md). Keep the film, reference frames, bakes, depth estimates, overlays and generated proof pages outside the site.
 
-```powershell
-python tools/ashfall/operator/assembly.py $work --arm $arm --bake --editable
-& $blender --background --factory-startup --python-exit-code 1 --python tools/ashfall/arm/editable.py -- $work studies/ashfall/operator.blend
-& $blender --background --factory-startup --python-exit-code 1 --python tools/ashfall/arm/clearance.py -- $work
-python tools/ashfall/pack_take.py
-node tools/ashfall/check-take.mjs
-python tools/ashfall/pack-operator.py
-python tools/ashfall/pack-operator.py --check
-python tools/ashfall/operator/fit.py
-python tools/ashfall/operator/check_take.py
-node tools/ashfall/check-wire.mjs
-node tools/ashfall/check-skin.mjs
-python tools/ashfall/check-mirror.py
-node tools/ashfall/orbit-clearance.mjs
-python tools/ashfall/operator/review.py $site $views
-python tools/ashfall/operator/review_touch.py $site $touchViews
-```
-
-The pre-rebuild rig and audit scripts remain for historical comparisons. Use the checks above for the current take. Keep the source video, pose diagnostics and raw bakes out of the public tree.
+The [numeric review](../tools/ashfall/pipeline/review.json) records the failed measures. The separate [rebuild comparison](../tools/ashfall/pipeline/evidence.json) records the deterministic outputs.

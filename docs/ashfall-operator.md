@@ -1,6 +1,6 @@
 # Ashfall astronaut rebuild
 
-**Status — full character WIP.** [Inspect the complete assembly](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) or read the [build and review results](ashfall-take.md). Keep the [isolated arm](ashfall-arm.md) for repeatable bend and finger curl tests. The rejected export remains in the project history for comparison.
+**Full character WIP.** The [reproducible pipeline](realtime-character/SKILL.md) is the current build procedure. The original plan and rejected baseline below explain the design choices. [Inspect the complete assembly](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) or read the [build and review results](ashfall-take.md). Keep the [isolated arm](ashfall-arm.md) for repeatable bend and finger curl tests. The rejected export remains in the project history for comparison.
 
 [Character construction](human-performance.md) · [Baking and delivery](humanoid-rendering.md) · [Indexed posts](character-posts.md) · [Shot timing](ashfall.md) · [Source calibration](ashfall-flight.md)
 
@@ -54,7 +54,7 @@ The review package contains the editable file, part manifest, test clip, runtime
 | Waist and legs | Abdominal folds, belt, buckle, individual pouches, hip gusset, thighs, knee cups and shin armor. Use independent rigid pouch and plate mounts over a skinned garment. Check squat, kneel, hip twist and forward fold. |
 | Boots | Flexible ankle gaiter, fitted heel and toe shells, layered sole and tread. Test heel lift, toe roll, ground penetration and foot drift relative to the platform. |
 
-Reuse the validated construction for the opposite arm and test its weights, handedness and different contact target independently. Fit all assemblies together in clay. Check chest and hips at the turn (80–109), head and hoses while looking up (132–161), release and recoil (180–212), settling hands (213–312) and the deep bow (313–360). Verify all 361 exposures, then sweep in-between poses and orbit above, behind and below. Fix failures before final sculpting.
+Reuse the validated construction for the opposite arm and test its weights, handedness and different contact target independently. Fit all assemblies together in clay. Check chest and hips at the turn (80–109), head and breathing hose while looking up (132–161), release and recoil (180–212), settling hands (213–312) and the deep bow (313–360). Verify all 361 exposures, then sweep in-between poses and orbit above, behind and below. Fix failures before final sculpting.
 
 ## High detail, export and scene integration
 

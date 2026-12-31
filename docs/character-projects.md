@@ -1,5 +1,7 @@
 # Character tools and production references
 
+For Ashfall use the [source audit](character-source-audit.md), [current research register](character-search-audit.md) and [replay workflow](realtime-character/SKILL.md). They supersede older priority labels for this character.
+
 The initial review covered 44 GitHub repository pages. The addendum includes further projects, demonstrations and implementation guides from the [post review](character-posts.md). Techniques reflect upstream descriptions and README excerpts. Priorities are proposed research uses. Current means useful for immediate character tests. Later means useful for a dependent workflow. Unrelated means outside the human study. The two browser demonstrations below received a separate live inspection. We did not install the listed software for this review.
 
 | Project | Priority | Technique and proposed use |
@@ -8,7 +10,7 @@ The initial review covered 44 GitHub repository pages. The addendum includes fur
 | [Bndrwe/bob](https://github.com/Bndrwe/bob) | Later | Scripted modeling and lighting with checks returned to the agent. Consider for repeatable scene tests. |
 | [azakhary/humanoit](https://github.com/azakhary/humanoit) | Current | Browser body and face sculpting, strand grooming and animation. Compare silhouette and hair controls. |
 | [directed-games/charbaby](https://github.com/directed-games/charbaby) | Current | Local photo fitting produces a textured rigged character for Blender or Three.js. Evaluate facial fidelity at profile. |
-| [makehumancommunity/mpfb2](https://github.com/makehumancommunity/mpfb2) | Current | Blender human generator. Use as a baseline for proportions and neutral poses. |
+| [makehumancommunity/mpfb2](https://github.com/makehumancommunity/mpfb2) | Current | The pinned [hand import](../tools/ashfall/arm/import_hand.py) extracts adult male geometry and weights. The add-on is unnecessary for replay. |
 | [vibegameengine/mesh-2-hair](https://github.com/vibegameengine/mesh-2-hair) | Current | WebGPU converts a color-keyed GLB bust into a reconstructed head and zoned strand groom. Test hairline separation. |
 | [maria-korosteleva/GarmentCode](https://github.com/maria-korosteleva/GarmentCode) | Later | Parametric sewing patterns built from modular garment components. Consider for fitted wardrobe. |
 | [Arminando/GameRig](https://github.com/Arminando/GameRig) | Current | Rigify extensions add game rigs and metarigs. Check joint deformation on export. |
@@ -55,7 +57,7 @@ Three additional repositories were available. The original table already covers 
 
 | Project | Priority | Technique and proposed use |
 | --- | --- | --- |
-| [GF007/character-modeling-skill](https://github.com/GF007/character-modeling-skill) | Current | Align a neutral A-pose and multiple head views before modeling. Reproduce tooth exposure from below and neck creases during turns. Compare clay, wireframe and final renders before and after fixes at identical poses. |
+| [GF007/character-modeling-skill](https://github.com/GF007/character-modeling-skill) | Current | Use matched poses, multiple views and independent reimport checks. No reuse license was found. The opaque helmet hides the face. See the [audit](character-source-audit.md). |
 | [ruibin666/im-figure-importer](https://github.com/ruibin666/im-figure-importer) | Later | Blender 5.3+ imports licensed local Genesis 8, 8.1 and 9 archives. Blend DUF presets independently for head and body. The README flags possible Genesis 9 lash and tear-line misalignment during blinks. Test eyelid closure. The optional MCP service remains unassessed for permissions and data handling. |
 | [dextune/mov2rig](https://github.com/dextune/mov2rig/blob/main/README.md) | Later | Compare source footage with retargeted motion at native speed. Review contact, crossing and gesture intervals by performer and frame. Internal checks still require visual approval. Facial capture accuracy remains unverified. |
 | [Astra character rig demo](https://astra-character-rig.pages.dev/) | Current | Verified the live viewer at LOD2, LOD1 and LOD0. Its dynamic bone inspector groups hair, fabric and accessories. The model inspector exposes UV layout, textures, clay, normals and wireframe. See the [measured tiers and tests](human-performance.md#secondary-motion-and-levels-of-detail). |

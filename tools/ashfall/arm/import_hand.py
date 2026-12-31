@@ -105,7 +105,7 @@ def extract_hand(checkout):
         selected = entries[np.isin(entries[:, 0], indices)]
         skin[np.searchsorted(indices, selected[:, 0]), column] = selected[:, 1]
     skin /= np.maximum(skin.sum(1)[:, None], 1e-6)
-    return dict(P=local[indices], J=joints, F=np.searchsorted(indices, faces), W=skin)
+    return dict(F=np.searchsorted(indices, faces), P=local[indices], J=joints, W=skin)
 
 
 if __name__ == "__main__":
