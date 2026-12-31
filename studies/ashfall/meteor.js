@@ -59,6 +59,7 @@ uniform sampler3D turbulence;
 uniform float time;
 uniform vec2 direction;
 uniform vec4 clast;
+uniform vec3 shutterStep;
 in vec3 local, world, surface, velocity;
 flat in vec4 material;
 flat in float wakeAge;
@@ -81,6 +82,7 @@ void main() {
   float light = max(dot(normal,sun),0.);
   if(layer==1 || layer==4) {
     if(type>1.5) discard;
+    if(type<.5 && material.z!=0.)discard;
     if(layer==4) {
       vec2 coords = vec2(atan(local.y,local.x),asin(clamp(local.z,-1.,1.)))*5.09;
       vec2 grid = abs(fract(coords+.5)-.5)/max(fwidth(coords),vec2(.001));
@@ -184,12 +186,28 @@ void main() {
       c+=vec3(.67,.117,.034)*speed*smoothstep(.66,.87,streak)*smoothstep(.05,.71,crest);
       c+=vec3(.42,.14,.018)*crest*(.24+.98*streak)*speed;
       float rush=smoothstep(177.,180.,time)*(1.-smoothstep(180.,181.,time));
-      c+=vec3(.71,.15,.018)*rush*smoothstep(.35,.96,dot(direction,local.xy));
+      c+=vec3(.71,.26,.018)*rush*smoothstep(.35,.96,dot(direction,local.xy));
       c+=vec3(.36,.072,.017)*wrap*crest*(1.-smoothstep(183.,206.,time));
       c*=1.-.29*smoothstep(178.,180.,time)*(1.-smoothstep(180.,183.,time))*(1.-crest);
       if(layer==2)c=max(c-vec3(.06),vec3(0.));
     } else c *= .48+.7*light;
-    pixel = vec4(c,1.);
+    float coverage=1.;
+    if(type<.5 && material.y>0.) {
+      // The shutter samples share the existing depth buffer. For source-over
+      // blending, divide each sample by the weight left after later samples.
+      // Intersect the camera ray with the moving sphere to estimate how many
+      // of those samples actually cover this pixel at the silhouette.
+      vec3 ray=normalize(cameraPoint(world));
+      vec3 p=turnCamera(world-clast.xyz-material.z*shutterStep);
+      vec3 v=turnCamera(shutterStep);
+      p-=dot(p,ray)*ray;
+      v-=dot(v,ray)*ray;
+      float a=max(dot(v,v),1.e-10), b=dot(p,v);
+      float exitTime=(b+sqrt(max(0.,b*b+a*(clast.w*clast.w-dot(p,p)))))/a;
+      float remaining=clamp(exitTime,0.,material.x);
+      coverage=1./(material.y-remaining);
+    }
+    pixel = vec4(c,coverage);
     return;
   }
   if(type<3.5) {
@@ -273,6 +291,8 @@ void main() {
       body+=vec3(.56,.31,.18)*sunward*(.48+1.07*foldLight)*(.22+1.005*updraft+.432*distant);
       body+=vec3(.23,.126,.069)*crescent*(.4+foldLight)*(.56+.42*scroll);
       body+=vec3(.18,.107,.063)*pow(1.-edge,2.)*(.41+soot);
+      // Cooling ash on the distant arc loses its furnace bounce first.
+      body*=1.-.19*distant*smoothstep(27.,56.,wakeAge);
       ash=mix(ash,body,aged);
       float broken=smoothstep(.09,.87,edge+folds*.25+2.09*(detail-.5));
       alpha=mix(alpha,material.r*broken*(.41+.98*detail)*smoothstep(.12,.76,edge),aged);
@@ -311,7 +331,7 @@ void main() {
       float folded=edge+.19*flamelet+.36*(detail-.5);
       float burn=smoothstep(.14,.91,folded)*smoothstep(.03,.61,edge);
       float core=smoothstep(.29,.97,folded-.36*(radius-1.2));
-      vec3 tip=mix(vec3(1.,.147,.006),vec3(1.,.68,.065),core);
+      vec3 tip=mix(vec3(1.,.147,.006),vec3(1.,.68+.034*smoothstep(160.,176.,time),.065),core);
       tip+=vec3(.24,.14,.098)*smoothstep(.58,1.,core);
       float stretch=smoothstep(.96,2.33,radius);
       tip=mix(tip,vec3(1.,.27,.021),.19*stretch);
@@ -733,16 +753,17 @@ function fillInstances(f, s) {
   ];
   const depthOf=p=>Math.hypot(p[0]-camera[0],p[1]-camera[1],p[2]-camera[2]);
   volumes.sort((a,b)=>(a[11]===6)-(b[11]===6)||depthOf(b)-depthOf(a));
-  return {geometry,volumes};
+  return {geometry,volumes,camera};
 }
 
 export async function createMeteor(api) {
   const { gl, program, bind } = api;
   const shader = program(vertex,fragment);
-  let clock,direction,sampler,clast
+  let clock,direction,sampler,clast,shutterStep
   api.afterLinks(()=>{
     clock = gl.getUniformLocation(shader,'time');
     clast = gl.getUniformLocation(shader,'clast');
+    shutterStep = gl.getUniformLocation(shader,'shutterStep');
     direction = gl.getUniformLocation(shader,'direction');
     sampler = gl.getUniformLocation(shader,'turbulence');
   })
@@ -788,7 +809,7 @@ export async function createMeteor(api) {
   return function draw(s) {
     const f = Math.round(s.tapAge<4.3 ? 111+s.tapAge*24 : s.frame);
     if (f<111) return;
-    const {geometry,volumes} = fillInstances(f,s);
+    const {geometry,volumes,camera} = fillInstances(f,s);
     const before = gl.getParameter(gl.CURRENT_PROGRAM);
     const buffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
     const array = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
@@ -808,12 +829,45 @@ export async function createMeteor(api) {
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,instances);
     gl.enable(gl.CULL_FACE);
+    // Integrate the descending rock over a 108-degree shutter. The positions
+    // and angular motion are in stage space, so foreshortening and occlusion
+    // follow the same camera as the rest of the take. The impact is a single
+    // hard contact and the inspection passes keep their exact geometry.
+    const shutter=f>=160 && f<181 && (s.pass===0 || s.pass===3);
+    let foreground=volumes;
+    if(shutter) {
+      const count=13, dt=.3/count;
+      const past=flightPoint(s.anchor,f-1);
+      const step=b.map((v,i)=>(v-past[i])*.5*dt);
+      gl.uniform3fv(shutterStep,step);
+      const samples=Array.from({length:count},(_,i)=>{
+        const offset=i-(count-1)*.5;
+        const center=a.map((v,j)=>v+offset*step[j]);
+        return [...center,rockRadius,1,1,1,geometry[0][7]+.072*offset*dt,
+          count-1-i,count,offset,0];
+      });
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      // Composite the receding gas behind the exposed silhouette before
+      // accumulating the shell. A hard centre-depth cut clips the hot rim.
+      const toEye=camera.map((v,i)=>v-a[i]);
+      const behind=row=>row[11]>=5 && (row[0]-a[0])*toEye[0]+(row[1]-a[1])*toEye[1]+(row[2]-a[2])*toEye[2]<=0;
+      drawBatch(volumes.filter(behind),puff);
+      foreground=volumes.filter(row=>!behind(row));
+      drawBatch(samples,mesh);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      // Retain the in-focus shell depth for the wake and loose slag.
+      gl.colorMask(false,false,false,false);
+    }
     drawBatch([geometry[0]],mesh);
+    if(shutter)gl.colorMask(true,true,true,true);
     drawBatch(geometry.slice(1),fleck);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    drawBatch(volumes.filter(row=>row[11]!==3),puff);
+    drawBatch(foreground.filter(row=>row[11]!==3),puff);
     drawBatch(volumes.filter(row=>row[11]===3),fleck);
     gl.blendFunc(gl.ONE,gl.ZERO);
     gl.depthMask(true);

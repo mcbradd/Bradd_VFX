@@ -51,6 +51,13 @@ with sync_playwright() as p:
      }
      return times
    }
+   // Warm the active material variants before comparing exact pixels.
+   // Keep startup, cold draws and interactive playback separate in reports.
+   window.warm=async()=>{
+     for(let i=165;i<189;i++)capture(i,0,0,0,.65,{},false)
+     gl.finish()
+     await new Promise(resolve=>setTimeout(resolve,1300))
+   }
    capture(0,0,0,0,.65,{},false)
    return {renderer:gl.getParameter(dev.UNMASKED_RENDERER_WEBGL),webgl:gl.getParameter(gl.VERSION),browser:navigator.userAgent}
  }"""
@@ -58,6 +65,8 @@ with sync_playwright() as p:
  info=page.evaluate(setup,settings)
  info['startup']=time.monotonic()-began
  print(info,flush=True)
+ if args.views or args.verify_break:
+    page.evaluate('warm()')
  def draw(name,*arg):
     result=page.evaluate('(a)=>capture(...a)',arg)
     (out/(name+'.png')).write_bytes(base64.b64decode(result))
@@ -105,6 +114,7 @@ with sync_playwright() as p:
     page.route('**/ashfall/hatch.js*',hold_pane)
     page.reload()
     page.evaluate(setup,settings)
+    page.evaluate('warm()')
     if not intercepted:
         errors.append('Unable to hold pane intact. Check the hatch imports and age expression.')
     changes={}

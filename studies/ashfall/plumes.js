@@ -33,6 +33,7 @@ float turb(vec3 q){
  return .49*n(q)+.28*n(q*2.1)+.14*n(q*4.47)+.07*n(q*9.3)+.02*n(q*18.8);
 }
 void main(){
+ if(view()==1)discard;
  vec3 v=normalize(cameraPoint(anchored(location)));
  vec3 ray=vec3(dot(v,turnCamera(vec3(1,0,0))),dot(v,turnCamera(vec3(0,1,0))),dot(v,turnCamera(vec3(0,0,1))));
  vec3 p=location-origin;

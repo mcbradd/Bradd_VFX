@@ -1,19 +1,20 @@
+import {prepareAir} from './ashfall/air.js?v=64503'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64501'
-import {runtime} from './ashfall/runtime.js?v=6408'
-import {createPerformer} from './ashfall/performer.js?v=64501'
-import {createValley} from './ashfall/valley.js?v=64502'
-import {createHatch} from './ashfall/hatch.js?v=64501'
+import {runtime} from './ashfall/runtime.js?v=64503'
+import {createPerformer} from './ashfall/performer.js?v=64503'
+import {createValley} from './ashfall/valley.js?v=64503'
+import {createHatch} from './ashfall/hatch.js?v=64503'
 import {createVent} from './ashfall/vent.js?v=64501'
-import {createMeteor} from './ashfall/meteor.js?v=64502'
+import {createMeteor} from './ashfall/meteor.js?v=64503'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
  // The loader observes context loss locally. Check the field once at the join.
  const tracking=fetch(new URL('./ashfall/pose.json?v=1',import.meta.url)).then(r=>r.json())
  const meshes=beginMeshes(gl,field)
- const [valley,vent,performer,hatch,meteor]=await Promise.all([
-   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api,meshes),createMeteor(api)
+ const [valley,vent,performer,hatch,meteor,air]=await Promise.all([
+   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api,meshes),createMeteor(api),prepareAir(api,field)
  ]).finally(meshes.stop)
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
@@ -33,6 +34,7 @@ export async function createAshfall(gl,field){
    const s={frame,pass,energy,tapAge,flow:amount,wind:steering,split,pivot,
      yaw:yaw+(shot<0?x*.031:0),pitch:Math.min(1.12,Math.max(-.86,pitch+(shot<0?y*.022:0)))}
    stageSpace(s,poses[frame])
+   air.begin(s,performer)
    api.begin(s)
    valley(s)
    vent(s)
@@ -40,10 +42,11 @@ export async function createAshfall(gl,field){
    hatch(s,true,performer)
    meteor(s)
    hatch.spray(s)
+   air.draw(s)
    gl.bindVertexArray(null)
    gl.activeTexture(gl.TEXTURE0)
    gl.disable(gl.DEPTH_TEST)
-   resolve(s)
+   resolve(s,air)
  }
 }
 
@@ -56,13 +59,45 @@ void main(){
  vec2 a=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(a*2.-1.,0.,1.);
 }`,`
-uniform sampler2D image;
+uniform highp sampler2D image,mist;
+uniform highp sampler2D depth;
+vec3 veil(vec2 uv,vec3 color){
+ float z=.03/max(.0002,1.0002-texelFetch(depth,ivec2(gl_FragCoord.xy),0).r);
+ float guide=z/(z+4.);
+ // Recover the lower-resolution line integral along the nearest
+ // depth-matched ray. Preserve the dark helmet and narrow lab edges.
+ vec2 dims=vec2(textureSize(mist,0));
+ vec2 t=uv*dims-.5, f=fract(t);
+ vec3 total=vec3(0.);
+ float weight=0.;
+ for(int i=0;i<4;i++){
+   vec2 side=vec2(i&1,i>>1);
+   vec4 c=texelFetch(mist,ivec2(clamp(floor(t)+side,vec2(0.),dims-1.)),0);
+   vec2 k=mix(1.-f,f,side);
+   float gap=guide-c.b;
+   float w=(k.x*k.y+.002)/(1.+2048.*gap*gap);
+   total+=c.rga*w;
+   weight+=w;
+ }
+ vec3 integral=total/max(.08,weight);
+ vec3 scatter=vec3(.185,.127,.101)*integral.x+vec3(.449,.177,.059)*integral.y;
+ scatter+=vec3(.69,.236,.046)*integral.z;
+ // The scene color has already passed through a display shoulder.
+ // Approximate over-range emission through the dust, preserving the
+ // bright jet as well as occlusion from opaque ash in front of it.
+ float fire=smoothstep(.64,.98,color.r)*smoothstep(.23,.53,color.g);
+ float white=smoothstep(.58,.97,color.g);
+ float luminous=.89*max(fire,white);
+ color+=vec3(.124,.23,.034)*0.84*fire*integral.z*(1.-color);
+ return mix(color*(1.-integral.x)+scatter,color,luminous);
+}
 uniform sampler3D air;
 out vec4 pixel;
 float luma(vec3 c){return dot(c,vec3(.36,.54,.10));}
 void main(){
  vec2 stepUV=1./resolution, uv=gl_FragCoord.xy*stepUV;
  vec3 center=texture(image,uv).rgb;
+ if(pass==2){pixel=vec4(veil(uv,center),1.);return;}
  if(view()!=0 || (pass==3 && gl_FragCoord.x<split*resolution.x+2.5)){pixel=vec4(center,1.);return;}
  vec2 halfPixel=stepUV*mix(.49,.81,smoothstep(310.,704.,resolution.y));
  vec3 a=texture(image,uv-halfPixel).rgb;
@@ -122,33 +157,34 @@ void main(){
  outColor+=shadows*(vec3(.013,.007,.001)+close*vec3(.015,.005,.001));
  outColor-=shoulder*vec3(.041,.025,.012);
  outColor+=vec3(.022,.01,.002)*close*smoothstep(.17,.29,level)*(1.-smoothstep(.51,.76,level));
- pixel=vec4(outColor,1.);
+ pixel=vec4(veil(uv,outColor),1.);
 }`)
- // The gallery requests an opaque canvas. Use RGB8 so this copy
- // never needs an alpha channel from the default framebuffer.
- let air
- api.afterLinks(()=>{air=gl.getUniformLocation(p,'air')})
- const map=gl.createTexture()
- gl.bindTexture(gl.TEXTURE_2D,map)
- for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR)
- for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)
- gl.bindTexture(gl.TEXTURE_2D,null)
- let w=0,h=0
- return s=>{
-   if((s.pass!==0&&s.pass!==3)||!gl.drawingBufferWidth||!gl.drawingBufferHeight)return
+ // The atmosphere shares the scene's color and real perspective
+ // depth. Reuse both attachments instead of copying the canvas.
+ let noise,scatter,distance
+ api.afterLinks(()=>{
+   noise=gl.getUniformLocation(p,'air')
+   scatter=gl.getUniformLocation(p,'mist')
+   distance=gl.getUniformLocation(p,'depth')
+ })
+ return (s,air)=>{
+   if(!s.surface)return
    bind(p,s)
    gl.activeTexture(gl.TEXTURE2)
    gl.bindTexture(gl.TEXTURE_3D,field)
-   gl.uniform1i(air,2)
+   gl.uniform1i(noise,2)
+   gl.activeTexture(gl.TEXTURE1)
+   gl.bindTexture(gl.TEXTURE_2D,air.mist)
+   gl.uniform1i(scatter,1)
+   gl.activeTexture(gl.TEXTURE3)
+   gl.bindTexture(gl.TEXTURE_2D,air.depth)
+   gl.uniform1i(distance,3)
    gl.activeTexture(gl.TEXTURE0)
-   gl.bindTexture(gl.TEXTURE_2D,map)
-   if(w!==gl.drawingBufferWidth||h!==gl.drawingBufferHeight){
-     w=gl.drawingBufferWidth
-     h=gl.drawingBufferHeight
-     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null)
-   }
-   gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h)
+   gl.bindTexture(gl.TEXTURE_2D,air.color)
    gl.drawArrays(gl.TRIANGLES,0,3)
-   gl.bindTexture(gl.TEXTURE_2D,null)
+   for(const unit of [gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
+     gl.activeTexture(unit)
+     gl.bindTexture(gl.TEXTURE_2D,null)
+   }
  }
 }

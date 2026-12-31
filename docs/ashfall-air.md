@@ -1,0 +1,53 @@
+# Ashfall | Airborne ash
+
+[Interactive shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) · [Shot measurements](ashfall-tripo.md#comparison) · [Renderer](../studies/ashfall/air.js)
+
+At frame 8 the airflow follows the suit and slides along the laboratory. Watch the boots lift dust as the astronaut steps back. At 176 the approaching stone pulls flakes along behind it. At 181 the pressure impulse scatters dust across the window. At 203 and 213 the rebound kicks up two more bursts. The cloud continues drifting while the astronaut stares at the damage.
+
+## Why bake the wind
+
+A viewer can jump from the landing to the repair without playing the intervening seconds. Store velocity and the magnitude of its curl over the 15-second take. A GPU seed identifies a sequence of finite-lived flakes. For each exposure, recover the active birth and integrate only its short life through the two stored fields. The clock, seed and emitter motion determine position, orientation and age. No previous image, CPU particle list or running fluid solver is needed. This trades bounded vertex work for predictable reverse playback.
+
+| Region | Authored field | Playback samples | Packed bytes |
+|---|---|---|---:|
+| Astronaut, lab and strike | 40 × 30 × 44, 112.5 mm spacing at 24 Hz | 20 × 15 × 22 at 12 Hz, 181 times | 1,856,441 |
+| Valley and approach | 24 × 13 × 30, 600 mm spacing | 6 Hz, 91 times | 1,014,485 |
+
+The local [boundary sampler](../tools/ashfall/ash/boundaries.mjs) follows 32 spheres on the animated suit and the 163 mm flight sphere. The [solver](../tools/ashfall/ash/bake.py) uses lab metres with positive Y down, a planar floor and an oriented laboratory boundary. Warm up for 48 steps. Advect staggered velocities, apply forces, impose solid face motion and project the fluid velocities with 88 red-black relaxation sweeps. This follows the moving boundary and pressure projection principles in [Crane, Llamas and Tariq, GPU Gems 3, chapter 30](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids).
+
+The [valley field](../tools/ashfall/ash/weather.mjs) follows both eruptions, the two molten channels and the recent flight path. Take the discrete curl of a vector potential before adding the background drift. This permits broad rolling motion without spurious sinks, following [Bridson, Hourihan and Nordenstam, Curl-Noise for Procedural Fluid Flow](https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph2007-curlnoise.pdf). Two ghost layers support the centred stencils. All implementations here are local to this project.
+
+## Runtime and limits
+
+- The first 32 bytes of each raw cache give little-endian uint32 X, Y, Z and time counts followed by float32 corner XYZ and spacing. X varies fastest. Encode velocity as three signed square-root channels about 128, with a fourth linear curl channel. Separate channel deltas over time and gzip them. [Decode](../studies/ashfall/wind-codec.js) once on load. Both compressed files total 2,870,926 bytes. The fallback raw files total 8,185,504 bytes.
+- Each snapshot occupies a brick in a WebGL2 volume. Clamp to cell centres within the brick, trilinearly sample adjacent snapshots and blend in time. Fourteen short emitter and collision tracks support subcell contacts. Drag, settling and rotation vary by seed. A particle lives at most 73 frames and takes at most 22 integration steps per draw. The stage submits 55,400 candidate seeds on fine pointers or 29,400 on coarse pointers. Age, clipping and occlusion reduce the visible count.
+- Depth-test flakes at scene resolution. Integrate suspended dust along the view ray up to the closest opaque depth, with 19 samples on fine pointers and 11 on coarse pointers. Cap the optical buffer at 652 pixels wide. Filter against depth during composition so near edges survive the upsample. The path-length and transmission approach draws on [Wronski, Volumetric Fog, SIGGRAPH 2014](https://advances.realtimerendering.com/s2014/wronski/bwronski_volumetric_fog_siggraph2014.pdf). Light leaking through hot dust is art-directed.
+- These volumes cover the playable set. Distant haze extends the apparent scale. The suit, wall, vents and rock drive the air. Flakes exert no reaction force on the rock or astronaut. Boot and impact bursts are timed impulses. There is no global planetary solve, granular pile simulation or individually simulated wake for every shard. Orbit changes the view. Manual launch retimes the same sequence. Editing the motions or boundaries requires a new bake.
+
+## Reproduce and test
+
+Use the [current take](ashfall-tripo.md#rebuild), Python 3.12.13 with NumPy 2.5.5 and Numba 0.68.1, and Node 24.16.0. Run from the Pages root. Keep review output outside the checkout. Use Chrome with Playwright, Pillow and NumPy for the image tests. Set `$site` to the served project root and `$review` to an empty output directory. When publishing changed fields, update the versioned cache URLs and gallery version together.
+
+~~~powershell
+python tools/ashfall/ash/bake.py
+node tools/ashfall/ash/weather.mjs
+node tools/ashfall/ash/pack.mjs
+python tools/ashfall/ash/bake.py --check
+node tools/ashfall/ash/weather.mjs --check
+node tools/ashfall/ash/pack.mjs --check
+node tools/ashfall/ash/check.mjs
+python tools/ashfall/ash/seek.py $review --site $site
+~~~
+
+The first three commands write checkpoints. The next three rebuilt them byte for byte. The [field checks](../tools/ashfall/ash/check.mjs) use the decoded data in lab coordinates. The [browser checks](../tools/ashfall/ash/seek.py) compare the production shader to clear-air and suspension-only controls.
+
+| Check | Result for this take |
+|---|---|
+| Projection | Mean frame RMS divergence fell from 0.21135 to 0.00150 per second at solver resolution. After spatial reduction and quantization the centred stencil reads 0.1288 per second locally and 0.0116 in the valley. Only the native projection reduced divergence by 99.29%. |
+| Reverse-order sampling | All 256 interpolated samples per field agreed exactly. |
+| Slipstream | Half a metre behind the stone, mean along-track air speed was 5.15 m/s locally over 8 samples and 1.21 m/s in the valley over 69. The same positions a second earlier and later averaged 0.37 and 0.43 m/s. Mean curl also increased in both fields. |
+| Local contacts | Boot curl rose at 44, 61, 76 and 92 compared with 12 frames earlier. Signed flow at the pane changed from −0.231 m/s at 176 to +0.386 at 182. |
+| GPU repeatability | Across 14 jump, orbit, resize and launch returns, at most 123 of 901,120 pixels differed on the test workstation. No channel changed by more than 1/255. Fail above that difference or above 0.1% changed pixels. |
+| Pass isolation | Air changed all ten sampled final images. Removing flakes alone changed all four sampled views. Three clay and three wire pairs were identical with and without air. |
+
+See [shot validation](ashfall-tripo.md#validation) for timing, camera coverage and remaining visual differences. Pointer emulation measures the correct rendering branch on the host GPU. A thermal and frame pacing test on physical mobile hardware is still needed.

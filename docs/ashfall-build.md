@@ -2,7 +2,7 @@
 
 > Historical character notes. The [Tripo workflow](ashfall-tripo.md) supersedes the former suit, skeleton and associated build steps.
 
-[Shot and source](ashfall.md) · [Operator rebuild](ashfall-take.md#rebuild) · [Current measurements](ashfall-take.md#evidence-and-open-issues) · [Player](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall)
+[Shot and source](ashfall.md) · [Operator rebuild](ashfall-tripo.md#rebuild) · [Current measurements](ashfall-tripo.md#comparison) · [Player](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall)
 
 Use the supplied film as the sole visual and sound reference. Keep the source, decoded frames, model caches and diagnostics outside the public checkout. Fit the camera, contact targets, scale and timing from the film. Build missing surfaces in 3D. Never project footage onto the scene or substitute a second model for inspection.
 
@@ -16,15 +16,16 @@ Use the supplied film as the sole visual and sound reference. Keep the source, d
 | Operator | [Skinned suit](../studies/ashfall/performer.js) with a shared pose for shadows and visible surfaces. |
 | Laboratory | [Fixed exterior](ashfall-habitat.md) and [window assembly](ashfall-hatch.md), with distinct intact and cut geometry. |
 | Flight and debris | [The stone, wake and impact](ashfall-flight.md) precede the glass spray. A manual launch starts at frame 111 and breaks the pane at 181. |
+| Air | [Two baked velocity fields](ashfall-air.md) drive depth-tested flakes, localized ejecta, drifting suspension and heat-lit scatter. |
 
 <a id="indexed-suit-transport"></a>
 <a id="two-channel-field-assets"></a>
 
-The [final color pass](../studies/ashfall.js) reads the current opaque color buffer once into a reusable RGB8 texture. A short filter follows the direction of high-contrast edges. Four wider samples preserve local contrast on fine details and scatter light from strong warm sources. A small exposure adjustment eases out over the pullback. The pass uses no frame history. Its radius decreases on short viewports. The clay, wire and isolated effects bypass this step, including the clay side of the split. Test a resize and a reverse seek after changing it.
+The [final color pass](../studies/ashfall.js) reads the current RGBA8 scene color, 24-bit depth and reduced-resolution optical layer. It combines near and distant suspension with depth-aware filtering, keeping the brightest portions of the eruptions visible through haze. A short filter follows the direction of high-contrast edges. Four wider samples preserve local contrast on fine details and scatter light from strong warm sources. A small exposure adjustment eases out over the pullback. The pass uses no frame history. Its radius decreases on short viewports. The clay, wire and isolated effects bypass this step, including the clay side of the split. Test a resize and a reverse seek after changing it.
 
 ## Assets and revisions
 
-The historical suit and image registration packages are retired. For character work follow the [current export sequence](ashfall-take.md#rebuild). [The operator loader](../studies/ashfall/operator-buffer.js) reads `operator.geo` and `operator.maps` with `astronaut.glb` as fallback. The inspector also uses `operator.loops`. After a take export, [pack_take.py](../tools/ashfall/pack_take.py) regenerates `take.atk` and updates the motion digests in `performer.js`. Keep `take.bin` for fallback.
+The historical suit and image registration packages are retired. For character work follow the [current export sequence](ashfall-tripo.md#rebuild). [The operator loader](../studies/ashfall/operator-buffer.js) reads `operator.geo` and `operator.maps` with `astronaut.glb` as fallback. The inspector also uses `operator.loops`. After a take export, [pack_take.py](../tools/ashfall/pack_take.py) regenerates `take.atk` and updates the motion digests in `performer.js`. Keep `take.bin` for fallback.
 
 Update changed asset URLs and their importing modules through the stage and gallery. Check inspector and worker imports too. [The gallery packer](../tools/pack-gallery.py) verifies the motion digests and refreshes inline code. Run from the Pages checkout root.
 

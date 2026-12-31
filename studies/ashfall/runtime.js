@@ -120,8 +120,8 @@ export function runtime(gl,field,inspector=false){
    gl.bindTexture(gl.TEXTURE_2D,null)
    return map
  }
- function begin(){
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ function begin(s){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,s?.surface||null)
    gl.bindVertexArray(null)
    gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
    gl.disable(gl.CULL_FACE)

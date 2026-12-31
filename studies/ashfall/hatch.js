@@ -141,8 +141,8 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  // where the glass has powdered and settled after the impact.
  vein*=mix(1.,.16,smoothstep(.0,15.,since));
  vec3 color=vec3(.218,.115,.074)+vec3(.036,.025,.021)*sky;
- color+=vec3(.53,.249,.118)*haze*(.55+.32*ash);
- color+=vec3(1.028,.412,.116)*vein*(.23+.77*clinker)*(.44+.54*energy);
+ color+=vec3(.606,.285,.134)*haze*(.55+.32*ash);
+ color+=vec3(1.24,.478,.128)*vein*(.23+.77*clinker)*(.44+.54*energy);
  color+=vec3(.09,.065,.047)*ash*clinker+vec3(.26,.16,.089)*fresnel;
  // Reflection of the inner reveal is visible behind the soot stains.
  float top=uv.y-212.-.57*(uv.x-133.);
@@ -486,7 +486,7 @@ void main(){
        rgb*=1.-.31*exp(-abs(lip-5.)*.9);
        rgb+=gilt*.26*exp(-abs(x-126.)*.93);
        float land=smoothstep(121.,126.,x)*(1.-smoothstep(128.,132.,x));
-       rgb+=gilt*.13*land;
+       rgb+=gilt*.21*land;
        rgb*=1.-.14*smoothstep(230.,255.,x)*smoothstep(22.,47.,top);
        if(x>249.){
          float socket=length(vec2(x-255.,mod(y-309.,127.)-63.));
@@ -508,14 +508,14 @@ void main(){
        rgb+=chrome*(.14*exp(-abs(rim-2.)*.82)+.23*exp(-abs(bottom-12.)*1.12));
        rgb*=.87+.11*stain+.045*shine;
        rgb*=1.-.42*exp(-abs(top-17.)*.31);
-       rgb+=gilt*(.16*sides+.18*crown*exp(-abs(top-6.)*.152));
+       rgb+=gilt*(.24*sides+.22*crown*exp(-abs(top-6.)*.152));
        rgb+=chrome*.077*smoothstep(321.,574.,y)*smoothstep(237.,248.,x);
        rgb+=gilt*.27*exp(-abs(top-9.)*.16)*exp(-abs(x-198.)*.022);
        rgb*=1.-.34*crown*smoothstep(221.,251.,x);
        rgb*=.82+.23*roll;
        rgb*=1.-.15*smoothstep(230.,248.,x)*smoothstep(17.,49.,top)*smoothstep(24.,56.,bottom);
        rgb*=1.-.3*(1.-smoothstep(136.,141.,x));
-       rgb+=gilt*(.27*roll+.17*exp(-abs(shoulder-4.)*.67));
+       rgb+=gilt*(.34*roll+.19*exp(-abs(shoulder-4.)*.67));
        // Recessed pressure seal bears against the far return.
        float inside=smoothstep(225.,241.,x)*smoothstep(21.,37.,top)*smoothstep(22.,43.,bottom);
        rgb*=1.-.14*inside;
@@ -589,7 +589,7 @@ void main(){
        float lit=smoothstep(-2.,17.,head);
        float foot=1.-smoothstep(.5,2.,abs(sill));
        rgb+=vec3(.429,.293,.219)*(.91+.12*stain)*(.31+.69*lit+.38*foot);
-       rgb+=vec3(.392,.172,.061)*(1.-smoothstep(133.,137.,x));
+       rgb+=vec3(.49,.226,.09)*(1.-smoothstep(133.,137.,x));
        rgb*=1.-.44*exp(-abs(x-237.)*.85)*smoothstep(.029,.037,depth);
      }
      // Bronze reveals pick up a soft return from the inside of
@@ -618,8 +618,8 @@ void main(){
        rgb+=vec3(.251,.127,.066)*streak*(.7+.52*stain);
      }
      if(x>100.&&x<131.){
-       rgb+=vec3(.385,.246,.174)*(1.-smoothstep(.021,.071,depth));
-       rgb+=vec3(.23,.16,.115)*exp(-abs(depth-.009)*511.);
+       rgb+=vec3(.439,.269,.184)*(1.-smoothstep(.021,.071,depth));
+       rgb+=vec3(.32,.20,.13)*exp(-abs(depth-.009)*511.);
      }
    }
  }
@@ -644,6 +644,9 @@ void main(){
  if(part==1){
    float film=1.-smoothstep(.05,.22,abs(r.y));
    rgb=mix(rgb,vec3(.341,.187,.113)*(.83+.27*stain),.21*film);
+   // The reflection rolls off on the face turned away from the open sky.
+   float skyReturn=1.-smoothstep(.07,.19,abs(r.y));
+   rgb*=.94+.09*skyReturn;
  }
  if(part==4)rgb*=.73;
  if(part==5)rgb*=1.-.25*smoothstep(3.,20.,since);
