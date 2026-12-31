@@ -43,6 +43,10 @@ def palm(j,k):
     out=unit(np.cross(up,index))
     return np.stack([out,up,np.cross(out,up)],axis=1)
 
+# Degrees of additional flexion and abduction during the hold.
+BRACE={'Index':(7.2,0.22),'Middle':(7.6,0.6),'Ring':(8.4,-0.45),'Pinky':(8.5,-2.24)}
+PRESS={'Index':(15.3,1.725),'Middle':(15.3,.575),'Ring':(15.3,-.575),'Pinky':(15.3,-1.725)}
+
 def motion(suit,names,parents,joints,bones,weights):
     take=dict(np.load(HERE/'blocking.npz'))
     # Sample the same trajectory as WebGL, converting lab metres to
@@ -149,6 +153,19 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             # filmed withdrawal using the native forearm length.
             # Different grips at the raised seam and the recessed pane.
             gripOffset=(U*8.3-3.2*Y+42.4*N if s>0 else U*10-25*Y+43.4*N)
+            if s>0:
+                # Rock the wrist down the reveal. Press with the middle
+                # pads, then ease away along the surface normal.
+                load=1-ramp(frame,17,29)
+                lower=8.-10*ramp(frame,1,12)-9*ramp(frame,11,17)-10*ramp(frame,17,20)
+                clear=26*ramp(frame,16,20)*load
+                gripOffset+=load*(-8*U+11.7*N+Y*lower)+clear*N
+            else:
+                # The raised hand rolls off the glass first. Draw the wrist
+                # back toward the shoulder before the reaching arm lowers.
+                load=1-ramp(frame,15,29)
+                lift=ramp(frame,11,19)
+                gripOffset+=load*(6.6*U-7*Y+10.3*N+lift*(66*N+37*Y))
             wrist+=(pos(prefix+'hand')-wrist+gripOffset)*seat
             elbow,wrist=bend(base,wrist,pole+chest@(s*X*23-Y*(21+44*seat)),np.linalg.norm(u),np.linalg.norm(v))
             upper=rot(prefix+'upper')@align(u,-Y)
@@ -161,6 +178,11 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             hand=rot(prefix+'hand')@palm(joints,k).T
             twist=[-12.2,1.56,-4.03] if s>0 else [4.21,-1.13,6.71]
             hand=Rotation.from_rotvec(np.radians(twist)*seat).as_matrix()@hand
+            if s>0:
+                roll=.5*U-.65*Y+.47*N
+            else:
+                roll=-2.46*U+4.16*Y-5.7*N
+            hand=Rotation.from_rotvec(np.radians(roll)*load).as_matrix()@hand
             place('Hand',hand,wrist)
             for digit,rest in zip(['Index','Middle','Ring','Pinky','Thumb'],[4.,7.,10.,15.,5.]):
                 grip=wave(off,off+13,off+20,off+44)+.8*wave(198,226,262,310)
@@ -176,6 +198,17 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                             angle=(.45,.55,.28)[level-1]*(rest+11*grip-12*gasp)*(1-straighten)
                             angle-=(4,14,10)[level-1]*straighten
                         r=turn(hand@Z,-s*angle)@r
+                        # Cup the middle joints and draw the thumb inward.
+                        # The finger spread comes from the knuckles alone.
+                        if digit=='Thumb':
+                            cup,opposition=(17,11) if s>0 else (24,27)
+                            fold=opposition*(.48,.31,.12)[level-1]*load
+                            tilt=cup*(.72,.25,.08)[level-1]*load
+                            r=turn(hand@X,tilt)@turn(hand@Z,-fold)@r
+                        else:
+                            curl,fan=(BRACE if s>0 else PRESS)[digit]
+                            r=turn(hand@Z,-s*curl*(.45,.58,.37)[level-1]*load)@r
+                            if level==1:r=turn(hand@X,fan*load)@r
                     put(name,r,transform(out[parent],loc(name)))
         frames.append(out)
     return np.asarray(frames)

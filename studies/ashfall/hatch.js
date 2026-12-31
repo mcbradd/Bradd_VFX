@@ -67,6 +67,13 @@ void main(){
    cut.x-=inset*exit*(2.2*shoulderChip+1.17*exp(-abs(uv.y-400.)*.033));
    cut.x-=inset*left*1.1*exp(-abs(uv.y-450.)*.062);
    cut.y-=inset*1.7*exp(-abs(uv.y-320.)*.119-abs(uv.x-171.)*.17);
+   // Small teeth remain on the leading shoulder and inner lip.
+   float notchLoss=exp(-abs(uv.y-340.)*.18);
+   float trailing=exp(-abs(uv.y-496.)*.04);
+   cut.x-=inset*left*(1.8*notchLoss+1.35*trailing);
+   cut.x+=inset*exit*(1.35*exp(-abs(uv.y-376.)*.1)-1.1*exp(-abs(uv.y-402.)*.09));
+   cut.x-=inset*smoothstep(180.,194.,uv.x)*(1.-smoothstep(324.,345.,uv.y))*1.55;
+   cut.y+=inset*1.2*exp(-abs(uv.y-309.)*.16-abs(uv.x-182.)*.12);
    world=surface(cut,point.z*.001);
  }
  if(part>=9&&part<=12){
@@ -475,6 +482,22 @@ void main(){
      float chipped=smoothstep(.36,.68,fall)*mound;
      ledge+=vec3(.65,.59,.54)*(chipped-.25*mound+.36*mound*flakes);
      rgb=mix(rgb,ledge,bed*.76*smoothstep(6.,29.,since));
+     // Powder scattered from the lower fracture catches the warm sky.
+     float chips=exp(-abs(uv.y-532.)*.045);
+     float settle=smoothstep(49.,101.,since);
+     float crownLight=1.-smoothstep(302.,356.,uv.y);
+     float warm=exp(-abs(uv.y-427.)*.026);
+     float edgeShade=1.-smoothstep(3.,14.,distanceToLip);
+     rgb+=vec3(.088,.058,.028)*crownLight*settle;
+     rgb+=vec3(.048,.035,.023)*warm*settle*edgeShade;
+     // The bright layer of grit catches the grazing light between cuts.
+     float roughness=grain(vec3(uv*vec2(.48,.74),4.));
+     rgb+=vec3(.106,.085,.067)*settle*chips*(.4+.6*roughness);
+     rgb+=vec3(.072,.043,.022)*settle*smoothstep(196.,211.,uv.x)*warm;
+     rgb*=1.-.16*exp(-abs(uv.x-225.)*.17)*smoothstep(511.,565.,uv.y);
+     float powderLight=(.35+.65*powder)*(.55+.45*pits);
+     rgb+=vec3(.08,.052,.031)*powderLight*chips*settle;
+     rgb*=1.-.19*smoothstep(559.,599.,uv.y)*(1.-bed);
      rgb=max(rgb,vec3(.235,.128,.075)*(1.-smoothstep(2.,9.,distanceToLip)));
    }
    // The deeper rims catch less light behind the first fractured pane.
@@ -497,6 +520,7 @@ void main(){
    rgb+=vec3(.019,.014,.011)*stain;
    // The backstop is in the shadow of the upper torn lip.
    rgb*=.94+.06*smoothstep(347.,418.,uv.y);
+   rgb+=vec3(.009,.002,.001)*smoothstep(-9.,6.,x)*smoothstep(33.,80.,since);
  }else if(part==5){
    // Three exposed cross-sections, with dark interlayers and bright
    // crushed facets at the front edge of each lamination.
@@ -517,6 +541,10 @@ void main(){
    // than the cut interior, particularly where the chips collect.
    rgb*=1.+.09*smoothstep(493.,519.,uv.y);
    if(front>38.)rgb*=.72;
+   float settled=smoothstep(41.,92.,since);
+   float glisten=(.44+.56*chip)*(.55+.45*facet);
+   rgb+=vec3(.115,.081,.053)*glisten*settled;
+   rgb+=vec3(.051,.039,.028)*(.58+.42*facet)*(1.-smoothstep(321.,369.,uv.y))*settled;
  }else if(part>=14){
    float direct=max(0.,dot(n,normalize(vec3(.83,-.54,-.18))));
    float glint=pow(max(0.,dot(r,normalize(vec3(.65,-.35,-.67)))),9.);
@@ -886,6 +914,11 @@ void main(){
    rgb*=mix(vec3(.85,.8,.79),vec3(1.23,1.2,1.16),skyLine);
  }
  if(part==5)rgb*=1.-.25*smoothstep(3.,20.,since);
+ if(part==10&&since>=0.){
+   // The inner mounting flange falls into the shadow of the torn lip.
+   float inner=smoothstep(221.,228.,uv.x)*(1.-smoothstep(236.,243.,uv.x));
+   rgb*=1.-.46*inner;
+ }
  if(part!=1&&part!=2&&part!=5)rgb*=vec3(.73,.77,.84);
  if(frame<30.){
    vec3 point=world-anchor;

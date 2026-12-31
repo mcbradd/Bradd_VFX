@@ -386,7 +386,7 @@ void main(){
 }`
 
 async function getWind(file){
- const version=file==='ash'?4:3
+ const version=file==='ash'?5:3
  // Native gzip streams on modern browsers. A prepacked file has its own
  // suffix so a CDN does not mistake it for an HTTP content encoding.
  if(typeof DecompressionStream==='function'){

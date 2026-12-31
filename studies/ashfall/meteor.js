@@ -1,4 +1,4 @@
-import {createColumn} from './column.js?v=64508';
+import {createColumn} from './column.js?v=64509';
 import {clastVertex,clastSurface} from './clast.js?v=64508';
 import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
 

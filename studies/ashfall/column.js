@@ -76,8 +76,14 @@ void main(){
      // Scattered furnace light rims the billows while their cooler
      // interiors stay dark. The light falls off into the sky.
      float rim=1.-smoothstep(.012,.37,envelope+.054*eddy);
+     float flank=dot(r,vec3(.37,-.82,-.23));
+     float shaft=smoothstep(3.5,8.,a);
+     float entrained=smoothstep(.17,.77,flank+.31*fold+.53*ribs.y);
+     vec3 cool=vec3(.071,.032,.021)*(.7+.26*fold+.22*eddy);
+     cool+=vec3(.51,.31,.235)*rim*(.34+.49*entrained+.22*eddy);
+     smoke=mix(smoke,cool,.82*shaft*smoothstep(143.,162.,frame));
      smoke=mix(smoke,vec3(.028,.016,.014),.72*spread*shield);
-     smoke+=spread*vec3(.159,.104,.082)*rim*(.71+.32*eddy+.29*fold);
+     smoke+=spread*vec3(.159,.104,.082)*rim*(.71+.32*eddy+.29*fold)*(1.-.84*shaft*smoothstep(143.,162.,frame));
    }
    float furnace=1.-smoothstep(119.,147.,frame);
    float plumeHeat=kind==0?1.-smoothstep(177.,182.,frame):
@@ -233,7 +239,11 @@ export function createColumn(api,field){
        q[1]+=swell*(.047+.031*sin(born*.46+age*.052))
        const radius=.257+.099*Math.min(1,age*.14)+.0041*age+curl*(.046*sin(born*.49)+.022*cos(born*.83))
          +swell*(.054*sin(born*1.12+.085*age)+.026*cos(born*.76))
-       arc.push([q,radius,age])
+       // Older parcels rise unevenly as the column bends into the descent.
+       const lag=Math.min(1,Math.max(0,(f-137)/19))*Math.min(1,Math.max(0,(age-6)/6))
+       const curlPhase=sin(1.15*born+.09*age)
+       q[1]-=lag*(.114+.104*curlPhase)
+       arc.push([q,radius*(1-lag*(.18-.13*curlPhase)),age])
      }
      tube(arc,0)
    }

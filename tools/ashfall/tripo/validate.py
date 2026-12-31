@@ -1,7 +1,20 @@
 """Compare the published GLB and browser palette on every native frame."""
 from inputs import np, Rotation, HERE, sys, Path, Suit, read_glb
 from build import TARGET
-import json
+import json,subprocess
+
+def projectiles():
+    """Use actual launch and fragment paths, in lab metres, positive Y down."""
+    query="""import {flightPoint,radius,gravity,impactPoint} from './flight-world.js'
+import {pieces,position} from './spall.js'
+const fragments=pieces()
+const radii=fragments.map(p=>Math.max(...p.tris.flatMap(t=>t.corners.map(v=>Math.hypot(...v)))))
+const row=f=>[
+    ...(f<=181 ? [[...flightPoint([0,0,0],f),radius]]:[]),
+    ...(f>=181 ? fragments.map((p,id)=>[...position(impactPoint,gravity,id,f),radii[id]]) : [])
+]
+console.log(JSON.stringify(Array.from({length:361},(_,f)=>f<111?[]:row(f))))"""
+    return json.loads(subprocess.check_output(['node','--input-type=module','-e',query],cwd=TARGET))
 
 def validate(low):
     suit=Suit(low)
@@ -54,20 +67,41 @@ def validate(low):
     rest=length(suit.points)
     peak=np.zeros(len(rest))
     holds={}
+    releases={}
+    spheres=projectiles()
+    closest={}
+    assert len(spheres)==361 and len(spheres[181])==11
+    # Compare every posed vertex to conservative bounding spheres for
+    # the solid pieces. The thin liquid film and glass are separate.
+    def check_sphere(frame,kind,p,sphere):
+        center=np.array(sphere[:3])*[1000,-1000,-1000]
+        q=p-center
+        gap=float(np.sqrt(np.einsum('ij,ij->i',q,q).min())-1000*sphere[3])
+        assert gap>0,(kind,frame,gap)
+        closest[kind]=min(closest.get(kind,(np.inf,0)),(gap,frame))
     for frame,matrix in enumerate(stream):
         v=np.einsum('ij,ijkl->ikl',weights,matrix[ids])
         p=np.einsum('ijk,ik->ij',v[:,:3,:3],suit.points)+1000*v[:,:3,3]
         peak=np.maximum(peak,length(p)-rest)
+        for i,sphere in enumerate(spheres[frame]):
+            kind='incoming' if frame<=181 and i==0 else 'fragments'
+            check_sphere(frame,kind,p,sphere)
         for hand,off in [('LeftHand',16),('RightHand',11)]:
-            if frame>off:continue
+            if frame>off+5:continue
             mask=np.array([hand in names[i] for i in ids[:,0]])
             gap,zone=clearance(h,section(p[mask]))
             gap[zone==1]-=seat(frame)
-            holds.setdefault(hand,[]).append(float(gap.min()))
+            closest_pad=float(gap.min())
+            assert np.isfinite(closest_pad)
+            if frame<=off:holds.setdefault(hand,[]).append(closest_pad)
+            if frame>=off:releases.setdefault(hand,[]).append(closest_pad)
+    for hand,path in releases.items():
+        assert len(path)==6 and min(np.diff(path))>0,(hand,path)
     for gaps in holds.values():assert min(gaps)>-3 and max(gaps)<4,gaps
     # Catch broken geodesic assignments such as a holster that follows the hand.
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
+        projectile_clearance_mm_frame=closest,release_mm=releases,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))
 

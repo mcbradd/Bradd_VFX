@@ -1,5 +1,5 @@
 import {flightPoint} from './flight-world.js?v=64508'
-import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64501'
+import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64509'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -333,6 +333,14 @@ void main(){
    lit+=vec3(.33,.164,.069)*rimLight*ao*(.25+.75*shade)*(1.-.74*reveal);
    lit+=vec3(.089,.057,.043)*polish*ao*pow(max(0.,dot(reflectRay,normalize(skyDir))),24.)*(1.-.89*overhead);
    lit+=vec3(.19,.084,.039)*polish*ao*pow(max(0.,dot(reflectRay,normalize(key))),48.)*shade;
+   // Warm light from the bevel along the seal reaches the backs
+   // of the fingers. The fabric catches a broader, cooler sky return.
+   float glove=smoothstep(.31,.47,abs(rest.x))*(1.-smoothstep(1.03,1.32,-rest.y));
+   float close=glove*(1.-smoothstep(.27,.98,distanceToWall));
+   float uplight=clamp(.48-.52*n.y-.17*n.x,.0,1.);
+   float trimLight=pow(max(0.,dot(reflectRay,normalize(vec3(-.32,-.68,-.64)))),13.);
+   lit+=close*ao*0.64*(vec3(.135,.079,.047)*polish*trimLight+
+       (.34+.74*uplight)*(vec3(.010,.008,.0066)+vec3(.055,.043,.035)*base));
    // The ash cloud scatters the setting sun back into the shaded side
    // of the suit. Diffuse return reaches the folds between the plates.
    float haze=.34+.66*up;
@@ -389,6 +397,14 @@ void main(){
    float glint=pow(1.-facing,3.)*smoothstep(.33,.87,dot(n,normalize(rim)));
    c+=vec3(.53,.31,.14)*glint*ao*shade*(1.-.64*flex);
    c*=mix(vec3(.83,.84,.89),vec3(1.),smoothstep(.31,.68,c.r));
+   // Low sun over the far bevel. Suppress the reflection in the
+   // gaps between plates and carry it with the raised forearm.
+   float bracer=smoothstep(.25,.37,abs(rest.x));
+   float falloff=bracer*(1.-smoothstep(.34,.91,wall));
+   float gleam=clamp(.36-.58*n.y+.33*n.z,.0,1.);
+   float raised=smoothstep(1.39,1.60,-local.y);
+   c+=vec3(.59,.343,.138)*raised*falloff*ao*pow(gleam,4.);
+   c+=vec3(.055,.043,.035)*falloff*ao*plate*gleam;
    c/=1.+.13*max(vec3(0.),c-.53);
  }
  if(visor>.001){
@@ -434,9 +450,9 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='5c931ddc7b91de31149c0e7bf0844ce8fb4a360d679b78fd0c147949cdab091c',takePackedSHA='8b152c6528dcbae1e3f788d985f67fa399055da65c1680afcc9be4dd9e048b2c'
-const takeBytes=1755904,takePayload=927330,takeWire=484409
-const takeRows=361,takeColumns=640
+const takeSHA='dc6c6f35fc05032bbd876cb07bbd4865577d35aec4ffd1a7c2ff45c32ba2e3f7',takePackedSHA='964d151025a7cd98d8f0404236c04a1708e9d0184e3fd8f11b4c2428027ab372'
+const takeBytes=1755904,takePayload=1057290,takeWire=495099
+const takeRows=361,takeColumns=730
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
 function restoreTake(data){
