@@ -65,12 +65,14 @@ def control_air(route, control):
     route.fulfill(response=response, body=source)
 
 
-def page_for(browser, site, errors, control=None):
+def page_for(browser, site, errors, control=None, *, hatch_control=None):
     page = browser.new_page(viewport={"width": 1440, "height": 920}, reduced_motion="reduce")
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if not r.ok else None)
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
+    if hatch_control:
+        page.route("**/ashfall/hatch.js*", hatch_control)
     if control:
         page.route("**/ashfall/air.js*", lambda route: control_air(route, control))
     page.goto(site.rstrip("/") + "/studies/site.css")

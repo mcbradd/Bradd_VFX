@@ -412,3 +412,13 @@ Run `python tools/ashfall/tripo/stance.py <previous-take.bin>` and `node tools/a
 
 The full-take arc includes the overhead turn. Check the collar, shoulder clearance and hose from the back as well as the visor silhouette. The first 151 pose samples and every hip, leg, foot, knee guard and toe transform matched the previous palette. The six measured sole holds had zero displacement. The tests use an estimated eye point inside the helmet.
 The 361-frame native RGB mean error against the original moved from 9.545 to 9.554 percent. The early glove mask and release frame still differ from the original due to the later installation reference.
+
+### Glove loading through the latch
+
+At the seated pose project the line from the wrist to the middle fingertip into the plane of the pane. Measure from the leftward rail direction toward vertical. The brace moved from +3.72 to -7.26 degrees, the pressing hand from 71.34 to 79.34 degrees. The lower wrist moved 9 mm toward the edge and 10 mm up. Each finger has its own curl and spread to stay on the narrow rail. The thumb lands on the glass. The upper glove remains spread on the glass through 33. The lower glove holds through 36.
+
+Run stance.py against the preceding take.bin and validate.py against the source GLB. Relative to fff130f, maximum wrist flexion during the release interval changed from 52.75 to 50.16 degrees on the left and from 49.08 to 53.29 degrees on the right. The largest measured gap at a pad was 0.572 mm. Maximum measured slip was under 0.001 mm. No leg or pelvis transforms changed.
+
+Use a local server with the same base path as Pages. Run `python tools/ashfall/tripo/check_contact.py http://127.0.0.1:8289/Bradd_VFX/ <capture-folder>` in the browser test environment. This compares two renders with the same palette. Only the glove occlusion and reflection are disabled in the control. Check that the shadows remain through the latch, separate with the fingers and disappear by 54. Seeking back to 36 must produce identical pixels. Use the installer clip to judge the action and inspect the pose from both sides in orbit.
+
+The bracing patch still moves 21.6 pixels less to the left than the clip through frame 26. Against the original film across 361 frames, RGB mean error moved from 9.554 to 9.559 percent. The original glove mask and release time still disagree with the chosen installation clip.

@@ -479,7 +479,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             free=ramp(frame,release,release+19)
             # Wrist coordinates in the pane frame. The left pads load the
             # proud rail, the right glove presses the recessed view light.
-            ux,uy,depth=(-222.67,-162.07,141.7) if s>0 else (-48,6,66.72)
+            ux,uy,depth=(-231.67,-152.07,141.7) if s>0 else (-48,6,66.72)
             pivot=np.array([-1280.,1597.,940.])
             palmTarget=pivot+offset+panel@(ux*U+uy*Y+depth*N)
             lift=ramp(frame,release,release+(7 if s>0 else 9))
@@ -503,7 +503,10 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 elbow=base+turn(bendAxis,38*wave(34,47,49,62))@(elbow-base)
             # Open the rail elbow around the fixed shoulder-to-wrist axis.
             else:
-                elbow=base+turn(unit(wrist-base),8*(1-ramp(frame,33,48))+8*wave(-12,17,24,36))@(elbow-base)
+                # Roll the elbow back as the latch seats. The wrist stays
+                # aligned with the lower glove while the fingertips hold.
+                poleAngle=8*(1-ramp(frame,33,48))+8*wave(-12,17,24,36)-13*wave(18,33,35,43)
+                elbow=base+turn(unit(wrist-base),poleAngle)@(elbow-base)
             upper=rot(prefix+'upper')@align(u,-Y)
             upper=align(upper@u,elbow-base)@upper
             low=rot(prefix+'guard')@align(v,-Y)
@@ -517,7 +520,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 if s>0 else [[-.896617,.422104,.133814],[-.437369,-.891416,-.118687],[.069186,-.164943,.983874]])
             # Brace the rail with the lower cuff and turn the high
             # glove upright against the glass. Both follow panel pitch.
-            held=panel@turn(N,12 if s>0 else -9)@Rotation.from_matrix(gripBasis).as_matrix()
+            held=panel@turn(N,23 if s>0 else -17)@Rotation.from_matrix(gripBasis).as_matrix()
             # Ease the wrist into the free swing independently of the elbow.
             if s<0 and frame<60:
                 # Aim for the relaxed orientation before the elbow unwinds.
@@ -562,10 +565,12 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                             r=turn(hand@Z,-s*curl*(.45,.58,.37)[level-1]*load)@r
                             if level==1:r=turn(hand@X,fan*load)@r
                         # Flex at the MCP/PIP joints, spread at the MCP only.
-                        curlFit=((.334,-2.397,-6.413,4.919,9.616) if s>0 else
+                        curlFit=((5.4763,.2574,-6.089,7.1347,9.616) if s>0 else
                                  (5.627,-1.033,-5.005,1.147,5.45))[finger]
                         r=turn(hand@Z,-s*curlFit*(.65,.3,.05)[level-1]*load)@r
-                        if level==1:r=turn(hand@X,(-8,-2,3,10,0 if s>0 else -8)[finger]*load)@r
+                        if level==1:
+                            fanFit=(-5,-.75,2.25,5,0) if s>0 else (-8,-2,3,10,-8)
+                            r=turn(hand@X,fanFit[finger]*load)@r
                     put(name,r,transform(out[parent],loc(name)))
         frames.append(out)
     if draft:

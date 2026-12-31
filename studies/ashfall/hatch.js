@@ -111,7 +111,7 @@ void main(){
 const fragment=inputs+weathering+powder+`
 uniform float since;
 uniform sampler2D fractureMap;
-uniform vec3 handContact[13];
+uniform vec3 handContact[22];
 uniform vec4 clast;
 
 // Distance to a rounded row of finger pads in stage metres. Both
@@ -1013,34 +1013,6 @@ void main(){
    dust*=shade+.25*ridge;
    rgb=mix(rgb,dust*(.78+.36*stain+.22*grit),deposit*.91);
  }
- if(frame<45.){
-   vec3 point=world-anchor;
-   float brace=cover(point,handContact[0],handContact[1],.061);
-   float pressure=0.,mirror=0.;
-   // The reflected ray fades out within 23 cm. Skip the far glove
-   // outside the combined reach of the hand and its reflection.
-   if(part==1&&distance(point,handContact[11])<.42){
-     // The pad centres, knuckles and palm are in stage metres. Use the
-     // same eye ray as the volcanic reflection, including in free orbit.
-     vec3 thumb=handContact[10],palm=handContact[11],heel=handContact[12];
-     for(int i=2;i<10;i+=2){
-       vec3 pad=handContact[i],joint=handContact[i+1];
-       pressure=max(pressure,cover(point,pad,joint,.029));
-       mirror=max(mirror,reflectedPad(point,r,pad,joint,.016));
-     }
-     // The knuckle row merges into a single broad return in rough glass.
-     vec3 knuckles=.5*(handContact[5]+handContact[7]);
-     mirror=max(mirror,reflectedPad(point,r,knuckles,palm,.041));
-     pressure=max(pressure,.82*cover(point,palm,heel,.044));
-     pressure=max(pressure,.7*cover(point,thumb,palm,.028));
-     mirror=max(mirror,reflectedPad(point,r,palm,heel,.042));
-     mirror=max(mirror,.63*reflectedPad(point,r,thumb,palm,.019));
-   }
-   // At contact the reduced skylight and reflection overlap. Blend
-   // once to avoid a second outline along the edge of a planted pad.
-   float shade=max(.84*brace,max(.93*pressure,.71*mirror));
-   rgb*=1.-shade*(1.-smoothstep(24.,30.,frame));
- }
  // Return a narrow line of warm light on the milled edges.
  if(part==0||part==3){
    float edge=smoothstep(.26,.57,rgb.r)*(1.-smoothstep(.72,1.,rgb.r));
@@ -1099,6 +1071,27 @@ void main(){
    float stainEdge=smoothstep(210.,236.,uv.x);
    float soot=1.-smoothstep(4.,42.,since);
    rgb*=1.-(.04+.11*stainEdge+.101*soot)*(1.-smoothstep(.24,.87,fracture));
+ }
+ // Apply after the pane and rail highlights. Both hands remain on
+ // the moving assembly past the latch. Their distance to the surface
+ // drives separation, including during reverse scrubbing.
+ if(frame<54.){
+   vec3 point=world-anchor;
+   float pressure=0.,mirror=0.;
+   for(int base=0;base<22;base+=11){
+     vec3 palm=handContact[base+10];
+     vec3 delta=point-palm;
+     if(dot(delta,delta)>.46*.46)continue;
+     for(int j=0;j<10;j+=2){
+       vec3 pad=handContact[base+j],joint=handContact[base+j+1];
+       pressure=max(pressure,cover(point,pad,joint,.032));
+       if(part==1)mirror=max(mirror,reflectedPad(point,r,pad,joint,.017));
+     }
+     vec3 knuckles=.5*(handContact[base+3]+handContact[base+5]);
+     pressure=max(pressure,.88*cover(point,palm,knuckles,.062));
+     if(part==1)mirror=max(mirror,reflectedPad(point,r,knuckles,palm,.048));
+   }
+   rgb*=1.-max(.96*pressure,.81*mirror)*(1.-smoothstep(48.,54.,frame));
  }
  if(mode==2)rgb*=part==2||part==5?.84:.085;
  rgb+=flash*(part==4?.008:mode==2?1.:.09+.16*fracture);
@@ -1279,6 +1272,11 @@ export async function createHatch(api,meshes){
    casingAge=gl.getUniformLocation(casing,'since')
    debrisAge=gl.getUniformLocation(debris,'since')
  })
+ // Each anchor is the midpoint of the corresponding skinned link.
+ const contactKeys=['L','R'].flatMap(side=>[
+   ...['index','middle','ring','little','thumb'].flatMap(digit=>[side+digit+3,side+digit+2]),
+   side+'hand'])
+ const contacts=new Float32Array(3*contactKeys.length)
  function draw(s,deferSpray=false,operator){
    const age=s.tapAge<4.3?24*s.tapAge-70:s.frame-181
    const old=gl.getParameter(gl.CURRENT_PROGRAM), oldVAO=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
@@ -1290,23 +1288,10 @@ export async function createHatch(api,meshes){
    if(flight>=168&&flight<181){
      gl.uniform4f(approach,...flightPoint([0,0,0],flight),clastRadius)
    }
-   if(s.frame<45&&operator){
-     const point=operator.point
-     gl.uniform3fv(pads,[
-       ...point(s.frame,'Lindex3',0.2330,-0.7090,-0.0450),
-       ...point(s.frame,'Llittle3',0.2317,-0.7242,0.0435),
-       // Far glove pad centroids and middle joints, in the bind pose.
-       ...point(s.frame,'Rindex3',-0.2330,-0.7090,-0.0450),
-       ...point(s.frame,'Rindex2',-0.2548,-0.7355,-0.0450),
-       ...point(s.frame,'Rmiddle3',-0.2349,-0.6991,-0.0150),
-       ...point(s.frame,'Rmiddle2',-0.2571,-0.7280,-0.0150),
-       ...point(s.frame,'Rring3',-0.2341,-0.7060,0.0150),
-       ...point(s.frame,'Rring2',-0.2557,-0.7330,0.0150),
-       ...point(s.frame,'Rlittle3',-0.2317,-0.7242,0.0435),
-       ...point(s.frame,'Rlittle2',-0.2517,-0.7480,0.0435),
-       ...point(s.frame,'Rthumb3',-0.1840,-0.7883,-0.0705),
-       ...point(s.frame,'Rhand',-.213,-.817,0),
-       ...point(s.frame,'Rhand',-.208,-.855,0)])
+   if(s.frame<54&&operator){
+     for(let i=0;i<contactKeys.length;i++)
+       contacts.set(operator.point(s.frame,contactKeys[i]),3*i)
+     gl.uniform3fv(pads,contacts)
    }
    const previousMap=gl.getParameter(gl.TEXTURE_BINDING_2D)
    gl.bindTexture(gl.TEXTURE_2D,fractureMap)

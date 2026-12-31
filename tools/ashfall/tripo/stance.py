@@ -65,6 +65,12 @@ def evaluate(path):
         # The angle from forearm to middle metacarpal exposes wrist
         # kinks even with good pad clearance and an acceptable elbow arc.
         middle=point(side+'HandMiddle1')
+        # Seated pane at frame 26. Project the hand into the plane of
+        # the glass. Positive angles turn from the left rail toward up.
+        tip=point(side+'HandMiddle4')
+        ray=tip[26]-hand[26]
+        tangent=unit(np.array([[.31,0.,.951]]))[0]
+        metrics[side+'PaneAngle']=float(np.degrees(np.arctan2(-ray[1],-ray@tangent)))
         wrist=angle(hand-elbow,middle-hand)
         metrics[side+'Wrist']=bend_stats(wrist)
         metrics[side+'Release']=bend_stats(wrist[33:65])
@@ -126,6 +132,8 @@ if __name__=='__main__':
     # the arm begin to straighten as the pane reaches the seal.
     start,mid,press,seat=report['LeftPressFlexion']
     assert 38 < start < mid < 70 and start+10 < press < 72 and 40 < seat < press
+    assert -11 < report['LeftPaneAngle'] < -4
+    assert 76 < report['RightPaneAngle'] < 83
     # The high hand drops first as the lower glove braces the rail.
     assert report['RightDropAt42']-report['LeftDropAt42']>140
     # Catch a late brace release or a sharp correction after the rail.
