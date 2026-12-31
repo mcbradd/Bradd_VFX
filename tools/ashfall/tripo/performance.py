@@ -946,41 +946,6 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 pose[fore]=matrix(lower,elbow,joints[fore])
                 pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
                 pose[glove]=matrix(palmRot@pose[wrist,:3,:3].T,dest,transform(pose[wrist],joints[wrist]))@pose[glove]
-        # Brace against the thigh armour for the last exhale. Carry each
-        # contact with the upper leg while the shoulders finish settling.
-        thigh=idx(side+'UpLeg')
-        reference=result[340]
-        shift,tilt,poleBias=(([131.828,46.883,-46.139],[43.772,-6.278,34.764],[50,0,115]) if sign>0 else
-                             ([86.583,27.124,61.727],[-25.229,6.455,-2.563],[-75,0,-95]))
-        rx,ry,rz=tilt
-        grip=turn(Z,rz)@turn(X,rx)@turn(Y,ry)
-        anchor=transform(reference[wrist],joints[wrist])+shift
-        support=np.linalg.inv(reference[thigh])@matrix(grip,anchor,anchor-shift)@reference[wrist]
-        for f in range(305,361):
-            pose=result[f]
-            t=min(1.,(f-304)/(30 if sign>0 else 25))
-            load=t**3*(10-15*t+6*t*t)
-            goal=pose[thigh]@support
-            shoulder=transform(pose[arm],joints[arm])
-            joint=transform(pose[fore],joints[fore])
-            at=transform(pose[wrist],joints[wrist])
-            dest=at+load*(transform(goal,joints[wrist])-at)
-            dest+=4*load*(1-load)*(np.array([0,32,16]) if sign>0 else np.array([-21,35,0]))
-            reach=dest-shoulder
-            span=np.linalg.norm(reach)
-            limit=np.linalg.norm(joint-shoulder)+np.linalg.norm(at-joint)-8
-            dest-=unit(reach)*np.logaddexp(0,(span-limit)/9)*9*ramp(f,304,315)
-            axis=unit(at-shoulder)
-            pole=joint-shoulder-axis*(axis@(joint-shoulder))
-            elbow,dest=bend(shoulder,dest,pole+load*np.array(poleBias),
-                            np.linalg.norm(joint-shoulder),np.linalg.norm(at-joint))
-            upper=align(joint-shoulder,elbow-shoulder)@pose[arm,:3,:3]
-            lower=align(at-joint,dest-elbow)@pose[fore,:3,:3]
-            rotHand=spin(pose[wrist,:3,:3],goal[:3,:3],load)
-            pose[glove]=matrix(rotHand@pose[wrist,:3,:3].T,dest,at)@pose[glove]
-            pose[arm]=matrix(upper,shoulder,joints[arm])
-            pose[fore]=matrix(lower,elbow,joints[fore])
-            pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
     # Keep the two rigid fittings and each hose pivot fixed. Dampen
     # the rapid change of tangent in the middle of the flexible run.
     for k in range(2,7):
@@ -994,7 +959,8 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 pose[:]=matrix(spin(pose[:3,:3],r,mix),pivot,STATIONS[k])
     from installation import install
     installed=install(result,joints,names,suit.points)
-    return reactions(installed,joints,names)
+    reacted=reactions(installed,joints,names)
+    return exhale(reacted,joints,names,breach)
 
 def reactions(poses,joints,names):
     """Secondary arm, wrist and finger action in the actor's chest frame."""
@@ -1053,4 +1019,127 @@ def reactions(poses,joints,names):
                     pivot=get(chain[0])
                     fan=turn(normal,(5,1,-2,-6)[k]*loose)
                     pose[chain]=matrix(fan,pivot,pivot)@pose[chain]
+    return poses
+
+def exhale(poses,joints,names,breach):
+    """Square up to the planted boots before compressing the spine."""
+    from installation import ease
+    idx=names.index
+    length=np.linalg.norm
+    def joint(n):return joints[idx(n)]
+    def euler(y,x,z=0):return turn(Y,y)@turn(X,x)@turn(Z,z)
+    for f in range(254,len(poses)):
+        pose=poses[f]
+        src=pose.copy()
+        def at(n,arr=pose):return transform(arr[idx(n)],joint(n))
+        def orient(n):return src[idx(n),:3,:3]
+        def place(n,r,q):pose[idx(n)]=matrix(r,q,joint(n))
+        def follow(n,parent,r):
+            place(n,r,transform(pose[idx(parent)],joint(n)))
+        def phase(start,end):return ease(f,start,end)
+        def blend(a,b,t):return a+(b-a)*t
+        def wave(a,b,c,d):return phase(a,b)*(1-phase(c,d))
+        # Finish unwinding the pelvis as the question hangs in the air.
+        # Let the ribcage follow, keeping the look on the hole until 282.
+        unwind=phase(253,299)
+        square=phase(266,308)
+        give=phase(301,335)
+        sink=phase(304,337)
+        lift=phase(340,358)
+        breath=2*np.sin((f-335)*.19)*phase(335,352)
+        pelvis=blend(at('Hips'),np.array([-230+6*give,1013-36*sink+3*lift,-17-83*give+5*lift]),unwind)
+        hip=spin(orient('Hips'),euler(-7+3*give,-2+20*give-lift),unwind)
+        place('Hips',hip,pelvis)
+        low=spin(orient('Spine'),euler(-9+5*give,-2+25*give-1.3*lift),phase(258,302))
+        mid=spin(orient('Spine1'),euler(-11+6*give,-2+32*give-1.5*lift),phase(262,306))
+        sigh=phase(298,334)
+        chest=spin(orient('Spine2'),euler(-13+8*give,-1.2+42*sigh-2*lift+.18*breath,-1.1*wave(298,314,317,335)),square)
+        follow('Spine','Hips',low)
+        follow('Spine1','Spine',mid)
+        mount=pose[idx('Spine1')]
+        gap=at('Spine2',src)-transform(src[idx('Spine1')],joint('Spine2'))
+        place('Spine2',chest,transform(mount,joint('Spine2'))+blend(gap,Y*(breath-6*sigh),square))
+        shake=6*wave(283,293,294,303)-5*wave(294,304,305,315)
+        head=spin(orient('Head'),euler(-14+9*phase(300,333)+shake,13+47*phase(292,330)+4*wave(303,309,310,319)-2*lift,-.39*shake),phase(282,317))
+        # Moving his hips changes the eye position even while he is
+        # looking at a stationary point. Keep the turn of the head last.
+        if f<292:
+            pivot=transform(pose[idx('Spine2')],joint('Neck'))
+            focus=head
+            for _ in range(3):
+                hinge=spin(chest,focus,.55)
+                eye=pivot+hinge@(joint('Head')-joint('Neck')-6*Y)+focus@np.array([0,37,14])
+                focus=align(focus@Z,breach-eye)@focus
+            head=spin(head,focus,wave(253,265,282,292))
+        neck=spin(chest,head,.55)
+        follow('Neck','Spine2',neck)
+        place('Head',head,transform(pose[idx('Neck')],joint('Head'))-neck@Y*6)
+        pose[idx('HeadTop_End')]=pose[idx('Head')]
+        path=[]
+        for k,p in enumerate(STATIONS):
+            path.append(blend(transform(pose[idx('Head')],p),transform(pose[idx('Spine2')],p),ramp(k/8,.015,.985)))
+        for k in range(1,8):
+            r=spin(head,chest,k/8)
+            aim=align(r@(STATIONS[k+1]-STATIONS[k-1]),path[k+1]-path[k-1])
+            place('Breather_%02d'%k,aim@r,path[k])
+        for side,s in [('Left',1),('Right',-1)]:
+            thigh,shin,boot=[side+n for n in ['UpLeg','Leg','Foot']]
+            a=transform(pose[idx('Hips')],joint(thigh))
+            b=at(boot)
+            toe=at(side+'ToeBase')-b
+            u,v=joint(shin)-joint(thigh),joint(boot)-joint(shin)
+            front=unit(toe-Y*toe[1])
+            heading=unit(.86*front+.14*(hip@Z)+(.11-.065*unwind)*s*np.cross(Y,front))
+            knee,_=bend(a,b,heading,length(u),length(v))
+            hinge=unit(np.cross(heading,b-a))
+            def segment(rest,posed):
+                axis=unit(posed)
+                r=align(rest,posed)
+                x=unit(r@X-axis*(axis@(r@X)))
+                return align(x,hinge)@r
+            top=segment(u,knee-a)
+            calf=segment(v,b-knee)
+            place(thigh,top,a)
+            place(shin,calf,knee)
+            place(side+'KneeGuard',spin(top,calf,.56),knee)
+            shoulder,arm,fore,wrist=[side+n for n in ('Shoulder','Arm','ForeArm','Hand')]
+            glove=[i for i,n in enumerate(names) if n.startswith(wrist)]
+            release=phase(301+(2 if s>0 else 0),334)
+            clav=spin(orient(shoulder),chest@euler(-s*(4+9*release),0,-s*(2+6*release)),square)
+            follow(shoulder,'Spine2',clav)
+            base=transform(pose[idx(shoulder)],joint(arm))
+            # Sweep the loose hands with the turn, trailing the shoulders.
+            yaw=Rotation.from_matrix(chest@orient('Spine2').T).as_euler('YXZ',degrees=True)[0]
+            # The right cuff clears the hip pocket on the way in.
+            liftArm=-4.2*wave(279,301,306,323) if s<0 else 0.
+            sweep=turn(Z,liftArm)@turn(Y,yaw)
+            elbow=base+sweep@(at(fore,src)-at(arm,src))
+            dest=base+sweep@(at(wrist,src)-at(arm,src))
+            upper=sweep@orient(arm)
+            lower=sweep@orient(fore)
+            gloveRot=sweep
+            # Local wrist pivots and YXZ orientations fitted to the front
+            # faces of the two thigh plates. Right hand lands first.
+            anchor,angles=(([78.461,-193.665,213.899],[-9.439,34.67,.576]) if s>0 else
+                           ([-55.492,-158.004,213.441],[58.221,32.486,19.328]))
+            press=phase(301,334) if s>0 else phase(298,330)
+            # Retain slack as the two hand targets pull together.
+            # Remove the reach adjustment before either glove plants.
+            if f>288:
+                line=unit(dest-base)
+                pole=unit(elbow-base-line*((elbow-base)@line))
+                pole=blend(pole,unit(top@np.array([1.18*s,0.,-.86])),press)
+                target=blend(dest,a+top@anchor,press)
+                target+=4*press*(1-press)*(Y*24+X*s*14+Z*30)
+                distance=length(target-base)
+                target-=unit(target-base)*np.logaddexp(0,(distance-510)/10)*10*wave(288,305,318,330)
+                middle,end=bend(base,target,pole,length(joint(fore)-joint(arm)),length(joint(wrist)-joint(fore)))
+                upper=align(elbow-base,middle-base)@upper
+                lower=align(dest-elbow,end-middle)@lower
+                gloveRot=spin(sweep@orient(wrist),top@euler(*angles),press)@orient(wrist).T
+                elbow,dest=middle,end
+            place(arm,upper,base)
+            place(fore,lower,elbow)
+            place(side+'ElbowSleeve',spin(upper,lower,.49),elbow)
+            pose[glove]=matrix(gloveRot,dest,at(wrist,src))@src[glove]
     return poses

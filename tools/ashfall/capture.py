@@ -6,6 +6,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('folder',type=Path)
 parser.add_argument('--site',default='http://127.0.0.1:8264/')
 parser.add_argument('--frames',nargs='*',type=int)
+parser.add_argument('--orbit',nargs=2,type=float,metavar=('YAW','PITCH'),help='Fix an inspection angle in radians for the frame sequence')
 parser.add_argument('--views',action='store_true')
 parser.add_argument('--touch',action='store_true',help='Use coarse-pointer assets at the same comparison resolution')
 parser.add_argument('--double',action='store_true',help='Render the film at 2560 x 1408 for supersampling')
@@ -15,6 +16,8 @@ parser.add_argument('--verify-shell',action='store_true',help='Check the displac
 parser.add_argument('--river-map',action='store_true',help='Write terrain coordinates for river.py in place of regular exposures')
 parser.add_argument('--lens-depth',action='store_true',help='Export camera depth in millimetres for lens_fit.py')
 args=parser.parse_args()
+if args.orbit and (args.views or args.lens_depth or args.river_map or args.profile or args.verify_shell or args.verify_break):
+ parser.error('Use a separate orbit capture so film checks keep their authored lens')
 if args.lens_depth and (args.river_map or args.double or args.views or args.profile or args.verify_break or args.verify_shell or args.touch):
  parser.error('Capture lens depth separately at the native film resolution')
 if args.river_map and (args.double or args.views or args.profile or args.verify_break or args.verify_shell):
@@ -120,8 +123,9 @@ with sync_playwright() as p:
  def draw(name,*arg):
     result=page.evaluate('(a)=>capture(...a)',arg)
     (out/(name+'.png')).write_bytes(base64.b64decode(result))
+ if args.orbit:info['orbit']=args.orbit
  for f in range(361) if args.frames is None else args.frames:
-    draw('%03d'%f,f)
+    draw('%03d'%f,f,0,*(args.orbit or (0,0)))
     if f%60==0:print(f,round(time.monotonic()-began,1),flush=True)
  if args.views:
     for f in (0,22,112,155,181,197,280,330):

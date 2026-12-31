@@ -488,9 +488,17 @@ The sound edit uses the heave, rim strike, catch and smaller handling sounds fro
 
 ### After the latch
 
-The first vent interrupts the satisfied turn on 111. The elbows break out from the body, the cuffs follow two frames later and the visor catches up to the rock. The glass first gives way on 181. Hold on the fragments before pushing in to see the same glove that caught the window turn palm up. Keep the hole in view through that pause. The hand falls through the sigh. A small shake of the helmet crosses the last line, then the right hand finds the thigh on 326 and the left follows on 330.
+The first vent interrupts the satisfied turn on 111. The elbows break out from the body, the cuffs follow two frames later and the visor catches up to the rock. The glass first gives way on 181. Hold on the fragments before pushing in to see the same glove that caught the window turn palm up. Keep the hole in view through that pause. The hand falls through the sigh. The helmet dips on the last line, the right hand finds the thigh on 326 and the left follows on 331.
 
 Check `stance.py` on the exported pose stream. During the lift through frame 40, the near elbow stays at least 257 mm out from the chest centreline. On the first flinch the near and far elbows open another 67 and 18 mm from their positions on 111. These are projections onto the moving chest axis. For the gesture, compare the palm normal and wrist height relative to the elbow at 224, 250 and 280. The wrist goes from 59 mm below the elbow to 59 mm above, then falls 228 mm below it. Run `check-gaze.mjs` to confirm the visor stays on the hole as the hand rolls over. Check the hands, head and opening together in the film view and inspect the stance from the rear in orbit.
+
+### Forward collapse
+
+The [full-body view](../studies/ashfall/bow.mp4) starts at 10 seconds. Check the transition at 3.5 seconds in that clip. The pelvis unwinds first, the waist follows, and the helmet stays on the broken seal through frame 282. The chin drops as the knees give. The hips travel back between the planted feet while the upper spine rounds and the elbows open. The gloves come to rest on the fronts of the thigh plates.
+
+Use `stance.py` to check the exported animation from frame 320 through 360. It measures the bow in the average toe direction of both boots. Compared with 030dcb0 the maximum sideways displacement of the helmet pivot from the hip pivot fell from 361 to 37 mm. The largest difference in heading between the pelvis and either upper leg fell from 45 to 13 degrees. Check both fingertip supports with `check_support.py` after changing the hip or shoulder motion.
+
+For a repeatable inspection in PowerShell, run `python tools/ashfall/capture.py $folder --site $site --double --orbit .438 -.147 --frames (240..360)`. The portrait clip uses the central 960 × 1408 pixels at 24 fps, reduced to 720 × 1056, with the last 121 frames of the mix.
 
 ### Grip review
 

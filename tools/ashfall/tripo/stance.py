@@ -109,6 +109,27 @@ def evaluate(path):
                            flex_min_deg=flex.min(),flex_max_deg=flex.max(),
                            largest_pole_step_deg=step.max(),last_moving_frame=np.where(~planted)[0][-1]+1)
     metrics['unsupported_intervals']=int(np.sum(~np.logical_or(*contact)))
+    # A correct knee hinge can still hide a sideways fold. Measure the
+    # finished bow in the common boot frame, independent of orbit angle.
+    end=slice(320,361)
+    feet=(point('LeftFoot')+point('RightFoot'))*.5
+    toes=(point('LeftToeBase')+point('RightToeBase'))*.5
+    def horizontal(v):
+        return unit(v*np.array([1,0,1]))
+    def lateral(name):
+        return horizontal(matrices[end,names.index(name),:3,0])
+    def project(v,axis):return (v*axis).sum(axis=1)*1000
+    forward=horizontal((toes-feet)[end])
+    across=np.cross(forward,[0,1,0])
+    hinge=point('Hips')[end]
+    bow=point('Head')[end]-hinge
+    metrics['ClosingBow']={
+        'max_hip_offset_mm':float(abs(project(hinge-feet[end],across)).max()),
+        'max_side_mm':float(abs(project(bow,across)).max()),
+        'min_forward_mm':float(project(bow,forward).min()),
+        'max_twist_deg':float(angle(lateral('Hips'),lateral('Spine2')).max()),
+        'max_thigh_yaw_deg':float(max(angle(lateral('Hips'),lateral(side+'UpLeg')).max()
+                                     for side in ('Left','Right')))}
     chest=matrices[:,names.index('Spine2'),:3,:3]
     head=matrices[:,names.index('Head'),:3,:3]
     from scipy.spatial.transform import Rotation
@@ -151,6 +172,10 @@ if __name__=='__main__':
     if len(sys.argv)>1:print('Comparison',evaluate(sys.argv[1]))
     print('Delivered',report)
     assert not report['unsupported_intervals']
+    bow=report['ClosingBow']
+    assert bow['max_hip_offset_mm']<20 and bow['max_side_mm']<55,bow
+    assert bow['min_forward_mm']>280 and bow['max_twist_deg']<6,bow
+    assert bow['max_thigh_yaw_deg']<18,bow
     assert report['VisorReverseDeg']<.1 and report['ChestReverseDeg']<.5
     assert 62<=report['VisorCross40']<=69 and 80<=report['ChestCross40']<=93
     # Keep a bend in reserve while lifting, absorb the load and let
