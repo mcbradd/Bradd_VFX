@@ -16,6 +16,25 @@ const row=f=>[
 console.log(JSON.stringify(Array.from({length:361},(_,f)=>f<111?[]:row(f))))"""
     return json.loads(subprocess.check_output(['node','--input-type=module','-e',query],cwd=TARGET))
 
+def opening_views():
+    """Sample the film camera through the release at native frame times."""
+    query="""import {stageSpace} from './stage-space.js'
+const views=Array.from({length:46},(_,frame)=>{
+    const d=Math.max(0,(frame-36)/86)
+    return stageSpace({frame,yaw:0,pitch:0,pivot:1.59+2.32*d*d*(3-2*d)})
+})
+console.log(JSON.stringify(views))"""
+    return json.loads(subprocess.check_output(['node','--input-type=module','-e',query],cwd=TARGET))
+
+def frame_margin(points,view):
+    """Minimum projected edge clearance at 1280x704 before heat refraction."""
+    x,y,z=(points*[.001,-.001,-.001]+np.array(view['anchor'])-view['focus']).T
+    a,b=view['yaw'],view['pitch']
+    x,z=x*np.cos(a)+z*np.sin(a),z*np.cos(a)-x*np.sin(a)
+    y,z=y*np.cos(b)-z*np.sin(b),z*np.cos(b)+y*np.sin(b)+view['distance']
+    assert z.min()>0
+    return float(min(640-1152*np.abs(x/z).max(),352-1152*np.abs(y/z).max()))
+
 def validate(low):
     suit=Suit(low)
     doc,read,digest=read_glb(TARGET/'astronaut.glb')
@@ -89,6 +108,9 @@ def validate(low):
     hanging={side:(np.inf,None) for side in plants}
     cuffs={side:np.array([side+'ForeArm' in names[i] for i in ids[:,0]]) for side in plants}
     cuff_gap={side:(np.inf,None) for side in plants}
+    views=opening_views()
+    framed={**gloves,'Helmet':np.array(['Head' in names[i] for i in ids[:,0]])}
+    margins={}
     retreat={}
     holds={}
     releases={}
@@ -107,6 +129,11 @@ def validate(low):
         v=np.einsum('ij,ijkl->ikl',weights,matrix[ids])
         p=np.einsum('ijk,ik->ij',v[:,:3,:3],suit.points)+1000*v[:,:3,3]
         peak=np.maximum(peak,length(p)-rest)
+        if frame<len(views):
+            for part,mask in framed.items():
+                gap=frame_margin(p[mask],views[frame])
+                margins[part]=min(margins.get(part,(np.inf,None)),(gap,frame))
+                assert gap>24,(part,frame,gap)
         # Sample the crossing strides separately from the final slump.
         if 54<=frame<110:
             tree=cKDTree(p[body])
@@ -195,7 +222,7 @@ def validate(low):
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
         pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
-        retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
+        opening_margin_px_frame=margins,retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
         withdrawal_mm_frame=withdrawal,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))

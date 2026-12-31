@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Framing the window press
+
+Review the opening at 1, 17, 32, 45, 63, 82 and 108. Use First Three Seconds for the release and the original film for the retreat. The first thirteen translation controls in stage-space.js keep the helmet inside the top border as the cartridge seats. The pan and elevation keys, poses, contact timing and eruption timing remain unchanged. The original spline resumes at 130.
+
+Run validate.py with the supplied rigged GLB. For frames 0–45 it evaluates stageSpace and projects the skinned vertices assigned primarily to the helmet and each glove. At 1280 × 704 the least helmet clearance went from −3.23 px in e2faa47 to 30.49 px. The nearest frame edges for the gloves are now 76.15 px left and 117.55 px right. These are film framing checks before heat distortion. They do not evaluate occlusion, orbit views or screen similarity. Check those separately using capture.py and orbit-clearance.mjs.
+
 ## Leaving the window
 
 Follow the release in First Three Seconds through frame 72, then keep the main film's later sound cue. Inspect frames 45, 54, 63, 72, 82, 96 and 108. The hand on the glass drops first. The visor turns away from the rail, the chest unwinds on the crossing steps and the boots retain the previous timing. The eruption at 111 still drives a separate chin tuck.
