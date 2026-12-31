@@ -35,6 +35,34 @@ def frame_margin(points,view):
     assert z.min()>0
     return float(min(640-1152*np.abs(x/z).max(),352-1152*np.abs(y/z).max()))
 
+def joint_motion(names,world,stream):
+    """Regression limits for this take at 24 fps, measured after export."""
+    def index(node):return names.index('mixamorig:'+node)
+    def unit(v):return v/np.linalg.norm(v,axis=1,keepdims=True)
+    result={}
+    for side in ('Left','Right'):
+        for label,chain,limit,step in [
+            ('Knee',('UpLeg','Leg','Foot'),85,4.5),
+            ('Elbow',('Arm','ForeArm','Hand'),102,6.5)]:
+            a,b,c=[world[:,index(side+n),:3,3] for n in chain]
+            dot=(unit(b-a)*unit(c-b)).sum(axis=1)
+            flex=np.degrees(np.arccos(np.clip(dot,-1,1)))
+            change=abs(np.diff(flex)).max()
+            assert 15<flex.min() and flex.max()<limit and change<step,(side,label,change)
+            result[side+label]=dict(min_deg=float(flex.min()),max_deg=float(flex.max()),
+                max_step_deg=float(change))
+    # Skin transforms remove bind orientation. Compare relative rotations
+    # on SO(3) so an Euler wrap cannot masquerade as a one-frame snap.
+    def rot(node):return Rotation.from_matrix(stream[:,index(node),:3,:3])
+    for parent,child,limit,step in [('Spine2','Neck',47,5),('Neck','Head',55,6),
+                                    ('Spine2','Head',88,9.6)]:
+        r=rot(parent).inv()*rot(child)
+        excursion=np.degrees(r.magnitude()).max()
+        change=np.degrees((r[:-1].inv()*r[1:]).magnitude()).max()
+        assert excursion<limit and change<step,(parent,child,excursion,change)
+        result[parent+'To'+child]=dict(max_deg=float(excursion),max_step_deg=float(change))
+    return result
+
 def validate(low):
     suit=Suit(low)
     doc,read,digest=read_glb(TARGET/'astronaut.glb')
@@ -226,6 +254,7 @@ def validate(low):
     # Catch broken geodesic assignments such as a holster that follows the hand.
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
+        joint_motion=joint_motion(names,local,stream),
         pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
         lift_clearance_mm_frame=lift,release_clearance_mm_frame=peel,tracking_clearance_mm_frame=tracking,
         opening_margin_px_frame=margins,retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,

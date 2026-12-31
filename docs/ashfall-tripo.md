@@ -339,3 +339,19 @@ The overlapping masks below use the original camera. Their contents change as th
 | Broken glass | 180 | 12.48 | 12.41 | 71.67 | 3.92 | 0.88 | 19.83 (237) |
 | Hole | 180 | 9.91 | 9.84 | 59.75 | 3.81 | 0.07 | 21.29 (237) |
 | Fragments | 32 | 10.11 | 9.91 | 57.14 | 5.97 | 0.17 | 11.57 (202) |
+
+### Reviewing the window press and pursuit at 24 fps
+
+Use the first three seconds of the installation clip for hand intent. In the opening the left hand braces the raised lip and the right hand spreads against the recessed pane. Inspect frames 0, 16 and 32 from the film camera and a grazing orbit. The hands release in sequence after the seat. The older source video clears the fingers at 21, so its silhouette and clearance detector cannot stand in for contact verification.
+
+Run the Tripo validator against the supplied low-poly file. It now measures flexion from joint centres on every exported frame, with zero at full extension. Relative helmet rotations use the bind-corrected palette. Compare the angle between successive orientations, including the brief pursuit before fracture. These are regression limits for this choreography, not anatomical limits.
+
+| Exported motion | Range in degrees | Largest change per frame |
+|---|---:|---:|
+| Left knee | 20.01–82.26 | 3.96° |
+| Right knee | 23.81–81.84 | 3.42° |
+| Left elbow | 18.69–81.35 | 4.59° |
+| Right elbow | 20.98–99.03 | 6.02° |
+| Head relative to upper chest | up to 86.87 | 9.37° |
+
+The sharpest turn is 177–178. Review it in motion with the projectile visible. All six measured boot holds had zero sole displacement. Deliberate steps peak at 45, 62, 79 and 94. The largest fingertip gap across the holds was 0.572 mm. The camera follows a cubic spline over the opening and flight apex. Keep these lens changes independent of the hand targets, joint solves and fracture clock.
