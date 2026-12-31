@@ -51,7 +51,7 @@ PRESS={'Index':(15.3,1.725),'Middle':(15.3,.575),'Ring':(15.3,-.575),'Pinky':(15
 
 # Lift continuously through the intermediate marks. Only the opening
 # hold and latch are stationary. Match paneSeat in fittings.js.
-lift_curve=CubicSpline([0,10,20,26],[[335,158,11],[182,98,6],[31,24,1.1],[0,0,0]],
+lift_curve=CubicSpline([0,10,20,26],[[215,125,5.5],[132,82,3.4],[24,19,0.8],[0,0,0]],
                        bc_type='clamped')
 
 def window_pose(frame):

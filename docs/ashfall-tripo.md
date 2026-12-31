@@ -39,9 +39,20 @@ The maximum single right knee bend step increased from 3.39 to 3.42 degrees. Pea
 
 ## Window lift and bracing elbow
 
-Compare frames 0, 10, 18, 23, 26 and 36 with 086b443 in the film camera and around the jamb. The near hand grips 55 mm lower on the rail. The high hand still presses the glass. The approach starts 335 mm down and 158 mm out at 11 degrees. Leave the seat and two latch timings unchanged. Rotate the near elbow around the shoulder-to-wrist axis by eight degrees and ease that correction out on frames 33–48. Rebuild the wind field after changing either arm.
+Compare frames 0, 10, 18, 23, 26 and 36 with 086b443 in the film camera and around the jamb. The near hand grips 55 mm lower on the rail. The high hand still presses the glass. The approach starts 215 mm down and 125 mm out at 5.5 degrees. Leave the seat and two latch timings unchanged. Rotate the near elbow around the shoulder-to-wrist axis by eight degrees and ease that correction out on frames 33–48. Rebuild the wind field after changing either arm.
 
-Run check_seating.py, validate.py and stance.py as below. The lift now has its own cuff and glove checks for frames 0–32. The smallest sampled left cuff distance during that interval increased from 1.09 to 12.66 mm. These are vertex samples, so inspect for surface intersections in orbit too. Peak left elbow flexion change per exposure fell from 7.69 to 4.59 degrees. Maximum measured pad slip was below 0.001 mm and both planted feet had zero measured displacement. In 592 browser shader samples the maximum difference from the IK pane transform was below 0.001 mm.
+Use the installation clip for frames 0–71. The old 335 mm lift rolled the lower wrist up through the shot even as the camera followed the helmet. Keep both hands in the moving pane frame, beginning closer to the opening. Interpolate the following offsets with the clamped cubic in performance.py. In fittings.js divide the first two channels by 1,000 and use the spline derivatives at 10 and 20 for the interior tangents. Verify fractional exposures with check_seating.py.
+
+| Frame | Below seat, mm | Outward, mm | Tilt, degrees |
+|---|---:|---:|---:|
+| 0 | 215 | 125 | 5.5 |
+| 10 | 132 | 82 | 3.4 |
+| 20 | 24 | 19 | 0.8 |
+| 26 | 0 | 0 | 0 |
+
+Compared with 83e9356 the peak third differences of wrist position during frames 0–26 dropped from 0.671 to 0.282 on the left and from 0.669 to 0.284 on the right, in mm per frame cubed. These measurements describe motion smoothness. Review the spacing of the gloves and the amount of frame visible separately.
+
+Run check_seating.py, validate.py and stance.py as below. The lift now has its own cuff and glove checks for frames 0–32. The smallest sampled left cuff distance during that interval increased from 1.09 to 12.84 mm. These are vertex samples, so inspect for surface intersections in orbit too. Peak left elbow flexion change per exposure fell from 7.69 to 4.96 degrees. Maximum measured pad slip was below 0.001 mm and both planted feet had zero measured displacement. In 592 browser shader samples the maximum difference from the IK pane transform was below 0.001 mm.
 
 The first 72 frames against First Three Seconds measured 12.153% full-scale RGB error versus 12.126% before. Full-film RGB error against Ashfall Source was 9.568% versus 9.560%. This revision prioritizes the lower grip and smoother bend. Both reference comparisons remain above the fidelity target.
 
@@ -361,3 +372,9 @@ The sharpest turn is 177–178. Review it in motion with the projectile visible.
 Compare exposures 42, 46, 49 and 52 with the installation clip at 24 fps. At 42 the glass wrist has dropped 242 mm while the bracing wrist has dropped 97 mm from their respective latch positions. The left wrist reaches a 347 mm drop by 49, previously 308 mm. Its fingers stay fixed through 36. Inspect both the orbit along the jamb and the side view for cuff clearance.
 
 The free swing accelerates after the initial peel. A second smoothing pass on the left arm includes the outward clearance arc. Weight large third differences in the rotation matrices more heavily, pin the three end samples on either side, project back onto rotations and reconstruct the links from the shoulder. The test in stance.py measures third differences of exported joint positions in mm per frame cubed. Compared with 2b1fcea the wrist peak fell from 4.48 to 4.35 and the elbow peak from 4.74 to 4.38 over frames 30–71. Regenerate the pose stream, GLB, Blender source, packed geometry and ash cache together.
+
+### Screen-space brace check
+
+Run `python tools/ashfall/tripo/brace_motion.py <installation-frames> <capture>` on 1280 × 704 frames at 24 fps. Use the first 27 frames from First_Three_Seconds.mp4 and the corresponding native renders. The tracker follows an initial glove patch in each shot and discards features that fail forward and backward tracking. Check the selected crop when changing the lens or staging. The measure excludes the initial position offset and cannot establish fingertip contact.
+
+Against 83e9356 (use `--center 322 504` for that take) the vertical span dropped from 126.18 to 16.83 pixels. The clip spans 10.58 pixels. Mean displacement error fell from 81.72 to 20.74 pixels. The hand still moves about 21 pixels less to the left than in the clip. Keep the separate full-frame and silhouette comparisons in the review.

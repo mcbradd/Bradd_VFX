@@ -1,4 +1,4 @@
-import {loadFittings,seating} from './fittings.js?v=3'
+import {loadFittings,seating} from './fittings.js?v=4'
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
 import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=64514'
 
