@@ -1,5 +1,5 @@
 import {decodeWind} from './wind-codec.js?v=1'
-import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64505'
+import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
 
 // One 3D atlas per scale. A snapshot occupies a single brick. Constrain
 // trilinear filtering to cell centres in that brick, then interpolate time.
@@ -386,18 +386,19 @@ void main(){
 }`
 
 async function getWind(file){
+ const version=file==='ash'?4:3
  // Native gzip streams on modern browsers. A prepacked file has its own
  // suffix so a CDN does not mistake it for an HTTP content encoding.
  if(typeof DecompressionStream==='function'){
    try{
-     const r=await fetch(new URL(file+'.wind?v=3',import.meta.url))
+     const r=await fetch(new URL(file+'.wind?v='+version,import.meta.url))
      if(r.ok&&r.body){
        const stream=r.body.pipeThrough(new DecompressionStream('gzip'))
        return decodeWind(new Uint8Array(await new Response(stream).arrayBuffer()))
      }
    }catch{ /* A truncated packed response can retry the raw grid. */ }
  }
- const r=await fetch(new URL(file+'.bin?v=3',import.meta.url))
+ const r=await fetch(new URL(file+'.bin?v='+version,import.meta.url))
  if(!r.ok)throw Error('Missing wind cache '+file)
  return r.arrayBuffer()
 }

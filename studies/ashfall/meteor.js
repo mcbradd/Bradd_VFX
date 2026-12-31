@@ -1,6 +1,6 @@
-import {createColumn} from './column.js?v=64506';
-import {clastVertex,clastSurface} from './clast.js?v=64506';
-import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64505';
+import {createColumn} from './column.js?v=64508';
+import {clastVertex,clastSurface} from './clast.js?v=64508';
+import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
 
 const vertex = `
 layout(location=0) in vec3 sphere;

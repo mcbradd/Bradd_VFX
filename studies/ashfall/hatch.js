@@ -703,6 +703,14 @@ void main(){
        rgb+=gilt*.27*exp(-abs(top-9.)*.16)*exp(-abs(x-198.)*.022);
        rgb*=1.-.34*crown*smoothstep(221.,251.,x);
        rgb*=.82+.23*roll;
+       // The projecting guide shades the underside of the crown. Only
+       // the rolled edge retains a direct view of the luminous sky.
+       float overhang=1.-smoothstep(6.,19.,top);
+       float underside=smoothstep(137.,149.,x)*(1.-smoothstep(230.,248.,x));
+       float powder=smoothstep(5.,27.,since);
+       float shadow=overhang*underside*(1.-powder);
+       rgb*=mix(vec3(1.),vec3(.29,.31,.36),shadow);
+       rgb+=chrome*.12*roll*shadow;
        rgb*=1.-.15*smoothstep(230.,248.,x)*smoothstep(17.,49.,top)*smoothstep(24.,56.,bottom);
        rgb*=1.-.3*(1.-smoothstep(136.,141.,x));
        rgb+=gilt*(.34*roll+.19*exp(-abs(shoulder-4.)*.67));
@@ -712,7 +720,6 @@ void main(){
        rgb+=gilt*.24*exp(-abs(x-244.)*.84)*inside;
        // The bevel under the glass picks up a broad band of light
        // from the spray. The bare brass beneath is darker when clean.
-       float powder=smoothstep(5.,27.,since);
        rgb*=1.-.33*sill*(1.-powder);
        rgb*=1.-.13*sides*(1.-powder);
        // Chips bank against the lower inside edge of the frame.
@@ -850,6 +857,15 @@ void main(){
    // The reflection rolls off on the face turned away from the open sky.
    float skyReturn=1.-smoothstep(.07,.19,abs(r.y));
    rgb*=.94+.09*skyReturn;
+   // The top rail shades the high-angle return from the plume.
+   // The longer reflected path clears the lower edge of the rail.
+   float hood=smoothstep(-.04,.14,v.y)*(1.-smoothstep(270.,452.,uv.y));
+   float low=smoothstep(452.,536.,uv.y);
+   rgb*=1.-.24*hood;
+   rgb+=vec3(.064,.042,.027)*low*smoothstep(.02,.17,v.y);
+   // Cool scattered daylight is strongest on the left return.
+   float daylight=smoothstep(.31,.43,v.x)*(1.-smoothstep(-.07,.065,v.y));
+   rgb+=vec3(.034,.035,.037)*daylight;
  }
  // A little skylight reaches the cavity behind the crushed edge.
  if(part==4)rgb*=.84;

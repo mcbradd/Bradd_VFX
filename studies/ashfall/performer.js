@@ -1,4 +1,4 @@
-import {flightPoint} from './flight-world.js?v=64505'
+import {flightPoint} from './flight-world.js?v=64508'
 import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64501'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend

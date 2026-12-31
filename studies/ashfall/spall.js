@@ -15,8 +15,8 @@ const sat=x=>min(1,max(0,x))
 // along-camera speeds, axial twist. Gravity and the actual support
 // height fix the vertical launch speed for each piece.
 const split=[
-  [[0,0,0],.0068,203,.76,-.60, 4.4],
-  [[-.104,.017,-.092],0,198,.31,-.79,-6.3],
+  [[0,0,0],.0017,203,.76,-.60, 4.4],
+  [[-.104,.017,-.092],0,198,.59,-.79,-6.3],
   [[.077,-.082,-.072],0,211,1.24,-.46,8.3],
   [[.093,.069,.066],0,196,1.5474,-.1767,4.1],
   [[-.059,-.111,.037],0,207,.455,-.1715,-7.2],
@@ -82,9 +82,14 @@ function partition(whole,[seed,weight,hit,vx,vz,twist],id){
   for(const [p,w] of split)if(p!==seed){
     poly=cut(poly,minus(p,seed),.5*(dot(p,p)-dot(seed,seed)+weight-w))
   }
-  // The last six percent of radius is the liquid coat. Scale
-  // every boundary from the same centre to keep the cuts paired.
-  poly=poly.map(face=>({...face,loop:face.loop.map(p=>scale(p,.94))}))
+  // A thick rind shears into the pane. The brittle interior is a
+  // flattened lens with an oblique grain. Deform the shared boundaries
+  // together, transforming the face normals by the inverse transpose.
+  const sx=.54,sy=.86,sz=.87,lean=.19
+  poly=poly.map(({loop,n,fresh})=>({
+    loop:loop.map(([x,y,z])=>[sx*x+lean*y,sy*y,sz*z]),
+    n:unit([n[0]/sx,(n[1]-lean*n[0]/sx)/sy,n[2]/sz]),fresh
+  }))
   const vertices=poly.flatMap(face=>face.loop)
   const center=id?scale(vertices.reduce(plus),1/vertices.length):[0,0,0]
   let largest=0,axis,rotation
@@ -128,16 +133,29 @@ export function orientation(piece,frame){
 // Centre heights in the landing pose, sampled along the skid path.
 // Rebuild against the actual apron with tools/ashfall/seat-spall.mjs.
 export const seats=[
-  [-0.173676,-0.169278,-0.164429,-0.164694,-0.166889,-0.167344],
-  [-0.092163,-0.086345,-0.082222,-0.079083,-0.077309,-0.076356],
-  [-0.081516,-0.086466,-0.089086,-0.085869,-0.08582,-0.085436],
-  [-0.048163,-0.051952,-0.054954,-0.052184,-0.048392,-0.047355],
-  [-0.061125,-0.059664,-0.058419,-0.057499,-0.055654,-0.054998],
-  [-0.021693,-0.022447,-0.022901,-0.02289,-0.022643,-0.022771],
-  [-0.062198,-0.067463,-0.072766,-0.077743,-0.080443,-0.081443],
-  [-0.044554,-0.047111,-0.046594,-0.04554,-0.045002,-0.04444],
-  [-0.07481,-0.07783,-0.079438,-0.081235,-0.08123,-0.080755],
-  [-0.037045,-0.040725,-0.039303,-0.038213,-0.040642,-0.041758]
+  [-0.143238,-0.142996,-0.140706,-0.135812,-0.133298,-0.133225],
+  [-0.0645,-0.069778,-0.08138,-0.088693,-0.090468,-0.090347],
+  [-0.06736,-0.078886,-0.087439,-0.089703,-0.086756,-0.08575],
+  [-0.045358,-0.046697,-0.052637,-0.05715,-0.057281,-0.056411],
+  [-0.068912,-0.067142,-0.064013,-0.060116,-0.056217,-0.054844],
+  [-0.027216,-0.019827,-0.0188,-0.018468,-0.017752,-0.018205],
+  [-0.065772,-0.077972,-0.084357,-0.091454,-0.095424,-0.096265],
+  [-0.039099,-0.043459,-0.046035,-0.047758,-0.04886,-0.049187],
+  [-0.079377,-0.082383,-0.083207,-0.083484,-0.083363,-0.082891],
+  [-0.037213,-0.038957,-0.042506,-0.043585,-0.04347,-0.042362]
+]
+// First contact between each shard and the terrain, in lab metres.
+export const contacts=[
+  [-0.579346,-0.086022,-1.694278],
+  [-0.751676,-0.039082,-1.778739],
+  [0.390713,-0.046194,-1.720584],
+  [-0.218091,-0.022268,-1.192735],
+  [-0.794084,-0.041802,-1.383604],
+  [-0.988309,0.002018,-0.870065],
+  [-0.681897,-0.036509,-2.08951],
+  [0.101973,-0.016582,-0.702683],
+  [-1.118835,-0.064117,-1.775897],
+  [0.581316,-0.017797,-2.415785]
 ]
 export function position(start,g,id,f){
   const {center,hit,vx,vz}=pieces()[id]

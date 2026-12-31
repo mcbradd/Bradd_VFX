@@ -1,4 +1,4 @@
-import { impactPoint, panePoint, radius } from './flight-world.js?v=64505';
+import { impactPoint, panePoint, radius } from './flight-world.js?v=64508';
 
 const planeNormal = panePoint.map((v,i)=>(impactPoint[i]-v)/radius);
 const vector = values => 'vec3('+values.join(',')+')';
@@ -14,16 +14,16 @@ export const clastVertex = `
       // Only the liquid rind deforms. Its normal motion stops at
       // contact. It spreads along the glass and cannot spring back.
       if(time>=181.){
-        float crush=.38+.62*smoothstep(181.,182.,time);
+        float crush=.79+.21*smoothstep(181.,182.,time);
         float age=clamp((time-181.)/5.,0.,1.);
         vec3 drift=(location.xyz-anchor-${vector(impactPoint)})/location.w;
         vec3 tangent=p-paneNormal*dot(p,paneNormal);
         float rim=smoothstep(.1,.94,length(tangent));
         float tongues=textureLod(turbulence,local*1.19,0.).g-.5;
-        tangent*=1.+crush*(.41+rim*(.22+1.07*tongues))+.23*age;
-        tangent+=vec3(-.31,.16,-.951)*crush*(.12+.13*rim);
+        tangent*=1.+crush*(.37+rim*(.21+1.34*tongues))+.23*age;
+        tangent+=vec3(-.31,.16,-.951)*crush*(.21+.13*rim);
         tangent.y+=age*(.22+.31*age);
-        float depth=(1.+dot(local,paneNormal))*(.97-.61*crush);
+        float depth=(1.+dot(local,paneNormal))*(.96-.71*crush);
         depth*=1.-.34*crush*rim;
         depth=(depth+.13*crush*rim*lumps.g)*(1.-.91*age);
         p=tangent+paneNormal*(max(.004,depth)-1.)-drift;
@@ -38,11 +38,11 @@ export const clastVertex = `
 export const clastSurface = `
       // The dark plates part under pressure. Advection in the rock's
       // own space exposes fresh melt without sliding over the silhouette.
-      float strike = smoothstep(181.,183.,time);
+      float strike = smoothstep(180.,182.,time);
       float pooling=smoothstep(181.,186.,time);
       float cooling = 0.;
       if(time>182.){
-        float clearance=(time-182.)*.235;
+        float clearance=(time-182.)*.264;
         vec3 paneNormal=normalize(${vector(planeNormal)});
         float edge=length(local-paneNormal*dot(local,paneNormal));
         if(edge<clearance+.42*grain.b+.23*warp.r)discard;

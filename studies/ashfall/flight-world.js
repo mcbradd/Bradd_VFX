@@ -1,4 +1,4 @@
-import {position} from './spall.js?v=64505'
+import {position} from './spall.js?v=64508'
 // Lab metres, +Y down. The angle of view never enters this solve.
 // One low-gravity field for the incandescent core and loose slag.
 export const ventPoint = [5.845,-2.77,10.6];

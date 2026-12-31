@@ -36,7 +36,9 @@ python tools/ashfall/river.py $maps $native $frames $depth > $sections
 
 The [capture](../tools/ashfall/capture.py) isolates the valley at the original camera. It writes X and Z in 25 and 50 mm increments and identifies the ground and bank meshes. [river.py](../tools/ashfall/river.py) groups visible pixels by distance along the valley. It uses the lava mask east of column 370 and the same hot-pixel definition as compare.py. Check each section's count and centre across consecutive frames before adjusting a bend. Missing centres mean no hot pixels in that section. Since the two scenes have different occluders and the source depth is estimated, these figures do not recover physical dimensions from the film.
 
-Across 46 exposures, 218 visible sections contained 5,921,761 samples. In frames 0 through 40 at eight-frame intervals, the reach from 6.4 to 8.8 m contained 12,548 hot samples against 15,651 in the guide. The lower reach from 1.5 to 3.2 m contained 12,812 against 11,942. Raising the temperature of both would push the lower reach further away from the reference.
+Low faces along the river now pick up light from a moving wetting line. The main flow darkens at the ledges as the upstream skin cools. A narrow gap through the lower crust opens as the camera returns to the window. The effect samples the same fields in world space and uses the surface normal for reflected light.
+
+Across 46 exposures, 218 visible sections contained 5,921,761 samples. Over frames 0 through 40 at eight-frame intervals, the reach from 6.4 to 8.8 m contained 12,708 hot samples against 15,651 in the guide. The reach from 1.5 to 3.2 m contained 12,654 against 11,942. From 232 through 360 the reach from 3.2 to 4.6 m went from 29,247 to 51,001. That happens to equal the guide total, but individual frames still differ. At 232 the render had 1,989 against 2,971 and at 248 it had 3,510 against 3,061.
 
 ### Earlier isolated comparison
 

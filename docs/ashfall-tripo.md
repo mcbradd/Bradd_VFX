@@ -78,36 +78,36 @@ All 361 GLB samples agree with browser skin matrices to 0.00000028 maximum eleme
 
 The touch at 181 was the only pane contact in 969 trajectory samples. The intact flight sphere cleared the skinned astronaut by at least 618 mm at the sampled poses, with the closest approach at 176. After the split, bounding spheres for the ten shards were tested against the 15,466 animated vertices at each frame from 182 through 360. The smallest clearance was 192 mm at 205. These checks exclude spray and glass. The [flight check](../tools/ashfall/check-flight.mjs) also measures rigid motion and ground clearance on the actual fragment geometry.
 
-The final capture includes 40 alternate views, four diagnostic modes at eight timestamps, four manual launches and seek repeats. The camera sweep passed 3,317,229 samples against the terrain and habitat proxies. Chrome 159 on an RTX 4090 at 1280 × 704 measured 2.3 ms median, 4.1 ms p95 and 8.8 ms maximum synchronous drawing time. These measurements exclude presentation and do not establish phone or tablet performance.
+The final capture includes 40 alternate views, four diagnostic modes at eight timestamps, four manual launches and seek repeats. The camera sweep passed 3,317,229 samples against the terrain and habitat proxies. Chrome 159 on an RTX 4090 at 1280 × 704 measured 2.9 ms median, 4.7 ms p95 and 8.0 ms maximum synchronous drawing time during the full capture. These measurements exclude presentation and do not establish phone or tablet performance.
 
 ## Comparison
 
-The lens holds the split and follows the skid. It returns to the pane by 228, five frames earlier than in 6736d71. The guide shows an intact stone and a darker hole. Here the [impact](ashfall-impact.md) leaves cooling strands of lava as the hard core separates. A revised [river](ashfall-ground.md) carries more heat through the side channel at the start. Folded basalt catches the low light. The suit has deeper seams, a stronger grazing reflection on the visor and a sharper distinction between the fabric and hard plates. The supplied geometry, weights and performance are unchanged.
+At [impact](ashfall-impact.md) the hot coating spreads against the glass and drains. Only the small irregular basalt pieces ricochet. Their first points of contact with the ground fix the position of the splash beneath each piece. The nearby ash field follows the revised landing. The [river](ashfall-ground.md) lights the lower faces of the bordering rocks. The second eruption has a narrower bright centre. The performance and camera are unchanged from e36e0a8.
 
-Across 361 frames the [comparison](../tools/ashfall/compare.py) gave 7.85% mean RGB error, down from 7.93%. All 17 regions improved on that measure. The eruption fell from 8.31% to 8.02% and the astronaut from 10.74% to 10.50%. The bright pixels still differ by 21.03%. The full-frame heat error rose from 0.74% to 0.76%. Regional targets remain open.
+Across 361 exposures the [comparison](../tools/ashfall/compare.py) gave 7.82% mean RGB error, down from 7.85%. Fragments improved from 9.56% to 9.41%, the lava field from 8.19% to 8.08% and bright pixels from 21.03% to 20.85%. The guide shows more of the intact stone after contact. The projectile rose from 10.72% to 10.80% and broken glass from 11.66% to 11.74%. Regional targets remain open.
 
-The glint detector in landmarks.py triggers at 168. With the pane held intact (`--verify-break`), renders matched normal playback exactly from 165 through 180. At 181, 115,521 pixels changed at 1280 × 704. The next three exposures differed by 98,248, 82,113 and 74,116 pixels. Only the paired test isolates the break.
+Shading the underside of the brass retaining strip eliminated an early glint at 168. The detector and the paired intact-pane render now both put the fracture at 181. With the glass held intact, playback matched the normal version from 165 through 180. The next four exposures changed 107,968, 104,597, 87,209 and 77,010 pixels at 1280 × 704.
 
-Glove release and both eruptions matched the guide at 21, 111 and 331. All 61 bright wake tips were detected across 120–180. Their mean area error was 1.12%, up from 1.10%. Mean centre offset was 16.95 pixels, peaking at 86.83 pixels at 180. The same frames informed the fit. The fingertip patch fell from 22.14% to 20.70% error. The opening mask fell from 9.87% to 7.50% over frames 225–360. Its error peaked at 99.43% at 225, while the lens was rising. Both masks use 100 × (1 − intersection over union).
+Glove release and both eruptions matched the guide at 21, 111 and 331. All 61 bright wake tips were detected across 120–180. Their mean area error was 1.12%. Mean centre offset was 16.95 pixels, peaking at 86.83 pixels at 180. The same frames informed the fit. The fingertip patch missed the landmark threshold at 20.66% error. The opening mask averaged 7.50% error over frames 225–360 and peaked at 99.45% at 225, while the lens was rising. Both masks use 100 × (1 − intersection over union).
 
 The overlapping masks below use the original camera. Their contents change as the lens moves. Structural loss is 100 × (1 − luma SSIM). Motion compares consecutive signed luma changes. See the [earlier effects study](ashfall-tripo-effects.md) for the preceding camera and lighting experiments.
 
 | Region | Frames | RGB | Luma | Structural loss | Motion | Heat | Peak RGB (frame) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Full | 361 | 7.85 | 7.71 | 46.47 | 3.36 | 0.76 | 10.55 (0) |
-| Astronaut | 361 | 10.50 | 10.41 | 72.97 | 5.81 | 0.30 | 13.19 (29) |
-| Hatch | 361 | 9.97 | 9.75 | 59.98 | 3.99 | 0.69 | 14.54 (208) |
-| Glass | 361 | 10.54 | 10.31 | 60.05 | 4.16 | 0.95 | 18.58 (225) |
-| Landscape | 361 | 6.87 | 6.75 | 38.30 | 2.65 | 0.92 | 10.86 (0) |
-| Crater | 361 | 8.55 | 8.49 | 47.30 | 3.04 | 1.99 | 12.83 (33) |
-| Sky smoke | 361 | 5.85 | 5.75 | 22.29 | 1.64 | 0.66 | 9.38 (0) |
-| Lava field | 361 | 8.19 | 8.06 | 63.26 | 3.96 | 1.24 | 11.64 (1) |
-| Hot pixels | 361 | 21.03 | 22.54 | 69.01 | 6.42 | 11.45 | 31.23 (33) |
-| Gloves | 35 | 9.77 | 9.69 | 59.65 | 5.01 | 0.27 | 10.65 (10) |
-| Eruption | 82 | 8.02 | 7.99 | 38.37 | 3.48 | 2.82 | 9.33 (148) |
-| Projectile | 102 | 10.72 | 10.19 | 61.42 | 10.58 | 1.50 | 23.20 (194) |
-| Projectile context | 102 | 11.19 | 11.04 | 57.51 | 10.85 | 2.82 | 21.47 (183) |
-| Wake | 84 | 9.81 | 9.72 | 46.74 | 6.92 | 3.52 | 15.96 (115) |
-| Broken glass | 180 | 11.66 | 11.29 | 67.49 | 3.23 | 1.31 | 18.58 (225) |
-| Hole | 180 | 8.93 | 8.62 | 55.84 | 3.34 | 0.45 | 22.69 (225) |
-| Fragments | 32 | 9.56 | 9.15 | 52.54 | 5.91 | 0.49 | 10.95 (202) |
+| Full | 361 | 7.82 | 7.68 | 46.46 | 3.33 | 0.75 | 10.54 (0) |
+| Astronaut | 361 | 10.50 | 10.39 | 72.99 | 5.77 | 0.28 | 13.21 (29) |
+| Hatch | 361 | 9.98 | 9.75 | 59.92 | 3.93 | 0.69 | 14.77 (183) |
+| Glass | 361 | 10.52 | 10.29 | 59.86 | 4.05 | 0.97 | 18.81 (194) |
+| Landscape | 361 | 6.82 | 6.71 | 38.32 | 2.62 | 0.91 | 10.83 (0) |
+| Crater | 361 | 8.54 | 8.48 | 47.29 | 3.03 | 1.98 | 12.83 (33) |
+| Sky smoke | 361 | 5.85 | 5.75 | 22.27 | 1.64 | 0.65 | 9.38 (0) |
+| Lava field | 361 | 8.08 | 7.95 | 63.40 | 3.91 | 1.23 | 11.55 (0) |
+| Hot pixels | 361 | 20.85 | 22.35 | 68.92 | 6.30 | 11.48 | 31.18 (33) |
+| Gloves | 35 | 9.93 | 9.83 | 59.68 | 4.99 | 0.27 | 10.78 (10) |
+| Eruption | 82 | 8.00 | 7.97 | 38.34 | 3.48 | 2.80 | 9.33 (148) |
+| Projectile | 102 | 10.80 | 10.33 | 61.23 | 10.56 | 1.56 | 26.20 (183) |
+| Projectile context | 102 | 11.27 | 11.16 | 57.44 | 10.76 | 2.92 | 23.93 (183) |
+| Wake | 84 | 9.80 | 9.72 | 46.72 | 6.91 | 3.51 | 15.96 (115) |
+| Broken glass | 180 | 11.74 | 11.37 | 67.79 | 3.23 | 1.38 | 18.81 (194) |
+| Hole | 180 | 9.02 | 8.71 | 55.98 | 3.31 | 0.52 | 23.73 (194) |
+| Fragments | 32 | 9.41 | 9.08 | 52.05 | 5.66 | 0.40 | 11.11 (203) |

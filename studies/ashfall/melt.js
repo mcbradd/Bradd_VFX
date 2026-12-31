@@ -1,5 +1,5 @@
-import {pieces,orientation,position,seats} from './spall.js?v=64505'
-import {impactPoint, panePoint, gravity} from './flight-world.js?v=64505'
+import {pieces,orientation,position,contacts} from './spall.js?v=64508'
+import {impactPoint, panePoint, gravity} from './flight-world.js?v=64508'
 
 // Swept ribbons, pinching threads and free drops share the same hot interior.
 // Coordinates are metres along the pane, downwards and out of the pane.
@@ -151,14 +151,14 @@ export function createMeltMesh(){
     const age=f-181
     for(let i=0;i<25;i++){
       const a=(i+.5*rng())*tau/25,x=cos(a),y=sin(a)
-      const spread=.18+.12*rng()+(y>.3?.053:0)
-      const rad=.012+.031*rng()
+      const spread=.192+.159*rng()+(y>.3?.067:0)
+      const rad=.015+.038*rng()
       const seed=rng()*13,lag=rng()*1.1
-      const t=age+.58-lag
-      const growth=1-exp(-Math.max(0,t)*(.56+.32*rng()))
+      const t=age+.89-lag
+      const growth=1-exp(-Math.max(0,t)*(.69+.36*rng()))
       const reach=spread*growth
       const scar=clamp(1-.88*ease(5,72,t))
-      const heat=(.83+.29*rng())*exp(-.033*Math.max(0,t-3))
+      const heat=(.92+.29*rng())*exp(-.033*Math.max(0,t-3))
       const w=rad*scar
       if(reach<.011)continue
       // The leading edge races out over the face. As the core peels
@@ -178,16 +178,20 @@ export function createMeltMesh(){
       // A viscous curtain stays attached to the lower edge. Gravity
       // draws out its free end. The neck thins from the bottom up.
       if(i%3===1 && t>0 && t<18){
+        // Keep the free end moving down as the feeding neck pinches.
+        // Only the cross-section vanishes. Retracting its length would
+        // pull the tip back up the pane after it has already fallen.
         const drop=ease(.1,12,t),end=ease(9,18,t)
         const u0=x*reach-.023,h0=y*reach+.035
-        const reachOut=.052+.11*Math.abs(sin(seed))
+        const reachOut=.045+.091*Math.abs(sin(seed))
+        const tip=(.16+.19*Math.abs(sin(seed)))*drop+.5*gravity*(Math.max(0,t-9)/24)**2
         for(let j=0;j<=9;j++){
-          const k=j/9,bow=sin(k*Math.PI),sag=(.16+.19*Math.abs(sin(seed)))*drop
+          const k=j/9,bow=sin(k*Math.PI)
           const u=u0-.054*k*drop+.018*bow*sin(seed)
-          const h=h0+sag*k*(1.-.84*end)
+          const h=h0+tip*k
           const v=face(u,h)+reachOut*(.34*bow+k)*exp(-.18*t)
           const neck=.59-.38*bow+.48*exp(-112*(k-.83)**2)
-          const r=w*neck*(1.-end)*ease(.05,1.4,t)*Math.sqrt(1.-k**12)*ease(0,.16,k)
+          const r=1.22*w*neck*(1.-end)*(1.-.94*ease(7,12,t)*bow)*ease(.05,1.4,t)*Math.sqrt(1.-k**12)*ease(0,.16,k)
           ring(u,h,v,r,r,heat*(1.-.15*k),seed,j>0)
         }
       }
@@ -196,8 +200,10 @@ export function createMeltMesh(){
     // along the rails retains some of the incoming downward momentum.
     if(age<49)for(let i=0;i<113;i++){
       const a=rng()*tau,delay=3*rng()**3,speed=.41+2.46*rng()
-      const vx=cos(a)*speed-.39,vy=sin(a)*speed+.52,vz=.36+1.36*rng()
-      const radius=.0015+.014*rng()**4
+      // Most liquid slides along the glazing. Only the torn edges
+      // atomize into the air in front of the frame.
+      const vx=cos(a)*speed-.55,vy=sin(a)*speed+.74,vz=.11+1.57*rng()**2
+      const radius=.0017+.016*rng()**4
       const seed=rng()*7,t=(age+.12-delay)/24
       const duration=.28+.95*rng()
       if(t<0||t>=duration)continue
@@ -233,10 +239,10 @@ export function createMeltMesh(){
       // residual melt strips off the cut faces on first contact only.
       const age=f-piece.hit
       if(age<0)continue
-      const start=position(impactPoint,gravity,id,piece.hit)
+      const start=contacts[id]
       const x=start[0]-panePoint[0],z=start[2]-panePoint[2]
       const u=.31*x+.951*z,v=.951*x-.31*z
-      const floor=seats[id][0]-panePoint[1]+(id?.017:.086)
+      const floor=start[1]-panePoint[1]
       const hot=(id?.81:1.09)*exp(-.056*age)
       const width=id?.016:.043
       pool(u,floor,v,width,age,hot,id+.23)
@@ -255,7 +261,7 @@ export function createMeltMesh(){
     if(f>=181){
       splat(f)
       drainage(f)
-      if(f>=182)eject(f)
+      eject(f)
     }
     if(count>capacity)throw Error('Ashfall melt mesh overflow at '+f)
     return {vertices:vertices.subarray(0,stride*count),indices:indices.subarray(0,end)}
@@ -299,9 +305,11 @@ void main(){
    float rim=1.-smoothstep(.012,.16,facet+.17*(grain-.45));
    float exposed=fresh*(.29+.52*core+.45*(grit-.39)+.36*(pores-.44));
    float age=max(0.,frame-182.);
-   float burn=exp(-.027*age);
-   float heat=(.09+.76*seam+.48*exposed+.14*rim)*burn;
-   heat+=.26*exp(-age*.31)*(.28+grit);
+   // The hard fragments lose their thin coating quickly. Keep
+   // narrow incandescent faults among the dark planes of basalt.
+   float burn=(.69+.31*exp(-.56*age))*exp(-.031*age);
+   float heat=(.055+.98*seam+.25*exposed+.11*rim)*burn;
+   heat+=.15*exp(-age*.55)*(.28+grit);
    heat*=.68+.53*pores+.19*grain;
    float spot=texture(veins,q*1.69+.04*grain).r;
    float scab=smoothstep(.33,.62,pores*.68+grain*.14+.34*spot);
@@ -321,7 +329,7 @@ void main(){
    vec3 halfLight=normalize(eye+turnCamera(normalize(vec3(.69,-.51,-.32))));
    float shine=pow(abs(dot(normal,halfLight)),15.);
    coal+=vec3(.31,.181,.078)*(shine*spot+.44*rim*grain)*pits;
-   coal+=vec3(.57,.081,.014)*burn*burn*exposed*(.28+grit);
+   coal+=vec3(.31,.046,.009)*burn*burn*exposed*(.28+grit);
    if(view()==1)coal=vec3(.46,.43,.41)*(.41+.59*light);
    if(view()==2)coal=lava*glow;
    if(view()==4){

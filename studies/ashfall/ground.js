@@ -1,4 +1,4 @@
-import {flightPoint} from './flight-world.js?v=64505'
+import {flightPoint} from './flight-world.js?v=64508'
 
 // Station along the valley, centre and half width of each channel in metres.
 // The spill winds east, then crosses the trunk at the saddle. Both beds
@@ -427,6 +427,12 @@ void main(){
    float pinch=smoothstep(4.17,4.52,q.y)*(1.-smoothstep(4.95,5.23,q.y));
    supply*=1.-.23*pinch*(1.-.77*ash);
    supply*=1.-.12*(1.-surge)*smoothstep(2.25,3.1,q.y)*(1.-smoothstep(3.45,3.95,q.y));
+   // The upstream side of the cut crusts over while the nearer
+   // bank remains undercut. The slow spill drains into two fingers.
+   float ledges=smoothstep(4.1,4.76,q.y)*(1.-smoothstep(5.57,6.53,q.y));
+   float valley=smoothstep(5.2,5.9,q.y)*(1.-smoothstep(6.51,7.05,q.y));
+   supply*=1.-.32*ledges-.62*valley*surge;
+   supply*=1.-.24*(1.-smoothstep(2.71,3.37,q.y))-.25*smoothstep(8.2,9.17,q.y);
    vec2 glow=vec2(0.);
    if(edgeBlend>0. && part!=3){
      if(divide<1.)glow+=(1.-divide)*supply*molten(offset.x,banks.y,q,seam,grit,rough,detail,filterWidth);
@@ -441,6 +447,7 @@ void main(){
        // scattered orange fissures along its inactive shoulder.
        spill*=1.-.54*smoothstep(6.57,7.73,q.y);
        spill+=highWater*(.074+.827*arc);
+       spill*=.82-.35*(1.-smoothstep(3.13,3.52,q.y));
        glow+=divide*spill*molten(offset.y,banks.w+.012*highWater,q,seam,grit,rough,detail,filterWidth);
      }
    }
@@ -570,6 +577,28 @@ void main(){
      hot+=.42*exp(-fault*58.)*poolRef*smoothstep(.35,.64,chip);
      c+=vec3(.43,.25,.16)*pow(max(0.,-n.y),7.)*smoothstep(.46,.71,detail);
    }
+   // Lava laps against the low faces of the clinker above both beds.
+   // A moving wetting line and glowing vents at its base show through
+   // dark glass. The top still takes its light from the sky.
+   if(part==1 || part==3){
+     float overflow=1.-smoothstep(3.95,4.87,q.y)*smoothstep(85.,169.,frame)*.78;
+     float flood=max(exp(-4.4*max(0.,bank.x)),overflow*exp(-4.4*max(0.,bank.y)));
+     float inner=exp(-4.4*abs(q.x-.59+.087*seam-.206*cos((q.y-2.72)*3.5)));
+     flood=max(flood,.65*inner*shallows);
+     float wash=flood*mask*edgeBlend;
+     float wave=fieldAt(vec3(q.x*7.,q.y*5.+frame*.078*flow,1.));
+     float bottom=stone.y+.39+.16*(wave-.5)+.23*grit+.19*seam;
+     float wet=smoothstep(-.21,.13,bottom);
+     float lip=exp(-abs(bottom)*14.);
+     float shallow=1.-smoothstep(3.28,4.87,q.y);
+     float lead=smoothstep(4.05,4.78,q.y)*(1.-smoothstep(5.5,6.68,q.y));
+     float shoulder=wash*(1.+.63*lead+.22*shallow);
+     float incidence=.31+.69*bankFacing;
+     float wick=(.055+.27*wet+1.07*lip)*(.33+.86*rough);
+     hot+=.34*shoulder*wick*(.35+incidence);
+     c+=vec3(.44,.16,.056)*shoulder*(.16+.49*incidence+.4*wet);
+     c+=vec3(.42,.2,.082)*wash*pow(1.-clamp(dot(n,eye),0.,1.),4.)*(.04+rough);
+   }
    // A darker raft shields the trough, leaving a fine incandescent
    // border where the branch moves faster than the broad main pool.
    float raft=smoothstep(.061,.22,-bank.x)*edgeBlend;
@@ -594,6 +623,13 @@ void main(){
      float wrinkle=smoothstep(.27,.72,ripple+.63*grit);
      hot+=mask*edgeBlend*exposed*(.164+.19*low)*(.13+wrinkle)*(1.-.56*ash*divide);
      hot*=1.-.11*(1.-filterWidth)*smoothstep(.42,.76,ripple+.38*grit)*low;
+   }
+   if(part==0){
+     float glass=smoothstep(2.64,3.5,q.y)*(1.-smoothstep(4.6,5.24,q.y));
+     float late=smoothstep(205.,257.,frame);
+     float overflow=exp(-abs(bank.x-.129-.134*seam-.057*grit)*11.);
+     float gash=exp(-abs(rough+.33*seam-.42)*24.);
+     hot+=late*glass*overflow*(.37+.62*gash)*(.36+.93*detail);
    }
    // The incandescent edges approach yellow under a dark red skin.
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
@@ -649,7 +685,7 @@ void main(){
  c+=vec3(.048,.027,.016)*smoothstep(4.6,8.7,distance)*smoothstep(.13,.59,c.r);
  c=mix(c,haze,atmospheric*(.41-.19*smoothstep(.04,.54,embers)));
  float veil=smoothstep(3.9,8.2,q.y)*smoothstep(30.,75.,frame);
- c+=veil*vec3(.078,.051,.029)*(.36+.87*air)*(.41+.59*bank);
+ c+=veil*vec3(.102,.066,.037)*(.36+.87*air)*(.41+.59*bank);
  // Light, low-lying wisps collect in hollows. Confine them to the
  // basalt surface, away from the plinth and moving boots.
  float ashBed=smoothstep(3.3,5.9,distance)*(1.-smoothstep(5.8,9.4,distance));

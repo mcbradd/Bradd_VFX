@@ -3,13 +3,28 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {createMeltMesh,drains,drops} from '../../studies/ashfall/melt.js'
-import {gravity,panePoint} from '../../studies/ashfall/flight-world.js'
+import {gravity,panePoint,radius} from '../../studies/ashfall/flight-world.js'
 import {terrainY} from './apron.mjs'
-import {pieces} from '../../studies/ashfall/spall.js'
+import {pieces,contacts} from '../../studies/ashfall/spall.js'
 const fragments=pieces()
 const hardVertices=fragments.reduce((n,p)=>n+3*p.tris.length,0)
 assert.equal(fragments.length,10)
+assert.equal(contacts.length,fragments.length)
+for(const [x,y,z] of contacts)assert.ok(Math.abs(terrainY(x,z)-y)<.0001,'Splash off ground')
 
+// A shard with most of the original silhouette reads as a second
+// ball. Half the surface area bounds the orthographic projection
+// of a closed solid in any direction, including during rotation.
+const sub=(a,b)=>a.map((v,i)=>v-b[i])
+const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
+const disk=Math.PI*radius**2
+const bounds=fragments.map(({tris})=>{
+  let area=0
+  for(const {corners:[a,b,c]} of tris)area+=Math.hypot(...cross(sub(b,a),sub(c,a)))/2
+  return area/(2*disk)
+})
+const maxAreaFraction=Math.max(...bounds)
+assert.ok(maxAreaFraction<.4,'Oversized outbound piece')
 const draw=createMeltMesh()
 const hash=({vertices,indices})=>createHash('sha256').update(vertices).update(indices).digest('hex')
 const signatures=[]
@@ -23,7 +38,7 @@ for(let f=0;f<=360;f++){
   // one indexed draw. Check their actual layout independently.
   let solid=0
   for(let i=3;i<v.length;i+=7)if(v[i]<0)solid++
-  assert.equal(solid,f>=182?hardVertices:0)
+  assert.equal(solid,f>=181?hardVertices:0)
   assert.equal((n-solid)%8,0)
   assert.ok(t.length>0||!n)
   for(let i=0;i<t.length;i+=3){
@@ -58,4 +73,4 @@ for(const [k,row] of drains.entries())for(const drop of drops[k]){
   assert.ok(frame<360)
   landings++
 }
-console.log({maxVertices,hardVertices,peak,reverseSamples:signatures.length,landings,first,last,maxFloorError})
+console.log({maxVertices,hardVertices,maxAreaFraction,peak,reverseSamples:signatures.length,landings,first,last,maxFloorError})

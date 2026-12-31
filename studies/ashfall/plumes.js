@@ -1,4 +1,4 @@
-import {ventPoint} from './flight-world.js?v=64505'
+import {ventPoint} from './flight-world.js?v=64508'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
 // The shorter summit box uses the same number of samples over a

@@ -1,4 +1,4 @@
-import { flightPoint, ventPoint } from './flight-world.js?v=64505';
+import { flightPoint, ventPoint } from './flight-world.js?v=64508';
 // Local distances at the throat are 1.28 cm. The same world-space spray
 // is used for the moving shot, interactive orbit and manual launch.
 const vertex = `
@@ -207,7 +207,7 @@ function populate(s,age,late) {
   };
   const [width,height,hot,halo]=interpolate(late?second:first,age);
   const sway=(s.wind-.5)*.54;
-  const shine=light*halo*(late?1.36:1.28);
+  const shine=light*halo*(late?1.32:1.28);
   const cool=Math.min(1,Math.max(0,(age-(late?16:21))/(late?13:22)));
   const fall=late?0:Math.min(1,Math.max(0,(age-23)/32));
   const ignition=Math.min(1,age/2);
@@ -233,9 +233,9 @@ function populate(s,age,late) {
     }
   }
   if (shine>0) {
-    add(fire,x,y-height*.34,0,spread*1.66+15,height*1.21+19,40,0,
+    add(fire,x,y-height*.34,0,spread*1.66+15,height*(late?.78:1.21)+19,40,0,
       [1.03*shine,.36*shine,.045*shine,2]);
-    add(fire,x,y-height*.19,1,spread*1.25+9,height*.86+8,29,0,
+    add(fire,x,y-height*.19,1,spread*1.25+9,height*(late?.54:.86)+8,29,0,
       [1.28*shine,.57*shine,.066*shine,2]);
     add(fire,x,y-3,-1,spread*1.09,height*.5,21,0,
       [shine,.58*shine,.12*shine,2]);
@@ -252,9 +252,9 @@ function populate(s,age,late) {
       const h=height*(side===1?1.15:.99)*(1+Math.sin(age*.17+side)*.069)*(late?.97:1);
       const launch=width*((late?.09:.22)+.66*fall);
       const slope=side*(width*(late?1.02:1.06)-launch)/h+sway;
-      const radius=width*((late?.317:.469)-.19*fall);
+      const radius=width*((late?.337:.469)-.19*fall);
       const decay=side<0 ? 1-.64*fall : 1-.14*fall;
-      const heat=light*(1.12+.2*hot-.23*cool)*(late?.97:1);
+      const heat=light*(1.12+.2*hot-(late?.36:.23)*cool)*(late?.78:1);
       jet(side*launch,0,slope,h*.88,radius*1.38,.98*core,.92*decay*hot,3);
       fans.push([side*launch,-4,slope,h*1.075,radius,heat,decay*Math.min(1,hot*2.4)]);
       // Narrow fingers survive above the perforated sheets.
@@ -273,7 +273,7 @@ function populate(s,age,late) {
         core,.76*vertical);
     }
     for(const fan of fans) jet(...fan);
-    add(fire,x,y-5,-14,spread*1.12,height*(.56-.35*fall),21,0,[flare,.99,0,3]);
+    add(fire,x,y-5,-14,spread*1.12,height*((late?.69:.56)-.35*fall),21,0,[flare,.99,0,3]);
   }
 
   if (!late && age>0 && age<11) {

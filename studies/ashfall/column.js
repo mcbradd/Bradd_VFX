@@ -1,4 +1,4 @@
-import {flightPoint,panePoint} from './flight-world.js?v=64505'
+import {flightPoint,panePoint} from './flight-world.js?v=64508'
 
 // Continuous sweep through the gas centres. Each ring provides the local
 // tangent, radius and age for a short ray integral through the hot column.
