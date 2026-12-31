@@ -24,6 +24,14 @@ The [smoke pass](../studies/ashfall/column.js) sweeps rings through previous pos
 
 The [camera](../studies/ashfall/stage-space.js) follows the arc with a single lens. Keep the rock, smoke, shadow and ash on the original simulation clock. A separate shutter offset for the rock would put the light and the wind on different clocks. The offset fades away during orbit. At impact, ease to a hold on the broken window. Inspect the falling debris by tilting the camera down in free orbit. A fast return made the largest shard appear to spring upward while it was falling in the lab.
 
+### Flame attached to the incoming rock
+
+In [meteor.js](../studies/ashfall/meteor.js), the hot gas uses one existing ellipsoid. Rotate its long axis along the vector from the rock to the first hot pocket in lab space. Give both transverse axes the same radius. Advect the strands along that axis, warm the inner stream and fade the leading side where the rock crosses overhead. The turbulence uses the existing texture. The change adds no instances, sampler bindings or draw calls. The direction is defined for this flight because the pocket remains behind the rock and its displacement has a nonzero XY projection.
+
+The nozzle keys are relative radii sampled at 24 Hz. Fit against the isolated hot region on frames 120–180. After fitting, penalize the second differences of adjacent radii to avoid abrupt size changes. For the current curve, solve (I + 0.06 DᵀD) r = fitted radii, where D is the second difference matrix, then round to three decimals. Apply this offline once. The checked-in keys already contain the smoothing. Keep the trajectory, camera, ash field and impact clock unchanged.
+
+Compare with 8c35678 using landmarks.py and impact_profile.py at 1280 × 704. Mean hot-area error fell from 28.38% to 4.62% over 61 frames. The 95th percentile is 15.30%. Mean centroid offset fell from 24.49 to 23.22 pixels. Relative to the projected reference diameter, the mean offset fell from 29.04% to 27.44%. Position remains outside the target. The size measurement describes the bright gas alone. Review the entire approach in motion and orbit around the nozzle before changing either result.
+
 ## Contact and cooling
 
 Spin the crust and its network of recessed hot cracks together. The leading face blocks part of the glow of the exhaust. Check the first appearance, crest and descent from two angles. The visor returns a reflection only when the reflected ray from the observer passes close to the incoming hot mantle. Fall off with angular distance and remove the return as the crust splits. Each exposed glass facet has a separate normal. The initial flash from the core gives way to a narrow highlight along each laminate.
