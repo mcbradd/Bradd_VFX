@@ -2,12 +2,22 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Installation, retreat and eruption
+
+The opening follows the installation in Habitat.mp4. Start the loose pressure cartridge 460 mm below the reveal, 270 mm out and tipped 18 degrees. Lift and seat all three layers together. Two mechanical contacts from First_Three_Seconds.mp4 land at exposures 26 and 29. Release the gloves on separate clocks. The eruption draws on the radial burst near seven seconds in Habitat.mp4. Retain the first eruption cue from Ashfall_Source.mp4 at 111. The blast starts at the crater while the worker’s hands are down.
+
+The new lab shell and moving bezel use two text-prompted Tripo high detail masters, kept privately alongside the separate Smart Low Poly exports. The packed module has 19,291 triangles and the bezel has 11,924. The glazing, fracture and seal remain independent geometry. Run Blender 5.2 in background mode with [unpack_lab.py](../tools/ashfall/unpack_lab.py) and pass each realtime GLB after --. Run [pack_lab.py](../tools/ashfall/pack_lab.py) with the resulting NPZ and either module or bezel. Keep the image extracts next to the NPZ. Review the materials and silhouette from the roof and side in addition to the opening view.
+
+[Stance checks](../tools/ashfall/tripo/stance.py) project the actual toe direction and knee bend onto the plane normal to each hip-to-ankle axis. Each pole now follows that boot with a small hip contribution. The guard shares the two segments’ hinge. Compared with 7071ec5, peak left deviation fell from 70.35° to 2.66° and right from 65.05° to 13.65°. Simultaneous boot transform changes fell from 42 frame intervals to zero. This checks the support timing and bend direction. It does not measure pressure under the foot. Inspect the step from front, rear and both sides.
+
+The film uses a continuous cubic spline and holds the torn window after impact. In the 1280 × 704 captures, optical tracking of the lab on the left gave peak displacement of 7.93 px/frame versus 32.81 previously and 6.93 in the original clip. Vertical displacement from frames 185 to 205 was −30.1 px versus −361.0 previously and −29.3 in the clip. These local measurements describe the camera move. The opening framing and release timing deliberately differ from the original.
+
 ## Character
 
 Start with the supplied Tripo downloads. Keep both originals private. Verify both input hashes in [inputs.py](../tools/ashfall/tripo/inputs.py). The build preserves the low-poly vertex positions at scene scale, UVs and triangles. It groups the helmet indices for inspection. Only one skinned performer renders in the scene. The 1,352,998-triangle model supplies the bake.
 
 - Project the existing UVs through a 16 mm cage and trace 24 cosine-weighted directions at 3,067,800 covered samples. Combine 44 mm occlusion and 6 mm cavity in red. Retain roughness and metalness in green and blue with a lower roughness on the dark visor. Extend the borders by eight texels. Keep both supplied 4096Â² base and tangent normal images. Recompute a tangent frame on the original UV seams.
-- Separate glove and holster influences by connectivity below the armpit. Weld weight calculations across duplicated UV vertices. Anchor the pack to the chest, separate the visor from the neck, and distribute the existing hose between the moving helmet and pack using seven guides. Four extra joints share the elbow and knee rotations. Fit axilla weights across 14 movement samples, then keep at most four normalized influences per vertex.
+- Separate glove and holster influences by connectivity below the armpit. Weld weight calculations across duplicated UV vertices. Anchor the pack to the chest, separate the visor from the neck, and distribute the existing hose between the moving helmet and pack using seven guides. Four extra joints share the elbow and knee rotations. Fit shoulder, hip, knee and ankle weights across representative poses, then keep at most four normalized influences per vertex.
 - Retarget the established 24 Hz blocking from 7a826e7. The private reference sets the timing of the main beats. Only the joint curves survive from the earlier actor. The raised hand rolls off the pane before the bracing hand peels off the lip. At the first audio attack the helmet tucks, turns over the shoulder and follows the fireball. Both arms react to the strike. The helmet follows the falling debris, turns back to the hole and drops before the shoulders. The operator stays bowed as the second jet starts. The baked animation in Blender can be edited via the eight bone collections. Rebuilding overwrites those edits, so save variants separately.
 - The gallery and inspector share one pose stream. The GPU can use the indexed weight table on devices with a large enough uniform block. Smaller blocks use direct attributes. The 76 matrices take 4,864 bytes per frame. The crease view shows dihedral changes above about 20 degrees on the supplied triangles.
 
@@ -19,6 +29,8 @@ Use Node 24.16.0 for the shared flight path and Python 3.12.13, NumPy 2.5.5, Sci
 python tools/ashfall/tripo/transfer.py $low $high $orm
 python tools/ashfall/tripo/build.py $low $orm
 python tools/ashfall/tripo/validate.py $low
+python tools/ashfall/tripo/stance.py
+python tools/ashfall/tripo/footprints.py
 python tools/ashfall/pack-operator.py
 python tools/ashfall/pack_take.py
 python tools/ashfall/ash/bake.py
@@ -37,6 +49,8 @@ node tools/ashfall/check-flight.mjs
 node tools/ashfall/seat-runoff.mjs --check
 node tools/ashfall/check-melt.mjs
 node tools/ashfall/orbit-clearance.mjs
+python tools/ashfall/mix_opening.py $reference $windowClip $mixedWav
+python tools/pack-gallery-audio.py --check
 python tools/pack-gallery.py
 python tools/pack-gallery.py --check
 ```
@@ -49,7 +63,7 @@ python tools/ashfall/preview.py $native
 python tools/ashfall/compare.py $native --reference $frames --depth $depth -o $report
 python tools/ashfall/landmarks.py $frames $native
 python tools/ashfall/capture.py $film --site $site --double
-ffmpeg -framerate 24 -start_number 0 -i "$film/%03d.png" -i $reference -map 0:v:0 -map 1:a:0 -map_metadata -1 -vf "scale=1920:1056:flags=lanczos:out_color_matrix=bt709,format=yuv420p" -c:v libx264 -threads 10 -preset medium -crf 15 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart -c:a copy studies/ashfall/ashfall.mp4
+ffmpeg -framerate 24 -start_number 0 -i "$film/%03d.png" -i $mixedWav -map 0:v:0 -map 1:a:0 -map_metadata -1 -vf "scale=1920:1056:flags=lanczos:out_color_matrix=bt709,format=yuv420p" -c:v libx264 -threads 10 -preset medium -crf 15 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart -c:a aac -b:a 256k -ar 48000 studies/ashfall/ashfall.mp4
 ```
 
 ### Checking the editable animation
@@ -70,12 +84,12 @@ The reference is an AI-generated timing guide. Keep the window rigid and let the
 
 | Frames at 24 fps | Action | Constraint |
 |---|---|---|
-| 0–21 | Press the insert home, peel the hands off in sequence | Fit fingers against the moving seal with the original arm lengths. |
-| 22–110 | Step back to admire the repair | Keep boots planted between steps and leave room for the vent. |
+| 0–36 | Lift the cartridge, press it home, peel the hands off in sequence | Fit fingers against the moving seal with the original arm lengths. |
+| 37–110 | Step back to admire the repair | Keep boots planted between steps and leave room for the vent. |
 | 111–180 | Flinch, turn and track | Use a constant 163 mm collision radius. The mantle, spray and smoke expand separately. |
 | 181 | The glass fails | Place the centre one radius along the pane normal from the tear. Emit shards from the glazing and hold the sightline through contact. |
-| 182–228 | Splatter and double take | Hold the break through 188. Widen to include the boots, window and skidding debris. |
-| 229–288 | Return to the ruined repair | The lens rises with the visor while the arms drop. |
+| 182–228 | Splatter and double take | Hold the break through 188. Let the fragments drop out of view. Tilt down in free orbit to inspect the landing. |
+| 229–288 | Return to the ruined repair | Hold on the astronaut and torn seal while the arms drop. |
 | 289–360 | Resignation and second eruption | Lead with the head. Hold the bow through ignition at 331. |
 
 The [flight solve](../studies/ashfall/flight-world.js) uses a fictional low-gravity setting of 2.7 m/s². Incoming flight uses quadratic drag. The hot layer stays on the window as ten basalt fragments ricochet. Each follows gravity to its first contact and skids to rest. The largest fragment drives the nearby light and the compact wake after separation. Seven hose guides span the moving helmet and pack. See the [impact notes](ashfall-impact.md) for contact heights and timing.
@@ -84,15 +98,15 @@ The [flight solve](../studies/ashfall/flight-world.js) uses a fictional low-grav
 
 The first audio attack is at frame 111 (4.625 s). The chin tucks over three frames before the shoulder turn. The broad weight transfer in the original blocking competed with the look. Blend toward the frame 110 stance during flight and solve the knees to the existing ankles. The spine carries progressively more rotation toward the shoulders. Release the constraint from impact through frame 197 so the suit can recoil. The helmet follows the rendered flight with two iterations for the moving eye position. Ease the turn across the crown toward the window to avoid an azimuth flip.
 
-[Check the pose stream](../tools/ashfall/check-gaze.mjs) against an optional earlier take.bin. All six boot and toe transforms match 427438a across all 361 frames. The full pose matches through 110 and from 197. The check uses the GLB bind pivots to measure translation. From 110 through 181 the hips move at most 10.2 mm and turn 2.1° or less. The chest turns up to 26°.
+[Check the pose stream](../tools/ashfall/check-gaze.mjs) against an optional earlier take.bin. Check the opening and final boot transforms against 7071ec5 and the upper body through the flinch and pursuit. The check uses the GLB bind pivots to measure translation. From 110 through 181 the hips move at most 10.2 mm and turn 2.1° or less. The chest turns up to 26°.
 
 The vent starts nearly behind the suit. An over-the-shoulder look implies eye movement behind the opaque glass. The helmet axis is 52.2° from the stone at 127, 43.8° at 140, 38.0° at 150, 25.8° at 166, 3.6° at 176 and 0.3° at contact. Holding the torso back increases the early offset. The visor tracks the overhead crossing and descent more closely. Watch frames 96–198 at yaw 0.56 and 1.62 radians, pitch 0.03, to see the stance and check the breathing hose over the pack.
 
 ### Seating the gloves
 
-The supplied hands have different jobs. The left glove braces the raised lip. The right glove presses the recessed outer pane. In [performance.py](../tools/ashfall/tripo/performance.py) keep the native segment lengths. Place the wrist in the local seal basis U, Y and N before the elbow solve, and use separate roll and opposition curves. BRACE and PRESS give flexion and finger spread in degrees. Apply spread only at the knuckles. The thumb has its own opposition and flexion. Fade the correction by frame 29.
+The supplied hands have different jobs. The left glove braces the raised lip. The right glove presses the recessed outer pane. In [performance.py](../tools/ashfall/tripo/performance.py) keep the native segment lengths. Place the wrist in the local seal basis U, Y and N before the elbow solve, and use separate roll and opposition curves. BRACE and PRESS give flexion and finger spread in degrees. Apply spread only at the knuckles. The thumb has its own opposition and flexion. Fade each grip on its own release clock.
 
-Check the nearest skinned vertex against the triangulated glazing and raised seal on every held exposure. Measure withdrawal along the same surface normal. The gap must grow on all five exposures after each release. In this take the right glove moved from 0.37 mm at 11 to 110.10 mm at 16, and the left from 0.40 mm at 16 to 121.51 mm at 21. Watch frames 8, 16 and 19 in the film and at an oblique angle. Check for a thumb cutting through the palm, a gap opening under the planted fingers or one glove crossing the other.
+Check the nearest skinned vertex against the triangulated glazing and raised seal on every held exposure. Measure withdrawal along the same surface normal. The gap must grow on all five exposures after each release. In this take the right glove moved from 0.41 mm at 33 to 31.29 mm at 38, and the left from 0.40 mm at 36 to 114.73 mm at 41. Watch frames 8, 26, 33, 36 and 41 in the film and at an oblique angle. Check for a thumb cutting through the palm, a gap opening under the planted fingers or one glove crossing the other.
 
 The closest vertex check cannot prove continuous contact or detect every intersection between fingers. The image-space test includes the background behind the fingertips. Use the wider glove comparison alongside it. Rebuild the GLB, weight table, Blender file, packed take and near wind field after editing the curves.
 
@@ -104,11 +118,11 @@ The [molten impact](ashfall-impact.md) couples the wake to the flight path. The 
 
 ## Validation
 
-All 361 GLB samples agree with browser skin matrices to 0.00000027 maximum element error. Blender reopened the packed textures and matched all 15,466 vertices within 0.00241 mm on all 361 poses. The peak occurred at frame 88. Closest glove points during the holds measured 0.395 to 0.517 mm on the left and 0.367 to 0.675 mm on the right. The 99th percentile of maximum triangle edge extension was 15.75 mm. The largest extension was 48.59 mm. Tight folds can still compress or stretch.
+All 361 GLB samples agree with browser skin matrices to 0.00000027 maximum element error. Blender reopened the packed textures and matched all 15,466 vertices within 0.00243 mm on all 361 poses. The peak occurred at frame 0. Closest glove points during the holds measured 0.395 to 2.964 mm on the left and 0.411 to 0.752 mm on the right. The 99th percentile of maximum triangle edge extension was 15.82 mm. The largest extension was 48.59 mm. Tight folds can still compress or stretch.
 
-The touch at 181 was the only pane contact in 969 trajectory samples. The intact flight sphere cleared the skinned astronaut by at least 697 mm at the sampled poses, with the closest approach at 176. The [GLB validation](../tools/ashfall/tripo/validate.py) tested bounding spheres for the ten shards against the 15,466 animated vertices at each frame from 181 through 360. The smallest clearance was 229 mm at 205. These checks exclude spray and glass. The [flight check](../tools/ashfall/check-flight.mjs) also measures rigid motion and ground clearance on the actual fragment geometry.
+The touch at 181 was the only pane contact in 969 trajectory samples. The intact flight sphere cleared the skinned astronaut by at least 697 mm at the sampled poses, with the closest approach at 176. The [GLB validation](../tools/ashfall/tripo/validate.py) tested bounding spheres for the ten shards against the 15,466 animated vertices at each frame from 181 through 360. The smallest clearance was 232.7 mm at 205. These checks exclude spray and glass. The [flight check](../tools/ashfall/check-flight.mjs) also measures rigid motion and ground clearance on the actual fragment geometry.
 
-The final capture includes 40 alternate views, four diagnostic modes at eight timestamps, four manual launches and seek repeats. The camera sweep passed 3,317,229 samples against the terrain and habitat proxies. Chrome 159 on an RTX 4090 at 1280 × 704 measured 2.3 ms median, 5.2 ms p95 and 12.2 ms maximum synchronous drawing time during the full capture. These measurements exclude presentation and do not establish phone or tablet performance.
+The final capture includes 40 alternate views, four diagnostic modes at eight timestamps, four manual launches and seek repeats. The camera sweep passed 3,317,229 samples against the terrain and habitat proxies. Chrome 159 on an RTX 4090 at 1280 × 704 measured 3.0 ms median, 4.7 ms p95 and 12.6 ms maximum synchronous drawing time in the capture benchmark. These measurements exclude presentation and do not establish phone or tablet performance.
 
 ## Camera registration
 

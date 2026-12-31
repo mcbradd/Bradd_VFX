@@ -147,7 +147,8 @@ void main(){
  }
  terrain=p;
  coord=st;
- gl_Position=project(anchored(p));
+ gl_Position=project(anchored(layer==0?p:summitPoint(p)));
+ if(layer==0)gl_Position.z=gl_Position.w*.9999999;
 }`
 const fs=`
 uniform sampler3D field;

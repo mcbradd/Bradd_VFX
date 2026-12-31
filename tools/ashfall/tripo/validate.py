@@ -60,8 +60,8 @@ def validate(low):
     err=abs(local@binds-stream)
     assert err.max()<.00001
     sys.path.insert(0,str(HERE.parent/'operator'))
-    from fit import hatch,clearance,section,seat
-    h=hatch()
+    from fit import hatch,clearance,section
+    from performance import window_pose
     a,b=np.vstack([faces[:,[i,(i+1)%3]] for i in range(3)]).T
     length=lambda p:np.linalg.norm(p[a]-p[b],axis=1)
     rest=length(suit.points)
@@ -86,18 +86,22 @@ def validate(low):
         for i,sphere in enumerate(spheres[frame]):
             kind='incoming' if frame<=181 and i==0 else 'fragments'
             check_sphere(frame,kind,p,sphere)
-        for hand,off in [('LeftHand',16),('RightHand',11)]:
+        if frame<=41:
+            h=hatch(frame=frame)
+            panel=window_pose(frame)
+        for hand,off in [('LeftHand',36),('RightHand',33)]:
             if frame>off+5:continue
             mask=np.array([hand in names[i] for i in ids[:,0]])
-            gap,zone=clearance(h,section(p[mask]))
-            gap[zone==1]-=seat(frame)
+            gap,zone=clearance(h,section(p[mask]),panel)
             closest_pad=float(gap.min())
-            assert np.isfinite(closest_pad)
-            if frame<=off:holds.setdefault(hand,[]).append(closest_pad)
+            assert np.isfinite(closest_pad) and closest_pad>0,(hand,frame,closest_pad)
+            if frame<=off:
+                assert zone[gap.argmin()]==int(hand=='RightHand'),(hand,frame,zone[gap.argmin()])
+                holds.setdefault(hand,[]).append(closest_pad)
             if frame>=off:releases.setdefault(hand,[]).append(closest_pad)
     for hand,path in releases.items():
         assert len(path)==6 and min(np.diff(path))>0,(hand,path)
-    for gaps in holds.values():assert min(gaps)>-3 and max(gaps)<4,gaps
+    for gaps in holds.values():assert min(gaps)>0 and max(gaps)<4,gaps
     # Catch broken geodesic assignments such as a holster that follows the hand.
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),

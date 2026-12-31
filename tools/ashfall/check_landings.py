@@ -1,7 +1,8 @@
-"""Measure both lava landings in the authored Ashfall camera.
+"""Measure both lava landings from a reproducible downward orbit in Ashfall.
 
 Run from the Pages root with the existing Chrome and Playwright setup.
 python -B tools/ashfall/check_landings.py --site https://mcbradd.github.io/Bradd_VFX/
+The film stays on the broken window. Use --pitch 0 to inspect the film camera.
 Pass --camera path/to/stage-space.js to try an alternate camera locally.
 
 The two comparisons remove only the selected deposit's triangles. The same
@@ -77,7 +78,7 @@ def instrument(route):
 def draw(page, frame, omit):
     result = page.evaluate("""([frame,omit])=>{
         window.omitDeposit=omit
-        return [expose({frame}),window.depositInfo]
+        return [expose({frame,pitch:window.testPitch}),window.depositInfo]
     }""", [frame, omit])
     with Image.open(BytesIO(base64.b64decode(result[0]))) as image:
         return np.asarray(image.convert("RGB")), result[1]
@@ -111,6 +112,7 @@ def measure(page, frame):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", required=True)
+    parser.add_argument("--pitch", type=float, default=.48)
     parser.add_argument("--camera", type=Path)
     parser.add_argument("--frames", type=int, nargs="+", default=range(205, 233))
     parser.add_argument("--output", type=Path)
@@ -132,6 +134,7 @@ def main():
                 return context.new_page()
 
         page, renderer = page_for(Pages(), args.site, errors)
+        page.evaluate("p=>window.testPitch=p",args.pitch)
         rows = [measure(page, f) for f in args.frames]
         browser.close()
     if errors:
@@ -148,7 +151,7 @@ def main():
                 line += " clipped"
         print(line)
     if args.output:
-        args.output.write_text(json.dumps({"renderer": renderer, "frames": rows}, indent=2),
+        args.output.write_text(json.dumps({"renderer": renderer, "pitch": args.pitch, "frames": rows}, indent=2),
                                encoding="utf-8")
     if any(row[name]["clipped"] or row[name]["above_one"] == 0
            for row in rows for name in ("large", "small")):

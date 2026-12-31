@@ -13,6 +13,17 @@ uniform vec3 anchor, focus;
 uniform vec4 boots;
 uniform float inspect, distanceToTarget;
 float inspection(){return inspect;}
+// Geological coordinates are relative to the survey point above the apron.
+// One unit on the distant relief is 96 metres. The fixed survey origin
+// keeps both stereo parallax and user orbits independent of the shot clock.
+const vec3 survey=vec3(-.145,-1.57,-3.98);
+vec3 summitPoint(vec3 p){return survey+96.*(p-survey);}
+// Carry the launch and its wake down the survey rays into the local
+// ballistic solve. Each parcel keeps the scale of its emission point.
+vec3 approachPoint(vec3 p,float born){
+ float t=1.-smoothstep(111.,159.,born);
+ return p+95.*t*t*(p-survey);
+}
 vec3 anchored(vec3 asset){return asset+anchor;}
 uniform vec2 resolution;
 vec3 lift(vec2 px, float d){return vec3((px-vec2(640,352))*(d/1152.),d);}
@@ -40,7 +51,10 @@ vec4 project(vec3 point){
  #ifdef SUIT_INSPECTOR
  lens*=magnification;
  #endif
- return vec4(p.xy*vec2(lens/aspect,-lens),p.z*1.0004-.06,p.z);
+ // Preserve the contact range and the fog depth decode through 26 m.
+ // Reserve the remaining depth interval for the kilometre-scale relief.
+ float z=p.z>26.?p.z*(1.000007-.049782/p.z):p.z*1.0004-.06;
+ return vec4(p.xy*vec2(lens/aspect,-lens),z,p.z);
 }
 `
 const fragment=`

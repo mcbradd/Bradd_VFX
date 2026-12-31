@@ -2,17 +2,32 @@
 from movement import *
 
 
-def hatch():
+def hatch(stroke=0.,frame=None):
     raw=np.fromfile(Path(__file__).resolve().parents[3]/'studies/ashfall/hatch.bin','<i2').reshape(-1,3,4).astype(float)
-    raw=raw[np.isin(raw[:,0,3],[0,1,3,4,6,7,8,13])]
+    raw=raw[np.isin(raw[:,0,3],[0,1,3,4,6,7,8,13,14,15,16,17])]
     q=raw[:,:,0]/16-178
     v=np.stack([q*3.85-176,1597-(raw[:,:,1]/16-414-.2*q)*(2.43+.0034*q),38-raw[:,:,2]],axis=-1)
+    part=raw[:,:,3]
+    recess=raw[:,:,2]
+    moving=np.isin(part,[1,6,15])|((part==16)&(recess>=32))|((part==14)&(recess>=47))
+    v[:,:,2]+=stroke*moving
+    if frame is not None:
+        for y,click in [(295,26),(414,29)]:
+            head=np.isin(part,[14,16,17])&(recess<=2)&(abs(raw[:,:,0]/16-125)<5)&(abs(raw[:,:,1]/16-y)<5)
+            v[:,:,0]+=4*smooth(click-2,click,frame)*head
     a=v[:,0];b=v[:,1]-a;c=v[:,2]-a
     det=b[:,0]*c[:,1]-b[:,1]*c[:,0]
     ok=np.abs(det)>1.e-9
     return a[ok],b[ok],c[ok],det[ok],v[ok].min(1),v[ok].max(1),raw[ok,0,3]
 
-def clearance(h,p):
+def clearance(h,p,panel=None):
+    # Evaluate normal distance in the carried pane's own coordinates.
+    # The hinge runs along U through the opening centre.
+    if panel is not None:
+        rotation,offset=panel
+        axes=np.stack([U,Y,N])
+        pivot=np.array([0.,1597.,0.])
+        p=(p-pivot-axes@offset)@(axes@rotation@axes.T)+pivot
     a,b,c,det,lo,hi,part=h
     front=np.full(len(p),-np.inf)
     zone=np.full(len(p),-1)
@@ -37,9 +52,9 @@ def run():
         end=offset+len(part['verts'])
         if part['name'].endswith('Pad'):pads[part['name'][6:]]=slice(offset,end)
         offset=end
-    h=hatch()
     results=[]
     for f in range(35):
+        h=hatch(seat(f))
         t,w=evaluate(f,arm)
         maps=model.palette(t)
         line=[]
@@ -48,9 +63,6 @@ def run():
             p=dict(verts=field('verts')@m.T+socket(s),bones=field('bones')+list(model.joints).index(prefix+'clavicle'),weights=field('weights'))
             v=section(model.skin(p,maps))
             d,zone=clearance(h,v)
-            # The pane seats over the first ten exposures. Its edge stays
-            # below the gasket, so the frontmost surface stays the same.
-            d[zone==1]-=seat(f)
             assert d.min()>=0,(prefix,f,d.min(),v[d.argmin()])
             if f<=(16 if s>0 else 11):
                 assert 0<d.min()<2,(prefix,f,d.min())

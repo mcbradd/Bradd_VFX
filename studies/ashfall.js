@@ -1,13 +1,13 @@
 import {createMelt} from './ashfall/melt.js?v=64517'
-import {prepareAir} from './ashfall/air.js?v=64519'
+import {prepareAir} from './ashfall/air.js?v=64520'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
-import {stageSpace} from './ashfall/stage-space.js?v=64518'
-import {runtime} from './ashfall/runtime.js?v=64517'
-import {createPerformer} from './ashfall/performer.js?v=64519'
-import {createValley} from './ashfall/valley.js?v=64518'
-import {createHatch} from './ashfall/hatch.js?v=64516'
-import {createVent} from './ashfall/vent.js?v=64517'
-import {createMeteor} from './ashfall/meteor.js?v=64516'
+import {stageSpace} from './ashfall/stage-space.js?v=64520'
+import {runtime} from './ashfall/runtime.js?v=64520'
+import {createPerformer} from './ashfall/performer.js?v=64520'
+import {createValley} from './ashfall/valley.js?v=64520'
+import {createHatch} from './ashfall/hatch.js?v=64520'
+import {createVent} from './ashfall/vent.js?v=64520'
+import {createMeteor} from './ashfall/meteor.js?v=64520'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
@@ -34,7 +34,7 @@ export async function createAshfall(gl,field){
    const dolly=Math.max(0,Math.min(1,(frame-36)/86))
    const pivot=1.59+2.32*dolly*dolly*(3-2*dolly)
    const s={frame,pass,energy,tapAge,flow:amount,wind:steering,split,pivot,
-     yaw:yaw+(shot<0?x*.031:0),pitch:Math.min(1.12,Math.max(-.86,pitch+(shot<0?y*.022:0)))}
+     yaw,pitch:Math.min(1.12,Math.max(-.86,pitch))}
    stageSpace(s,poses[frame])
    air.begin(s,performer)
    api.begin(s)
@@ -65,6 +65,28 @@ void main(){
 }`,`
 uniform highp sampler2D image,mist;
 uniform highp sampler2D depth;
+// Measure hot material along the rising column in screen space. The
+// depth buffer rejects the near set and lets a nearer ridge occlude
+// the column. Work in reference pixels to keep its scale on phones.
+float sceneDepth(vec2 uv){
+ return .03/max(.0002,1.0002-texture(depth,uv).r);
+}
+float riverHeat(vec2 uv,vec2 scale,float surface,float sway){
+ float plume=0.;
+ for(int i=0;i<7;i++){
+   float h=4.+float(i)*float(i)*2.3;
+   vec2 source=uv+scale*vec2(sway*h*.19,-h);
+   if(source.y<0.)break;
+   vec3 lava=texture(image,source).rgb;
+   float hot=smoothstep(.56,.88,lava.r)*smoothstep(.34,.62,lava.r-lava.b);
+   if(hot<=0.)continue;
+   float z=sceneDepth(source);
+   float behind=smoothstep(.65,1.08,surface/z);
+   float basin=smoothstep(4.4,6.5,z)*(1.-smoothstep(21.,34.,z));
+   plume=max(plume,hot*behind*basin*(1.-h/125.));
+ }
+ return plume*smoothstep(4.5,7.1,surface);
+}
 vec3 veil(vec2 uv,vec3 color){
  float z=.03/max(.0002,1.0002-texelFetch(depth,ivec2(gl_FragCoord.xy),0).r);
  float guide=z/(z+4.);
@@ -185,9 +207,26 @@ void main(){
  float ripple=texture(air,(drift*2.6+vec3(13.*curl,0.,8.))/64.).r-.5;
  vec2 bend=vec2(4.8*curl+2.8*ripple,2.1*ripple-1.3*curl);
  float fade=pass==3?smoothstep(2.5,6.,gl_FragCoord.x-split*resolution.x):1.;
- vec3 refracted=texture(image,uv+scale*bend*strength*fade).rgb;
+ // Broad convection rolls carry a finer, faster ripple. The
+ // tall cells rise through the view and bend the banks above them.
+ vec2 target=uv+scale*bend*strength*fade;
+ float plume=0.;
+ float surface=sceneDepth(uv);
+ if(surface>4.5){
+   vec3 lift=vec3((uv-.5)/scale*vec2(.051,.028),6.)+frame*vec3(.06*wind,-.21,.044);
+   float roll=texture(air,lift/64.).r-.5;
+   plume=riverHeat(uv,scale,surface,roll+wind*.34);
+   if(plume>0.){
+     float flicker=texture(air,(lift*2.4+vec3(roll*2.,0.,6.))/64.).r-.5;
+     vec2 convection=vec2(21.*roll+12.*flicker,8.*flicker-5.*roll);
+     vec2 bent=target+scale*fade*plume*convection;
+     if(sceneDepth(bent)>4.5 && (pass!=3 || bent.x>split+stepUV.x))target=bent;
+     else plume=0.;
+   }
+ }
+ vec3 refracted=texture(image,target).rgb;
  float hotEdge=smoothstep(.055,.39,center.r-center.b);
- float mixAir=fade*strength*(.33+.48*hotEdge);
+ float mixAir=fade*max(strength*(.33+.48*hotEdge),plume);
  outColor=mix(outColor,refracted,mixAir);
  // Soot passing over the hot air picks up warm light from below.
  float smoke=smoothstep(.02,.38,curl+.27*ripple);

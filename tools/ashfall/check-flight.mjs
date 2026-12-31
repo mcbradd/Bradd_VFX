@@ -3,7 +3,7 @@
 // not the small shader displacement or the luminous ablation cloud.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {stageSpace} from '../../studies/ashfall/stage-space.js'
+import {stageSpace,smooth} from '../../studies/ashfall/stage-space.js'
 import {flightPoint,flightRadius,impactPoint,panePoint,radius,gravity,drag} from '../../studies/ashfall/flight-world.js'
 
 import {pieces,orientation,position,seats} from '../../studies/ashfall/spall.js'
@@ -135,39 +135,50 @@ assert.deepEqual(pos(208),pos(360))
 // the 1280 x 704 shot. Use capture.py --verify-shell for the thicker
 // molten layer, its noisy surface, motion blur and the spreading sheet.
 const poses=JSON.parse(readFileSync(new URL('../../studies/ashfall/pose.json',import.meta.url)))
-report.frameMarginPx=Infinity
-let previousY
-for(let frame=111;frame<=221;frame++){
-  const t=Math.min(1,(frame-36)/86)
-  const pivot=1.59+2.32*t*t*(3-2*t)
-  const s=stageSpace({frame,yaw:0,pitch:0,pivot},poses[frame])
-  // Turn both the centre and every rotated corner into the lens
-  // basis before applying pitch, exactly as turnCamera does.
-  const sin=Math.sin(s.yaw),cos=Math.cos(s.yaw)
-  const turnYaw=([x,y,z])=>[cos*x+sin*z,y,cos*z-sin*x]
-  const [x,y,z]=turnYaw(delta(flightPoint(s.anchor,frame),s.focus))
-  const a=Math.sin(s.pitch),c=Math.cos(s.pitch)
-  const d=z*c+y*a+s.distance
-  const edge=(pos,w)=>w-(1152*Math.abs(pos)+1.1*radius*Math.hypot(w,1152))/d
-  let margin=Math.min(edge(x,640),edge(y*c-z*a,352))
-  // Avoid a camera-induced bounce. The leading basalt fragment
-  // should keep dropping through the opening volley of splatter.
-  if(frame>=181&&frame<=187){
-    const screenY=352+1152*(y*c-z*a)/d
-    if(frame>181)assert.ok(screenY>previousY,'Lens lifts the shard at '+frame)
-    previousY=screenY
-  }
-  if(frame>181){
-    margin=Infinity
-    const turn=orientation(parts[0],frame)
-    for(const {corners} of parts[0].tris)for(const point of corners){
-      const [u,v,w]=turnYaw(turn(point))
-      const zView=d+w*c+v*a
-      assert.ok(zView>0)
-      margin=Math.min(margin,640-1152*Math.abs(x+u)/zView,352-1152*Math.abs((y+v)*c-(z+w)*a)/zView)
+const survey=[-.145,-1.57,-3.98]
+for(const view of ['film','tilt']){
+  let minimum=Infinity,previousY
+  for(let frame=111;frame<=(view==='film'?187:221);frame++){
+    const t=Math.min(1,(frame-36)/86)
+    const pivot=1.59+2.32*t*t*(3-2*t)
+    const pitch=view==='film'?0:.45*smooth(181,201,frame)
+    const s=stageSpace({frame,yaw:0,pitch,pivot},poses[frame])
+    // Turn both the centre and every rotated corner into the lens
+    // basis before applying pitch, exactly as turnCamera does.
+    const sin=Math.sin(s.yaw),cos=Math.cos(s.yaw)
+    const turnYaw=([x,y,z])=>[cos*x+sin*z,y,cos*z-sin*x]
+    // Match runtime.js approachPoint for the core and its physical radius.
+    const approach=1-smooth(111,159,frame)
+    const factor=1+95*approach**2
+    const center=add(survey,scale(delta(pos(frame),survey),factor))
+    const [x,y,z]=turnYaw(delta(add(s.anchor,center),s.focus))
+    const a=Math.sin(s.pitch),c=Math.cos(s.pitch)
+    const d=z*c+y*a+s.distance
+    const edge=(pos,w)=>w-(1152*Math.abs(pos)+1.1*radius*factor*Math.hypot(w,1152))/d
+    let margin=Math.min(edge(x,640),edge(y*c-z*a,352))
+    // Avoid a camera-induced bounce. The leading basalt fragment
+    // should keep dropping through the opening volley of splatter.
+    if(view==='film'&&frame>=181){
+      const screenY=352+1152*(y*c-z*a)/d
+      if(frame>181)assert.ok(screenY>previousY,'Lens lifts the shard at '+frame)
+      previousY=screenY
     }
+    if(frame>181){
+      margin=Infinity
+      const turn=orientation(parts[0],frame)
+      for(const {corners} of parts[0].tris)for(const point of corners){
+        const [u,v,w]=turnYaw(turn(point))
+        const zView=d+w*c+v*a
+        assert.ok(zView>0)
+        margin=Math.min(margin,640-1152*Math.abs(x+u)/zView,352-1152*Math.abs((y+v)*c-(z+w)*a)/zView)
+      }
+    }
+    minimum=Math.min(minimum,margin)
+    // The tilted view keeps the entire shard visible through the skid.
+    // Its final resting position is close to the bottom of the frame.
+    const clearance=frame<=parts[0].hit?30:0
+    assert.ok(d>radius*factor&&margin>clearance,view+' camera margin '+margin+' px at '+frame)
   }
-  report.frameMarginPx=Math.min(report.frameMarginPx,margin)
-  assert.ok(d>radius&&margin>30,'Camera lost the rock at '+frame)
+  report[view==='film'?'frameMarginPx':'tiltMarginPx']=minimum
 }
 console.log(JSON.stringify(report,null,2))

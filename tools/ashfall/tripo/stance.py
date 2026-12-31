@@ -1,0 +1,52 @@
+"""Check support and knee tracking in the delivered stream against GLB pivots."""
+from inputs import Path, np, read_glb
+import sys
+
+def evaluate(path):
+    doc,read,_=read_glb(Path(__file__).resolve().parents[3]/'studies/ashfall/astronaut.glb')
+    skin,=doc['skins']
+    names=[doc['nodes'][n]['name'].split(':')[-1] for n in skin['joints']]
+    matrices=np.fromfile(path,'<f4').reshape(361,len(names),4,4).transpose(0,1,3,2)
+    binds=read(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float)
+    rest=np.linalg.inv(binds)[:,:,3]*[1,-1,-1,1]
+    def point(name):
+        i=names.index(name)
+        return (matrices[:,i]@rest[i])[:,:3]
+    def unit(v):
+        return v/np.linalg.norm(v,axis=1,keepdims=True)
+    def angle(a,b):
+        return np.degrees(np.arccos(np.clip((unit(a)*unit(b)).sum(1),-1,1)))
+    contact=[]
+    metrics={}
+    for side in ['Left','Right']:
+        hip,knee,ankle,toe=[point(side+n) for n in ('UpLeg','Leg','Foot','ToeBase')]
+        axis=unit(ankle-hip)
+        def plane(v):
+            return v-axis*(axis*v).sum(1,keepdims=True)
+        aim=toe-ankle
+        aim[:,1]=0
+        # Compare directions in the plane perpendicular to the leg.
+        pole=plane(knee-hip)
+        error=angle(pole,plane(aim))
+        flex=angle(knee-hip,ankle-knee)
+        step=angle(pole[1:],pole[:-1])
+        boot=matrices[:,names.index(side+'Foot')]
+        planted=np.max(np.abs(np.diff(boot,axis=0)),axis=(1,2))<1.e-6
+        contact.append(planted)
+        metrics[side]=dict(max_bend_to_toe_deg=error.max(),peak_frame=error.argmax(),
+                           flex_min_deg=flex.min(),flex_max_deg=flex.max(),
+                           largest_pole_step_deg=step.max(),last_moving_frame=np.where(~planted)[0][-1]+1)
+    metrics['unsupported_intervals']=int(np.sum(~np.logical_or(*contact)))
+    return metrics
+
+if __name__=='__main__':
+    report=evaluate(Path(__file__).resolve().parents[3]/'studies/ashfall/take.bin')
+    if len(sys.argv)>1:print('Comparison',evaluate(sys.argv[1]))
+    print('Delivered',report)
+    assert not report['unsupported_intervals']
+    for side in ['Left','Right']:
+        m=report[side]
+        assert m['max_bend_to_toe_deg']<16
+        assert 5<m['flex_min_deg']<m['flex_max_deg']<85
+        assert m['largest_pole_step_deg']<10
+        assert m['last_moving_frame']<=100

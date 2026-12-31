@@ -18,9 +18,11 @@ The [trajectory](../studies/ashfall/flight-world.js) uses metres and positive Y 
 
 The [launch solver](../tools/ashfall/solve-launch.mjs) fits three velocity components against the contact point. Speed falls from 7.457 to 5.236 m/s. Cache 420 fourth-order Runge–Kutta steps at 144 Hz and evaluate cubic Hermite positions between samples. Before the surface noise, the molten rind adds 39% to the core radius on exit and 20% by 129. The outer melt thins from 165 and still adds 12.6% at 179. The final collapse takes two frames. Use the same radius envelope in the vertex displacement and the shutter coverage estimate. From 160 through 180, integrate eleven poses around the actual position. Narrow the exposure from 90° to 60° between 170 and 178 so the broken crust stays legible on the fast approach. Keep a single exposure for the instant of fracture. Cap the forward surface against the glass before contact.
 
-The [smoke pass](../studies/ashfall/column.js) sweeps rings through previous positions of drifting gas. March the view ray through each local cross section with 12 samples for fine pointers and seven for coarse pointers. Distort the boundary with broad folds and faster filaments, tint the sunward edges, and integrate extinction through the denser core. [Flame and embers](../studies/ashfall/meteor.js) ride the hot end. A short pulse connects the crater to the launch. A thin bright band hugs the moving rind, then breaks into darker rolling smoke. The hot gas radius keys only affect the flame. Separate wisps rise from the falling debris, the opening and the landing. The cooling surfaces also lift dust in the wind bake.
+The distant cone uses a 96× geological scale relative to a fixed survey point. Through frame 159 the rendered approach and wake transition into the local ballistic solve. This compresses the flight for the shot. The launch speed given here applies to the local trajectory. The distant flight is an artistic scale transition.
 
-The [camera](../studies/ashfall/stage-space.js) follows the arc with a single lens. Keep the rock, smoke, shadow and ash on the original simulation clock. A separate shutter offset for the rock would put the light and the wind on different clocks. The offset fades away during orbit. At impact, let the lens settle before following the falling debris. A fast return made the largest shard appear to spring upward while it was falling in the lab.
+The [smoke pass](../studies/ashfall/column.js) sweeps rings through previous positions of drifting gas. March the view ray through each local cross section with 12 samples for fine pointers and seven for coarse pointers. Distort the boundary with broad folds and faster filaments, tint the sunward edges, and integrate extinction through the denser core. [Flame and embers](../studies/ashfall/meteor.js) ride the hot end. Each parcel retains its emission time. After five frames its cross section expands, its concentration falls and crosswind and buoyancy separate the loose wisps. The detached tail fades progressively by age. A short pulse connects the crater to the launch. A thin bright band hugs the moving rind, then breaks into darker rolling smoke. The hot gas radius keys only affect the flame. Separate wisps rise from the falling debris, the opening and the landing. The cooling surfaces also lift dust in the wind bake.
+
+The [camera](../studies/ashfall/stage-space.js) follows the arc with a single lens. Keep the rock, smoke, shadow and ash on the original simulation clock. A separate shutter offset for the rock would put the light and the wind on different clocks. The offset fades away during orbit. At impact, ease to a hold on the broken window. Inspect the falling debris by tilting the camera down in free orbit. A fast return made the largest shard appear to spring upward while it was falling in the lab.
 
 ## Contact and cooling
 
@@ -59,7 +61,7 @@ In the wake, preserve the young plume near the throat and smooth the older sweep
 
 ### Visibility of both deposits
 
-Run the [landing check](../tools/ashfall/check_landings.py) in the same Chrome configuration as the film capture. It projects the actual mesh vertices using the stage camera. At each exposure it first renders the normal view, then removes the large and small deposits separately while leaving their lights and the rest of the scene in place.
+Run the [landing check](../tools/ashfall/check_landings.py) in the same Chrome configuration as the film capture. It projects the actual mesh vertices using a 0.48 radian downward orbit. The film stays on the window and the worker. At each exposure it first renders the normal view, then removes the large and small deposits separately while leaving their lights and the rest of the scene in place.
 
 ~~~powershell
 python tools/ashfall/check_landings.py --site $site --output "$review/landings.json"
@@ -69,9 +71,9 @@ At 1280 × 704 both deposits stayed fully inside the picture at all 28 exposures
 
 | Frame | Large centre in pixels | Large changed pixels above 1 | Small centre in pixels | Small changed pixels above 1 |
 |---|---:|---:|---:|---:|
-| 208 | 388.6, 573.0 | 1,778 | 229.1, 328.2 | 881 |
-| 223 | 408.7, 589.7 | 2,117 | 282.0, 586.8 | 583 |
-| 232 | 412.6, 659.7 | 2,396 | 282.2, 668.2 | 587 |
+| 208 | 428.9, 503.1 | 3,060 | 173.1, 210.1 | 1,985 |
+| 223 | 444.3, 544.2 | 6,519 | 275.5, 570.5 | 1,175 |
+| 232 | 444.3, 544.2 | 6,330 | 281.6, 581.6 | 1,895 |
 
 ## Regression checks
 

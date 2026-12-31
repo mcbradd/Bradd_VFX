@@ -227,8 +227,8 @@ function footfalls(field, name) {
   const result = []
   for (let f = 2; f < frames.length - fps; f++) {
     const boot = frames[f][id]
-    if (boot[1] + boot[3] < -.2 * field.step || motion(f, id)[1] <= .1) continue
-    if (result.length && f - result.at(-1).frame < 12) continue
+    if (boot[1] + boot[3] < -.045 || motion(f, id)[1] <= .12) continue
+    if (result.length && f - result.at(-1).frame <= 10) continue
     const probes = Array.from({length: 12}, (_, i) => {
       const angle = i * Math.PI / 6
       const direction = [Math.cos(angle), 0, Math.sin(angle)]
@@ -244,7 +244,12 @@ function footfalls(field, name) {
       return [0, 1, 2].map(i => round(mean(air.map(v => v[i]))))
     }
     // Each triplet is upward speed, radial speed and curl magnitude.
-    result.push({frame: f, before: flow(f - fps / 2), during: flow(f),
+    // Compare against the apex of this descent. A fixed half-second
+    // look-back can sample the previous footfall on the same side.
+    let apex = f
+    while (apex > 1 && motion(apex, id)[1] > 0) apex--
+    assert.ok(apex < f && boot[1] > frames[apex][id][1], 'Missing boot descent')
+    result.push({frame: f, apex, before: flow(apex), during: flow(f),
       after: flow(f + 2), settled: flow(f + fps)})
   }
   return result

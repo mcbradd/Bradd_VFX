@@ -61,7 +61,7 @@ vec3 noise3(){float x=rnd();float y=rnd();return vec3(x,y,rnd());}
 vec3 emission(int f,int row){
  return texelFetch(sources,ivec2(clamp(f,0,360),row),0).xyz;
 }
-// Resolve contacts smaller than the 22.5 cm flow cells. The carrier
+// Resolve contacts smaller than the 11.25 cm flow cells. The carrier
 // already contains solid motion. Correct the remaining inward slip.
 void slide(inout vec3 p,inout vec3 v,vec3 a,vec3 b,float radius){
  vec3 arm=b-a;
@@ -95,7 +95,64 @@ void main(){
  vec3 p,impulse=vec3(0.);
  float opacity=1.,thermal=0.;
  bool puff=false;
- if(spout){
+ // Correlated emissions make streamlines legible. Each little filament
+ // shares a release region and pulse but straddles multiple wind cells.
+ // Vary the drag within the packet so fines peel away from the clinker.
+ bool filament=gl_VertexID>=ORDINARY;
+ float entrain=0.;
+ if(filament){
+   uint chip=state;
+   state=mixBits(uint(gl_VertexID-ORDINARY)/36u+6217u);
+   float band=rnd();
+   float period=mix(32.,51.,rnd());
+   float skew=period*rnd();
+   float onset=frame+skew-13.*seed.z;
+   float packet=floor(onset/period);
+   birth=packet*period-skew+13.*seed.z;
+   state=mixBits(state^uint(int(packet)+135));
+   vec3 src=noise3();
+   float gust=rnd();
+   int k=int(clamp(birth,0.,359.));
+   nearSet=true;
+   spout=true;
+   life=period;
+   float lane=seed.z-.5;
+   if(band<.48){
+     // Trace the shear layer at the upstream glove, elbow, shoulder,
+     // helmet and pack. The release is carried by the moving surface.
+     int part=band<.18?4+int(src.x*2.):band<.29?10+int(src.x*2.):
+              band<.39?12+int(src.x*2.):band<.45?9:6;
+     vec3 a=emission(k,part),b=emission(k+1,part);
+     vec3 velocity=(b-a)*24.;
+     entrain=smoothstep(.09,1.14,length(velocity));
+     float radius=part==9?.211:part==6?.19:.124;
+     float theta=(src.z-.5)*4.7+lane*.8;
+     vec3 normal=normalize(vec3(cos(theta),src.y*1.6-.86,sin(theta)));
+     p=mix(a,b,clamp(birth-float(k),0.,1.))+normal*radius;
+     vec3 shear=cross(normal,velocity-vec3(-.81,.07,-.32));
+     impulse=velocity*.65+shear*(.53+.42*gust)+normal*.21;
+     opacity=.36+.88*entrain;
+   }else if(band<.72){
+     // Wind hits the pressure wall and turns along the reveal, then
+     // curls round its upper and side edges in the pressure solve.
+     vec3 n=vec3(.951,0.,-.31),along=vec3(.31,0.,.951);
+     float edge=mix(-1.67,.65,src.x);
+     p=vec3(-1.28,-.27-2.19*src.y,-.94)+along*edge+n*(.16+.23*src.z);
+     impulse=along*(-.47-.64*gust)+vec3(0.,-.37-.32*src.x,0.);
+     opacity=.47+.45*gust;
+   }else{
+     // A ribbon of airborne dust upstream. Shear stretches it around
+     // the worker even when he is standing still.
+     vec3 torso=emission(k,7);
+     p=torso+vec3(.36+src.x*.91,.97-1.66*src.y,.35+(src.z-.5)*1.85);
+     p.y=min(p.y,-.096);
+     impulse=vec3(-.85-.45*gust,-.17+.31*src.z,-.29);
+     opacity=.65+.45*gust;
+   }
+   state=chip;
+   p+=vec3(.15,.082,.142)*(noise3()-.5)+vec3(.012,.052,.09)*lane;
+   puff=rnd()<.17;
+ }else if(spout){
    // Emission follows the pose, the incoming meteor and the hard
    // fragment. Flecks leave the lee side of the shock.
    float event=rnd();
@@ -142,7 +199,7 @@ void main(){
      thermal=windowHit?.2:0.;
    }else if(event<.88){
      int stride=int(floor(seed.x*4.));
-     int f=stride==0?44:stride==1?61:stride==2?76:92;
+     int f=stride==0?48:stride==1?64:stride==2?81:96;
      birth=float(f)+seed.y*5.;
      p=emission(f,1+(stride%2))+radial*.115;
      p.y=clamp(p.y,-.129,-.054);
@@ -155,7 +212,7 @@ void main(){
      // A mixture of steady fallout and short, correlated packets
      // dislodged when the gloves come free and the arms recoil.
      birth=seed.x*359.;
-     if(seed.z<.64)birth=(seed.x<.42?14.:seed.x<.76?181.:295.)+extent*16.;
+     if(seed.z<.64)birth=(seed.x<.42?31.:seed.x<.76?181.:295.)+extent*16.;
      int part=4+int(seed.y*3.);
      vec3 a=emission(int(birth),part),b=emission(int(birth)+1,part);
      p=mix(a,b,fract(birth))+radial*(part==6?.25:.122);
@@ -207,9 +264,9 @@ void main(){
  // displacement analytically inside each fixed interval. Coarser particles
  // retain more inertia, settle faster, and turn more slowly in the curls.
  float mass=big*big;
- float drag=mix(11.,3.5,mass);
+ float drag=filament?mix(14.,7.,mass):mix(11.,3.5,mass);
  float settling=puff?.026:mix(.043,.245,mass);
- float stride=nearSet?3.:5.;
+ float stride=filament?2.4:nearSet?3.:5.;
  vec3 v=impulse;
  float omega=0.,spinAngle=0.;
  for(int i=0;i<22;i++){
@@ -224,11 +281,31 @@ void main(){
      if(blend<1.)u=mix(valleyFlow(p,f),u,blend);
    }else u=valleyFlow(p,f);
    vec3 w=u.xyz+vec3((wind-.5)*.32,settling,0.);
-   if(i==0)v+=w*(spout?.26:.91);
+   if(i==0)v+=w*(filament?.82:spout?.26:.91);
+   if(filament&&blend>.0){
+     // Resolve a smaller curl where the coarse wake rolls up. Its
+     // amplitude is gated by measured vorticity, and it travels with
+     // the carrier. Each pair of transverse waves is divergence free.
+     vec3 q=p*16.+vec3(.53,-.09,.28)*f;
+     vec3 a=sin(q.yzx+vec3(1.21,2.65,.46));
+     vec3 b=cos(q.zxy+vec3(.24,1.1,3.21));
+     w+=(a+b)*(.065+.29*smoothstep(.072,.62,u.w))*blend;
+   }
    float dt=h/24.,loss=1.-exp(-drag*dt);
    p+=w*dt+(v-w)*(loss/drag);
    // Deposited particles stop moving for the rest of this lifetime.
-   if(p.y>=0.||insideLab(p))return;
+   if(p.y>=0.)return;
+   if(insideLab(p)){
+     if(!filament)return;
+     // Catch sub-cell crossings of the pressure wall. Remove the
+     // inward normal and keep the tangential velocity along the jamb.
+     vec3 n=vec3(.951,0.,-.31);
+     float gap=dot(p+vec3(1.28,0.,.94),n);
+     if(gap<-.048)return;
+     p+=n*(.086-gap);
+     v-=n*min(0.,dot(v,n));
+     w-=n*min(0.,dot(w,n));
+   }
    v=mix(v,w,loss);
    int k=int(max(0.,birth+t+h+.5));
    if(k>=111&&k<=232){
@@ -272,6 +349,7 @@ void main(){
  float size=mix(.00138,.00648,pow(big,5.3))*(nearSet?1.:2.04);
  if(!spout&&big>.991)size*=1.21;
  if(spout)size*=1.33;
+ if(filament)size=.00134+.00262*big*big;
  float aspect=resolution.x/resolution.y;
  float lens=(1152./704.)*resolution.y*min(1.,.55*aspect)*mix(1.,1.48,1.-smoothstep(.54,1.16,aspect));
  float radius=size*lens/z;
@@ -280,6 +358,7 @@ void main(){
  vec3 cv=turnCamera(v);
  vec2 screenMotion=cv.xy-cv.z*cameraPoint(world).xy/z;
  float exposure=length(screenMotion)*lens*(.0063+.004*big)/z;
+ if(filament)exposure=clamp(length(screenMotion)*lens*(.014+.012*seed.x)/z,0.,14.*resolution.y/704.);
  float blur=.55+resolution.y/704.*1.83*max(0.,1.4/z-.64);
  float major=radius+.5*exposure+blur;
  float minor=radius*(.24+.69*edge)+blur;
@@ -287,8 +366,13 @@ void main(){
    major=(.028+.054*seed.x+.124*phase)*lens/z;
    minor=major*(.38+.52*big);
  }
+ if(filament&&puff){
+   major=(.023+.041*seed.x+.045*phase)*lens/z+.75*exposure;
+   minor=major*(.23+.38*big);
+ }
  float a=atan(screenMotion.y,screenMotion.x+.00001)-angle;
  float heading=angle+(mod(a+1.570796,3.141593)-1.570796)*smoothstep(.3,1.75,exposure);
+ if(filament&&puff)heading=angle+a+.32*(seed.y-.5);
  float diameter=clamp(2.*major,1.,puff?108.:30.);
  gl_PointSize=diameter;
  shape=vec4(cos(heading),sin(heading),major/max(.01,minor),puff?1.:0.);
@@ -316,6 +400,15 @@ void main(){
    float soot=smoothstep(60.,136.,frame)*(1.-smoothstep(222.,287.,frame));
    float shadow=soot*(1.-smoothstep(.075,.58,heat));
    ash*=1.-shadow*vec3(.31,.33,.34);
+ }
+ if(filament){
+   float churn=smoothstep(.054,.51,omega);
+   float streak=smoothstep(.18,1.1,length(v));
+   vec3 powder=mix(vec3(.42,.375,.33),vec3(.92,.783,.615),.24+.29*sun+.26*rim+.17*churn);
+   ash=mix(powder,vec3(.077,.062,.055),dark?.87:.04);
+   ash+=vec3(.47,.162,.028)*heat;
+   float film=puff?.079+.072*churn:.37+.24*edge;
+   alpha=film*opacity*floorFade*appear*depthFade*budget*(.49+.54*streak+.42*churn);
  }
  if(pass==2)ash=ash*1.18+vec3(.14,.122,.099);
  pigment=vec4(ash,alpha);
@@ -378,7 +471,24 @@ void main(){
  // a different row after driver specialization. Use integer centres.
  ivec2 tap=(2*ivec2(gl_FragCoord.xy)+1)*textureSize(sceneDepth,0)/(2*ivec2(fogSize));
  float z=.03/max(.0002,1.0002-texelFetch(sceneDepth,tap,0).r);
- float stop=min(z*length(slope),26.);
+ // The near-field grid ends well before the remote cone. Recover
+ // the geological depth for the thin air above the turbulent basin.
+ float rangeDepth=texelFetch(sceneDepth,tap,0).r;
+ float farZ=.024891/max(.000004,1.0000035-rangeDepth);
+ float ridge=smoothstep(410.,820.,farZ)*(1.-smoothstep(2000.,2500.,farZ));
+ float stop=mix(min(z*length(slope),26.),clamp(farZ/96.,12.,19.),ridge);
+ // Decode the rock's approach in the same scale as its wake.
+ // The distance-to-camera field alone would bury the entire shell
+ // behind the valley's maximum optical length until it reached us.
+ if(frame>=111. && frame<159.){
+   vec3 center=approachPoint(bomb,frame)-eye;
+   float r=.19*(1.+95.*pow(1.-smoothstep(111.,159.,frame),2.));
+   float offset=length(center-dir*dot(dir,center));
+   float nearBody=smoothstep(.68,.94,(rangeDepth>.999045?farZ:z)*length(slope)/length(center));
+   float travel=1.-smoothstep(143.,159.,frame);
+   float shell=(1.-smoothstep(r*.78,r*1.13,offset))*nearBody;
+   stop=mix(stop,min(stop,length(bomb-eye)),travel*shell);
+ }
  float t=frame/24.;
  float phase=pow(max(0.,dot(dir,normalize(vec3(.52,-.20,.83)))),5.);
  float pulse=exp(-abs(frame-127.)*.056)+exp(-abs(frame-346.)*.065);
@@ -442,6 +552,10 @@ void main(){
    float peeled=exp(-4.9*abs(p.y+.38+.19*front+.34*u.y));
    float sheetLoad=.36*peeled*smoothstep(.42,.77,.49*n+.31*tuft+.20*m);
    float eddy=.092*gust+.42*strata+.059*ground*wall+.28*wall*layer*cloud+sheetLoad;
+   // The denser edge of a rolling gust only shows where the wind
+   // grid measures rotation. Keep this separate from distance haze.
+   float curlDust=local*smoothstep(.056,.46,u.w)*smoothstep(.33,.69,.52*n+.48*m);
+   eddy+=.52*curlDust;
    float air=fine+eddy+layer*(.064+.197*cloud)+.093*ceiling*cloud;
    // Fines caught between the saddle and the bottom of the storm.
    float slopeZ=max(0.,p.z);
@@ -482,6 +596,7 @@ void main(){
    float trough=west*exp(-1.13*abs(slot-.47-.23*(m-.5)));
    bounce+=.172*shaft*(.12+opening)*(.39+1.31*clear);
    bounce+=.48*trough*(.32+opening)*(.6+.75*clear);
+   bounce+=.48*curlDust;
    light+=lost*min(1.,bounce)*(1.-0.82*shadow);
    heat+=lost*crater*(.39+2.97*pulse)*(1.-0.87*shadow);
    if(arc>.016){
@@ -525,11 +640,14 @@ void main(){
  // Store both sources in the warm band. The independent fourth
  // channel carries the cold light inside the cloud.
  light+=1.19*heat;
+ // The sunlit crown is higher than the densest ground suspension.
+ tr=mix(tr,1.,.26*ridge);
+ light*=1.-.37*ridge;
  pixel=vec4(1.-tr,light,z/(z+4.),ion);
 }`
 
 async function getWind(file){
- const version=file==='ash'?8:4
+ const version=file==='ash'?9:4
  // Native gzip streams on modern browsers. A prepacked file has its own
  // suffix so a CDN does not mistake it for an HTTP content encoding.
  if(typeof DecompressionStream==='function'){
@@ -686,7 +804,9 @@ export async function prepareAir(api,field){
  const {gl,program,bind,afterLinks}=api
  const coarse=matchMedia('(pointer:coarse)').matches
  const lightning=leaders(api)
- const fleck=program(grains,grainPixel)
+ const ordinary=coarse?36500:69400
+ const total=ordinary+(coarse?8028:15840)
+ const fleck=program(grains.replaceAll('ORDINARY',String(ordinary)),grainPixel)
  const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'11':'19'))
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91)])
  if(!gl.isTexture(field))throw Error('Context changed while preparing ash')
@@ -753,7 +873,7 @@ export async function prepareAir(api,field){
    gl.uniform1i(particles.sceneDepth,3)
    gl.uniform1i(particles.sources,0)
    gl.uniform1f(particles.budget,(coarse?1.28:1.)*(.47+.83*s.energy))
-   gl.drawArrays(gl.POINTS,0,coarse?36500:69400)
+   gl.drawArrays(gl.POINTS,0,total)
    gl.disable(gl.BLEND)
    gl.blendFunc(gl.ONE,gl.ZERO)
    gl.depthMask(true)

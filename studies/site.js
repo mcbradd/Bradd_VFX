@@ -56,7 +56,7 @@ const fullSize={width:0,height:0}
 const seek=$('#seek'), sound=$('#sound')
 const counter=$('#counter'), roll=$('#roll'), rollIcon=$('#roll use')
 const fps=24, mixDuration=481333/32000
-const soundtracks={ashfall:'./ashfall.wav?v=1',redline:'./redline.wav?v=2'}
+const soundtracks={ashfall:'./ashfall.wav?v=2',redline:'./redline.wav?v=2'}
 const soundtrack=()=>soundtracks[names[index]]
 // iOS can silence Web Audio with the ringer even while its clock runs.
 // Use the native media path, including on iPads with a desktop user agent.
@@ -358,7 +358,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     link.textContent='Inspect the suit in 3D'
     link.style.textDecoration='underline'
     const film=document.createElement('a')
-    film.href='./ashfall/ashfall.mp4?v=64519'
+    film.href='./ashfall/ashfall.mp4?v=64520'
     film.download='Ashfall.mp4'
     film.textContent='Download film'
     film.style.textDecoration='underline'
@@ -384,7 +384,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364519')
+    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364520')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

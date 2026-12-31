@@ -1,4 +1,4 @@
-import {flankVent} from './caldera.js?v=64518'
+import {flankVent} from './caldera.js?v=64520'
 import {ventPoint} from './flight-world.js?v=64508'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
@@ -29,7 +29,7 @@ void main(){
  q[(axis+1)%3]=iv==1||iv==2||iv==4?1.:-1.;
  q[(axis+2)%3]=iv==2||iv==4||iv==5?1.:-1.;
  location=origin+offset()+q*extent();
- gl_Position=project(anchored(location));
+ gl_Position=project(anchored(summit||breach?summitPoint(location):location));
 }`
 const fs=domain+`
 uniform sampler3D field;
@@ -42,7 +42,7 @@ float turb(vec3 q){
 }
 void main(){
  if(view()==1)discard;
- vec3 v=normalize(cameraPoint(anchored(location)));
+ vec3 v=normalize(cameraPoint(anchored(summit||breach?summitPoint(location):location)));
  vec3 ray=vec3(dot(v,turnCamera(vec3(1,0,0))),dot(v,turnCamera(vec3(0,1,0))),dot(v,turnCamera(vec3(0,0,1))));
  vec3 p=location-origin;
  vec3 toEdge=(sign(ray)*extent()-p+offset())/ray;

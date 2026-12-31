@@ -1,3 +1,4 @@
+import {loadFittings,seating} from './fittings.js?v=1'
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
 import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=64514'
 
@@ -18,7 +19,7 @@ in vec2 uv;
 flat in int part;
 flat in float recess;
 `
-const vertex=mount+`
+const vertex=mount+seating+`
 layout(location=0) in vec4 point;
 `+inputs.replaceAll('in ','out ')+`
 void main(){
@@ -28,8 +29,7 @@ void main(){
  corners=vec3(0.);
  corners[gl_VertexID%3]=1.;
  world=surface(uv,point.z*.001);
- // The operator presses the pane home inside the raised gasket.
- if((part==1||part==6)&&recess<=45.)world+=vec3(.951,0.,-.31)*.006*(1.-smoothstep(1.,10.,frame));
+
  if(part==2||part==5){
    // Keep the pane seated at the gasket and narrow only the torn lip.
    float inset=smoothstep(0.,7.,min(uv.x-133.,237.-uv.x));
@@ -80,6 +80,24 @@ void main(){
  if(part>=9&&part<=12){
    float mountY=.97-(uv.y-648.)*.00064;
    world=labPoint(vec3((uv.x-178.)*.00385-.176,mountY,.038-point.z*.001));
+ }
+ // Move all three lights, their edge faces and the inner retaining
+ // ring together. The shallower metal faces belong to the fixed jamb.
+ bool moving=(part>=1&&part<=2)||part==5||part==6||part==15||
+             (part==16&&recess>=32.)||(part==14&&recess>=47.);
+ if(moving){
+   vec3 d=world-anchor-vec3(-1.28,0.,-.94);
+   vec2 xz=vec2(.31*d.x+.951*d.z,.951*d.x-.31*d.z)/(.31*.31+.951*.951);
+   world=labPoint(paneSeat(vec3(xz.x,-d.y,xz.y)));
+ }
+ // The upper catch engages first. Its drive and bevel slide over the
+ // fixed washer, then the second catch seats beside the bracing hand.
+ if((part==14||part==16||part==17)&&recess<=2.&&abs(uv.x-125.)<5.){
+   float click=uv.y<350.?26.:29.;
+   if(abs(uv.y-(uv.y<350.?295.:414.))<5.){
+     float lock=smoothstep(click-2.,click,frame);
+     world+=vec3(.31,0.,.951)*(.004*lock);
+   }
  }
  gl_Position=project(world);
  // Swap only the intact and pierced panes and their edge faces on contact.
@@ -863,6 +881,12 @@ void main(){
    if(recess==2.||recess==4.)rgb+=vec3(.067,.043,.031)*(.44+.63*pits);
  }
  if(part==1){
+   vec2 room=vec2((uv.x-184.)*.00385,(uv.y-411.)*.00243);
+   float tube=abs(room.y+.264-.21*room.x+.046*v.y);
+   float shade=1.-smoothstep(.097,.137,abs(room.x+.039*v.x));
+   float closed=smoothstep(12.,26.,frame);
+   rgb=mix(rgb,rgb*vec3(.66,.81,.86)+vec3(.021,.053,.055),closed);
+   rgb+=vec3(.91,.736,.49)*shade*closed*(.76*exp(-tube*201.)+.06*exp(-tube*27.));
    float film=1.-smoothstep(.05,.22,abs(r.y));
    rgb=mix(rgb,vec3(.341,.187,.113)*(.83+.27*stain),.21*film);
    // The reflection rolls off on the face turned away from the open sky.
@@ -879,7 +903,22 @@ void main(){
    rgb+=vec3(.034,.035,.037)*daylight;
  }
  // A little skylight reaches the cavity behind the crushed edge.
- if(part==4)rgb*=.84;
+ // An inset sterile vestibule is just visible before the cartridge
+ // closes. Cast a short ray from the fixed jamb into the light well.
+ if(part==4&&since<0.){
+   vec3 U=vec3(.31,0.,.951), W=vec3(.951,0.,-.31);
+   vec2 shift=vec2(dot(v,U),v.y)/max(.24,dot(v,W));
+   vec2 q=vec2((uv.x-184.)*.00385,(uv.y-411.)*.00243);
+   vec2 well=q-.13*shift;
+   float cap=1.-smoothstep(.157,.166,abs(well.x));
+   float glint=exp(-abs(abs(q.x)-.166)*265.);
+   float rear=(1.-smoothstep(.082,.087,abs(well.x+.02)))*(1.-smoothstep(.138,.145,abs(well.y+.018)));
+   rgb=vec3(.058,.069,.071)+vec3(.042,.038,.031)*glint;
+   rgb+=rear*mix(vec3(.61,.31,.118),vec3(.095,.077,.058),smoothstep(-.075,.035,well.y));
+   float slot=abs(well.y+.277-.21*well.x);
+   rgb+=vec3(1.,.835,.572)*cap*(1.5*exp(-slot*163.)+.085*exp(-slot*16.));
+   rgb*=.76+.24*cap;
+ }else if(part==4)rgb*=.84;
  // Look along the burnished rails. Their front faces fall into shadow
  // while the return on each socket picks up the low light.
  if(part==0){
@@ -970,7 +1009,7 @@ void main(){
    dust*=shade+.25*ridge;
    rgb=mix(rgb,dust*(.78+.36*stain+.22*grit),deposit*.91);
  }
- if(frame<30.){
+ if(frame<45.){
    vec3 point=world-anchor;
    float brace=cover(point,handContact[0],handContact[1],.061);
    float pressure=0.,mirror=0.;
@@ -1204,12 +1243,13 @@ function fractureDistances(buffer){
 export async function createHatch(api,meshes){
  const {gl,program,bind}=api
  const habitatReady=createHabitat(api,meshes)
+ const fittingsReady=loadFittings(api)
  const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
  const hatchReady=fetch(new URL('./hatch.bin?v=3',import.meta.url)).then(r=>{
      if(!r.ok)throw Error('Ashfall hatch mesh failed to load')
      return r.arrayBuffer()
    }).then(async buffer=>({buffer,mesh:await meshes.request('hatch',buffer)}))
- const [geometry,habitat]=await Promise.all([hatchReady,habitatReady])
+ const [geometry,habitat,fittings]=await Promise.all([hatchReady,habitatReady,fittingsReady])
  const fractureMap=gl.createTexture()
  const previousMap=gl.getParameter(gl.TEXTURE_BINDING_2D)
  gl.bindTexture(gl.TEXTURE_2D,fractureMap)
@@ -1239,13 +1279,14 @@ export async function createHatch(api,meshes){
    const age=s.tapAge<4.3?24*s.tapAge-70:s.frame-181
    const old=gl.getParameter(gl.CURRENT_PROGRAM), oldVAO=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
    habitat(s)
+   fittings(s)
    bind(casing,s)
    gl.uniform1f(casingAge,age)
    const flight=age+181
    if(flight>=168&&flight<181){
      gl.uniform4f(approach,...flightPoint([0,0,0],flight),clastRadius)
    }
-   if(s.frame<30&&operator){
+   if(s.frame<45&&operator){
      const point=operator.point
      gl.uniform3fv(pads,[
        ...point(s.frame,'Lindex3',0.2330,-0.7090,-0.0450),

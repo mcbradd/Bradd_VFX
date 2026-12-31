@@ -10,7 +10,7 @@ A viewer can jump from the landing to the repair without playing the intervening
 
 | Region | Authored field | Playback samples | Packed bytes |
 |---|---|---|---:|
-| Astronaut, lab and strike | 40 × 30 × 44, 112.5 mm spacing at 24 Hz | 20 × 15 × 22 at 12 Hz, 181 times | 1,853,249 |
+| Astronaut, lab and strike | 40 × 30 × 44, 112.5 mm spacing at 24 Hz | 20 × 15 × 22 at 12 Hz, 181 times | 1,854,128 |
 | Valley and approach | 24 × 13 × 30, 600 mm spacing | 6 Hz, 91 times | 1,014,387 |
 
 The local [boundary sampler](../tools/ashfall/ash/boundaries.mjs) follows 32 spheres on the animated suit and the 163 mm flight sphere. Over the first four frames after the strike the sphere shrinks to a 98 mm proxy for the largest shard. The [solver](../tools/ashfall/ash/bake.py) uses lab metres with positive Y down, a planar floor and an oriented laboratory boundary. Warm up for 48 steps. Sample the two [runoff centres](../studies/ashfall/runoff.js) and their remaining heat on each tick. Follow each load off the jamb onto the apron. The head boundary also follows the flinch and rising gaze. Advect staggered velocities, apply forces, impose solid face motion and project the fluid velocities with 88 red-black relaxation sweeps. This follows the moving boundary and pressure projection principles in [Crane, Llamas and Tariq, GPU Gems 3, chapter 30](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids).
@@ -24,9 +24,15 @@ The [valley field](../tools/ashfall/ash/weather.mjs) follows both eruptions, the
 ## Runtime and limits
 
 - The first 32 bytes of each raw cache give little-endian uint32 X, Y, Z and time counts followed by float32 corner XYZ and spacing. X varies fastest. Encode velocity as three signed square-root channels about 128, with a fourth linear curl channel. Separate channel deltas over time and gzip them. [Decode](../studies/ashfall/wind-codec.js) once on load. Both compressed files total 2,867,636 bytes. The fallback raw files total 8,185,504 bytes.
-- Each snapshot occupies a brick in a WebGL2 volume. Clamp to cell centres within the brick, trilinearly sample adjacent snapshots and blend in time. Fourteen short emitter and collision tracks support subcell contacts. Drag, settling and rotation vary by seed. A particle lives at most 73 frames and takes at most 22 integration steps per draw. The stage submits 69,400 candidate seeds on fine pointers or 36,500 on coarse pointers. Age, clipping and occlusion reduce the visible count.
+- Each snapshot occupies a brick in a WebGL2 volume. Clamp to cell centres within the brick, trilinearly sample adjacent snapshots and blend in time. Fourteen short emitter and collision tracks support subcell contacts. Drag, settling and rotation vary by seed. A particle lives at most 73 frames and takes at most 22 integration steps per draw. The stage submits 85,240 candidate seeds on fine pointers or 44,528 on coarse pointers. Age, clipping and occlusion reduce the visible count.
 - Depth-test flakes at scene resolution. Integrate suspended dust along the view ray up to the closest opaque depth, with 19 samples on fine pointers and 11 on coarse pointers. Cap the optical buffer at 652 pixels wide. Filter against depth during composition so near edges survive the upsample. The path-length and transmission approach draws on [Wronski, Volumetric Fog, SIGGRAPH 2014](https://advances.realtimerendering.com/s2014/wronski/bwronski_volumetric_fog_siggraph2014.pdf). Light leaking through hot dust is art-directed.
 - These volumes cover the playable set. Distant haze extends the apparent scale. The suit, wall, vents and rock drive the air. Flakes exert no reaction force on the rock or astronaut. Boot and impact bursts are timed impulses. There is no global planetary solve, granular pile simulation or individually simulated wake for every shard. Orbit changes the view. Manual launch retimes the same sequence. Editing the motions or boundaries requires a new bake.
+
+## Visible flow
+
+Groups of 36 flecks share a short release interval and source region along the upstream suit, reveal or oncoming gust. Motion comes from the wind cache and surface velocities. Subcell swirls grow with sampled curl. The shader projects residual pressure-wall crossings back onto the exterior and removes inward velocity. Depth-tested streaks follow the projected velocity. The grain pass, mist and texture lookups use exposure time, so seeking reconstructs the same flow.
+
+The river pass traces seven candidate heat sources below the refracted pixel. Depth excludes the foreground and tests both ends of the offset. Two rising noise scales break up the shimmer at the banks. This is a screen-space approximation and needs the source to be in view.
 
 ## Powder, visibility and charge
 
@@ -81,7 +87,7 @@ The first three commands write checkpoints. The next three rebuilt them byte for
 | Projection | Mean frame RMS divergence fell from 0.20266 to 0.00150 per second at solver resolution. After spatial reduction and quantization the centred stencil reads 0.1275 per second locally and 0.0115 in the valley. Only the native projection reduced divergence by 99.26%. |
 | Reverse-order sampling | All 256 interpolated samples per field agreed exactly. |
 | Slipstream | Half a metre behind the stone, mean along-track air speed was 4.43 m/s locally over 9 samples and 1.20 m/s in the valley over 69. The same positions a second earlier and later averaged 0.25 and 0.41 m/s. Mean curl also increased in both fields. |
-| Local contacts | Boot curl rose at 44, 61, 76 and 92 compared with 12 frames earlier. Signed flow at the pane changed from −0.204 m/s at 176 to +0.380 at 182. |
+| Local contacts | Boot curl rose at 48, 64, 81 and 96 compared with 12 frames earlier. Signed flow at the pane changed from −0.204 m/s at 176 to +0.389 at 182. |
 | GPU repeatability | Across 18 jump, orbit, resize and launch returns, each pair matched pixel for pixel on the test workstation. Fail above 1/255 channel error or above 0.1% changed pixels. |
 | Pass isolation | Air changed all fourteen sampled final images. Removing flakes alone changed all four sampled views. Three clay and three wire pairs were identical with and without air. |
 

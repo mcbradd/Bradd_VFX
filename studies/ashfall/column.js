@@ -4,6 +4,7 @@ import {flightPoint,panePoint} from './flight-world.js?v=64508'
 // tangent, radius and age for a short ray integral through the hot column.
 const sides=14, max=176, stride=10
 const vs=`
+uniform int kind;
 layout(location=0) in vec3 pos;
 layout(location=1) in vec4 parcel;
 layout(location=2) in vec3 tangent;
@@ -11,7 +12,8 @@ out vec3 p,axis;
 out vec4 arc;
 void main(){
  p=pos;arc=parcel;axis=tangent;
- gl_Position=project(anchored(pos));
+ vec3 point=kind==0?approachPoint(pos,frame-parcel.w):pos;
+ gl_Position=project(anchored(point));
 }`
 const fs=`
 uniform highp sampler3D turbulence;
@@ -38,7 +40,7 @@ void main(){
  float mixAir=clamp(energy+.36,.4,1.6);
  float tr=1.;
  vec3 sum=vec3(0.);
- float retire=kind==0?1.-smoothstep(183.,206.,frame):
+ float retire=kind==0?1.-smoothstep(200.,222.,frame):
               kind==1?1.-smoothstep(211.,241.,frame):
               kind==2?1.-smoothstep(194.,237.,frame):1.-smoothstep(231.,295.,frame);
  for(int i=0;i<STEPS;i++){
@@ -58,7 +60,11 @@ void main(){
    float fold=dot(warp,vec3(.93,.72,.35))+.49*ribs.y+.37*ribs.z;
    float turbulenceAge=smoothstep(.4,8.,a);
    float billow=kind==0?smoothstep(5.,12.,a):0.;
-   float phase=a*1.19+.082*frame+3.*fold;
+   float born=frame-a;
+   float diffuse=kind==0?smoothstep(5.,24.,a):0.;
+   // Keep folds on their parcel as the gas ages, then progressively
+   // erode the cross section. No fixed-opacity core down the old path.
+   float phase=mix(a*1.19+.082*frame,.89*born+.114*a,diffuse)+3.*fold;
    // Shear the broad vortices across the stream. Parcels on the shaded
    // side roll at a different phase from the sunlit outer edge.
    float twist=dot(r,vec3(.6,-.74,.25))*2.7+dot(warp,vec3(4.,-2.,3.));
@@ -70,6 +76,9 @@ void main(){
    float swell=spread*(.082*eddy+.039*roll);
    float envelope=.594-length(r+warp*(.48+.57*turbulenceAge+.18*billow))+.60*fold+.46*ribs.b+.29*streams.g+.061*roll+swell;
    envelope+=billow*(-.042+.24*warp.y+.13*ribs.x+.05*streams.b);
+   float pocket=sin(.57*born+.13*a+2.9*fold+.96*sin(.29*born)+.84*warp.x);
+   float shred=smoothstep(-.46,.57,pocket+fold*1.65+.81*ribs.x);
+   envelope+=diffuse*(.19*eddy+.17*fold-.36*(1.-shred));
    float back=smoothstep(.28,.78,r.x*.48-r.y*.72+.6*fold+.4*ribs.x);
    float cover=smoothstep(-.174,.224,envelope)*(1.-smoothstep(.64,.956,length(r)));
    if(cover<.002)continue;
@@ -142,7 +151,15 @@ void main(){
    if(rising) density*=smoothstep(.5,3.5,age)*(1.-smoothstep(min(23.,frame-(kind==3?203.:181.)-4.),min(26.,frame-(kind==3?203.:181.)),age));
    density*=.38+.93*smoothstep(.3,2.1,a);
    if(kind==0){
-     density*=1.+billow*(.12+.17*fold);
+     // As the mixing radius grows, conserve the released soot
+     // across its area. Different eddies retain it for different spans.
+     float tail=max(0.,a-5.);
+     float spreadRadius=1.+.042*tail;
+     float loss=exp(-tail*(.033+.024*(1.-shred)));
+     float thin=loss/(spreadRadius*spreadRadius);
+     float strand=mix(1.,.035+1.28*shred,diffuse);
+     density*=thin*strand*(1.-smoothstep(25.,48.,a));
+     smoke=mix(smoke,vec3(.255,.179,.142)+.14*scallop,.46*diffuse);
      float nearTip=1.-smoothstep(.36,.68,lip);
      density*=1.-.96*nearTip;
      density*=1.-.43*smoothstep(168.,180.,frame)*(1.-smoothstep(2.,7.,a));
@@ -239,9 +256,9 @@ export function createColumn(api,field){
    // Surface alpha tracks how much distant background remains behind the column.
    gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
    gl.depthMask(false)
-   if(f<206){
+   if(f<222){
      const arc=[]
-     for(let born=Math.min(f,181);born>=111;born-=.5){
+     for(let born=Math.min(f,181);born>=111&&f-born<=51;born-=.5){
        const age=f-born,q=flightPoint(zero,born)
        drift(q,born)
        const curl=Math.min(age/13,1)
@@ -258,7 +275,10 @@ export function createColumn(api,field){
        q[0]+=lag*.039*sin(.72*born+.047*age)
        q[2]+=lag*.035*cos(.55*born+.11*age)
        q[1]-=lag*(.089+.042*curlPhase)
-       arc.push([q,radius*(1-lag*(.18-.052*curlPhase)),age])
+       // A wider integration volume catches the dispersed, much
+       // less opaque margins of older eddies.
+       const spread=1+.026*Math.max(0,age-5)
+       arc.push([q,Math.min(.93,radius*spread)*(1-lag*(.18-.052*curlPhase)),age])
      }
      tube(arc,0)
    }

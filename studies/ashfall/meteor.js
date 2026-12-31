@@ -1,4 +1,4 @@
-import {createColumn} from './column.js?v=64514';
+import {createColumn} from './column.js?v=64520';
 import {rind,clastVertex,clastSurface} from './clast.js?v=64516';
 import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
 
@@ -54,7 +54,8 @@ void main() {
     }
   }
   world = location.xyz + location.w*p;
-  gl_Position = project(world);
+  float born=type==5.?time-wakeAge:time;
+  gl_Position = project(anchor+approachPoint(world-anchor,born));
 }
 `;
 
@@ -477,18 +478,27 @@ const driftKeys = [
 function wakeDrift(f) {
   let i=1;
   while(i<driftKeys.length-1 && driftKeys[i][0]<f)i++;
-  const a=driftKeys[i-1], b=driftKeys[i], u=(f-a[0])/(b[0]-a[0]);
+  const a=driftKeys[i-1], b=driftKeys[i], u=Math.min(1,(f-a[0])/(b[0]-a[0]));
   const keys=a.map((v,j)=>v+u*(b[j]-v));
   const lift=Math.max(0,f-181);
   keys.push(-.004*lift,-.016*lift);
   return (p,born)=>{
+    // Wind and buoyancy act after emission. Advect the hot core
+    // and its loose outer wisps together in lab coordinates.
+    const age=Math.max(0,f-born-3);
+    const drag=1-Math.exp(-age*.11);
+    const roll=.34*born+.041*age;
+    const mix=drag*age;
+    p[0]+=mix*(-.018+.012*Math.sin(roll)+.006*Math.cos(roll*1.73));
+    p[1]-=mix*(.021+.009*Math.cos(roll*.76)+.005*Math.sin(roll*1.62));
+    p[2]+=mix*(-.009+.011*Math.cos(roll+.38));
     const t=(born-111)/Math.max(1,Math.min(f,181)-111);
     const q=t<.75?4*t:3+8*(t-.75);
     const j=Math.min(4,Math.floor(q)), w=q-j;
     for(let k=0;k<2;k++){
       const value=n=>keys[1+k+2*Math.max(0,Math.min(5,n))];
       const x=value(j), y=value(j+1);
-      p[k]+=x+(y-x)*w*w*(3-2*w)+.5*w*(1-w)*((1-w)*(y-value(j-1))-w*(value(j+2)-x));
+      p[k]+=(1-.76*drag)*(x+(y-x)*w*w*(3-2*w)+.5*w*(1-w)*((1-w)*(y-value(j-1))-w*(value(j+2)-x)));
     }
   };
 }
@@ -526,7 +536,7 @@ function worldTrail(f,s,geometry,volumes) {
     // before the prevailing wind catches its upper flank.
     const launch=1-clamp((f-130)/9);
     point[0]-=.032*launch*clamp(age/4);
-    const spread=.021+.006*age;
+    const spread=.021+.014*age;
     point[0]+=(s.wind-.5)*.009*age+spread*(random()-.5);
     point[1]-=spread*(random()-.5);
     point[2]+=spread*(random()-.5);
@@ -541,12 +551,15 @@ function worldTrail(f,s,geometry,volumes) {
     const heat=Math.max(0,.76-age/8.7)*charge*clamp((184-f)/4)*(1-.27*clamp((f-172)/8));
     // Each billow keeps its phase at emission. Cross-stream drift and
     // depth displacement then rotate it around the local flight tangent.
-    const radial=roll*(.055+.0013*age);
+    const radial=roll*(.049+.0093*age);
     const offset=radial*(Math.sin(phase*.87)+.48*Math.cos(phase*.43));
     point[0]-=offset*Math.sin(angle);
     point[1]+=offset*Math.cos(angle);
     point[2]+=radial*Math.cos(phase*.87);
-    volumes.push([...point,size,1,1.06,1,age,fade*rim*(.61+.19*random())*(1-.88*eddy),heat,angle,5]);
+    const tail=Math.max(0,age-5);
+    const thinning=Math.exp(-.077*tail)*(1-clamp((age-26)/19));
+    const ink=fade*rim*(.61+.19*random())*(1-.88*eddy)*thinning;
+    if(ink>.0006)volumes.push([...point,size*(1+.012*tail),1,1.06,1,age,ink,heat,angle,5]);
   }
   // The trailing fire breaks up against the glass. Only the last
   // parcels of exhaust remain luminous after the reversal.
