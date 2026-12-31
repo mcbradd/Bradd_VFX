@@ -28,7 +28,7 @@ const check=async()=>{
    const result=await page.evaluate(async url=>{
      const check=(ok,message)=>{if(!ok)throw Error(message)}
      const get=name=>fetch(new URL(name,url)).then(r=>{check(r.ok,name);return r.arrayBuffer()})
-     const [source,pose,raw]=await Promise.all([get('astronaut.glb?v=64418'),get('pose.json?v=1'),get('take.bin')])
+     const [source,pose,raw]=await Promise.all([get('astronaut.glb?v=64419'),get('pose.json?v=1'),get('take.bin')])
      const docSize=new DataView(source).getUint32(12,true)
      const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(source,20,docSize)))
      const prim=doc.meshes[0].primitives[0]
@@ -43,8 +43,8 @@ const check=async()=>{
      const indices=new Uint32Array(corners.buffer,corners.byteOffset,corners.length/4)
      const poses=JSON.parse(new TextDecoder().decode(pose))
      const {runtime}=await import(new URL('runtime.js?v=6408',url))
-     const {tableBytes}=await import(new URL('operator-buffer.js?v=64418',url))
-     const {createPerformer}=await import(new URL('performer.js?v=64418',url))
+     const {tableBytes}=await import(new URL('operator-buffer.js?v=64419',url))
+     const {createPerformer}=await import(new URL('performer.js?v=64419',url))
      const canvas=document.createElement('canvas')
      canvas.width=1920;canvas.height=1080
      const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})

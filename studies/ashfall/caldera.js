@@ -12,6 +12,11 @@ float n(vec3 p){return textureLod(field,p*.015625,0.).r-.5;}
 float ridge(vec3 p){return n(p)+.54*n(2.21*p)+.22*n(5.7*p)+.12*n(14.8*p);}
 void main(){
  float a=st.x*6.283185307;
+ // Concentrate existing meridians where the western peaks overlap.
+ if(layer==1){
+  float arc=mod(a+.21+3.14159265,6.283185307)-3.14159265;
+  a-=.56*arc*(1.-smoothstep(.14,.54,abs(arc)));
+ }
  vec2 dir=vec2(sin(a),cos(a));
  float t=st.y;
  vec3 p;
@@ -30,14 +35,17 @@ void main(){
   float y=1.54-smoothstep(0.,.34,t)*(1.64+rough);
   y-=smoothstep(.1,.96,t)*rise;
   y+=smoothstep(.18,.6,t)*(rough*2.+.8*ridge(vec3(xz*.24,3.)));
-  // Broken western ridge. The two nearer peaks stand above a more
-  // distant saddle which still catches the last of the sun.
-  float west=smoothstep(.845,.96,dir.y)*(1.-smoothstep(.015,.28,dir.x));
-  float spur=max(0.,1.-abs(dir.x+.305)*6.6);
-  float farSpur=max(0.,1.-abs(dir.x+.079)*11.);
-  float skyline=1.64+1.42*spur+.46*farSpur+.4*rough+.48*ridge(vec3(xz*1.92,6.));
-  float hill=-skyline+.21*farSpur+abs(radius-19.-6.*farSpur)*.42;
-  y=mix(y,min(y+.43,hill),west);
+  // Three overlapping ridges descend into the western valley. The
+  // front spur runs obliquely towards the lab, with two more distant
+  // peaks standing behind its shoulder.
+  float west=smoothstep(.877,.944,dir.y)*(1.-smoothstep(-.065,.112,dir.x));
+  float spur=3.57-.534*abs(xz.x+6.04)-.51*abs(xz.y-19.4-.35*(xz.x+6.04));
+  float shoulder=3.08-.35*abs(xz.x+6.8)-.6*abs(xz.y-14.+.35*(xz.x+6.8));
+  float twin=max(2.78-.45*abs(xz.x+4.86),2.88-.44*abs(xz.x+2.52));
+  float back=twin-.56*abs(xz.y-27.+.6*xz.x);
+  float scree=ridge(vec3(xz*vec2(6.6,1.8),6.));
+  float relief=max(max(spur,shoulder),back)+.19*rough+.154*scree;
+  y=mix(y,min(y*.44+.61,-relief),west);
   p=vec3(xz.x,y,xz.y);
  }else{
   float d=.004+4.88*t*t;
@@ -118,11 +126,29 @@ vec3 clouds(vec3 dir){
  float gapY=dir.y+.061+.008*(bank-.5)+.009*(veil-.5);
  float clear=exp(-abs(gapY)*32.);
  float gradient=smoothstep(.19,.57,dir.x)*smoothstep(.35,.75,dir.z);
- float layers=smoothstep(.19,.86,veil+.06*(ash-.5));
+ float layers=smoothstep(.11,.94,veil*.52+.48*bank+.17*(ash-.5));
  float opening=(.22+.78*open)*gradient*exp(-abs(dir.y+.138)*6.7);
  c+=vec3(.75,.406,.24)*clear*(.21+.83*layers);
  c+=vec3(.27,.185,.114)*opening*(.52+1.42*layers);
  c-=vec3(.34,.172,.084)*sun*(1.-.62*layers);
+ // The western slopes face away from the sun. Cold ash in the upper
+ // cloud bank gives way to a narrow break of light over the saddle.
+ float west=smoothstep(.78,.93,dir.z)*(1.-smoothstep(-.15,.027,dir.x));
+ float drift=smoothstep(142.,200.,frame);
+ float breakLight=exp(-abs(dir.y+.112-.049*drift+.009*(veil-.5))*22.);
+ float passage=smoothstep(81.,129.,frame)*(1.-smoothstep(166.,232.,frame));
+ float ceiling=smoothstep(.09,.3,-dir.y)*(passage+.63*smoothstep(267.,352.,frame));
+ c*=1.-west*ceiling*.405;
+ vec3 tint=vec3(-.043,.01,.032)*(.32+.86*haze);
+ c+=west*(.28+.72*open)*(tint+vec3(.214,.126,.088)*breakLight*(.53+.46*layers));
+ // As ash spreads from the summit it dims the higher eastern sky.
+ // The warm lower slit stays illuminated below the drift.
+ float east=smoothstep(.37,.466,dir.x)*smoothstep(.41,.85,dir.z);
+ float overcast=smoothstep(.108,.275,-dir.y);
+ c*=1.-east*(.49*drift+.06)*overcast;
+ c+=vec3(.075,.018,-.013)*sun*open;
+ c+=vec3(.102,.064,.027)*east*exp(-abs(dir.y+.137)*39.)*open;
+ c+=vec3(.219,.088,.024)*east*(1.-open)*sun;
  return c;
 }
 void main(){
@@ -210,6 +236,21 @@ void main(){
   float dust=smoothstep(1.6,4.35,-p.y)*smoothstep(9.,25.,length(p.xz));
   c+=vec3(.149,.074,.054)*dust;
   c=mix(c,vec3(.43,.223,.149),depth*(layer==2?.45:.56));
+  if(layer==1){
+    // The two far summits share a lighter veil of ash. Sharp ribs pick
+    // up grazing sunlight along the darker intervening spur.
+    vec2 dir=normalize(p.xz);
+    float west=smoothstep(.88,.95,dir.y)*(1.-smoothstep(-.07,.06,dir.x));
+    float bank=smoothstep(16.,27.,p.z);
+    float glint=smoothstep(.54,.76,chips+.2*grain)*key*key;
+    vec3 rock=vec3(.128,.078,.055)*(.78+.32*chips+.17*key);
+    rock+=vec3(.168,.076,.032)*glint+vec3(.08,.069,.055)*smoothstep(1.35,3.45,-p.y);
+    rock=mix(rock,vec3(.447,.269,.184),.795*bank);
+    float floorMist=(1.-smoothstep(1.03,2.89,-p.y))*smoothstep(13.,24.,p.z);
+    rock+=vec3(.139,.072,.043)*floorMist*(.41+chips);
+    rock+=vec3(.049,.024,.011)*(1.-smoothstep(46.,97.,frame));
+    c=mix(c,rock,west);
+  }
   if(mode==2)c*=min(1.,.04+hot*1.34);
  }
  if(mode==1||mode==4){

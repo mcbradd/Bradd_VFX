@@ -88,8 +88,8 @@ def seat(f):return 6*(1-smooth(1,10,f))
 
 def contact(s,f):
     if s>0:
-        palm=turn(N,-14)@ry(73)@np.stack([-Y,N,-U],axis=1)
-        return lab(-289.718,1381,173.316),palm@rx(28)@ry(10.471)
+        palm=turn(N,-15.96)@ry(73.889)@np.stack([-Y,N,-U],axis=1)
+        return lab(-297.159,1380.752,170.738),palm@rx(25.529)@ry(6.982)
     reach=unit(.575*Y-.818*U)
     palm=np.stack([np.cross(reach,N),-reach,N],axis=1)
     return lab(-106,1598,40.04+seat(f)),palm@rx(-1.18)
@@ -124,6 +124,25 @@ def peel(basis,rotation,angle,wrist,shift):
     bend_angle=np.degrees(np.arccos(unit(c)@unit(b-c)))
     return r,bend_angle,(r@rz(-bend_angle)).T@fore@wrist
 
+
+# The rising glance, recoil and bow share the existing planted-foot solve.
+# Each row adds heading, hip X/Z, gaze, tilt, torso pitch and the
+# left/right upper-arm swing, elbow flexion and shoulder spread.
+_STANCE = np.array([
+    [-10, -48,  48, -17,  -1,   0,  -3,  -5,  -2,   0,   0,  -3],
+    [ 10,  34, 140,  10,  -1,  -1,   1,   1,   0,   0,   1,   1],
+    [-10, -31,  92, -14, -13,   3,   4,  -5,   4,  -2,  -1,  -5],
+    [ -7, -23,   0, -10,  -3,   2,  -4,   3,   5,   4,   4,  -2],
+    [ -6,  30,   8,   2,   3,  -1,  -3,  -6,  -6,  -4,   0,  -1],
+    [  0,  10,  13,   0,   0,   0,   1,   1,   2,   1,   2,   1],
+],float)
+def stance(f):
+    return (wave(f,92,101,103,110)*_STANCE[0] +
+            wave(f,124,143,146,162)*_STANCE[1] +
+            wave(f,164,180,182,192)*_STANCE[2] +
+            wave(f,182,192,195,207)*_STANCE[3] +
+            wave(f,260,273,276,292)*_STANCE[4] +
+            smooth(308,331,f)*_STANCE[5])
 
 # Recovery and bow at 24 Hz. The ear hub, visor, deltoid, pack fan, elbow
 # cup and glove backs are the registration points. Angles are in degrees,
@@ -212,6 +231,11 @@ def shoulder(f,s):
         roll+=smooth(194,212,f)*(-37 if s>0 else -18)
         angles=_release(f).reshape(2,4)[0 if s>0 else 1]
         swing,spread,axial,flex=blend(np.array([swing,spread,axial,flex]),angles,smooth(194,205,f))
+    i=6 if s>0 else 7
+    adjustment=stance(f)
+    swing+=adjustment[i]
+    flex+=adjustment[i+2]
+    spread+=adjustment[i+4]
     m=mirror(s)
     # Flexion is forward around -X in body space, -Z on the sleeve pattern.
     return m.T@rz(s*spread)@rx(-swing)@ry(-s*axial)@m,flex,roll
@@ -219,7 +243,7 @@ def shoulder(f,s):
 # In each row the knuckle, middle hinge and end joint are in degrees.
 # The long fingers seat on different surfaces with independent pad angles.
 LOADED = {
-    1: ((12.74,15.62,9.91),(.56,9.27,8.18),(2.85,7.58,5.99),(15.83,12.41,9.92)),
+    1: ((14.766,18.344,10.814),(0.0,21.647,15.409),(2.34,23.851,17.166),(25.738,14.821,8.63)),
     -1: ((14.307,13,6),(12.677,15,7),(13.485,15,8),(13.425,19,9))
 }
 
@@ -292,6 +316,8 @@ def evaluate(f,arm,drivers=()):
     turn_body-=5*wave(f,21,41,63,86)
     turn_body+=14*wave(f,88,107,120,146)
     turn_body-=4*(1-smooth(16,60,f))
+    adjustment=stance(f)
+    turn_body+=adjustment[0]
     hip_yaw=turn_body*.77
     pelvis=ry(hip_yaw)
     boots=walk(f)
@@ -312,6 +338,9 @@ def evaluate(f,arm,drivers=()):
     # The carrier spans the waist and hip belts. Bow from the hips,
     # limiting lumbar flexion so the hard returns pass over the flaps.
     # Settle the pelvis back over the planted feet during the reach.
+    if adjustment[5]:
+        waist=waist@rx(adjustment[5])
+        chest=chest@rx(adjustment[5])
     natural=waist
     carried=spin(waist,chest,.82)
     support=spin(pelvis,carried,.94)
@@ -323,6 +352,7 @@ def evaluate(f,arm,drivers=()):
     if recover:
         root[[0,2]]=blend(root[[0,2]],np.array([hip_x,hip_z]),recover)
         height=blend(height,1018.,recover)
+    root[[0,2]]+=adjustment[1:3]
     for name,s in SIDES.items():
         socket_offset=pelvis@np.array([121*s,-20,0])
         delta=(root+socket_offset-boots[name])[[0,2]]
@@ -353,6 +383,8 @@ def evaluate(f,arm,drivers=()):
     if recover:
         glance=blend(glance,look,recover)
         tilt=blend(tilt,drop,recover)
+    glance+=adjustment[3]
+    tilt+=adjustment[4]
     glance=np.clip(glance,turn_body-limit,turn_body+limit)
     head=ry(glance)@rx(tilt)@rz(4*recoil-3*bow)
     neck=spin(chest,head,.49)
@@ -379,7 +411,8 @@ def evaluate(f,arm,drivers=()):
         place(prefix+'clavicle',clav,tracks[prefix+'clavicle'][0]+slide)
         socket=locate(prefix+'clavicle')+chest@clav@tracks[prefix+'upper'][0]
         # The near hand maintains contact longer. Ease back to the body clock
-        # by frame 25, with no change to the seated pose or the walk.
+        # by frame 25. Start the vertical slide while the four pads
+        # still bear on the raised jamb, before pulling away along N.
         release=f-.92*wave(f,16,18,20,25) if s>0 else f
         k=smooth(16 if s>0 else 11,34 if s>0 else 32,release)
         if s>0:
@@ -392,7 +425,7 @@ def evaluate(f,arm,drivers=()):
             flex=blend(angle,flex,k);roll=blend(twist,roll,k)
             wrist=spin(hand,wrist,k)
             if s>0:
-                shift=N*114*wave(release,16,21,21,32)-U*54*wave(release,16,18,18,24)-Y*18*wave(release,16,22,22,29)
+                shift=N*114*wave(release,16,21,21,32)-U*24*wave(release,16,18,18,24)-Y*40*wave(f,14,19,20,27)
             else:
                 shift=N*227*wave(f,11,20,26,32)-Y*38*wave(f,11,21,23,30)-U*97*wave(f,11,21,23,30)
             if np.linalg.norm(shift)>0:motion,flex,wrist=peel(chest@clav@m,motion,flex,wrist,shift)

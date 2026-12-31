@@ -40,12 +40,28 @@ At frame 8 the fitted glove stretched a short edge between the thumb and index f
 
 Keep the imported finger shafts and tip weights. On shared web rows only, blend the weights along existing quad edges, weighting neighbors by inverse squared distance on the padded surface. Guard near-zero edge lengths at 1.2 mm. Normalize the four strongest influences and return them to the shared 1/32 weight grid. Both hands use the same rest-space solution.
 
-Four iterations at 75% interpolation reduced peak strain but caused two self-intersections in each of 17 isolated grip exposures. We tested 42 variants on the loaded grip. Three iterations at 70% passed the full 201-frame bench and 361-frame shot sweeps. At 8 the maximum ratios fell from 3.335× to 1.721× on the left and 2.988× to 1.572× on the right. Across the take no delivery edge on either liner exceeded twice its own rest length. This threshold flags concentrated stretch. It does not establish pose accuracy or acceptable compression.
+Four iterations at 75% interpolation reduced peak strain but caused two self-intersections in each of 17 isolated grip exposures. We tested 42 variants on the loaded grip. Three iterations at 70% passed the full 201-frame bench and 361-frame shot sweeps. In the original skin comparison at 8 the maximum ratios fell from 3.335× to 1.721× on the left and 2.988× to 1.572× on the right. Across the take no delivery edge on either liner exceeded twice its own rest length. This threshold flags concentrated stretch. It does not establish pose accuracy or acceptable compression.
 
-Run `python tools/ashfall/web_strain.py studies/ashfall PRIVATE_REPORT.json` with the locked build interpreter. Compare the peak frame, edge indices, influences, lower tail and frame 8 against [the saved before and after results](../tools/ashfall/pipeline/evidence.json). The test measures 5,445 UV-split triangle edges per hand including diagonals.
+Run `python tools/ashfall/web_strain.py studies/ashfall PRIVATE_REPORT.json` with the locked build interpreter. Compare the peak frame, edge indices, influences, lower tail and frame 8 against [the saved before and after results](../tools/ashfall/pipeline/evidence.json). The test measures 5,472 UV-split triangle edges per hand including diagonals.
 
 ## Thumb contact at the moving pane
 
 A test of four fingers missed a visibly splayed thumb. For this shot, measure all five pads against the moving surface until the far hand lifts. Use four pads on the fixed surround because that thumb is clear of the edge. The [test](../tools/ashfall/operator/fit.py) also reports the projected spacing from thumb to index in millimetres using the window basis. Treat that spacing as a pose diagnostic specific to this glove.
 
 Adjust the metacarpal before the two visible hinges. Keep independent checks for distance to the pane, distortion around the web and triangle intersections along the whole release. The first closer pose passed the pad distance check and folded the liner into itself in 13 frames. The [replacement](ashfall-take.md#window-pose-and-camera-comparison) passed all three mechanical checks with the same cage and weights. Review the raised thumb in profile and the other hand against the jamb. The silhouette test on the bracing fingers still fails.
+
+## Measuring insulation
+
+Run `python tools/ashfall/arm/thickness.py` with the locked interpreter. It intersects the fitted hand and glove cages halfway along each phalanx in the bind pose. Width runs across the finger perpendicular to its axis. For the thumb it follows the projected hinge direction. The thumb metacarpal remains inside the palm. Each value below gives the fitted hand width followed by the liner width in mm.
+
+| Digit | Proximal | Middle | Distal |
+|---|---:|---:|---:|
+| Index | 18.58 → 22.14 | 16.15 → 28.17 | 12.86 → 26.63 |
+| Middle | 23.97 → 26.02 | 16.97 → 29.36 | 11.76 → 27.47 |
+| Ring | 25.93 → 27.08 | 19.77 → 28.63 | 15.70 → 26.78 |
+| Little | 19.73 → 21.00 | 16.03 → 25.74 | 14.21 → 23.19 |
+| Thumb | 18.36 → 22.52 | — | 19.07 → 22.16 |
+
+The long fingers gain up to 10% in width along their sidewalls, tapering back into the webs. On the earlier rig we screened 6%, 10%, 13%, 16% and 19%. The three largest variants produced nonadjacent triangle intersections. The 10% version passed the full liner checks after refitting the brace. The thumb retains its prior width. Its distal span is only 3.09 mm wider than the fitted thumb. Check this visually before extending the same allowance to the opposed thumb.
+
+Widths are diagnostic. A larger span can still hide local clipping. Compare the same orbit in Fit, Liner and Glove, then run the pad, stretch and intersection checks. With the new charts and pose the left and right peak liner edge ratios at frame 8 are 1.721× and 1.244×. Neither liner exceeded 2× over the take.

@@ -1,5 +1,5 @@
 import {createPlumes} from './plumes.js?v=64418'
-import {createCaldera} from './caldera.js?v=64414'
+import {createCaldera} from './caldera.js?v=64419'
 import {createGround} from './ground.js?v=64418'
 
 // There is one set for the shot, interactive playback and diagnostic passes.

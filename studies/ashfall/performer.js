@@ -1,4 +1,4 @@
-import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64418'
+import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64419'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -295,11 +295,15 @@ void main(){
    lit*=1.-.29*enclosure*(1.-shade);
    // Inside the deep window reveal only the lintel lights the fingers.
    lit=mix(sealed,lit,smoothstep(.115,.285,distanceToWall));
+   // The glove sees very little sky between the pad and the wall.
+   // Keep the small specular return on the metal finger guards.
+   float reveal=1.-smoothstep(.05,.205,distanceToWall);
+   lit*=1.-reveal*(.36+.30*cloth);
    lit*=contact*(1.+(energy-.65)*.35);
    lit*=mix(vec3(.84,.79,.773),vec3(1.24,1.21,1.18),high);
    // A cool sky reflection on upward-facing creases and plate bevels.
    float skyGlint=pow(max(0.,-reflectRay.y),5.);
-   lit+=vec3(.23,.26,.29)*fresnel(f0,facing)*skyGlint*ao*ao*(1.-.82*cloth);
+   lit+=vec3(.23,.26,.29)*fresnel(f0,facing)*skyGlint*(1.-.78*reveal)*ao*ao*(1.-.82*cloth);
  }
  vec3 c=pow(max(vec3(0.),lit*(1.+lit*.18)/(1.+lit*.72)),vec3(.454545));
  if(visor>.001){
@@ -340,8 +344,8 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='9335516f1a71e8678e84b7843e152a8cecc85231aff3769f7a113407dfdc3b5b',takePackedSHA='1dd5410b82dd4d082520bce042cc6b2690c0818b9db59599238c91d2e87eefd0'
-const takeBytes=3465600,takePayload=1782498,takeWire=902141
+const takeSHA='9e2d4c2dda05db63252ac50056c8ad5fd0474544454632ff0801045e87e61816',takePackedSHA='55d1e4726d3289bd6327e946e32e5e6fb066aa77e672dffc7dc6bb310f5d6cbf'
+const takeBytes=3465600,takePayload=1782498,takeWire=942714
 const takeRows=360,takeColumns=1234
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
@@ -518,7 +522,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
    caster=program(castVertex,'void main(){}')
    return {program:shader,compact:false}
  }:null
- const geometry=studio?fetch(new URL('./operator.loops?v=64415',import.meta.url),{signal})
+ const geometry=studio?fetch(new URL('./operator.loops?v=64419',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
     .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m),select)}):skinBuffer(gl,shader,names,current,null,select)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,

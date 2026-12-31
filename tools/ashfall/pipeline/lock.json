@@ -14,9 +14,9 @@
   },
   "uv": {
     "arm": {
-      "file": "arm-v1.npz",
-      "sha256": "dde4db225502a28c0cc028f86828120deca4c62c379b4de233058d665e3d8b8c",
-      "cage": "a9307bc663d82262fadf6af8757557db7b88fac339bc1b36ad40ebecf01225ae"
+      "file": "arm-v2.npz",
+      "sha256": "a8290e279b7a5cc1aabbed27a4aa067a25a3fc602f3be869e9148897b4c1109a",
+      "cage": "73fc97d5c775505d05509f39731da607be21cce6e67ac64b41e3cbb875af6c77"
     },
     "body": {
       "file": "body-v1.npz",

@@ -142,6 +142,13 @@ def fit():
         glove+=reach[:,None]*(shaped-glove)
     for k in range(3):
         glove+=.28*(H@glove-glove)
+    # Wind a second layer of insulation around the sidewalls of each
+    # finger. Taper it at the webs. Keep the bearing pads and the
+    # thickness axis in place where they contact the jamb and glass.
+    for i,(_,x,t,_,_,_,_) in enumerate(DIGITS):
+        reach=np.clip((depth-t-22)/24,0.,1.)
+        mask=(a[:,3*i+3:3*i+6].sum(1)>.82)
+        glove[:,0]+=.10*reach*mask*(glove[:,0]-x)
     # The glove changes edge lengths in the interdigital webs. Blend
     # across the actual cage, weighting shorter edges more heavily.
     # Pin all shafts, pads and isolated palm rows to their original skin.

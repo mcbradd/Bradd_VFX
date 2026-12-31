@@ -2,7 +2,6 @@
   "status": "REVIEW",
   "failures": [
     "glove_mask",
-    "full.rgb_mae",
     "full.ssim_loss",
     "astronaut.rgb_mae",
     "astronaut.luma_mae",
@@ -28,10 +27,8 @@
     "gloves.rgb_mae",
     "gloves.luma_mae",
     "gloves.ssim_loss",
-    "eruption.rgb_mae",
     "eruption.ssim_loss",
     "projectile.ssim_loss",
-    "projectile_context.rgb_mae",
     "projectile_context.ssim_loss",
     "wake.rgb_mae",
     "wake.luma_mae",
@@ -70,9 +67,9 @@
     "percentages": {
       "glove_mask": {
         "n": 20,
-        "mean": 27.442,
-        "p95": 52.255,
-        "worst": 56.805,
+        "mean": 20.807,
+        "p95": 26.732,
+        "worst": 38.031,
         "worst_frame": 19
       },
       "settled_hole": {
@@ -84,7 +81,7 @@
       },
       "tip_area": {
         "n": 61,
-        "mean": 4.011,
+        "mean": 3.997,
         "p95": 9.577,
         "worst": 18.637,
         "worst_frame": 180
@@ -111,116 +108,116 @@
   },
   "regions": {
     "full": {
-      "rgb_mae": 8.107152,
-      "luma_mae": 7.959362,
-      "ssim_loss": 45.103617,
-      "temporal_mae": 2.918077,
-      "edges_mae": 1.672013,
-      "heat_mae": 0.806898
+      "rgb_mae": 7.891756,
+      "luma_mae": 7.755541,
+      "ssim_loss": 44.667595,
+      "temporal_mae": 2.913877,
+      "edges_mae": 1.668429,
+      "heat_mae": 0.714208
     },
     "astronaut": {
-      "rgb_mae": 10.495231,
-      "luma_mae": 10.423356,
-      "ssim_loss": 72.54813,
-      "temporal_mae": 5.182444,
-      "edges_mae": 2.683125,
-      "heat_mae": 0.275332
+      "rgb_mae": 10.42765,
+      "luma_mae": 10.351567,
+      "ssim_loss": 72.494818,
+      "temporal_mae": 5.232374,
+      "edges_mae": 2.672791,
+      "heat_mae": 0.259692
     },
     "hatch": {
-      "rgb_mae": 9.685971,
-      "luma_mae": 9.519581,
-      "ssim_loss": 58.750967,
-      "temporal_mae": 3.827079,
-      "edges_mae": 2.54587,
-      "heat_mae": 0.598935
+      "rgb_mae": 9.68107,
+      "luma_mae": 9.514916,
+      "ssim_loss": 58.740233,
+      "temporal_mae": 3.826361,
+      "edges_mae": 2.545746,
+      "heat_mae": 0.598912
     },
     "glass": {
-      "rgb_mae": 9.683603,
-      "luma_mae": 9.519382,
-      "ssim_loss": 57.581294,
-      "temporal_mae": 3.838657,
-      "edges_mae": 2.608735,
-      "heat_mae": 0.709731
+      "rgb_mae": 9.676029,
+      "luma_mae": 9.512108,
+      "ssim_loss": 57.563758,
+      "temporal_mae": 3.83702,
+      "edges_mae": 2.608448,
+      "heat_mae": 0.709694
     },
     "landscape": {
-      "rgb_mae": 7.28182,
-      "luma_mae": 7.12722,
-      "ssim_loss": 36.65748,
-      "temporal_mae": 2.1564,
-      "edges_mae": 1.275967,
-      "heat_mae": 1.0056
+      "rgb_mae": 6.984151,
+      "luma_mae": 6.84826,
+      "ssim_loss": 36.039526,
+      "temporal_mae": 2.142624,
+      "edges_mae": 1.271879,
+      "heat_mae": 0.877013
     },
     "crater": {
-      "rgb_mae": 8.659327,
-      "luma_mae": 8.484248,
-      "ssim_loss": 46.368746,
-      "temporal_mae": 2.464626,
-      "edges_mae": 1.640099,
-      "heat_mae": 1.914766
+      "rgb_mae": 8.60434,
+      "luma_mae": 8.435838,
+      "ssim_loss": 46.162841,
+      "temporal_mae": 2.456375,
+      "edges_mae": 1.642449,
+      "heat_mae": 1.885969
     },
     "sky_smoke": {
-      "rgb_mae": 6.297762,
-      "luma_mae": 6.18634,
-      "ssim_loss": 18.114302,
-      "temporal_mae": 1.078952,
-      "edges_mae": 0.492223,
-      "heat_mae": 0.922713
+      "rgb_mae": 5.845074,
+      "luma_mae": 5.740398,
+      "ssim_loss": 17.07607,
+      "temporal_mae": 1.053593,
+      "edges_mae": 0.481801,
+      "heat_mae": 0.653293
     },
     "lava_field": {
-      "rgb_mae": 8.610885,
-      "luma_mae": 8.451504,
-      "ssim_loss": 65.946334,
-      "temporal_mae": 3.59931,
-      "edges_mae": 2.470928,
-      "heat_mae": 1.190145
+      "rgb_mae": 8.59508,
+      "luma_mae": 8.44183,
+      "ssim_loss": 65.892681,
+      "temporal_mae": 3.596442,
+      "edges_mae": 2.471116,
+      "heat_mae": 1.198641
     },
     "hot_pixels": {
-      "rgb_mae": 20.923595,
-      "luma_mae": 22.310634,
-      "ssim_loss": 67.110096,
-      "temporal_mae": 5.611771,
-      "edges_mae": 3.51987,
-      "heat_mae": 11.776593
+      "rgb_mae": 20.064399,
+      "luma_mae": 21.38441,
+      "ssim_loss": 65.068837,
+      "temporal_mae": 5.555741,
+      "edges_mae": 3.504166,
+      "heat_mae": 11.367394
     },
     "gloves": {
-      "rgb_mae": 9.645416,
-      "luma_mae": 9.568959,
-      "ssim_loss": 57.14982,
-      "temporal_mae": 4.792094,
-      "edges_mae": 1.930672,
-      "heat_mae": 0.293453
+      "rgb_mae": 9.580417,
+      "luma_mae": 9.499047,
+      "ssim_loss": 56.940042,
+      "temporal_mae": 4.78062,
+      "edges_mae": 1.928283,
+      "heat_mae": 0.291791
     },
     "eruption": {
-      "rgb_mae": 8.197105,
-      "luma_mae": 7.97834,
-      "ssim_loss": 35.021763,
-      "temporal_mae": 2.854142,
-      "edges_mae": 1.199031,
-      "heat_mae": 3.020545
+      "rgb_mae": 7.749634,
+      "luma_mae": 7.605275,
+      "ssim_loss": 33.928272,
+      "temporal_mae": 2.782902,
+      "edges_mae": 1.183211,
+      "heat_mae": 2.679523
     },
     "projectile": {
-      "rgb_mae": 6.405112,
-      "luma_mae": 5.216179,
-      "ssim_loss": 46.108128,
-      "temporal_mae": 7.210501,
-      "edges_mae": 2.064153,
-      "heat_mae": 0.774405
+      "rgb_mae": 6.405132,
+      "luma_mae": 5.215814,
+      "ssim_loss": 46.073386,
+      "temporal_mae": 7.170479,
+      "edges_mae": 2.064646,
+      "heat_mae": 0.773086
     },
     "projectile_context": {
-      "rgb_mae": 8.109747,
-      "luma_mae": 7.624975,
-      "ssim_loss": 44.287643,
-      "temporal_mae": 6.794057,
-      "edges_mae": 1.891617,
-      "heat_mae": 1.70891
+      "rgb_mae": 7.963244,
+      "luma_mae": 7.49197,
+      "ssim_loss": 43.966079,
+      "temporal_mae": 6.779786,
+      "edges_mae": 1.893473,
+      "heat_mae": 1.634373
     },
     "wake": {
-      "rgb_mae": 8.920554,
-      "luma_mae": 8.733974,
-      "ssim_loss": 39.785366,
-      "temporal_mae": 5.1338,
-      "edges_mae": 1.309166,
-      "heat_mae": 3.049247
+      "rgb_mae": 8.85567,
+      "luma_mae": 8.680438,
+      "ssim_loss": 39.667988,
+      "temporal_mae": 5.118914,
+      "edges_mae": 1.309745,
+      "heat_mae": 2.978214
     },
     "broken_glass": {
       "rgb_mae": 9.072111,
@@ -239,12 +236,12 @@
       "heat_mae": 0.02236
     },
     "fragments": {
-      "rgb_mae": 7.489284,
-      "luma_mae": 7.318362,
-      "ssim_loss": 46.371374,
-      "temporal_mae": 4.061794,
-      "edges_mae": 1.594435,
-      "heat_mae": 0.180583
+      "rgb_mae": 7.308626,
+      "luma_mae": 7.170191,
+      "ssim_loss": 46.120625,
+      "temporal_mae": 4.068165,
+      "edges_mae": 1.602344,
+      "heat_mae": 0.202705
     }
   },
   "unverified": [
@@ -256,19 +253,19 @@
     "all remaining material and mask differences"
   ],
   "suit-final": {
-    "median": 2.1,
-    "p95": 4.8,
-    "p99": 10.12,
-    "max": 11.3
+    "median": 2.5,
+    "p95": 6.8,
+    "p99": 7.34,
+    "max": 7.9
   },
   "suit-coarse": {
-    "median": 1.9,
-    "p95": 3.2,
-    "p99": 4.7,
-    "max": 8.1
+    "median": 2.4,
+    "p95": 3.3,
+    "p99": 4.24,
+    "max": 7.2
   },
   "import_blender": {
-    "max_mm": 0.000809,
+    "max_mm": 0.000817,
     "poses": [
       0,
       8,
@@ -289,7 +286,7 @@
   "crops_8": {
     "008": {
       "bounds": null,
-      "rgb_mae_percent": 10.2568
+      "rgb_mae_percent": 10.2339
     },
     "008-near-hand": {
       "bounds": [
@@ -298,7 +295,7 @@
         466,
         262
       ],
-      "rgb_mae_percent": 10.3101
+      "rgb_mae_percent": 10.0735
     },
     "008-far-hand": {
       "bounds": [
@@ -307,7 +304,7 @@
         332,
         248
       ],
-      "rgb_mae_percent": 9.8885
+      "rgb_mae_percent": 9.8521
     },
     "008-helmet": {
       "bounds": [
@@ -316,7 +313,7 @@
         378,
         324
       ],
-      "rgb_mae_percent": 10.7904
+      "rgb_mae_percent": 10.7629
     },
     "008-shoulder-pack": {
       "bounds": [
@@ -325,7 +322,7 @@
         468,
         484
       ],
-      "rgb_mae_percent": 10.7698
+      "rgb_mae_percent": 10.781
     }
   }
 }
