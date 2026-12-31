@@ -68,6 +68,8 @@ def validate(low):
     peak=np.zeros(len(rest))
     # Check the deformed pads and tread, not just the end effector.
     pads={}
+    contacts={}
+    slip={}
     soles={}
     plants={'Left':[(0,37),(53,70),(86,360)],
             'Right':[(0,54),(69,87),(100,360)]}
@@ -111,11 +113,22 @@ def validate(low):
                 assert zone[gap.argmin()]==int(hand=='RightHand'),(hand,frame,zone[gap.argmin()])
                 holds.setdefault(hand,[]).append(closest_pad)
                 for digit in ('Index','Middle','Ring','Pinky','Thumb'):
-                    vertices=np.array([hand+digit in names[i] for i in ids[mask,0]])
+                    vertices=np.array([hand+digit+'3' in names[i] for i in ids[mask,0]])
                     nearest=np.where(vertices,gap,np.inf).argmin()
                     assert vertices[nearest]
-                    if digit!='Thumb':
-                        assert zone[nearest]==int(hand=='RightHand'),(hand,digit,frame)
+                    # Track one material point per distal pad through
+                    # the lift. A fresh closest point can hide sliding.
+                    key=hand+digit
+                    part=int(hand=='RightHand' or digit=='Thumb')
+                    rotation,offset=panel
+                    center=offset+np.array([-1280.,1597.,940.])
+                    if frame==0:
+                        contacts[key]=(nearest,rotation.T@(p[mask][nearest]-center))
+                    fixed,origin=contacts[key]
+                    assert zone[nearest]==zone[fixed]==part,(key,frame)
+                    delta=rotation.T@(p[mask][fixed]-center)-origin
+                    slip[key]=max(slip.get(key,0.),float(np.linalg.norm(delta)))
+                    assert slip[key]<.1,(key,frame,slip[key])
                     pads.setdefault(hand+digit,[]).append(float(gap[nearest]))
             if frame>=off:releases.setdefault(hand,[]).append(closest_pad)
     for hand,path in releases.items():
@@ -123,7 +136,7 @@ def validate(low):
     for gaps in holds.values():assert min(gaps)>0 and max(gaps)<4,gaps
     max_gap={digit:max(gaps) for digit,gaps in pads.items()}
     for digit,gap in max_gap.items():
-        assert gap<(6 if digit.endswith('Thumb') else 3),(digit,gap)
+        assert gap<.75,(digit,gap)
     drift={}
     clearance={}
     for side,intervals in plants.items():
@@ -143,7 +156,7 @@ def validate(low):
     # Catch broken geodesic assignments such as a holster that follows the hand.
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
-        pad_gap_max_mm=max_gap,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
+        pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
         projectile_clearance_mm_frame=closest,release_mm=releases,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))

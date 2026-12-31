@@ -335,13 +335,16 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             free=ramp(frame,release,release+19)
             # Wrist coordinates in the pane frame. The left pads load the
             # proud rail, the right glove presses the recessed view light.
-            ux,uy,depth=(-222.67,-107.07,142.76) if s>0 else (-35,6,67.933)
+            ux,uy,depth=(-222.67,-107.07,141.7) if s>0 else (-48,6,66.72)
             pivot=np.array([-1280.,1597.,940.])
             palmTarget=pivot+offset+panel@(ux*U+uy*Y+depth*N)
             lift=ramp(frame,release,release+(7 if s>0 else 9))
             palmTarget+=N*lift*(86 if s>0 else 107)-Y*lift*34
             wrist=(1-free)*palmTarget+free*wrist
-            if s<0:wrist+=wave(36,45,48,61)*(-35*U+58*N-28*Y)
+            if s<0:
+                # Release the high glove into a downward arc while
+                # the other hand still supports the cartridge.
+                wrist+=wave(34,45,46,59)*(-35*U+53*N-83*Y)
             if s<0:pole+=(N*230-Y*185)*(1-ramp(frame,23,38))
             # Follow the reaching shoulder a little before the elbow hits
             # extension. Transport the elbow pole without crossing the wrist.
@@ -365,26 +368,29 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             # Orthonormalize the fitted pressure pose before interpolating.
             gripBasis=([[.573517,.772189,.273499],[-.337081,-.081840,.937912],[.746629,-.630100,.213354]]
                 if s>0 else [[-.896617,.422104,.133814],[-.437369,-.891416,-.118687],[.069186,-.164943,.983874]])
-            # Roll the lower cuff around the planted finger pads so
-            # the forearm carries the weight on the initial lift.
-            held=panel@turn(N,12 if s>0 else 0)@Rotation.from_matrix(gripBasis).as_matrix()
+            # Brace the rail with the lower cuff and turn the high
+            # glove upright against the glass. Both follow panel pitch.
+            held=panel@turn(N,12 if s>0 else -9)@Rotation.from_matrix(gripBasis).as_matrix()
             # Ease the wrist into the free swing independently of the elbow.
             if s<0 and frame<60:
                 # Aim for the relaxed orientation before the elbow unwinds.
                 # A moving blend endpoint here caused a single-frame flick.
                 sampled=take['Rhand'][55,:,:3]@palm(joints,k).T
                 hand=spin(sampled,hand,ramp(frame,50,60))
-            hand=spin(held,hand,ramp(frame,release+(0 if s>0 else 6),release+24))
+            hand=spin(held,hand,ramp(frame,release+(0 if s>0 else 3),release+24))
             # After separation the metacarpals follow the trailing elbow.
             # Preserve the twist of the reference by using the shortest swing.
             trail=wave(release+3,release+12,release+19,release+32)
             if trail:
                 axis=hand@(p('HandMiddle1')-p('Hand'))
-                hand=spin(I,align(axis,wrist-elbow),.46*trail)@hand
-            load=1-free
+                hand=spin(I,align(axis,wrist-elbow),(.46 if s>0 else .65)*trail)@hand
             place('Hand',hand,wrist)
             for finger,(digit,rest) in enumerate(zip(['Index','Middle','Ring','Pinky','Thumb'],[4.,7.,10.,15.,5.])):
                 grip=ramp(age,off,off+13)*(1-ramp(age,off+20,off+44))+.8*wave(198,226,262,310)
+                # Fingers release in sequence after the pressure hold.
+                # The little finger curls first and the index trails.
+                delay=(4,3,1,0,2)[finger]
+                load=1-ramp(frame,release+delay,release+13+delay)
                 straighten=load
                 for level in range(1,5):
                     name=side+'Hand'+digit+str(level)
@@ -409,10 +415,10 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                             r=turn(hand@Z,-s*curl*(.45,.58,.37)[level-1]*load)@r
                             if level==1:r=turn(hand@X,fan*load)@r
                         # Flex at the MCP/PIP joints, spread at the MCP only.
-                        curlFit=((.43,-2.934,-6.413,4.943,3.223) if s>0 else
-                                 (5.5,-1.088,-4.928,1.096,-2.565))[finger]
+                        curlFit=((.334,-2.397,-6.413,4.919,9.616) if s>0 else
+                                 (5.627,-1.033,-5.005,1.147,5.45))[finger]
                         r=turn(hand@Z,-s*curlFit*(.65,.3,.05)[level-1]*load)@r
-                        if level==1:r=turn(hand@X,(-8,-2,3,10,0)[finger]*load)@r
+                        if level==1:r=turn(hand@X,(-8,-2,3,10,0 if s>0 else -8)[finger]*load)@r
                     put(name,r,transform(out[parent],loc(name)))
         frames.append(out)
     if draft:
@@ -466,7 +472,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             if side=='Right':
                 # The high hand uncurls over the full withdrawal.
                 arc=spin(raw[release],raw[64],ramp(f,release,64))
-                r=spin(r,arc,.48*(1-ramp(f,54,64)))
+                r=spin(r,arc,.4*(1-ramp(f,54,64)))
             correction=spin(I,r@raw[f].T,strength)
             result[f,glove]=matrix(correction,at,at)@result[f,glove]
     return result
