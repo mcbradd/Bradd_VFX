@@ -780,7 +780,30 @@ seek.oninput=()=>{
   render()
 }
 $('#full').onclick=()=>immersive(true)
-$('#exit').onclick=()=>{
+// Chrome can suppress the click from a quick tap just after a touch orbit.
+// Only consume a single, stationary tap released over the same control.
+const exitButton=$('#exit')
+let exitTap
+exitButton.addEventListener('touchstart',e=>{
+  exitTap=cinema&&index===0&&e.touches.length===1?e.touches[0]:null
+},{passive:true})
+function isExitTap(t){
+  return exitTap&&t.identifier===exitTap.identifier&&
+    Math.hypot(t.clientX-exitTap.clientX,t.clientY-exitTap.clientY)<10
+}
+exitButton.addEventListener('touchmove',e=>{
+  if(e.touches.length!==1||!isExitTap(e.touches[0]))exitTap=null
+},{passive:true})
+exitButton.addEventListener('touchcancel',()=>{exitTap=null})
+exitButton.addEventListener('touchend',e=>{
+  const t=e.changedTouches[0],tap=isExitTap(t)
+  exitTap=null
+  if(!tap||!cinema||index!==0||e.touches.length||!e.cancelable||e.defaultPrevented)return
+  if(!exitButton.contains(document.elementFromPoint(t.clientX,t.clientY)))return
+  e.preventDefault()
+  exitButton.click()
+},{passive:false})
+exitButton.onclick=()=>{
   if((cinema||opening)&&document.fullscreenElement===studio)document.exitFullscreen().catch(()=>{})
   immersive(false)
 }
