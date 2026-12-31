@@ -1,4 +1,4 @@
-import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64417'
+import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64418'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -277,6 +277,24 @@ void main(){
    lit+=vec3(.092,.042,.021)*(diffuse+.009+.029*cloth)*lintel;
    lit+=vec3(.189,.067,.026)*grazing*lintel*(.49+wear.b);
    lit+=vec3(.054,.037,.026)*nap*fibre*apron*ao*(.29+wear.b);
+   // Diffuse sky and furnace are separate from the small sun. The
+   // lit bevels carry a narrow warm reflection through a turn, while
+   // the shaded sides of the pleats absorb the furnace bounce.
+   vec3 sealed=lit;
+   vec3 skyDir=normalize(vec3(-.4,-1.,-.72));
+   float tilt=max(0.,dot(n,skyDir));
+   float facingSun=smoothstep(-.32,.6,dot(n,normalize(key)));
+   float trim=pow(1.-facing,2.65)*(.13+.87*shade)*facingSun;
+   float openSky=ao*(1.-.93*overhead)*smoothstep(.036,.34,distanceToWall);
+   lit*=mix(vec3(1.),vec3(.53,.58,.62),cloth*gap);
+   lit+=openSky*visibility*tilt*tilt*(diffuse+.003)*vec3(.049,.05,.068);
+   lit+=trim*vec3(1.19,.49,.16)*ao*(1.-.62*cloth);
+   lit+=vec3(.051,.032,.024)*openSky*grazing*(.45+.55*tilt);
+   // Occlusion by the lab and by the plate above each downward fold.
+   float enclosure=(1.-smoothstep(.035,.44,distanceToWall))+.32*(1.-up);
+   lit*=1.-.29*enclosure*(1.-shade);
+   // Inside the deep window reveal only the lintel lights the fingers.
+   lit=mix(sealed,lit,smoothstep(.115,.285,distanceToWall));
    lit*=contact*(1.+(energy-.65)*.35);
    lit*=mix(vec3(.84,.79,.773),vec3(1.24,1.21,1.18),high);
    // A cool sky reflection on upward-facing creases and plate bevels.
@@ -322,9 +340,9 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='46279ff5fdac0ec241412cedf249faf57942c84329178f3f881449b80486ea35',takePackedSHA='cc52d0d4aaae6dc7b8dd75c01036bf3429ac198b3cd2eea3478f34631db684d2'
-const takeBytes=3465600,takePayload=1777562,takeWire=899467
-const takeRows=359,takeColumns=1234
+const takeSHA='9335516f1a71e8678e84b7843e152a8cecc85231aff3769f7a113407dfdc3b5b',takePackedSHA='1dd5410b82dd4d082520bce042cc6b2690c0818b9db59599238c91d2e87eefd0'
+const takeBytes=3465600,takePayload=1782498,takeWire=902141
+const takeRows=360,takeColumns=1234
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
 function restoreTake(data){

@@ -29,9 +29,9 @@
   "delivery": {
     "matched_files_against_checkout": 9,
     "matched_files_across_workspaces": 29,
-    "motion_sha256": "9ae0283ab31726480f82ec2f748a4e2fbeef6a8da1e14725075a5c48ae34773b",
+    "motion_sha256": "f51d0e9c35ab881fcf7da32fcc65b7434aa9082787cbb98c7d86ee31a102d384",
     "sha256": {
-      "anchors.json": "3ddb1f3a5bbd898c56305ab5e2364ff5ed534943dd6f8a28fe34444774a266af",
+      "anchors.json": "5664efcf8bd4f9fec7d4aea19e91716971f168766fc2149b5012e67814729082",
       "arm/assembly.json": "be927ad2f1c7dacc8ae0ecfbdb67dc0698cf1f60c956e3a319e6535adb4a09fc",
       "arm/bake.json": "6028085a1f6276ceefce99263664905785a29ac1bd49e1ad8333a43633200cb6",
       "arm/base.png": "da15c14dde84d786bea7a7fe96b9bcd72968421a39d8d1477feb213566befd74",
@@ -40,7 +40,7 @@
       "arm/orm.png": "107cc7d49067fc306f4c5322c8a72a8ba782dc81fc397e4908d5d5914d854258",
       "arm/relief.npz": "258a1f49e90c5f1f04a27ec6aa7184e58a7ff99a20090abf846202ab2af9db8b",
       "arm/surfaces.json": "a0e8031488d840b96a7721b189f71acca570438acaca7f5b9f87fea342c32508",
-      "assembly.json": "d7cd929305b13839578515965242cc645734a54a688c8aa7a1d05527fd1d115a",
+      "assembly.json": "d72941bba30809b55343732754354f30898e7b2e1368e92a49f5903b334cbdb5",
       "base.png": "812cf7df4650f278a91dcee6d856e5439262b6fa9f0fb94b4a8073f735781087",
       "body/bake.json": "570b9c83ad62932440dc39efe09a4a3d9f999aca5c8f422bae70996815c673af",
       "body/base.png": "8b30e6dd4f9282025a9cbbdbe006282c8addbe72121df3fa0bf4a32a7d4016e4",
@@ -52,14 +52,14 @@
       "normal.png": "ce1fc972211a5c9471675c7c3a27282539100c264612d73528862002a5f7ca33",
       "orm.png": "eda6f55b687443eeb2e2b7e597ec4d179deb865dcf80a0453387393f43fdaa38",
       "studies/ashfall/arm.glb": "64ffd7694f91abeae167cdd01d11ba9ef49b448dfd34478a57dd5dac4a904a7e",
-      "studies/ashfall/astronaut.glb": "a4b619bd543cc1925f2661cb6e524a32755187dae84bff3110703c50624f8761",
-      "studies/ashfall/operator-buffer.js": "2037ba5009725c015e314ff0c1c39f38a8e4b6e78bc0e7256dc5c23b170422b4",
+      "studies/ashfall/astronaut.glb": "03bc3d0c62b42b2b1d4e22d0eb61ddb897004de036187720c831fd838f9a2636",
+      "studies/ashfall/operator-buffer.js": "1ab570ec7032d9a11a3fa5912d419a6f223f40d257807cc27d44eef19304fcab",
       "studies/ashfall/operator.geo": "783d33f3abc6a83caf50c0ad07e709d63bed6c36bc0ccbcbf2518e83209cd400",
       "studies/ashfall/operator.loops": "226c287bb620472b6b6ecd0ed38804b87d226b954b137b156f01248bbcf4c7c1",
       "studies/ashfall/operator.maps": "80f8af2f8d5426051b01dbf090db334cb5aeaf49a3bdf38c3c4dd362c47ccf9d",
-      "studies/ashfall/performer.js": "cb4478e6d0d9f02e300902cd8915971d0abed25309f1204156327308d66ba7e7",
-      "studies/ashfall/take.atk": "cc52d0d4aaae6dc7b8dd75c01036bf3429ac198b3cd2eea3478f34631db684d2",
-      "studies/ashfall/take.bin": "46279ff5fdac0ec241412cedf249faf57942c84329178f3f881449b80486ea35"
+      "studies/ashfall/performer.js": "78fd713ba07371f58e8d75f5946fdfcc38c95bb3a68475d6cbc63d76ecfe53ce",
+      "studies/ashfall/take.atk": "1dd5410b82dd4d082520bce042cc6b2690c0818b9db59599238c91d2e87eefd0",
+      "studies/ashfall/take.bin": "9335516f1a71e8678e84b7843e152a8cecc85231aff3769f7a113407dfdc3b5b"
     },
     "changed_after_pose_edit": [
       "anchors.json",
@@ -96,12 +96,12 @@
     "arm_frames": 201,
     "arm_max_mm": 7.632730424121912e-05,
     "operator": [
-      "150 joints, 361 frames, 239 tracks, max matrix error 2.41e-07, orthogonality 9.28e-08, determinant error 1.01e-07",
-      "Peak joint step 101.859 mm, Rlittle2 at 25->26",
-      "Peak joint step 27.921 degrees, Rtwist4 at 28->29",
+      "150 joints, 361 frames, 239 tracks, max matrix error 2.49e-07, orthogonality 9.28e-08, determinant error 1.01e-07",
+      "Peak joint step 100.957 mm, Rlittle2 at 25->26",
+      "Peak joint step 27.790 degrees, Rtwist4 at 28->29",
       "1567 parts, 1540 rigid, 262467 vertices, 268316 triangles, 221267 rigid vertices, 23821 blended",
-      "Edge ratios (0.2733177040786626, 22, 'R_Pressure_Sleeve') to (2.333973783133821, 22, 'R_Pressure_Sleeve'), rigid edge drift 0.000028 mm, vertex drift 0.000132 mm",
-      "Peak vertex step (mm, frame, part) (116.97862448968615, 29, 'R_Cup_Stud_1'), second difference (65.64446995934514, 30, 'R_Cup_Stud_0')"
+      "Edge ratios (0.2725020689168684, 22, 'R_Pressure_Sleeve') to (2.3348196341836474, 22, 'R_Pressure_Sleeve'), rigid edge drift 0.000028 mm, vertex drift 0.000128 mm",
+      "Peak vertex step (mm, frame, part) (116.10443790038634, 29, 'R_Cup_Stud_1'), second difference (65.16960950628156, 30, 'R_Cup_Stud_0')"
     ],
     "rejected": [
       "incorrect chart checksum",
@@ -222,7 +222,7 @@
       }
     },
     "web_after": {
-      "sha256": "a4b619bd543cc1925f2661cb6e524a32755187dae84bff3110703c50624f8761",
+      "sha256": "03bc3d0c62b42b2b1d4e22d0eb61ddb897004de036187720c831fd838f9a2636",
       "frames": 361,
       "hands": {
         "L_Glove_Liner": {
@@ -283,19 +283,19 @@
           "edges": 5445,
           "frame8": {
             "frame": 8,
-            "maximum": 1.57183603330139,
-            "minimum": 0.38201817680030814,
-            "p99": 1.1948506719784375,
+            "maximum": 1.2439052772124861,
+            "minimum": 0.33872681990500564,
+            "p99": 1.1642427144619567,
             "over_double": 0,
             "edge": [
-              256771,
-              256772
+              256226,
+              256237
             ],
             "influences": [
-              "Rhand",
-              "Rpalm_index",
-              "Rthumb1",
-              "Rthumb2"
+              "Rlittle1",
+              "Rpalm_little",
+              "Rpalm_ring",
+              "Rring1"
             ]
           },
           "peak": {
@@ -318,19 +318,19 @@
           },
           "trough": {
             "frame": 0,
-            "maximum": 1.5718359625896714,
-            "minimum": 0.3820155940593995,
-            "p99": 1.19485252211049,
+            "maximum": 1.2439046330836623,
+            "minimum": 0.33872681990500564,
+            "p99": 1.164241718111219,
             "over_double": 0,
             "edge": [
-              256771,
-              256772
+              256226,
+              256237
             ],
             "influences": [
-              "Rhand",
-              "Rpalm_index",
-              "Rthumb1",
-              "Rthumb2"
+              "Rlittle1",
+              "Rpalm_little",
+              "Rpalm_ring",
+              "Rring1"
             ]
           },
           "frames_over_double": 0

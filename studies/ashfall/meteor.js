@@ -10,6 +10,7 @@ uniform float time;
 uniform vec2 direction;
 out vec3 local, world, surface, velocity;
 flat out vec4 material;
+flat out float wakeAge;
 
 mat3 turn(vec3 axis, float angle) {
   float c = cos(angle), s = sin(angle);
@@ -18,6 +19,8 @@ mat3 turn(vec3 axis, float angle) {
 }
 void main() {
   material = tint;
+  // The smoke instance stores its age in the unused angle component.
+  wakeAge = tint.w == 5. ? shape.w : 0.;
   local = sphere;
   float type = tint.w;
   vec3 p = sphere;
@@ -59,6 +62,7 @@ uniform vec2 direction;
 uniform vec4 clast;
 in vec3 local, world, surface, velocity;
 flat in vec4 material;
+flat in float wakeAge;
 out vec4 pixel;
 
 vec3 hash3(vec3 p) {
@@ -214,6 +218,31 @@ void main() {
     // Fade the plume through the clast surface rather than leaving
     // a hard intersection when the long-axis plume grazes its rim.
     alpha*=smoothstep(.98,1.27,tail);
+    // After the exhaust cools, shear the smoke into translucent curls.
+    // All three noise coordinates travel with the moving volume.
+    if(wakeAge>3.) {
+      float aged=smoothstep(3.,9.,wakeAge)*smoothstep(2.15,3.8,tail)*smoothstep(121.,130.,time);
+      vec3 swirl=texture(turbulence,local*.41+.58*coarse+.18*fine+
+        vec3(.013*wakeAge*flow,-.006*wakeAge,.09*material.b)).rgb;
+      float folds=(swirl.g-.5)*1.84+(fine.b-.5)*.71;
+      float soot=smoothstep(.19,.75,detail+.24*folds);
+      float scroll=flank+.19*folds;
+      float crescent=smoothstep(.42,.96,abs(scroll));
+      float foldLight=smoothstep(.25,.83,.44*coarse.g+.56*swirl.b+.15*folds);
+      // The low sun catches the upper outward face of a roll,
+      // leaving the dense smoke behind the projectile in shadow.
+      float distant=smoothstep(.75,5.65,world.z-anchor.z);
+      float sunward=smoothstep(-.32,.71,dot(normal,sun)+.21*folds);
+      vec3 body=ash*(.3+.31*soot+.19*foldLight);
+      body*=1.-.5*updraft*smoothstep(.1,.85,scroll);
+      body*=mix(mix(.66,1.56,distant),1.01,updraft);
+      body+=vec3(.46,.259,.145)*sunward*(.54+.94*foldLight)*(.095+1.005*updraft+.432*distant);
+      body+=vec3(.19,.102,.058)*crescent*(.4+foldLight)*(.56+.42*scroll);
+      body+=vec3(.18,.107,.063)*pow(1.-edge,2.)*(.41+soot);
+      ash=mix(ash,body,aged);
+      float broken=smoothstep(.09,.87,edge+folds*.25+2.09*(detail-.5));
+      alpha=mix(alpha,material.r*broken*(.44+.87*detail)*smoothstep(.14,.8,edge),aged);
+    }
     pixel=vec4(mix(ash,flame,smoothstep(.04,.59,glow)),alpha);
     if(type>5.5) {
       // The white-hot gas is confined to the first pocket of the wake.
@@ -365,11 +394,21 @@ function worldTrail(f,s,geometry,volumes) {
     point[2]+=spread*(random()-.5);
     const eddy=clamp((age-3)/11);
     const swell=1+eddy*(.23*Math.sin(born*1.14)+.14*Math.sin(born*.59)+.41*(random()-.5));
-    const size=(clastRadius(born)*.84+.00335*age)*swell;
+    const roll=clamp((age-6)/8)*clamp((f-121)/8);
+    const phase=born*1.23+.069*age*s.flow;
+    const curl=.22*Math.sin(phase)+.11*Math.cos(phase*.63);
+    const size=(clastRadius(born)*.84+.00335*age)*swell*(1+roll*(curl*.63-.058-.25*clamp((age-38)/16)));
     const rim=clamp((born-113)/6.5);
     const angle=1.26-2.06*clamp((born-122)/55);
     const heat=Math.max(0,.75-age/8.6)*charge*clamp((184-f)/4)*(1-.28*clamp((f-172)/8));
-    volumes.push([...point,size,1,1.06,1,0,fade*rim*(.61+.19*random()),heat,angle,5]);
+    // Each billow keeps its phase at emission. Cross-stream drift and
+    // depth displacement then rotate it around the local flight tangent.
+    const radial=roll*(.041+.001*age);
+    const offset=radial*(Math.sin(phase*.87)+.48*Math.cos(phase*.43));
+    point[0]-=offset*Math.sin(angle);
+    point[1]+=offset*Math.cos(angle);
+    point[2]+=radial*Math.cos(phase*.87);
+    volumes.push([...point,size,1,1.06,1,age,fade*rim*(.61+.19*random()),heat,angle,5]);
   }
   if(f>=181 && f<185) {
     // Hot gas outruns the rebounding rock for a few exposures.

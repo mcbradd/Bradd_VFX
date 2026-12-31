@@ -86,10 +86,10 @@ void main(){
   vec2 uv=offset.xy+vec2(.031,.017)*offset.z;
   uv+=vec2(-kind.z,1.)*elapsed*2.35;
   uv.x+=(.5-wind)*h*.36;
-  vec2 flowUV=uv*vec2(.084,.066);
+  vec2 flowUV=uv*vec2(.117,.045);
   vec2 warp=vec2(noise(flowUV*.7),noise(flowUV.yx*.76+4.))-.5;
-  flowUV+=warp*.88;
-  float sheet=noise(flowUV)*.66+noise(flowUV*2.63)*.24+noise(flowUV*6.23)*.1;
+  flowUV+=warp*.64;
+  float sheet=noise(flowUV)*.51+noise(flowUV*2.63)*.29+noise(flowUV*6.23)*.2;
   float edge=smoothstep(.07,.62,face);
   if(kind.w>4.5){
     float density=smoothstep(.28,.78,sheet+.29*(face-.58))*(.54+.82*noise(uv*.56));
@@ -100,11 +100,11 @@ void main(){
   }
   float rise=clamp(.43-.74*axis.y,0.,1.);
   float taper=1.-smoothstep(.03,1.,rise);
-  float thickness=.16+.57*taper;
+  float thickness=.074+.72*taper;
   float width=abs(axis.x+.55*warp.x+.43*(sheet-.5));
-  float jet=1.-smoothstep(thickness*.58,thickness+.29,width);
+  float jet=1.-smoothstep(thickness*.55,thickness+.25,width);
   jet*=1.-smoothstep(.74,1.05,rise+.37*warp.y);
-  float crust=1.-smoothstep(.019,.197,abs(sheet-.488));
+  float crust=1.-smoothstep(.014,.154,abs(sheet-.488));
   float vein=1.-smoothstep(.006,.202,abs(axis.x+.58*warp.x+.48*(sheet-.5)));
   crust=max(crust,vein);
   float melt=mix(crust,1.,1.-smoothstep(.07,.41,rise));
@@ -177,8 +177,8 @@ const second = [
 
 function populate(s,age,late) {
   const solids = [], fire = [], sparks = [];
-  const x=late?-4:14+3*Math.exp(-age*.13);
-  const y=late?30:20+13*Math.min(1,age/28);
+  const x=late?-4:17+3*Math.exp(-age*.13);
+  const y=late?28:22+15*Math.min(1,age/28);
   const light = .54+.72*s.energy;
   const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
   const add = (batch, u,v,z, rx,ry,rz, a, c, opacity=1) => {
@@ -220,7 +220,7 @@ function populate(s,age,late) {
       [shine,.58*shine,.12*shine,2]);
   }
   if (hot>.01) {
-    const flare=1.2*core*(1-.38*cool);
+    const flare=1.28*core*(1-.32*cool);
     add(fire,x,y-3,-7,spread*1.11,height*(.52-.31*fall),21,0,[flare,1,0,3]);
     add(fire,x,y-6,-9,spread*.89,height*(.39-.26*fall),16,0,[flare,1,0,3]);
     const vertical=late ? Math.max(.12,1.33-age/18) : Math.max(0,1.5-age/24);
@@ -231,11 +231,11 @@ function populate(s,age,late) {
       const h=height*(side===1?1.05:.94)*(1+Math.sin(age*.17+side)*.039)*(late?.86:1);
       const launch=width*((late?.12:.27)+.63*fall);
       const slope=side*(width*(late?1.13:1.03)-launch)/h+sway;
-      const radius=width*((late?.35:.48)-.2*fall);
+      const radius=width*((late?.327:.45)-.22*fall);
       const decay=side<0 ? 1-.86*fall : 1-.08*fall;
       const heat=light*(.91+.12*hot-.19*cool);
-      jet(side*launch,0,slope,h,radius*1.48,.7*core,.71*decay*hot,3);
-      fans.push([side*launch,-4,slope,h*1.1,radius,heat,decay*Math.min(1,hot*2.4)]);
+      jet(side*launch,0,slope,h*.86,radius*1.48,.72*core,.65*decay*hot,3);
+      fans.push([side*launch,-4,slope,h*1.075,radius,heat,decay*Math.min(1,hot*2.4)]);
       // Narrow fingers survive above the perforated sheets.
       for(let i=0;i<5;i++){
         const lean=slope+side*(random()-.42)*.38;
@@ -263,12 +263,12 @@ function populate(s,age,late) {
     const ash=!late && !slag && i<1060;
     const side=r()>.5?1:-1;
     const start=slag?r()*7:ash?r()*19:r()*(late?22:45);
-    const vx=side*(slag?1.84+1.32*r():ash?1.3+1.91*r():.14+(late?2.76:3.43)*r());
+    const vx=side*(slag?1.84+1.68*r():ash?1.3+2.27*r():.14+(late?2.98:3.79)*r());
     const vy=slag?5.05+2.22*r():ash?4.87+4.02*r():(late?.89:1)*(4.32+5.5*r());
     const grav=slag?.17:ash?.202:.31;
     const t=age-start;
     const z=(r()-.5)*(29+t*.81);
-    const radius=slag?1.75+2.49*r():ash?.57+.6*r():.82+.83*r();
+    const radius=slag?1.75+2.49*r():ash?.55+.51*r():.79+.78*r();
     const launch=side*(slag?17:ash?15*r():10*r());
     const glow=r();
     if (t<0 || t>2*vy/grav) continue;
@@ -278,12 +278,12 @@ function populate(s,age,late) {
     if (slag||ash){
       const ember=slag&&glow>.95;
       const color=ember?[1,.72,.21,0]:[.205,.079,.042,1];
-      const opacity=(slag?.95:.45)*Math.min(1,(83-age)/12);
+      const opacity=(slag?.95:.52)*Math.min(1,(83-age)/12);
       add(solids,x+dx,y+dy,z,radius,radius*(slag?1.44:1.17),radius,slag?i+t*.19:angle,color,opacity);
     } else {
       const warm=Math.min(1,light*(1-t/92))*Math.min(1,Math.max(0,(70-age)/28));
       if(warm<.08)continue;
-      const opacity=Math.min(1,t/6)*Math.max(0,1-t/45)*(.57+.43*glow)*(late?.81:1);
+      const opacity=Math.min(1,t/6)*Math.max(0,1-t/45)*(.57+.43*glow)*(late?.97:1.22);
       add(sparks,x+dx,y+dy,z,radius,radius*(1.33+glow*1.74),radius,angle,
         [1,.68+glow*.31,.27+glow*.38,0],opacity*warm);
     }
@@ -304,7 +304,7 @@ function populate(s,age,late) {
       const dy=.146*t*t-speed*t;
       const z=trail()*12-6;
       if(t<0||t>34)continue;
-      const opacity=Math.min(1,((center?34:23)-t)/16)*Math.min(1,t/4)*light*(center?.88:.66);
+      const opacity=Math.min(1,((center?34:26)-t)/15)*Math.min(1,t/4)*light*(center?.98:.87);
       if(opacity<=0)continue;
       add(sparks,x+dx,y+dy,z,size,size*2.4,size,Math.atan2(vx,speed-.292*t),
         [1,.87,.53,0],opacity);

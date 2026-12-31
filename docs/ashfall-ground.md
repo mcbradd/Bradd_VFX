@@ -10,12 +10,34 @@ The tracked camera, free camera and diagnostic views draw one continuous set. Th
 
 [Terrain generation](../studies/ashfall/ground.js) stores two channel centers and half widths along the valley axis in metres. Cubic interpolation runs once at startup and produces a 16 KiB table. Vertex and fragment stages manually interpolate adjacent samples. This avoids requiring float texture filtering. The [clearance sweep](../tools/ashfall/orbit-clearance.mjs) interpolates the same table and reproduces the bed elevation and the saddle in front of the volcano.
 
-Molten material flows past islands of crust using two time offsets. Each offset reaches zero weight at its reset. Evaluate the two branch distances separately near the fork, then blend the emitted light. Mixing the two signed distances first creates a false bright line between the channels. The smaller spill darkens during the pullback. This is an authored cooling cue, without a fluid solver. The inferred bed curves cannot align with every exposure in the film.
+Molten material flows past islands of crust using two time offsets. Each offset reaches zero weight at its reset. Evaluate the two branch distances separately near the fork, then blend the emitted light. Mixing the two signed distances first creates a false bright line between the channels. The side channel narrows beside the first bend, wraps around a basalt island and rejoins the trunk at the saddle. Its upper reach cools between frames 87 and 163 while the lower fork retains a trickle. These are authored cooling cues, without a fluid solver. The inferred bed curves cannot align with every exposure in the film.
 
-The east bank uses 465 instances of one closed 80-triangle rock. The blocks share a draw call and have individually rotated, uneven crowns. Their positions follow the two beds. The sweep bounds all 465 using the full range of the vertex displacement. These fixed ridges stay outside the boot contact region.
+The east bank uses 495 instances of one closed 80-triangle rock. The blocks share a draw call and have individually rotated, uneven crowns. Their positions follow the two beds. The sweep bounds all 495 using the full range of the vertex displacement. These fixed ridges stay outside the boot contact region.
 
 The rear orbit revealed a glowing line across the hillside. It occurred where the unsigned distance to the encircling stream blended into a negative distance to a channel. The shader now evaluates the ring independently, then blends the two light contributions over the transition. Inspect a reverse view at yaw 1.6 and pitch 0.23 radians on frames 0 and 280 after changing the beds.
 
+## River and crust
+
+At frame 8 follow the spill behind the pack. The secondary channel passes about 1.55 m east of the valley axis at station 5.82 m. The old alignment was 2.51 m east. At frames 103 and 275 the nearer fork opens toward the viewer, leaving a darker island between the branches. Both paths cut into the same radial mesh. The existing seeds still place the rock instances, and the bank clearance rule now admits 30 more of them.
+
+The two moving noise fields shear the edges of the crust. Narrow bright strands follow the flow inside each channel, with a warmer exposed center and fractured edges around the darker rafts. At shallow angles the shader fades fine seams toward their mean intensity to reduce shimmer. On the rocks, the warm splits follow each block's local coordinates. The highlights change with the eye position.
+
+### Isolated comparison
+
+The two 1280 × 704 WebGL captures used identical snapshots of the other scene modules, swapping only the ground. The [comparison masks](../tools/ashfall/compare.py) come from the supplied film. **Hot RGB error** is mean absolute RGB error at the film's hot pixels, in percent of full scale. This mask also includes other hot objects. **Bright coverage** is the percentage of the wider lava field with Rec. 709 luma above 0.75. The field includes the surrounding landscape. The figures below describe this isolated comparison.
+
+| Frame | Hot RGB error before | After | Bright coverage before | After | Film |
+|---|---:|---:|---:|---:|---:|
+| 8 | 29.52 | 26.89 | 0.56% | 1.13% | 1.84% |
+| 103 | 19.01 | 17.41 | 0.08% | 0.33% | 0.23% |
+| 275 | 20.46 | 19.67 | 0.00% | 0.30% | 0.25% |
+| 350 | 17.10 | 16.57 | 0.00% | 0.28% | 0.25% |
+| 25 held-out frames | 22.30 | 21.51 | 0.14% | 0.45% | 0.49% |
+
+The wider lava-field RGB error fell from 9.56 to 8.84 across the four selected frames. The opening accounts for that gain. The field error rose by 0.10, 0.31 and 0.11 points at 103, 275 and 350. The film still shows finer crust and a broader bright opening bend. On the held-out frames the field error fell from 9.16 to 8.87 and mean luma moved from 16.04 to 15.47 against 15.71 in the film. Each frame has equal weight.
+
+The held-out frame numbers were 6, 13, 19, 34, 51, 60, 73, 86, 98, 111, 124, 138, 150, 167, 179, 195, 211, 236, 252, 264, 287, 299, 317, 338 and 357.
+
 ## Checks
 
-The current pass covers 361 exposures and eight frames with five additional viewpoints each. The camera center sweep sampled 3,317,229 positions. Minimum clearances measured 0.212 m to terrain, 0.147 m to the lab proxy and 0.193 m to the pressure ridge bounds. It excludes small dressing, loose clinker and the corners of the near clip plane. The boot shadows approximate foot contact. See [the WIP measurements](ashfall-take.md#evidence-and-open-issues) for timings and remaining visual errors.
+The local WebGL check covered 18 tracked frames and five additional viewpoints at each of eight frames. The camera center sweep sampled 3,317,229 positions across all 361 frames. Minimum clearances measured 0.212 m to terrain, 0.147 m to the lab proxy and 0.267 m to the pressure ridge bounds. It excludes small dressing, loose clinker and the corners of the near clip plane. The boot shadows approximate foot contact. See [the WIP measurements](ashfall-take.md#evidence-and-open-issues) for timings and remaining visual errors.

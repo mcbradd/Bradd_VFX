@@ -92,7 +92,7 @@ def contact(s,f):
         return lab(-289.718,1381,173.316),palm@rx(28)@ry(10.471)
     reach=unit(.575*Y-.818*U)
     palm=np.stack([np.cross(reach,N),-reach,N],axis=1)
-    return lab(-109,1610,40.04+seat(f)),palm@rx(-1.18)
+    return lab(-106,1598,40.04+seat(f)),palm@rx(-1.18)
 
 def hold(origin,orientation,s,f):
     m=mirror(s)
@@ -249,12 +249,14 @@ def articulate(native,s,f,recoil,gait):
     opening=smooth(off,off+12,f)
     # Opposition starts inside the hand. Both exposed segments curl on
     # the thumb's own oblique axis. No additional kink at the web.
-    seated=ry(-32)@rx(1)@rz(6) if s>0 else rx(-24)@ry(10)@rz(-15)
+    # The far thumb draws in toward the index as the pads approach the
+    # glass. The bracing hand keeps its own opposed thumb off the jamb.
+    seated=ry(-32)@rx(1)@rz(6) if s>0 else rx(-24)@ry(4)@rz(-1)
     free=ry(-26)@rx(1-3*recoil+2*s*gait)@rz(2)
     set_joint('thumb1',spin(seated,free,opening))
     for j,key in enumerate(('thumb2','thumb3')):
         t=smooth(off+j,off+9+j*3,f)
-        curl=blend((9,6)[j] if s>0 else (3,3)[j],(11,8)[j]-4*recoil+2*gait*s,t)
+        curl=blend((9,6)[j] if s>0 else (10,7)[j],(11,8)[j]-4*recoil+2*gait*s,t)
         set_joint(key,turn(model.glove.THUMB_HINGE,curl))
 
 
@@ -336,11 +338,13 @@ def evaluate(f,arm,drivers=()):
     place('hips',pelvis,root)
     place('waist',pelvis.T@waist)
     place('chest',waist.T@chest)
-    glance=-79+72*smooth(82,108,f)+7*smooth(109,135,f)-70*smooth(150,184,f)
+    # Lead the release with the eyes and chin before the feet step back.
+    press=1-smooth(10,18,f)
+    glance=-79-6*press+72*smooth(82,108,f)+7*smooth(109,135,f)-70*smooth(150,184,f)
     glance+=12*wave(f,38,55,78,90)
     glance+=15*wave(f,201,227,278,303)+26*bow
     limit=37-11*bow
-    tilt=16+5*take-29*wave(f,32,81,105,128)-46*up-25*recoil+48*bow
+    tilt=16+5*take-11*press-29*wave(f,32,81,105,128)-46*up-25*recoil+48*bow
     tilt+=5*wave(f,239,264,287,310)
     # Tuck the chin during the upward glance. Let the returning gaze
     # lead the chest toward the window through the recovery.
@@ -353,7 +357,9 @@ def evaluate(f,arm,drivers=()):
     head=ry(glance)@rx(tilt)@rz(4*recoil-3*bow)
     neck=spin(chest,head,.49)
     place('neck',chest.T@neck)
-    place('head',neck.T@head, np.array([0.,151.+up-19*take,-2.*take]))
+    # Extend the neck into the reach. The head plate, hose and bellows
+    # follow the same translation while the fitted camera stays fixed.
+    place('head',neck.T@head, np.array([0.,151.+up-19*take-press,28.*press-2.*take]))
     for prefix,s in SIDES.items():
         hip=root+pelvis@tracks['thigh'+prefix][0]
         thigh,shin=solve_leg(hip,boots[prefix],hip_yaw,s)

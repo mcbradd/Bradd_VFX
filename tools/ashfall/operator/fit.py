@@ -54,12 +54,21 @@ def run():
             assert d.min()>=0,(prefix,f,d.min(),v[d.argmin()])
             if f<=(16 if s>0 else 11):
                 assert 0<d.min()<2,(prefix,f,d.min())
-                # A single point of contact can hide three floating fingers.
-                for digit in ('Index','Middle','Ring','Little'):
+                # The fixed perimeter only supports four fingers. All five
+                # contact pads on the raised hand seat on the moving pane.
+                digits=('Index','Middle','Ring','Little')
+                if s<0:
+                    digits+=('Thumb',)
+                for digit in digits:
                     pad=pads[digit+'Pad']
                     gap=d[pad].min()
                     surface=zone[pad][d[pad].argmin()]
                     assert 0<gap<2 and surface==(0 if s>0 else 1),(prefix,digit,f,gap,surface)
+                if s<0 and f==8:
+                    # Measure pad separation in the plane, independently of
+                    # the aim of the camera and the 6 mm seating motion.
+                    a,b=(v[pads[k+'Pad'],:2].mean(0) for k in ('Thumb','Index'))
+                    print('Far thumb to index (in-plane mm)', round(float(np.linalg.norm(a-b)),2))
                 if f==0:
                     print(prefix,'pad gaps (mm)',{k:round(float(d[pad].min()),2) for k,pad in pads.items()})
             j=np.argmin(d)

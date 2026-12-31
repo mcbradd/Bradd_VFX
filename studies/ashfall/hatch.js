@@ -34,6 +34,10 @@ void main(){
    float inset=smoothstep(0.,7.,min(uv.x-133.,237.-uv.x));
    vec2 cut=uv;
    cut.x-=.070*(uv.x-178.)*inset;
+   // The upper puncture breaks abruptly into a broader lower tear.
+   float notch=smoothstep(304.,324.,uv.y)*(1.-smoothstep(337.,356.,uv.y));
+   float toe=smoothstep(472.,506.,uv.y);
+   cut.y+=inset*(1.8*notch-2.1*toe);
    world=surface(cut,point.z*.001);
  }
  if(part>=9&&part<=12){
@@ -104,14 +108,14 @@ float cracks(vec2 offset,float radius,float width){
  for(int i=0;i<12;i++){
    vec3 branch=offset.y<0.?upper[i]:lower[i];
    float d=abs(uv.x-branch.x-run*branch.y+.61*fork+.43*chip);
-   fan=max(fan,branch.z*(1.-smoothstep(.075,.38+width,d)));
+   fan=max(fan,branch.z*(1.-smoothstep(.072,.43+width,d)));
  }
  float zone=smoothstep(11.,36.,abs(offset.y));
  // Short, staggered branches between the longer rays splinter
  // the perimeter without whitening the whole window.
  float fine=branches*(1.-smoothstep(36.,51.,radius));
  fine+=.19*rays*zone*(1.-smoothstep(39.,66.,radius));
- float sheen=.735+.76*chip+.56*fork;
+ float sheen=.92+1.01*chip+.69*fork;
  return (mix(rays,fan,zone)*sheen+fine)*min(1.,.66/width);
 }
 
@@ -123,15 +127,15 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  float clinker=grain(reflection*vec3(76.,71.,63.));
  // The far ridge cuts off the illuminated underside of the plume.
  float drift=reflection.x-.818;
- float h=reflection.y+.044-.51*drift+.015*(cloud-.5)+.005*(ash-.5);
+ float h=reflection.y+.046-.36*drift+.015*(cloud-.5)+.005*(ash-.5);
  float sky=1.-smoothstep(-.02,.012,h);
- float haze=exp(-19.*abs(h+.009))*(.78+.22*cloud);
+ float haze=exp(-15.*abs(h+.009))*(.63+.41*cloud);
  haze*=1.-.76*smoothstep(.012,.022,h+.008*cloud+.56*drift);
  float ridge=.006+.009*ash+.023*cloud;
  haze*=1.-.53*smoothstep(ridge-.003,ridge+.003,reflection.y);
- float bed=reflection.y-.085-.34*drift+.0022*(clinker-.5);
+ float bed=reflection.y-.074-.29*drift+.0022*(clinker-.5);
  bed+=.003*(ash-.5)+.001*sin(149.*reflection.z);
- float vein=exp(-274.*abs(bed))+.92*exp(-339.*abs(bed+.007+.008*(ash-.5)));
+ float vein=exp(-302.*abs(bed))+.84*exp(-392.*abs(bed+.007+.008*(ash-.5)));
  vein+=.23*exp(-435.*abs(bed-.043+.02*cloud));
  // A close reflection of the ash cloud obscures the distant flow
  // where the glass has powdered and settled after the impact.
@@ -143,17 +147,17 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  // Reflection of the inner reveal is visible behind the soot stains.
  float top=uv.y-212.-.57*(uv.x-133.);
  float bottom=620.-.16*(uv.x-133.)-uv.y;
- float returnEdge=uv.x-198.+.014*(uv.y-412.);
+ float returnEdge=uv.x-186.+.014*(uv.y-412.);
  float inner=min(top-23.,bottom-16.);
  // The image in the back silvering doubles the visible gasket.
  float gasket=abs(max(returnEdge,-inner));
- color*=1.-.44*exp(-gasket*.28);
+ color*=1.-.54*exp(-gasket*.31);
  color+=vec3(.059,.038,.019)*exp(-abs(gasket-4.)*.48);
  color*=1.-.45*exp(-max(.0,top)*.092);
  float glancing=exp(-abs(uv.x-143.)*.045);
  color+=vec3(.102,.052,.027)*glancing*(.32+streak);
- color*=1.-.19*exp(-abs(returnEdge-6.)*.62);
- color*=1.-.46*smoothstep(2.,38.,returnEdge);
+ color*=1.-.24*exp(-abs(returnEdge-6.)*.62);
+ color*=1.-.36*smoothstep(2.,38.,returnEdge);
  float edge=min(uv.x-133.,237.-uv.x);
  color*=.64+.36*smoothstep(0.,7.,edge);
  float scratches=grain(vec3(uv*vec2(1.48,.041),.43));
@@ -213,7 +217,7 @@ void main(){
        float rim=min(min(q.x-133.,237.-q.x),min(top,bottom));
        float bead=exp(-abs(rim-3.)*.64);
        float strip=1.-smoothstep(1.,6.,rim);
-       rgb*=1.-.53*strip;
+       rgb*=1.-.22*strip;
        rgb+=vec3(.38,.211,.119)*bead*(.56+.44*stain);
      }
      float backing=1.-smoothstep(194.,233.,uv.x);
@@ -222,23 +226,31 @@ void main(){
      float lower=smoothstep(405.,610.,uv.y);
      rgb*=vec3(.914,.914,.91)*(.96+.04*backing)*(1.-.19*lower);
      float stop=1.-smoothstep(137.,139.,uv.x);
-     float gleam=.58+.42*(1.-smoothstep(331.,542.,uv.y));
+     float gleam=.56+.44*(1.-smoothstep(331.,542.,uv.y));
      rgb=mix(rgb,vec3(.929,.588,.323)*gleam,stop*(.88+.115*stain));
-     rgb+=vec3(.078,.041,.024)*exp(-abs(uv.x-216.)*.064);
+     rgb+=vec3(.068,.031,.02)*exp(-abs(uv.x-216.)*.064);
+     // The recessed support interrupts the reflected sky. Fine scuffs
+     // catch light on the outer pane between the seal and the support.
+     float brace=exp(-abs(uv.x-185.)*.11);
+     float veil=grain(vec3(uv*vec2(.76,.084),1.));
+     rgb*=1.-.27*brace;
+     rgb+=vec3(.083,.045,.027)*smoothstep(.82,.92,veil)*(.4+.6*pits);
      // Smears collect in long, uneven trails under the installation pads.
      float dust=grain(vec3(uv*vec2(.24,.023),2.4));
      float trail=exp(-abs(uv.x-157.+2.*stain)*.089);
      rgb+=vec3(.15,.082,.044)*trail*smoothstep(.4,.85,dust)*(.38+.62*pits);
+     rgb+=vec3(.053,.023,.011)*(.38+.62*stain)*(1.-brace);
+     rgb*=1.-.18*smoothstep(179.,199.,uv.x)*smoothstep(464.,515.,uv.y);
    }
    if(part==2){
      fracture=cracks(offset,radius,max(.28,footprint*.38));
      // Distance to the broken edge in the glass, measured on the pane.
      float distanceToLip=24.*texture(fractureMap,(uv-vec2(114.,290.))/vec2(128.,256.)).r;
      float bloom=1.-smoothstep(1.,12.,distanceToLip+3.*(stain-.5));
-     float frost=bloom*(.11+.65*pits+.33*grit);
+     float frost=bloom*(.06+.64*pits+.52*grit);
      float crush=1.-smoothstep(.5,5.,distanceToLip+1.7*(pits-.5));
      float shimmer=(1.-smoothstep(2.,11.,since))*smoothstep(-.4,1.,since);
-     float flakes=smoothstep(.69,.88,grain(vec3(uv*.94,3.2)));
+     float flakes=smoothstep(.57,.78,grain(vec3(uv*.94,3.2)));
      float deposits=exp(-abs(uv.y-607.+.16*(uv.x-178.))*.11-abs(uv.x-186.)*.044);
      deposits*=.35+.65*smoothstep(8.,31.,since);
      // Dirt lodged at the seals blocks the reflection. The fractured
@@ -250,7 +262,7 @@ void main(){
      rgb*=vec3(.785,.81,.86)*(.59+.41*dark)*(.58+.42*smoothstep(1.,24.,top));
      rgb*=1.-.51*inner;
      rgb=mix(rgb,vec3(.334,.231,.175)*(.89+.19*stain),retainer);
-     float seal=exp(-abs(uv.x-137.7)*.74);
+     float seal=exp(-abs(uv.x-137.7)*.66);
      rgb+=vec3(.585,.344,.184)*seal;
      // Once the clast has passed, soot settles into the exposed
      // lower corner and reduces reflections of the plume.
@@ -262,11 +274,19 @@ void main(){
      float smudge=exp(-abs(uv.y-407.)*.021);
      rgb*=1.-.34*smudge;
      rgb+=vec3(.086,.061,.051)*exp(-abs(uv.x-204.)*.071-abs(uv.y-539.)*.021);
-     rgb+=vec3(.639,.557,.487)*(fracture+.72*frost+.133*crush);
-     rgb+=vec3(.48,.45,.42)*flakes*(.05+.65*bloom+.92*deposits);
+     // Individual facets scatter a narrow highlight along the tear.
+     float splinter=grain(vec3(uv*vec2(1.23,.42),3.));
+     float facet=smoothstep(.58,.8,splinter)*smoothstep(.22,.53,pits);
+     rgb+=vec3(.67,.583,.508)*(fracture+.41*frost+.08*crush);
+     rgb+=vec3(.62,.57,.51)*facet*(.046+.32*bloom+.31*fracture);
+     rgb+=vec3(.051,.029,.017)*smoothstep(193.,217.,uv.x)*(1.-.6*bloom);
+     rgb*=1.-.32*smoothstep(218.,232.,uv.x);
+     rgb+=vec3(.039,.022,.012)*exp(-abs(uv.x-148.)*.075);
+     rgb*=1.-.07*bloom*(1.-smoothstep(326.,385.,uv.y));
+     rgb+=vec3(.56,.51,.47)*flakes*(.018+.46*bloom+1.38*deposits);
      rgb+=vec3(.24,.21,.18)*shimmer*(crush+fracture+.66*bloom);
      rgb+=vec3(.26,.20,.17)*deposits;
-     rgb*=1.-.14*exp(-.19*since);
+     rgb*=1.-.2*exp(-.16*since);
      // Pulverised glass on the lip and a bed of chips resting on
      // the lower seal. The chipped band follows the actual opening.
      float sill=620.-.16*(uv.x-133.)-uv.y;
@@ -279,7 +299,7 @@ void main(){
      float fall=grain(vec3(uv*vec2(.71,1.1),3.));
      float chipped=smoothstep(.36,.68,fall)*mound;
      ledge+=vec3(.65,.59,.54)*(chipped-.25*mound+.36*mound*flakes);
-     rgb=mix(rgb,ledge,bed*.92*smoothstep(6.,29.,since));
+     rgb=mix(rgb,ledge,bed*.76*smoothstep(6.,29.,since));
      rgb=max(rgb,vec3(.235,.128,.075)*(1.-smoothstep(2.,9.,distanceToLip)));
    }
    // The deeper rims catch less light behind the first fractured pane.
@@ -297,6 +317,8 @@ void main(){
    float reveal=smoothstep(-4.,15.,x);
    rgb=vec3(.129,.094,.067)*(.89+.18*stain+.52*reveal)*shadow*occlusion;
    rgb+=vec3(.036,.024,.018)*exp(-abs(x+7.)*.84);
+   // The backstop is in the shadow of the upper torn lip.
+   rgb*=.94+.06*smoothstep(347.,418.,uv.y);
  }else if(part==5){
    // Three exposed cross-sections, with dark interlayers and bright
    // crushed facets at the front edge of each lamination.
@@ -308,7 +330,11 @@ void main(){
 
    rgb=vec3(.82,.76,.68)*(.33+.33*sun+.45*pits+.14*grazing);
    rgb*=1.-.19*exp(-.19*since);
-   rgb*=.68+.46*band+.21*facet;
+   rgb*=.65+.49*band+.22*facet;
+   rgb*=.88+.12*smoothstep(318.,384.,uv.y);
+   // Grazing facets on the shattered rim return a little more light
+   // than the cut interior, particularly where the chips collect.
+   rgb*=1.+.09*smoothstep(493.,519.,uv.y);
    if(front>38.)rgb*=.72;
  }else if(part>=14){
    float direct=max(0.,dot(n,normalize(vec3(.83,-.54,-.18))));
@@ -317,12 +343,21 @@ void main(){
    vec3 metal=vec3(.43,.28,.19)*(.43+.57*direct);
    vec3 amber=vec3(1.,.62,.32)*(.74+.42*energy);
    if(part==14){
-     rgb=metal+amber*(.25+.78*direct+.53*glint);
+     // The side returns are occluded by the frame, while the
+     // shoulders at the crown and sill catch the furnace light.
+     float endLight=max(1.-smoothstep(214.,316.,uv.y),smoothstep(561.,652.,uv.y));
+     float farSide=smoothstep(232.,251.,uv.x);
+     float rail=smoothstep(8.,57.,uv.y-168.-.61*(uv.x-138.));
+     float shadow=mix(.21,.16,farSide);
+     float exposure=mix(shadow,1.,endLight*(1.-.75*rail*farSide));
+     if(recess>=45.)exposure=.21;
+     rgb=(metal+amber*(.22+.72*direct+.52*glint))*exposure;
    }else if(part==15){
-     rgb=vec3(.10,.073,.056)+amber*(.19*direct+.21*glint);
+     rgb=vec3(.235,.16,.115)+amber*(.25*direct+.23*glint);
      rgb+=vec3(.14,.115,.095)*grazing;
    }else if(part==16){
-     rgb=vec3(.063,.046,.038)+vec3(.22,.116,.068)*direct;
+     rgb=vec3(.31,.202,.143)+vec3(.22,.116,.068)*direct;
+     if(recess<20.)rgb*=.55;
    }else{
      rgb=vec3(.17,.12,.095)+amber*(.14*direct+.46*glint);
    }
@@ -349,6 +384,7 @@ void main(){
      float y=uv.y;
      float cap=clamp((370.-y)/230.,0.,1.);
      float tooth=smoothstep(.71,.89,pits)*smoothstep(.41,.76,stain);
+     float longSide=smoothstep(23.,49.,y-170.-.61*(x-138.))*(1.-smoothstep(538.,617.,y));
      float groundLight=.6+.62*energy;
      float sheen=clamp(.66+.27*sun+.43*grazing+.61*shine,.0,1.4);
      vec3 gilt=vec3(1.,.645,.333)*sheen*groundLight;
@@ -361,9 +397,9 @@ void main(){
        float reflection=.61+.08*r.x;
        float bank=exp(-abs(u-reflection)*11.);
        float roll=exp(-abs(u-.07)*22.);
-       rgb=vec3(.014,.035,.078)+vec3(.032,.068,.126)*bank;
+       rgb=vec3(.018,.044,.089)+vec3(.038,.084,.145)*bank;
        rgb+=chrome*(.2*roll+.37*exp(-abs(u-.96)*59.));
-       rgb+=gilt*(.22+.58*cap)*exp(-abs(u-.91)*31.);
+       rgb+=gilt*(.32+.54*cap)*exp(-abs(u-.91)*22.);
        float openLight=1.-.42*smoothstep(260.,640.,y);
        if(recess==2.){
          // Turned shoulder on the near guide. The raised, unpainted
@@ -378,7 +414,7 @@ void main(){
          float bevel=smoothstep(48.,53.,x)*(1.-smoothstep(55.,61.,x));
          rgb=vec3(.155,.103,.078)+vec3(.14,.131,.135)*bevel;
          rgb+=chrome*(.17*exp(-abs(x-44.)*.76)+.09*exp(-abs(x-56.)*1.14));
-         rgb*=.56+.46*openLight;
+         rgb*=.54+.46*openLight;
          float land=exp(-abs(x-45.)*.76);
          float exposed=(1.-smoothstep(173.,329.,y))*(1.-smoothstep(45.,52.,x));
          rgb+=gilt*(.103+.56*land)*exposed;
@@ -395,7 +431,7 @@ void main(){
        if(recess==10.){
          float channel=exp(-abs(x-285.)*.19);
          rgb=vec3(.142,.068,.049)+gilt*(.45*channel+.14*exp(-abs(x-281.)*1.32));
-         rgb*=.46+.64*openLight;
+         rgb*=.41+.56*openLight;
        }
        if(recess==92.)rgb=vec3(.154,.109,.091)*(.65+stain*.55);
      }else if(recess==52.){
@@ -435,6 +471,9 @@ void main(){
        rgb+=gilt*.38*exp(-abs(lip-3.)*1.25);
        rgb*=1.-.24*exp(-abs(lip-5.)*.9);
        rgb+=gilt*.31*exp(-abs(x-126.)*.93);
+       float land=smoothstep(121.,126.,x)*(1.-smoothstep(128.,132.,x));
+       rgb+=gilt*.13*land;
+       rgb*=1.-.08*smoothstep(230.,255.,x)*smoothstep(22.,47.,top);
        if(x>249.){
          float socket=length(vec2(x-255.,mod(y-309.,127.)-63.));
          rgb*=.33+.67*smoothstep(.6,2.5,socket);
@@ -460,7 +499,9 @@ void main(){
        rgb+=gilt*.27*exp(-abs(top-9.)*.16)*exp(-abs(x-198.)*.022);
        rgb*=1.-.34*crown*smoothstep(221.,251.,x);
        rgb*=.85+.23*roll;
-       rgb+=gilt*(.33*roll+.19*exp(-abs(shoulder-4.)*.67));
+       rgb*=1.-.15*smoothstep(230.,248.,x)*smoothstep(17.,49.,top)*smoothstep(24.,56.,bottom);
+       rgb*=1.-.3*(1.-smoothstep(136.,141.,x));
+       rgb+=gilt*(.27*roll+.17*exp(-abs(shoulder-4.)*.67));
        // The bevel under the glass picks up a broad band of light
        // from the spray. The bare brass beneath is darker when clean.
        float powder=smoothstep(5.,27.,since);
@@ -496,7 +537,7 @@ void main(){
        float u=recess==26.?x-312.:x-87.;
        rgb=vec3(.13,.115,.105)+chrome*(.24+.3*stain)*exp(-abs(u+12.)*.07);
        rgb+=gilt*.46*exp(-abs(u+4.)*.31);
-       rgb+=gilt*.95*exp(-abs(u)*.63);
+       rgb+=gilt*.77*exp(-abs(u)*.63);
        rgb*=.47+.53*smoothstep(1.2,2.6,length(vec2(u+4.,mod(y,17.)-8.)));
      }else if(recess==73.||recess==75.){
        float run=recess==73.?y-68.-.805*(x-87.):y-679.+.236*(x-82.);
@@ -504,8 +545,15 @@ void main(){
        rgb*=.9-.44*smoothstep(152.,174.,x)*(1.-smoothstep(104.,189.,y));
      }
      rgb*=.947+.105*stain+.14*grit-.27*tooth;
+     if(recess==8.||recess==24.){
+       float side=smoothstep(116.,126.,x)*(1.-smoothstep(130.,137.,x));
+       float support=1.-smoothstep(121.,128.,x);
+       rgb*=1.-.19*longSide*support;
+       rgb+=gilt*.17*side*longSide;
+       rgb*=1.-.14*longSide*(1.-smoothstep(127.,151.,x));
+     }
    }
-   if(part==3||part==12)rgb*=vec3(.45,.54,.64);
+   if(part==3||part==12)rgb*=vec3(.48,.56,.64);
    if(part==12||part==13){
      rgb+=vec3(.195,.096,.049)*(.68+.32*stain)*smoothstep(130.,180.,uv.x);
    }
@@ -536,7 +584,7 @@ void main(){
        if(abs(x-252.)<1.1)rgb+=vec3(.115,.067,.039);
        if(y>640.)rgb+=vec3(.198,.124,.093)*smoothstep(640.,657.,y);
      }
-     if(abs(x-277.)<.1)rgb+=vec3(.405,.196,.09)*smoothstep(.02,.044,depth);
+     if(abs(x-277.)<.1)rgb+=vec3(.53,.298,.151)*smoothstep(.02,.044,depth);
      // Bounce from the upper flashing illuminates the underside of
      // the rail. The side facing the canopy stays occluded.
      if(y<243.&&x>100.){

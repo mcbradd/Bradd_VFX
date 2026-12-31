@@ -1,17 +1,17 @@
 // Station along the valley, centre and half width of each channel in metres.
-// The secondary spill winds through the clinker on the east bank. Both beds
+// The spill winds east, then crosses the trunk at the saddle. Both beds
 // are part of the same relief from every viewpoint, including under the lab.
 const beds=[
- [0,2.82,.26,3.48,.13],[1.2,2.1,.35,2.95,.17],[1.65,1.66,.39,2.32,.15],
- [2.02,1.88,.44,2.57,.16],[2.36,2.08,.49,2.37,.22],[2.62,1.79,.43,2.12,.17],
- [2.96,1.714,.352,2.28,.144],[3.21,1.576,.274,1.99,.14],[3.46,1.285,.227,1.649,.155],
- [3.73,.812,.237,1.43,.154],[3.98,.562,.175,1.508,.154],[4.32,.512,.133,1.587,.141],
- [4.65,.689,.13,1.839,.179],[4.97,.904,.108,2.361,.179],[5.21,.866,.106,2.51,.21],
- [5.62,.655,.114,2.62,.223],[5.82,.612,.122,2.51,.204],[6.13,.82,.132,2.32,.214],
- [6.59,1.13,.137,2.084,.185],[7.,1.28,.149,2.1,.186],[7.49,1.32,.17,2.33,.19],
- [7.93,1.51,.16,2.76,.205],[8.62,1.82,.158,3.11,.213],[9.19,1.864,.17,3.56,.26],
- [9.75,1.72,.185,3.75,.26],[10.5,1.605,.21,4.055,.27],[11.12,1.82,.202,4.29,.24],
- [12.24,1.61,.18,4.45,.26],[12.91,1.935,.226,4.53,.26],[14.,2.89,.326,5.42,.27],
+ [0,2.82,.26,3.48,.13],[1.2,2.1,.35,2.95,.17],[1.65,1.7,.35,2.46,.14],
+ [2.02,1.907,.304,2.57,.124],[2.36,1.893,.27,2.689,.108],[2.62,1.767,.22,2.672,.117],
+ [2.96,1.713,.197,2.439,.108],[3.21,1.651,.203,2.183,.095],[3.46,1.318,.219,1.822,.116],
+ [3.73,.788,.225,1.297,.155],[3.98,.544,.156,1.036,.156],[4.32,.518,.126,.821,.164],
+ [4.65,.692,.133,.906,.133],[4.97,.944,.112,1.026,.156],[5.21,.897,.115,1.174,.158],
+ [5.62,.624,.144,1.389,.172],[5.82,.642,.152,1.548,.181],[6.13,.833,.141,1.63,.192],
+ [6.59,1.105,.149,1.521,.141],[7.,1.22,.154,1.384,.13],[7.49,1.317,.147,1.153,.162],
+ [7.93,1.509,.166,1.025,.151],[8.62,1.821,.146,.934,.179],[9.19,1.864,.17,1.232,.189],
+ [9.75,1.72,.185,1.447,.197],[10.5,1.772,.219,1.919,.231],[11.12,2.228,.229,2.12,.222],
+ [12.24,2.598,.197,2.47,.21],[12.91,2.812,.222,3.042,.219],[14.,2.89,.326,4.42,.27],
  [15.23,3.42,.26,5.12,.23],[17.,3.62,.22,4.73,.10],[20.,3.36,.08,4.57,.09]
 ]
 const width=1024
@@ -199,33 +199,43 @@ float boxField(vec2 p,vec2 size) {
 }
 // Evaluate a branch in its own flow coordinates. Interpolating the
 // signed offsets across the divide would create a third glowing seam.
-vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float detail){
-   float t=frame*.016*flow;
+vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float detail,float filterWidth){
+   float t=frame*.023*flow;
    float a=fract(t*.71),b=fract(a+.5);
-   vec2 uvFlow=vec2(v*14.,q.y*2.65);
+   vec2 uvFlow=vec2(v*25.,q.y*3.4);
    float e=fieldAt(vec3(uvFlow+vec2(.054*seam,a*3.),2.));
    float core=fieldAt(vec3(uvFlow+vec2(0.,b*3.),2.));
    float folds=mix(e,core,abs(2.*a-1.));
    // A pair of softened noise contours splits the crust into islands.
    // Advect both samples down-slope, blending at the phase wrap.
-   vec2 cell=uvFlow*vec2(.81,3.1)+vec2(2.*seam,1.4*grit);
+   vec2 cell=uvFlow*vec2(1.28,3.27)+vec2(2.*seam,1.4*grit);
    float lx=fieldAt(vec3(cell+vec2(0.,a*5.3),9.));
    float ly=fieldAt(vec3(cell+vec2(0.,b*5.3),9.));
    float rafts=mix(lx,ly,abs(2.*a-1.));
-   float crossFlow=v+.078*seam+.041*grit+.064*(rough-.5)+.09*(folds-.5);
+   float crossFlow=v+.058*seam+.028*grit+.052*(rough-.5)+.041*(folds-.5);
    float d=abs(crossFlow);
    float riverEdge=width-d;
-   float band=smoothstep(-.066,.045,riverEdge);
-   float side=exp(-abs(riverEdge)*5.);
+   float band=smoothstep(-.047,.037,riverEdge);
+   float side=exp(-abs(riverEdge)*6.);
    float vein=abs(folds*.76+rafts*.24+.29*grit-.49);
    float ropes=exp(-vein*24.);
-   float crust=smoothstep(.336,.625,folds*.41+grit*.17+.24*rough+.32*rafts);
+   float crust=smoothstep(.346,.569,folds*.41+grit*.19+.24*rough+.32*rafts);
    float lens=exp(-21.*abs(rafts+.22*grit+.31*(folds-.5)-.5));
-   float lip=exp(-abs(riverEdge)*34.);
-   float strand=exp(-abs(riverEdge-.066-.11*(rafts-.5))*39.);
-   float hot=band*(.037+.092*folds+.61*ropes+.198*lens)*(1.-.98*crust);
-   hot*=.46+.64*rafts;
-   hot+=(.47*lip+.24*strand)*(.17+.76*rafts+.43*detail-.49*crust);
+   float lip=exp(-abs(riverEdge)*49.);
+   float strand=exp(-abs(riverEdge-.052-.073*(rafts-.5))*43.);
+   float spine=exp(-abs(crossFlow+.085*(folds-.5)+.056*seam)*24.);
+   // Thin longitudinal seams bend with the wider surges. Fade the
+   // subpixel seams towards their area average at grazing angles.
+   float thread=abs(fract(crossFlow*20.+.52*rafts+.41*folds)-.5);
+   float lace=mix(exp(-thread*17.),.118,filterWidth);
+   float pool=smoothstep(.17,.38,width);
+   // Narrow threads of fresh melt open between cool rafts. The longer
+   // folds carry the flow while the broken edges run hotter.
+   float hot=band*(.048+.085*folds+.76*ropes+.29*lens)*(1.-.97*crust);
+   hot*=(.58+.53*rafts)*(1.-.57*pool);
+   hot+=(.612*lip+.289*strand+.424*spine)*(.38+.53*rafts+.52*detail-.39*crust);
+   hot+=.64*lace*band*(.44+.78*detail-.51*crust);
+   hot+=.29*pool*ropes*band*(1.-crust);
    return vec2(max(0.,hot),side);
 }
 float boot(vec2 r){
@@ -236,6 +246,9 @@ void main(){
  vec3 p=asset;
  vec2 q=p.xz;
  float distance=length(q);
+ // Evaluate derivatives before the branch tests. A quad can straddle
+ // the divide or the edge of a pressure ridge.
+ float filterWidth=smoothstep(.014,.052,length(fwidth(q)));
  vec3 normal=normalize(cross(dFdx(stagePoint),dFdy(stagePoint)));
  if(normal.y>0.) normal=-normal;
  vec3 lamp=normalize(vec3(.72,-.71,.3));
@@ -286,8 +299,8 @@ void main(){
    c+=vec3(.39,.19,.088)*smoothstep(.62,.83,detail)*rim*shadow;
    float slab=fieldAt(vec3(q*3.24,9.));
    float chipRim=pow(max(dot(n,normalize(vec3(.29,-.32,.93))),0.),7.);
-   c+=vec3(.54,.29,.165)*chipRim*(.24+.86*detail);
-   c*=.83+.42*slab;
+   c+=vec3(.716,.427,.266)*chipRim*(.19+1.14*detail);
+   c*=.397+.67*slab;
    c*=1.-clamp(occlusion,0.,.87);
    c*=.54+.56*smoothstep(.06,.55,river);
    float crack=abs(fieldAt(vec3(q*1.67,5.))-.5+.16*grit);
@@ -309,34 +322,41 @@ void main(){
    // distance with a negative branch offset produced a false seam
    // all the way across the far slope when seen from behind the lab.
    vec2 bank=abs(offset)-banks.yw;
-   float divide=smoothstep(-.075,.075,bank.x-bank.y);
-   float supply=.95+.067*smoothstep(5.,10.,distance);
+   // At a confluence the secondary branch must not erase the trunk.
+   float divide=smoothstep(-.035,.064,bank.x-bank.y)*smoothstep(-.035,.021,bank.x);
+   float supply=1.015+.077*smoothstep(5.,10.,distance);
    supply+=mix(-.22,.145,smoothstep(53.,107.,frame))*(1.-smoothstep(2.6,3.2,q.y));
    float pulse=smoothstep(4.11,6.23,q.y)*(1.-smoothstep(8.,12.5,q.y));
    supply+=.063*pulse;
-   supply+=.235*smoothstep(23.,62.,frame)*(1.-smoothstep(98.,140.,frame));
-   supply+=.21*smoothstep(79.,131.,frame)*smoothstep(3.,4.25,q.y)*(1.-smoothstep(5.2,6.8,q.y));
-   supply-=.33*smoothstep(7.26,11.1,q.y);
+   supply+=.089*smoothstep(23.,62.,frame)*(1.-smoothstep(98.,140.,frame));
+   supply+=.282*smoothstep(79.,131.,frame)*smoothstep(3.,4.25,q.y)*(1.-smoothstep(5.2,6.8,q.y));
+   supply+=mix(.31,-.358,ash)*smoothstep(6.4,9.,q.y);
+   supply*=1.-.401*(1.-ash)*smoothstep(3.,4.2,q.y)*(1.-smoothstep(8.9,10.3,q.y));
    supply-=.154*(1.-ash)*smoothstep(2.44,3.18,q.y)*(1.-smoothstep(3.72,4.32,q.y));
    vec2 glow=vec2(0.);
    if(edgeBlend>0. && part!=3){
-     if(divide<1.)glow+=(1.-divide)*supply*molten(offset.x,banks.y,q,seam,grit,rough,detail);
+     if(divide<1.)glow+=(1.-divide)*supply*molten(offset.x,banks.y,q,seam,grit,rough,detail,filterWidth);
      if(divide>0.){
-       float spill=(1.+.28*smoothstep(4.45,6.87,q.y))*mix(1.34,.083,smoothstep(49.,91.,frame));
-       glow+=divide*spill*molten(offset.y,banks.w,q,seam,grit,rough,detail);
+       // Supply recedes in the side branch after the first surge.
+       float cooling=smoothstep(87.,163.,frame);
+       float spill=mix(1.225,.073,cooling);
+       spill+=.781*cooling*(1.-smoothstep(3.2,4.1,q.y));
+       spill*=1.-.31*ash*(1.-smoothstep(3.2,4.35,q.y))*(1.-cooling);
+       spill*=1.-.45*ash*smoothstep(5.35,6.45,q.y);
+       glow+=divide*spill*molten(offset.y,banks.w,q,seam,grit,rough,detail,filterWidth);
      }
    }
    if(edgeBlend<1. && part!=3){
      float channel=distance-4.16-.52*sin(q.x*1.35+.33*q.y)-.25*cos(q.y*2.31);
      float ring=abs(channel+.78*(fieldAt(vec3(q*1.55,5.))-.5));
-     vec2 run=supply*molten(ring,.18,q,seam,grit,rough,detail);
+     vec2 run=supply*molten(ring,.18,q,seam,grit,rough,detail,filterWidth);
      glow=mix(run,glow,edgeBlend);
    }
    float hot=glow.x*mask;
    float side=glow.y*mask;
-   side*=1.-.78*edgeBlend*divide*ash;
+   side*=1.-.56*edgeBlend*divide*ash;
    side+=.117*pulse*exp(-max(.0,bank.x)*5.6);
-   hot+=fissures*.41*smoothstep(1.25,4.,distance);
+   hot+=fissures*.65*smoothstep(1.25,4.,distance);
    if(part==1)hot*=.12;
    if(part==3){
      // Glassy upper edges pick up the low sun. The fissures nearest
@@ -344,22 +364,29 @@ void main(){
      float sky=clamp(-stone.y,0.,1.);
      vec3 lensNormal=normalize(stone*vec3(.84,1.29,1.)+vec3(dx,-.38*grit,dz)*vec3(138.,1.,138.));
      float face=max(0.,dot(lensNormal,normalize(vec3(-.45,-.869,.27))));
-     float crest=pow(face,36.)*smoothstep(.01,.75,sky);
+     float crest=pow(face,20.)*smoothstep(.01,.75,sky);
      float fresh=exp(-abs(.19*stone.x+.26*stone.z+dark+.57*rough+.165*grit-.77)*73.);
      float scatter=pow(max(.0,1.-abs(dot(lensNormal,eye))),3.);
      float low=smoothstep(-.71,-.15,stone.y);
      c=mix(c*.58,vec3(.075,.046,.033)*(.58+sky)*(.63+.62*rough+.33*detail),.72);
-     c+=vec3(.43,.21,.119)*(.72*crest+1.72*scatter*sky)*((.062+1.24*max(0.,chip-.36))*(.35+1.27*rough));
+     c+=vec3(.526,.278,.155)*(.85*crest+1.68*scatter*sky)*((.062+1.24*max(0.,chip-.36))*(.35+1.27*rough));
      c+=vec3(.145,.043,.012)*exp(-river*2.5)*low;
-     hot=exp(-river*1.85)*(.91*fresh*low+.26*fissures+.68*low*sparks);
+     // Broken incandescent rims follow the submerged base and split
+     // faces of the clinker. Keep the upper silica skin cool.
+     float splitFace=abs(.34+stone.y+.48*grit-.58*rough-.31*chip);
+     float joint=exp(-splitFace*44.)*smoothstep(.26,.74,rough+grit*.56);
+     hot=exp(-river*.92)*(1.23*fresh*low+.55*fissures+.96*low*sparks+1.04*joint);
+     float glaze=smoothstep(.31,.59,rough+.73*grit);
+     c+=vec3(.44,.182,.07)*scatter*(.08+.92*sky)*chip*glaze;
+     c+=vec3(.31,.172,.097)*pow(sky,7.)*edge*glaze*chip;
      side*=.21;
    }
    hot*=.36+1.08*energy;
-   c+=vec3(.96,.268,.061)*side*(.119+.29*rim+.135*shadow)*(.44+energy);
-   c+=vec3(1.52,.555,.127)*hot+vec3(.307,.635,.244)*hot*hot;
+   c+=vec3(1.,.194,.042)*side*(.124+.288*rim+.163*shadow)*(.44+energy);
+   c+=vec3(1.58,.598,.193)*hot+vec3(.307,.593,.248)*hot*hot;
    float fog=smoothstep(4.5,11.,distance);
-   c*=mix(1.09,.899,ash);
-   c+=vec3(.105,.044,.019)*fog*(1.-.19*ash);
+   c*=mix(1.036,.91,ash);
+   c+=vec3(.046,.021,.009)*fog*(1.-.19*ash);
    embers=hot;
  }
  float atmospheric=smoothstep(5.,15.,distance);
@@ -367,7 +394,7 @@ void main(){
  float bank=1.-smoothstep(.2,2.3,river);
  // Warm banks of low-lying dust catch the light between the flows.
  float dust=smoothstep(5.,10.5,distance)*(.36+.54*air);
- c+=vec3(.113,.049,.024)*dust;
+ c+=vec3(.059,.028,.018)*dust;
  vec3 haze=vec3(.65,.32,.15)*(.47+.43*air+.27*bank);
  c=mix(c,haze,atmospheric*.67);
  // Light, low-lying wisps collect in hollows. Confine them to the
@@ -476,9 +503,9 @@ export function pressureRidges(){
    add(x,z,r,.47+rand()*.395,.79+.53*rand())
  }
  for(const [x,z,r,h,w] of [
-   [1.19,4.18,.18,.88,1.09],[1.24,4.45,.228,.88,.79],
-   [1.45,4.83,.214,.91,.89],[1.62,5.26,.32,.77,1.16],
-   [1.86,5.61,.261,.89,1.17],[2.21,4.22,.304,.76,.96],
+   [1.362,4.18,.18,.88,1.09],[1.381,4.45,.228,.88,.79],
+   [1.59,4.83,.214,.91,.89],[1.96,5.26,.32,.77,1.16],
+   [2.24,5.61,.261,.89,1.17],[2.21,4.22,.304,.76,.96],
    [2.52,4.09,.31,.79,1.35],[3.09,4.39,.31,.76,1.25]
  ])add(x,z,r,h,w)
  return new Float32Array(blocks)

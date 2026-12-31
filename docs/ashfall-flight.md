@@ -23,6 +23,19 @@ Use the [supplied film](ashfall.md#direction-and-timing) as the only reference. 
 
 [vent.js](../studies/ashfall/vent.js) anchors both eruptions to the same outlet. The first begins at 111 and the second at 331. A [manual launch](../studies/ashfall.js) retimes the shot to 111. The [pane](ashfall-hatch.md) breaks 70 ticks later.
 
+## Reading the wake
+
+At frame 146, look for warm outward-facing curls above the darker plume. At 181, follow the broad arc back toward the vent as the rock strikes the glass. Each smoke parcel retains its emission time. After six ticks the parcel can drift across the trajectory and in depth, with neighboring parcels rolling together. A noise field in parcel coordinates breaks up the sunlit edges. The nozzle keeps its original animation. The curls are an authored approximation of turbulent motion.
+
+An isolated 1280 × 704 comparison changed only the meteor module. The [wake mask](../tools/ashfall/compare.py) follows the reference path and excludes the rock. Over frames 112–195, mean absolute RGB error fell from 9.73% to 8.92% of full scale and luma error from 9.62% to 8.73%. Mean edge strength rose from 1.19% to 1.33% against 1.58% in the film. These averages give each exposure equal weight.
+
+| Frame | RGB error before | After | Edge strength before | After | Film |
+|---|---:|---:|---:|---:|---:|
+| 146 | 10.60% | 8.37% | 1.03% | 1.34% | 1.72% |
+| 181 | 5.79% | 5.69% | 0.50% | 0.57% | 0.64% |
+
+The measured hot pocket retained the same centroid and pixel count at all 61 samples. Mean centroid distance to the film was 1.75 px and mean absolute area error was 4.01%. The plume still runs dark on average. At contact the structural similarity loss rose from 19.88% to 21.12%, even as RGB error decreased. The detached rolls near the vent remain smoother than the film.
+
 ## Verification
 
 Follow the [capture sequence](ashfall-build.md#verify-the-shot). Inspect the projectile, its surrounding region and the wake separately through launch, crest, descent and contact. [landmarks.py](../tools/ashfall/landmarks.py) follows the bright leading pocket of the wake on frames 120–180. Its centroid is distinct from the rock center. Check the orbit for separation at launch, occlusion at the breach and the final landing outside the directed view. See [reported measurements and limits](ashfall-take.md#evidence-and-open-issues).

@@ -3,7 +3,6 @@
   "failures": [
     "glove_mask",
     "full.rgb_mae",
-    "full.luma_mae",
     "full.ssim_loss",
     "astronaut.rgb_mae",
     "astronaut.luma_mae",
@@ -30,7 +29,6 @@
     "gloves.luma_mae",
     "gloves.ssim_loss",
     "eruption.rgb_mae",
-    "eruption.luma_mae",
     "eruption.ssim_loss",
     "projectile.ssim_loss",
     "projectile_context.rgb_mae",
@@ -72,21 +70,21 @@
     "percentages": {
       "glove_mask": {
         "n": 20,
-        "mean": 26.822,
-        "p95": 51.688,
-        "worst": 56.095,
+        "mean": 27.442,
+        "p95": 52.255,
+        "worst": 56.805,
         "worst_frame": 19
       },
       "settled_hole": {
         "n": 136,
-        "mean": 6.399,
-        "p95": 6.73,
-        "worst": 6.995,
-        "worst_frame": 262
+        "mean": 6.34,
+        "p95": 6.839,
+        "worst": 7.346,
+        "worst_frame": 226
       },
       "tip_area": {
         "n": 61,
-        "mean": 4.018,
+        "mean": 4.011,
         "p95": 9.577,
         "worst": 18.637,
         "worst_frame": 180
@@ -94,8 +92,8 @@
     },
     "tip_centroid_distance_px": {
       "n": 61,
-      "mean": 1.744,
-      "p95": 4.572,
+      "mean": 1.749,
+      "p95": 4.682,
       "worst": 17.91,
       "worst_frame": 180
     },
@@ -113,140 +111,140 @@
   },
   "regions": {
     "full": {
-      "rgb_mae": 8.203977,
-      "luma_mae": 8.046903,
-      "ssim_loss": 44.906377,
-      "temporal_mae": 2.870019,
-      "edges_mae": 1.663674,
-      "heat_mae": 0.80936
+      "rgb_mae": 8.107152,
+      "luma_mae": 7.959362,
+      "ssim_loss": 45.103617,
+      "temporal_mae": 2.918077,
+      "edges_mae": 1.672013,
+      "heat_mae": 0.806898
     },
     "astronaut": {
-      "rgb_mae": 10.429544,
-      "luma_mae": 10.330704,
-      "ssim_loss": 71.89686,
-      "temporal_mae": 5.067941,
-      "edges_mae": 2.640825,
-      "heat_mae": 0.262473
+      "rgb_mae": 10.495231,
+      "luma_mae": 10.423356,
+      "ssim_loss": 72.54813,
+      "temporal_mae": 5.182444,
+      "edges_mae": 2.683125,
+      "heat_mae": 0.275332
     },
     "hatch": {
-      "rgb_mae": 9.893951,
-      "luma_mae": 9.760344,
-      "ssim_loss": 59.058416,
-      "temporal_mae": 3.878223,
-      "edges_mae": 2.627646,
-      "heat_mae": 0.680973
+      "rgb_mae": 9.685971,
+      "luma_mae": 9.519581,
+      "ssim_loss": 58.750967,
+      "temporal_mae": 3.827079,
+      "edges_mae": 2.54587,
+      "heat_mae": 0.598935
     },
     "glass": {
-      "rgb_mae": 10.264625,
-      "luma_mae": 10.167493,
-      "ssim_loss": 58.933376,
-      "temporal_mae": 3.985313,
-      "edges_mae": 2.821669,
-      "heat_mae": 0.904406
+      "rgb_mae": 9.683603,
+      "luma_mae": 9.519382,
+      "ssim_loss": 57.581294,
+      "temporal_mae": 3.838657,
+      "edges_mae": 2.608735,
+      "heat_mae": 0.709731
     },
     "landscape": {
-      "rgb_mae": 7.384973,
-      "luma_mae": 7.212207,
-      "ssim_loss": 36.349899,
-      "temporal_mae": 2.085886,
-      "edges_mae": 1.245289,
-      "heat_mae": 1.005501
+      "rgb_mae": 7.28182,
+      "luma_mae": 7.12722,
+      "ssim_loss": 36.65748,
+      "temporal_mae": 2.1564,
+      "edges_mae": 1.275967,
+      "heat_mae": 1.0056
     },
     "crater": {
-      "rgb_mae": 9.013441,
-      "luma_mae": 8.854301,
-      "ssim_loss": 45.926697,
-      "temporal_mae": 2.39013,
-      "edges_mae": 1.590034,
-      "heat_mae": 1.774185
+      "rgb_mae": 8.659327,
+      "luma_mae": 8.484248,
+      "ssim_loss": 46.368746,
+      "temporal_mae": 2.464626,
+      "edges_mae": 1.640099,
+      "heat_mae": 1.914766
     },
     "sky_smoke": {
-      "rgb_mae": 6.423495,
-      "luma_mae": 6.318543,
-      "ssim_loss": 18.208956,
-      "temporal_mae": 1.083168,
-      "edges_mae": 0.488578,
-      "heat_mae": 0.909504
+      "rgb_mae": 6.297762,
+      "luma_mae": 6.18634,
+      "ssim_loss": 18.114302,
+      "temporal_mae": 1.078952,
+      "edges_mae": 0.492223,
+      "heat_mae": 0.922713
     },
     "lava_field": {
-      "rgb_mae": 8.709643,
-      "luma_mae": 8.472498,
-      "ssim_loss": 64.718438,
-      "temporal_mae": 3.379775,
-      "edges_mae": 2.351359,
-      "heat_mae": 1.20305
+      "rgb_mae": 8.610885,
+      "luma_mae": 8.451504,
+      "ssim_loss": 65.946334,
+      "temporal_mae": 3.59931,
+      "edges_mae": 2.470928,
+      "heat_mae": 1.190145
     },
     "hot_pixels": {
-      "rgb_mae": 21.995585,
-      "luma_mae": 23.404963,
-      "ssim_loss": 67.901175,
-      "temporal_mae": 5.500155,
-      "edges_mae": 3.608666,
-      "heat_mae": 12.162164
+      "rgb_mae": 20.923595,
+      "luma_mae": 22.310634,
+      "ssim_loss": 67.110096,
+      "temporal_mae": 5.611771,
+      "edges_mae": 3.51987,
+      "heat_mae": 11.776593
     },
     "gloves": {
-      "rgb_mae": 9.825388,
-      "luma_mae": 9.762007,
-      "ssim_loss": 57.337405,
-      "temporal_mae": 4.91068,
-      "edges_mae": 1.990465,
-      "heat_mae": 0.426613
+      "rgb_mae": 9.645416,
+      "luma_mae": 9.568959,
+      "ssim_loss": 57.14982,
+      "temporal_mae": 4.792094,
+      "edges_mae": 1.930672,
+      "heat_mae": 0.293453
     },
     "eruption": {
-      "rgb_mae": 8.46728,
-      "luma_mae": 8.280787,
-      "ssim_loss": 35.188984,
-      "temporal_mae": 2.77997,
-      "edges_mae": 1.175945,
-      "heat_mae": 2.844717
+      "rgb_mae": 8.197105,
+      "luma_mae": 7.97834,
+      "ssim_loss": 35.021763,
+      "temporal_mae": 2.854142,
+      "edges_mae": 1.199031,
+      "heat_mae": 3.020545
     },
     "projectile": {
-      "rgb_mae": 6.414016,
-      "luma_mae": 5.226594,
-      "ssim_loss": 46.130169,
-      "temporal_mae": 7.260399,
-      "edges_mae": 2.066603,
-      "heat_mae": 0.775715
+      "rgb_mae": 6.405112,
+      "luma_mae": 5.216179,
+      "ssim_loss": 46.108128,
+      "temporal_mae": 7.210501,
+      "edges_mae": 2.064153,
+      "heat_mae": 0.774405
     },
     "projectile_context": {
-      "rgb_mae": 8.248692,
-      "luma_mae": 7.773568,
-      "ssim_loss": 44.63173,
-      "temporal_mae": 6.839088,
-      "edges_mae": 1.901681,
-      "heat_mae": 1.698107
+      "rgb_mae": 8.109747,
+      "luma_mae": 7.624975,
+      "ssim_loss": 44.287643,
+      "temporal_mae": 6.794057,
+      "edges_mae": 1.891617,
+      "heat_mae": 1.70891
     },
     "wake": {
-      "rgb_mae": 9.844697,
-      "luma_mae": 9.759085,
-      "ssim_loss": 40.518655,
-      "temporal_mae": 4.923182,
-      "edges_mae": 1.29341,
-      "heat_mae": 3.053706
+      "rgb_mae": 8.920554,
+      "luma_mae": 8.733974,
+      "ssim_loss": 39.785366,
+      "temporal_mae": 5.1338,
+      "edges_mae": 1.309166,
+      "heat_mae": 3.049247
     },
     "broken_glass": {
-      "rgb_mae": 9.98842,
-      "luma_mae": 9.882363,
-      "ssim_loss": 63.563553,
-      "temporal_mae": 2.124425,
-      "edges_mae": 3.510589,
-      "heat_mae": 0.99731
+      "rgb_mae": 9.072111,
+      "luma_mae": 8.879621,
+      "ssim_loss": 60.923116,
+      "temporal_mae": 2.106035,
+      "edges_mae": 3.207327,
+      "heat_mae": 0.796638
     },
     "hole": {
-      "rgb_mae": 6.897891,
-      "luma_mae": 6.765178,
-      "ssim_loss": 49.088863,
-      "temporal_mae": 2.040011,
-      "edges_mae": 2.773556,
-      "heat_mae": 0.019576
+      "rgb_mae": 6.91981,
+      "luma_mae": 6.78877,
+      "ssim_loss": 49.258018,
+      "temporal_mae": 2.076436,
+      "edges_mae": 2.789031,
+      "heat_mae": 0.02236
     },
     "fragments": {
-      "rgb_mae": 7.703103,
-      "luma_mae": 7.513762,
-      "ssim_loss": 46.363884,
-      "temporal_mae": 4.074191,
-      "edges_mae": 1.6212,
-      "heat_mae": 0.218725
+      "rgb_mae": 7.489284,
+      "luma_mae": 7.318362,
+      "ssim_loss": 46.371374,
+      "temporal_mae": 4.061794,
+      "edges_mae": 1.594435,
+      "heat_mae": 0.180583
     }
   },
   "unverified": [
@@ -258,19 +256,19 @@
     "all remaining material and mask differences"
   ],
   "suit-final": {
-    "median": 2.5,
-    "p95": 4.4,
-    "p99": 5.66,
-    "max": 8.6
+    "median": 2.1,
+    "p95": 4.8,
+    "p99": 10.12,
+    "max": 11.3
   },
   "suit-coarse": {
     "median": 1.9,
-    "p95": 2.7,
-    "p99": 3.84,
-    "max": 4.1
+    "p95": 3.2,
+    "p99": 4.7,
+    "max": 8.1
   },
   "import_blender": {
-    "max_mm": 0.000811,
+    "max_mm": 0.000809,
     "poses": [
       0,
       8,
@@ -291,7 +289,7 @@
   "crops_8": {
     "008": {
       "bounds": null,
-      "rgb_mae_percent": 10.4398
+      "rgb_mae_percent": 10.2568
     },
     "008-near-hand": {
       "bounds": [
@@ -300,7 +298,7 @@
         466,
         262
       ],
-      "rgb_mae_percent": 10.3607
+      "rgb_mae_percent": 10.3101
     },
     "008-far-hand": {
       "bounds": [
@@ -309,7 +307,7 @@
         332,
         248
       ],
-      "rgb_mae_percent": 10.2139
+      "rgb_mae_percent": 9.8885
     },
     "008-helmet": {
       "bounds": [
@@ -318,7 +316,7 @@
         378,
         324
       ],
-      "rgb_mae_percent": 10.8257
+      "rgb_mae_percent": 10.7904
     },
     "008-shoulder-pack": {
       "bounds": [
@@ -327,7 +325,7 @@
         468,
         484
       ],
-      "rgb_mae_percent": 10.9005
+      "rgb_mae_percent": 10.7698
     }
   }
 }
