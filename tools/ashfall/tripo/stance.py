@@ -88,7 +88,7 @@ if __name__=='__main__':
         assert knee['peak_step']<6 and knee['peak_change']<4,(side,knee)
         assert report[side+'Wrist']['max_deg']<70
         assert report[side+'Release']['max_deg']<55
-        assert report[side+'GloveStep']<13
+        assert report[side+'GloveStep']<11
 
         for joint,limit in [('Elbow',115),('Knee',85)]:
             bend=report[side+joint]
@@ -104,5 +104,5 @@ if __name__=='__main__':
         turn=report[name+'Motion']
         assert turn['step']<12.5 and turn['change']<2.5 and turn['jerk']<2.5,(name,turn)
     assert report['CollarArc']['max_deg']<91,report['CollarArc']
-    assert report['HeadMotion']['jerk']<5.5
-    assert report['NeckMotion']['jerk']<3.2
+    assert report['HeadMotion']['jerk']<3.2
+    assert report['NeckMotion']['jerk']<2.0

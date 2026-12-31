@@ -445,6 +445,18 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                 t=np.arange(len(raw))
                 sharp=ramp(t,105,110)*(1-ramp(t,114,119))+ramp(t,166,175)*(1-ramp(t,181,187))
                 smooth+=(raw-smooth)*sharp[:,None]
+                # Dampen the snap at the bottom of the chin tuck. Fit
+                # chest-relative angles at 111–119 only, penalizing their
+                # third differences. Three fixed samples on each side
+                # preserve the sound onset and the pursuit. Give the
+                # second exposure extra weight to keep a sharp flinch.
+                cue=smooth[108:123]
+                D=np.diff(np.eye(len(cue)),n=3,axis=0)
+                penalty=3.7*D.T@D
+                fidelity=np.eye(len(cue))
+                fidelity[4,4]=5
+                free=slice(3,-3)
+                cue[free]-=np.linalg.solve((fidelity+penalty)[free,free],(penalty@cue)[free])
                 # Let the visor carry through impact and settle. The rock
                 # stops in one exposure, the neck cannot brake that fast.
                 smooth[182:189,1]+=[4.1,6.1,6.5,5.6,3.9,2.,.6]
@@ -516,4 +528,17 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                 r=spin(r,arc,.4*(1-ramp(f,54,64)))
             correction=spin(I,r@raw[f].T,strength)
             result[f,glove]=matrix(correction,at,at)@result[f,glove]
+        if side=='Right':
+            # After separation, ease only the axial roll of the high
+            # glove. Rotating around the forearm through the wrist keeps
+            # its bend angle and every local finger pose unchanged.
+            u,_,v=np.linalg.svd(gaussian_filter1d(raw,4.5,axis=0,mode='nearest'))
+            for f in range(40,65):
+                pose=result[f]
+                at=transform(pose[wrist],joints[wrist])
+                axis=unit(at-transform(pose[fore],joints[fore]))
+                delta=Rotation.from_matrix(u[f]@v[f]@raw[f].T).as_rotvec()
+                weight=ramp(f,39,46)*(1-ramp(f,54,65))
+                roll=Rotation.from_rotvec(axis*(axis@delta)*weight).as_matrix()
+                pose[glove]=matrix(roll,at,at)@pose[glove]
     return result
