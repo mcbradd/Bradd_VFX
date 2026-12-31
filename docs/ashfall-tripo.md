@@ -392,3 +392,23 @@ The left elbow now bends while the worker takes the weight and starts to extend 
 | 26 | 49.05° | 53.22° |
 
 The shoulder leads the press. The collar extends as the visor rises to the upper seal. Run brace_motion.py as above to track the rigid ear fitting on the same 27 exposures. On e2dae9c use --helmet-center 764 163. The revised starting centre is 729 177. Motion error relative to each starting point fell from 17.83 to 6.37 pixels. The bracing patch error moved from 20.74 to 21.04 pixels. These are feature tracks at native resolution, so recheck both crops after any framing change. Confirm the air hose, upper cuff and visor clearances in a side orbit before approving a new pose.
+
+### Following the impact through the chest
+
+Use the installation clip through the press and the original film for the recoil and settling of the gloves. Inspect frames 176, 184, 196, 203, 222 and 248 from the film camera and in orbit. Leave the feet and pelvis on their existing tracks. The upper spine begins to pitch at 170, shares the turn as the fragment falls and unwinds during the return to the broken seal. The falling fragment target lags by one exposure. The glove drop starts 13 exposures later than in 6c5fd31, with the far glove still leading by four frames.
+
+Run `python tools/ashfall/tripo/stance.py <previous-take.bin>` and `node tools/ashfall/check-gaze.mjs` after rebuilding. The relative step uses the angle of the rotation between consecutive chest-relative helmet orientations. The fall arc measures the largest displacement from neutral. Jerk is measured in degrees per frame cubed. The other measures are in degrees.
+
+| Measure at 24 Hz | 6c5fd31 | Revised |
+|---|---:|---:|
+| Largest relative step, frames 153-216 | 9.37 | 8.18 |
+| Largest relative arc, frames 195-216 | 82.66 | 70.32 |
+| Peak helmet jerk, frames 153-181 | 0.896 | 0.651 |
+| Peak helmet jerk, frames 181-216 | 0.742 | 0.594 |
+| Peak neck jerk, frames 181-216 | 0.426 | 0.441 |
+| Mean visor offset from falling fragment, frames 195-216 | 2.46 | 1.60 |
+| Mean visor offset during approach, frames 127-181 | 17.58 | 17.74 |
+| Largest relative arc, entire take | 86.87 | 87.49 |
+
+The full-take arc includes the overhead turn. Check the collar, shoulder clearance and hose from the back as well as the visor silhouette. The first 151 pose samples and every hip, leg, foot, knee guard and toe transform matched the previous palette. The six measured sole holds had zero displacement. The tests use an estimated eye point inside the helmet.
+The 361-frame native RGB mean error against the original moved from 9.545 to 9.554 percent. The early glove mask and release frame still differ from the original due to the later installation reference.

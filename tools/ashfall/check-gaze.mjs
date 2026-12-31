@@ -29,7 +29,7 @@ for(let f=110;f<=181;f++){
 }
 // After the recoil, follow spall cell zero to the deck and hold
 // through the last landing. Measure against its current position,
-// including the two-frame reaction time in the authored motion.
+// including the one-frame tracking delay in the authored motion.
 const core=[]
 for(let f=195;f<=216;f++){
   const m=matrix(f,head)
@@ -40,7 +40,7 @@ for(let f=195;f<=216;f++){
 const coreMean=core.reduce((sum,value)=>sum+value,0)/core.length
 console.log('Visor to central fragment (degrees), frames 195–216',
   {mean:coreMean,peak:Math.max(...core),landing:core[203-195]})
-assert.ok(coreMean<3 && Math.max(...core)<5.5,'Lost the falling core')
+assert.ok(coreMean<1.85 && Math.max(...core)<4.8,'Lost the falling core')
 // The gaze returns to the exact point of impact while the arms drop.
 // Use the same eye approximation as the incoming trajectory check.
 const inspection=[]

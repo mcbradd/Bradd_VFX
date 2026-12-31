@@ -103,8 +103,13 @@ def evaluate(path):
         crossing=np.flatnonzero(yaw<40)
         metrics[name+'Cross40']=int(45+crossing[0]) if len(crossing) else None
     rel=chest.transpose(0,2,1)@head
+    # Measure true relative angular speed through the catch. A change
+    # of axis at constant bend would escape a scalar arc derivative.
+    pursuit=Rotation.from_matrix(rel[153:217])
+    metrics['CatchStep']=float(np.degrees((pursuit[1:]*pursuit[:-1].inv()).magnitude()).max())
     # A neck can exceed its intended arc even if each Euler
     # component passes separately. Measure the combined turn too.
+    metrics['LandingArc']=float(np.degrees(Rotation.from_matrix(rel[195:217]).magnitude()).max())
     metrics['CollarArc']=bend_stats(Rotation.from_matrix(rel).magnitude()*180/np.pi)
     for axis,values in zip(('Yaw','Pitch','Roll'),Rotation.from_matrix(rel).as_euler('YXZ',degrees=True).T):
         metrics['Visor'+axis]=bend_stats(values)
@@ -161,6 +166,8 @@ if __name__=='__main__':
     for name in ('LeftArm','RightArm','LeftForeArm','RightForeArm'):
         turn=report[name+'Motion']
         assert turn['step']<12.5 and turn['change']<2.5 and turn['jerk']<2.5,(name,turn)
+    assert report['CatchStep']<8.7 and report['LandingArc']<74
+    assert report['OverheadHead']<.72 and report['DeflectionHead']<.67
     assert report['CollarArc']['max_deg']<91,report['CollarArc']
     assert report['RightForeArmMotion']['jerk']<1.2
     assert report['HeadMotion']['change']<3.4 and report['NeckMotion']['change']<2.2

@@ -206,6 +206,11 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # the arms come free, then let the planted stance catch up.
         unwind=25*ramp(frame,44,69)*(1-ramp(frame,82,105))
         torso=turn(Y,unwind+21*square*(1-ramp(frame,151,178)))
+        # Unwind into the catch more slowly. Keep the pelvis track as
+        # the shoulders follow the fragment, then straighten to inspect.
+        torso=turn(Y,9*ramp(frame,180,205)*(1-ramp(frame,216,248)))@torso
+        catchBend=7*ramp(frame,170,185)*(1-ramp(frame,185,206))
+        leanIn=13*ramp(frame,185,210)*(1-ramp(frame,222,257))
         scan=turn(Y,17*square*(1-ramp(frame,130,157)))
         def rot(name):
             basis=belt if name=='hips' else scan if name=='head' else torso
@@ -282,8 +287,8 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         turnBack=11*jamb+8*slump+13*resignation
         spineBank=wave(116,136,159,174)
         crown=wave(150,165,167,179)
-        put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle-.3*turnBack)@turn(Z,1.5*spineBank),point('Hips','Spine'))
-        put('Spine1',rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,7*spineBank)@turn(X,-4*crown),point('Spine','Spine1'))
+        put('Spine',turn(Z,.43*leanIn)@spin(hip,rot('waist'),.55)@turn(Y,3.8*settle-.3*turnBack)@turn(Z,1.5*spineBank),point('Hips','Spine'))
+        put('Spine1',turn(Z,.75*leanIn)@rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,7*spineBank)@turn(X,-4*crown),point('Spine','Spine1'))
         # Lead with the near shoulder and lean into the pane, then
         # release the bank as the load transfers to the latch.
         chest=turn(Y,-9*(1-ramp(frame,14,33)))@rot('chest')@turn(X,-2.2*gasp+.14*breath)
@@ -292,6 +297,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # Bank about chest forward. The waist follows one frame later.
         sky=wave(116,136,162,174)
         chest=turn(Y,-turnBack)@chest@turn(Z,15*sky)@turn(X,4*slump-10*crown)
+        chest=turn(Z,leanIn)@chest@turn(X,catchBend)
         reach=11*hold-19*pressure+14*carry-14*(1-ramp(frame,14,32))
         put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*reach+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
@@ -360,22 +366,25 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+looking@np.array([0,37,14])
                 looking=gaze(eye)
             head=spin(head,looking,acquire)
-        # Recoil first. Pick up the falling central fragment a few
-        # exposures late, then pause on the ground before checking the seal.
-        follow_core=wave(182,198,215,241)
+        # Recoil first. Pick up the falling central fragment one
+        # exposure late, then pause on the ground before checking the seal.
+        follow_core=wave(182,196,216,241)
         if follow_core:
             pivot=point('Spine2','Neck')
             focus=head
             for _ in range(3):
                 hinge=spin(chest,focus,.55)
                 eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+focus@np.array([0,37,14])
-                x,y,z=chest.T@(clast[frame-2]-eye)
+                x,y,z=chest.T@(clast[frame-1]-eye)
                 yaw=74*np.tanh(np.degrees(np.arctan2(x,z))/50)
                 pitch=47.5*np.tanh(np.degrees(np.arctan2(-y,np.hypot(x,z)))/25)
                 # Let the helmet catch up as the fragment comes to rest.
                 # Keep a few degrees of downward tracking inside the visor.
                 land=ramp(frame,196,203)
                 yaw+=land*(min(72,np.degrees(np.arctan2(x,z)))-yaw)
+                alignCore=ramp(frame,189,204)
+                pitch+=alignCore*(np.degrees(np.arctan2(-y,np.hypot(x,z)))-pitch)
+                yaw+=alignCore*(np.degrees(np.arctan2(x,z))-yaw)
                 focus=chest@turn(Y,yaw)@turn(X,pitch)@turn(Z,3)
             head=spin(head,focus,follow_core)
         # Follow the debris down, then hold on the actual breach until
@@ -567,7 +576,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 raw=np.clip(raw,[-83.25,-64.5,-17],[83,46,17])
             smooth=gaussian_filter1d(raw,sigma,axis=0,mode='nearest')
             if key=='look':
-                # Keep the sound cue and the last four frames of pursuit exact.
+                # Use the unsmoothed cue and end of pursuit as fit targets.
                 t=np.arange(len(raw))
                 sharp=ramp(t,105,110)*(1-ramp(t,114,119))+ramp(t,166,175)*(1-ramp(t,181,187))
                 smooth+=(raw-smooth)*sharp[:,None]
@@ -593,7 +602,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                     [ .668,1.934,-.021],[-.478,1.328,-.241],
                     [-.376, .289,-.126],[ .031,-.051, .008]]
                 # Ease the yaw through the crown while the rock crosses
-                # above the helmet, leaving the impact pose unchanged.
+                # above the helmet, before fitting the impact transition.
                 keys=[153, 157, 160, 163, 166, 169, 172, 175, 178, 179]
                 adjust=CubicSpline(keys,[
                     [0, 0, 0],
@@ -615,6 +624,17 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 D=np.diff(np.eye(len(recovery)),3,axis=0)
                 penalty=32.*D.T@D
                 recovery[free]-=np.linalg.solve((np.eye(len(recovery))+penalty)[free,free],(penalty@recovery)[free])
+                # Feather the catch across impact instead of pinning the
+                # incoming and outgoing slopes to different timing curves.
+                # Lead with yaw on approach, then begin dropping the chin.
+                smooth[153:168,0]+=1.15*np.cos(np.arange(-7,8)*np.pi/16)**2
+                smooth[165:180,1]+=1.12*np.cos(np.arange(-7,8)*np.pi/16)**2
+                span=smooth[167:215]
+                D=np.diff(np.eye(len(span)),3,axis=0)
+                penalty=36.*D.T@D
+                fidelity=np.eye(len(span))
+                fidelity[181-167,181-167]=14
+                span[free]-=np.linalg.solve((fidelity+penalty)[free,free],(penalty@span)[free])
             targets[key]=smooth
         return motion(suit,names,parents,joints,bones,weights,targets)
     # Carry the glove through release as one articulated unit. Smooth
@@ -659,8 +679,8 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             chest=pose[idx('Spine2'),:3,:3]
             t=f-lag
             raise_arm=ramp(t,182,196)
-            drop=ramp(t,219,261)
-            hang=ramp(t,242,275)
+            drop=ramp(t,232,276)
+            hang=ramp(t,254,282)
             fold=ramp(t,309,332)
             sway=np.sin((t-240)*.17)*np.exp(-max(t-240,0)/22)*drop
             settle_arm=drop*(1-fold)
@@ -675,7 +695,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             if f>226:
                 front=unit(np.cross(chest@X,Y))
                 fold=ramp(f,303,334)
-                relax=ramp(f,236,269)
+                relax=ramp(f,249,280)
                 drive=accel[f]*ramp(f,226,245)
                 drive-=Y*(drive@Y)
                 for _ in range(4):
