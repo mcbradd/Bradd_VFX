@@ -721,8 +721,9 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # the free arm swing while letting the wrist roll lag behind.
         # The three fixed poses at each end protect the hold and recovery.
         times=np.arange(release-2,72)
-        lead=(0.25 if side=='Left' else 3.5)
-        sample=times+lead*ramp(times,release,47)*(1-ramp(times,49,69))
+        # Hold the brace while the glass hand starts moving, then catch up.
+        lead,start,peak,fall=(3.,41,52,52) if sign>0 else (3.5,release,47,49)
+        sample=times+lead*ramp(times,start,peak)*(1-ramp(times,fall,69))
         axes=[arm,fore,wrist]
         track=result[times[:,None],axes,:3,:3]
         swing=CubicSpline(times,track[:,:2])(sample)
@@ -770,7 +771,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # Peel outward around the shoulder before the bent elbows pass
         # the rigid chest ports. Each cuff crests separately. The quintic
         # envelope joins the contact and swing with zero speed and acceleration.
-        crest,end,angles=(45,58,[-5,12,15]) if sign>0 else (46.5,62,[-1.5,-6,-22])
+        crest,end,angles=(45,58,[-5,12.5,15.5]) if sign>0 else (46.5,62,[-1.5,-6,-22])
         for f in range(release+1,end):
             pose=result[f]
             phase=min((f-release)/(crest-release),(end-f)/(end-crest))
@@ -791,6 +792,30 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             pose[glove]=matrix(lowerPeel,elbow,joint)@pose[glove]
             sleeveRot=spin(pose[arm,:3,:3],pose[fore,:3,:3],.49)
             pose[sleeve]=matrix(sleeveRot,elbow,joints[sleeve])
+        if side=='Left':
+            # Smooth the combined swing and clearance arc after the cuff
+            # has peeled away. Preserve the planted samples, bone lengths
+            # and all local finger articulation when rebuilding the chain.
+            window=result[release-2:72]
+            rotations=window[:,[arm,fore,wrist],:3,:3].copy()
+            filtered=rotations.reshape(len(window),-1)
+            # Penalize isolated spikes more heavily than distributed motion.
+            original=filtered.copy()
+            for iteration in range(7):
+                third=diff@filtered
+                accent=1.+np.sum(third*third,axis=1)/.00025
+                cost=16.*diff.T@(accent[:,None]*diff)
+                residual=filtered-original+cost@filtered
+                filtered[free]-=.55*np.linalg.solve((np.eye(len(window))+cost)[free,free],residual[free])
+            u,_,v=np.linalg.svd(filtered.reshape(rotations.shape))
+            for pose,(upper,lower,palmRot) in zip(window[free],(u@v)[free]):
+                pivot=transform(pose[arm],joints[arm])
+                elbow=pivot+upper@(joints[fore]-joints[arm])
+                dest=elbow+lower@(joints[wrist]-joints[fore])
+                pose[arm]=matrix(upper,pivot,joints[arm])
+                pose[fore]=matrix(lower,elbow,joints[fore])
+                pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
+                pose[glove]=matrix(palmRot@pose[wrist,:3,:3].T,dest,transform(pose[wrist],joints[wrist]))@pose[glove]
     # Keep the two rigid fittings and each hose pivot fixed. Dampen
     # the rapid change of tangent in the middle of the flexible run.
     for k in range(2,7):

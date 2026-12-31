@@ -350,8 +350,14 @@ Run the Tripo validator against the supplied low-poly file. It now measures flex
 |---|---:|---:|
 | Left knee | 20.01–82.26 | 3.96° |
 | Right knee | 23.81–81.84 | 3.42° |
-| Left elbow | 18.69–81.35 | 4.59° |
+| Left elbow | 18.69–78.25 | 4.96° |
 | Right elbow | 20.98–99.03 | 6.02° |
 | Head relative to upper chest | up to 86.87 | 9.37° |
 
 The sharpest turn is 177–178. Review it in motion with the projectile visible. All six measured boot holds had zero sole displacement. Deliberate steps peak at 45, 62, 79 and 94. The largest fingertip gap across the holds was 0.572 mm. The camera follows a cubic spline over the opening and flight apex. Keep these lens changes independent of the hand targets, joint solves and fracture clock.
+
+### Bracing arm follow-through
+
+Compare exposures 42, 46, 49 and 52 with the installation clip at 24 fps. At 42 the glass wrist has dropped 242 mm while the bracing wrist has dropped 97 mm from their respective latch positions. The left wrist reaches a 347 mm drop by 49, previously 308 mm. Its fingers stay fixed through 36. Inspect both the orbit along the jamb and the side view for cuff clearance.
+
+The free swing accelerates after the initial peel. A second smoothing pass on the left arm includes the outward clearance arc. Weight large third differences in the rotation matrices more heavily, pin the three end samples on either side, project back onto rotations and reconstruct the links from the shoulder. The test in stance.py measures third differences of exported joint positions in mm per frame cubed. Compared with 2b1fcea the wrist peak fell from 4.48 to 4.35 and the elbow peak from 4.74 to 4.38 over frames 30–71. Regenerate the pose stream, GLB, Blender source, packed geometry and ash cache together.
