@@ -82,9 +82,11 @@ The [flight solve](../studies/ashfall/flight-world.js) uses a fictional low-grav
 
 ### Following the fireball
 
-The first audio attack is at frame 111 (4.625 s). Tuck the chin for three frames and let a smaller shrug follow. The target starts almost directly behind the astronaut. Limit the helmet to an over-the-shoulder turn. Share a small part of the rotation down the spine and raise the chest briefly as the rock crosses overhead. Unwind the yaw smoothly through the zenith. Sample the same 3D flight used by the renderer, solving twice for the moving eye offset. Return to the damage inspection by 193.
+The first audio attack is at frame 111 (4.625 s). The chin tucks over three frames before the shoulder turn. The broad weight transfer in the original blocking competed with the look. Blend toward the frame 110 stance during flight and solve the knees to the existing ankles. The spine carries progressively more rotation toward the shoulders. Release the constraint from impact through frame 197 so the suit can recoil. The helmet follows the rendered flight with two iterations for the moving eye position. Ease the turn across the crown toward the window to avoid an azimuth flip.
 
-[Check the exported matrices](../tools/ashfall/check-gaze.mjs) with an optional previous take.bin. Compared with 782c205, all 13 lower-body transforms including hips, knees and boots match exactly across 361 frames. The rest of the rig matches through 110 and from 193. From the estimated eye, the helmet axis is 51° off the stone at 127, 34° at 150, 30° at 166, 7.1° at 176 and 1.3° at 181. The early turn suggests the rest of the gaze behind opaque glass. There are no visible eye controls. Inspect the breathing line over the pack and the compressed collar from both shoulders. For a fixed view of the stance and a side view of the turn, play frames 96–198 at yaw 0.56 and 1.62 radians, pitch 0.03. Compare 110, 113, 127, 166, 176 and 181. Check the shoulder light and reflected glow in motion.
+[Check the pose stream](../tools/ashfall/check-gaze.mjs) against an optional earlier take.bin. All six boot and toe transforms match 427438a across all 361 frames. The full pose matches through 110 and from 197. The check uses the GLB bind pivots to measure translation. From 110 through 181 the hips move at most 10.2 mm and turn 2.1° or less. The chest turns up to 26°.
+
+The vent starts nearly behind the suit. An over-the-shoulder look implies eye movement behind the opaque glass. The helmet axis is 52.2° from the stone at 127, 43.8° at 140, 38.0° at 150, 25.8° at 166, 3.6° at 176 and 0.3° at contact. Holding the torso back increases the early offset. The visor tracks the overhead crossing and descent more closely. Watch frames 96–198 at yaw 0.56 and 1.62 radians, pitch 0.03, to see the stance and check the breathing hose over the pack.
 
 ### Seating the gloves
 
@@ -102,11 +104,11 @@ The [molten impact](ashfall-impact.md) couples the wake to the flight path. The 
 
 ## Validation
 
-All 361 GLB samples agree with browser skin matrices to 0.00000027 maximum element error. Blender reopened the packed textures and matched all 15,466 vertices within 0.00241 mm on all 361 poses. The peak occurred at frame 88. Closest glove points during the holds measured 0.395 to 0.517 mm on the left and 0.367 to 0.675 mm on the right. The 99th percentile of maximum triangle edge extension was 15.68 mm. The largest extension was 48.26 mm. Tight folds can still compress or stretch.
+All 361 GLB samples agree with browser skin matrices to 0.00000027 maximum element error. Blender reopened the packed textures and matched all 15,466 vertices within 0.00241 mm on all 361 poses. The peak occurred at frame 88. Closest glove points during the holds measured 0.395 to 0.517 mm on the left and 0.367 to 0.675 mm on the right. The 99th percentile of maximum triangle edge extension was 15.75 mm. The largest extension was 48.59 mm. Tight folds can still compress or stretch.
 
-The touch at 181 was the only pane contact in 969 trajectory samples. The intact flight sphere cleared the skinned astronaut by at least 654 mm at the sampled poses, with the closest approach at 176. The [GLB validation](../tools/ashfall/tripo/validate.py) tested bounding spheres for the ten shards against the 15,466 animated vertices at each frame from 181 through 360. The smallest clearance was 229 mm at 205. These checks exclude spray and glass. The [flight check](../tools/ashfall/check-flight.mjs) also measures rigid motion and ground clearance on the actual fragment geometry.
+The touch at 181 was the only pane contact in 969 trajectory samples. The intact flight sphere cleared the skinned astronaut by at least 697 mm at the sampled poses, with the closest approach at 176. The [GLB validation](../tools/ashfall/tripo/validate.py) tested bounding spheres for the ten shards against the 15,466 animated vertices at each frame from 181 through 360. The smallest clearance was 229 mm at 205. These checks exclude spray and glass. The [flight check](../tools/ashfall/check-flight.mjs) also measures rigid motion and ground clearance on the actual fragment geometry.
 
-The final capture includes 40 alternate views, four diagnostic modes at eight timestamps, four manual launches and seek repeats. The camera sweep passed 3,317,229 samples against the terrain and habitat proxies. Chrome 159 on an RTX 4090 at 1280 × 704 measured 2.4 ms median, 4.8 ms p95 and 47.2 ms maximum synchronous drawing time during the full capture. One sample exceeded a 24 fps frame interval during parallel checks. These measurements exclude presentation and do not establish phone or tablet performance.
+The final capture includes 40 alternate views, four diagnostic modes at eight timestamps, four manual launches and seek repeats. The camera sweep passed 3,317,229 samples against the terrain and habitat proxies. Chrome 159 on an RTX 4090 at 1280 × 704 measured 2.3 ms median, 5.2 ms p95 and 12.2 ms maximum synchronous drawing time during the full capture. These measurements exclude presentation and do not establish phone or tablet performance.
 
 ## Camera registration
 
@@ -135,7 +137,9 @@ At the close angle, check the amber line on the near carriage against the narrow
 
 The [basalt](../studies/ashfall/ground.js) catches grazing light along its raised contours. Heat falls off across the dark facets with distance from the molten bed. The western saddle and suspended ash start in low orange light which fades during the withdrawal. Inspect both banks in orbit. Raising the intensity of the entire bed widened the flow and obscured the darker plates.
 
-## Comparison
+## Comparison before the stance revision
+
+The following full-frame breakdown records build 427438a. The new stance retains the four event timings at 21, 111, 181 and 331. Fracture differences in the new capture measure 77,527, 78,554, 77,669 and 78,157 pixels at 181–184. The glove and settled opening still miss the 8% target.
 
 The [storm pass](ashfall-air.md#powder-visibility-and-charge) gives the volcano a history of older flow fronts and repeated cuts. Wind shelters trap powder behind rock and machine details. These changes deliberately depart from the guide. Compared with 4348ccb, mean full-frame RGB error fell from 9.24% to 9.03%, structural loss from 51.87% to 51.32% and motion error from 3.97% to 3.90%. [Light through the saddle](ashfall-horizon.md#light-through-the-saddle) improved the western landscape. The astronaut region rose from 11.09% to 11.15% RGB error and the projectile region from 10.88% to 11.06%. These masks cover more than the individual objects. The pose stream and flight path are unchanged. The original 8% target remains unmet.
 

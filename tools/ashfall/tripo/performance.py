@@ -61,8 +61,19 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
     frames=[]
     for frame in range(361):
         out=np.tile(np.eye(4),(len(names),1,1))
-        def pos(name):return take[name][frame,:,3].astype(float)
-        def rot(name):return take[name][frame,:,:3].astype(float)
+        # The blocking already carries a broad weight transfer and arm
+        # swing. Settle on the last pre-cue pose before distributing the
+        # look. Release that constraint only after the glass gives way.
+        quiet=ramp(frame,110,114)*(1-ramp(frame,181,197))
+        def pos(name):
+            v=take[name][frame,:,3].astype(float)
+            if not quiet or name.startswith('foot'):return v
+            return v+(.93 if name=='hips' else .81)*quiet*(take[name][110,:,3]-v)
+        def rot(name):
+            r=take[name][frame,:,:3].astype(float)
+            if not quiet or name.startswith('foot') or name=='head':return r
+            return spin(r,take[name][110,:,:3].astype(float),quiet*(.93 if name in
+                        ('hips','waist','chest','thighL','thighR','shinL','shinR') else .81))
         def put(name,r,p):out[idx(name)]=matrix(r,p,loc(name))
         def move(name):return out[idx(name)]
         def point(parent,name):return transform(move(parent),loc(name))
@@ -78,17 +89,17 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         lean=wave(189,221,242,279)+.87*ramp(frame,294,319)
         put('Hips',rot('hips'),pos('hips')+[14*brace+31*lean,13-11*brace+8*lean,0])
         # The eruption's first attack is in exposure 111. A fast tuck
-        # precedes the turn. Leave the root and both leg chains untouched.
+        # precedes the turn. Solve the knees from the held pelvis to the original boot contacts.
         tuck=wave(110,112.8,113,119)
         recoil=wave(110.8,114,114,121)
-        follow=wave(114,131,159,175)
-        settle=wave(119,137,154,177)
+        follow=wave(114,128,158,175)
+        settle=wave(118,133,156,176)
         load=wave(114,132,163,178)
         hip=rot('hips')
-        put('Spine',spin(hip,rot('waist'),.55)@turn(Y,1.3*settle),point('Hips','Spine'))
-        put('Spine1',rot('waist')@turn(Y,7.2*settle),point('Spine','Spine1'))
+        put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle),point('Hips','Spine'))
+        put('Spine1',rot('waist')@turn(Y,10.5*settle),point('Spine','Spine1'))
         chest=rot('chest')@turn(X,-2.2*gasp+.14*breath)
-        chest=chest@turn(Y,18.4*follow)@turn(X,2.1*recoil-2.6*load-8.2*wave(155,166,169,177))@turn(Z,-2.1*load)
+        chest=chest@turn(Y,24*follow)@turn(X,2.1*recoil-6.1*load-7.2*wave(155,166,169,177))@turn(Z,-2.1*load)
         put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*11*hold+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
@@ -117,7 +128,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         acquire=wave(113,127,182,193)
         head=head@turn(X,13.8*tuck)@turn(Z,-4.1*tuck)
         if acquire:
-            target=min(181,frame+.65*wave(160,170,175,180))
+            target=min(181,frame+.45*wave(160,170,174,180))
             i=int(target)
             rock=clast[i]+(target-i)*(clast[i+1]-clast[i])
             pivot=point('Spine2','Neck')
@@ -127,10 +138,14 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                 elev=np.degrees(np.arctan2(y,np.hypot(x,z)))
                 # Transfer the turn into chin lift well before the
                 # object crosses the crown. Unwind onto the impact.
-                sweep=ramp(frame,158,176)
-                yaw=(1-sweep)*min(83,az%360)+sweep*ramp(frame,171,175)*np.clip(az,-8,8)
-                pitch=58*np.tanh(elev/60)+2.4*load+7*wave(149,168,173,178)
-                bank=7.5*load+4*wave(158,165,169,175)
+                sweep=ramp(frame,157,178)
+                # Bridge the singularity toward the known window side.
+                # Reacquire its actual azimuth once the rock clears the crown.
+                catch=ramp(frame,170,177)
+                exitYaw=-23+catch*(np.clip(az,-32,32)+23)
+                yaw=(1-sweep)*min(84,az%360)+sweep*exitYaw
+                pitch=61*np.tanh(elev/59)+2.6*load+7*wave(149,168,171,179)
+                bank=6.5*load-5*wave(157,166,167,178)
                 return chest@turn(Y,yaw)@turn(X,-pitch)@turn(Z,bank)
             looking=gaze(pivot+chest@(Y*150))
             for _ in range(2):
@@ -179,7 +194,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             for key in ['ToeBase','Toe_End']:out[k(key)]=out[k('Foot')]
             # The two hands release separately. Shoulder movement follows
             # the reach rather than lengthening the forearm to reach glass.
-            clav=rot(prefix+'clavicle')@turn(Z,s*(5.8-.9*s)*recoil)@turn(Y,4*follow)
+            clav=rot(prefix+'clavicle')@turn(Z,s*(5.8-.9*s)*recoil)@turn(Y,8*follow)
             a=point('Spine2',side+'Shoulder')
             place('Shoulder',clav,a)
             base=transform(out[k('Shoulder')],p('Arm'))
