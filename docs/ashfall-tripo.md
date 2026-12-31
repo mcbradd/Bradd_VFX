@@ -2,6 +2,22 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Step back from the glass
+
+Review frames 37–100 at half speed from the rear and in profile. The right boot stays down through the first left step. Inspect the next two transfers at 69–70 and 86–87 where abrupt changes in the old knee and ankle paths were most apparent. The lower body alone changes from b91943e. Sole contacts, upper-body performance, latch and flight timing stay fixed.
+
+The swing table in performance.py stores fitted ankle offsets in millimetres. Fit only samples strictly between consecutive contacts. Minimize third differences in the ankle and solved knee positions, plus peak changes in knee flexion. Use the supplied leg lengths and the foot-relative knee pole. Preserve positive tread clearance and one apex per step. Fit heading and tread roll independently by penalizing third differences with the neighboring planted poses fixed. Run footprints.py after the rig build to update stage-space.js. Refresh the wind bake so displaced dust follows the new boot positions. The final right step now has 4 mm of additional lift before applying the fitted offsets.
+
+Run stance.py with the previous take.bin as its optional argument for comparison. Values below use the 24 Hz sample interval. Rotation jerk is the magnitude of the second difference of consecutive world rotation vectors in degrees per frame cubed.
+
+| Peak measure | Left before | Left now | Right before | Right now |
+| --- | ---: | ---: | ---: | ---: |
+| Knee flexion second difference (degrees/frame²) | 2.14 | 1.66 | 2.35 | 1.65 |
+| Ankle jerk (mm/frame³) | 8.43 | 6.81 | 6.71 | 5.87 |
+| Boot rotation jerk (degrees/frame³) | 0.70 | 0.52 | 1.14 | 0.79 |
+
+The maximum single right knee bend step increased from 3.39 to 3.42 degrees. Peak boot rotation speeds rose from 3.86 to 3.89 and 5.79 to 5.88 degrees per frame. Both had lower peak acceleration and jerk. validate.py measured zero planted displacement on all six holds. The four sole clearances peaked at 36.4, 32.3, 31.4 and 31.8 mm in time order. The test samples the weighted soles at frame times. It does not establish continuous collision clearance between exposures.
+
 ## Window lift and bracing elbow
 
 Compare frames 0, 10, 18, 23, 26 and 36 with 086b443 in the film camera and around the jamb. The near hand grips 55 mm lower on the rail. The high hand still presses the glass. The approach starts 335 mm down and 158 mm out at 11 degrees. Leave the seat and two latch timings unchanged. Rotate the near elbow around the shoulder-to-wrist axis by eight degrees and ease that correction out on frames 33–48. Rebuild the wind field after changing either arm.

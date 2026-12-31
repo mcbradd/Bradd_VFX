@@ -80,7 +80,7 @@ def evaluate(path):
     from scipy.spatial.transform import Rotation
     # Elbow flexion alone misses axial roll. Compare angular velocity
     # vectors in a common world basis so a direction reversal counts too.
-    for name in ('LeftArm','RightArm','LeftForeArm','RightForeArm','Head','Neck'):
+    for name in ('LeftArm','RightArm','LeftForeArm','RightForeArm','Head','Neck','LeftFoot','RightFoot'):
         r=Rotation.from_matrix(matrices[:,names.index(name),:3,:3].astype(float))
         v=(r[1:]*r[:-1].inv()).as_rotvec(degrees=True)
         metrics[name+'Motion']={key:float(np.linalg.norm(np.diff(v,n=i,axis=0),axis=1).max())
@@ -117,9 +117,12 @@ if __name__=='__main__':
         assert m['last_moving_frame']<=100
         assert report[side+'LiftJerk'] < 1.2,side
         knee=report[side+'Knee']
-        assert knee['peak_step']<4.8 and knee['peak_change']<2.6,(side,knee)
-        assert report[side+'KneeJerk'] < (9.6 if side=='Left' else 6.1),side
-        assert report[side+'AnkleJerk'] < (8.7 if side=='Left' else 7),side
+        assert knee['peak_step']<4.1 and knee['peak_change']<1.8,(side,knee)
+        assert report[side+'KneeJerk'] < (8.5 if side=='Left' else 5.9),side
+        assert report[side+'AnkleJerk'] < (7.1 if side=='Left' else 6.2),side
+        # Include the two stationary samples either side of each swing.
+        # A steady ankle position can still conceal a snap in the sole.
+        assert report[side+'FootMotion']['jerk']<(.6 if side=='Left' else .9),side
         assert report[side+'Wrist']['max_deg']<70
         assert report[side+'Release']['max_deg']<55
         assert report[side+'GloveStep']<11

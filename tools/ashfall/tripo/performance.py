@@ -83,36 +83,49 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
     # intermediate footholds stay beneath the pelvis during the retreat.
     # Millimetre offsets in bind space for the airborne exposures only.
     # Fit ankle travel and two-link knee travel together against peak
-    # acceleration and jerk, retaining the original roll and pole targets.
+    # acceleration and jerk, keeping the original pole targets.
     swing={
         37:[
-            (-0.55, 0.03, 0.89),(-2.0, -0.57, 3.01),(-2.47, -1.68, 4.04),
-            (-1.7, -3.01, 3.42),(-0.5, -3.28, 1.74),(0.44, -2.62, 0.14),
-            (1.04, -2.26, -0.8),(1.17, -3.22, -0.6),(1.33, -5.17, -0.3),
-            (1.94, -6.12, -1.39),(2.89, -5.03, -3.64),(3.54, -3.15, -5.55),
-            (3.33, -1.56, -5.75),(2.21, -0.22, -4.16),(0.59, 0.23, -1.18),
+            (-0.851, 0.212, 1.196),(-2.804, -0.879, 4.375),(-3.538, -2.282, 5.9),
+            (-3.0, -3.671, 5.675),(-1.644, -4.89, 4.479),(0.111, -6.324, 3.034),
+            (1.722, -7.84, 1.698),(2.89, -9.214, 0.23),(3.731, -10.076, -1.792),
+            (4.457, -10.113, -4.205),(5.209, -8.216, -6.879),(5.619, -4.668, -9.026),
+            (5.187, -0.691, -9.534),(3.418, 1.516, -6.946),(1.001, 1.222, -2.309),
         ],
         54:[
-            (-0.53, 0.03, 1.07),(-1.94, -0.44, 3.65),(-2.58, -1.32, 4.47),
-            (-2.07, -2.43, 3.22),(-1.16, -3.57, 0.98),(-0.54, -4.11, -0.61),
-            (-0.65, -3.99, -0.46),(-0.68, -4.17, -0.06),(0.6, -4.5, -0.99),
-            (1.98, -4.65, -2.78),(3.23, -4.11, -4.46),(3.82, -2.98, -4.97),
-            (2.97, -1.64, -3.63),(0.83, -0.34, -1.02),
+            (-0.967, 0.298, 1.969),(-3.635, 0.019, 6.902),(-5.638, -1.254, 9.654),
+            (-6.039, -3.162, 9.373),(-5.221, -4.933, 7.109),(-3.738, -6.017, 3.938),
+            (-1.864, -6.624, 0.529),(0.536, -7.027, -2.883),(3.127, -6.952, -6.162),
+            (5.226, -6.242, -8.831),(6.431, -4.882, -10.229),(6.328, -3.23, -9.715),
+            (4.502, -1.726, -6.762),(1.279, -0.324, -1.845),
         ],
         70:[
-            (-0.66, 0.23, 1.2),(-2.08, -0.08, 4.32),(-2.28, -1.05, 5.38),
-            (-1.12, -2.47, 4.02),(0.37, -3.43, 1.51),(1.03, -2.82, -0.31),
-            (0.82, -1.95, -0.47),(0.47, -1.59, 0.1),(0.67, -1.97, 0.24),
-            (1.12, -3.48, -1.0),(1.91, -4.52, -3.5),(2.68, -4.21, -6.13),
-            (2.72, -2.94, -7.18),(1.79, -1.17, -5.55),(0.29, -0.09, -1.6),
+            (-1.636, 0.916, 2.951),(-5.175, 0.237, 10.922),(-7.293, -2.334, 17.472),
+            (-6.189, -6.214, 19.484),(-2.72, -10.199, 18.059),(1.812, -13.145, 14.345),
+            (6.097, -15.107, 9.062),(8.643, -15.606, 2.37),(9.286, -14.58, -5.182),
+            (8.997, -12.411, -12.341),(8.539, -9.161, -17.779),(7.844, -4.932, -20.525),
+            (6.28, -0.881, -19.281),(3.543, 0.999, -12.363),(0.865, 0.781, -3.577),
         ],
         87:[
-            (-0.01, -0.46, 1.0),(-0.13, -1.79, 3.35),(0.39, -3.97, 4.27),
-            (0.36, -5.92, 3.45),(-0.12, -6.55, 1.93),(-0.31, -5.98, 0.43),
-            (-0.06, -5.46, -0.86),(-0.3, -5.31, -2.05),(-0.32, -4.75, -3.31),
-            (0.38, -3.59, -3.92),(0.72, -2.13, -3.17),(0.34, -0.63, -0.93),
+            (1.34, -0.441, 1.081),(0.27, -2.761, 5.902),(-1.446, -6.518, 10.412),
+            (-1.863, -10.37, 11.385),(-2.531, -12.631, 9.376),(-3.745, -12.789, 5.647),
+            (-3.807, -11.722, 0.503),(-2.656, -9.43, -4.751),(-1.012, -6.534, -8.229),
+            (0.505, -3.912, -8.573),(1.321, -1.923, -5.992),(0.59, -0.508, -1.824),
         ],
     }
+    # Fit yaw and tread roll through each step. Two additional planted
+    # samples at each end include lift-off and touchdown in the penalty.
+    # Solve only for airborne poses so the sole cannot skate on contact.
+    def boot_curve(length):
+        t=ramp(np.arange(-2,length+3),0,length)
+        keys=np.column_stack([t,4*t*(1-t)*(13-20*t)])
+        d=np.diff(np.eye(len(t)),3,axis=0)
+        free=slice(3,-3)
+        for column,strength in enumerate((600.,42.)):
+            penalty=strength*d.T@d
+            keys[free,column]-=np.linalg.solve((np.eye(len(t))+penalty)[free,free],(penalty@keys[:,column])[free])
+        return keys[2:-2]
+    boot_curves={n:boot_curve(n) for n in (13,15,16)}
     def footfall(prefix,f):
         # Split the retreat between the strides so the rear knee
         # stays loaded while the other boot takes his weight.
@@ -130,14 +143,17 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         p=first*(1-a)+np.array(via)*(a-b)+last*b
         if lift<f<land:p+=swing[lift][f-lift-1]
         if depart<f<stop:p+=swing[depart][f-depart-1]
-        # Allow less lift on the shorter closing steps. The toe
-        # clears the deck with less knee travel as his weight settles.
+        # Give the final right toe four extra millimetres at mid-swing
+        # to clear the deck as the pelvis settles.
         arc=4*(a*(1-a)+b*(1-b))
-        height=(51 if prefix=='L' else 45)*arc*(.87+.13*arc)
-        # Ease the heel clear, let the toe trail through the swing,
-        # then present the tread for landing. Both endpoints remain flat.
-        phase=a if f<depart else b
-        roll=4*phase*(1-phase)*(13-20*phase)
+        lift_mm=51 if prefix=='L' else (45 if f<depart else 49)
+        height=lift_mm*arc*(.87+.13*arc)
+        if f<=land:
+            a,roll=boot_curves[land-lift][f-lift]
+        elif f>=depart:
+            b,roll=boot_curves[stop-depart][f-depart]
+        else:
+            roll=0.
         return p+Y*height,spin(r0,r1,.32*a+.68*b)@turn(X,roll)
     # Move off the working boot and settle between the two new contacts.
     # Settle into each contact, rising gently as the trailing boot
