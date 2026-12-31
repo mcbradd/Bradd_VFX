@@ -5,9 +5,17 @@ const vector = values => 'vec3('+values.join(',')+')';
 
 // The mesh lives in units of the intact core radius. Keep the collision
 // path fixed and squeeze the material relative to the contact surfaces.
+export const rind = `
+  // The coherent outer melt erodes on descent. The last of it
+  // collapses against the pane in the two frames before fracture.
+  float moltenRind(float f) {
+    return 1.-.37*smoothstep(165.,179.,f)-.63*smoothstep(179.,181.,f);
+  }
+`;
+
 export const clastVertex = `
       vec3 paneNormal = normalize(${vector(planeNormal)});
-      float rind = (1.-smoothstep(160.,181.,time));
+      float rind = moltenRind(time);
       vec3 lumps = textureLod(turbulence,sphere*.56,0.).rgb-.5;
       p *= (1.+(.20+.19*(1.-smoothstep(112.,129.,time)))*rind)*(1.+.37*(.29*lumps.r+.16*lumps.b)+.08*rind*chips.r);
       p += rotation*lumps*.035;

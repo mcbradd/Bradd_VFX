@@ -1,8 +1,9 @@
 import {createColumn} from './column.js?v=64510';
-import {clastVertex,clastSurface} from './clast.js?v=64508';
+import {rind,clastVertex,clastSurface} from './clast.js?v=64511';
 import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
 
 const vertex = `
+${rind}
 layout(location=0) in vec3 sphere;
 layout(location=1) in vec4 location;
 layout(location=2) in vec4 shape;
@@ -58,6 +59,7 @@ void main() {
 `;
 
 const fragment = `
+${rind}
 uniform sampler3D turbulence;
 uniform float time;
 uniform vec2 direction;
@@ -189,7 +191,7 @@ void main() {
       c+=vec3(.67,.117,.034)*speed*smoothstep(.66,.87,streak)*smoothstep(.05,.71,crest);
       c+=vec3(.42,.14,.018)*crest*(.24+.98*streak)*speed;
       float rush=smoothstep(177.,180.,time)*(1.-smoothstep(180.,181.,time));
-      c+=vec3(.71,.26,.018)*rush*smoothstep(.35,.96,dot(direction,local.xy));
+      c+=vec3(.61,.221,.016)*rush*smoothstep(.35,.96,dot(direction,local.xy));
       c+=vec3(.36,.072,.017)*wrap*crest*(1.-smoothstep(183.,206.,time));
       c*=1.-.29*smoothstep(178.,180.,time)*(1.-smoothstep(180.,183.,time))*(1.-crest);
       ${clastSurface}
@@ -207,7 +209,8 @@ void main() {
       p-=dot(p,ray)*ray;
       v-=dot(v,ray)*ray;
       float a=max(dot(v,v),1.e-10), b=dot(p,v);
-      float exitTime=(b+sqrt(max(0.,b*b+a*(clast.w*clast.w-dot(p,p)))))/a;
+      float cover=clast.w*(1.+.20*moltenRind(time));
+      float exitTime=(b+sqrt(max(0.,b*b+a*(cover*cover-dot(p,p)))))/a;
       float remaining=clamp(exitTime,0.,material.x);
       coverage=1./(material.y-remaining);
     }
@@ -493,17 +496,17 @@ function wakeDrift(f) {
 // Relative radius of the incandescent pocket as it contracts, flares
 // on descent and disperses on contact. Keys are at 24 Hz.
 const nozzle = [
-  [111,1.000],[120,0.949],[121,1.044],[122,1.417],[123,1.377],[124,1.249],
-  [125,1.069],[126,1.069],[127,1.164],[128,1.105],[129,1.170],[130,1.127],
-  [131,1.077],[132,1.253],[133,1.128],[134,1.132],[135,1.107],[136,1.170],
-  [137,1.292],[138,1.066],[139,1.139],[140,1.330],[141,1.473],[142,1.340],
-  [143,1.644],[144,1.676],[145,1.544],[146,1.675],[147,1.547],[148,1.602],
-  [149,1.484],[150,1.478],[151,1.506],[152,1.361],[153,1.290],[154,1.414],
-  [155,1.430],[156,1.603],[157,1.903],[158,1.920],[159,1.719],[160,1.279],
-  [161,1.264],[162,1.409],[163,1.607],[164,1.592],[165,1.401],[166,1.490],
-  [167,1.549],[168,1.481],[169,1.397],[170,1.256],[171,1.075],[172,1.011],
-  [173,1.187],[174,1.243],[175,1.146],[176,1.147],[177,1.179],[178,1.157],
-  [179,0.814],[180,0.694]
+  [111,1.000],[120,0.957],[121,1.047],[122,1.445],[123,1.350],[124,1.256],
+  [125,1.083],[126,1.122],[127,1.224],[128,1.178],[129,1.210],[130,1.226],
+  [131,1.109],[132,1.227],[133,1.171],[134,1.193],[135,1.118],[136,1.156],
+  [137,1.330],[138,1.110],[139,1.142],[140,1.399],[141,1.586],[142,1.500],
+  [143,1.616],[144,1.644],[145,1.549],[146,1.643],[147,1.535],[148,1.625],
+  [149,1.487],[150,1.463],[151,1.518],[152,1.430],[153,1.305],[154,1.403],
+  [155,1.371],[156,1.623],[157,1.885],[158,1.896],[159,1.731],[160,1.378],
+  [161,1.355],[162,1.475],[163,1.704],[164,1.738],[165,1.513],[166,1.849],
+  [167,1.773],[168,1.740],[169,1.722],[170,1.567],[171,1.388],[172,1.141],
+  [173,1.325],[174,1.380],[175,1.299],[176,1.272],[177,1.294],[178,1.213],
+  [179,0.710],[180,0.526]
 ];
 function worldTrail(f,s,geometry,volumes) {
   const random=randomSequence(733);
@@ -842,14 +845,15 @@ export async function createMeteor(api) {
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,instances);
     gl.enable(gl.CULL_FACE);
-    // Integrate the descending rock over a 90-degree shutter. The positions
+    // Integrate the descending rock as the shutter closes from 90 to 60 degrees. The positions
     // and angular motion are in stage space, so foreshortening and occlusion
     // follow the same camera as the rest of the take. The impact is a single
     // hard contact and the inspection passes keep their exact geometry.
     const shutter=f>=160 && f<181 && (s.pass===0 || s.pass===3);
     let foreground=volumes;
     if(shutter) {
-      const count=11, dt=.25/count;
+      const closing=Math.max(0,Math.min(1,(f-170)/8));
+      const count=11, dt=(90-30*closing*closing*(3-2*closing))/(360*count);
       const past=flightPoint(s.anchor,f-1);
       const step=b.map((v,i)=>(v-past[i])*.5*dt);
       gl.uniform3fv(shutterStep,step);

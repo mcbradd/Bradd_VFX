@@ -27,14 +27,24 @@ const approachKeys=[
   [50,.149,-.009,-.007,.042,-.003],[67,.178,-.015,.088,.022,.007],
   [83,.233,.019,.183,-.003,.025],[91,.208,.02,.217,-.009,.024],
   [101,.101,.013,.06,-.002,.018],[108,0,0,0,0,0]]
-function approachOffset(f){
-  const i=Math.max(1,approachKeys.findIndex(row=>row[0]>=f))
-  const a=approachKeys[i-1],b=approachKeys[i],dt=b[0]-a[0]
+// Pick up the rising clast, then track its descent into the glass.
+// As above, lab metres followed by yaw and pitch in radians.
+const flightKeys=[
+  [111,0,0,0,0,0],[116,-.003,.002,0,-.003,-.001],[122,-.004,.005,0,-.006,-.004],
+  [129,-.006,-.003,0,-.009,.008],[134,-.006,-.007,0,-.008,.007],[140,-.004,-.008,0,-.004,.014],
+  [146,-.003,-.006,0,-.005,.006],[152,-.01,-.004,-.014,-.012,-.001],[156,-.017,0,-.022,-.012,-.01],
+  [161,-.014,.001,-.021,.001,.003],[166,-.049,.022,-.028,0,-.005],[170,-.08,.009,-.035,0,-.002],
+  [173,-.105,.028,-.043,0,0],[175,-.117,.065,-.06,0,0],[178,-.102,.142,-.068,0,0],
+  [180,-.064,.147,-.038,0,0],[183,-.051,.141,-.018,0,0],[187,-.028,.085,-.005,0,0],
+  [192,0,0,0,0,0]]
+function lensOffset(f,keys){
+  const i=Math.max(1,keys.findIndex(row=>row[0]>=f))
+  const a=keys[i-1],b=keys[i],dt=b[0]-a[0]
   const u=(f-a[0])/dt
-  const pre=approachKeys[Math.max(0,i-2)]
-  const post=approachKeys[Math.min(i+1,approachKeys.length-1)]
+  const pre=keys[Math.max(0,i-2)]
+  const post=keys[Math.min(i+1,keys.length-1)]
   return [1,2,3,4,5].map(k=>{
-    const v0=(b[k]-pre[k])/(b[0]-pre[0])
+    const v0=pre===a&&a[0]>0?0:(b[k]-pre[k])/(b[0]-pre[0])
     const v1=post===b?0:(post[k]-a[k])/(post[0]-a[0])
     return mix(a[k],b[k],u*u*(3-2*u))+dt*u*(1-u)*((1-u)*v0-u*v1)
   })
@@ -98,7 +108,7 @@ export function stageSpace(s,p){
       s.anchor[i-1]=mix(a[i],b[i],u*u*(3-2*u))+(b[0]-a[0])*u*(1-u)*((1-u)*v0-u*v1)
     }
   }
-  const correction=s.frame<108?approachOffset(s.frame):null
+  const correction=s.frame<108?lensOffset(s.frame,approachKeys):null
   if(correction)for(let i=0;i<3;i++)s.anchor[i]+=correction[i]
   // Truck along the window reveal and turn back toward the far jamb.
   // Keep a single lens and rigid architecture from the hold into the orbit.
@@ -125,6 +135,8 @@ export function stageSpace(s,p){
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))
   const k=smooth(.024,.48,Math.hypot(yaw,s.pitch))
   // Only the camera can move between the shot and the orbit.
+  const aim=s.frame>111&&s.frame<192?lensOffset(s.frame,flightKeys):null
+  if(aim)for(let i=0;i<3;i++)s.anchor[i]+=(1-k)*aim[i]
   s.inspect=1
   const target=[root[0]-.035,-1.105,root[2]]
   const focus=s.anchor.map((v,i)=>mix(i===2?s.pivot:0,target[i]+v,k))
@@ -156,6 +168,10 @@ export function stageSpace(s,p){
   if(correction){
     s.yaw+=(1-k)*(correction[3]+mix(.158,.140,release)*seat)
     s.pitch+=(1-k)*(correction[4]-mix(.024,.012,release)*seat)
+  }
+  if(aim){
+    s.yaw+=(1-k)*aim[3]
+    s.pitch+=(1-k)*aim[4]
   }
   s.focus=focus
   s.distance=distance

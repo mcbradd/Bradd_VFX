@@ -1,3 +1,4 @@
+import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
 import {createHabitat,habitatSpace,weathering} from './habitat.js?v=64501'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
@@ -89,6 +90,7 @@ const fragment=inputs+weathering+`
 uniform float since;
 uniform sampler2D fractureMap;
 uniform vec3 handContact[13];
+uniform vec4 clast;
 
 // Distance to a rounded row of finger pads in stage metres. Both
 // ends come from the same bone palette that positions the glove.
@@ -390,6 +392,32 @@ void main(){
      rgb+=vec3(.39,.22,.16)*smoothstep(.83,.97,pits)*smoothstep(.72,.9,scuff);
      float wash=1.-smoothstep(139.,162.,uv.x);
      rgb*=1.-.18*wash*smoothstep(341.,510.,uv.y);
+     if(since>=-13.&&since<0.){
+       // The unlit leading face replaces the reflected sky. A rough
+       // surface widens the edge of its return with distance.
+       vec3 toRock=clast.xyz-(world-anchor);
+       float reach=length(toRock);
+       float alongRay=dot(toRock,r);
+       float miss=length(toRock-alongRay*r);
+       float blur=.014+.1*reach;
+       float mirror=1.-smoothstep(clast.w-blur,clast.w+blur,miss);
+       float nearFace=1.-smoothstep(.37,.94,reach);
+       vec3 normal=vec3(.951,0.,-.31);
+       float solidAngle=clast.w*clast.w/(reach*reach);
+       float facing=max(0.,dot(normal,toRock)/reach);
+       float occlusion=solidAngle*facing;
+       // A broad break in the ash layer lights the dusty outer face.
+       vec3 light=normalize(vec3(1.57,-1.31,1.59));
+       float shadowRay=dot(toRock,light);
+       float edgeDistance=length(toRock-shadowRay*light);
+       float penumbra=.016+.14*reach;
+       float shadow=1.-smoothstep(clast.w-penumbra,clast.w+penumbra,edgeDistance);
+       float shade=max(.9*mirror*step(0.,alongRay),.85*occlusion);
+       rgb*=1.-nearFace*max(shade,.94*shadow*step(0.,shadowRay));
+       // Scatter from the incandescent rind, strongest at its limb.
+       float rim=exp(-abs(miss-clast.w)/(.025+.04*reach));
+       rgb+=vec3(.32,.081,.017)*nearFace*(.85*occlusion+.31*rim)*(1.-mirror);
+     }
    }
    if(part==2){
      fracture=cracks(offset,radius,max(.28,footprint*.47));
@@ -438,6 +466,9 @@ void main(){
      float splinterLight=smoothstep(.39,.84,splinter)*(.42+.58*tilt);
      float chippedRim=exp(-distanceToLip*.39);
      rgb+=vec3(.62,.58,.54)*(fracture*(.71+.38*tilt)+.31*frost+.08*crush);
+     // Brief reflection of the exposed core on newly cleaved faces.
+     float flash=(1.-smoothstep(0.,1.,since))*fracture*(.43+.86*tilt);
+     rgb+=vec3(1.,.88,.73)*0.48*flash;
      rgb+=vec3(.35,.28,.22)*chippedRim*splinterLight;
      float glint=pow(max(0.,dot(r,normalize(vec3(.8,-.32,-.5)))),4.);
      float scatter=hash(vec3(floor(uv*vec2(.95,.77)),6.));
@@ -981,7 +1012,7 @@ void main(){
  bool dust=id>146.;
  grit=dust?1.:0.;
  float t=(since+.65)/24.-.115*pow(hash(id+46.),2.);
- // The near cone peels off the front of the glass as the clast rebounds.
+ // The near cone peels off the front of the glass as the solid fragments ricochet.
  bool veil=mod(id,4.)==0.;
  float life=.80+.68*spin;
  vec2 dir=vec2(cos(a),sin(a));
@@ -992,40 +1023,66 @@ void main(){
    start=surface(vec2(178.,436.)+dir*vec2(56.,81.)*(.45+.75*r),.029);
    start+=vec3(.951,0.,-.31)*(.021+.044*e);
  }
- float size=dust?.0025+.0058*r:.009+.026*r*r;
+ float size=dust?.002+.0038*r:.007+.02*r*r;
+ bool sliver=!dust&&id<62.;
+ if(sliver){
+   start=surface(vec2(174.,407.)+vec2(28.,64.)*dir,.024);
+   size=.009+.016*r;
+ }
  float kick=(dust?1.:.73)*(.58+.66*e)*(.78+.32*energy);
  vec3 velocity=vec3(.31+.57*hash(id+99.)+.19*dir.x,.79*dir.y-.08,(r-.74)*.99)*kick;
  // Pulverized glass dragged down the pane travels more slowly in X.
  if(id>1800.)velocity*=vec3(.57,.67,1.);
  if(veil)velocity=vec3(.49+dir.x*.63,dir.y*.67,-.36-.58*r)*kick;
+ if(sliver)velocity=vec3(.13+.19*dir.x+.10*e,.42*dir.y-.24,-.12-.18*r);
  float drag=dust?.56:.16;
  float flight=(1.-exp(-drag*t))/drag;
  vec3 center=start+flight*velocity+vec3(.09*(wind-.5),1.35,0.)*t*t;
+ if(sliver)center.y-=.98*t*t;
  if(id>1800.)center.y+=.18*t;
  // A narrow curtain of fast, downward fragments shears away from the sill.
  bool fall=dust&&id>2120.&&!veil;
+ // The larger splinters behind the first wave turn more slowly.
+ bool flake=fall&&mod(id,47.)==0.;
  if(fall){
    float age=max(t,0.);
    velocity=vec3(.13+.53*e+.16*dir.x,.19+.46*r,-.16-.26*spin);
    center=surface(vec2(180.+dir.x*38.,481.+dir.y*43.),.008)
      +flight*velocity+vec3(.18*(wind-.5),.41,0.)*age*age;
-   size*=1.33;
+   size*=1.14;
+   if(flake){
+     velocity=vec3(.035+.16*e,.34+.25*r,-.14-.22*spin);
+     center=surface(vec2(177.+dir.x*39.,448.+dir.y*59.),.015)
+       +flight*velocity+vec3(.07*(wind-.5),.46,0.)*age*age;
+     size=.007+.010*r;
+   }
    life+=.55;
  }
- if(veil)life*=.59;
+ if(veil&&!sliver)life*=.59;
  int v=int[12](0,1,2,2,1,3,3,0,2,3,1,0)[gl_VertexID];
  vec3 local=vec3[4](vec3(-1.,-.28,.0),vec3(.3,.87,-.1),vec3(.6,-.52,.08),vec3(.26,.03,.38))[v];
  float w=a+t*(spin-.5)*17.;
  local.xy=mat2(cos(w),sin(w),-sin(w),cos(w))*local.xy;
  w=1.1*a+t*(e-.5)*13.;
  local.yz=mat2(cos(w),sin(w),-sin(w),cos(w))*local.yz;
- if(dust){
+ if(dust&&!flake){
    vec3 motion=normalize(velocity+vec3(.0,t*2.7,.0));
-   local+=motion*dot(local,motion)*1.9;
+   local+=motion*dot(local,motion)*3.4;
  }
  brightness=.46+.51*pow(abs(cos(w+float(gl_VertexID/3))),3.);
  alpha=(dust?.20:.47)*(.55+.45*e)*(1.-smoothstep(.61*life,life,t));
- alpha*=dust?.48:.89;
+ alpha*=dust?.40:.52;
+ if(flake){
+   float glint=pow(abs(cos(w+float(gl_VertexID/3))),6.);
+   brightness=.56+.59*glint;
+   alpha=(.08+.38*glint)*smoothstep(.46,.61,t)*(1.-smoothstep(.74,1.12,t));
+   grit=0.;
+ }
+ if(sliver){
+   float glint=pow(abs(cos(w+float(gl_VertexID/3))),7.);
+   brightness=.49+.60*glint;
+   alpha*=.52+.75*glint;
+ }
  bary=vec3(0.);
  bary[gl_VertexID%3]=1.;
  gl_Position=t<0.||t>life||center.y>anchor.y?vec4(2.,2.,2.,1.):project(center+local*size);
@@ -1044,7 +1101,7 @@ void main(){
  if(mode==1)c=vec3(brightness);
  if(mode==4)c=mix(vec3(.49,.83,.89),vec3(.03,.044,.055),smoothstep(0.,.15,min(min(bary.x,bary.y),bary.z)));
  float cover=smoothstep(0.,.19,min(min(bary.x,bary.y),bary.z));
- float scatter=mix(.32+.68*cover,.16+.84*cover,grit);
+ float scatter=mix(.42+.58*cover,.16+.84*cover,grit);
  pixel=vec4(c,alpha*scatter*mix(1.06,1.42,grit));
 }
 `
@@ -1107,8 +1164,9 @@ export async function createHatch(api,meshes){
  gl.vertexAttribPointer(0,4,gl.SHORT,false,0,0)
  gl.bindVertexArray(array)
  gl.bindBuffer(gl.ARRAY_BUFFER,previous)
- let pads,casingAge,debrisAge
+ let pads,casingAge,debrisAge,approach
  api.afterLinks(()=>{
+   approach=gl.getUniformLocation(casing,'clast')
    pads=gl.getUniformLocation(casing,'handContact[0]')
    casingAge=gl.getUniformLocation(casing,'since')
    debrisAge=gl.getUniformLocation(debris,'since')
@@ -1119,6 +1177,10 @@ export async function createHatch(api,meshes){
    habitat(s)
    bind(casing,s)
    gl.uniform1f(casingAge,age)
+   const flight=age+181
+   if(flight>=168&&flight<181){
+     gl.uniform4f(approach,...flightPoint([0,0,0],flight),clastRadius)
+   }
    if(s.frame<30&&operator){
      const point=operator.point
      gl.uniform3fv(pads,[

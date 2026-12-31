@@ -131,25 +131,37 @@ for(const [id,part] of parts.entries()){
 assert.equal(velocities.size,parts.length)
 assert.equal(landings.size,parts.length)
 assert.deepEqual(pos(208),pos(360))
-// Protect the incoming shell and the largest shard in the director's
-// 1280 x 704 frame. The incoming shell includes 10% radial displacement.
+// Project the core plus a 10% safety margin and the leading shard into
+// the 1280 x 704 shot. Use capture.py --verify-shell for the thicker
+// molten layer, its noisy surface, motion blur and the spreading sheet.
 const poses=JSON.parse(readFileSync(new URL('../../studies/ashfall/pose.json',import.meta.url)))
 report.frameMarginPx=Infinity
+let previousY
 for(let frame=111;frame<=221;frame++){
   const t=Math.min(1,(frame-36)/86)
   const pivot=1.59+2.32*t*t*(3-2*t)
   const s=stageSpace({frame,yaw:0,pitch:0,pivot},poses[frame])
-  assert.equal(s.yaw,0)
-  const [x,y,z]=delta(flightPoint(s.anchor,frame),s.focus)
+  // Turn both the centre and every rotated corner into the lens
+  // basis before applying pitch, exactly as turnCamera does.
+  const sin=Math.sin(s.yaw),cos=Math.cos(s.yaw)
+  const turnYaw=([x,y,z])=>[cos*x+sin*z,y,cos*z-sin*x]
+  const [x,y,z]=turnYaw(delta(flightPoint(s.anchor,frame),s.focus))
   const a=Math.sin(s.pitch),c=Math.cos(s.pitch)
   const d=z*c+y*a+s.distance
   const edge=(pos,w)=>w-(1152*Math.abs(pos)+1.1*radius*Math.hypot(w,1152))/d
   let margin=Math.min(edge(x,640),edge(y*c-z*a,352))
+  // Avoid a camera-induced bounce. The leading basalt fragment
+  // should keep dropping through the opening volley of splatter.
+  if(frame>=181&&frame<=187){
+    const screenY=352+1152*(y*c-z*a)/d
+    if(frame>181)assert.ok(screenY>previousY,'Lens lifts the shard at '+frame)
+    previousY=screenY
+  }
   if(frame>181){
     margin=Infinity
     const turn=orientation(parts[0],frame)
     for(const {corners} of parts[0].tris)for(const point of corners){
-      const [u,v,w]=turn(point)
+      const [u,v,w]=turnYaw(turn(point))
       const zView=d+w*c+v*a
       assert.ok(zView>0)
       margin=Math.min(margin,640-1152*Math.abs(x+u)/zView,352-1152*Math.abs((y+v)*c-(z+w)*a)/zView)
