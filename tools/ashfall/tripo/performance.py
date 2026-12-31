@@ -51,7 +51,7 @@ PRESS={'Index':(15.3,1.725),'Middle':(15.3,.575),'Ring':(15.3,-.575),'Pinky':(15
 
 # Lift continuously through the intermediate marks. Only the opening
 # hold and latch are stationary. Match paneSeat in fittings.js.
-lift_curve=CubicSpline([0,10,20,26],[[460,270,18],[250,205,10],[42,65,2],[0,0,0]],
+lift_curve=CubicSpline([0,10,20,26],[[335,158,11],[182,98,6],[31,24,1.1],[0,0,0]],
                        bc_type='clamped')
 
 def window_pose(frame):
@@ -445,7 +445,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             free=ramp(frame,release,release+19)
             # Wrist coordinates in the pane frame. The left pads load the
             # proud rail, the right glove presses the recessed view light.
-            ux,uy,depth=(-222.67,-107.07,141.7) if s>0 else (-48,6,66.72)
+            ux,uy,depth=(-222.67,-162.07,141.7) if s>0 else (-48,6,66.72)
             pivot=np.array([-1280.,1597.,940.])
             palmTarget=pivot+offset+panel@(ux*U+uy*Y+depth*N)
             lift=ramp(frame,release,release+(7 if s>0 else 9))
@@ -467,6 +467,9 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 # Keep the elbow under the hand as it rolls off the glass.
                 bendAxis=unit(wrist-base)
                 elbow=base+turn(bendAxis,38*wave(34,47,49,62))@(elbow-base)
+            # Open the rail elbow around the fixed shoulder-to-wrist axis.
+            else:
+                elbow=base+turn(unit(wrist-base),8*(1-ramp(frame,33,48)))@(elbow-base)
             upper=rot(prefix+'upper')@align(u,-Y)
             upper=align(upper@u,elbow-base)@upper
             low=rot(prefix+'guard')@align(v,-Y)

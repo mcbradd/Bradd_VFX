@@ -111,6 +111,7 @@ def validate(low):
     views=opening_views()
     framed={**gloves,'Helmet':np.array(['Head' in names[i] for i in ids[:,0]])}
     margins={}
+    lift={}
     peel={}
     retreat={}
     tracking={}
@@ -138,8 +139,8 @@ def validate(low):
                 assert gap>24,(part,frame,gap)
         # The shallowest clearance can occur before the crossing steps.
         # Keep the glove release, retreat and flight minima separate.
-        if 33<=frame<196:
-            gaps=peel if frame<54 else retreat if frame<110 else tracking
+        if frame<196:
+            gaps=lift if frame<33 else peel if frame<54 else retreat if frame<110 else tracking
             tree=cKDTree(p[body])
             for part,masks,minimum in [('Glove',gloves,25),('Cuff',cuffs,12)]:
                 for side,mask in masks.items():
@@ -226,7 +227,7 @@ def validate(low):
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
         pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
-        release_clearance_mm_frame=peel,tracking_clearance_mm_frame=tracking,
+        lift_clearance_mm_frame=lift,release_clearance_mm_frame=peel,tracking_clearance_mm_frame=tracking,
         opening_margin_px_frame=margins,retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
         withdrawal_mm_frame=withdrawal,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},

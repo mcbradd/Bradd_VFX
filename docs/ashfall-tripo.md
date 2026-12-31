@@ -2,6 +2,14 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Window lift and bracing elbow
+
+Compare frames 0, 10, 18, 23, 26 and 36 with 086b443 in the film camera and around the jamb. The near hand grips 55 mm lower on the rail. The high hand still presses the glass. The approach starts 335 mm down and 158 mm out at 11 degrees. Leave the seat and two latch timings unchanged. Rotate the near elbow around the shoulder-to-wrist axis by eight degrees and ease that correction out on frames 33–48. Rebuild the wind field after changing either arm.
+
+Run check_seating.py, validate.py and stance.py as below. The lift now has its own cuff and glove checks for frames 0–32. The smallest sampled left cuff distance during that interval increased from 1.09 to 12.66 mm. These are vertex samples, so inspect for surface intersections in orbit too. Peak left elbow flexion change per exposure fell from 7.69 to 4.59 degrees. Maximum measured pad slip was below 0.001 mm and both planted feet had zero measured displacement. In 592 browser shader samples the maximum difference from the IK pane transform was below 0.001 mm.
+
+The first 72 frames against First Three Seconds measured 12.153% full-scale RGB error versus 12.126% before. Full-film RGB error against Ashfall Source was 9.568% versus 9.560%. This revision prioritizes the lower grip and smoother bend. Both reference comparisons remain above the fidelity target.
+
 ## Cuff clearance during release
 
 Inspect 39, 43, 44, 45, 48 and 51 from the film camera and the far side of the worker. Keep both hands fixed through their individual release frames. The rail arm swings out around the shoulder. On the glass side, transfer the forearm to the moving elbow and rotate it independently so the fingertips clear the jamb. Both corrections use a quintic ease and end before 62. Only poses 34–61 changed from 9d739df.

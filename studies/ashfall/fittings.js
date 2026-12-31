@@ -5,9 +5,9 @@ vec3 paneSeat(vec3 q){
  if(frame>=26.)return q;
  // Clamped lift_curve in tripo/performance.py, in metres and
  // degrees. Interior tangents keep the load moving through both marks.
- vec3 a0=vec3(.46,.27,18.), a1=vec3(.25,.205,10.), a2=vec3(.042,.065,2.);
- vec3 v1=vec3(-.02810163934,-.01140163934,-1.059016393);
- vec3 v2=vec3(-.01299344262,-.01589344262,-.563934426);
+ vec3 a0=vec3(.335,.158,11.), a1=vec3(.182,.098,6.), a2=vec3(.031,.024,1.1);
+ vec3 v1=vec3(-0.020422950820,-0.008468852459,-0.661639344262);
+ vec3 v2=vec3(-0.009508196721,-0.006324590164,-0.323442622951);
  float t=frame<10.?frame*.1:frame<20.?(frame-10.)*.1:(frame-20.)/6.;
  float u=1.-t, w=t*t*(3.-2.*t);
  vec3 k=frame<10.?mix(a0,a1,w)-10.*t*t*u*v1:
