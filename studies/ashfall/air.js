@@ -1,9 +1,18 @@
 import {decodeWind} from './wind-codec.js?v=1'
-import {flightPoint,panePoint} from './flight-world.js?v=64504'
+import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64505'
 
 // One 3D atlas per scale. A snapshot occupies a single brick. Constrain
 // trilinear filtering to cell centres in that brick, then interpolate time.
 const velocity=`
+const vec3 pane=vec3(${panePoint.join(',')});
+float shardHeat(vec3 p,vec3 bomb){
+ float split=smoothstep(181.,185.,frame);
+ float cool=exp(-.052*max(0.,frame-185.));
+ float core=exp(-3.5*length(p-bomb))*mix(1.,.32*cool,split);
+ vec3 runoff=pane+vec3(0.,min(.55,.035*max(0.,frame-181.)),0.);
+ float film=exp(-3.5*length(p-runoff)-.033*max(0.,frame-181.));
+ return core+split*.79*film;
+}
 uniform sampler3D localAir, valleyAir;
 uniform vec4 localMin, valleyMin;
 uniform vec3 localSize, valleySize;
@@ -88,8 +97,8 @@ void main(){
  float opacity=1.,thermal=0.;
  bool puff=false;
  if(spout){
-   // Emission follows the actual pose or the ballistic centre, including
-   // its two ground contacts. Flecks leave the lee side of the shock.
+   // Emission follows the pose, the incoming meteor and the hard
+   // fragment. Flecks leave the lee side of the shock.
    float event=rnd();
    vec3 radial=normalize(noise3()-.5+vec3(.0001));
    float extent=rnd();
@@ -111,17 +120,17 @@ void main(){
      thermal=.72;
      nearSet=birth>172.;
    }else if(event<.72){
-     bool pane=seed.x<.49;
-     birth=(pane?181.:seed.x<.83?203.:213.)+seed.y*(pane?4.:3.);
+     bool windowHit=seed.x<.49;
+     birth=(windowHit?181.:203.)+seed.y*(windowHit?4.:3.);
      life=26.+seed.z*39.;
      vec3 n=vec3(.951,0.,-.31);
-     p=pane?emission(181,3)+n*.08:emission(int(floor(birth)),0)+vec3(0.,.105,0.);
+     p=windowHit?emission(181,3)+n*.08:emission(203,0)+vec3(0.,.055,0.);
      p+=radial*(.03+.142*extent);
      impulse=radial*(.38+1.98*rnd());
-     if(pane)impulse+=n*(1.41-dot(impulse,n)*.68);
+     if(windowHit)impulse+=n*(1.41-dot(impulse,n)*.68);
      else impulse.y=-abs(impulse.y)*.75-.16;
      nearSet=true;
-     thermal=pane?.2:.67;
+     thermal=windowHit?.2:.32;
    }else if(event<.88){
      int stride=int(floor(seed.x*4.));
      int f=stride==0?44:stride==1?61:stride==2?76:92;
@@ -187,8 +196,8 @@ void main(){
    v=mix(v,w,loss);
    int k=int(max(0.,birth+t+h+.5));
    if(k>=111&&k<=232){
-     vec3 rock=emission(k,0);
-     slide(p,v,rock,rock,.166);
+     vec4 rock=texelFetch(sources,ivec2(k,0),0);
+     slide(p,v,rock.xyz,rock.xyz,rock.w+.003);
    }
    if(blend>.0&&p.y> -2.22&&p.y<-.026){
      vec3 chest=emission(k,7);
@@ -249,7 +258,7 @@ void main(){
  float cover=clamp(radius*radius/(major*minor),.0,1.);
  float sun=pow(max(0.,dot(normalize(turnCamera(vec3(.46,-.26,.85))),normalize(cameraPoint(world)))),4.);
  float rim=smoothstep(.54,.997,edge)*(.27+.73*rnd());
- float heat=thermal*exp(-age*.09)+(.1+.91*energy)*smoothstep(110.,120.,frame)*exp(-3.5*length(p-bomb));
+ float heat=thermal*exp(-age*.09)+(.1+.91*energy)*smoothstep(110.,120.,frame)*shardHeat(p,bomb);
  float light=clamp(.12+.42*sun+.53*rim+.68*heat,0.,1.);
  bool dark=rnd()<.49;
  vec3 ash=dark?vec3(.042,.028,.024):mix(vec3(.294,.249,.227),vec3(.96,.76,.57),light);
@@ -365,11 +374,13 @@ void main(){
  // Integrate the compact ember separately. Coarse quadrature would
  // otherwise strobe as the shell crosses two successive sample planes.
  if(frame>=111.){
-   vec3 delta=bomb-eye;
+   float split=smoothstep(181.,185.,frame);
+   vec3 runoff=pane+vec3(0.,min(.55,.035*max(0.,frame-181.)),0.);
+   vec3 delta=mix(bomb,runoff,split)-eye;
    float hit=dot(delta,dir);
    float separation=length(delta-dir*hit);
    float range=smoothstep(-.44,.38,hit)*smoothstep(-.55,.51,stop-hit);
-   heat+=.264*exp(-3.7*separation)*range*exp(-.019*max(0.,frame-188.))*strength;
+   heat+=.264*exp(-3.7*separation)*range*exp(-.033*max(0.,frame-188.))*strength;
  }
  pixel=vec4(1.-tr,light,z/(z+4.),heat);
 }`
@@ -379,14 +390,14 @@ async function getWind(file){
  // suffix so a CDN does not mistake it for an HTTP content encoding.
  if(typeof DecompressionStream==='function'){
    try{
-     const r=await fetch(new URL(file+'.wind?v=2',import.meta.url))
+     const r=await fetch(new URL(file+'.wind?v=3',import.meta.url))
      if(r.ok&&r.body){
        const stream=r.body.pipeThrough(new DecompressionStream('gzip'))
        return decodeWind(new Uint8Array(await new Response(stream).arrayBuffer()))
      }
    }catch{ /* A truncated packed response can retry the raw grid. */ }
  }
- const r=await fetch(new URL(file+'.bin?v=2',import.meta.url))
+ const r=await fetch(new URL(file+'.bin?v=3',import.meta.url))
  if(!r.ok)throw Error('Missing wind cache '+file)
  return r.arrayBuffer()
 }
@@ -435,6 +446,7 @@ function emitters(gl,operator){
      operator.point(f,'head',0,-1.775,0),operator.point(f,'Lfore'),operator.point(f,'Rfore'),
      operator.point(f,'Lupper'),operator.point(f,'Rupper')]
    for(let i=0;i<points.length;i++)data.set(points[i],4*(i*361+f))
+   data[4*f+3]=flightRadius(f)
  }
  const map=texture2D(gl,gl.NEAREST)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,361,14,0,gl.RGBA,gl.FLOAT,data)

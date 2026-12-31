@@ -68,7 +68,7 @@ def solids(terrain, bodies, motion, mask, surface):
 
 
 @njit
-def advect(old, new, mask, surface, wind, heat, rock, flight, frame, feet):
+def advect(old, new, mask, surface, wind, heat, rock, flight, landing, frame, feet):
     # Backtrace each face through the previous velocity. Use the face
     # component itself and interpolate the other two at the same point.
     for i in range(1, NX + 2):
@@ -92,7 +92,7 @@ def advect(old, new, mask, surface, wind, heat, rock, flight, frame, feet):
                         force -= heat[i, j, k]
                     # Heated wake entrains nearby air. Its centre travels
                     # behind the core along the actual flight tangent.
-                    if 165 <= frame < 221:
+                    if 165 <= frame <= 208:
                         dx = X0 + H * (x - 0.5) - rock[0]
                         dy = Y0 + H * (y - 0.5) - rock[1]
                         dz = Z0 + H * (z - 0.5) - rock[2]
@@ -102,9 +102,12 @@ def advect(old, new, mask, surface, wind, heat, rock, flight, frame, feet):
                             radius2 = max(0.0, dx * dx + dy * dy + dz * dz - along * along)
                             if 0.06 < along < 1.1 and radius2 < 0.22:
                                 falloff = math.exp(-13 * radius2 - 5 * (along - 0.41) ** 2)
+                                # Drag scales with the area of the remaining shard.
+                                if frame > 181:
+                                    falloff *= (rock[3] / 0.163) ** 2
                                 force += 5.4 * flight[axis] * falloff
                                 # Swirl around the receding flight axis. Counter-
-                                # rotation breaks up the column on successive rolls.
+                                # rotation breaks up the column as the shard tumbles.
                                 twist = 8.0 * math.sin(9 * along - 0.32 * frame) * falloff / speed
                                 spin = (
                                     flight[1] * dz - flight[2] * dy,
@@ -113,19 +116,19 @@ def advect(old, new, mask, surface, wind, heat, rock, flight, frame, feet):
                                 )
                                 force += twist * spin[axis]
                                 if axis == 1:
-                                    force -= 3.8 * falloff
-                        # The window strike and each ground contact drive
-                        # short, outward pulses, distinct from rolling drag.
-                        if frame in (181, 203, 213):
+                                    force -= (3.8 if frame <= 181 else 0.9) * falloff
+                        # The window strike and the hard landing drive
+                        # short outward pulses, distinct from wake drag.
+                        if frame in (181, 203):
                             dist2 = dx * dx + dy * dy + dz * dz
                             impulse = (5.0 if frame == 181 else 2.6) * math.exp(-dist2 * 5.0)
                             force += impulse * (dx, dy, dz)[axis] / DT
                             if axis == 1:
                                 force -= 0.21 * impulse / DT
                     # The hot film clings to the rail even after the
-                    # centre rebounds. Buoyancy grows down the window,
-                    # then lifts fines over the two landing pools.
-                    if frame >= 181 and axis == 1 and i < 21:
+                    # shard leaves. Buoyancy grows down the window,
+                    # with a smaller plume over the single landing.
+                    if frame >= 181 and axis == 1:
                         wx = X0 + H * (x - 0.5) + 1.33456
                         wy = Y0 + H * (y - 0.5) + 1.597
                         wz = Z0 + H * (z - 0.5) + 1.107376
@@ -137,8 +140,11 @@ def advect(old, new, mask, surface, wind, heat, rock, flight, frame, feet):
                         hot = 37 * rim**2 + 61 * (depth - 0.095)**2 + 17 * height**2
                         force -= 4.1 * math.exp(-hot - 0.033 * (frame - 181))
                         if frame >= 203:
-                            pool = (wx - 0.59)**2 + (wz + 0.31)**2 + (wy - 1.42)**2
-                            force -= 3.7 * math.exp(-14 * pool - 0.045 * (frame - 203))
+                            lx = X0 + H * (x - 0.5) - landing[0]
+                            ly = Y0 + H * (y - 0.5) - landing[1]
+                            lz = Z0 + H * (z - 0.5) - landing[2]
+                            pool = lx * lx + ly * ly + lz * lz
+                            force -= 1.5 * math.exp(-14 * pool - 0.065 * (frame - 203))
                     if j > NY - 6:
                         for n in range(len(feet)):
                             dx = X0 + H * (x - 0.5) - feet[n, 0]
@@ -334,6 +340,7 @@ def bake(scene):
             heat,
             bodies[f, rock],
             motion[f, rock],
+            bodies[203, rock],
             frame,
             feet.get(frame, empty),
         )
@@ -344,7 +351,7 @@ def bake(scene):
             output[frame // 2] = block
             speed = np.linalg.norm(velocity, axis=-1)
             stats.append([before, after, speed.mean(), speed.max(), spin.mean()])
-        if frame in (170, 181, 203, 213):
+        if frame in (170, 181, 185, 203, 208):
             print(f"Rock at {frame}: {touched[rock]} cells, {np.linalg.norm(motion[f, rock]):.2f} m/s")
         if frame % 60 == 0:
             print(

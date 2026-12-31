@@ -1,4 +1,4 @@
-import { ventPoint } from './flight-world.js?v=64504';
+import { ventPoint } from './flight-world.js?v=64505';
 // Local distances at the throat are 1.28 cm. The same world-space spray
 // is used for the moving shot, interactive orbit and manual launch.
 const vertex = `

@@ -1,4 +1,4 @@
-import {flightPoint} from './flight-world.js?v=64504'
+import {flightPoint} from './flight-world.js?v=64505'
 import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64501'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
@@ -158,9 +158,9 @@ void main(){
    float hard=max(coating,metal);
    rough=mix(rough,max(.26,rough*.73),hard);
    rough=min(.96,sqrt(rough*rough+min(.18,.16*spread)));
-   delta.xy*=1.+.66*textile+.28*coating;
-   color*=1.+(.24+.68*textile)*(wear.b-.5)-.23*chip;
-   color*=1.+.29*(wear.r-.5);
+   delta.xy*=1.+.32*textile+.12*coating;
+   color*=1.+(.21+.42*textile)*(wear.b-.5)-.19*chip;
+   color*=1.+.16*(wear.r-.5);
    color.g+=.016*smoothstep(.13,.3,color.r-color.g);
    color.r+=.132*smoothstep(.13,.3,color.r-color.g)*(1.-visor);
    // Silicate dust catches on upper ledges. Keep the grain fixed to
@@ -255,19 +255,19 @@ void main(){
    // The bright horizon reflects off beveled plate edges. Keep the
    // grazing response on exposed steel even where enamel has chipped.
    float edgeLight=pow(1.-facing,4.)*smoothstep(-.08,.58,dot(n,normalize(key)));
-   lit+=vec3(1.18,.563,.173)*edgeLight*(.12+.88*shade)*ao*(1.-.85*cloth);
+   lit+=vec3(1.04,.51,.16)*edgeLight*(.12+.88*shade)*ao*(1.-.85*cloth);
    lit+=vec3(.55,.157,.039)*welt*(.23+.77*shade)*visibility*(1.-.84*cloth);
    // Low amber light grazes the dome and shoulder.
    float sun=pow(max(0.,dot(n,normalize(key))),2.);
    float clearcoat=pow(max(0.,dot(n,normalize(normalize(key)+eye))),22.);
-   lit+=vec3(.598,.286,.091)*clearcoat*visibility*(.14+.86*shade)*armor*(1.-.81*shell);
-   lit+=sun*vec3(.85,.362,.114)*visibility*(.28+.72*shade)*high*(.07+.93*coating);
+   lit+=vec3(.43,.22,.075)*clearcoat*visibility*(.14+.86*shade)*armor*(1.-.81*shell);
+   lit+=sun*vec3(.63,.282,.094)*visibility*(.28+.72*shade)*high*(.07+.93*coating);
    lit+=vec3(1.,.315,.067)*flash*max(0.,-n.x)*(.029+diffuse)*visibility;
    // Directional warmth sweeps from the helmet to the boots, and
    // through the moving specular lobe as the rock passes overhead.
    if(frame>=111.){
      vec3 delta=clastCenter-p;
-     float pulse=1.+1.41*exp(-.23*abs(frame-204.));
+     float pulse=1.-.49*smoothstep(181.,186.,frame)+.49*exp(-.23*abs(frame-203.));
      float fade=exp(-.028*max(0.,frame-206.));
      float irradiance=pulse*fade/(.12+dot(delta,delta));
      vec3 l=normalize(delta);
@@ -280,7 +280,7 @@ void main(){
    float nap=smoothstep(.55,.82,finish.g)*cloth;
    float fibre=pow(max(0.,dot(n,normalize(vec3(-.21,-.91,-.47)))),4.);
    lit+=vec3(.037,.043,.052)*nap*fibre*visibility*(.32+1.36*wear.b);
-   lit*=mix(vec3(1.),vec3(.36,.47,.53),cloth);
+   lit*=mix(vec3(1.),vec3(.45,.54,.58),cloth);
    // Tint from the lab side. Close to the glass the fingertips lose
    // sky visibility and the warm pressure wall fills in the gauntlet.
    float distanceToWall=dot(p.xz+vec2(1.28,.94),vec2(.951,-.31));
@@ -308,9 +308,9 @@ void main(){
    float facingSun=smoothstep(-.32,.6,dot(n,normalize(key)));
    float trim=pow(1.-facing,2.65)*(.13+.87*shade)*facingSun;
    float openSky=ao*(1.-.93*overhead)*smoothstep(.036,.34,distanceToWall);
-   lit*=mix(vec3(1.),vec3(.53,.58,.62),cloth*gap);
+   lit*=mix(vec3(1.),vec3(.63,.68,.72),cloth*gap);
    lit+=openSky*visibility*tilt*tilt*(diffuse+.003)*vec3(.049,.05,.068);
-   lit+=trim*vec3(1.19,.49,.16)*ao*(1.-.62*cloth);
+   lit+=trim*vec3(1.08,.47,.16)*ao*(1.-.62*cloth);
    lit+=vec3(.051,.032,.024)*openSky*grazing*(.45+.55*tilt);
    // Occlusion by the lab and by the plate above each downward fold.
    float enclosure=(1.-smoothstep(.035,.44,distanceToWall))+.32*(1.-up);
@@ -333,6 +333,22 @@ void main(){
    lit+=vec3(.33,.164,.069)*rimLight*ao*(.25+.75*shade)*(1.-.74*reveal);
    lit+=vec3(.089,.057,.043)*polish*ao*pow(max(0.,dot(reflectRay,normalize(skyDir))),24.)*(1.-.89*overhead);
    lit+=vec3(.19,.084,.039)*polish*ao*pow(max(0.,dot(reflectRay,normalize(key))),48.)*shade;
+   // The ash cloud scatters the setting sun back into the shaded side
+   // of the suit. Diffuse return reaches the folds between the plates.
+   float haze=.34+.66*up;
+   float scatter=ao*(1.-.56*hood)*(1.-.68*body)*max(.35,1.-.62*sleeves);
+   vec3 ambient=vec3(.061,.045,.032)*haze+vec3(.059,.019,.006)*bounce;
+   lit+=ambient*(diffuse+.003*cloth)*scatter*contact*(1.-.82*reveal)*(1.-visor);
+   // Molten glass runoff illuminates the side of the suit facing the sill.
+   if(frame>181.){
+     vec3 runoff=vec3(-1.33,-1.27,-1.11)-p;
+     float heat=smoothstep(181.,193.,frame)*(1.-smoothstep(226.,265.,frame));
+     float irradiance=heat/(.24+dot(runoff,runoff));
+     lit+=brdf(n,eye,normalize(runoff),diffuse,f0,rough)*vec3(.39,.072,.012)*irradiance*scatter;
+   }
+   // The exposed outer bevel catches a narrow line of sunset.
+   float sunset=pow(1.-facing,5.)*smoothstep(.24,.83,dot(n,normalize(key)));
+   lit+=vec3(.57,.31,.11)*sunset*ao*shade*(1.-.72*cloth);
    // A cool sky reflection on upward-facing creases and plate bevels.
    float skyGlint=pow(max(0.,-reflectRay.y),5.);
    lit+=vec3(.23,.26,.29)*fresnel(f0,facing)*skyGlint*(1.-.78*reveal)*ao*ao*(1.-.82*cloth);
@@ -356,8 +372,10 @@ void main(){
    c*=mix(.82,1.,smoothstep(.035,.144,c.r));
    // The lower suit sees less sky as the operator steps into the ash.
    float exposed=smoothstep(1.04,1.59,-rest.y);
-   c*=mix(.72,.96,exposed);
+   c*=mix(.79,.96,exposed);
    c*=mix(.79,1.,smoothstep(.18,.74,ao));
+   c*=mix(.89,1.,smoothstep(.045,.177,c.r));
+   c/=1.+.24*max(vec3(0.),c-.53);
  }
  if(visor>.001){
    // The smoked shield picks up the bright sky and the real pressure

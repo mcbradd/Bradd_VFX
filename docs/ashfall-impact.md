@@ -8,25 +8,27 @@ All frames start at zero at 24 fps. The joke depends on the instant failure of t
 |---|---|---|
 | 111–180 | Bright flame catching on a tumbling dark crust, with a growing smoke column behind | Detached fire, identical repeating puffs or a hole opening early |
 | 181–186 | The hot face spreads along the pane, tears and sheds material while glass bursts outward | A round silhouette surviving the hit or lava floating over the hole |
-| 187–202 | The remnant falls while the strands thin and streams reach the lower lip | A second ball, a stationary glow or strands that follow the camera |
-| 203–220 | Two ground contacts, a slumping core and the first drops landing below the sill | Drops vanishing above the apron or an impact obscured by the camera |
+| 187–202 | Ten jagged pieces spin apart as the strands thin and streams reach the lower lip | A second ball, a stationary glow or strands that follow the camera |
+| 203–220 | The largest fragment skids, ash rises and drops land below the sill | Drops vanishing above the apron or an impact obscured by the camera |
 | 221–330 | Look back up at the ruined seal. The last beads cool to dark crust | A glowing trail that resets during the hold |
 
 ## Flight and fire
 
 The [trajectory](../studies/ashfall/flight-world.js) uses metres and positive Y down. A 163 mm collision sphere leaves the vent at 111 and touches the pane at 181. With still air for the trajectory, [NASA Glenn's drag equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/) gives the quadratic form of the opposing acceleration. We chose an effective coefficient of 0.04 per metre for this fictional fragment. Gravity is 2.7 m/s². Neither parameter is measured from the source.
 
-The [launch solver](../tools/ashfall/solve-launch.mjs) fits three velocity components against the contact point. Speed falls from 7.457 to 5.236 m/s. Cache 420 fourth-order Runge–Kutta steps at 144 Hz and evaluate cubic Hermite positions between samples. The two brief hops use gravity and authored impulses. The external rind grows by up to 19% before thinning on approach. Cap the forward surface against the glass before contact.
+The [launch solver](../tools/ashfall/solve-launch.mjs) fits three velocity components against the contact point. Speed falls from 7.457 to 5.236 m/s. Cache 420 fourth-order Runge–Kutta steps at 144 Hz and evaluate cubic Hermite positions between samples. The external rind grows by up to 19% before thinning on approach. Cap the forward surface against the glass before contact.
 
-The [smoke pass](../studies/ashfall/column.js) sweeps rings through previous positions of drifting gas. March the view ray through each local cross section with 12 samples for fine pointers and seven for coarse pointers. Distort the boundary with broad folds and faster filaments, tint the sunward edges, and integrate extinction through the denser core. [Flame and embers](../studies/ashfall/meteor.js) ride the hot end. Separate wisps rise from the falling rock, the opening and the landing. The cooling surfaces also lift dust in the wind bake.
+The [smoke pass](../studies/ashfall/column.js) sweeps rings through previous positions of drifting gas. March the view ray through each local cross section with 12 samples for fine pointers and seven for coarse pointers. Distort the boundary with broad folds and faster filaments, tint the sunward edges, and integrate extinction through the denser core. [Flame and embers](../studies/ashfall/meteor.js) ride the hot end. Separate wisps rise from the falling debris, the opening and the landing. The cooling surfaces also lift dust in the wind bake.
 
 ## Contact and cooling
 
-[Surface deformation](../studies/ashfall/clast.js) compresses the leading face in the pane normal and spreads the rim along the oblique strike. A depression remains after separation. The first bounce flattens the mass against the ground. The second sheds more volume. Bright fissures recede into dark rock.
+[Surface deformation](../studies/ashfall/clast.js) compresses the leading face in the pane normal and spreads the rim along the oblique strike. At 181 the hot layer spreads across the window. From 182 onward only the [broken core](../studies/ashfall/spall.js) and liquid remain. A weighted Voronoi cut divides a faceted envelope into ten angular pieces. Matching faces share the same irregular relief. Fresh breaks start bright and cool as the pieces turn.
 
-The [melt pass](../studies/ashfall/melt.js) builds one indexed mesh. Twenty-five radial paths spread across the glass, some stretching back toward the moving core. Up to 113 small spray fragments follow short ballistic arcs. The longer-lived runoff follows six ridges on the remaining glass and [frame](../studies/ashfall/hatch.js). The lip sits 566 mm below impact. Each path releases three progressively smaller drops at increasing intervals. A gravity solve gives the time of contact with the sampled ground. Little crowns and pools form there, with reflected light on the [terrain](../studies/ashfall/ground.js).
+Each hard piece has its own exit direction, spin and landing time. Solve the vertical velocity from gravity and the target height. Pieces land at 194, 196, 198, 201, 203, 205, 207, 208, 211 and 215. Each slides for five frames with diminishing speed, following the [terrain triangles](../tools/ashfall/apron.mjs). The largest lands at 203 and stays put from 208. That contact drives one burst of ash. After edits to the shards or apron, run `node tools/ashfall/seat-spall.mjs --write` to regenerate the six heights per shard, then run the checks below.
 
-The shot clock and fixed seeds control the effect. It is a one-way approximation. The mesh does not conserve melt volume, trace heat transfer through the glazing or feed the ash velocities back into the trajectory. If the frame moves, resample all drain heights and the sill, rerun the launch solver, rebake both wind fields and check the camera sweep.
+The [melt pass](../studies/ashfall/melt.js) builds one indexed mesh. Twenty-five radial paths spread across the glass, then thin curtains hang from the edges, stretch down and tear. Up to 113 small spray fragments follow short ballistic arcs. The longer-lived runoff follows six ridges on the remaining glass and [frame](../studies/ashfall/hatch.js). The lip sits 566 mm below impact. Each path releases three progressively smaller drops at increasing intervals. A gravity solve gives the time of contact with the sampled ground. Little crowns and pools form there, with reflected light on the [terrain](../studies/ashfall/ground.js).
+
+The shot clock and fixed seeds control the effect. The paths are authored. Fragments move independently after separation and can overlap. The mesh does not conserve melt volume, trace heat transfer through the glazing or feed the ash velocities back into the trajectory. If the frame moves, resample all drain heights and the sill, rerun the launch solver, rebake both wind fields and check the camera sweep.
 
 ## Regression checks
 
@@ -34,11 +36,13 @@ Run from the Pages checkout with Node 24.16.0. Follow the [capture and encoding 
 
 ~~~powershell
 node tools/ashfall/solve-launch.mjs --check
+node tools/ashfall/seat-spall.mjs
 node tools/ashfall/check-flight.mjs
 node tools/ashfall/check-melt.mjs
 node tools/ashfall/orbit-clearance.mjs
 ~~~
 
 - Maximum path discrepancy against the independent integration was below 0.000001 m across 1,680 pre-impact samples. The contact test found only one strike in 969 samples. The paired render first changed at 181.
-- The mesh peaked at 8,944 of 12,800 vertices at frame 185. All 361 buffer signatures repeated in reverse. The 18 drops reached the apron between frames 209.07 and 311.82, with at most 2.99 mm difference between the sampled heights and the terrain triangles.
-- On the test workstation, 14 times from 144 to 320 at authored yaw and a 0.6 radian offset matched exactly on reverse playback. Recheck those angles after shader edits. Full-frame image error and physical device testing remain separate acceptance criteria.
+- The maximum gap magnitude at landing was 0.732 mm. Across the skids, signed surface gaps ranged from −2.602 to +2.058 mm. The largest upward motion was 2.915 mm as a piece followed uneven clinker.
+- The mesh peaked at 11,968 of 15,360 vertices including 3,024 solid vertices at frame 185. All 361 buffer signatures repeated in reverse. The 18 drops reached the apron between frames 209.07 and 311.82, with at most 2.99 mm difference between the sampled heights and the terrain triangles.
+- On the test workstation, 30 times from 175 to 334 at authored yaw and a 0.6 radian offset matched exactly on reverse playback. Recheck those angles after shader edits. Full-frame image error and physical device testing remain separate acceptance criteria.

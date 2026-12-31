@@ -287,6 +287,13 @@ void main(){
     c+=vec3(.22,.093,.036)*steam*(.69+.45*grain)*smoothstep(.23,.99,-unitDir.x);
     float bankLight=exp(-abs(r-2.71)*1.79)*smoothstep(.61,.97,-unitDir.x);
     c+=vec3(.093,.047,.017)*bankLight*(.35+grain);
+    // The far slope receives the afternoon sun through pockets
+    // of drifting ash. Preserve the dark ribs between the flows.
+    float lee=smoothstep(.72,1.53,r)*smoothstep(.07,.44,1.-key);
+    float valley=1.-smoothstep(53.,108.,frame);
+    float sidelight=smoothstep(.39,.75,flutes+.29*grain)*key*key;
+    c*=1.-.25*lee*(1.-smoothstep(.27,.67,flowHeat));
+    c+=vec3(.18,.094,.045)*sidelight*(.53+.75*valley);
     // The inner wall catches a narrow reflection from the fresh melt.
     float backWall=smoothstep(.19,.72,unitDir.y)*smoothstep(.8,1.3,r);
     float bank=exp(-abs(r-1.29)*1.88);
@@ -316,6 +323,12 @@ void main(){
     float floorMist=(1.-smoothstep(1.03,2.89,-p.y))*smoothstep(13.,24.,p.z);
     rock+=vec3(.139,.072,.043)*floorMist*(.41+chips);
     rock+=vec3(.049,.024,.011)*(1.-smoothstep(46.,97.,frame));
+    // Fines collect in the saddle as the eruption crosses the
+    // valley. Layer the far ridges by distance, even in orbit.
+    float settle=smoothstep(104.,192.,frame);
+    float depthHaze=smoothstep(13.,26.,p.z);
+    rock+=vec3(.154,.116,.083)*(.69+.31*chips)*(.45+depthHaze)*(.31+.69*settle);
+    rock+=vec3(.128,.071,.044)*glint*smoothstep(2.16,3.03,-p.y);
     c=mix(c,rock,west);
   }
   if(mode==2)c*=min(1.,.04+hot*1.34);

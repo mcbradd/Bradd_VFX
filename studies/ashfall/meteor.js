@@ -1,6 +1,6 @@
-import {createColumn} from './column.js?v=64504';
-import {clastVertex,clastSurface} from './clast.js?v=64504';
-import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64504';
+import {createColumn} from './column.js?v=64505';
+import {clastVertex,clastSurface} from './clast.js?v=64505';
+import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64505';
 
 const vertex = `
 layout(location=0) in vec3 sphere;
@@ -160,7 +160,7 @@ void main() {
       c+=vec3(.28,.14,.087)*pow(max(0.,dot(normal,vec3(.21,-.49,.84))),6.)*burst*(.36+grit);
       float impact=smoothstep(181.,184.,time)*(1.-smoothstep(185.,200.,time));
       c+=vec3(.23,.057,.011)*impact*light*lee;
-      float chips=exp(-.23*abs(time-204.))+.4*exp(-.31*abs(time-213.));
+      float chips=exp(-.23*abs(time-203.));
       c+=vec3(1.,.196,.025)*chips*(.10+molten)*(.41+.97*smoothstep(-.5,.72,normal.y));
       c+=vec3(.27,.077,.021)*pow(lee,4.)*edge*(.27+.73*grit)*smoothstep(181.,185.,time);
       c+=vec3(.25,.13,.07)*pow(max(0.,dot(normal,normalize(vec3(-.28,-.95,-.18)))),4.)*(.58+pores)*(.28+.37*speed);
@@ -635,29 +635,29 @@ function fillInstances(f, s) {
   const random = randomSequence(351);
   const ball=flightPoint(s.anchor,f);
   const point=panePoint.map((v,i)=>s.anchor[i]+v);
-  const roll=Math.max(0,Math.min(.72,(f-213)/24));
-  const turn=Math.min(f-111,70)*.072+Math.max(0,Math.min(32,f-181))*.104+1.78*roll*(1-.5*roll/.72);
-  // The collision proxy remains fixed as the hot surface flows around it.
+  const turn=Math.min(f-111,70)*.072;
+  // After contact this first entry supplies a light and smoke anchor.
+  // The solid interior has already split into separate indexed cells.
   geometry.push([...ball,rockRadius,1,1,1,turn,0,0,0,0]);
   if(f<204) worldTrail(f,s,geometry,volumes);
-  // Each contact sheds a diminishing fan of molten scales. Their
-  // release points stay fixed as the rock rolls away. Streaks cover
+  // The biggest shard kicks sparks out of the clinker. Their
+  // release points stay fixed as the shard skids. Streaks cover
   // one half shutter interval along the instantaneous velocity.
-  if(f>=203 && f<246) for(const beat of [203,213]){
-    if(f<beat)continue;
+  if(f>=203 && f<246){
+    const beat=203;
     const foot=flightPoint(s.anchor,beat);
     const seed=randomSequence(beat+711);
-    const force=beat===203?1:.47;
+    const force=.86;
     for(let i=0;i<170*force;i++){
       const t=(f-beat+.36-2.4*seed()**2)/24;
       const a=seed()*Math.PI*2;
       const speed=force*(.27+1.36*seed());
       const vx=.23+speed*Math.cos(a),vz=speed*Math.sin(a);
       const vy=-force*(.24+1.16*seed());
-      const height=.129+vy*t+.5*gravity*t*t;
+      const height=.084+vy*t+.5*gravity*t*t;
       const size=.0014+.0025*seed();
       const heat=force*(1.1+.87*seed())*Math.exp(-3*t);
-      if(t<0||height>.15||heat<.05)continue;
+      if(t<0||height>.093||heat<.05)continue;
       const x=foot[0]+.082*Math.cos(a)+vx*t;
       const z=foot[2]+.082*Math.sin(a)+vz*t;
       const len=Math.hypot(vx,vy+gravity*t)*.0104;
@@ -673,7 +673,7 @@ function fillInstances(f, s) {
       const reach=.12+age*(.13+.38*seed());
       const size=.045+.15*age+.037*seed();
       const dust=force*Math.min(1,age*12)*Math.exp(-age*3.6);
-      volumes.push([foot[0]+reach*Math.cos(a),foot[1]+.147-age*(.12+.19*seed()),
+      volumes.push([foot[0]+reach*Math.cos(a),foot[1]+.092-age*(.12+.19*seed()),
         foot[2]+reach*Math.sin(a),size,1.4,.84,1,0,dust*.61,.28,0,4]);
     }
   }
@@ -874,7 +874,7 @@ export async function createMeteor(api) {
       // Retain the in-focus shell depth for the wake and loose slag.
       gl.colorMask(false,false,false,false);
     }
-    drawBatch([geometry[0]],mesh);
+    if(f<187)drawBatch([geometry[0]],mesh);
     if(shutter)gl.colorMask(true,true,true,true);
     drawBatch(geometry.slice(1),fleck);
     gl.depthMask(false);

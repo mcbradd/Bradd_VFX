@@ -1,4 +1,4 @@
-import {ventPoint} from './flight-world.js?v=64504'
+import {ventPoint} from './flight-world.js?v=64505'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
 // The shorter summit box uses the same number of samples over a
@@ -268,6 +268,15 @@ void main(){
    c+=vec3(.36,.174,.079)*lip*(.3+.7*roll)*smoothstep(.9,1.94,height)*(1.-.68*back);
    c*=1.-.18*smoothstep(.14,.44,billow)*lee;
    c+=vec3(.195,.092,.042)*back*climb*(1.-smoothstep(1.85,3.6,height))*(.5+.64*fine);
+   // A low, backlit updraft feeds the bank before the crest of
+   // the cone appears. Shade its thin outer break against the core.
+   float valley=(1.-smoothstep(40.,112.,frame));
+   float bounce=exp(-.75*max(0.,height-.29));
+   float contour=smoothstep(.26,.73,capNoise+.28*warp.y-.23*(fine-.5));
+   float lowSun=exp(-max(0.,core)*1.88)*smoothstep(-.18,.59,off.x+.52*warp.z);
+   c+=vec3(.354,.168,.085)*valley*(.29+.71*back)*(.21+.81*contour)*(bounce+.49*lowSun);
+   c+=vec3(.162,.082,.034)*valley*bounce*(.34+.89*roll);
+   c+=vec3(.149,.066,.028)*lowSun*(.81*contour+.19)*(1.-smoothstep(1.71,4.22,height));
    if(view()==2)c*=max(.12,exp(-abs(height))*rush);
    sum+=tr*a*c;
    tr*=1.-a;

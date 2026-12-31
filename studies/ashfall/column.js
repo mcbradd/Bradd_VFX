@@ -1,4 +1,4 @@
-import {flightPoint,panePoint} from './flight-world.js?v=64504'
+import {flightPoint,panePoint} from './flight-world.js?v=64505'
 
 // Continuous sweep through the gas centres. Each ring provides the local
 // tangent, radius and age for a short ray integral through the hot column.
@@ -69,8 +69,8 @@ void main(){
    smoke+=vec3(.68,.322,.144)*(.07+.9*scallop+.43*back)*(.06+1.13*(1.-shield));
    float furnace=1.-smoothstep(119.,147.,frame);
    float plumeHeat=kind==0?1.-smoothstep(177.,182.,frame):
-                   kind==1?.84*(1.-smoothstep(196.,221.,frame)):
-                   kind==2?.65*(1.-smoothstep(183.,204.,frame)):
+                   kind==1?.44*(1.-smoothstep(196.,221.,frame)):
+                   kind==2?.91*(1.-smoothstep(183.,204.,frame)):
                    .5*(1.-smoothstep(217.,254.,frame));
    float lip=length(q-core);
    float hotAge=rising?a*.56:a;
@@ -199,7 +199,7 @@ export function createColumn(api,field){
    }
    if(f>=181){
      // The newly exposed melt smokes independently of the sheared-off
-     // approach plume. Warm gas inherits the rebound before rising.
+     // approach plume. A thin wisp follows the freshly torn stone.
      if(f<241){
        const plume=[]
        for(let i=0;i<=Math.min(f-181,26);i++){
@@ -207,7 +207,7 @@ export function createColumn(api,field){
          q[0]+=.022*i+.016*sin(i*.24+.14*f)
          q[1]-=.037*i+.06
          q[2]+=.019*i
-         plume.push([q,.14+.0047*i,i])
+         plume.push([q,.064+.0029*i,i])
        }
        tube(plume,1)
      }
@@ -219,7 +219,7 @@ export function createColumn(api,field){
        for(let j=0;j<=Math.min(28,f-birth);j++){
          const w=j/28
          const q=[origin[0]+.113+w*(.148+.054*sin(.27*j+.17*f)),
-           origin[1]+(kind===2?.21:.091)-.049*j,
+           origin[1]+(kind===2?.21:.054)-.049*j,
            origin[2]-.083+w*(.22+.068*sin(.22*j-.11*f))]
          puff.push([q,.124+.14*w,j])
        }

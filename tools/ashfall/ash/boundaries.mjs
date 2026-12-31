@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {anchors, names as palette} from '../../../studies/ashfall/operator-buffer.js'
 import {fabrication} from '../../../studies/ashfall/habitat.js'
-import {flightPoint, panePoint, radius} from '../../../studies/ashfall/flight-world.js'
+import {flightPoint, flightRadius, panePoint, radius} from '../../../studies/ashfall/flight-world.js'
 
 const count = 361
 const stride = palette.length * 16
@@ -85,7 +85,7 @@ function sample(frame) {
       take[k + i] * x + take[k + i + 4] * y + take[k + i + 8] * z + take[k + i + 12])
     return [...center, size]
   })
-  result.push([...flightPoint([0, 0, 0], frame), frame < 111 ? 0 : radius])
+  result.push([...flightPoint([0, 0, 0], frame), frame < 111 ? 0 : flightRadius(frame)])
   return result
 }
 
@@ -103,6 +103,9 @@ assert.ok(frames[0][0][1] < -1.5 && frames[0][0][1] > -2, 'Expected +Y down, met
 assert.equal(frames[110].at(-1)[3], 0)
 assert.equal(frames[111].at(-1)[3], radius)
 const contact = frames[181].at(-1)
+assert.equal(contact[3], radius)
+assert.equal(frames[185].at(-1)[3], .098)
+assert.equal(frames[203].at(-1)[3], .098)
 assert.ok(Math.hypot(...panePoint.map((point, i) => contact[i] - point - radius * normal[i])) < 1e-7)
 assert.ok(Math.abs(.951 * (panePoint[0] + 1.28) - .31 * (panePoint[2] + .94)) < 1e-6)
 

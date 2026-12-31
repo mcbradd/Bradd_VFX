@@ -23,10 +23,10 @@ export function blocking(f){
 // key rejoins the trajectory before the first eruption.
 const approachKeys=[
   [0,.114,-.008,-.034,-.016,.001],[14,.084,-.012,-.025,-.016,.001],
-  [23,.066,-.004,-.019,-.012,0],[34,.087,.013,-.024,-.009,0],
-  [50,.144,-.006,.022,-.003,.004],[67,.165,-.029,.081,-.002,.007],
-  [83,.235,-.037,.153,-.013,.013],[91,.206,-.025,.195,-.017,.007],
-  [101,.09,-.01,.072,-.005,.003],[108,0,0,0,0,0]]
+  [23,.067,-.002,-.023,-.011,0],[34,.088,.014,-.063,.009,-.003],
+  [50,.148,-.007,0,.019,.002],[67,.173,-.02,.081,.011,.009],
+  [83,.237,-.009,.164,-.007,.02],[91,.208,-.004,.209,-.013,.016],
+  [101,.096,-.001,.07,-.003,.01],[108,0,0,0,0,0]]
 function approachOffset(f){
   const i=Math.max(1,approachKeys.findIndex(row=>row[0]>=f))
   const a=approachKeys[i-1],b=approachKeys[i],dt=b[0]-a[0]
@@ -111,11 +111,15 @@ export function stageSpace(s,p){
   s.anchor[2]-=.025*seat
   const move=travel(s.frame)
   for(let i=0;i<3;i++)s.anchor[i]+=move[i]
-  // Recoil into a wider two-shot of the boots and the bouncing rock.
-  // Let the next look at the pane pull the spectator back up with it.
-  const landing=smooth(185,203,s.frame)*(1-smooth(220,237,s.frame))
+  // Hold the impact until the basalt separates. Ease back for the
+  // skid, then lift the framing as the astronaut checks the damage.
+  const landing=smooth(186,203,s.frame)*(1-smooth(219,235,s.frame))
   s.anchor[1]-=.99*landing
-  s.anchor[2]+=.83*landing
+  s.anchor[2]+=.79*landing
+  const hold=smooth(170,181,s.frame)*(1-smooth(185,193,s.frame))
+  s.anchor[0]+=.009*hold-.018*landing
+  s.anchor[1]+=.014*hold
+  s.anchor[2]+=.038*hold
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))
@@ -145,6 +149,7 @@ export function stageSpace(s,p){
   s.pitch=Math.max(-.207,pitch-lift*(1-smooth(0,.52,Math.hypot(yaw,tilt))))
   // The river banks rise behind the operator. Ease the lowest orbit up
   // as the lens crosses the valley, leaving the tracked camera untouched.
+  s.pitch-=(.014*hold+.012*landing)*(1-k)
   const bank=smooth(1.28,1.98,Math.abs(yaw))
   s.pitch=Math.max(s.pitch,mix(-.207,-.015,bank))
   if(correction){

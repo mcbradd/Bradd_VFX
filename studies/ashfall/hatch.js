@@ -62,6 +62,11 @@ void main(){
    cut.y+=inset*(rear*3.6*smoothstep(495.,524.,uv.y)-
                  (1.-rear)*.7*smoothstep(492.,516.,uv.y));
    cut.y-=inset*1.8*crown*exp(-abs(uv.x-165.)*.16);
+   // Pull the outer lip in around the chipped shoulder.
+   float shoulderChip=exp(-abs(uv.y-365.)*.086);
+   cut.x-=inset*exit*(2.2*shoulderChip+1.17*exp(-abs(uv.y-400.)*.033));
+   cut.x-=inset*left*1.1*exp(-abs(uv.y-450.)*.062);
+   cut.y-=inset*1.7*exp(-abs(uv.y-320.)*.119-abs(uv.x-171.)*.17);
    world=surface(cut,point.z*.001);
  }
  if(part>=9&&part<=12){
@@ -171,11 +176,11 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  // Reflection of the inner reveal is visible behind the soot stains.
  float top=uv.y-212.-.57*(uv.x-133.);
  float bottom=620.-.16*(uv.x-133.)-uv.y;
- float returnEdge=uv.x-186.+.014*(uv.y-412.);
+ float returnEdge=uv.x-189.+.014*(uv.y-412.);
  float inner=min(top-23.,bottom-16.);
  // The image in the back silvering doubles the visible gasket.
  float gasket=abs(max(returnEdge,-inner));
- color*=1.-.54*exp(-gasket*.31);
+ color*=1.-.58*(1.-smoothstep(.6,4.6,gasket));
  color+=vec3(.059,.038,.019)*exp(-abs(gasket-4.)*.48);
  color*=1.-.45*exp(-max(.0,top)*.092);
  float glancing=exp(-abs(uv.x-143.)*.045);
@@ -355,16 +360,21 @@ void main(){
      rgb+=vec3(.068,.031,.02)*exp(-abs(uv.x-216.)*.064);
      // The recessed support interrupts the reflected sky. Fine scuffs
      // catch light on the outer pane between the seal and the support.
-     float brace=exp(-abs(uv.x-185.)*.11);
+     float brace=exp(-abs(uv.x-191.)*.11);
      float veil=grain(vec3(uv*vec2(.76,.084),1.));
      rgb*=1.-.27*brace;
      rgb+=vec3(.083,.045,.027)*smoothstep(.82,.92,veil)*(.4+.6*pits);
      // Smears collect in long, uneven trails under the installation pads.
      float dust=grain(vec3(uv*vec2(.24,.023),2.4));
      float trail=exp(-abs(uv.x-157.+2.*stain)*.089);
-     rgb+=vec3(.15,.082,.044)*trail*smoothstep(.4,.85,dust)*(.38+.62*pits);
+     rgb+=vec3(.19,.096,.05)*trail*smoothstep(.4,.85,dust)*(.38+.62*pits);
      rgb+=vec3(.053,.023,.011)*(.38+.62*stain)*(1.-brace);
      rgb*=1.-.18*smoothstep(179.,199.,uv.x)*smoothstep(464.,515.,uv.y);
+     float scuff=grain(vec3(uv*vec2(.82,.22),3.));
+     rgb+=vec3(.086,.04,.019)*smoothstep(.73,.91,scuff)*(.34+.66*stain);
+     rgb+=vec3(.39,.22,.16)*smoothstep(.83,.97,pits)*smoothstep(.72,.9,scuff);
+     float wash=1.-smoothstep(139.,162.,uv.x);
+     rgb*=1.-.18*wash*smoothstep(341.,510.,uv.y);
    }
    if(part==2){
      fracture=cracks(offset,radius,max(.28,footprint*.38));
@@ -516,6 +526,15 @@ void main(){
      rgb+=vec3(.16,.115,.09)*smoothstep(1.,4.,d);
    }
    rgb*=rough;
+   // The return has a dark rubber liner. The exterior lip picks up
+   // a narrow streak of reflected light on its rolled outer edge.
+   float facing=dot(v,vec3(.951,0.,-.31));
+   float lipLight=1.-smoothstep(.48,.61,facing);
+   if(part==15&&uv.x>231.)rgb*=1.-.21*smoothstep(.53,.62,facing);
+   if(part==14&&uv.x>243.){
+     float strip=exp(-abs(uv.x-251.)*.56);
+     rgb+=amber*(.02+.44*lipLight+.18*strip)*(.57+.43*direct);
+   }
  }else{
    vec3 base=vec3(.123,.128,.149);
    if(part==0){
@@ -756,6 +775,7 @@ void main(){
        if(y>640.)rgb+=vec3(.198,.124,.093)*smoothstep(640.,657.,y);
      }
      if(abs(x-277.)<.1)rgb+=vec3(.53,.298,.151)*smoothstep(.02,.044,depth);
+     if(abs(x-237.)<.1)rgb*=.55;
      // Bounce from the upper flashing illuminates the underside of
      // the rail. The side facing the canopy stays occluded.
      if(y<243.&&x>100.){
@@ -786,6 +806,18 @@ void main(){
      float land=1.-smoothstep(4.,17.,min(crown,sill));
      rgb*=1.+.096*land-.46*inner;
      rgb+=vec3(.23,.128,.066)*exp(-abs(crown-6.)*.56);
+     float side=smoothstep(239.,248.,uv.x);
+     rgb*=1.-.09*side;
+     rgb+=vec3(.053,.034,.023)*exp(-abs(uv.x-252.)*.96);
+     rgb*=1.-.28*exp(-abs(crown-3.)*.27);
+   }
+   if(recess==8.){
+     float cap=uv.y-169.-.6126*(uv.x-138.);
+     float foot=655.-.256*(uv.x-138.)-uv.y;
+     float band=1.-smoothstep(2.,10.,cap);
+     float side=exp(-abs(uv.x-126.)*.68);
+     rgb+=vec3(.16,.09,.044)*(band+.31*side);
+     rgb*=1.-.19*exp(-abs(foot-8.)*.31);
    }
  }
  if(part==3){
@@ -829,6 +861,11 @@ void main(){
    // once to avoid a second outline along the edge of a planted pad.
    float shade=max(.84*brace,max(.93*pressure,.71*mirror));
    rgb*=1.-shade*(1.-smoothstep(24.,30.,frame));
+ }
+ // Return a narrow line of warm light on the milled edges.
+ if(part==0||part==3){
+   float edge=smoothstep(.26,.57,rgb.r)*(1.-smoothstep(.72,1.,rgb.r));
+   rgb+=vec3(.115,.067,.027)*edge*(.42+.58*sun);
  }
  if(since>=0.&&part!=4&&part!=5)rgb=strikeHeat(rgb,n,r);
  if(mode==2)rgb*=part==2||part==5?.84:.085;

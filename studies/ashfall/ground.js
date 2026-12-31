@@ -1,4 +1,4 @@
-import {flightPoint} from './flight-world.js?v=64504'
+import {flightPoint} from './flight-world.js?v=64505'
 
 // Station along the valley, centre and half width of each channel in metres.
 // The spill winds east, then crosses the trunk at the saddle. Both beds
@@ -257,7 +257,13 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float raft=mix(fieldAt(vec3(cell+2.18*a*drift,9.)),fieldAt(vec3(cell+2.18*b*drift,9.)),blend);
    // Narrow seams open between irregular rafts of cooling crust.
    // The downstream side of a fold rolls over a brighter liquid lip.
-   float crossFlow=v+.069*seam+.022*grit+.081*(swell-.5)+.036*(raft-.5);
+   float crossFlow=v+.069*seam+.034*grit+.081*(swell-.5)+.042*(raft-.5);
+   // The edge of the molten skin overruns the bed on the outside
+   // of the bend, while a tongue of crust sits in its lee.
+   float bend=smoothstep(2.49,3.2,q.y)*(1.-smoothstep(3.68,4.3,q.y));
+   float fan=smoothstep(4.14,4.88,q.y)*(1.-smoothstep(6.06,7.3,q.y));
+   crossFlow-=bend*.035;
+   width+=.021*bend+.018*fan;
    float edge=width-abs(crossFlow);
    float band=smoothstep(-.019,.014,edge);
    float side=exp(-abs(edge)*8.1);
@@ -273,8 +279,15 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float hot=band*(.027+.6*split+.26*crest+.27*spine)*(1.-.79*skin);
    hot+=band*.16*smoothstep(.52,.76,raft+.12*seam)*(1.-skin);
    hot+=.53*lip*(.59+.63*detail)+.33*vein*(1.-.78*skin);
-   hot*=surge;
-   hot=mix(hot,.195*band+.129*side,filterWidth*.47);
+   // Smaller threads fracture the surface along the flow direction.
+   vec2 braid=cell*vec2(1.74,.68)+vec2(.12,0.);
+   float trace=fieldAt(vec3(braid+vec2(0.,1.48*a),6.));
+   float traceNext=fieldAt(vec3(braid+vec2(0.,1.48*b),6.));
+   float strands=mix(trace,traceNext,blend);
+   float thread=exp(-abs(strands-.52+.14*seam)*34.);
+   hot+=band*(.32*thread+.021)*(1.-.79*skin);
+   hot*=surge*(.81+.37*detail);
+   hot=mix(hot,.236*band+.14*side,filterWidth*.56);
    hot*=1.-.42*smoothstep(.19,.38,width)*(1.-smoothstep(3.,4.6,q.y));
    return vec2(max(0.,hot),side);
 }
@@ -353,7 +366,7 @@ void main(){
    c*=.37+.71*smoothstep(.06,.55,river);
    float crack=abs(fieldAt(vec3(q*1.67,5.))-.5+.16*grit);
    float sparks=exp(-abs(chip-.55)*43.)*smoothstep(.55,.69,detail);
-   c+=vec3(.67,.21,.056)*sparks*exp(-river*1.63);
+   c+=vec3(.28,.071,.016)*sparks*exp(-river*1.63);
    float fissures=exp(-crack*55.)*smoothstep(.5,.8,chip);
    // The banks and the relief share two cubic channels. Molten threads
    // diverge around cooling slabs and overlap again below the falls.
@@ -419,19 +432,27 @@ void main(){
    // into cracks between the rafts before reaching the foundation.
    float rill=smoothstep(1.65,2.39,q.y)*(1.-smoothstep(3.91,4.14,q.y));
    if(part==0 && rill>0.){
-     float gully=q.x-.56-.246*cos((q.y-2.72)*3.5)+.128*seam+.047*grit;
+     float gully=q.x-.58-.27*cos((q.y-2.72)*3.5)+.128*seam+.047*grit;
      float rimlet=abs(gully)-.089-.075*seam;
      rill*=smoothstep(-.1,.066,bank.x);
-     glow.x+=rill*(.62*exp(-abs(rimlet)*53.)+.13*exp(-abs(gully)*11.))*(.04+.64*detail+.54*rough);
+     glow.x+=rill*(.68*exp(-abs(rimlet)*52.)+.21*exp(-abs(gully)*13.))*(.04+.64*detail+.54*rough);
      glow.y+=rill*.42*exp(-abs(rimlet)*7.);
    }
+   // The far reach is veiled by suspended ash and the bed
+   // widens into a spray of shorter, broken seams.
+   float distant=smoothstep(7.94,10.68,q.y);
+   glow.x*=mix(1.,.37,distant);
+   glow.x*=1.+.11*(1.-ash)*smoothstep(3.6,4.52,q.y)*(1.-distant);
+   float shallows=smoothstep(2.36,2.88,q.y)*(1.-smoothstep(3.55,3.9,q.y));
+   glow.x+=.17*shallows*exp(-abs(bank.x-.094-.15*seam)*36.)*smoothstep(.22,.61,rough);
+   glow.x*=1.-.15*ash*smoothstep(3.6,4.2,q.y)*(1.-smoothstep(4.68,5.07,q.y));
    float hot=glow.x*mask;
    // As the ash settles, a skin forms over the shallow lower reach.
    hot*=1.-.13*smoothstep(78.,135.,frame)*(1.-smoothstep(3.75,4.42,q.y));
    float side=glow.y*mask;
    side*=1.-.56*edgeBlend*divide*ash;
    side+=.117*pulse*exp(-max(.0,bank.x)*5.6);
-   hot+=fissures*.65*smoothstep(1.25,4.,distance);
+   hot+=fissures*.32*smoothstep(1.25,4.,distance);
    if(part==1)hot*=.12;
    if(part==3){
      // Glassy upper edges pick up the low sun. The fissures nearest
@@ -466,21 +487,33 @@ void main(){
    c*=1.-.3*sheltered;
    if(part==3){
      c*=.46;
-     hot*=.58;
+     hot*=.46;
    }
    // Diffuse light from the channel falls on nearby rock, even when
    // intervening rafts hide the bright threads from the viewer.
    float bedDistance=max(.0,min(bank.x,bank.y+.26*ash));
-   float bounce=exp(-bedDistance*2.25)*mask*edgeBlend;
+   // Backlight the angled ledges. The sheltered undercuts receive
+   // only scattered light from the floor of the valley.
+   float terrace=smoothstep(2.1,3.6,q.y);
+   float slope=max(0.,dot(n,normalize(vec3(.64,-.49,-.6))));
+   float ridgeLight=smoothstep(.46,.9,slope)*smoothstep(.23,.74,slab);
+   float sheltering=smoothstep(.12,.55,-normal.y);
+   c*=mix(1.,.45+.26*sheltering+.3*ridgeLight,terrace);
+   c+=terrace*vec3(.22,.14,.097)*ridgeLight*(.19+.94*edge)*(.26+.74*shadow);
+   c+=vec3(.39,.23,.13)*terrace*pow(slope,12.)*smoothstep(.26,.6,detail)*shade;
+   float ledge=pow(max(0.,dot(n,normalize(vec3(-.19,-.43,.88)))),5.);
+   float crag=abs(slab+.29*chip+.13*grit-.69);
+   c+=vec3(.31,.21,.16)*terrace*ledge*exp(-crag*21.)*(.31+.69*detail);
+   float bounce=exp(-bedDistance*2.55)*mask*edgeBlend;
    float bankFacing=max(0.,-n.x*clamp(mix(offset.x,offset.y,divide)*6.,-1.,1.));
    float bankLight=bounce*(.42+.58*bankFacing)*(.67+.46*rough);
    // Hot reflected light on the rock faces beside the spillway.
    float shine=exp(-3.05*abs(min(bank.x,bank.y)))*edgeBlend;
    float grazing=pow(1.-clamp(dot(n,eye),0.,1.),3.);
    float highlight=pow(max(.0,dot(n,normalize(vec3(.09,-.39,.91)))),9.);
-   float wet=shine*(.39+.86*detail)*(grazing+.66*highlight);
+   float wet=shine*(.28+.79*detail)*(grazing+.69*highlight);
    c+=vec3(.41,.093,.024)*wet;
-   c+=vec3(.18,.054,.018)*bankLight*(.36+energy);
+   c+=vec3(.16,.034,.008)*bankLight*(.36+energy);
    c+=vec3(.045,.014,.004)*bounce*(1.-smoothstep(.03,.29,bedDistance));
    if(part==1)c+=vec3(.149,.062,.028)*bounce;
    c+=vec3(.047,.018,.007)*bounce*(1.-ash)*smoothstep(.81,1.32,q.y);
@@ -509,10 +542,10 @@ void main(){
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
    c+=vec3(2.12,.458,.057)*hot+vec3(.93,1.36,.41)*flash;
    float sparkle=smoothstep(.63,.78,detail+.24*grit)*smoothstep(.49,.65,chip);
-   c+=vec3(1.22,.43,.095)*sparkle*(.15+.67*bankFacing)*bounce;
+   c+=vec3(.27,.078,.018)*sparkle*(.15+.67*bankFacing)*bounce;
    c+=vec3(.47,.23,.11)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;
    float lee=smoothstep(1.72,2.74,q.y)*(1.-smoothstep(3.4,4.56,q.y));
-   c+=vec3(.08,.027,.005)*lee*exp(-1.74*bedDistance)*mask*(.53+dark);
+   c+=vec3(.06,.018,.004)*lee*exp(-1.74*bedDistance)*mask*(.53+dark);
    float fog=smoothstep(4.5,11.,distance);
    // The porous basalt below the shiny crust receives very little
    // skylight. Keep the wet, grazing reflections and molten seams.
@@ -529,8 +562,13 @@ void main(){
  float bank=1.-smoothstep(.2,2.3,river);
  // Warm banks of low-lying dust catch the light between the flows.
  float dust=smoothstep(5.,10.5,distance)*(.36+.54*air);
- c+=vec3(.026,.011,.007)*dust;
- vec3 haze=vec3(.63,.3,.14)*(.47+.43*air+.27*bank);
+ c+=vec3(.021,.01,.006)*dust;
+ vec3 haze=vec3(.79,.44,.21)*(.47+.43*air+.26*bank);
+ // Dark, solid clinker lies in the occlusion of its own ledge.
+ // Leave the distant river against a luminous layer of hot dust.
+ float closeRocks=(1.-smoothstep(2.2,6.5,distance))*smoothstep(37.,105.,frame);
+ c*=1.-.29*closeRocks*(1.-smoothstep(.16,.52,c.r));
+ c+=vec3(.048,.027,.016)*smoothstep(4.6,8.7,distance)*smoothstep(.13,.59,c.r);
  c=mix(c,haze,atmospheric*(.41-.19*smoothstep(.04,.54,embers)));
  // Light, low-lying wisps collect in hollows. Confine them to the
  // basalt surface, away from the plinth and moving boots.
@@ -545,7 +583,7 @@ void main(){
  float fallout=fieldAt(drift*2.82+vec3(.7*vapor,0.,4.));
  float steam=smoothstep(.39,.68,.64*vapor+.36*fallout);
  float lee=exp(-abs(river-.48)*2.8);
- c+=vec3(.19,.079,.032)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
+ c+=vec3(.23,.095,.04)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
  // Hot core against the scree. Use the actual centre and nearest
  // surface, including the brief gap on the second bounce.
  if(frame>=181.){
@@ -554,16 +592,16 @@ void main(){
    vec2 apron=q+vec2(1.33456,1.107376);
    vec2 local=vec2(dot(apron,vec2(.31,.951)),dot(apron,vec2(.951,-.31)));
    float glass=length(vec2(max(0.,abs(local.x)-.18),local.y-.15));
-   float pools=length(local-vec2(-.13,.64));
+   float pools=length(apron-vec2(.852,-.601));
    float run=smoothstep(195.,215.,frame)*exp(-.026*max(0.,frame-222.));
    float landing=smoothstep(201.,204.,frame)*exp(-.032*max(0.,frame-214.));
    c+=vec3(.54,.124,.025)*(.36+.79*detail)*(
      run*exp(-8.*glass)+landing*exp(-5.7*pools));
    vec3 delta=bomb-p;
    float r=length(delta);
-   float gap=max(.0,r-.163);
+   float gap=max(.0,r-mix(.163,.098,smoothstep(181.,185.,frame)));
    float face=max(.0,dot(normal,delta)/max(.001,r));
-   float heat=(.49+.6*energy)*exp(-.020*max(0.,frame-203.));
+   float heat=(.49+.6*energy)*exp(-.039*max(0.,frame-189.));
    c*=1.-.73*exp(-18.*gap);
    c+=vec3(.87,.18,.033)*heat*face*exp(-6.*gap)*(.41+.93*detail);
  }
