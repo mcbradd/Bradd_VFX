@@ -257,7 +257,10 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # Unwind through the waist while the pelvis stays over the boots.
         jamb=wave(197,222,270,304)
         slump=ramp(frame,304,337)
-        turnBack=11*jamb+8*slump
+        # Stay turned toward the broken seal. Roll forward through
+        # the chest as the head sinks between the raised shoulders.
+        resignation=ramp(frame,273,306)
+        turnBack=11*jamb+8*slump+13*resignation
         spineBank=wave(116,136,159,174)
         put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle-.3*turnBack)@turn(Z,1.5*spineBank),point('Hips','Spine'))
         put('Spine1',rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,5*spineBank),point('Spine','Spine1'))
@@ -266,7 +269,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # Let the raised shoulder carry part of the overhead arc.
         # Bank about chest forward. The waist follows one frame later.
         sky=wave(116,136,162,174)
-        chest=turn(Y,-turnBack)@chest@turn(Z,10*sky)@turn(X,-6*slump)
+        chest=turn(Y,-turnBack)@chest@turn(Z,10*sky)@turn(X,4*slump)
         put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*(11*hold-19*pressure+52*carry)+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
@@ -276,8 +279,8 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         back=wave(224,241,257,278)
         # Head leads the shoulders into the final resigned hold.
         nod=wave(289,302,305,322)
-        intent=turn(Y,-4*jamb-5*slump)@rot('head')@turn(Y,12*down+11*back)
-        intent=intent@turn(X,-3*gasp+10*down-12*back+4*nod-7*slump)
+        intent=turn(Y,-4*jamb-5*slump-12*resignation)@rot('head')@turn(Y,12*down+11*back)
+        intent=intent@turn(X,-3*gasp+10*down-12*back+4*nod-1.5*slump)
         track=wave(180,194,205,223)
         if track:
             aim=clast[max(181,frame-2)]-point('Spine2','Neck')
@@ -412,6 +415,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             # The two hands release separately. Shoulder movement follows
             # the reach rather than lengthening the forearm to reach glass.
             clav=rot(prefix+'clavicle')@turn(Z,s*(5.8-.9*s)*recoil)@turn(Y,8*follow)
+            clav=turn(Y,-13*resignation)@clav@turn(Z,s*12*slump)
             a=point('Spine2',side+'Shoulder')
             place('Shoulder',clav,a)
             base=transform(out[k('Shoulder')],p('Arm'))
@@ -575,6 +579,13 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # world space so the gloves keep hanging as the torso folds.
         sign=1 if side=='Left' else -1
         lag=4 if sign>0 else 0
+        # Let the weight of the gauntlets trail the shoulders as the
+        # suit sags. Integrate the secondary motion offline at 96 Hz.
+        sockets=np.array([transform(pose[arm],joints[arm]) for pose in result])
+        path=gaussian_filter1d(sockets,2.2,axis=0,mode='nearest')
+        accel=np.gradient(np.gradient(path,axis=0),axis=0)*.001*24**2
+        swing=np.zeros(3)
+        velocity=np.zeros(3)
         for f in range(183,len(result)):
             pose=result[f]
             chest=pose[idx('Spine2'),:3,:3]
@@ -593,6 +604,24 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             upper,lower=links[f]
             upper=spin(I,align(upper@(joints[fore]-joints[arm]),up),.92*raise_arm)@upper
             follow=spin(I,align(lower@(joints[wrist]-joints[fore]),low),raise_arm*(.83+.12*hang))
+            if f>226:
+                front=unit(np.cross(chest@X,Y))
+                fold=ramp(f,303,334)
+                relax=ramp(f,236,269)
+                drive=accel[f]*ramp(f,226,245)
+                drive-=Y*(drive@Y)
+                for _ in range(4):
+                    velocity+=(-drive-4.8*velocity-32*swing)/96
+                    swing+=velocity/96
+                ease=(1.1+1.8*ramp(f,276,302)-1.7*fold if sign>0 else 4.0-.6*fold)*relax
+                sweep=turn(front,-sign*ease)
+                axis=np.cross(-Y,swing)
+                tip=Rotation.from_rotvec(axis*(1.45+.95*fold)).as_matrix()
+                upper=tip@sweep@upper
+                tuck=(.4+3.6*ramp(f,277,300) if sign>0 else 2.6)+.8*fold
+                drift=Rotation.from_rotvec(axis*(2.1+1.2*fold)).as_matrix()@turn(front,-sign*relax*tuck)
+                open_arm=turn(unit(np.cross(follow@lower@(joints[wrist]-joints[fore]),-Y)),2*fold)
+                follow=drift@open_arm@follow
             lower=follow@lower
             elbow=shoulder+upper@(joints[fore]-joints[arm])
             target=elbow+lower@(joints[wrist]-joints[fore])

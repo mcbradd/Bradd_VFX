@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Closing slump
+
+Keep the operator turned toward the broken window. The shoulders rise relative to the helmet as the rib cage tips forward. After the initial impact response, use smoothed horizontal shoulder acceleration to drive a damped arm swing. Bake four integration steps per exposure, rotate the arm links and carry the glove with the forearm. This preserves the finger poses and gives the same result on a reverse seek.
+
+Inspect 270, 306, 330 and 355 from the film camera and at yaw 0.92 and pitch −0.09 radians. In `stance.py`, measure horizontal wrist path length relative to the shoulder over 332–348. Against 7938d23 the left path grew from 5.8 to 49.6 mm and the right from 1.9 to 43.6 mm. Over 352–360 they travel another 4.7 and 4.5 mm. Check that the gloves clear the belt during the swing. Rebuild the ash cache from the final poses.
+
 ## Reaction to the falling core
 
 At the breach, keep the first recoil. Let the helmet pick up the central piece of basalt after the split. The target is the position of spall cell zero two exposures earlier, transformed into the torso frame and solved from the moving eye. Ease into that target from 184 to 199, hold through 216 and turn back toward the seal. The collar shares the rotation with the head. Check the hose at 185, 199, 210 and 231 from both sides in the suit inspector.
@@ -71,7 +77,7 @@ Lower the far arm over 219–261 and the near arm four exposures later. Keep bot
 
 Against the original clip, mean RGB error in the astronaut region across 182–360 rose from 13.04% to 13.10% compared with a7c02fa. The stare at the hole increased the difference across 243–282 from 13.32% to 13.57%. The slump across 306–360 improved from 13.30% to 13.24%. The region includes moving ash and the background. Use the visor measurement above for the direction of the look.
 
-During frames 182–360, measure the nearest skinned glove vertex to the trunk or lower body. Exclude the arm, shoulder and hose. The right minimum is 30.3 mm at 182 and the left minimum is 30.8 mm at 271. This sampling catches a glove drifting into the belt but cannot guarantee continuous triangle separation. Keep the IK targets and the helmet tracking through impact unchanged.
+During frames 182–360, measure the nearest skinned glove vertex to the trunk or lower body. Exclude the arm, shoulder and hose. The right minimum is 23.9 mm at 313 and the left minimum is 23.7 mm at 269. Check skinned forearm clearance from frame 227 as well. The closest samples are 18.6 mm on the left and 22.7 mm on the right. This sampling catches a glove drifting into the belt but cannot guarantee continuous triangle separation. Keep the IK targets and the helmet tracking through impact unchanged.
 
 ## Character
 

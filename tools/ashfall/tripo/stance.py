@@ -46,6 +46,12 @@ def evaluate(path):
         for label,joint in [('Wrist',hand),('Elbow',elbow)]:
             peak=np.linalg.norm(np.diff(joint[30:72]*1000,3,axis=0),axis=1).max()
             metrics[side+label+'PeelJerk']=float(peak)
+        # The shoulders stop before the gauntlets. Measure horizontal
+        # motion relative to the shoulder to exclude the whole-body bow.
+        offset=(hand-upper)[:,[0,2]]*1000
+        for label,lo,hi in [('Follow',332,348),('Settle',352,360)]:
+            path=offset[lo:hi+1]
+            metrics[side+label]=float(np.linalg.norm(np.diff(path,axis=0),axis=1).sum())
         metrics[side+'Elbow']=bend_stats(angle(elbow-upper,hand-elbow))
         metrics[side+'Knee']=bend_stats(flex)
         # Include planted samples around each swing so an abrupt
@@ -108,6 +114,8 @@ if __name__=='__main__':
         assert report[side+'Wrist']['max_deg']<70
         assert report[side+'Release']['max_deg']<55
         assert report[side+'GloveStep']<11
+        assert 30<report[side+'Follow']<65
+        assert report[side+'Settle']<9
         assert report[side+'WristPeelJerk']<5.9
         assert report[side+'ElbowPeelJerk']<5.2
 
