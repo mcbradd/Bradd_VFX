@@ -19,3 +19,22 @@ Values average full-scale RGB mean absolute error and 100 × (1 − SSIM) on enc
 The lava field and full image had lower SSIM loss on all 31 frames. Both had lower color error on 27 frames. The largest lava color regression was 0.34 percentage points at frame 47. The near bend still looks smoother than the film, and the distant channel follows a tighter path.
 
 Coarse-pointer checks covered five orbit angles at frames 103 and 275, repeated seeks, and the frames immediately before and at each [visible cue](../tools/ashfall/landmarks.py). The fingertips cleared at 21, the first hot core appeared at 111, glass glinted at 181 and the second hot core appeared at 331. These checks ran on desktop hardware.
+
+## Advection around the cooled crust
+
+The moving sheet uses distance along the main channel and signed cross-stream distance divided by local half width. Two overlapping noise samples move down the bed. The inner current moves faster than the margin. Each sample has zero weight and zero blend slope when its phase resets. This gives the folds a finite lifetime without storing previous frames. Dark plates interrupt the narrow seams, and glassy ridges pick up a grazing reflection. The resolve pass damps the long refraction over the brightest part of the source. The short ripple remains visible there.
+
+Run `python tools/ashfall/check_flow.py http://127.0.0.1:8289/Bradd_VFX/ <output-folder>` against the local release server. This holds frame 100 and varies the speed around phase 0.5 and 1.0. Inspect the lower right bend, including the rocks that cross it. Returning to the centre setting must reproduce the same pixels. For bed edits also run `node tools/ashfall/ash/weather.mjs --check` and the orbit clearance test. The channel geometry, pose stream and camera spline are unchanged from e61c882.
+
+The comparison below covers all 361 native frames at 1280 by 704. These measurements include foreground ash, atmospheric refraction and partial occlusion. They measure similarity to the original composition. They cannot establish the physical velocity of a particular fragment of crust.
+
+| Region and metric | e61c882 | Revised |
+|---|---:|---:|
+| Full image RGB error | 9.559% | 9.534% |
+| Lava field RGB error | 9.096% | 8.947% |
+| Lava field temporal error | 5.027% | 4.827% |
+| Lava field heat error | 1.361% | 1.308% |
+| Lava field SSIM loss | 66.702% | 68.076% |
+| Projectile region RGB error | 11.673% | 11.800% |
+
+The lava field improved in color and motion while its structural match declined. Inspect the still-visible differences in the bends and where the foreground bank hides the molten edge. The two original opening glove checks still disagree with the installation reference.

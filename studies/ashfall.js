@@ -4,7 +4,7 @@ import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64552'
 import {runtime} from './ashfall/runtime.js?v=64520'
 import {createPerformer} from './ashfall/performer.js?v=64556'
-import {createValley} from './ashfall/valley.js?v=64540'
+import {createValley} from './ashfall/valley.js?v=64557'
 import {createHatch} from './ashfall/hatch.js?v=64556'
 import {createVent} from './ashfall/vent.js?v=64535'
 import {createMeteor} from './ashfall/meteor.js?v=64554'
@@ -122,6 +122,10 @@ vec3 veil(vec2 uv,vec3 color){
  float fire=smoothstep(.64,.98,color.r)*smoothstep(.23,.53,color.g);
  float white=smoothstep(.59,.97,color.g);
  float luminous=.94*max(fire,white);
+ // Over-range red radiance survives a longer path than the
+ // green and blue return from a cool surface in the same haze.
+ float molten=smoothstep(.61,.97,color.r)*smoothstep(.38,.72,color.r-color.b);
+ molten*=smoothstep(3.8,6.,z)*(1.-smoothstep(12.,22.,z));
  float through=1.-integral.x;
  vec3 bed=color*through+scatter;
  // Recover the over-range core of the eruption after tone mapping.
@@ -133,6 +137,7 @@ vec3 veil(vec2 uv,vec3 color){
  core*=1.-.63*smoothstep(18.,32.,z)*(1.-gas)*(1.-smoothstep(.68,.87,color.g));
  vec3 hot=color*mix(through,1.,.99*core)+scatter*(1.-core);
  bed=mix(bed,max(bed,hot),luminous);
+ bed+=max(color-bed,vec3(0.))*molten*vec3(.38,.12,.034);
  // Keep the ridges of distant smoke in silhouette. Preserve the
  // sharp edges of luminous metal above the shoulder of the curve.
  float local=1.-smoothstep(4.,7.,z);
@@ -223,6 +228,9 @@ void main(){
    vec3 lift=vec3((uv-.5)/scale*vec2(.051,.028),6.)+frame*vec3(.06*wind,-.21,.044);
    float roll=texture(air,lift/64.).r-.5;
    plume=riverHeat(uv,scale,surface,roll+wind*.34);
+   // The hot source is below the refracting column. Its own surface
+   // gets only the short near-field ripple, not the full sky deflection.
+   plume*=1.-.91*smoothstep(.31,.66,center.r-center.b);
    if(plume>0.){
      float flicker=texture(air,(lift*2.4+vec3(roll*2.,0.,6.))/64.).r-.5;
      vec2 convection=vec2(21.*roll+12.*flicker,8.*flicker-5.*roll);

@@ -749,12 +749,10 @@ void main(){
    c+=vec3(.96,.128,.017)*side*(.072+.13*rim+.085*shadow)*(.44+energy);
    // The outside of the bend splits around a low mound. The
    // slower inner runnel curls back into the wake of the mound.
-   float ripples=.5;
    if(part==0 && edgeBlend>0.){
      float crossBed=offset.x;
      float slide=q.y+frame*.014*flow;
      float ripple=fieldAt(vec3(crossBed*13.,slide*5.,18.));
-     ripples=ripple;
      float low=smoothstep(1.98,2.53,q.y)*(1.-smoothstep(4.44,5.72,q.y));
      float drift=.127*seam+.034*grit+.087*(ripple-.5);
      float shock=abs(crossBed+drift)-banks.y;
@@ -815,75 +813,48 @@ void main(){
    float broken=exp(-abs(grit+.4*seam+.3*rough-.164)*48.)*smoothstep(.42,.68,chip);
    hot+=hotBed*(.4*split+.41*broken)*(.36+.74*rough);
    hot*=.73+.64*detail+.12*grit;
-   if(part==0){
-     float shoal=smoothstep(3.12,3.75,q.y)*(1.-smoothstep(4.57,5.19,q.y));
-     float back=smoothstep(5.14,6.31,q.y)*(1.-smoothstep(8.7,9.97,q.y));
-     float tongue=abs(offset.x+.23*shoal+.094*seam+.023*grit);
-     float span=.151+.067*shoal+.057*rough;
-     float ribbon=exp(-abs(tongue-span)*28.);
-     float skin=fieldAt(vec3(tongue*12.,q.y*2.91+frame*.041*flow,12.));
-     float swell=exp(-abs(tongue+.121*skin-.121)*20.);
-     float strand=exp(-abs(offset.y+.104*seam+.037*grit-.146)*31.);
-     float brook=ribbon*(.66+.54*detail)+.41*swell;
-     hot+=mask*edgeBlend*(.36*shoal*brook+(.43*back+.39*shoal)*strand)*(.41+.61*rough);
-     float base=smoothstep(1.83,2.62,q.y)*(1.-smoothstep(3.17,3.72,q.y));
-     float pocket=exp(-abs(q.x-.59-.206*cos((q.y-2.72)*3.5)+.118*seam)*7.);
-     hot*=1.-.38*base*pocket;
-     float valley=smoothstep(4.64,5.23,q.y)*(1.-smoothstep(6.74,7.46,q.y));
-     float spill=abs(offset.y+.06*seam+.05*grit);
-     hot*=1.-.46*valley*smoothstep(.108,.31,spill);
-     float crest=exp(-abs(spill-.13-.045*grit)*32.);
-     hot+=mask*edgeBlend*.26*crest*valley*(.39+.67*rough);
-     float f=exp(-abs(offset.x+.08*seam+.031*grit)*11.);
-     hot+=mask*edgeBlend*.16*f*valley*(.38+.87*detail);
-     float runnel=exp(-abs(offset.y-.19-.23*seam-.08*grit)*45.);
-     hot+=.36*mask*edgeBlend*runnel*base*(.61+.68*detail);
-     float distant=smoothstep(6.34,8.4,q.y)*(1.-smoothstep(10.25,11.7,q.y));
-     hot+=.38*mask*edgeBlend*distant*exp(-abs(bank.x-.098-.35*seam)*16.)*(.23+.71*rough);
-   }
-   hot*=1.-.21*(1.-smoothstep(2.71,4.5,q.y));
-
-   float backwater=smoothstep(4.56,5.3,q.y)*(1.-smoothstep(6.13,7.59,q.y));
-   float edgeWash=abs(offset.y+.11*seam+.038*grit);
-   float bankWash=exp(-abs(edgeWash-.17-.23*seam)*25.);
-   hot+=mask*edgeBlend*backwater*(.29*bankWash+.14*exp(-edgeWash*9.))*(.41+.81*detail);
-   hot*=1.-.13*backwater;
-   float splitFlow=smoothstep(4.78,5.37,q.y)*(1.-smoothstep(6.47,7.83,q.y));
-   float centerLine=offset.y+.077*seam+.023*grit;
-   float wreck=exp(-abs(centerLine)*13.);
-   hot*=1.-.51*splitFlow*wreck;
-   float tail=smoothstep(3.61,4.27,q.y)*(1.-smoothstep(5.42,6.2,q.y));
-   float shoulder=exp(-abs(offset.x-.147+.097*seam+.032*grit)*26.);
-   hot+=mask*edgeBlend*.28*tail*shoulder*(.39+.72*rough);
-   hot*=1.-.18*smoothstep(.87,1.31,hot);
-   // The surface moves in sheets. Fine, continuous threads remain
-   // visible through the wrinkled skin between larger breaks.
+   // The fast central sheet pulls apart on the slower, cooled levees.
+   // Advect along the cubic bed. Two overlapping phases reset the
+   // shear before a raft stretches into an infinitely long stripe.
    if(part==0 && edgeBlend>0.){
-     float track=abs(offset.x+.045*seam+.057*(ripples-.5))-banks.y;
-     float streak=exp(-abs(track-.037)*54.);
-     float wake=exp(-abs(track+.035+.051*(ripples-.5))*51.);
-     float reach=smoothstep(1.94,2.74,q.y)*(1.-smoothstep(6.34,8.58,q.y));
-     float smoothBed=reach*mask*edgeBlend;
-     hot*=1.-smoothBed*(1.-.72*ash)*.29;
-     float flood=exp(-abs(track-.083)*8.5);
-     float gutter=exp(-abs(track-.219-.052*seam-.091*(ripples-.5))*41.);
-     float fan=smoothstep(2.34,2.9,q.y)*(1.-smoothstep(4.1,4.7,q.y));
-     float surge=.62+.52*smoothstep(52.,99.,frame);
-     hot+=smoothBed*(.043+.048*fan)*flood*surge;
-     hot+=smoothBed*surge*(.25*gutter)*(.43+.59*rough);
-     hot+=smoothBed*(.29+.29*rough)*(.86*streak+wake)*(.43+.54*ash);
-     // Gaps in the cooler skin open along the flow, with long
-     // incandescent edges threading between the dark plates.
-     float skim=.49*rough+.3*detail+.21*ripples;
-     float thread=exp(-abs(skim-.46+.071*seam)*22.);
-     float crust=smoothstep(.24,.69,skim+.29*ripples-.17);
-     hot*=1.-smoothBed*(.17*crust+.057)*(1.-.4*filterWidth);
-     hot+=smoothBed*(.115+.24*ash)*thread*(.41+.56*rough)*exp(-abs(track)*4.);
-     float filament=exp(-abs(track-.06-.37*(ripples-.5))*61.);
-     hot+=smoothBed*(.23+.17*ash)*filament*(.43+.74*skim);
-     float embankment=exp(-abs(track-.283-.108*seam-.051*(ripples-.5))*27.);
-     hot+=smoothBed*(.19*embankment+.035*flood)*(.41+.81*rough);
-     c+=smoothBed*vec3(.105,.018,.004)*exp(-abs(track)*3.7)*(.41+.51*rough);
+     float u=q.x-banks.x+.024*seam;
+     float halfBed=banks.y+.045+.028*seam;
+     float track=u/halfBed;
+     float margin=abs(track);
+     float run=mask*edgeBlend*(1.-smoothstep(8.7,12.,q.y));
+     float centre=1.-smoothstep(.19,1.44,margin);
+     float t=frame*flow/24.;
+     float a=fract(t*.36),b=fract(a+.5);
+     float blend=smoothstep(0.,1.,abs(a*2.-1.));
+     float slide=.39+.94*centre;
+     vec2 coord=vec2(track*1.51,q.y*1.81);
+     vec2 fall=vec2(0.,slide*2.78);
+     float curl=mix(fieldAt(vec3(coord+a*fall,6.)),fieldAt(vec3(coord+b*fall,6.)),blend)-.5;
+     float s=track+.43*curl+.091*seam;
+     vec2 ribbon=vec2(s*3.77,q.y*3.6);
+     float tear=mix(fieldAt(vec3(ribbon+a*fall*2.,13.)),fieldAt(vec3(ribbon+b*fall*2.,13.)),blend);
+     float split=abs(s+.14*(tear-.5));
+     float shear=abs(split-.91);
+     float seamWidth=.063+.074*filterWidth;
+     float lip=1.-smoothstep(.012,seamWidth+.066,shear);
+     float inner=exp(-abs(split-.53-.51*curl-.12*(tear-.5))*16.);
+     float strand=exp(-abs(s-.09+.33*seam+.28*curl)*22.);
+     float crust=smoothstep(.32,.72,tear+.17*grit+.36*curl);
+     float skin=1.-smoothstep(.88,1.22,split);
+     // Clinker buckles and fractures as the two currents meet.
+     float compression=abs(.72*tear+.28*rough+.23*curl-.54);
+     float fissure=exp(-compression*39.)*skin;
+     float shoal=exp(-abs(split-1.43-.21*seam)*15.);
+     float sheet=.136*skin+.54*lip+.36*inner+.31*strand+.27*shoal;
+     sheet*=1.-crust*(.89-.54*lip);
+     sheet+=.066*skin+.21*fissure+.038*exp(-shear*2.3);
+     float heat=run*(.38+energy)*(.83+.34*rough);
+     heat*=1.+.63*(1.-ash)-.16*ash+.05*smoothstep(3.62,4.68,q.y);
+     float front=exp(-abs(split-1.65-.39*curl-.27*seam)*13.);
+     sheet+=front*(.065+.35*crust);
+     hot*=1.-run*(.32+.28*skin);
+     hot+=sheet*heat;
+     c+=vec3(.24,.042,.006)*run*exp(-shear*1.37)*(.44+.72*detail);
    }
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
    vec3 core=vec3(2.56,.47,.021)*hot+vec3(.51,.81,.19)*flash;
@@ -893,8 +864,8 @@ void main(){
      // orange around each thread still lights the adjacent crust.
      float reach=smoothstep(1.94,2.74,q.y)*(1.-smoothstep(8.6,10.7,q.y));
      float streakHeat=smoothstep(.4,.93,hot);
-     radiance*=mix(vec3(1.),vec3(1.08,.66,.79),reach*edgeBlend);
-     radiance+=reach*edgeBlend*streakHeat*vec3(.21,.262,.082);
+     radiance*=mix(vec3(1.),vec3(1.16,.43,.51),reach*edgeBlend);
+     radiance+=reach*edgeBlend*streakHeat*vec3(.21,.21,.067);
    }
    // Fresh fissures expose a hot yellow interior. Keep the bank dark.
    float liquid=smoothstep(.18,.69,hot);
@@ -1083,6 +1054,18 @@ void main(){
    c*=1.-well*(.79-.43*glaze)*(1.-smoothstep(.026,.37,embers));
    c+=well*vec3(.71,.397,.227)*(.68*edge+.53*glance)*(.67*chipped+.36*glaze)*(.23+detail);
    c+=well*vec3(.31,.131,.062)*glance*lip*glaze;
+   // Grazing sunlight skims the folded skin above the lee of the
+   // clinker. The base of each lobe reflects the channel below it.
+   vec3 surfaceN=part==0?fine:normalize(stone+.31*fine);
+   float facing=clamp(dot(surfaceN,-ray),0.,1.);
+   float fresnel=pow(1.-facing,4.);
+   float sunlit=smoothstep(-.22,.51,dot(surfaceN,normalize(vec3(.21,-.54,.86))));
+   float crestLight=fresnel*sunlit*(.45+.55*glaze);
+   float weld=exp(-abs(.38*rough+.62*scar+.16*grit-.53)*41.);
+   float clinker=well*cool;
+   c+=clinker*(vec3(.78,.485,.324)*crestLight*(.17+1.09*lip+.77*weld)
+      +vec3(1.24,.188,.014)*exp(-river*1.77)*weld*(.19+.91*glaze));
+
  }
  // Incandescent dust lifts off the valley as the second cloud rolls in.
  float atmospheric=smoothstep(5.,15.,distance);
@@ -1090,6 +1073,12 @@ void main(){
  float driftLight=smoothstep(172.,246.,frame)*smoothstep(2.,4.2,distance);
  c+=vec3(.006,.003,.003)*driftLight*(.61+.81*air);
  float bank=1.-smoothstep(.2,2.3,river);
+ // Broken basalt absorbs light on the cut face. Partial transmission
+ // through the hot crust stays red at the edge of the flow.
+ float reach=smoothstep(1.7,2.85,q.y)*(1.-smoothstep(7.,10.7,q.y));
+ c*=1.-reach*vec3(.23,.37,.41)*(1.-smoothstep(.17,.57,c.r));
+ c*=1.-reach*vec3(.0,.113,.22)*smoothstep(.16,.41,c.r-c.b);
+ c.r+=.056*reach*smoothstep(.14,.39,c.r-c.b);
  // Warm banks of low-lying dust catch the light between the flows.
  float dust=smoothstep(5.,10.5,distance)*(.36+.54*air);
  c+=vec3(.021,.01,.006)*dust;

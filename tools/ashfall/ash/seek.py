@@ -26,10 +26,10 @@ SETUP = """async version => {
   const stage = createStage(canvas)
   const gl = canvas.getContext('webgl2')
   if (!await stage.select(0)) throw Error('Ashfall selection failed')
-  window.expose = ({frame, mode=0, yaw=0, pitch=0, width=1280, launch=false}) => {
+  window.expose = ({frame, mode=0, yaw=0, pitch=0, width=1280, launch=false, amount=.65}) => {
     if (canvas.width !== width) canvas.width = width
     const time = frame/24
-    const controls = {shot:time, yaw, pitch, amount:.65, steering:.5, split:.5}
+    const controls = {shot:time, yaw, pitch, amount, steering:.5, split:.5}
     if (launch) {
       controls.shot = -1
       controls.tap = {time:time-70/24, x:.5, y:.5}
