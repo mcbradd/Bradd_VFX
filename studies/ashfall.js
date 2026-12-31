@@ -6,7 +6,7 @@ import {runtime} from './ashfall/runtime.js?v=64520'
 import {createPerformer} from './ashfall/performer.js?v=64534'
 import {createValley} from './ashfall/valley.js?v=64521'
 import {createHatch} from './ashfall/hatch.js?v=64532'
-import {createVent} from './ashfall/vent.js?v=64521'
+import {createVent} from './ashfall/vent.js?v=64535'
 import {createMeteor} from './ashfall/meteor.js?v=64522'
 
 export async function createAshfall(gl,field){

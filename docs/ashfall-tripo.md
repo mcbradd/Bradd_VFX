@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Launch cue and animation review
+
+Compare the seated gloves and the step back in Final and Clay at half speed. The 361 delivered poses keep at least one boot transform fixed across every frame interval. The left boot settles at 86 and the right at 100. Knee flexion spans 20–82.3 degrees and elbow flexion spans 19.1–95 degrees across both sides. The seating test measures panel motion against the IK target, not the gap to every skinned finger.
+
+Keep the source of the turn visible below the plume. At frame 111 the first fountain starts feeding the vent, holds through 36 frames of age and loses pressure over the next 42. Split the spark pool between near-vent streaks and wider ejecta. Review at 117, 135, 155, 181 and 347, including reverse seeks. Compared with 5069f45 the eruption-region RGB mean absolute error falls from 12.62% to 11.17% and full-frame error from 9.69% to 9.63% against the original film. The animation and camera are unchanged in this comparison.
+
 ## Installation, retreat and eruption
 
 Keep both hands inside the opening shot, including the bottom edge of the near glove while the cartridge is tipped. Inspect frames 0, 15, 28, 35, 39, 42, 46, 50 and 58. Compare the contact and release to First_Three_Seconds and the lift to Habitat. The original Ashfall shot releases earlier, so its fingertip-clearance timing and glove mask still fail the original comparison.

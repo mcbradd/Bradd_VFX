@@ -140,6 +140,12 @@ void main(){
     color=vec4(fire,opacity*edge*opening);
   } else {
     soot+=vec3(.48,.066,.009)*heat*fringe*fringe;
+    // The vent lights the underside of the rising ash. Keep distant
+    // lobes opaque, with soft transmittance through the thinner folds.
+    vec3 radial=offset-vec3(9.,13.,0.);
+    float falloff=1./(1.+dot(radial,radial)*.00019);
+    float light=falloff*min(1.,heat*13.)*(.64+1.21*fringe);
+    soot+=vec3(.92,.27,.045)*light;
     color=vec4(soot,opacity*edge*density);
   }
 }
@@ -208,7 +214,7 @@ function populate(s,age,late) {
   const windDrift=(s.wind-.79)*Math.max(0,age-9)*1.7;
   const coreY=mouthY-16-22*lift;
   const flash=light*(.05+.67*Math.exp(-age/7));
-  const flare=light*(late ? .65+.35*Math.min(1,age/6):1)*(.93*heat+1.21*Math.exp(-age/17));
+  const flare=light*(late ? .65+.35*Math.min(1,age/6):1)*(1.35*heat+1.61*Math.exp(-age/32));
   const field=randomSeed(late?72:515);
 
   // A compact flash expands into a rising cloud. The lobes share a
@@ -242,27 +248,28 @@ function populate(s,age,late) {
     }
   }
 
-  if(late){
+  if(late || age<78){
     // A sustained fountain under the ejecta. Feed new parcels from the
     // throat while the pressure cloud above it cools and blows clear.
-    const jet=randomSeed(9065)
-    const pressure=.36+.64*Math.min(1,age/7)
-    for(let i=0;i<78;i++){
-      const born=i*.4-1.8, dt=age-born
-      const angle=jet()*Math.PI*2, speed=jet()*3.2
-      const rise=3+jet()*5, life=6+jet()*8
-      const size=6+jet()*11, phase=jet()*9
+    const jet=randomSeed(late?9065:5432)
+    const decay=late?1:1-Math.max(0,Math.min(1,(age-36)/42))
+    const pressure=(.36+.64*Math.min(1,age/7))*Math.sqrt(decay)
+    for(let i=0;i<(late ? 94 : 151);i++){
+      const born=i*(late ? .34 : .48)-1.8, dt=age-born
+      const angle=jet()*Math.PI*2, speed=2.4+jet()*8.1
+      const rise=4+jet()*6.7, life=9+jet()*9
+      const size=8+jet()*12, phase=jet()*9
       if(dt<0||dt>life)continue
       const t=dt/life
       const x=mouthX+Math.cos(angle)*speed*dt+windDrift*.18
       const y=mouthY-4-rise*dt+.094*dt*dt
       const radius=size*(1-.62*t)*pressure
-      const hot=light*(1-t*t)
-      add(fire,x,y,-24+Math.sin(angle)*speed*dt,radius,radius*1.86,radius,
-        Math.cos(angle)*speed*.13,[hot*3.5,0,phase,7],1-t*t)
+      const hot=light*(1-t*t)*1.42*decay
+      add(fire,x,y,-24+Math.sin(angle)*speed*dt,radius,radius*2.25,radius,
+        Math.cos(angle)*speed*.11,[hot*3.5,0,phase,7],Math.min(1,dt*.65)*(1-t*t))
     }
-    add(fire,mouthX,mouthY-14,-28,44*pressure,39*pressure,30,0,
-        [1.24*light,.68*light,.16*light,2])
+    add(fire,mouthX,mouthY-14,-28,102*pressure,56*pressure,42,0,
+        [1.52*light*decay,.82*light*decay,.23*light*decay,2])
   }
 
   // Fine radial scoria breaks through from the pressure shell.
@@ -329,20 +336,21 @@ function populate(s,age,late) {
   const spray=randomSeed(late?28:112);
   for(let i=0;i<880;i++){
     const angle=spray()*Math.PI*2;
-    const speed=1.3+9.4*spray();
+    const fountain=i%3!==0;
+    const speed=fountain ? 1.1+spray()*5.6 : 1.3+9.4*spray();
     const vx=Math.cos(angle)*speed+sway;
     const vz=Math.sin(angle)*speed;
     const vy=3.1+9.2*spray();
-    const t=age-spray()*(late?19:32);
+    const t=age-spray()*(fountain?(late?28:49):(late?19:32));
     const mass=spray();
-    const size=.36+mass*1.09;
-    const life=13+mass*22;
+    const size=fountain ? .88+mass*1.54 : .36+mass*1.09;
+    const life=fountain?9+mass*14:13+mass*22;
     if(t<=0||t>=life)continue;
     const drag=1-.007*t;
     const rise=vy*(1-.014*t)-.26*t;
-    const opacity=Math.min(1,t/3,(life-t)/9)*light*.51;
+    const opacity=Math.min(1,t/2,(life-t)/8)*light*(fountain ? .96 : .51);
     add(sparks,mouthX+vx*t*drag,mouthY-vy*t*drag+.13*t*t,vz*t*drag,
-      size,size*(1+.14*Math.hypot(vx,rise)),size,Math.atan2(vx,rise),
+      size,size*(1+(fountain ? .46 : .14)*Math.hypot(vx,rise)),size,Math.atan2(vx,rise),
       [1,.45+.39*mass,.12+.28*mass,0],opacity);
   }
   return {solids,fire,sparks,trails,smoke};
