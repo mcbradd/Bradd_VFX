@@ -3,8 +3,8 @@ import {prepareAir} from './ashfall/air.js?v=64539'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64534'
 import {runtime} from './ashfall/runtime.js?v=64520'
-import {createPerformer} from './ashfall/performer.js?v=64539'
-import {createValley} from './ashfall/valley.js?v=64521'
+import {createPerformer} from './ashfall/performer.js?v=64540'
+import {createValley} from './ashfall/valley.js?v=64540'
 import {createHatch} from './ashfall/hatch.js?v=64532'
 import {createVent} from './ashfall/vent.js?v=64535'
 import {createMeteor} from './ashfall/meteor.js?v=64522'
@@ -150,6 +150,13 @@ vec3 veil(vec2 uv,vec3 color){
    float warm=smoothstep(.32,.67,bed.r)*smoothstep(.06,.27,bed.r-bed.b);
    deep+=vec3(.071,.022,.009)*warm*(1.-bank);
    bed=mix(deep,bed,max(luminous,smoothstep(.49,.83,bed.r)));
+   // Separate the unlit basalt and suit from the incandescent field.
+   // Preserve the toe and lift the warm shoulder without bleaching soot.
+   float density=smoothstep(.018,.155,mid)*(1.-smoothstep(.22,.53,mid));
+   bed*=1.-density*mix(.18,.065,bank);
+   float shoulderLight=smoothstep(.54,.98,bed.r)*smoothstep(.18,.51,bed.g);
+   bed+=vec3(.19,.14,.095)*shoulderLight*(1.-bed);
+
  }
  return bed;
 }

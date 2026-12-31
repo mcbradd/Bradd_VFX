@@ -896,7 +896,10 @@ void main(){
      radiance*=mix(vec3(1.),vec3(1.08,.66,.79),reach*edgeBlend);
      radiance+=reach*edgeBlend*streakHeat*vec3(.21,.262,.082);
    }
-   c+=radiance;
+   // Fresh fissures expose a hot yellow interior. Keep the bank dark.
+   float liquid=smoothstep(.18,.69,hot);
+   c+=radiance+liquid*vec3(.15,.078,.013);
+
    if(part==3){
      // A low red reflection under the ledge catches the scalloped
      // side of the cold clinker where it touches the flow.

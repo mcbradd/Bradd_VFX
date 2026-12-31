@@ -257,6 +257,9 @@ vec3 clouds(vec3 dir){
  // Ash in the eastern gap absorbs the last direct sunlight.
  float sunFilter=shoulder*smoothstep(240.,305.,frame)*smoothstep(.43,.81,c.g);
  c*=1.-sunFilter*vec3(.068,.212,.283);
+ // A narrow break of direct sun over the eastern saddle.
+ float slitSun=shoulder*exp(-abs(dir.y+.166+.017*(veil-.5))*14.);
+ c+=vec3(.175,.106,.07)*slitSun*(.46+.68*gap);
  return c;
 }
 void main(){

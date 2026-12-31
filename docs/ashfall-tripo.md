@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Reading the motion through the ash
+
+Keep the c514f8e animation, ash cache and camera. The shell now catches a wider warm reflection at grazing angles, with a weaker response on flexible seals. Compare 0, 26, 40, 53 and 71 against First Three Seconds for contact and release. The initial pane tilt follows Habitat. Over 361 poses the largest measured pad gap during holds was 0.572 mm, slip was below 0.001 mm and each planted sole had zero measured displacement. Repeat with the stance and validation scripts below.
+
+Across the film, mean absolute RGB error against the original clip changed from 9.65% to 9.57% overall and from 13.04% to 12.68% in the astronaut region. Bright coverage rose from 0.18% to 0.47% against 0.56% in the reference. The eruption region worsened from 11.17% to 11.40%. Original-clip fingertip clearance, glove mask and tip area still fail the image comparison. The contact measurements use geometry and do not establish screen equivalence.
+
 ## Closing slump
 
 Keep the operator turned toward the broken window. The shoulders rise relative to the helmet as the rib cage tips forward. After the initial impact response, use smoothed horizontal shoulder acceleration to drive a damped arm swing. Bake four integration steps per exposure, rotate the arm links and carry the glove with the forearm. This preserves the finger poses and gives the same result on a reverse seek.

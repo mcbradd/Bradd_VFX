@@ -381,7 +381,7 @@ void main(){
    float horizon=pow(max(0.,dot(n,ridge)),1.36);
    float trimKey=pow(1.-facing,2.3)*(.31+.69*shade)*ao;
    float lightMask=trimKey*(1.-.68*cloth)*(.29+.71*high);
-   lit+=vec3(.97,.47,.16)*lightMask*(2.12*horizon+.41*sun);
+   lit+=vec3(.97,.47,.16)*lightMask*(4.4*horizon+.71*sun);
    lit+=vec3(1.,.32,.047)*pressure*
      (brdf(n,eye,normalize(cone),diffuse,f0,rough)*scatter*1.31+.89*lightMask*horizon);
    // Broad sky through the dust gives the pale laminate some separation
@@ -463,7 +463,19 @@ void main(){
    vec3 silicate=vec3(.59,.555,.51)*(.46+.42*skyFill+.32*shade);
    silicate+=vec3(.13,.08,.05)*max(0.,dot(n,normalize(key)));
    silicate*=.56+.44*smoothstep(.055,.29,c.r);
-   c=mix(c,silicate*(.77+.4*wear.r),coat*.58);
+   c=mix(c,silicate*(.77+.4*wear.r),coat*.43);
+   // The large source wraps around the silhouette. Use the mesh
+   // normal for its width and the mapped normal for surface breakup.
+   vec3 shellN=normalize(N);
+   float grazes=1.-clamp(dot(shellN,eye),0.,1.);
+   float lip=smoothstep(-.02,.79,dot(shellN,normalize(vec3(.55,-.27,.91))));
+   float strip=grazes*grazes*lip*(.39+.61*shade)*ao;
+   c*=1.-.21*flex*(1.-skyFill);
+   c+=vec3(.93,.62,.30)*strip*(1.-.61*flex)*(.58+.42*gleam);
+   c+=vec3(.039,.041,.052)*enamel*ao*(.39+.61*skyFill);
+
+   // The warm grazing return follows the shell, leaving seals in shadow.
+   c+=vec3(.56,.35,.16)*glint*ao*shade*(1.-.78*flex);
    c/=1.+.13*max(vec3(0.),c-.53);
  }
  if(visor>.001){
