@@ -85,6 +85,13 @@ def evaluate(path):
         v=(r[1:]*r[:-1].inv()).as_rotvec(degrees=True)
         metrics[name+'Motion']={key:float(np.linalg.norm(np.diff(v,n=i,axis=0),axis=1).max())
                                  for i,key in enumerate(('step','change','jerk'))}
+    # Measure the turn in the lab, independently of camera movement.
+    # World yaw falls as the visor leaves the rail. Count any turn back.
+    for name,track in [('Visor',head),('Chest',chest)]:
+        yaw=Rotation.from_matrix(track[45:107]).as_euler('YXZ',degrees=True)[:,0]
+        metrics[name+'ReverseDeg']=float(np.maximum(np.diff(yaw),0).sum())
+        crossing=np.flatnonzero(yaw<40)
+        metrics[name+'Cross40']=int(45+crossing[0]) if len(crossing) else None
     rel=chest.transpose(0,2,1)@head
     # A neck can exceed its intended arc even if each Euler
     # component passes separately. Measure the combined turn too.
@@ -98,6 +105,8 @@ if __name__=='__main__':
     if len(sys.argv)>1:print('Comparison',evaluate(sys.argv[1]))
     print('Delivered',report)
     assert not report['unsupported_intervals']
+    assert report['VisorReverseDeg']<.1 and report['ChestReverseDeg']<.5
+    assert 54<=report['VisorCross40']<=63 and 80<=report['ChestCross40']<=93
     # The high hand drops first as the lower glove braces the rail.
     assert report['RightDropAt42']-report['LeftDropAt42']>140
     for side in ['Left','Right']:

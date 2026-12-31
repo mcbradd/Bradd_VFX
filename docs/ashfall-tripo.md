@@ -2,6 +2,14 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Leaving the window
+
+Follow the release in First Three Seconds through frame 72, then keep the main film's later sound cue. Inspect frames 45, 54, 63, 72, 82, 96 and 108. The hand on the glass drops first. The visor turns away from the rail, the chest unwinds on the crossing steps and the boots retain the previous timing. The eruption at 111 still drives a separate chin tuck.
+
+In stance.py, compare the cumulative increase in world yaw during 45–106, when the heading should decrease. Against a5d60aa the visor changed from 9.02 to 0.00 degrees of reversal and the chest from 4.05 to 0.15. The first crossings below 40 degrees now occur at 58 and 87 respectively, previously 95 and 92. The peak head jerk over the entire film increased from 2.34 to 2.44 degrees per frame cubed, still within the existing limit.
+
+Use validate.py to measure nearest skinned vertices to the body during frames 54–109. Minimum glove distances rose from 0.65 and 19.85 mm to 32.06 and 65.96 mm, left and right. Forearm minima rose from 4.29 and 1.35 mm to 23.81 and 13.49 mm. These are sampled distances and cannot exclude triangle intersections or contact outside those frames. Check the earlier cuff release in orbit as well.
+
 ## Eruption recoil
 
 Compare frames 100–135 at quarter speed against 519726d. The helmet starts on exposure 111 and the shoulder response peaks at 115. The eight chest-relative keys in performance.py shape the tuck before gaze acquisition. They were fitted offline at 24 Hz by minimizing peak third differences of the head and neck rotations with bounds on acceleration, retaining the two opening turns and downward visor travel. Keep these keys before the neck split and hose solve. Rebuild the ash cache after changing the recoil.

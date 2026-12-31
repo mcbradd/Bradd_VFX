@@ -89,6 +89,7 @@ def validate(low):
     hanging={side:(np.inf,None) for side in plants}
     cuffs={side:np.array([side+'ForeArm' in names[i] for i in ids[:,0]]) for side in plants}
     cuff_gap={side:(np.inf,None) for side in plants}
+    retreat={}
     holds={}
     releases={}
     spheres=projectiles()
@@ -106,6 +107,15 @@ def validate(low):
         v=np.einsum('ij,ijkl->ikl',weights,matrix[ids])
         p=np.einsum('ijk,ik->ij',v[:,:3,:3],suit.points)+1000*v[:,:3,3]
         peak=np.maximum(peak,length(p)-rest)
+        # Sample the crossing strides separately from the final slump.
+        if 54<=frame<110:
+            tree=cKDTree(p[body])
+            for part,masks,minimum in [('Glove',gloves,25),('Cuff',cuffs,12)]:
+                for side,mask in masks.items():
+                    gap=float(tree.query(p[mask])[0].min())
+                    key=side+part
+                    retreat[key]=min(retreat.get(key,(np.inf,None)),(gap,frame))
+                    assert gap>minimum,(key,frame,gap)
         if frame>181:
             tree=cKDTree(p[body])
             for side,mask in gloves.items():
@@ -185,7 +195,7 @@ def validate(low):
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
         pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
-        cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
+        retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
         withdrawal_mm_frame=withdrawal,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))

@@ -186,7 +186,10 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # earlier to carry the look back over the broken pane.
         square=ramp(frame,82,109)
         belt=turn(Y,12*square*(1-ramp(frame,181,219)))
-        torso=turn(Y,21*square*(1-ramp(frame,151,178)))
+        # Lead the retreat with the visor. Let the shoulders follow as
+        # the arms come free, then let the planted stance catch up.
+        unwind=25*ramp(frame,44,69)*(1-ramp(frame,82,105))
+        torso=turn(Y,unwind+21*square*(1-ramp(frame,151,178)))
         scan=turn(Y,17*square*(1-ramp(frame,130,157)))
         def rot(name):
             basis=belt if name=='hips' else scan if name=='head' else torso
@@ -291,6 +294,13 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         inspect=9*(1-ramp(frame,31,51))+16*wave(35,59,66,104)
         intent=intent@turn(X,-inspect)
         head=spin(chest,intent,.90)
+        # Look up from the sealing rail and turn in one continuous arc.
+        # Keep the opening press and the sound cue outside this interval.
+        if 37<frame<110:
+            lead=ramp(frame,40,69)
+            away=ramp(frame,68,104)
+            target=turn(Y,-82+65*lead+9*away+18*ramp(frame,97,111))@turn(X,8-6*ramp(frame,41,65)-22*away)
+            head=spin(head,target,wave(37,53,104,110))
         # The vent lies almost aft of the suit. Turn over the left
         # shoulder within the collar, with the eyes taking the remainder.
         # Lead the zenith crossing, where atan2 of the azimuth alone
@@ -695,4 +705,14 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
             delta=palmRot@pose[wrist,:3,:3].T
             pose[glove]=matrix(delta,targetPos,transform(pose[wrist],joints[wrist]))@pose[glove]
+        # Clear the belt on the crossing steps. Swing the whole chain
+        # about the shoulder so each finger keeps its released pose.
+        chain=[arm,fore,sleeve,*glove]
+        for f in range(41,129):
+            pose=result[f]
+            pivot=transform(pose[arm],joints[arm])
+            front=pose[idx('Spine2'),:3,2]
+            openOut=ramp(f,40,54)*(1-ramp(f,109,129))
+            arc=turn(front,sign*openOut*(5.7 if sign>0 else 6.0))
+            pose[chain]=matrix(arc,pivot,pivot)@pose[chain]
     return result
