@@ -85,7 +85,10 @@ export function stageSpace(s){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
   const [x0,y0,z0,pan,elevation]=lens(s.frame)
-  s.anchor=[x0,y0,z0]
+  // Bring the torn glazing back to eye level as the camera settles.
+  // The tilt control keeps the same orbit target for inspecting the floor.
+  const settle=smooth(169,233,s.frame)
+  s.anchor=[x0+.006*settle,y0-.116*settle,z0]
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))

@@ -57,7 +57,9 @@ At frames 120–180, locate the bright tip independently in each image, then div
 
 The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 50 pixels against 51 in the guide. At 182 it found 90 against 96. Both meet the 24-pixel threshold and the first two-frame flash starts at 181. The return is shorter than in the guide. At 183 the probe found zero against 89. At 198 it counted zero against 27. The landing shot has already moved the sill above the measurement box. Keep the ten angular ricochets separate from the liquid sheet.
 
-In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Tune the flame spread after any change to the shell thickness or shutter. Mean bright tip area error is 7.24%, up from 6.06% in b6a0fdc.
+In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Tune the flame spread after any change to the shell thickness or shutter. The current wake uses a separate decay envelope on each parcel. After five frames of dense exhaust, a seeded emission-time phase varies the remaining lifetime from 7 to 17 frames. Older billows rise and curl sideways. Seeking samples the same age and phase directly.
+
+To isolate this layer, compare the cinematic view at 1280 × 704 against the same frame with only the ink parcel push in worldTrail disabled. Count pixels with an absolute change above 6/255 in any RGB channel. The initial bloom covers 18,835 pixels at 181 and expands to 21,324 at 185. It thins to 5,427 at 189 and 9 at 194. At 198 the images match exactly. Summit and contact smoke remain independent.
 
 ### Visibility of both deposits
 

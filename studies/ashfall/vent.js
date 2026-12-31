@@ -191,7 +191,7 @@ function randomSeed(seed) {
 function populate(s,age,late) {
   const solids = [], fire = [], sparks = [], trails = [];
   const mouthX=late?-7:13;
-  const mouthY=late?33:18;
+  const mouthY=late?23:18;
   const light = .54+.72*s.energy;
   const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
   const add = (batch, u,v,z, rx,ry,rz, a, c, opacity=1) => {
@@ -208,7 +208,7 @@ function populate(s,age,late) {
   const windDrift=(s.wind-.79)*Math.max(0,age-9)*1.7;
   const coreY=mouthY-16-22*lift;
   const flash=light*(.05+.67*Math.exp(-age/7));
-  const flare=light*(.93*heat+1.21*Math.exp(-age/17));
+  const flare=light*(late ? .65+.35*Math.min(1,age/6):1)*(.93*heat+1.21*Math.exp(-age/17));
   const field=randomSeed(late?72:515);
 
   // A compact flash expands into a rising cloud. The lobes share a
@@ -240,6 +240,29 @@ function populate(s,age,late) {
       add(fire,x,y,z,size,size*.96,size,angle,[flare*(.89+.51*field()),0,field()*6,7],
         fade*Math.min(1,1.63*heat+.14));
     }
+  }
+
+  if(late){
+    // A sustained fountain under the ejecta. Feed new parcels from the
+    // throat while the pressure cloud above it cools and blows clear.
+    const jet=randomSeed(9065)
+    const pressure=.36+.64*Math.min(1,age/7)
+    for(let i=0;i<78;i++){
+      const born=i*.4-1.8, dt=age-born
+      const angle=jet()*Math.PI*2, speed=jet()*3.2
+      const rise=3+jet()*5, life=6+jet()*8
+      const size=6+jet()*11, phase=jet()*9
+      if(dt<0||dt>life)continue
+      const t=dt/life
+      const x=mouthX+Math.cos(angle)*speed*dt+windDrift*.18
+      const y=mouthY-4-rise*dt+.094*dt*dt
+      const radius=size*(1-.62*t)*pressure
+      const hot=light*(1-t*t)
+      add(fire,x,y,-24+Math.sin(angle)*speed*dt,radius,radius*1.86,radius,
+        Math.cos(angle)*speed*.13,[hot*3.5,0,phase,7],1-t*t)
+    }
+    add(fire,mouthX,mouthY-14,-28,44*pressure,39*pressure,30,0,
+        [1.24*light,.68*light,.16*light,2])
   }
 
   // Fine radial scoria breaks through from the pressure shell.

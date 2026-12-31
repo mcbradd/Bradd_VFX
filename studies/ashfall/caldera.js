@@ -254,6 +254,9 @@ vec3 clouds(vec3 dir){
  float band=smoothstep(.86,.983,dir.z)*(1.-smoothstep(.01,.21,dir.x));
  float dusk=exp(-abs(dir.y+.093+.017*(veil-.52))*18.);
  c+=vec3(.8,.439,.257)*dusk*band*(.51+layers)*.72;
+ // Ash in the eastern gap absorbs the last direct sunlight.
+ float sunFilter=shoulder*smoothstep(240.,305.,frame)*smoothstep(.43,.81,c.g);
+ c*=1.-sunFilter*vec3(.068,.212,.283);
  return c;
 }
 void main(){

@@ -521,7 +521,7 @@ const nozzle = [
 function worldTrail(f,s,geometry,volumes) {
   const random=randomSequence(733);
   const charge=.55+.7*s.energy;
-  const fade=Math.min(1,(204-f)/16);
+
   const drift=wakeDrift(f);
   const clamp=x=>Math.min(1,Math.max(0,x));
   // Each parcel is emitted once, then rises and spreads after release.
@@ -551,14 +551,20 @@ function worldTrail(f,s,geometry,volumes) {
     const heat=Math.max(0,.76-age/8.7)*charge*clamp((184-f)/4)*(1-.27*clamp((f-172)/8));
     // Each billow keeps its phase at emission. Cross-stream drift and
     // depth displacement then rotate it around the local flight tangent.
-    const radial=roll*(.049+.0093*age);
+    const radial=roll*(.056+.013*age);
     const offset=radial*(Math.sin(phase*.87)+.48*Math.cos(phase*.43));
     point[0]-=offset*Math.sin(angle);
     point[1]+=offset*Math.cos(angle);
     point[2]+=radial*Math.cos(phase*.87);
     const tail=Math.max(0,age-5);
-    const thinning=Math.exp(-.077*tail)*(1-clamp((age-26)/19));
-    const ink=fade*rim*(.61+.19*random())*(1-.88*eddy)*thinning;
+    // Torn gaps travel with their parcels. Younger soot at the pane
+    // dissipates last, even after the source stops emitting.
+    const life=12+3*Math.sin(.73*born)+2*Math.cos(1.61*born);
+    const dilution=clamp(tail/life);
+    const thinning=Math.exp(-.094*tail)*(1-dilution*dilution*(3-2*dilution));
+    point[0]+=roll*tail*(s.wind-.5)*.018;
+    point[1]-=roll*tail*.006;
+    const ink=rim*(.61+.19*random())*(1-.88*eddy)*thinning;
     if(ink>.0006)volumes.push([...point,size*(1+.012*tail),1,1.06,1,age,ink,heat,angle,5]);
   }
   // The trailing fire breaks up against the glass. Only the last
