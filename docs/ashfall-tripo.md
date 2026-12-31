@@ -125,7 +125,11 @@ The first audio attack is at frame 111 (4.625 s). The chin tucks over three fram
 
 [Check the pose stream](../tools/ashfall/check-gaze.mjs) against an optional earlier take.bin. Check the opening and final boot transforms against 7071ec5 and the upper body through the flinch and pursuit. The check uses the GLB bind pivots to measure translation. From 110 through 181 the hips move at most 10.2 mm and turn 2.1° or less. The chest turns up to 26°.
 
-The vent starts nearly behind the suit. An over-the-shoulder look implies eye movement behind the opaque glass. The helmet axis is 52.2° from the stone at 127, 43.8° at 140, 38.0° at 150, 25.8° at 166, 3.6° at 176 and 0.3° at contact. Holding the torso back increases the early offset. The visor tracks the overhead crossing and descent more closely. Watch frames 96–198 at yaw 0.56 and 1.62 radians, pitch 0.03, to see the stance and check the breathing hose over the pack.
+Measure the entire head rotation relative to the chest with the angle of the relative rotation matrix. Three independent Euler checks missed a 98.2° combined turn in 7fb29fa. Banking the upper spine by up to 7.5° and starting the head unwind during ascent brings that peak to 89.6°. Project the target into the plane of the constrained look direction to guide chin lift. Blend toward a predictable arc at the zenith, where azimuth alone becomes unstable.
+
+The [flight check](../tools/ashfall/check-gaze.mjs) compares the visor axis with the line from the approximate eye point to the rendered projectile. Mean separation over frames 127–181 fell from 32.06° to 30.07°. This measures the helmet, not invisible eye motion. The character cannot face the vent directly from the planted stance. Relative to 7fb29fa the mean RGB error in the astronaut region over frames 111-181 rose from 11.79% to 11.90%. The revision favors less neck rotation and closer pursuit of the actual projectile.
+
+The vent starts nearly behind the suit. An over-the-shoulder look implies eye movement behind the opaque glass. The helmet axis is 53.0° from the stone at 127, 42.1° at 140, 35.3° at 150, 24.4° at 166, 3.4° at 176 and 0.3° at contact. Holding the torso back increases the early offset. The visor tracks the overhead crossing and descent more closely. Watch frames 96–198 at yaw 0.56 and 1.62 radians, pitch 0.03, to see the stance and check the breathing hose over the pack.
 
 ### Seating the gloves
 
@@ -143,7 +147,7 @@ The [molten impact](ashfall-impact.md) couples the wake to the flight path. The 
 
 ## Validation
 
-All 361 GLB samples agree with browser skin matrices to 0.00000027 maximum element error. Blender reopened the packed textures and matched all 15,466 vertices within 0.00256 mm on all 361 poses. The peak occurred at frame 0. Closest glove points during the holds measured 0.449 mm on the left and 0.433 mm on the right. The 99th percentile of maximum triangle edge extension was 15.55 mm. The largest extension was 48.27 mm. Tight folds can still compress or stretch.
+All 361 GLB samples agree with browser skin matrices to 0.00000027 maximum element error. Blender reopened the packed textures and matched all 15,466 vertices within 0.00256 mm on all 361 poses. The peak occurred at frame 0. Closest glove points during the holds measured 0.449 mm on the left and 0.433 mm on the right. The 99th percentile of maximum triangle edge extension was 15.08 mm. The largest extension was 43.21 mm. Tight folds can still compress or stretch.
 
 The touch at 181 was the only pane contact in 969 trajectory samples. The intact flight sphere cleared the skinned astronaut by at least 696 mm at the sampled poses, with the closest approach at 176. The [GLB validation](../tools/ashfall/tripo/validate.py) tested bounding spheres for the ten shards against the 15,466 animated vertices at each frame from 181 through 360. The smallest clearance was 281.1 mm at 204. These checks exclude spray and glass. The [flight check](../tools/ashfall/check-flight.mjs) also measures rigid motion and ground clearance on the actual fragment geometry.
 

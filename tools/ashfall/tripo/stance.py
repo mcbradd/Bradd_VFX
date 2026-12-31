@@ -66,6 +66,9 @@ def evaluate(path):
         metrics[name+'Motion']={key:float(np.linalg.norm(np.diff(v,n=i,axis=0),axis=1).max())
                                  for i,key in enumerate(('step','change','jerk'))}
     rel=chest.transpose(0,2,1)@head
+    # A neck can exceed its intended arc even if each Euler
+    # component passes separately. Measure the combined turn too.
+    metrics['CollarArc']=bend_stats(Rotation.from_matrix(rel).magnitude()*180/np.pi)
     for axis,values in zip(('Yaw','Pitch','Roll'),Rotation.from_matrix(rel).as_euler('YXZ',degrees=True).T):
         metrics['Visor'+axis]=bend_stats(values)
     return metrics
@@ -100,5 +103,6 @@ if __name__=='__main__':
     for name in ('LeftArm','RightArm','LeftForeArm','RightForeArm'):
         turn=report[name+'Motion']
         assert turn['step']<12.5 and turn['change']<2.5 and turn['jerk']<2.5,(name,turn)
+    assert report['CollarArc']['max_deg']<91,report['CollarArc']
     assert report['HeadMotion']['jerk']<5.5
     assert report['NeckMotion']['jerk']<3.2
