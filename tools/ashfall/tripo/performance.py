@@ -439,6 +439,10 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         else:
             yaw,pitch,roll=targets['look'][frame]
             head=chest@Rotation.from_euler('YXZ',[yaw,pitch,roll],degrees=True).as_matrix()
+        # Stay on the breach through the sigh. One small refusal, a
+        # catch on the consonant and then the shoulders give way.
+        refusal=7*wave(283,293,294,303)-5.5*wave(294,304,305,315)
+        head=head@turn(Y,refusal)@turn(X,4.8*wave(303,310,311,322))@turn(Z,-.47*refusal)
         neck=spin(chest,head,.55-.17*acquire)
         put('Neck',neck,point('Spine2','Neck'))
         # Uncompress the collar while the visor follows the upper seal.
@@ -989,4 +993,64 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 pivot=transform(pose,STATIONS[k])
                 pose[:]=matrix(spin(pose[:3,:3],r,mix),pivot,STATIONS[k])
     from installation import install
-    return install(result,joints,names,suit.points)
+    installed=install(result,joints,names,suit.points)
+    return reactions(installed,joints,names)
+
+def reactions(poses,joints,names):
+    """Secondary arm, wrist and finger action in the actor's chest frame."""
+    from installation import ease
+    for sign,side in [(1,'Left'),(-1,'Right')]:
+        near=sign>0
+        def index(suffix):return names.index(side+suffix)
+        arm,fore,wrist,sleeve=[index(n) for n in ('Arm','ForeArm','Hand','ElbowSleeve')]
+        glove=[i for i,n in enumerate(names) if n.startswith(side+'Hand')]
+        thumb=[index('HandThumb'+str(i)) for i in range(1,5)]
+        for frame in range(111,296):
+            def arc(a,b,c,d):return ease(frame,a,b)*(1-ease(frame,c,d))
+            jolt=arc(111,121,122,139)
+            recoil=arc(179,192,195,219)
+            lag=3 if near else 0
+            shrug=arc(227+lag,247+lag,252+lag,276+lag)
+            roll=arc(215+lag,247+lag,253+lag,290+lag)
+            raise_hand=15*arc(113,125,127,147)+7*arc(182,195,195,216)
+            if jolt+recoil+shrug+roll+raise_hand==0:continue
+            pose=poses[frame]
+            chest=pose[names.index('Spine2'),:3,:3]
+            front=unit(np.cross(chest@X,Y))
+            def get(j):return transform(pose[j],joints[j])
+            shoulder,elbow,at=[get(j) for j in (arm,fore,wrist)]
+            # The elbow starts the flinch. The cuff follows two
+            # exposures later and falls back under its own weight.
+            flare=(13 if near else 7)*jolt+6*recoil+shrug*(9 if near else 6)
+            swing=turn(Z,(-11 if near else -2)*shrug)@turn(front,sign*flare)
+            upper=swing@pose[arm,:3,:3]
+            e=shoulder+swing@(elbow-shoulder)
+            direction=unit(at-elbow)
+            hinge=unit(np.cross(direction,Y))
+            angle=raise_hand+shrug*(41 if near else 15)
+            lift=turn(Y,(-23 if near else -6)*shrug)@turn(hinge,angle)
+            low=lift@direction
+            # Show the very hand he just used. Distribute the turn of
+            # the palm up the sleeve. Keep the wrist bend intact.
+            twist=roll*(-121 if near else 54)
+            hand_rotation=turn(low,twist)@lift
+            fore_rotation=turn(low,twist*.69)@lift@pose[fore,:3,:3]
+            w=e+lift@(at-elbow)
+            pose[arm]=matrix(upper,shoulder,joints[arm])
+            pose[fore]=matrix(fore_rotation,e,joints[fore])
+            pose[sleeve]=matrix(spin(upper,fore_rotation,.49),e,joints[fore])
+            pose[glove]=matrix(hand_rotation,w,at)@pose[glove]
+            loose=.65*jolt+.7*recoil+shrug
+            if loose:
+                pivot=get(thumb[0])
+                across=unit(get(index('HandIndex1'))-get(index('HandPinky1')))
+                up=unit(get(index('HandMiddle1'))-w)
+                normal=unit(np.cross(up,across))
+                oppose=turn(normal,36*loose)
+                pose[thumb]=matrix(oppose,pivot,pivot)@pose[thumb]
+                for k,digit in enumerate(('Index','Middle','Ring','Pinky')):
+                    chain=[index('Hand'+digit+str(i)) for i in range(1,5)]
+                    pivot=get(chain[0])
+                    fan=turn(normal,(5,1,-2,-6)[k]*loose)
+                    pose[chain]=matrix(fan,pivot,pivot)@pose[chain]
+    return poses

@@ -29,6 +29,26 @@ def poster(image, name, width, quality):
     resized.save(STUDIES / f"ashfall{name}.webp", quality=quality, method=6)
 
 
+def grip(folder):
+    """Follow the fingertips in the double resolution render at one third speed."""
+    for number in range(66):
+        with Image.open(folder / f"{number:03}.png") as image:
+            if image.size != (2560, 1408):
+                raise ValueError("Use the --double capture folder for the grip review")
+    # Follow the lift vertically, then pan with the move to the sill.
+    # Preserve each original exposure without blending adjacent poses.
+    crop = ("crop=1500:1200:'452+275*cos(PI*clip((n-15)/44,0,1))':"
+            "'208-182*exp(-pow((n-35)/12,2))',"
+            "scale=1100:880:flags=lanczos:out_color_matrix=bt709,format=yuv420p")
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y", "-framerate", "8", "-start_number", "0",
+        "-i", str(folder / "%03d.png"), "-frames:v", "66", "-an", "-vf", crop,
+        "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-colorspace", "bt709",
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart",
+        str(STUDIES / "ashfall" / "grip.mp4"),
+    ], check=True)
+
+
 def bake(folder):
     cover = read(folder, "130")
     impact = read(folder, "181")
@@ -59,9 +79,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", nargs="?", type=Path)
     parser.add_argument("--frames", action="store_true", help="print capture.py frame arguments")
+    parser.add_argument("--grip", action="store_true", help="make a silent 8 fps close-up from a --double capture")
     args = parser.parse_args()
     if args.frames:
         print(*sorted(set(LOOP + [130, 181])))
+    elif args.folder and args.grip:
+        grip(args.folder)
     elif args.folder:
         bake(args.folder)
     else:

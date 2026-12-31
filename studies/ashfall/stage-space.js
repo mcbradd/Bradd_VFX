@@ -85,7 +85,14 @@ function lens(frame){
 export function stageSpace(s){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
-  const [x0,y0,z0,pan,elevation]=lens(s.frame)
+  let [x0,y0,z0,pan,elevation]=lens(s.frame)
+  // Let the falling fragments clear before moving in on his hands.
+  // Widen again with the exhale to see the brace and the second vent.
+  const close=smooth(211,251,s.frame)*(1-smooth(279,334,s.frame))
+  x0+=.439*close
+  y0-=.30*close
+  z0-=1.303*close
+  elevation+=.051*close
   // Bring the torn glazing back to eye level as the camera settles.
   // The tilt control keeps the same orbit target for inspecting the floor.
   const settle=smooth(169,233,s.frame)

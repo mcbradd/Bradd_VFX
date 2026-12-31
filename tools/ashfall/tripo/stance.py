@@ -45,6 +45,19 @@ def evaluate(path):
         span=point(side+'HandPinky4')-point(side+'HandIndex4')
         metrics[side+'Opposition']=bend_stats(angle(thumb,reach)[held])
         metrics[side+'Fan']=float(np.linalg.norm(span[held],axis=1).min()*1000)
+        # Measure the flinch in the chest frame so turning towards the
+        # rock cannot be mistaken for opening the elbows. The exported
+        # rig has positive Y down and mirrored left/right palm bases.
+        sign=1 if side=='Left' else -1
+        outward=sign*matrices[:,names.index('Spine2'),:3,0]
+        width=1000*((elbow-point('Spine2'))*outward).sum(axis=1)
+        metrics[side+'Flare']=float(width[118:128].max()-width[111])
+        if side=='Left':
+            across=point('LeftHandIndex1')-point('LeftHandPinky1')
+            palm=-unit(np.cross(point('LeftHandMiddle1')-hand,across))[:,1]
+            metrics['PalmUp']=[float(palm[t]) for t in (224,250,280)]
+            metrics['ShrugHeight']=[float(y) for y in 1000*(elbow-hand)[[224,250,280],1]]
+            metrics['PickupWidth']=float(width[:41].min())
         metrics[side+'Rise']=float(1000*(hand[0,1]-hand[29,1]))
         metrics[side+'Set']=float(1000*(hand[55,1]-hand[39,1]))
         for label,joint in [('Wrist',hand),('Elbow',elbow)]:
@@ -147,6 +160,12 @@ if __name__=='__main__':
     assert 38<report['InitialPressAngle']<45
     assert -6<report['LeftPaneAngle']<6
     assert 76<report['RightPaneAngle']<83
+    assert report['PickupWidth']>225
+    assert report['LeftFlare']>45 and report['RightFlare']>10
+    wait,ask,drop=report['PalmUp']
+    assert wait<-.5 and ask>.6 and drop<0
+    wait,ask,drop=report['ShrugHeight']
+    assert wait<0 and ask>35 and drop<-175
     for side in ['Left','Right']:
         m=report[side]
         assert m['max_bend_to_toe_deg']<16

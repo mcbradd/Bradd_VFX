@@ -1,5 +1,5 @@
 import {flightPoint} from './flight-world.js?v=64508'
-import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64562'
+import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64563'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -510,7 +510,7 @@ void main(){
      glass+=vec3(.09,.046,.023)*pow(1.-facing,5.);
      // Gold dichroic return. The strip and its falloff travel across
      // the visor with the two gasket corners as the head comes up.
-     float amber=1.-smoothstep(128.,176.,frame);
+     float amber=1.-.72*smoothstep(128.,176.,frame);
      vec2 uv=pane+vec2(.15,.141);
      float hatch=boxLight(uv,vec2(.247,.52),.02)*block;
      float tube=exp(-abs(uv.y+.293-.14*uv.x)*44.)*hatch;
@@ -535,7 +535,12 @@ void main(){
    }
    c=mix(c,glass,visor);
  }
- if(studio<.5)c+=vec3(.147,.115,.087)*(1.-visor)*(.32+.68*coating)*(.28+.72*ao)*(1.-smoothstep(108.,158.,frame));
+ if(studio<.5){
+   c+=vec3(.147,.115,.087)*(1.-visor)*(.32+.68*coating)*(.28+.72*ao)*(1.-.52*smoothstep(108.,158.,frame));
+   float glove=smoothstep(.274,.36,abs(rest.x))*(1.-smoothstep(1.0,1.123,-rest.y));
+   float edge=pow(1.-facing,2.)*(.61+.39*dot(n,normalize(vec3(.26,-.86,-.22))));
+   c+=vec3(.59,.356,.135)*glove*(.057+.74*edge)*ao*smoothstep(94.,122.,frame);
+ }
  int mode=view();
  if(mode==1)c=vec3(.82,.81,.79)*(.35+.48*max(0.,dot(n,normalize(key)))+.18*max(0.,dot(n,normalize(fill))))*contact*(.41+.59*ao);
  if(mode==2)c=vec3(.98,.29,.06)*(.045*bounce+.03*pow(1.-facing,3.)+flash);
@@ -546,8 +551,8 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='1e1ef3da5120a8059d489e39f199a3fbf44e541d42497de7eaa22782859a18cc',takePackedSHA='2e14cfe594c7c559eae298c4235df035c2ed093c80b386d5108f0d3e5f5e6256'
-const takeBytes=1755904,takePayload=1110718,takeWire=530844
+const takeSHA='d42457ff6da069c1fc65b2b52bb6f2fa2d55ebd2b7402937fcbb680e2824087a',takePackedSHA='45124f2d83a6ce7a0dc37959857f8e5ec23746e700af906dac3fa162ffda76dc'
+const takeBytes=1755904,takePayload=1110718,takeWire=548785
 const takeRows=361,takeColumns=767
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
