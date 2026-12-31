@@ -79,6 +79,12 @@ void main(){
   height+=smoothstep(3.,4.85,d)*1.24;
   height+=.18*exp(-pow(length(dir-vec2(.64,-.77))*6.,2.))*bank;
   height-=outer*.21*exp(-pow(length(dir-vec2(.78,.63))*4.,2.));
+  // A raised near crest breaks into the low saddle under pressure.
+  float nearLip=lip*(1.-wall);
+  float ridgeTop=exp(-pow(length(dir-vec2(.26,-.97))*3.8,2.));
+  height-=nearLip*(.038+.072*ridgeTop)*(1.-.84*collapse);
+  height+=nearLip*.044*collapse*smoothstep(.33,.97,dir.x);
+  height-=lip*.14*wall*exp(-pow(length(dir-vec2(-.46,.89))*3.6,2.))*(1.-collapse);
   // The western spur breaks the silhouette without closing the throat.
   float shoulder=exp(-pow(length(dir-vec2(-.74,.67))*2.6,2.));
   float crown=exp(-pow(length(dir-vec2(.63,.77))*3.3,2.));
@@ -217,19 +223,22 @@ void main(){
     // Runoff starts in three gaps in the near rim. Rivulets drift
     // apart as they descend the fluted apron.
     float channel=angle+.162-.025*sin(3.4*r)-.052*bend-.034*ripples;
-    float side=angle+.928-.045*sin(r*2.24)-.058*bend;
+    float side=angle+.961-.045*sin(r*2.24)-.058*bend;
     float fork=channel+.035+.017*smoothstep(1.8,2.34,r)-.04*ripples;
-    float runout=smoothstep(128.+r*9.,140.+r*12.,frame)*(1.-smoothstep(2.55,3.39,r));
+    float runout=smoothstep(128.+r*10.,139.+r*13.,frame)*(1.-smoothstep(2.55,3.39,r));
     float current=fbm(vec3(angle*15.,r*5.-t*flow*3.,2.));
     float crust=fbm(vec3(angle*61.,r*14.-t*flow*4.5,7.));
-    float w=(.031+.032*current)*mix(1.,.23,smoothstep(1.25,2.12,r));
+    float w=(.031+.032*current)*mix(1.,.28,smoothstep(1.25,2.12,r));
+    float branch=angle+.23+.064*sin(2.58*r)-.051*bend-.06*ripples;
+    float lobe=smoothstep(1.46,2.4,r)*(.58+.61*crust);
     float stream=exp(-abs(channel)/w)+.86*exp(-abs(fork)/(.73*w));
+    stream+=lobe*(.41*exp(-abs(branch)/(.89*w))+.28*exp(-abs(channel+.05)/(.063+.05*crust)));
     float tongue=angle+.32-.066*ripples-.052*sin(2.1*r);
-    float sheet=.87*exp(-abs(side)/(.5*w))+1.14*exp(-abs(channel-.49)/(.71*w))
+    float sheet=.91*exp(-abs(side)/(.6*w))+1.18*exp(-abs(channel-.49)/(.74*w))
                +.62*exp(-abs(channel-.46)/(.47*w))+.32*exp(-abs(tongue)/(.29*w));
     float pulse=smoothstep(130.,157.,frame)*(1.-smoothstep(180.,231.,frame));
     stream+=sheet*(.13+.52*pulse+.9*smoothstep(.4,.67,crust+1.16*ripples));
-    float spill=max(exp(-abs(side+.015)/.067),exp(-abs(channel-.51)/.085));
+    float spill=max(exp(-abs(side+.015)/.072),exp(-abs(channel-.51)/.085));
     stream+=spill*(.24+.43*pulse)*smoothstep(.41,.74,crust+ripples);
     // Filaments break into hot clinkers as the branches rejoin.
     stream+=.22*exp(-abs(channel+.04)/(.082+.062*crust))*smoothstep(1.55,2.49,r)
@@ -257,15 +266,22 @@ void main(){
     c+=vec3(.089,.041,.02)*crustLight*key;
     float rimLight=smoothstep(.52,.91,key)*smoothstep(.61,.79,flutes*.48+.52*grain);
     c+=vec3(.108,.07,.042)*rimLight*(.6+.4*chips);
+    float band=smoothstep(.56,.8,flutes+.42*ripples);
+    c+=vec3(.14,.091,.057)*band*key*key*smoothstep(.64,1.4,r);
     c+=vec3(.031,.016,.009)*smoothstep(1.85,4.,r);
     c+=vec3(.42,.11,.019)*glow;
+    float flash=smoothstep(111.,117.,frame)*(1.-smoothstep(146.,178.,frame));
+    flash+=.51*smoothstep(331.,338.,frame)*(1.-.34*smoothstep(343.,360.,frame));
+    float throat=exp(-abs(r-1.07)*2.22)*smoothstep(.15,.75,unitDir.y);
+    c+=vec3(.59,.153,.018)*flash*throat*(.54+flutes);
+    c+=vec3(.25,.07,.01)*flash*exp(-abs(r-1.12)*4.21)*(.66+chips);
     float discharge=smoothstep(110.,117.,frame)*(1.-smoothstep(150.,181.,frame));
     discharge+=.35*smoothstep(331.,338.,frame);
     float reflected=discharge*exp(-max(0.,r-.91)*1.83);
     c+=vec3(.45,.123,.018)*reflected*(.41+.62*flutes);
     c+=vec3(.29,.08,.012)*exp(-max(0.,r-.7)*3.)*smoothstep(134.,202.,frame);
     float spillLight=exp(-abs(channel)/.14)+.58*exp(-abs(side)/.12)+.72*exp(-abs(channel-.52)/.16);
-    c+=vec3(.24,.067,.016)*spillLight*runout*(.2+.81*flutes);
+    c+=vec3(.27,.08,.014)*spillLight*runout*(.2+.81*flutes);
     c+=vec3(1.8,.45,.071)*flowHeat+vec3(.47,.64,.22)*flowHeat*flowHeat;
     float crack=abs(fissure+.037*(ripples-.5));
     float embers=exp(-crack*72.)*smoothstep(.46,.69,chips+.19*grain);

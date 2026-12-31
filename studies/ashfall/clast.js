@@ -7,9 +7,9 @@ const vector = values => 'vec3('+values.join(',')+')';
 // path fixed and squeeze the material relative to the contact surfaces.
 export const clastVertex = `
       vec3 paneNormal = normalize(${vector(planeNormal)});
-      float rind = smoothstep(111.,119.,time)*(1.-smoothstep(156.,180.,time));
+      float rind = (1.-smoothstep(160.,181.,time));
       vec3 lumps = textureLod(turbulence,sphere*.56,0.).rgb-.5;
-      p *= (1.+.19*rind)*(1.+.37*(.29*lumps.r+.16*lumps.b)+.08*rind*chips.r);
+      p *= (1.+(.20+.19*(1.-smoothstep(112.,129.,time)))*rind)*(1.+.37*(.29*lumps.r+.16*lumps.b)+.08*rind*chips.r);
       p += rotation*lumps*.035;
       // Only the liquid rind deforms. Its normal motion stops at
       // contact. It spreads along the glass and cannot spring back.
@@ -77,7 +77,10 @@ export const clastSurface = `
       vec3 lava = mix(vec3(.23,.014,.004),vec3(.96,.089,.012),smoothstep(.03,.51,bright));
       lava = mix(lava,vec3(1.,.49,.055),smoothstep(.52,1.15,bright));
       lava = mix(lava,vec3(1.,.91,.5),smoothstep(1.07,1.55,bright));
-      c *= 1.-.35*strike;
+      // Dark crust against the incandescent launch jet. The backlight
+      // picks out cracks as the softer rind boils away.
+      float backlit=1.-smoothstep(116.,145.,time);
+      c *= (1.-.35*strike)*(1.-.48*backlit);
       c = mix(c,lava,crust*fresh*(.58+.42*strike));
       c = mix(c,vec3(1.,.75,.19),smoothstep(.38,1.01,brightSeam));
       c += vec3(.33,.043,.009)*exp(-channel*7.)*(.21+.79*strike)*(1.-cooling);

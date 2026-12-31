@@ -1,4 +1,4 @@
-import { ventPoint } from './flight-world.js?v=64505';
+import { flightPoint, ventPoint } from './flight-world.js?v=64505';
 // Local distances at the throat are 1.28 cm. The same world-space spray
 // is used for the moving shot, interactive orbit and manual launch.
 const vertex = `
@@ -76,6 +76,21 @@ void main(){
   vec3 offset=(location-rim-chord*travel)/.0128;
   float h=max(0.,21.-offset.y);
   float cutoff=1.-smoothstep(22.,37.,offset.y);
+  if(kind.w>5.5){
+    // The pressure pulse bridges the opening and the departing clast.
+    // Use a world-space axis so the white core also foreshortens in orbit.
+    vec3 path=kind.xyz;
+    vec3 delta=offset-vec3(13.,18.,0.);
+    float u=clamp(dot(delta,path)/dot(path,path),0.,1.);
+    vec3 radial=delta-path*u;
+    float roll=n(radial*.16+vec3(.01,elapsed*.41,u*2.));
+    float distance=length(radial)+2.5*(roll-.5);
+    float radius=mix(16.,10.,u);
+    float heat=1.-smoothstep(radius*.45,radius*1.6,distance);
+    vec3 gas=mix(vec3(1.,.35,.018),vec3(1.,.985,.75),heat);
+    color=vec4(gas,opacity*heat*smoothstep(.03,.68,face));
+    return;
+  }
   if(kind.w<2.5){
     color=vec4(kind.rgb,pow(face,7.)*cutoff*min(1.,kind.r*.71));
     return;
@@ -181,7 +196,7 @@ const second = [
 
 function populate(s,age,late) {
   const solids = [], fire = [], sparks = [];
-  const x=late?-7:13+7*Math.exp(-age*.43);
+  const x=late?-7:13+3*Math.exp(-age*.43);
   const y=late?33:18+19*Math.min(1,age/22);
   const light = .54+.72*s.energy;
   const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
@@ -192,7 +207,7 @@ function populate(s,age,late) {
   };
   const [width,height,hot,halo]=interpolate(late?second:first,age);
   const sway=(s.wind-.5)*.54;
-  const shine=light*halo*(late?1.10:1.17);
+  const shine=light*halo*(late?1.36:1.28);
   const cool=Math.min(1,Math.max(0,(age-(late?16:21))/(late?13:22)));
   const fall=late?0:Math.min(1,Math.max(0,(age-23)/32));
   const ignition=Math.min(1,age/2);
@@ -226,20 +241,20 @@ function populate(s,age,late) {
       [shine,.58*shine,.12*shine,2]);
   }
   if (hot>.01) {
-    const flare=1.98*core*(1-.32*cool)*(late?.81+.19*ignition:.69+.31*ignition);
+    const flare=(late?1.77:1.88)*core*(1-.32*cool)*(late?.81+.19*ignition:.69+.31*ignition);
     add(fire,x,y-3,-7,spread*1.07,height*(.58-.37*fall),21,0,[flare,1,0,3]);
     add(fire,x,y-6,-9,spread*.89,height*(.39-.26*fall),16,0,[flare,1,0,3]);
     const vertical=late ? Math.max(.13,1.64-age/14) : Math.max(0,1.87-age/15);
-    const column=Math.min(20+age*13,height*(late?1.22:1.46));
+    const column=Math.min(20+age*13,height*(late?1.38:1.46));
     const random=randomSeed(late?511:839);
     const fans=[];
     for (const side of [-1,1]) {
-      const h=height*(side===1?1.05:.96)*(1+Math.sin(age*.17+side)*.069)*(late?.97:1);
+      const h=height*(side===1?1.15:.99)*(1+Math.sin(age*.17+side)*.069)*(late?.97:1);
       const launch=width*((late?.09:.22)+.66*fall);
-      const slope=side*(width*(late?1.19:1.06)-launch)/h+sway;
-      const radius=width*((late?.348:.469)-.19*fall);
+      const slope=side*(width*(late?1.02:1.06)-launch)/h+sway;
+      const radius=width*((late?.317:.469)-.19*fall);
       const decay=side<0 ? 1-.64*fall : 1-.14*fall;
-      const heat=light*(1.12+.2*hot-.23*cool);
+      const heat=light*(1.12+.2*hot-.23*cool)*(late?.97:1);
       jet(side*launch,0,slope,h*.88,radius*1.38,.98*core,.92*decay*hot,3);
       fans.push([side*launch,-4,slope,h*1.075,radius,heat,decay*Math.min(1,hot*2.4)]);
       // Narrow fingers survive above the perforated sheets.
@@ -258,7 +273,17 @@ function populate(s,age,late) {
         core,.76*vertical);
     }
     for(const fan of fans) jet(...fan);
-    add(fire,x,y-5,-14,spread*1.12,height*(.59-.35*fall),21,0,[flare,.99,0,3]);
+    add(fire,x,y-5,-14,spread*1.12,height*(.56-.35*fall),21,0,[flare,.99,0,3]);
+  }
+
+  if (!late && age>0 && age<11) {
+    const base=[13,18,0];
+    const path=flightPoint(s.anchor,s.frame).map((v,i)=>(v-origin[i])/.0128-base[i]);
+    const [dx,dy,dz]=path;
+    const length=Math.hypot(dx,dy);
+    const pulse=light*Math.min(1,age/2)*Math.min(1,(11-age)/5);
+    add(fire,base[0]+dx*.5,base[1]+dy*.5,dz*.5,26,length*.62+8,28+Math.abs(dz)*.53,
+      Math.atan2(dx,dy),[...path,6],pulse);
   }
 
   // Each ejection inherits its own launch velocity. The dark fragments
@@ -289,7 +314,7 @@ function populate(s,age,late) {
     } else {
       const warm=Math.min(1,light*(1-t/92))*Math.min(1,Math.max(0,(82-age)/29));
       if(warm<.08)continue;
-      const opacity=Math.min(1,t/4)*Math.max(0,1-t/57)*(.52+.48*glow)*(late?1.12:1.24);
+      const opacity=Math.min(1,t/4)*Math.max(0,1-t/57)*(.52+.48*glow)*(late?1.22:1.45);
       const streak=1.03+glow*glow*1.52;
       const speed=Math.hypot(vx,vy-grav*t);
       add(sparks,x+dx,y+dy,z,radius,radius*streak*(.5+speed*.09),radius,angle,
@@ -302,17 +327,17 @@ function populate(s,age,late) {
   for(let i=0;i<29;i++){
     const center=i<13;
     const side=i%2===0?1:-1;
-    const speed=(late?.92:1)*(center?7.6+2.2*trail():7.8+2.4*trail());
+    const speed=(late?1.07:1)*(center?7.6+2.2*trail():7.8+2.4*trail());
     const vx=center?(trail()-.64)*1.16:side*(2.48+trail()*1.62);
     const base=(center?.14:.55)*vx*3;
     for(let j=0;j<19;j++){
       const t=age-j*(center?1.83:.98)-trail()*2.5;
-      const size=.35+trail()*.68;
+      const size=.41+trail()*.72;
       const dx=base+(vx+sway+(trail()-.5)*.29)*t;
       const dy=.146*t*t-speed*t;
       const z=trail()*18-9;
       if(t<0||t>34)continue;
-      const opacity=Math.min(1,((center?34:26)-t)/15)*Math.min(1,t/4)*light*(center?1.18:.87);
+      const opacity=Math.min(1,((center?34:26)-t)/15)*Math.min(1,t/4)*light*(center?1.54:.87);
       if(opacity<=0)continue;
       add(sparks,x+dx,y+dy,z,size,size*(late?1.7:2.4+.38*Math.max(0,speed-.292*t)),size,Math.atan2(vx,speed-.292*t),
         [1,.92,.61,0],opacity);
@@ -336,7 +361,7 @@ function populate(s,age,late) {
     const dx=side*7+vx*t*drag;
     const speed=vy*(1-.012*t)-.268*t;
     const size=.39+.68*mass;
-    const glow=Math.min(1,t/4)*Math.min(1,(life-t)/7)*light*.69;
+    const glow=Math.min(1,t/4)*Math.min(1,(life-t)/7)*light*.87;
     add(sparks,x+dx,y+dy,z,size,size+(1.4+mass)*Math.hypot(vx,speed)*.42,size,
       Math.atan2(vx*(1-.012*t),speed),[1,.83,.48,0],glow);
   }
@@ -346,7 +371,7 @@ function populate(s,age,late) {
   for(let i=0;i<36;i++){
     const side=i%2===0?1:-1;
     const vx=side*(.37+3.11*strands())+sway;
-    const vy=(late?.81:1)*(5.75+4.75*strands());
+    const vy=(late?.92:1)*(5.75+4.75*strands());
     const z=strands()*17-12;
     const base=side*(3+strands()*12);
     const offset=strands()*4;

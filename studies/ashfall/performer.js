@@ -373,6 +373,9 @@ void main(){
    // The lower suit sees less sky as the operator steps into the ash.
    float exposed=smoothstep(1.04,1.59,-rest.y);
    c*=mix(.79,.96,exposed);
+   // Through the hanging ash, the sky return loses blue first.
+   float dust=smoothstep(37.,91.,frame);
+   c*=mix(vec3(1.),vec3(.949,.893,.837),dust*(1.-.35*skyFill));
    c*=mix(.79,1.,smoothstep(.18,.74,ao));
    c*=mix(.89,1.,smoothstep(.045,.177,c.r));
    c/=1.+.24*max(vec3(0.),c-.53);

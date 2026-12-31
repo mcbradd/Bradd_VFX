@@ -12,13 +12,13 @@ The tracked camera, free camera and diagnostic views draw one continuous set. Th
 
 Molten material flows past islands of crust using two time offsets. Each offset reaches zero weight at its reset. Evaluate the two branch distances separately near the fork, then blend the emitted light. Mixing the two signed distances first creates a false bright line between the channels. The side channel narrows beside the first bend, wraps around a basalt island and rejoins the trunk at the saddle. Its upper reach cools between frames 87 and 163 while the lower fork retains a trickle. These are authored cooling cues, without a fluid solver. The inferred bed curves cannot align with every exposure in the film.
 
-The east bank uses 495 instances of one closed 80-triangle rock. The blocks share a draw call and have individually rotated, uneven crowns. Their positions follow the two beds. The sweep bounds all 495 using the full range of the vertex displacement. These fixed ridges stay outside the boot contact region.
+The east bank uses 622 instances of one closed 80-triangle rock. The blocks share a draw call and have individually rotated, uneven crowns. Their positions follow the two beds. The sweep bounds all 622 using the full range of the vertex displacement. These fixed ridges stay outside the boot contact region.
 
 The rear orbit revealed a glowing line across the hillside. It occurred where the unsigned distance to the encircling stream blended into a negative distance to a channel. The shader now evaluates the ring independently, then blends the two light contributions over the transition. Inspect a reverse view at yaw 1.6 and pitch 0.23 radians on frames 0 and 280 after changing the beds.
 
 ## River and crust
 
-At frame 8 follow the spill behind the pack. The secondary channel passes about 1.55 m east of the valley axis at station 5.82 m. The old alignment was 2.51 m east. At frames 103 and 275 the nearer fork opens toward the viewer, leaving a darker island between the branches. Both paths cut into the same radial mesh. The existing seeds still place the rock instances, and the bank clearance rule now admits 30 more of them.
+At frame 8 follow the spill behind the pack. The secondary channel passes about 1.55 m east of the valley axis at station 5.82 m. The old alignment was 2.51 m east. At frames 103 and 275 the nearer fork opens toward the viewer, leaving a darker island between the branches. Both paths cut into the same radial mesh. Twelve taller outcrops break up the far bend. The current lighting picks out their upper faces through the ash while the banks cast darker bands along the edges of the flow.
 
 The two moving noise fields shear the edges of the crust. Narrow bright strands follow the flow inside each channel, with a warmer exposed center and fractured edges around the darker rafts. At shallow angles the shader fades fine seams toward their mean intensity to reduce shimmer. On the rocks, the warm splits follow each block's local coordinates. The highlights change with the eye position.
 

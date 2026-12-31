@@ -23,10 +23,10 @@ export function blocking(f){
 // key rejoins the trajectory before the first eruption.
 const approachKeys=[
   [0,.114,-.008,-.034,-.016,.001],[14,.084,-.012,-.025,-.016,.001],
-  [23,.067,-.002,-.023,-.011,0],[34,.088,.014,-.063,.009,-.003],
-  [50,.148,-.007,0,.019,.002],[67,.173,-.02,.081,.011,.009],
-  [83,.237,-.009,.164,-.007,.02],[91,.208,-.004,.209,-.013,.016],
-  [101,.096,-.001,.07,-.003,.01],[108,0,0,0,0,0]]
+  [23,.067,-.002,-.023,-.011,0],[34,.088,.014,-.073,.015,-.004],
+  [50,.149,-.009,-.007,.042,-.003],[67,.178,-.015,.088,.022,.007],
+  [83,.233,.019,.183,-.003,.025],[91,.208,.02,.217,-.009,.024],
+  [101,.101,.013,.06,-.002,.018],[108,0,0,0,0,0]]
 function approachOffset(f){
   const i=Math.max(1,approachKeys.findIndex(row=>row[0]>=f))
   const a=approachKeys[i-1],b=approachKeys[i],dt=b[0]-a[0]
@@ -45,12 +45,12 @@ function approachOffset(f){
 const lensTravel=[
   [0,-11,8,0],[9,-12,2,0],[21,-10,-9,0],[29,-2,-10,0],
   [39,18,0,0],[48,10,-6,0],[58,6,0,0],[68,-10,30,-6],
-  [77,-36,40,-14],[85,-27,40,1],[94,2,32,7],[102,25,28,-9],
-  [108,4,15,-18],[111,-25,13,-65],[116,-53,26,-129],[121,-59,39,-143],
-  [130,-13,18,-49],[135,-25,35,-86],[141,-61,96,-218],[148,-72,146,-305],
-  [154,-75,208,-358],[160,-55,232,-392],[165,-23,189,-412],[170,13,118,-336],
-  [174,25,47,-182],[178,0,1,0],[183,11,0,19],[188,9,5,9],
-  [197,-2,3,0],[211,-2,2,0],[224,0,0,0],[256,0,0,0],
+  [77,-36,40,-14],[85,-27,40,1],[94,2,32,7],[102,33,35,-23],
+  [108,17,26,-51],[111,-17,27,-105],[116,-52,38,-166],[121,-57,43,-157],
+  [130,-5,21,-66],[135,-9,25,-119],[141,-59,94,-238],[148,-79,140,-331],
+  [154,-93,203,-385],[160,-84,228,-433],[165,-69,196,-463],[170,-56,135,-381],
+  [174,-52,94,-170],[178,-43,58,7],[183,14,31,19],[188,5,5,-17],
+  [197,-6,3,-21],[211,-2,2,0],[224,0,0,0],[256,0,0,0],
   [314,0,0,0],[344,0,0,0],[360,0,0,0]]
 function travel(f){
   const i=Math.max(1,lensTravel.findIndex(row=>row[0]>=f))
@@ -113,7 +113,7 @@ export function stageSpace(s,p){
   for(let i=0;i<3;i++)s.anchor[i]+=move[i]
   // Hold the impact until the basalt separates. Ease back for the
   // skid, then lift the framing as the astronaut checks the damage.
-  const landing=smooth(186,203,s.frame)*(1-smooth(219,235,s.frame))
+  const landing=smooth(188,203,s.frame)*(1-smooth(219,233,s.frame))
   s.anchor[1]-=.99*landing
   s.anchor[2]+=.79*landing
   const hold=smooth(170,181,s.frame)*(1-smooth(185,193,s.frame))
@@ -145,11 +145,12 @@ export function stageSpace(s,p){
   // Tilt up around the operator as the projectile climbs. Resume the
   // normal turntable bounds as soon as the viewer moves off the shot.
   const f=s.frame
-  const lift=.024*smooth(60,111,f)+.162*smooth(113,150,f)-.089*smooth(155,194,f)
+  const lift=.024*smooth(60,111,f)+.163*smooth(113,150,f)-.086*smooth(155,194,f)
+    +.008*smooth(151,174,f)-.009*smooth(175,189,f)
   s.pitch=Math.max(-.207,pitch-lift*(1-smooth(0,.52,Math.hypot(yaw,tilt))))
   // The river banks rise behind the operator. Ease the lowest orbit up
   // as the lens crosses the valley, leaving the tracked camera untouched.
-  s.pitch-=(.014*hold+.012*landing)*(1-k)
+  s.pitch-=(.024*hold+.012*landing)*(1-k)
   const bank=smooth(1.28,1.98,Math.abs(yaw))
   s.pitch=Math.max(s.pitch,mix(-.207,-.015,bank))
   if(correction){

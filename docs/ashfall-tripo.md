@@ -42,7 +42,7 @@ python tools/pack-gallery.py --check
 Use Blender 5.2.0 LTS. The editable scene contains the animated astronaut. The habitat, lens, effects and lights run in WebGL. With the checked-out site served at `$site`, use the existing Chrome, Playwright, OpenCV and FFmpeg environment. Pass directories outside the repository for both captures. Use the original AAC stream as delivered.
 
 ```powershell
-python tools/ashfall/capture.py $native --site $site --views --profile --verify-break
+python tools/ashfall/capture.py $native --site $site --views --profile --verify-break --verify-shell
 python tools/ashfall/preview.py $native
 python tools/ashfall/compare.py $native --reference $frames --depth $depth -o $report
 python tools/ashfall/landmarks.py $frames $native
@@ -60,7 +60,7 @@ The reference is an AI-generated timing guide. Keep the window rigid and let the
 | 22–110 | Step back to admire the repair | Keep boots planted between steps and leave room for the vent. |
 | 111–180 | Launch and approach | Use a constant 163 mm collision radius. The mantle, spray and smoke expand separately. |
 | 181 | The glass fails | Place the centre one radius along the pane normal from the tear. Emit shards from the glazing and let the helmet lag the hit. |
-| 182–221 | Splatter and double take | Hold the break through 185. Widen to include the boots, window and skidding debris. |
+| 182–221 | Splatter and double take | Hold the break through 188. Widen to include the boots, window and skidding debris. |
 | 222–288 | Return to the ruined repair | The lens rises with the visor while the arms drop. |
 | 289–360 | Resignation and second eruption | Lead with the head. Hold the bow through ignition at 331. |
 
@@ -78,34 +78,34 @@ All 361 GLB samples agree with browser skin matrices to 0.00000028 maximum eleme
 
 The touch at 181 was the only pane contact in 969 trajectory samples. The intact flight sphere cleared the skinned astronaut by at least 618 mm at the sampled poses, with the closest approach at 176. After the split, bounding spheres for the ten shards were tested against the 15,466 animated vertices at each frame from 182 through 360. The smallest clearance was 192 mm at 205. These checks exclude spray and glass. The [flight check](../tools/ashfall/check-flight.mjs) also measures rigid motion and ground clearance on the actual fragment geometry.
 
-The final capture includes 40 alternate views, four diagnostic modes at eight timestamps, four manual launches and seek repeats. The camera sweep passed 3,317,229 samples against the terrain and habitat proxies. Chrome 159 on an RTX 4090 at 1280 × 704 measured 2.2 ms median, 5.5 ms p95 and 26.6 ms maximum synchronous drawing time. These measurements exclude presentation and do not establish phone or tablet performance.
+The final capture includes 40 alternate views, four diagnostic modes at eight timestamps, four manual launches and seek repeats. The camera sweep passed 3,317,229 samples against the terrain and habitat proxies. Chrome 159 on an RTX 4090 at 1280 × 704 measured 2.2 ms median, 4.1 ms p95 and 6.5 ms maximum synchronous drawing time. These measurements exclude presentation and do not establish phone or tablet performance.
 
 ## Comparison
 
-The camera holds the split, widens to show the landing and returns to the pane by frame 235. The [impact](ashfall-impact.md) leaves luminous lava and separates the core while the guide shows a darker opening and an intact stone. The [comparison](../tools/ashfall/compare.py) across 361 frames gives mean RGB error of 8.05%, down from 8.16% in acd649b. Several regions still exceed 8%.
+The camera follows the launch, holds the split, widens for the skid and returns to the pane by 233. The [impact](ashfall-impact.md) leaves luminous lava and separates the core while the guide shows a darker opening and an intact stone. The [comparison](../tools/ashfall/compare.py) over 361 frames gives 7.93% mean RGB error, down from 8.05% in e3fd501. The wake fell from 11.46% to 9.94% and the projectile from 11.95% to 10.84%. Structural loss rose slightly for the full frame and the wake. The regional target remains open.
 
-The brightness detector in landmarks.py triggers at 165. A second browser load with the pane locked intact (--verify-break) matched normal playback exactly from 165 through 180. At 181, 119,527 pixels changed at 1280 × 704. The next three exposures differed by 98,540, 80,815 and 71,960 pixels. Only the paired test isolates the break.
+The glint detector in landmarks.py triggers at 168. A second browser load with the pane held intact (`--verify-break`) matched normal playback exactly from 165 through 180. At 181, 115,520 pixels changed at 1280 × 704. The next three exposures differed by 98,252, 82,116 and 74,140 pixels. Only the paired test isolates the break.
 
-Glove release and both eruptions matched the guide at 21, 111 and 331. All 61 bright wake tips were detected across 120–180. Mean area error was 3.79% and mean centre offset was 23.86 pixels, up from 3.56% and 23.73 pixels. The maximum offset was 101.31 pixels at 180. Those frames informed the fit. The fingertip patch and settled opening masks differed by 22.16% and 10.45% respectively using 100 × (1 − intersection over union). Opening error peaked at 98.43% during the camera return at 229.
+Glove release and both eruptions matched the guide at 21, 111 and 331. All 61 bright wake tips were detected across 120–180. The hot gas radius was fitted to their areas in this view. Mean area error fell from 3.79% to 1.10% and mean centre offset from 23.86 to 16.95 pixels. The maximum offset was 86.83 pixels at 180. These are fit measurements on the same frames. The fingertip patch and settled opening masks differed by 22.14% and 9.87% respectively using 100 × (1 − intersection over union). Opening error peaked at 99.35% during the camera return at 228.
 
 The overlapping masks below use the original camera. Their contents change as the lens moves. Structural loss is 100 × (1 − luma SSIM). Motion compares consecutive signed luma changes. See the [earlier effects study](ashfall-tripo-effects.md) for the preceding camera and lighting experiments.
 
 | Region | Frames | RGB | Luma | Structural loss | Motion | Heat | Peak RGB (frame) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Full | 361 | 8.05 | 7.91 | 46.74 | 3.42 | 0.74 | 10.70 (0) |
-| Astronaut | 361 | 10.93 | 10.87 | 74.00 | 6.08 | 0.26 | 13.53 (29) |
-| Hatch | 361 | 10.16 | 9.93 | 60.23 | 4.15 | 0.69 | 14.54 (208) |
-| Glass | 361 | 10.80 | 10.58 | 60.30 | 4.35 | 0.94 | 19.11 (192) |
-| Landscape | 361 | 7.04 | 6.92 | 38.46 | 2.65 | 0.90 | 10.91 (0) |
-| Crater | 361 | 8.78 | 8.70 | 47.14 | 3.00 | 2.02 | 12.86 (142) |
-| Sky smoke | 361 | 6.00 | 5.90 | 22.18 | 1.60 | 0.69 | 9.49 (0) |
-| Lava field | 361 | 8.46 | 8.36 | 64.06 | 4.05 | 1.18 | 11.83 (0) |
-| Hot pixels | 361 | 21.96 | 23.54 | 69.60 | 6.45 | 11.75 | 31.19 (39) |
-| Gloves | 35 | 9.88 | 9.81 | 59.65 | 5.10 | 0.28 | 10.86 (10) |
-| Eruption | 82 | 8.64 | 8.57 | 38.45 | 3.48 | 3.09 | 10.01 (152) |
-| Projectile | 102 | 11.95 | 11.71 | 63.31 | 11.13 | 2.18 | 27.81 (114) |
-| Projectile context | 102 | 11.79 | 11.73 | 57.97 | 11.27 | 3.06 | 23.56 (114) |
-| Wake | 84 | 11.46 | 11.42 | 46.74 | 6.98 | 4.20 | 17.73 (117) |
-| Broken glass | 180 | 12.06 | 11.69 | 68.31 | 3.44 | 1.28 | 19.11 (192) |
-| Hole | 180 | 9.38 | 9.01 | 56.95 | 3.73 | 0.56 | 23.44 (192) |
-| Fragments | 32 | 9.67 | 9.23 | 52.45 | 5.75 | 0.51 | 10.90 (196) |
+| Full | 361 | 7.93 | 7.80 | 46.78 | 3.40 | 0.74 | 10.64 (0) |
+| Astronaut | 361 | 10.74 | 10.67 | 73.69 | 5.93 | 0.27 | 13.55 (29) |
+| Hatch | 361 | 10.04 | 9.82 | 60.18 | 4.04 | 0.69 | 14.55 (181) |
+| Glass | 361 | 10.66 | 10.44 | 60.36 | 4.23 | 0.94 | 18.81 (228) |
+| Landscape | 361 | 6.93 | 6.82 | 38.59 | 2.67 | 0.91 | 10.92 (0) |
+| Crater | 361 | 8.68 | 8.62 | 47.55 | 3.06 | 2.05 | 12.84 (33) |
+| Sky smoke | 361 | 5.90 | 5.80 | 22.38 | 1.65 | 0.68 | 9.37 (0) |
+| Lava field | 361 | 8.31 | 8.20 | 63.94 | 4.01 | 1.18 | 11.79 (1) |
+| Hot pixels | 361 | 21.29 | 22.82 | 69.04 | 6.40 | 11.57 | 30.94 (33) |
+| Gloves | 35 | 9.89 | 9.82 | 60.04 | 5.10 | 0.27 | 10.82 (10) |
+| Eruption | 82 | 8.31 | 8.24 | 38.60 | 3.49 | 2.96 | 9.49 (148) |
+| Projectile | 102 | 10.84 | 10.30 | 61.55 | 10.64 | 1.48 | 23.31 (194) |
+| Projectile context | 102 | 11.38 | 11.18 | 57.65 | 10.85 | 2.88 | 21.47 (183) |
+| Wake | 84 | 9.94 | 9.85 | 46.86 | 6.95 | 3.52 | 16.28 (115) |
+| Broken glass | 180 | 11.87 | 11.51 | 68.06 | 3.36 | 1.27 | 18.81 (228) |
+| Hole | 180 | 9.20 | 8.87 | 56.80 | 3.49 | 0.47 | 23.52 (228) |
+| Fragments | 32 | 9.59 | 9.18 | 52.76 | 5.94 | 0.49 | 10.97 (202) |

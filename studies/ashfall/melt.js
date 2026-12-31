@@ -129,13 +129,16 @@ export function createMeltMesh(){
       }
       // The glass and raised lips steer the film. A front bead pulls the
       // feeding thread thin and leaves an irregular cooling skin behind.
-      const congeal=ease(36,128,age)
+      const congeal=ease(29,109,age)
       for(let j=0;j<=20;j++){
         const t=j/20,y=top+(front-top)*t
         const meander=(.007*sin(y*29+seed)+.004*sin(y*55-seed))*sin(t*Math.PI)
         const ripple=sin(42*y+seed-.16*Math.min(age,62))*.15+.17*cos(81*y+seed)
         const pin=ease(-.01,.12,t)*(1-.54*ease(.94,1.,t))
-        const radius=w*(.61+ripple+.45*exp(-7*t)+pulse*.86*t**8)*pin*(1-.73*congeal)
+        // The film drains away unevenly on the hot rail. A few thicker
+        // beads cling to the metal after the flow has slowed.
+        const beads=ease(.35,.94,sin(71*y+seed)*.58+.42*cos(162*y-2*seed))
+        const radius=w*(.61+ripple+.45*exp(-7*t)+pulse*.86*t**8)*pin*(1-(.92-.46*beads)*congeal)
         const head=.14*exp(-8*(1-t))
         ring(u+meander,y,face(u,y),radius,radius*.71,hot*(.86+.13*t+head)+.14*pulse*t,seed,j>0)
       }
@@ -342,7 +345,7 @@ void main(){
  float white=smoothstep(.92,1.39,heat);
  vec3 melt=vec3(1.19*red,.027*red+.65*gold+.28*white,.009*red+.055*gold+.28*white);
  melt*=1.-crust*(.95-.67*seam);
- vec3 basalt=vec3(.038,.021,.016)*(.46+.85*noise.g);
+ vec3 basalt=vec3(.108,.063,.045)*(.33+.89*noise.g);
  vec3 h=normalize(eye+turnCamera(normalize(vec3(.6,-.6,.5))));
  float wet=pow(abs(dot(normal,h)),23.);
  vec3 c=basalt+melt+vec3(.58,.31,.16)*wet*(.49+.51*noise.r);

@@ -133,18 +133,26 @@ float cracks(vec2 offset,float radius,float width){
    vec3(177.7,-.006,.31),vec3(182.,.056,.27),vec3(190.,.084,.27),
    vec3(198.,.12,.31),vec3(207.7,.207,.56),vec3(212.,.329,.47));
  float fan=0.;
+ float glints=0.;
  float run=uv.y-(offset.y<0.?300.:520.);
  for(int i=0;i<12;i++){
    vec3 branch=offset.y<0.?upper[i]:lower[i];
-   float d=abs(uv.x-branch.x-run*branch.y+.42*fork+.19*chip);
-   fan=max(fan,branch.z*(1.-smoothstep(.044,.26+.58*width,d)));
+   // Each fracture returns a fine specular line alongside a diffuse
+   // shoulder. Integrate the narrow core across a pixel footprint.
+   float d=abs(uv.x-branch.x-run*branch.y+.29*fork+.11*chip);
+   float span=.18+width;
+   float core=1.-smoothstep(.02,span,d);
+   float shoulder=1.-smoothstep(.06,span*1.9,d);
+   fan=max(fan,branch.z*(.8*core+.2*shoulder));
+   glints=max(glints,core*branch.z*branch.z);
  }
  float zone=smoothstep(11.,36.,abs(offset.y));
  // Short, staggered branches between the longer rays splinter
  // the perimeter without whitening the whole window.
  float fine=branches*(1.-smoothstep(36.,51.,radius));
  fine+=.19*rays*zone*(1.-smoothstep(39.,66.,radius));
- float sheen=1.16+1.1*chip+.47*fork;
+ float sheen=1.09+.61*chip+.31*fork;
+ fan+=.16*glints;
  return (mix(rays,fan,zone)*sheen+fine)*min(1.,.66/width);
 }
 
@@ -377,7 +385,7 @@ void main(){
      rgb*=1.-.18*wash*smoothstep(341.,510.,uv.y);
    }
    if(part==2){
-     fracture=cracks(offset,radius,max(.28,footprint*.38));
+     fracture=cracks(offset,radius,max(.28,footprint*.47));
      // Distance to the broken edge in the glass, measured on the pane.
      float distanceToLip=24.*texture(fractureMap,(uv-vec2(114.,290.))/vec2(128.,256.)).r;
      float bloom=1.-smoothstep(1.,9.,distanceToLip+2.*(stain-.5));
@@ -418,27 +426,33 @@ void main(){
      float split=step(1.,local.x+local.y);
      float tilt=hash(vec3(id,split));
      float sparkle=smoothstep(.42,.95,tilt)*smoothstep(.2,.55,pits);
-     rgb+=vec3(.67,.583,.508)*(fracture+.52*frost+.13*crush);
+     rgb+=vec3(.62,.58,.54)*(fracture+.31*frost+.08*crush);
      float glint=pow(max(0.,dot(r,normalize(vec3(.8,-.32,-.5)))),4.);
      float scatter=hash(vec3(floor(uv*vec2(.95,.77)),6.));
      float cleave=smoothstep(.62,.95,scatter);
      float clear=1.-smoothstep(0.,4.,distanceToLip);
      float side=smoothstep(181.,211.,uv.x);
      float scatterZone=smoothstep(342.,387.,uv.y)*(1.-smoothstep(480.,548.,uv.y));
-     rgb+=vec3(.47,.39,.34)*sparkle*(.09*bloom+.39*crush);
-     rgb+=vec3(.58,.51,.46)*(clear+.35*bloom)*cleave*(.36+.37*glint);
+     rgb+=vec3(.47,.39,.34)*sparkle*(.08*bloom+.35*crush);
+     rgb+=vec3(.34,.31,.28)*(clear+.31*bloom)*cleave*(.36+.37*glint);
      rgb+=vec3(.37,.31,.26)*scatterZone*(.46+.54*side)*cleave*(.5+.5*glint);
      rgb+=vec3(.052,.034,.027)*scatterZone*side;
      rgb*=1.-.12*(1.-side)*(1.-scatterZone)*bloom;
      // The seal screens the light reaching the farthest splinters.
      rgb*=1.-.16*smoothstep(214.,229.,uv.x);
-     rgb+=vec3(.19,.155,.127)*fracture*smoothstep(473.,530.,uv.y);
+     // Powder on the outer face picks up the sky between the long
+     // splits. Keep the shadow under the retainer and the inner seal.
+     float lift=smoothstep(143.,159.,uv.x)*(1.-smoothstep(202.,226.,uv.x));
+     lift*=smoothstep(412.,528.,uv.y);
+     float powder=.28+.72*grain(vec3(uv*vec2(.45,.12),6.));
+     rgb+=vec3(.047,.037,.029)*lift*powder;
+     rgb+=vec3(.27,.25,.23)*fracture*smoothstep(465.,530.,uv.y);
      rgb+=vec3(.62,.57,.51)*facet*(.046+.32*bloom+.31*fracture);
      rgb+=vec3(.051,.029,.017)*smoothstep(193.,217.,uv.x)*(1.-.6*bloom);
      rgb*=1.-.32*smoothstep(218.,232.,uv.x);
      rgb+=vec3(.039,.022,.012)*exp(-abs(uv.x-148.)*.075);
      rgb*=1.-.07*bloom*(1.-smoothstep(326.,385.,uv.y));
-     rgb+=vec3(.56,.51,.47)*flakes*(.018+.54*bloom+1.38*deposits);
+     rgb+=vec3(.56,.51,.47)*flakes*(.024+.34*bloom+1.38*deposits);
      rgb+=vec3(.24,.21,.18)*shimmer*(crush+fracture+.66*bloom);
      rgb+=vec3(.26,.20,.17)*deposits;
      rgb*=1.-.2*exp(-.16*since);
@@ -448,7 +462,7 @@ void main(){
      float mound=exp(-abs(uv.x-192.)*.059);
      float bed=1.-smoothstep(9.,12.+mound*6.,sill+4.*(pits-.5));
      float lineGlow=exp(-abs(sill-12.)*.48);
-     vec3 ledge=vec3(.663,.412,.275)*(.86+.17*stain)+vec3(.28,.188,.129)*lineGlow;
+     vec3 ledge=vec3(.715,.475,.328)*(.86+.17*stain)+vec3(.28,.188,.129)*lineGlow;
      // Flakes bank against the sill, with a mix of shaded and
      // gleaming facets beneath the long fractures.
      float fall=grain(vec3(uv*vec2(.71,1.1),3.));
@@ -491,7 +505,7 @@ void main(){
    rgb+=vec3(.49,.42,.37)*smoothstep(.5,.94,chip);
    rgb+=vec3(.11,.075,.053)*smoothstep(180.,211.,uv.x);
    rgb*=1.-.19*exp(-.19*since);
-   rgb*=.65+.49*band+.22*facet;
+   rgb*=.50+.42*band+.17*facet;
    rgb*=.88+.12*smoothstep(318.,384.,uv.y);
    // Grazing facets on the shattered rim return a little more light
    // than the cut interior, particularly where the chips collect.
@@ -831,7 +845,24 @@ void main(){
    float skyReturn=1.-smoothstep(.07,.19,abs(r.y));
    rgb*=.94+.09*skyReturn;
  }
- if(part==4)rgb*=.73;
+ // A little skylight reaches the cavity behind the crushed edge.
+ if(part==4)rgb*=.84;
+ // Look along the burnished rails. Their front faces fall into shadow
+ // while the return on each socket picks up the low light.
+ if(part==0){
+   if(recess==2.)rgb*=vec3(.88,.9,.8);
+   if(recess==8.)rgb*=vec3(.89,.87,.92);
+   if(recess==10.)rgb*=vec3(1.12,1.08,1.09);
+   if(recess==24.)rgb*=.78+.24*smoothstep(.41,.69,rgb.r);
+   if(recess==26.)rgb*=.71;
+   if(recess==52.)rgb*=vec3(1.21,1.11,1.02);
+ }
+ if(part==12||part==13||part==17)rgb*=vec3(1.4,1.33,1.22);
+ if(part==14)rgb*=.87;
+ if(part==15||part==16){
+   float skyLine=smoothstep(.32,.62,dot(v,vec3(.951,0.,-.31)));
+   rgb*=mix(vec3(.85,.8,.79),vec3(1.23,1.2,1.16),skyLine);
+ }
  if(part==5)rgb*=1.-.25*smoothstep(3.,20.,since);
  if(part!=1&&part!=2&&part!=5)rgb*=vec3(.73,.77,.84);
  if(frame<30.){
@@ -868,6 +899,14 @@ void main(){
    rgb+=vec3(.115,.067,.027)*edge*(.42+.58*sun);
  }
  if(since>=0.&&part!=4&&part!=5)rgb=strikeHeat(rgb,n,r);
+ // The ejecta briefly shade the outer glazing. The sky remains
+ // visible in the fresh cuts even as the bronze face darkens.
+ if(part==2){
+   float cover=smoothstep(0.,3.,since)*(1.-smoothstep(9.,22.,since));
+   rgb*=1.-.39*cover*(1.-.54*min(1.,fracture));
+   float crown=1.-smoothstep(310.,393.,uv.y);
+   rgb*=1.-.16*crown*(1.-.68*min(1.,fracture));
+ }
  if(mode==2)rgb*=part==2||part==5?.84:.085;
  rgb+=flash*(part==4?.008:mode==2?1.:.09+.16*fracture);
  pixel=vec4(rgb,1.);
@@ -943,11 +982,15 @@ in vec3 bary;
 out vec4 pixel;
 void main(){
  int mode=view();
- vec3 c=vec3(1.,.79,.65)*brightness;
+ // Glass dust scatters a broad return, while individual chips
+ // catch the brighter horizon as their facets turn through it.
+ vec3 c=mix(vec3(1.,.86,.75),vec3(.98,.81,.68),grit)*brightness;
+ c+=vec3(.32,.29,.25)*smoothstep(.78,.97,brightness)*(1.-.66*grit);
  if(mode==1)c=vec3(brightness);
  if(mode==4)c=mix(vec3(.49,.83,.89),vec3(.03,.044,.055),smoothstep(0.,.15,min(min(bary.x,bary.y),bary.z)));
  float cover=smoothstep(0.,.19,min(min(bary.x,bary.y),bary.z));
- pixel=vec4(c,alpha*mix(.32+.68*cover,cover,grit));
+ float scatter=mix(.32+.68*cover,.16+.84*cover,grit);
+ pixel=vec4(c,alpha*scatter*mix(1.06,1.42,grit));
 }
 `
 // Bake a narrow band of unsigned distances from the actual cut faces.

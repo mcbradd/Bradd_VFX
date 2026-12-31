@@ -232,7 +232,9 @@ void main(){
    float billow=max(max(rolls,max(toe,bank)),mushroom);
    float core=max(1.-d,billow)+.64*(f-.5)+.48*(capNoise-.5);
    float fine=n(uv*7.63+warp*3.2);
-   core+=.18*(fine-.5);
+   // Fine shears cut into the outer folds. Preserve a dense core.
+   float eddy=n(uv*13.82+2.2*warp+vec3(1.76*fine,.81*capNoise,0.));
+   core+=.26*(fine-.5)+.183*(eddy-.5);
    float opacity=smoothstep(-.058,.32,core);
    if(opacity==0.)continue;
    float density=opacity*base*cap*(1.06+rush)*1.85;
@@ -243,7 +245,7 @@ void main(){
    float shadow=n(uv*1.8+warp*1.64+vec3(.52,-.19,-.17));
    float rim=smoothstep(-.50,1.41,local.x+.54*local.y+.68*(.52-shadow));
    rim*=.55+.45*(1.-smoothstep(2.33,4.82,height));
-   float scatter=exp(-3.78*max(core,0.))*rim;
+   float scatter=exp(-4.02*max(core,0.))*rim;
    float roll=smoothstep(.19,.78,shadow+.32*warp.y);
    scatter*=.32+1.28*roll;
 
@@ -277,6 +279,12 @@ void main(){
    c+=vec3(.354,.168,.085)*valley*(.29+.71*back)*(.21+.81*contour)*(bounce+.49*lowSun);
    c+=vec3(.162,.082,.034)*valley*bounce*(.34+.89*roll);
    c+=vec3(.149,.066,.028)*lowSun*(.81*contour+.19)*(1.-smoothstep(1.71,4.22,height));
+   float fold=smoothstep(.33,.72,.49*capNoise+.32*fine+.19*eddy);
+   float sunward=smoothstep(.21,.71,shadow+.13*(eddy-.5));
+   float ember=(.37+.63*valley)*bounce*sunward;
+   c*=.78+.39*fold;
+   c+=vec3(.24,.124,.059)*ember*fold;
+   c+=vec3(.118,.061,.03)*scatter*fold*(.43+.74*valley);
    if(view()==2)c*=max(.12,exp(-abs(height))*rush);
    sum+=tr*a*c;
    tr*=1.-a;

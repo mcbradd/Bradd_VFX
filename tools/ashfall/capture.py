@@ -11,6 +11,7 @@ parser.add_argument('--touch',action='store_true',help='Use coarse-pointer asset
 parser.add_argument('--double',action='store_true',help='Render the film at 2560 x 1408 for supersampling')
 parser.add_argument('--profile',action='store_true')
 parser.add_argument('--verify-break',action='store_true',help='Compare the impact against a second render with intact glazing')
+parser.add_argument('--verify-shell',action='store_true',help='Check the displaced rind and shutter silhouette against the frame edges')
 args=parser.parse_args()
 out=args.folder
 out.mkdir(exist_ok=True,parents=True)
@@ -128,6 +129,42 @@ with sync_playwright() as p:
             errors.append(f'Unexpected fracture response at {f} ({changes[f]} pixels)')
     info['fracture_pixels']=changes
     print('Fracture response',changes,flush=True)
+ if args.verify_shell:
+    # The CPU flight check uses a sphere. Measure the rasterized outline too,
+    # including every shutter sample, vertex displacement and melt discard.
+    from io import BytesIO
+    from PIL import Image
+    def isolate(route):
+        response=route.fetch()
+        script=response.text()
+        if '/ashfall/meteor.js' in response.url:
+            script=script.replace('if (!rows.length) return;', 'if (!rows.length || shape!==mesh) return;')
+            script=script.replace('if(f<295)column(s,wakeDrift(f));','')
+            script=script.replace('pixel = vec4(c,coverage);','pixel = vec4(1.);')
+        else:
+            begin=script.index('   air.begin(s,performer)')
+            end=script.index('   resolve(s,air)')+len('   resolve(s,air)')
+            script=script[:begin]+'   api.begin(s)\n   meteor(s)\n   gl.bindVertexArray(null)'+script[end:]
+        route.fulfill(response=response,body=script)
+    page.route('**/studies/ashfall.js*',isolate)
+    page.route('**/studies/ashfall/meteor.js*',isolate)
+    page.reload()
+    page.evaluate(setup,settings)
+    margins={}
+    for f in range(110,188):
+        png=base64.b64decode(page.evaluate('f=>capture(f)',f))
+        mask=Image.open(BytesIO(png)).getchannel('R').point(lambda v:255 if v>200 else 0)
+        bounds=mask.getbbox()
+        if 111<=f<=181 and not bounds:
+            errors.append(f'Missing flight shell at {f}')
+        if bounds:
+            left,top,right,bottom=bounds
+            margins[f]=min(left,top,mask.width-right,mask.height-bottom)
+            if margins[f]<=0 or f<111 or f>=187:
+                errors.append(f'Unexpected shell bounds at {f}: {bounds}')
+    info['shell_margin_px']=margins
+    if margins:
+        print('Smallest shell margin',min(margins.values()),'px at',min(margins,key=margins.get),flush=True)
  info['errors']=errors
  (out/'capture.json').write_text(json.dumps(info,indent=2))
  b.close()

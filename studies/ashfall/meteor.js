@@ -1,5 +1,5 @@
-import {createColumn} from './column.js?v=64505';
-import {clastVertex,clastSurface} from './clast.js?v=64505';
+import {createColumn} from './column.js?v=64506';
+import {clastVertex,clastSurface} from './clast.js?v=64506';
 import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64505';
 
 const vertex = `
@@ -134,7 +134,7 @@ void main() {
       if(speed>.01) {
         float trail=0.;
         for(int i=-2;i<=2;i++) {
-          vec3 q=surface+velocity*(float(i)*.097*speed);
+          vec3 q=surface+velocity*(float(i)*.079*speed);
           vec3 g=textureLod(turbulence,q*.66,0.).rgb;
           vec3 w=textureLod(turbulence,q*.38,0.).rgb-.5;
           float gap=cracks(q*1.48+.61*w+.32*(g-.5));
@@ -493,17 +493,17 @@ function wakeDrift(f) {
 // Relative radius of the incandescent pocket as it contracts, flares
 // on descent and disperses on contact. Keys are at 24 Hz.
 const nozzle = [
-  [111,1],[120,1.318],[121,1.187],[122,1.288],[123,1.263],[124,1.168],
-  [125,1.018],[126,1.008],[127,1.109],[128,1.128],[129,1.125],[130,1.127],
-  [131,1.077],[132,1.119],[133,1.095],[134,1.121],[135,1.065],[136,1.125],
-  [137,1.124],[138,1.045],[139,1.096],[140,1.266],[141,1.473],[142,1.396],
-  [143,1.455],[144,1.676],[145,1.678],[146,1.710],[147,1.474],[148,1.443],
-  [149,1.514],[150,1.539],[151,1.537],[152,1.464],[153,1.467],[154,1.571],
-  [155,1.607],[156,1.781],[157,1.848],[158,1.778],[159,1.606],[160,1.279],
-  [161,1.181],[162,1.174],[163,1.340],[164,1.372],[165,1.167],[166,1.146],
-  [167,1.182],[168,1.131],[169,1.066],[170,1.038],[171,1.015],[172,1.001],
-  [173,1.163],[174,1.195],[175,1.146],[176,1.147],[177,1.156],[178,1.091],
-  [179,0.822],[180,0.680]
+  [111,1.000],[120,0.949],[121,1.044],[122,1.417],[123,1.377],[124,1.249],
+  [125,1.069],[126,1.069],[127,1.164],[128,1.105],[129,1.170],[130,1.127],
+  [131,1.077],[132,1.253],[133,1.128],[134,1.132],[135,1.107],[136,1.170],
+  [137,1.292],[138,1.066],[139,1.139],[140,1.330],[141,1.473],[142,1.340],
+  [143,1.644],[144,1.676],[145,1.544],[146,1.675],[147,1.547],[148,1.602],
+  [149,1.484],[150,1.478],[151,1.506],[152,1.361],[153,1.290],[154,1.414],
+  [155,1.430],[156,1.603],[157,1.903],[158,1.920],[159,1.719],[160,1.279],
+  [161,1.264],[162,1.409],[163,1.607],[164,1.592],[165,1.401],[166,1.490],
+  [167,1.549],[168,1.481],[169,1.397],[170,1.256],[171,1.075],[172,1.011],
+  [173,1.187],[174,1.243],[175,1.146],[176,1.147],[177,1.179],[178,1.157],
+  [179,0.814],[180,0.694]
 ];
 function worldTrail(f,s,geometry,volumes) {
   const random=randomSequence(733);
@@ -842,14 +842,14 @@ export async function createMeteor(api) {
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,instances);
     gl.enable(gl.CULL_FACE);
-    // Integrate the descending rock over a 108-degree shutter. The positions
+    // Integrate the descending rock over a 90-degree shutter. The positions
     // and angular motion are in stage space, so foreshortening and occlusion
     // follow the same camera as the rest of the take. The impact is a single
     // hard contact and the inspection passes keep their exact geometry.
     const shutter=f>=160 && f<181 && (s.pass===0 || s.pass===3);
     let foreground=volumes;
     if(shutter) {
-      const count=13, dt=.3/count;
+      const count=11, dt=.25/count;
       const past=flightPoint(s.anchor,f-1);
       const step=b.map((v,i)=>(v-past[i])*.5*dt);
       gl.uniform3fv(shutterStep,step);

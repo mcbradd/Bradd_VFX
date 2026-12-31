@@ -58,7 +58,12 @@ void main(){
    float fold=dot(warp,vec3(.93,.72,.35))+.49*ribs.y+.37*ribs.z;
    float turbulenceAge=smoothstep(.4,8.,a);
    float roll=sin(a*1.19+.082*frame+3.*fold);
-   float envelope=.594-length(r+warp*(.48+.51*turbulenceAge))+.60*fold+.46*ribs.b+.29*streams.g+.061*roll;
+   // Convect larger rolls along the core, then curl their edges with
+   // finer turbulence. Gas nearer the axis travels faster.
+   float spread=kind==0?turbulenceAge:0.;
+   float eddy=sin(.83*a+.062*frame+3.7*fold+2.5*dot(r,warp));
+   float swell=spread*(.082*eddy+.039*roll);
+   float envelope=.594-length(r+warp*(.48+.57*turbulenceAge))+.60*fold+.46*ribs.b+.29*streams.g+.061*roll+swell;
    float back=smoothstep(.28,.78,r.x*.48-r.y*.72+.6*fold+.4*ribs.x);
    float cover=smoothstep(-.174,.224,envelope)*(1.-smoothstep(.64,.956,length(r)));
    if(cover<.002)continue;
@@ -67,6 +72,13 @@ void main(){
    float shield=smoothstep(.05,.44,envelope+.076*roll);
    vec3 smoke=mix(vec3(.116,.053,.032),vec3(.026,.017,.015),shield);
    smoke+=vec3(.68,.322,.144)*(.07+.9*scallop+.43*back)*(.06+1.13*(1.-shield));
+   if(kind==0){
+     // Scattered furnace light rims the billows while their cooler
+     // interiors stay dark. The light falls off into the sky.
+     float rim=1.-smoothstep(.012,.37,envelope+.054*eddy);
+     smoke=mix(smoke,vec3(.028,.016,.014),.72*spread*shield);
+     smoke+=spread*vec3(.159,.104,.082)*rim*(.71+.32*eddy+.29*fold);
+   }
    float furnace=1.-smoothstep(119.,147.,frame);
    float plumeHeat=kind==0?1.-smoothstep(177.,182.,frame):
                    kind==1?.44*(1.-smoothstep(196.,221.,frame)):
@@ -79,21 +91,46 @@ void main(){
    float front=1.-smoothstep(.72,6.3+1.6*furnace,hotAge-.9*comb);
    float fuel=clamp(1.12-.15*hotAge+1.17*comb+.42*fold-.42*edge+.138*furnace,0.,1.);
    float ignition=front*plumeHeat*mixAir;
-   if(kind==0)ignition*=1.-.43*smoothstep(118.,128.,frame)*(1.-smoothstep(155.,170.,frame));
+   if(kind==0){
+     ignition*=1.-.61*smoothstep(158.,172.,frame);
+     ignition*=1.-.43*smoothstep(118.,128.,frame)*(1.-smoothstep(155.,170.,frame));
+   }
    vec3 fire=mix(vec3(1.03,.061,.005),vec3(1.46,.33,.015),smoothstep(.17,.81,fuel));
    fire+=vec3(.46,.31,.15)*smoothstep(.75,1.,fuel);
    float luminous=ignition*smoothstep(.075,.58,fuel);
    smoke+=vec3(.35,.08,.014)*plumeHeat*exp(-hotAge*.24)*(.8+fold);
+   if(kind==0){
+     // A short white-hot throat feeds a stream of incandescent gas.
+     // As the vent subsides the charge cools first on the outside.
+     float launch=1.-smoothstep(117.,124.,frame);
+     float inlet=1.-smoothstep(112.,119.,frame-a);
+     float slope=1.-smoothstep(166.,181.,frame);
+     float throat=1.-smoothstep(.28,.68,lip-.052*comb);
+     float ribbon=1.-smoothstep(.21,.66,edge-.11*comb);
+     float band=1.-smoothstep(1.7,5.8,hotAge-.55*comb);
+     float heat=max(throat,band*ribbon);
+     float cooling=smoothstep(128.,147.,frame);
+     float white=launch*ribbon*band+.53*throat*slope;
+     fire+=(vec3(.42,.77,.44)*white+vec3(.19,.29,.065)*heat)*(.55+.45*launch);
+     luminous=max(luminous,heat*plumeHeat*mixAir*(.42+.16*slope+.42*launch-.17*cooling));
+     // The plume is still lit by the vent where it narrows into the
+     // original jet. Retain a faint glow as the incandescent gas cools.
+     float fountain=1.-smoothstep(113.,124.,frame-a);
+     smoke+=vec3(.29,.066,.022)*fountain*(.7+.27*fold);
+     float furnaceGlow=inlet*exp(-.046*max(0.,a-12.));
+     smoke+=vec3(.62,.183,.048)*furnaceGlow*(.7+.4*fold);
+     float embers=furnaceGlow*(.28+.41*launch)*(1.-smoothstep(118.,153.,frame));
+     fire+=vec3(.33,.47,.38)*embers;
+     luminous=max(luminous,embers);
+   }
    float density=cover*(rising?4.2:6.1)*retire;
    if(rising) density*=smoothstep(.5,3.5,age)*(1.-smoothstep(min(23.,frame-(kind==3?203.:181.)-4.),min(26.,frame-(kind==3?203.:181.)),age));
    density*=.38+.93*smoothstep(.3,2.1,a);
    if(kind==0){
-     float nearTip=1.-smoothstep(.422,.831,lip);
+     float nearTip=1.-smoothstep(.36,.68,lip);
      density*=1.-.96*nearTip;
      density*=1.-.43*smoothstep(168.,180.,frame)*(1.-smoothstep(2.,7.,a));
-   }
-   if(kind==0){
-     density*=smoothstep(0.,3.4,frame-a-111.);
+     density*=smoothstep(.85,5.2,frame-a-111.);
      density*=smoothstep(.14,.238,lip);
    }else if(kind==1)density*=smoothstep(.091,.186,lip);
    density*=mix(.82,1.18,turbulenceAge);
@@ -192,7 +229,10 @@ export function createColumn(api,field){
        q[0]+=curl*(.022*sin(born*.44+age*.074)+.0018*age*(s.wind-.5))
        q[1]+=curl*.023*sin(born*.43+.065*age)
        q[2]+=curl*.036*cos(born*.29+.074*age)
-       const radius=.28+.09*Math.min(1,age*.14)+.0044*age+curl*(.032*sin(born*.49)+.012*cos(born*.83))
+       const swell=Math.min(1,age*.085)
+       q[1]+=swell*(.047+.031*sin(born*.46+age*.052))
+       const radius=.257+.099*Math.min(1,age*.14)+.0041*age+curl*(.046*sin(born*.49)+.022*cos(born*.83))
+         +swell*(.054*sin(born*1.12+.085*age)+.026*cos(born*.76))
        arc.push([q,radius,age])
      }
      tube(arc,0)

@@ -257,7 +257,8 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float raft=mix(fieldAt(vec3(cell+2.18*a*drift,9.)),fieldAt(vec3(cell+2.18*b*drift,9.)),blend);
    // Narrow seams open between irregular rafts of cooling crust.
    // The downstream side of a fold rolls over a brighter liquid lip.
-   float crossFlow=v+.069*seam+.034*grit+.081*(swell-.5)+.042*(raft-.5);
+   float torn=.52*(raft-.5)+.29*grit+.19*seam;
+   float crossFlow=v+.085*seam+.038*grit+.092*(swell-.5)+.104*torn;
    // The edge of the molten skin overruns the bed on the outside
    // of the bend, while a tongue of crust sits in its lee.
    float bend=smoothstep(2.49,3.2,q.y)*(1.-smoothstep(3.68,4.3,q.y));
@@ -272,7 +273,9 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float ridge=abs(.58*raft+.42*swell-.46+.07*seam);
    float split=exp(-ridge*29.);
    float crest=exp(-abs(swellHeight-.62)*33.);
-   float lip=exp(-abs(edge)*64.);
+   // Jagged tongues weld to the bank, then a change of speed opens
+   // a brighter moving fissure behind each tongue.
+   float lip=exp(-abs(edge)*66.)*(.34+.98*smoothstep(.24,.69,raft+.34*rough-.14));
    float vein=exp(-abs(edge-.044-.049*(swell-.5))*37.);
    float spine=exp(-abs(crossFlow+.084*(swell-.5)+.041*seam)*29.);
    float surge=.64+.58*swell+.15*raft+.12*detail;
@@ -285,9 +288,13 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float traceNext=fieldAt(vec3(braid+vec2(0.,1.48*b),6.));
    float strands=mix(trace,traceNext,blend);
    float thread=exp(-abs(strands-.52+.14*seam)*34.);
-   hot+=band*(.32*thread+.021)*(1.-.79*skin);
+   float crust=abs(.58*strands+.42*raft+.27*seam-.48);
+   float tear=exp(-crust*37.)*smoothstep(.19,.65,rough+.29*seam);
+   hot+=band*(.31*thread+.023+.28*tear)*(1.-.74*skin);
+   hot+=.135*tear*exp(-abs(edge-.11*torn)*9.);
+   hot*=.917-.16*skin;
    hot*=surge*(.81+.37*detail);
-   hot=mix(hot,.236*band+.14*side,filterWidth*.56);
+   hot=mix(hot,.248*band+.123*side,filterWidth*.48);
    hot*=1.-.42*smoothstep(.19,.38,width)*(1.-smoothstep(3.,4.6,q.y));
    return vec2(max(0.,hot),side);
 }
@@ -441,7 +448,8 @@ void main(){
    // The far reach is veiled by suspended ash and the bed
    // widens into a spray of shorter, broken seams.
    float distant=smoothstep(7.94,10.68,q.y);
-   glow.x*=mix(1.,.37,distant);
+   glow.x*=mix(1.,.42+.18*(1.-ash),distant);
+   glow.x*=1.+(.03+.046*(1.-ash))*pulse;
    glow.x*=1.+.11*(1.-ash)*smoothstep(3.6,4.52,q.y)*(1.-distant);
    float shallows=smoothstep(2.36,2.88,q.y)*(1.-smoothstep(3.55,3.9,q.y));
    glow.x+=.17*shallows*exp(-abs(bank.x-.094-.15*seam)*36.)*smoothstep(.22,.61,rough);
@@ -486,8 +494,15 @@ void main(){
    float sheltered=smoothstep(1.29,2.38,q.x)*smoothstep(4.2,6.7,q.y);
    c*=1.-.3*sheltered;
    if(part==3){
-     c*=.46;
-     hot*=.46;
+     c*=.224;
+     hot*=.54;
+     // Basalt catches the raking light at a broken horizon. The
+     // low faces still see heat radiating sideways from the stream.
+     float crest=pow(max(0.,dot(n,normalize(vec3(-.29,-.37,.89)))),6.);
+     float rim=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+     float ridge=smoothstep(-.38,.65,-stone.y);
+     c+=vec3(.46,.235,.14)*ridge*(.08+.92*rim)*(.15+.85*crest)*(.19+.81*chip);
+     c+=vec3(.31,.172,.11)*crest*(.16+.84*edge)*ridge;
    }
    // Diffuse light from the channel falls on nearby rock, even when
    // intervening rafts hide the bright threads from the viewer.
@@ -513,7 +528,14 @@ void main(){
    float highlight=pow(max(.0,dot(n,normalize(vec3(.09,-.39,.91)))),9.);
    float wet=shine*(.28+.79*detail)*(grazing+.69*highlight);
    c+=vec3(.41,.093,.024)*wet;
-   c+=vec3(.16,.034,.008)*bankLight*(.36+energy);
+   c+=vec3(.19,.047,.012)*bankLight*(.36+energy);
+   // Long reflected glints come from the nearer arm of the fork.
+   // Split the lobe across rough microfacets near a moving seam.
+   float facingBed=clamp(mix(offset.x,offset.y,divide)*7.,-1.,1.);
+   vec3 imageDir=reflect(-eye,n);
+   float reflected=pow(max(0.,-imageDir.x*facingBed),3.)*exp(-abs(imageDir.y-.14)*4.6);
+   float reflectivity=pow(1.-clamp(dot(n,eye),0.,1.),2.);
+   c+=vec3(.88,.375,.158)*bounce*(.11+1.71*reflected)*(.12+reflectivity)*(.17+.98*chip);
    c+=vec3(.045,.014,.004)*bounce*(1.-smoothstep(.03,.29,bedDistance));
    if(part==1)c+=vec3(.149,.062,.028)*bounce;
    c+=vec3(.047,.018,.007)*bounce*(1.-ash)*smoothstep(.81,1.32,q.y);
@@ -583,12 +605,10 @@ void main(){
  float fallout=fieldAt(drift*2.82+vec3(.7*vapor,0.,4.));
  float steam=smoothstep(.39,.68,.64*vapor+.36*fallout);
  float lee=exp(-abs(river-.48)*2.8);
- c+=vec3(.23,.095,.04)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
- // Hot core against the scree. Use the actual centre and nearest
- // surface, including the brief gap on the second bounce.
+ c+=vec3(.157,.071,.035)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
+ // The dominant shard casts light on the scree through its skid.
  if(frame>=181.){
-   // The apron continues to catch light after the core has bounced
-   // away. Measure the heated band in the lab's actual sill coordinates.
+   // Measure the hot runoff below the sill in lab coordinates.
    vec2 apron=q+vec2(1.33456,1.107376);
    vec2 local=vec2(dot(apron,vec2(.31,.951)),dot(apron,vec2(.951,-.31)));
    float glass=length(vec2(max(0.,abs(local.x)-.18),local.y-.15));
@@ -727,6 +747,16 @@ export function pressureRidges(){
    [1.28,3.64,.061,.75,1.15],[.799,4.07,.096,.82,1.26],
    [1.26,4.31,.156,.92,1.08],[1.45,4.13,.166,.83,.99],
    [.334,4.85,.246,.92,1.24],[.55,5.11,.176,.91,1.04]
+ ])add(x,z,r,h,w)
+ // Overlapping tongues of crust break the silhouette above the
+ // outside of the bend. Leave a notch down to the secondary flow.
+ for(const [x,z,r,h,w] of [
+   [1.81,4.61,.262,1.04,1.11],[2.04,4.65,.305,.96,1.26],
+   [2.48,4.69,.428,1.09,1.32],[2.72,4.92,.411,1.22,1.09],
+   [2.18,5.04,.26,1.32,1.28],[2.39,5.28,.385,.97,1.47],
+   [1.68,4.32,.213,1.27,.91],[1.87,4.17,.19,.93,1.14],
+   [1.57,4.19,.184,1.19,.83],[1.66,4.52,.156,1.03,1.2],
+   [1.36,4.14,.098,1.02,1.05],[1.66,4.81,.171,1.06,.93]
  ])add(x,z,r,h,w)
  return new Float32Array(blocks)
 }
