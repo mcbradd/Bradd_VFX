@@ -39,6 +39,30 @@ function approachOffset(f){
     return mix(a[k],b[k],u*u*(3-2*u))+dt*u*(1-u)*((1-u)*v0-u*v1)
   })
 }
+// Fine truck, boom and dolly in millimetres. The forward move
+// during the arc follows the sightline to the incoming clast, keeping
+// its bearing stable as the camera approaches the window.
+const lensTravel=[
+  [0,-11,8,0],[9,-12,2,0],[21,-10,-9,0],[29,-2,-10,0],
+  [39,18,0,0],[48,10,-6,0],[58,6,0,0],[68,-10,30,-6],
+  [77,-36,40,-14],[85,-27,40,1],[94,2,32,7],[102,25,28,-9],
+  [108,4,15,-18],[111,-25,13,-65],[116,-53,26,-129],[121,-59,39,-143],
+  [130,-13,18,-49],[135,-25,35,-86],[141,-61,96,-218],[148,-72,146,-305],
+  [154,-75,189,-396],[160,-55,203,-443],[165,-23,181,-425],[170,13,118,-336],
+  [174,25,47,-182],[178,0,1,0],[183,11,0,19],[188,9,5,9],
+  [197,-2,3,0],[211,-2,2,0],[224,0,0,0],[256,0,0,0],
+  [314,0,0,0],[344,0,0,0],[360,0,0,0]]
+function travel(f){
+  const i=Math.max(1,lensTravel.findIndex(row=>row[0]>=f))
+  const a=lensTravel[i-1], b=lensTravel[i], span=b[0]-a[0]
+  const pre=lensTravel[Math.max(0,i-2)], post=lensTravel[Math.min(i+1,lensTravel.length-1)]
+  const t=(f-a[0])/span
+  return [1,2,3].map(k=>{
+    const u=(b[k]-pre[k])/(b[0]-pre[0])
+    const v=(post[k]-a[k])/(post[0]-a[0])
+    return .001*(mix(a[k],b[k],t*t*(3-2*t))+span*t*(1-t)*((1-t)*u-t*v))
+  })
+}
 export function stageSpace(s,p){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
@@ -85,6 +109,13 @@ export function stageSpace(s,p){
   s.anchor[0]+=mix(.041,.023,release)*seat
   s.anchor[1]+=mix(.013,.016,release)*seat
   s.anchor[2]-=.025*seat
+  const move=travel(s.frame)
+  for(let i=0;i<3;i++)s.anchor[i]+=move[i]
+  // Recoil into a wider two-shot of the boots and the bouncing rock.
+  // Let the next look at the pane pull the spectator back up with it.
+  const landing=smooth(183,204,s.frame)*(1-smooth(216,251,s.frame))
+  s.anchor[1]-=1.03*landing
+  s.anchor[2]+=.91*landing
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))

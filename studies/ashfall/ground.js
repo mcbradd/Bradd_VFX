@@ -1,14 +1,16 @@
+import {flightPoint} from './flight-world.js?v=64501'
+
 // Station along the valley, centre and half width of each channel in metres.
 // The spill winds east, then crosses the trunk at the saddle. Both beds
 // are part of the same relief from every viewpoint, including under the lab.
 const beds=[
  [0,2.82,.26,3.48,.13],[1.2,2.1,.35,2.95,.17],[1.65,1.7,.35,2.46,.14],
  [2.02,1.907,.304,2.57,.124],[2.36,1.893,.27,2.689,.108],[2.62,1.767,.22,2.672,.117],
- [2.96,1.713,.197,2.439,.108],[3.21,1.651,.203,2.183,.095],[3.46,1.318,.219,1.822,.116],
- [3.73,.788,.225,1.297,.155],[3.98,.544,.156,1.036,.156],[4.32,.518,.126,.821,.164],
- [4.65,.692,.133,.906,.133],[4.97,.944,.112,1.026,.156],[5.21,.897,.115,1.174,.158],
- [5.62,.624,.144,1.389,.172],[5.82,.642,.152,1.548,.181],[6.13,.833,.141,1.63,.192],
- [6.59,1.105,.149,1.521,.141],[7.,1.22,.154,1.384,.13],[7.49,1.317,.147,1.153,.162],
+ [2.96,1.713,.197,2.439,.108],[3.21,1.651,.203,2.183,.095],[3.46,1.337,.219,1.799,.116],
+ [3.73,.81,.225,1.29,.155],[3.98,.567,.156,1.036,.156],[4.32,.528,.126,.815,.164],
+ [4.65,.705,.133,.91,.133],[4.97,.971,.112,1.044,.156],[5.21,.918,.115,1.181,.158],
+ [5.62,.591,.144,1.367,.172],[5.82,.533,.152,1.529,.181],[6.13,.699,.141,1.639,.192],
+ [6.59,1.031,.149,1.53,.141],[7.,1.22,.154,1.384,.13],[7.49,1.317,.147,1.153,.162],
  [7.93,1.509,.166,1.025,.151],[8.62,1.821,.146,.934,.179],[9.19,1.864,.17,1.232,.189],
  [9.75,1.72,.185,1.447,.197],[10.5,1.772,.219,1.919,.231],[11.12,2.228,.229,2.12,.222],
  [12.24,2.598,.197,2.47,.21],[12.91,2.812,.222,3.042,.219],[14.,2.89,.326,4.42,.27],
@@ -175,6 +177,7 @@ void main(){
 `;
 
 const fragment = `
+uniform vec3 bomb;
 uniform sampler3D field;
 ${channels}
 uniform int part;
@@ -364,6 +367,8 @@ void main(){
      glow.y+=rill*.42*exp(-abs(rimlet)*7.);
    }
    float hot=glow.x*mask;
+   // As the ash settles, a skin forms over the shallow lower reach.
+   hot*=1.-.13*smoothstep(78.,135.,frame)*(1.-smoothstep(3.75,4.42,q.y));
    float side=glow.y*mask;
    side*=1.-.56*edgeBlend*divide*ash;
    side+=.117*pulse*exp(-max(.0,bank.x)*5.6);
@@ -406,8 +411,8 @@ void main(){
    float bounce=exp(-bedDistance*2.25)*mask*edgeBlend;
    float bankFacing=max(0.,-n.x*clamp(mix(offset.x,offset.y,divide)*6.,-1.,1.));
    float bankLight=bounce*(.42+.58*bankFacing)*(.67+.46*rough);
-   c+=vec3(.22,.065,.016)*bankLight*(.36+energy);
-   c+=vec3(.055,.019,.007)*bounce*(1.-smoothstep(.03,.29,bedDistance));
+   c+=vec3(.18,.054,.014)*bankLight*(.36+energy);
+   c+=vec3(.045,.014,.004)*bounce*(1.-smoothstep(.03,.29,bedDistance));
    if(part==3){
      float poolRef=exp(-1.2*bedDistance)*mask;
      float edgeLight=pow(max(0.,dot(n,normalize(vec3(-.77,-.14,-.48)))),6.);
@@ -420,20 +425,21 @@ void main(){
    // border where the branch moves faster than the broad main pool.
    float raft=smoothstep(.061,.22,-bank.x)*edgeBlend;
    hot*=1.-.21*raft;
-   hot*=.35+.99*energy;
-   c+=vec3(1.,.132,.018)*side*(.072+.13*rim+.085*shadow)*(.44+energy);
+   hot*=.37+1.055*energy;
+   c*=1.-.19*(1.-smoothstep(45.,110.,frame))*smoothstep(1.8,3.,distance);
+   c+=vec3(.96,.128,.017)*side*(.072+.13*rim+.085*shadow)*(.44+energy);
    // Incandescent edges approach yellow while the thin skin between
    // them stays dark red. Reflected highlights follow the rock faces.
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
    c+=vec3(1.74,.32,.022)*hot+vec3(.79,1.22,.31)*flash;
    float sparkle=smoothstep(.63,.78,detail+.24*grit)*smoothstep(.49,.65,chip);
-   c+=vec3(1.7,.62,.13)*sparkle*(.15+.67*bankFacing)*bounce;
-   c+=vec3(.69,.36,.19)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;
+   c+=vec3(1.22,.43,.095)*sparkle*(.15+.67*bankFacing)*bounce;
+   c+=vec3(.55,.29,.15)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;
    float lee=smoothstep(1.72,2.74,q.y)*(1.-smoothstep(3.4,4.56,q.y));
-   c+=vec3(.11,.031,.006)*lee*exp(-1.74*bedDistance)*mask*(.53+dark);
+   c+=vec3(.08,.027,.005)*lee*exp(-1.74*bedDistance)*mask*(.53+dark);
    float fog=smoothstep(4.5,11.,distance);
    c*=mix(1.036,.91,ash);
-   c+=vec3(.046,.021,.009)*fog*(1.-.19*ash);
+   c+=vec3(.032,.016,.007)*fog*(1.-.19*ash);
    embers=hot;
  }
  float atmospheric=smoothstep(5.,15.,distance);
@@ -442,7 +448,7 @@ void main(){
  // Warm banks of low-lying dust catch the light between the flows.
  float dust=smoothstep(5.,10.5,distance)*(.36+.54*air);
  c+=vec3(.059,.028,.018)*dust;
- vec3 haze=vec3(.65,.32,.15)*(.47+.43*air+.27*bank);
+ vec3 haze=vec3(.63,.3,.14)*(.47+.43*air+.27*bank);
  c=mix(c,haze,atmospheric*(.54-.26*smoothstep(.04,.54,embers)));
  // Light, low-lying wisps collect in hollows. Confine them to the
  // basalt surface, away from the plinth and moving boots.
@@ -457,7 +463,18 @@ void main(){
  float fallout=fieldAt(drift*2.82+vec3(.7*vapor,0.,4.));
  float steam=smoothstep(.39,.68,.64*vapor+.36*fallout);
  float lee=exp(-abs(river-.48)*2.8);
- c+=vec3(.32,.147,.073)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
+ c+=vec3(.25,.12,.054)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
+ // Hot core against the scree. Use the actual centre and nearest
+ // surface, including the brief gap on the second bounce.
+ if(frame>=181.){
+   vec3 delta=bomb-p;
+   float r=length(delta);
+   float gap=max(.0,r-.163);
+   float face=max(.0,dot(normal,delta)/max(.001,r));
+   float heat=(.49+.6*energy)*exp(-.020*max(0.,frame-203.));
+   c*=1.-.73*exp(-18.*gap);
+   c+=vec3(.87,.18,.033)*heat*face*exp(-6.*gap)*(.41+.93*detail);
+ }
  int mode=view();
  if(mode==1)c=vec3(.36,.325,.3)*(.42+.74*light)*(1.-occlusion*.34);
  if(mode==4){
@@ -593,7 +610,7 @@ export function createGround(api,noise){
  const shader=program(vertex,fragment);
  let uniforms
  api.afterLinks(()=>{
-   uniforms=Object.fromEntries(['part','field','beds'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+   uniforms=Object.fromEntries(['part','field','beds','bomb'].map(k=>[k,gl.getUniformLocation(shader,k)]));
  })
  function mesh(data,instances){
    const vao=gl.createVertexArray();
@@ -624,6 +641,7 @@ export function createGround(api,noise){
  const meshes=[mesh(makeGroundMesh()),mesh(clinkerMesh(),stones()),mesh(footings()),mesh(crustBlock(),pressureRidges())];
  return s=>{
    bind(shader,s);
+   gl.uniform3fv(uniforms.bomb,flightPoint([0,0,0],s.frame));
    gl.activeTexture(gl.TEXTURE1);
    gl.bindTexture(gl.TEXTURE_2D,beds);
    gl.uniform1i(uniforms.beds,1);

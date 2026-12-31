@@ -79,6 +79,15 @@ void main(){
   height+=smoothstep(3.,4.85,d)*1.24;
   height+=.18*exp(-pow(length(dir-vec2(.64,-.77))*6.,2.))*bank;
   height-=outer*.21*exp(-pow(length(dir-vec2(.78,.63))*4.,2.));
+  // The western spur breaks the silhouette without closing the throat.
+  float shoulder=exp(-pow(length(dir-vec2(-.74,.67))*2.6,2.));
+  float crown=exp(-pow(length(dir-vec2(.63,.77))*3.3,2.));
+  float crest=smoothstep(112.,181.,frame);
+  height+=bank*((.167-.14*crest)*crown-.25*shoulder);
+  height-=bank*.12*crest*exp(-pow(length(dir-vec2(.78,.62))*3.,2.));
+  height-=outer*.12*smoothstep(.54,.95,-dir.x);
+  height+=(.13-.161*crest)*bank*smoothstep(.37,.91,dir.x)*smoothstep(.15,.69,dir.y);
+  height-=.046*lip*wall*(1.-smoothstep(.16,.56,abs(dir.x)));
   p=vec3(offset.x+5.845,height,offset.y+10.6);
   seam=1.-smoothstep(.4,1.14,d);
  }
@@ -159,6 +168,24 @@ vec3 clouds(vec3 dir){
  c+=vec3(.075,.018,-.013)*sun*open;
  c+=vec3(.102,.064,.027)*east*exp(-abs(dir.y+.137)*39.)*open;
  c+=vec3(.219,.088,.024)*east*(1.-open)*sun;
+ // Suspended fines screen the sun along the east bank. The rising
+ // first column travels through this sightline before the air clears.
+ float shoulder=smoothstep(.27,.49,dir.x)*smoothstep(.63,.82,dir.z);
+ float screen=smoothstep(85.,111.,frame)*(1.-smoothstep(150.,194.,frame));
+ float extinction=shoulder*screen*(.81+.31*(soot-.5));
+ float slit=exp(-abs(dir.y+.119+.014*(veil-.5))*15.);
+ float cloud=exp(-abs(dir.y+.187)*9.7);
+ c*=1.-extinction*vec3(.39,.39,.42)*(.93-.58*slit);
+ c-=vec3(.134,.059,.027)*shoulder*screen*cloud;
+ c+=vec3(.22,.186,.103)*shoulder*slit*screen;
+ c+=vec3(.069,.064,.032)*exp(-abs(dir.y+.193)*26.)*shoulder*(1.-screen);
+ float sootBank=smoothstep(.29,.44,dir.x)*(1.-smoothstep(.41,.52,dir.x));
+ float arc=exp(-abs(dir.y+.17)*9.4);
+ c*=1.-vec3(.132,.159,.187)*sootBank*arc*smoothstep(68.,95.,frame);
+ float ashVeil=smoothstep(.27,.48,dir.x)*smoothstep(.1,.26,-dir.y);
+ c*=1.-vec3(.092,.073,.064)*ashVeil*(1.-smoothstep(141.,173.,frame));
+ c+=vec3(.086,.046,.022)*shoulder*exp(-abs(dir.y+.135)*27.)*smoothstep(189.,220.,frame);
+ c+=vec3(.06,.03,.016)*shoulder*exp(-abs(dir.y+.044)*29.)*smoothstep(141.,172.,frame)*(1.-smoothstep(181.,208.,frame));
  return c;
 }
 void main(){
@@ -189,16 +216,16 @@ void main(){
     float ripples=fbm(p*10.5)-.5;
     // Runoff starts in three gaps in the near rim. Rivulets drift
     // apart as they descend the fluted apron.
-    float channel=angle+.146-.021*sin(3.4*r)-.042*bend-.039*ripples;
-    float side=angle+.934-.044*sin(r*2.1)-.058*bend;
-    float fork=channel+.051+.031*smoothstep(1.8,2.34,r)-.048*ripples;
+    float channel=angle+.162-.025*sin(3.4*r)-.052*bend-.034*ripples;
+    float side=angle+.928-.045*sin(r*2.24)-.058*bend;
+    float fork=channel+.035+.017*smoothstep(1.8,2.34,r)-.04*ripples;
     float runout=smoothstep(128.+r*9.,140.+r*12.,frame)*(1.-smoothstep(2.55,3.39,r));
     float current=fbm(vec3(angle*15.,r*5.-t*flow*3.,2.));
     float crust=fbm(vec3(angle*61.,r*14.-t*flow*4.5,7.));
-    float w=(.036+.033*current)*mix(1.,.21,smoothstep(1.22,2.05,r));
+    float w=(.031+.032*current)*mix(1.,.23,smoothstep(1.25,2.12,r));
     float stream=exp(-abs(channel)/w)+.86*exp(-abs(fork)/(.73*w));
     float tongue=angle+.32-.066*ripples-.052*sin(2.1*r);
-    float sheet=.87*exp(-abs(side)/(.5*w))+1.14*exp(-abs(channel-.55)/(.71*w))
+    float sheet=.87*exp(-abs(side)/(.5*w))+1.14*exp(-abs(channel-.49)/(.71*w))
                +.62*exp(-abs(channel-.46)/(.47*w))+.32*exp(-abs(tongue)/(.29*w));
     float pulse=smoothstep(130.,157.,frame)*(1.-smoothstep(180.,231.,frame));
     stream+=sheet*(.13+.52*pulse+.9*smoothstep(.4,.67,crust+1.16*ripples));
@@ -215,44 +242,58 @@ void main(){
     float fold=angle*154.+current*1.9+crust*.69+ripples*.37;
     float filament=exp(-abs(fract(fold)-.5)*13.);
     float skin=smoothstep(.42,.67,crust+.32*ripples);
-    float surge=exp(-abs(frame-342.-r*6.)*.073);
+    float surge=exp(-abs(frame-342.-r*6.)*.073)*smoothstep(331.,343.,frame);
     float fire=.29+.52*current+.61*crust+.6*filament-.47*skin;
     float flowHeat=fire*runout*min(1.08,stream)*(.5+energy)*cooling*(1.+.66*surge);
-    float flare=max(exp(-abs(frame-124.)*.054),exp(-abs(frame-343.)*.061));
+    float flare=max(exp(-abs(frame-124.)*.054),exp(-abs(frame-343.)*.061)*smoothstep(330.,341.,frame));
     float glow=exp(-max(0.,r-.76)*2.45)*(.026+.63*flare)*(.62+.66*chips);
     float ridges=fbm(vec3(unitDir*14.,r*2.8));
     float relief=smoothstep(.23,.86,grain*.41+chips*.38+ridges*.36);
     float flutes=fbm(vec3(unitDir*38.,r*1.9)+vec3(bend*.54));
-    c*=.46+relief*.52+.53*flutes;
+    c*=.41+relief*.47+.53*flutes;
     c+=vec3(.098,.055,.038)*relief*key;
-    c+=vec3(.102,.051,.034)*(.5+.4*chips);
+    c+=vec3(.095,.043,.027)*(.5+.4*chips);
     float crustLight=smoothstep(.44,.81,flutes*.62+ridges*.32+grain*.27);
     c+=vec3(.089,.041,.02)*crustLight*key;
-    c+=vec3(.033,.013,.007)*smoothstep(1.85,4.,r);
-    c+=vec3(.49,.133,.023)*glow;
+    float rimLight=smoothstep(.52,.91,key)*smoothstep(.61,.79,flutes*.48+.52*grain);
+    c+=vec3(.108,.07,.042)*rimLight*(.6+.4*chips);
+    c+=vec3(.031,.016,.009)*smoothstep(1.85,4.,r);
+    c+=vec3(.42,.11,.019)*glow;
     float discharge=smoothstep(110.,117.,frame)*(1.-smoothstep(150.,181.,frame));
     discharge+=.35*smoothstep(331.,338.,frame);
     float reflected=discharge*exp(-max(0.,r-.91)*1.83);
-    c+=vec3(.59,.144,.018)*reflected*(.61+.62*flutes);
+    c+=vec3(.45,.123,.018)*reflected*(.41+.62*flutes);
     c+=vec3(.29,.08,.012)*exp(-max(0.,r-.7)*3.)*smoothstep(134.,202.,frame);
     float spillLight=exp(-abs(channel)/.14)+.58*exp(-abs(side)/.12)+.72*exp(-abs(channel-.52)/.16);
-    c+=vec3(.26,.072,.016)*spillLight*runout*(.22+.81*flutes);
-    c+=vec3(1.78,.42,.052)*flowHeat+vec3(.47,.64,.22)*flowHeat*flowHeat;
+    c+=vec3(.24,.067,.016)*spillLight*runout*(.2+.81*flutes);
+    c+=vec3(1.8,.45,.071)*flowHeat+vec3(.47,.64,.22)*flowHeat*flowHeat;
     float crack=abs(fissure+.037*(ripples-.5));
     float embers=exp(-crack*72.)*smoothstep(.46,.69,chips+.19*grain);
     c+=vec3(.46,.12,.018)*embers*(.035+spillLight*runout+.43*flare);
     hot+=embers*spillLight*runout;
     hot+=flowHeat+glow+reflected;
-    c+=vec3(.078,.039,.023)*smoothstep(2.,4.2,r);
+    c+=vec3(.06,.031,.022)*smoothstep(2.,4.2,r);
+    // The sun reaches the exposed east flank. The falling scoria
+    // dims the western slope as the illuminated crust begins to cool.
+    float facing=smoothstep(-.02,.89,unitDir.x)*smoothstep(.77,1.39,r);
+    float sleeve=smoothstep(105.,142.,frame)*(1.-smoothstep(150.,209.,frame));
+    float heatGlow=(.025+.15*sleeve+.04*smoothstep(135.,181.,frame))*smoothstep(.56,1.13,r);
+    c+=vec3(.09,.038,.017)*facing*(.21+.67*key);
+    c+=vec3(.98,.247,.033)*heatGlow*(.52+.52*chips)*(.48+.55*key);
+    c-=vec3(.0,.004,.018)*smoothstep(112.,163.,frame)*(1.-smoothstep(.43,.99,-unitDir.x));
     // Smoke and reflected light over the western lava field thin out
     // as the wind clears the near slope.
     float steam=(1.-smoothstep(39.,98.,frame))*smoothstep(.74,3.16,r);
-    c+=vec3(.37,.157,.073)*steam*(.69+.45*grain)*smoothstep(.23,.99,-unitDir.x);
+    c+=vec3(.22,.093,.036)*steam*(.69+.45*grain)*smoothstep(.23,.99,-unitDir.x);
     float bankLight=exp(-abs(r-2.71)*1.79)*smoothstep(.61,.97,-unitDir.x);
-    c+=vec3(.11,.049,.018)*bankLight*(.35+grain);
+    c+=vec3(.093,.047,.017)*bankLight*(.35+grain);
+    // The inner wall catches a narrow reflection from the fresh melt.
+    float backWall=smoothstep(.19,.72,unitDir.y)*smoothstep(.8,1.3,r);
+    float bank=exp(-abs(r-1.29)*1.88);
+    c+=vec3(.119,.037,.008)*backWall*bank*(.52+flare)*(.61+chips);
     float drift=fbm(vec3(p.xz*vec2(1.22,2.84)-vec2(.08*t*wind,.03*t),4.));
     float smoke=smoothstep(.34,.68,drift)*smoothstep(1.4,2.76,r);
-    c+=vec3(.27,.125,.067)*smoke*(.19+.57*bankLight+.27*spillLight)*(.47+.74*flare);
+    c+=vec3(.22,.092,.045)*smoke*(.19+.54*bankLight+.27*spillLight)*(.42+.46*flare);
   }else{
     float high=smoothstep(1.6,3.7,-p.y);
     float mist=.56*high+.26*key+.33*grain;
@@ -261,7 +302,7 @@ void main(){
   float depth=smoothstep(8.,32.,length(p.xz));
   float dust=smoothstep(1.6,4.35,-p.y)*smoothstep(9.,25.,length(p.xz));
   c+=vec3(.149,.074,.054)*dust;
-  c=mix(c,vec3(.43,.223,.149),depth*(layer==2?.45:.56));
+  c=mix(c,vec3(.43,.223,.149),depth*(layer==2?.34:.56));
   if(layer==1){
     // The two far summits share a lighter veil of ash. Sharp ribs pick
     // up grazing sunlight along the darker intervening spur.

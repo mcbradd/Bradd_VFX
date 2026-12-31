@@ -1,4 +1,4 @@
-import { flightPoint, impactPoint } from './flight-world.js?v=64283';
+import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64501';
 
 const vertex = `
 layout(location=0) in vec3 sphere;
@@ -39,8 +39,6 @@ void main() {
       p += .023*(chips-.5);
       p = rotation*p;
       local = rotation*sphere;
-      float stretch = smoothstep(167.,180.,time)*(1.-smoothstep(180.,181.,time));
-      p.xy += direction*dot(p.xy,direction)*.12*stretch;
     }
     if(type > .5) p = turn(vec3(0.,0.,1.),shape.w)*p;
   } else {
@@ -127,7 +125,7 @@ void main() {
       cracksHot+=.14*exp(-fissure*8.)*smoothstep(.41,.6,grain.g);
       // During descent, integrate the luminous fissures over a short
       // exposure on the spinning rock, in its own material space.
-      float speed=smoothstep(163.,179.,time)*(1.-smoothstep(180.,181.,time));
+      float speed=smoothstep(160.,178.,time)*(1.-smoothstep(180.,181.,time));
       if(speed>.01) {
         float trail=0.;
         for(int i=-2;i<=2;i++) {
@@ -142,10 +140,10 @@ void main() {
       // The lee face retains a glowing network of exposed veins. The
       // leading face is insulated by a cooler, thicker crust.
       float lee=smoothstep(-.33,.72,dot(normal,vec3(.94,-.24,-.31)));
-      float heatMask=mix(1.,.12+lee,smoothstep(174.,187.,time));
-      float molten=cracksHot*(1.24+.35*contact)*(.45+energy)*heatMask;
+      float heatMask=mix(1.,.08+lee,smoothstep(174.,185.,time));
+      float molten=cracksHot*(.94+.21*contact)*(.45+energy)*heatMask;
       float exposed=smoothstep(.35,.71,detail.b+.31*(grit-.5));
-      molten+=.48*exp(-max(0.,fissure-.05)/.025)*exposed*heatMask*(1.-speed);
+      molten+=.29*exp(-max(0.,fissure-.05)/.025)*exposed*heatMask*(1.-speed);
       molten*=1.-.59*smoothstep(218.,249.,time);
       c=mix(vec3(.128,.019,.009),vec3(.045,.031,.027),cool);
       c*=.56+.71*grain.b+.32*(detail.r-.5);
@@ -153,18 +151,20 @@ void main() {
       c*=.84+.31*pores+.23*(detail.r-.5);
       float glint=pow(max(0.,dot(normal,normalize(sun+eye))),18.);
       c+=vec3(.54,.33,.22)*glint*(.24+.76*grit)*smoothstep(.37,.72,pores);
-      c+=vec3(.14,.024,.004)*exp(-fissure*7.)*(.21+heat)*heatMask;
+      c+=vec3(.095,.017,.003)*exp(-fissure*7.)*(.21+heat)*heatMask;
       c+=vec3(.28,.14,.087)*pow(max(0.,dot(normal,vec3(.21,-.49,.84))),6.)*burst*(.36+grit);
       float impact=smoothstep(181.,184.,time)*(1.-smoothstep(185.,200.,time));
-      c+=vec3(.29,.073,.011)*impact*light*lee;
-      c+=vec3(.47,.12,.027)*pow(lee,4.)*edge*(.27+.73*grit)*smoothstep(181.,185.,time);
+      c+=vec3(.23,.057,.011)*impact*light*lee;
+      float chips=exp(-.23*abs(time-204.))+.4*exp(-.31*abs(time-213.));
+      c+=vec3(1.,.196,.025)*chips*(.10+molten)*(.41+.97*smoothstep(-.5,.72,normal.y));
+      c+=vec3(.27,.077,.021)*pow(lee,4.)*edge*(.27+.73*grit)*smoothstep(181.,185.,time);
       c+=vec3(.25,.13,.07)*pow(max(0.,dot(normal,normalize(vec3(-.28,-.95,-.18)))),4.)*(.58+pores)*(.28+.37*speed);
       c+=vec3(.22,.13,.11)*edge*(.25+.4*grit);
       c+=vec3(1.24,.052,.014)*molten+vec3(.27,.46,.112)*molten*molten;
       c+=vec3(.013,.005,.002)*line*(.5+grain.g);
       c+=vec3(.4,.063,.008)*contact*(.43+.65*grain.b);
       c+=vec3(.45,.15,.027)*contact*edge;
-      c+=vec3(.11,.018,.006)*burst*(1.-cool)*grain.r;
+      c+=vec3(.09,.016,.005)*burst*(1.-cool)*grain.r;
       c+=vec3(.072,.055,.052)*pow(grit,4.);
 
       vec3 band=surface-velocity*.95*dot(surface,velocity);
@@ -174,18 +174,18 @@ void main() {
       float afterglow=smoothstep(148.,162.,time)*(1.-smoothstep(165.,175.,time));
       float flash=smoothstep(178.,181.,time)*(1.-smoothstep(181.,195.,time));
       c+=vec3(.165,.026,.001)*ignition;
-      c+=vec3(.046,.009,.001)*(1.-smoothstep(134.,145.,time));
-      c+=vec3(.048,.009,.001)*afterglow;
-      c+=vec3(.026,.013,.008)*smoothstep(164.,178.,time);
+      c+=vec3(.036,.007,.001)*(1.-smoothstep(134.,145.,time));
+      c+=vec3(.012,.004,.001)*afterglow;
+      c+=vec3(.009,.004,.003)*smoothstep(164.,178.,time);
       c+=vec3(.039,.021,.015)*flash*(.53+detail.b);
-      c+=vec3(.60,.16,.012)*pow(crest,1.75)*burst;
+      c+=vec3(.49,.13,.012)*pow(crest,1.75)*burst;
       float ablation=smoothstep(.63,.97,dot(direction,local.xy)+.14*(grit-.5));
-      c+=vec3(.81,.060,.024)*ablation*burst*(.52+streak);
+      c+=vec3(.78,.060,.024)*ablation*burst*(.52+streak);
       c+=vec3(.67,.117,.034)*speed*smoothstep(.66,.87,streak)*smoothstep(.05,.71,crest);
       c+=vec3(.42,.14,.018)*crest*(.24+.98*streak)*speed;
       float rush=smoothstep(177.,180.,time)*(1.-smoothstep(180.,181.,time));
       c+=vec3(.71,.15,.018)*rush*smoothstep(.35,.96,dot(direction,local.xy));
-      c+=vec3(.43,.083,.019)*wrap*crest*(1.-smoothstep(183.,206.,time));
+      c+=vec3(.36,.072,.017)*wrap*crest*(1.-smoothstep(183.,206.,time));
       c*=1.-.29*smoothstep(178.,180.,time)*(1.-smoothstep(180.,183.,time))*(1.-crest);
       if(layer==2)c=max(c-vec3(.06),vec3(0.));
     } else c *= .48+.7*light;
@@ -196,7 +196,7 @@ void main() {
     // Sliding glints on the spray. Each sliver is a short exposure
     // aligned with its own ballistic tangent.
     float shine=smoothstep(.02,.84,abs(normalize(turnCamera(normal)).z));
-    pixel=vec4(vec3(.99,.82,.69)*material.g,material.r*shine);
+    pixel=vec4(mix(vec3(.99,.82,.69),vec3(1.,.68,.18),material.b)*material.g,material.r*shine);
     return;
   }
   if(type>4.5) {
@@ -277,20 +277,42 @@ void main() {
       float broken=smoothstep(.09,.87,edge+folds*.25+2.09*(detail-.5));
       alpha=mix(alpha,material.r*broken*(.41+.98*detail)*smoothstep(.12,.76,edge),aged);
     }
-    pixel=vec4(mix(ash,flame,smoothstep(.04,.59,glow)),alpha);
+    float warmth=1.-smoothstep(117.,122.,time);
+    float foot=smoothstep(1.35,2.26,tail);
+    ash+=vec3(.37,.28,.16)*warmth*foot;
+    flame+=vec3(.42,.51,.32)*warmth*foot;
+    float nearVent=smoothstep(6.8,9.8,world.z-anchor.z);
+    float inlet=nearVent*(1.-smoothstep(122.,138.,time));
+    ash+=vec3(.34,.15,.052)*inlet;
+    float stream=smoothstep(119.,126.,time)*(1.-smoothstep(134.,148.,time));
+    flame+=vec3(.25,.092,.017)*stream*(1.-smoothstep(2.4,4.1,tail));
+    // The outer rolls lose heat as they move across the cone.
+    float sootAge=smoothstep(148.,173.,time);
+    ash*=1.-.082*sootAge;
+    // At contact, the stream shears through the impact point. Fade
+    // the luminous core radially to avoid a discrete glowing sphere.
+    float detach=smoothstep(180.,182.,time);
+    float fire=smoothstep(.04,.59,glow)*(1.-detach);
+    pixel=vec4(mix(ash,flame,fire),alpha);
     if(type>5.5) {
       // The white-hot gas is confined to the first pocket of the wake.
       float radius=length(world-clast.xyz)/clast.w;
-      float burn=smoothstep(.08,.96,edge+.23*(detail-.5));
-      float core=smoothstep(.36,.91,edge+.12*(detail-.5));
-      float cooling=1.-smoothstep(1.55,2.15,radius);
-      core*=.66+.34*cooling;
-      vec3 jet=world-clast.xyz;
-      vec3 stream=jet-dot(jet,vec3(direction,0.))*vec3(direction,0.);
-      float streak=texture(turbulence,stream*19.+jet*1.5).r;
-      vec3 tip=mix(vec3(1.,.26,.01),vec3(1.,.66,.083),core);
-      tip+=vec3(.11,.038,.031)*(streak-.5);
-      tip+=vec3(.15,.16,.21)*smoothstep(.53,1.,core);
+      // Strands stretch away from the contact band. Low frequencies
+      // break the perimeter, finer streaks carry hot gas into the smoke.
+      vec3 axis=normalize(vec3(direction,.73));
+      vec3 jet=(world-clast.xyz)/clast.w;
+      float depth=dot(jet,axis);
+      vec3 stream=jet-axis*depth;
+      vec3 windUV=stream*.83+axis*(.14*depth-.073*time);
+      vec3 warp=texture(turbulence,windUV*.73+axis*time*.026).rgb-.5;
+      vec3 strands=texture(turbulence,windUV+warp*.37).rgb-.5;
+      float comb=texture(turbulence,windUV*2.93+warp*.51+strands*.27).r-.5;
+      float flamelet=1.68*strands.g+2.14*warp.r+.74*comb;
+      float folded=edge+.46*flamelet+.61*(detail-.5);
+      float burn=smoothstep(.12,.82,folded)*smoothstep(.02,.54,edge);
+      float core=smoothstep(.35,1.06,folded-.28*(radius-1.2));
+      vec3 tip=mix(vec3(1.,.147,.006),vec3(1.,.67,.056),core);
+      tip+=vec3(.39,.32,.59)*smoothstep(.58,1.,core);
       pixel=vec4(tip,burn*material.r);
     }
     return;
@@ -308,7 +330,7 @@ void main() {
   vec3 soot=vec3(.031,.016,.011)+noise.r*vec3(.044,.023,.016);
   vec3 fines=vec3(.84,.61,.45)*(.69+.43*coarse.b+.15*noise.g);
   // Light the briefly exposed dust from the still incandescent rock.
-  float scatter=exp(-.17*max(0.,time-181.))*exp(-.89*max(0.,clearance-1.));
+  float scatter=(exp(-.17*max(0.,time-181.))+.86*exp(-.181*abs(time-204.)))*exp(-.89*max(0.,clearance-1.));
   vec3 dust=mix(soot,fines,material.g);
   dust+=vec3(.46,.19,.048)*scatter*(.36+clouds);
   pixel=vec4(dust,1.-transmittance);
@@ -391,7 +413,7 @@ function noiseVolume() {
   return data;
 }
 
-function clastRadius(f) {
+function mantleRadius(f) {
   if (f<127) return .232;
   if (f<147) return .232-.032*(f-127)/20;
   if (f<160) return .2-.01*(f-147)/13;
@@ -439,12 +461,12 @@ function wakeDrift(f) {
 // Relative radius of the incandescent pocket as it contracts, flares
 // on descent and disperses on contact. Keys are at 24 Hz.
 const nozzle = [
-  [111,1.000],[120,0.999],[123,0.982],[126,0.952],[129,1.009],[131,1.087],
-  [133,1.082],[135,1.071],[139,1.001],[143,0.945],[145,0.933],[147,0.942],
-  [149,0.939],[152,0.959],[154,0.989],[156,1.001],[158,0.967],[160,0.968],
-  [161,0.979],[163,1.026],[164,1.055],[165,1.034],[167,1.051],[168,1.038],
-  [170,0.965],[171,0.901],[172,0.855],[173,0.976],[174,1.022],[175,0.990],
-  [176,1.047],[177,1.140],[178,1.105],[179,1.047],[180,1.433]
+  [111,1.000],[120,0.999],[123,0.972],[126,0.933],[129,0.991],[131,1.073],
+  [133,1.063],[135,1.049],[139,0.981],[143,0.936],[145,0.902],[147,0.914],
+  [149,0.904],[152,0.916],[154,0.936],[156,0.924],[158,0.910],[160,0.919],
+  [161,0.899],[163,0.975],[164,0.997],[165,0.937],[167,0.965],[168,0.954],
+  [169,0.925],[170,0.933],[171,0.848],[172,0.750],[173,0.969],[174,0.985],[175,1.020],
+  [176,1.119],[177,1.204],[178,1.132],[179,1.078],[180,1.412]
 ];
 function worldTrail(f,s,geometry,volumes) {
   const random=randomSequence(733);
@@ -460,6 +482,10 @@ function worldTrail(f,s,geometry,volumes) {
     const point=flightPoint(s.anchor,born);
     if(age<.85) continue;
     drift(point,born);
+    // The first hot column rises nearly straight through the vent,
+    // before the prevailing wind catches its upper flank.
+    const launch=1-clamp((f-130)/9);
+    point[0]-=.032*launch*clamp(age/4);
     const spread=.021+.006*age;
     point[0]+=(s.wind-.5)*.009*age+spread*(random()-.5);
     point[1]-=spread*(random()-.5);
@@ -469,8 +495,8 @@ function worldTrail(f,s,geometry,volumes) {
     const roll=clamp((age-6)/8)*clamp((f-121)/8);
     const phase=born*1.14+.079*age*s.flow;
     const curl=.22*Math.sin(phase)+.11*Math.cos(phase*.63);
-    const size=(clastRadius(born)*.86+.00345*age)*swell*(1+roll*(curl*.63-.058-.25*clamp((age-38)/16)));
-    const rim=clamp((born-113)/6.5);
+    const size=(mantleRadius(born)*.86+.00345*age)*swell*(1+roll*(curl*.65-.058-.25*clamp((age-38)/16)));
+    const rim=clamp((born-112)/5.5);
     const angle=1.26-2.06*clamp((born-122)/55);
     const heat=Math.max(0,.76-age/8.7)*charge*clamp((184-f)/4)*(1-.27*clamp((f-172)/8));
     // Each billow keeps its phase at emission. Cross-stream drift and
@@ -482,16 +508,10 @@ function worldTrail(f,s,geometry,volumes) {
     point[2]+=radial*Math.cos(phase*.87);
     volumes.push([...point,size,1,1.06,1,age,fade*rim*(.61+.19*random()),heat,angle,5]);
   }
-  if(f>=181 && f<185) {
-    // Hot gas outruns the rebounding rock for a few exposures.
-    const point=impactPoint.map((v,i)=>v+s.anchor[i]);
-    const age=f-181;
-    const afterburn=charge*(1-age/4);
-    volumes.push([point[0]+.087,point[1]-.093-.022*age,point[2]+.012,
-      .166+.014*age,1,1,.78,0,.57*afterburn,1.25*afterburn,-.72,5]);
-  }
+  // The trailing fire breaks up against the glass. Only the last
+  // parcels of exhaust remain luminous after the reversal.
   if(f<=180) {
-    const radius=clastRadius(f);
+    const radius=mantleRadius(f);
     const strength=Math.min(1,(f-111)/3);
     // The bright nozzle follows the tangent of the flight. Its short
     // charged region contracts as the surface loses hot material.
@@ -512,8 +532,8 @@ function worldTrail(f,s,geometry,volumes) {
     axis[1]+=.037*bell(179,1.45);
     axis[1]-=.105*bell(164,8)+.11*bell(170,2)-.16*bell(176,3)-.025*bell(146,12)-.029*bell(164,5);
     const at=k=>center.map((v,i)=>v+axis[i]*radius*k);
-    const hot=at(1);
-    const haze=at(1.27);
+    const hot=at(.72-.13*turn);
+    const haze=at(.93-.11*turn);
     volumes.push([...haze,radius*.96,1,1,.69,0,.46*strength,charge,0,5]);
     const spread=.534+.355*launch**2.4+.038*Math.sin(Math.PI*descent)-.047*turn;
 
@@ -521,10 +541,9 @@ function worldTrail(f,s,geometry,volumes) {
     const a=nozzle[k-1], b=nozzle[k];
     const shell=a[1]+(b[1]-a[1])*(f-a[0])/(b[0]-a[0]);
     const angle=Math.atan2(axis[1],axis[0])+.31*bell(175,6);
-    // The final flare wraps farther around the rim as the rock
-    // stretches along its direction of travel.
+    // The final flare wraps around the rim just before contact.
     const flare=Math.min(.76,clamp((f-178)/1.4));
-    volumes.push([...hot,radius*spread*shell,.76+.085*flare,1.37+.111*flare,1,angle,strength*charge,0,0,6]);
+    volumes.push([...hot,radius*spread*shell,1.61+.18*flare,1.48+.23*flare-.45*launch,1,angle,strength*charge,0,0,6]);
   }
   // Fast droplets break free of the glowing lip. Their short streaks
   // fade as they leave the exhaust and cool into individual cinders.
@@ -542,15 +561,15 @@ function worldTrail(f,s,geometry,volumes) {
     const q=flightPoint(s.anchor,born-1);
     const angle=Math.atan2(q[1]-p[1],q[0]-p[0]);
     const along=[Math.cos(angle),Math.sin(angle)];
-    const r=clastRadius(born);
+    const r=mantleRadius(born);
     const width=Math.cos(phase)*(r*offset+.013*age);
     const dist=r*.91+speed*age;
     p[0]+=along[0]*dist-along[1]*width;
-    p[1]+=along[1]*dist+along[0]*width+.0015*age*age;
+    p[1]+=along[1]*dist+along[0]*width+.5*gravity*(age/24)**2;
     p[2]+=Math.sin(phase)*r*offset+(q[2]-p[2])*.59*age;
     const brightness=charge*(1-age/life)*clamp((185-f)/4);
     volumes.push([...p,size,2.4+.11*speed/size,.81,1,angle,
-      .78*brightness,1.15*brightness,0,3]);
+      .78*brightness,1.15*brightness,.58,3]);
   }
   // Backlit spatter detaches from the rind and trails the rock.
   const sparks=randomSequence(903);
@@ -578,11 +597,49 @@ function fillInstances(f, s) {
   const charge = .55 + .7*s.energy;
   const random = randomSequence(351);
   const ball=flightPoint(s.anchor,f);
-  const point=impactPoint.map((v,i)=>s.anchor[i]+v);
-  const roll=1-Math.exp(-Math.max(f-224,0)*.071);
-  const turn=Math.min(f-111,113)*.072+roll*.66;
-  geometry.push([...ball,clastRadius(f),1,1,1,turn,0,0,0,0]);
+  const point=panePoint.map((v,i)=>s.anchor[i]+v);
+  const roll=Math.max(0,Math.min(.72,(f-213)/24));
+  const turn=Math.min(f-111,70)*.072+Math.max(0,Math.min(32,f-181))*.104+1.78*roll*(1-.5*roll/.72);
+  // Rigid shell. Only the incandescent mantle, smoke and spray vary in size.
+  geometry.push([...ball,rockRadius,1,1,1,turn,0,0,0,0]);
   if(f<204) worldTrail(f,s,geometry,volumes);
+  // Each contact sheds a diminishing fan of molten scales. Their
+  // release points stay fixed as the rock rolls away. Streaks cover
+  // one half shutter interval along the instantaneous velocity.
+  if(f>=203 && f<246) for(const beat of [203,213]){
+    if(f<beat)continue;
+    const foot=flightPoint(s.anchor,beat);
+    const seed=randomSequence(beat+711);
+    const force=beat===203?1:.47;
+    for(let i=0;i<170*force;i++){
+      const t=(f-beat+.36-2.4*seed()**2)/24;
+      const a=seed()*Math.PI*2;
+      const speed=force*(.27+1.36*seed());
+      const vx=.23+speed*Math.cos(a),vz=speed*Math.sin(a);
+      const vy=-force*(.24+1.16*seed());
+      const height=.129+vy*t+.5*gravity*t*t;
+      const size=.0014+.0025*seed();
+      const heat=force*(1.1+.87*seed())*Math.exp(-3*t);
+      if(t<0||height>.15||heat<.05)continue;
+      const x=foot[0]+.082*Math.cos(a)+vx*t;
+      const z=foot[2]+.082*Math.sin(a)+vz*t;
+      const len=Math.hypot(vx,vy+gravity*t)*.0104;
+      const direction=Math.atan2(vy+gravity*t,vx);
+      volumes.push([x,foot[1]+height,z,size,1+len/size,.83,1,direction,
+        Math.min(1,1.3*heat),heat,.95,3]);
+      if(i%3===0)geometry.push([x,foot[1]+height,z,size*1.5,1.6,.92,1,direction,
+        heat,.31*heat*heat,.046*heat,1]);
+    }
+    const age=(f-beat)/24;
+    if(age<1.25)for(let i=0;i<14;i++){
+      const a=seed()*Math.PI*2;
+      const reach=.12+age*(.13+.38*seed());
+      const size=.045+.15*age+.037*seed();
+      const dust=force*Math.min(1,age*12)*Math.exp(-age*3.6);
+      volumes.push([foot[0]+reach*Math.cos(a),foot[1]+.147-age*(.12+.19*seed()),
+        foot[2]+reach*Math.sin(a),size,1.4,.84,1,0,dust*.61,.28,0,4]);
+    }
+  }
   // Fragments leave the impact face with independent velocities.
   for (let i=0; i<62; i++) {
     const age = f-181;
@@ -594,7 +651,7 @@ function fillInstances(f, s) {
     const angleOffset = random()*6;
     if (age<0 || age>life) continue;
     const u = point[0]+Math.cos(angle)*(.163+speed*age)+(s.wind-.5)*age*.002;
-    const v = point[1]+Math.sin(angle)*(.163+speed*age)+.0015*age*age;
+    const v = point[1]+Math.sin(angle)*(.163+speed*age)+.5*gravity*(age/24)**2;
     const z = point[2]+dz*age;
     const ember = i%4===0;
     const glow=charge*(1-age/life);
@@ -637,7 +694,7 @@ function fillInstances(f, s) {
       const burn=slag();
       const distance=.14+speed*age;
       const x=point[0]+distance*Math.cos(phi);
-      const y=point[1]+distance*Math.sin(phi)+.0019*age*age;
+      const y=point[1]+distance*Math.sin(phi)+.5*gravity*(age/24)**2;
       if(y>s.anchor[1]-.005||age>42)continue;
       const heat=charge*burn*Math.exp(-.19*age);
       geometry.push([x,y,point[2]+age*zSpeed,size,1.4,.53,.81,offset+age*.37,

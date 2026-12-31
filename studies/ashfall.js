@@ -1,11 +1,11 @@
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
-import {stageSpace} from './ashfall/stage-space.js?v=64416'
+import {stageSpace} from './ashfall/stage-space.js?v=64501'
 import {runtime} from './ashfall/runtime.js?v=6408'
-import {createPerformer} from './ashfall/performer.js?v=64500'
-import {createValley} from './ashfall/valley.js?v=64500'
-import {createHatch} from './ashfall/hatch.js?v=64421'
-import {createVent} from './ashfall/vent.js?v=64500'
-import {createMeteor} from './ashfall/meteor.js?v=64500'
+import {createPerformer} from './ashfall/performer.js?v=64501'
+import {createValley} from './ashfall/valley.js?v=64501'
+import {createHatch} from './ashfall/hatch.js?v=64501'
+import {createVent} from './ashfall/vent.js?v=64501'
+import {createMeteor} from './ashfall/meteor.js?v=64501'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
@@ -75,13 +75,13 @@ void main(){
  float hi=max(mid,max(max(l.x,l.y),max(l.z,l.w)));
  float edge=smoothstep(.019,.132,hi-lo);
  vec3 soft=.25*(a+b+c+d);
- vec3 outColor=mix(center,soft,.166+.47*edge);
+ vec3 outColor=mix(center,soft,.112+.424*edge);
  if(edge>0.){
    vec2 axis=vec2((l.x+l.y)-(l.z+l.w),(l.y+l.w)-(l.x+l.z));
    axis*=stepUV*1.21*inversesqrt(.0004+dot(axis,axis));
    vec3 along=.5*(texture(image,uv+axis).rgb+texture(image,uv-axis).rgb);
    float keep=1.-smoothstep(.02,.1,max(lo-luma(along),luma(along)-hi));
-   outColor=mix(outColor,along,.39*edge*keep);
+   outColor=mix(outColor,along,.36*edge*keep);
  }
  // Scatter light locally from the brightest sources without a
  // history buffer. Keep fine engraving between the edges.
@@ -89,7 +89,7 @@ void main(){
  vec3 spill=.25*(texture(image,uv+reach).rgb+texture(image,uv-reach).rgb+
     texture(image,uv+vec2(1.28,-2.4)*stepUV).rgb+texture(image,uv-vec2(1.28,-2.4)*stepUV).rgb);
  float glare=smoothstep(.49,.92,spill.r)*smoothstep(.236,.54,spill.g);
- outColor=mix(outColor,spill,.128*edge-.018);
+ outColor=mix(outColor,spill,.102*edge-.029);
  outColor+=vec3(.111,.044,.012)*glare*(1.-outColor);
  // Rising air bends the image a few pixels above hot surfaces.
  // Use the current exposure to locate the heat so the effect
@@ -119,7 +119,7 @@ void main(){
  float close=1.-smoothstep(7.,100.,frame);
  float shadows=smoothstep(.01,.078,level)*(1.-smoothstep(.10,.295,level));
  float shoulder=smoothstep(.18,.43,level)*(1.-smoothstep(.45,.78,level));
- outColor+=shadows*(vec3(.022,.012,.002)+close*vec3(.024,.009,.002));
+ outColor+=shadows*(vec3(.013,.007,.001)+close*vec3(.015,.005,.001));
  outColor-=shoulder*vec3(.041,.025,.012);
  outColor+=vec3(.022,.01,.002)*close*smoothstep(.17,.29,level)*(1.-smoothstep(.51,.76,level));
  pixel=vec4(outColor,1.);

@@ -179,6 +179,10 @@ void main(){
  if(material==14)
    c=(base+vec3(.029,.027,.021)*(sun+ledge*.66))*wear*ao;
  if(material==6||material==10)c=base*(.75+.49*energy);
+ // Deep side of the casting receives little direct skylight.
+ if(material==1&&saddle&&point.z>0.)c*=.69;
+ if(material==13)c*=.83;
+ if(material==0&&point.z>0.)c*=.76;
  if(mode==1)c=vec3(.41,.39,.36)*(.52+.65*sun+.33*sky+.16*ledge)*ao;
  if(mode==2)c*=material==6||material==10?.69:.073;
  pixel=vec4(c,1.);

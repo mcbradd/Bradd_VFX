@@ -1,4 +1,4 @@
-import { ventPoint } from './flight-world.js?v=64283';
+import { ventPoint } from './flight-world.js?v=64501';
 // Local distances at the throat are 1.28 cm. The same world-space spray
 // is used for the moving shot, interactive orbit and manual launch.
 const vertex = `
@@ -224,20 +224,20 @@ function populate(s,age,late) {
       [shine,.58*shine,.12*shine,2]);
   }
   if (hot>.01) {
-    const flare=1.61*core*(1-.32*cool);
+    const flare=1.69*core*(1-.32*cool);
     add(fire,x,y-3,-7,spread*1.07,height*(.58-.37*fall),21,0,[flare,1,0,3]);
     add(fire,x,y-6,-9,spread*.89,height*(.39-.26*fall),16,0,[flare,1,0,3]);
-    const vertical=late ? Math.max(.1,1.5-age/15) : Math.max(0,1.5-age/22);
+    const vertical=late ? Math.max(.19,1.54-age/18) : Math.max(0,1.63-age/21);
     const column=Math.min(20+age*12,height*(late?1.27:1.42));
     const random=randomSeed(late?511:839);
     const fans=[];
     for (const side of [-1,1]) {
-      const h=height*(side===1?1.05:.94)*(1+Math.sin(age*.17+side)*.069)*(late?.86:1);
+      const h=height*(side===1?1.05:.96)*(1+Math.sin(age*.17+side)*.069)*(late?.91:1);
       const launch=width*((late?.09:.22)+.66*fall);
       const slope=side*(width*(late?1.19:1.06)-launch)/h+sway;
-      const radius=width*((late?.392:.455)-.16*fall);
-      const decay=side<0 ? 1-.73*fall : 1-.13*fall;
-      const heat=light*(1.025+.15*hot-.1*cool);
+      const radius=width*((late?.362:.469)-.19*fall);
+      const decay=side<0 ? 1-.64*fall : 1-.14*fall;
+      const heat=light*(1.035+.15*hot-.12*cool);
       jet(side*launch,0,slope,h*.88,radius*1.38,.84*core,.73*decay*hot,3);
       fans.push([side*launch,-4,slope,h*1.075,radius,heat,decay*Math.min(1,hot*2.4)]);
       // Narrow fingers survive above the perforated sheets.
@@ -256,7 +256,7 @@ function populate(s,age,late) {
         core,.76*vertical);
     }
     for(const fan of fans) jet(...fan);
-    add(fire,x,y-5,-14,spread*1.08,height*(.54-.32*fall),21,0,[flare,.99,0,3]);
+    add(fire,x,y-5,-14,spread*1.12,height*(.59-.35*fall),21,0,[flare,.99,0,3]);
   }
 
   // Each ejection inherits its own launch velocity. The dark fragments
@@ -300,7 +300,7 @@ function populate(s,age,late) {
   for(let i=0;i<29;i++){
     const center=i<13;
     const side=i%2===0?1:-1;
-    const speed=(late?.83:1)*(center?7.6+2.2*trail():7.8+2.4*trail());
+    const speed=(late?.78:1)*(center?7.6+2.2*trail():7.8+2.4*trail());
     const vx=center?(trail()-.64)*1.16:side*(2.48+trail()*1.62);
     const base=(center?.14:.55)*vx*3;
     for(let j=0;j<19;j++){
@@ -326,15 +326,15 @@ function populate(s,age,late) {
     const vx=side*(1.28+spatter()*2.95)+sway;
     const vy=(late?.8:1)*(5.48+spatter()*5.91);
     const mass=spatter();
-    const z=spatter()*28-17;
+    const z=spatter()*28-19;
     const life=12+mass*19;
     if(t<=0||t>=life)continue;
     const drag=1-.006*t;
     const dy=-vy*t*drag+.134*t*t;
     const dx=side*7+vx*t*drag;
     const speed=vy*(1-.012*t)-.268*t;
-    const size=.52+.99*mass;
-    const glow=Math.min(1,t/4)*Math.min(1,(life-t)/7)*light;
+    const size=.46+.89*mass;
+    const glow=Math.min(1,t/4)*Math.min(1,(life-t)/7)*light*.86;
     add(sparks,x+dx,y+dy,z,size,size+(1.4+mass)*Math.hypot(vx,speed)*.42,size,
       Math.atan2(vx*(1-.012*t),speed),[1,.83,.48,0],glow);
   }
@@ -343,14 +343,14 @@ function populate(s,age,late) {
   const strands=randomSeed(late?811:97);
   for(let i=0;i<36;i++){
     const side=i%2===0?1:-1;
-    const vx=side*(.42+3.35*strands())+sway;
-    const vy=(late?.72:1)*(5.75+4.75*strands());
+    const vx=side*(.37+3.11*strands())+sway;
+    const vy=(late?.81:1)*(5.75+4.75*strands());
     const z=strands()*17-12;
     const base=side*(3+strands()*12);
     const offset=strands()*4;
     for(let j=0;j<5;j++){
       const t=age-offset-j*1.47;
-      const size=.54+.47*strands();
+      const size=.56+.47*strands();
       if(t<=0||t>=23)continue;
       const dx=base+vx*t;
       const dy=-vy*t+.157*t*t;

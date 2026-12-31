@@ -1,4 +1,5 @@
-import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64500'
+import {flightPoint} from './flight-world.js?v=64501'
+import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64501'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -70,7 +71,7 @@ in vec3 world,rest,N,T,bary,weightsColor;
 in vec2 uv;
 in float handed;
 uniform float studio,lightAngle;
-uniform vec3 helmetCenter,vestCenter,leftArm,rightArm;
+uniform vec3 clastCenter,helmetCenter,vestCenter,leftArm,rightArm;
 // Approximate the solid angle obscured by adjacent moving volumes.
 // Evaluate against a wrapped cosine for the broad, diffuse overhead sky.
 float cover(vec3 p,vec3 n,float radius){
@@ -254,6 +255,18 @@ void main(){
    lit+=vec3(.598,.286,.091)*clearcoat*visibility*(.14+.86*shade)*armor*(1.-.81*shell);
    lit+=sun*vec3(1.27,.557,.169)*visibility*(.28+.72*shade)*high*(.07+.93*coating);
    lit+=vec3(1.,.315,.067)*flash*max(0.,-n.x)*(.029+diffuse)*visibility;
+   // Directional warmth sweeps from the helmet to the boots, and
+   // through the moving specular lobe as the rock passes overhead.
+   if(frame>=111.){
+     vec3 delta=clastCenter-p;
+     float pulse=1.+1.41*exp(-.23*abs(frame-204.));
+     float fade=exp(-.028*max(0.,frame-206.));
+     float irradiance=pulse*fade/(.12+dot(delta,delta));
+     vec3 l=normalize(delta);
+     float sheen=pow(max(.0,dot(n,normalize(l+eye))),35.);
+     lit+=vec3(1.,.174,.029)*visibility*irradiance*
+       (.308*diffuse*max(.0,dot(n,l))+.43*sheen*(1.-rough));
+   }
    // Broad fabric sheen is strongest across raised folds, while
    // downward-facing folds stay dark under the rigid guards.
    float nap=smoothstep(.55,.82,finish.g)*cloth;
@@ -317,6 +330,20 @@ void main(){
    lit+=vec3(.23,.26,.29)*fresnel(f0,facing)*skyGlint*(1.-.78*reveal)*ao*ao*(1.-.82*cloth);
  }
  vec3 c=pow(max(vec3(0.),lit*(1.+lit*.18)/(1.+lit*.72)),vec3(.454545));
+ if(studio<.5){
+   // The canopy blocks the amber return over the operator. A dry
+   // textile scatters less light than a ceramic plate at grazing angles.
+   vec3 local=world-anchor;
+   float wall=dot(local.xz+vec2(1.28,.94),vec2(.951,-.31));
+   float hood=1.-smoothstep(.08,.58,wall);
+   float flex=textile*(1.-.75*metal);
+   float plate=smoothstep(.29,.57,color.r)*smoothstep(.16,.42,color.g);
+   float skyFill=smoothstep(.08,.81,-n.y);
+   c*=mix(vec3(.78,.74,.7),vec3(.94,.92,.92),plate);
+   c+=plate*vec3(.026,.030,.038)*(.26+.74*skyFill)*ao;
+   c*=1.-.15*flex-.24*hood*(1.-plate);
+   c*=mix(.82,1.,smoothstep(.035,.144,c.r));
+ }
  if(visor>.001){
    // The smoked shield picks up the bright sky and the real pressure
    // wall. Intersect the reflected ray with the lab plane in stage metres.
@@ -338,7 +365,11 @@ void main(){
      horizon+=pow(max(0.,dot(reflectRay,normalize(key))),24.)*vec3(.93,.51,.199);
      vec3 window=vec3(.013,.009,.008)+vec3(.095,.061,.047)*rail;
      window+=vec3(.073,.083,.09)*sky*(1.-smoothstep(-.27,.12,pane.y));
-     glass=mix(horizon,window,block)+.087*c;
+     glass=mix(horizon,window,block)+.062*c;
+     // Slim reflection of the machined catch in the convex shield.
+     float land=exp(-181.*abs(abs(pane.x)-.293))*block;
+     glass+=vec3(.23,.146,.092)*land;
+     glass*=.86;
      glass+=arc*mix(vec3(.43,.258,.175),vec3(1.,.69,.41),smoothstep(-.2,.75,n.x));
      glass+=vec3(.262,.215,.193)*arc*sky;
      glass+=vec3(.09,.046,.023)*pow(1.-facing,5.);
@@ -355,8 +386,8 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='801689ae6aba86cbe0bb55d70789ce2749501fd391640bf718a8c046daaf0afa',takePackedSHA='176039de93c0121e3c334e9918cc255cd5b4d1f6b2399803214c937424874265'
-const takeBytes=1755904,takePayload=927330,takeWire=481061
+const takeSHA='5c931ddc7b91de31149c0e7bf0844ce8fb4a360d679b78fd0c147949cdab091c',takePackedSHA='8b152c6528dcbae1e3f788d985f67fa399055da65c1680afcc9be4dd9e048b2c'
+const takeBytes=1755904,takePayload=927330,takeWire=484409
 const takeRows=361,takeColumns=640
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
@@ -533,13 +564,13 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
    caster=program(castVertex,'void main(){}')
    return {program:shader,compact:false}
  }:null
- const geometry=studio?fetch(new URL('./operator.loops?v=64500',import.meta.url),{signal})
+ const geometry=studio?fetch(new URL('./operator.loops?v=64501',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
     .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m),select)}):skinBuffer(gl,shader,names,current,null,select)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,
     loadTake(import.meta.url,signal,check)])
  check()
- const fields=['detail','studio','lightAngle','helmetCenter','vestCenter','leftArm','rightArm']
+ const fields=['detail','studio','lightAngle','helmetCenter','vestCenter','leftArm','rightArm','clastCenter']
  const u=Object.fromEntries(fields.map(k=>[k,gl.getUniformLocation(shader,k)]))
  const stride=16*names.length
  const take=new Float32Array(data)
@@ -607,6 +638,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
     gl.uniform1f(u.studio,studio?1:0)
     // The four occluders follow the same skin matrices as the mesh.
     if(!studio){
+      gl.uniform3fv(u.clastCenter,flightPoint([0,0,0],f))
       gl.uniform3fv(u.helmetCenter,render.point(f,'head',0,-1.775,0))
       gl.uniform3fv(u.vestCenter,render.point(f,'chest',0,-1.385,0))
       gl.uniform3fv(u.leftArm,render.point(f,'Lupper',.239,-1.38,0))

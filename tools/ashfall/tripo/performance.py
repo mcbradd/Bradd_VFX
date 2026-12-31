@@ -1,5 +1,6 @@
 """Retarget the film blocking to the Tripo bind pose without changing the mesh."""
-from inputs import HERE, np, Rotation
+from inputs import HERE, np, Rotation, json
+import subprocess
 from weights import STATIONS, ramp
 
 I=np.eye(3)
@@ -44,6 +45,13 @@ def palm(j,k):
 
 def motion(suit,names,parents,joints,bones,weights):
     take=dict(np.load(HERE/'blocking.npz'))
+    # Sample the same trajectory as WebGL, converting lab metres to
+    # the suit's bind coordinates. The helmet lags behind the impact.
+    flight=HERE.parents[2]/'studies/ashfall'
+    query="""import {flightPoint} from './flight-world.js'
+console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i))))"""
+    clast=np.array(json.loads(subprocess.check_output(
+        ['node','--input-type=module','-e',query],cwd=flight)))*[1000,-1000,-1000]
     idx=names.index
     def loc(name):return joints[idx(name)]
     frames=[]
@@ -60,18 +68,34 @@ def motion(suit,names,parents,joints,bones,weights):
         hold=1-ramp(frame,17,37)
         gasp=wave(177,184,187,198)
         breath=(3+3*wave(197,218,310,342))*np.sin(.153*frame)
-        put('Hips',rot('hips'),pos('hips')+[0,13,0])
+        # Keep the helmet clear of the lintel while he leans in. On
+        # recovery he transfers his weight over the outside boot.
+        brace=1-ramp(frame,24,58)
+        lean=wave(189,221,242,279)+.87*ramp(frame,294,319)
+        put('Hips',rot('hips'),pos('hips')+[14*brace+31*lean,13-11*brace+8*lean,0])
         put('Spine',spin(rot('hips'),rot('waist'),.55),point('Hips','Spine'))
         put('Spine1',rot('waist'),point('Spine','Spine1'))
         chest=rot('chest')@turn(X,-2.2*gasp+.14*breath)
-        put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp)-N*18*hold)
+        put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp)+N*11*hold+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
-        intent=rot('head')@turn(Y,4*wave(195,207,209,221)-6*wave(230,244,253,271))@turn(X,-3*gasp+3*wave(265,282,286,300))
+        # Follow the deflection down to the pad. Pick the torn seal
+        # back up with the visor before the hands finish dropping.
+        down=wave(193,207,216,229)
+        back=wave(217,229,254,271)
+        # Head leads the shoulders into the final resigned hold.
+        nod=wave(289,302,305,322)
+        intent=rot('head')@turn(Y,28*down+20*back)
+        intent=intent@turn(X,-3*gasp+23*down-14*back+14*nod)
+        track=wave(180,194,216,228)
+        if track:
+            aim=clast[max(181,frame-2)]-point('Spine2','Neck')
+            aimed=align(intent@Z,aim)@intent
+            intent=spin(intent,aimed,track*.63)
         head=spin(chest,intent,.90)
         neck=spin(chest,head,.55)
         put('Neck',neck,point('Spine2','Neck'))
-        put('Head',head,point('Neck','Head')+neck@np.array([0.,-6.,14*hold]))
+        put('Head',head,point('Neck','Head')+neck@np.array([0.,-6.,-7*hold]))
         out[idx('HeadTop_End')]=move('Head')
         # A bending centreline through the existing ribbed tube. Each
         # station has its own rigid transform. Match both end tangents.
@@ -116,15 +140,17 @@ def motion(suit,names,parents,joints,bones,weights):
             base=transform(out[k('Shoulder')],p('Arm'))
             off=16 if s>0 else 11
             seat=1-ramp(frame,off,33)
-            base+=seat*(np.array([0,24 if s>0 else 0,0])-N*(19 if s>0 else 8))
+            base+=seat*(np.array([0,9 if s>0 else 0,0])-N*(19 if s>0 else 8))
             u=p('ForeArm')-p('Arm');v=p('Hand')-p('ForeArm')
             pole=pos(prefix+'fore')-pos(prefix+'upper')
             fore=pos(prefix+'hand')-pos(prefix+'fore')
             wrist=base+unit(pole)*np.linalg.norm(u)+unit(fore)*np.linalg.norm(v)
             # Set the hand in the existing seal frame, then follow the
             # filmed withdrawal using the native forearm length.
-            wrist+=(pos(prefix+'hand')-wrist+N*(45 if s>0 else 41))*seat
-            elbow,wrist=bend(base,wrist,pole+chest@(s*X*23-Y*21),np.linalg.norm(u),np.linalg.norm(v))
+            # Different grips at the raised seam and the recessed pane.
+            gripOffset=(U*8.3-3.2*Y+42.4*N if s>0 else U*10-25*Y+43.4*N)
+            wrist+=(pos(prefix+'hand')-wrist+gripOffset)*seat
+            elbow,wrist=bend(base,wrist,pole+chest@(s*X*23-Y*(21+44*seat)),np.linalg.norm(u),np.linalg.norm(v))
             upper=rot(prefix+'upper')@align(u,-Y)
             upper=align(upper@u,elbow-base)@upper
             low=rot(prefix+'guard')@align(v,-Y)
@@ -133,6 +159,8 @@ def motion(suit,names,parents,joints,bones,weights):
             place('ForeArm',low,elbow)
             place('ElbowSleeve',spin(upper,low,.49),elbow)
             hand=rot(prefix+'hand')@palm(joints,k).T
+            twist=[-12.2,1.56,-4.03] if s>0 else [4.21,-1.13,6.71]
+            hand=Rotation.from_rotvec(np.radians(twist)*seat).as_matrix()@hand
             place('Hand',hand,wrist)
             for digit,rest in zip(['Index','Middle','Ring','Pinky','Thumb'],[4.,7.,10.,15.,5.]):
                 grip=wave(off,off+13,off+20,off+44)+.8*wave(198,226,262,310)

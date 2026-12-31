@@ -1,4 +1,4 @@
-import {createHabitat,habitatSpace,weathering} from './habitat.js?v=64414'
+import {createHabitat,habitatSpace,weathering} from './habitat.js?v=64501'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
 // The stored cross sections use sixteenths of a drafting unit in X/Y
@@ -623,6 +623,30 @@ void main(){
      }
    }
  }
+ // The rolled metal at the head and sill sits proud of the
+ // shoulder. Crevices hold soot between the polished edges.
+ if(part==0){
+   if(recess==0.)rgb*=.58;
+   if(recess==4.||recess==92.)rgb*=.85;
+   if(recess==24.){
+     float crown=uv.y-184.-.626*(uv.x-138.);
+     float sill=636.-.178*(uv.x-136.)-uv.y;
+     float inner=smoothstep(11.,17.,crown)*(1.-smoothstep(25.,30.,crown));
+     float land=1.-smoothstep(4.,17.,min(crown,sill));
+     rgb*=1.+.096*land-.46*inner;
+     rgb+=vec3(.23,.128,.066)*exp(-abs(crown-6.)*.56);
+   }
+ }
+ if(part==3){
+   if(recess==56.||recess==0.||recess==42.)rgb*=.61;
+   if(recess==2.||recess==4.)rgb+=vec3(.067,.043,.031)*(.44+.63*pits);
+ }
+ if(part==1){
+   float film=1.-smoothstep(.05,.22,abs(r.y));
+   rgb=mix(rgb,vec3(.341,.187,.113)*(.83+.27*stain),.21*film);
+ }
+ if(part==4)rgb*=.73;
+ if(part==5)rgb*=1.-.25*smoothstep(3.,20.,since);
  if(part!=1&&part!=2&&part!=5)rgb*=vec3(.73,.77,.84);
  if(frame<30.){
    vec3 point=world-anchor;
@@ -649,7 +673,7 @@ void main(){
    }
    // At contact the reduced skylight and reflection overlap. Blend
    // once to avoid a second outline along the edge of a planted pad.
-   float shade=max(.72*brace,max(.84*pressure,.49*mirror));
+   float shade=max(.84*brace,max(.93*pressure,.71*mirror));
    rgb*=1.-shade*(1.-smoothstep(24.,30.,frame));
  }
  if(mode==2)rgb*=part==2||part==5?.84:.085;
@@ -690,7 +714,7 @@ void main(){
  if(veil)velocity=vec3(.49+dir.x*.63,dir.y*.67,-.36-.58*r)*kick;
  float drag=dust?.56:.16;
  float flight=(1.-exp(-drag*t))/drag;
- vec3 center=start+flight*velocity+vec3(.09*(wind-.5),.73,0.)*t*t;
+ vec3 center=start+flight*velocity+vec3(.09*(wind-.5),1.35,0.)*t*t;
  if(id>1800.)center.y+=.18*t;
  // A narrow curtain of fast, downward fragments shears away from the sill.
  bool fall=dust&&id>2120.&&!veil;
@@ -710,7 +734,7 @@ void main(){
  w=1.1*a+t*(e-.5)*13.;
  local.yz=mat2(cos(w),sin(w),-sin(w),cos(w))*local.yz;
  if(dust){
-   vec3 motion=normalize(velocity+vec3(.0,t*1.46,.0));
+   vec3 motion=normalize(velocity+vec3(.0,t*2.7,.0));
    local+=motion*dot(local,motion)*1.9;
  }
  brightness=.46+.51*pow(abs(cos(w+float(gl_VertexID/3))),3.);
@@ -718,7 +742,7 @@ void main(){
  alpha*=dust?.48:.89;
  bary=vec3(0.);
  bary[gl_VertexID%3]=1.;
- gl_Position=t<0.||t>life?vec4(2.,2.,2.,1.):project(center+local*size);
+ gl_Position=t<0.||t>life||center.y>anchor.y?vec4(2.,2.,2.,1.):project(center+local*size);
 }
 `
 const chipFragment=`
