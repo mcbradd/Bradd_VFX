@@ -96,6 +96,10 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             aim=clast[max(181,frame-2)]-point('Spine2','Neck')
             aimed=align(intent@Z,aim)@intent
             intent=spin(intent,aimed,track*.63)
+        # Raise the visor to inspect the upper seal, then ease back into
+        # the turn. Neck and breathing hose follow this same head target.
+        inspect=9*(1-ramp(frame,12,38))+16*wave(23,55,66,104)
+        intent=intent@turn(X,-inspect)
         head=spin(chest,intent,.90)
         neck=spin(chest,head,.55)
         put('Neck',neck,point('Spine2','Neck'))

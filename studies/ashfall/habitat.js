@@ -136,6 +136,16 @@ void main(){
      c*=vec3(.88,.78,.64)+vec3(.11,.14,.18)*line;
      c+=vec3(.251,.154,.086)*land*(.86+.24*weather);
      c+=vec3(.044,.027,.017)*exp(-abs(point.x+.519)*181.);
+     // At shallow angles the molten sky rolls over the turned outside
+     // corner. The bright strip follows the axis of the carriage.
+     float reflectionBand=smoothstep(.693,.732,axial/max(.15,length(vec2(angle,axial))));
+     float high=smoothstep(1.22,1.86,point.y);
+     float rollX=-.467-.019*reflectionBand;
+     float shoulder=abs(point.x-rollX);
+     float bevel=1.-smoothstep(.008,.013,shoulder);
+     float fall=exp(-shoulder*81.);
+     vec3 glint=vec3(1.,.655,.326)*molten*(.87+.19*weather+.11*grit);
+     c+=glint*(.072+.928*reflectionBand)*(.31+.82*high)*(.76*bevel+.17*fall);
      c+=brass*streak*.94*skyBand;
      c+=brass*exp(-abs(point.x+.466)*194.)*.53*skyBand;
      c+=vec3(.098,.081,.07)*exp(-abs(point.x+.49)*405.)*skyBand;

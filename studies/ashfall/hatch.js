@@ -1,5 +1,5 @@
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
-import {createHabitat,habitatSpace,weathering} from './habitat.js?v=64501'
+import {createHabitat,habitatSpace,weathering} from './habitat.js?v=64513'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
 // The stored cross sections use sixteenths of a drafting unit in X/Y
@@ -296,7 +296,11 @@ vec3 strikeHeat(vec3 base,vec3 n,vec3 reflection){
  base*=1.-burnt*(.18+.24*dark);
  vec3 slag=vec3(.078,.044,.032)*(.62+.54*crust+.29*fleck);
  slag+=vec3(.087,.057,.041)*(.25+.75*shine)*smoothstep(.52,.84,fleck);
- base=mix(base,slag,.91*skin);
+ // The thin edges of a cooling deposit break away first. Leave
+ // a smoky trace and small, glassy flakes across the chipped face.
+ float crusted=smoothstep(48.,120.,age);
+ float coverage=.91-crusted*(.57-.28*smoothstep(.57,.84,crust));
+ base=mix(base,slag,coverage*skin);
  float core=smoothstep(.08,.56,shape);
  float seam=1.-smoothstep(.013,.115,abs(fissure-.51));
  // The thinnest deposits cool faster. The thickest pockets remain
@@ -931,12 +935,33 @@ void main(){
  // Look along the burnished rails. Their front faces fall into shadow
  // while the return on each socket picks up the low light.
  if(part==0){
-   if(recess==2.)rgb*=vec3(.88,.9,.8);
-   if(recess==8.)rgb*=vec3(.89,.87,.92);
+   if(recess==2.){
+     // A slim burnished ridge separates the two blue rails.
+     float groove=exp(-abs(uv.x-84.2)*1.21);
+     rgb=rgb*vec3(.88,.9,.8)+vec3(1.16,.61,.28)*groove*.3136;
+   }
+   if(recess==8.){
+     float ledge=smoothstep(120.,126.,uv.x)*(1.-smoothstep(128.,139.,uv.x));
+     float exposed=smoothstep(6.,24.,since);
+     float strip=smoothstep(122.8,125.,uv.x)*(1.-smoothstep(126.,128.,uv.x));
+     rgb*=vec3(.87,.84,.92)*(1.-.18*ledge);
+     rgb+=vec3(1.,.64,.33)*strip*exposed*.2856;
+   }
    if(recess==10.)rgb*=vec3(1.12,1.08,1.09);
-   if(recess==24.)rgb*=.78+.24*smoothstep(.41,.69,rgb.r);
+   if(recess==24.)rgb*=.92*(.78+.24*smoothstep(.41,.69,rgb.r));
    if(recess==26.)rgb*=.71;
    if(recess==52.)rgb*=vec3(1.21,1.11,1.02);
+ }
+ // Raking light on the milled collar stops at the clamp.
+ if((part==14||part==0)&&(recess==8.||recess==17.||recess==24.||recess==16.)){
+   float land=smoothstep(246.,251.,uv.x)*(1.-smoothstep(253.,257.,uv.x));
+   float angle=dot(v,vec3(.951,0.,-.31));
+   float crown=uv.y-184.-.626*(uv.x-138.);
+   float tilt=1.-smoothstep(.578,.643,angle);
+   float upper=1.-smoothstep(221.,483.,uv.y);
+   float bevel=exp(-abs(crown-3.)*.23);
+   float light=land*tilt*(.41+.63*upper)*.53+.17*bevel;
+   rgb+=vec3(.989,.578,.282)*light*(.88+.15*stain+.119*grit);
  }
  if(part==12||part==13||part==17)rgb*=vec3(1.4,1.33,1.22);
  if(part==14)rgb*=.87;
@@ -984,6 +1009,32 @@ void main(){
    float edge=smoothstep(.26,.57,rgb.r)*(1.-smoothstep(.72,1.,rgb.r));
    rgb+=vec3(.115,.067,.027)*edge*(.42+.58*sun);
  }
+ // Thin bright return from the inner edge of the laminate. The rough
+ // outer bead sees a wider band of sky than the recessed glass.
+ if((part==1||part==2)&&recess<45.){
+   float facing=dot(v,vec3(.951,0.,-.31));
+   float roll=smoothstep(.623,.687,facing);
+   float lift=smoothstep(225.,311.,uv.y)*(1.-smoothstep(339.,579.,uv.y));
+   float stripDistance=uv.x-139.7;
+   float land=1.-smoothstep(2.25,3.71,abs(stripDistance));
+   float lip=exp(-abs(stripDistance+2.34)*2.68);
+   float sky=(.68+.32*roll)*(1.-smoothstep(199.,553.,uv.y))+.17*lift;
+   vec3 glint=vec3(1.,.634,.294)*(.49+.72*energy)*(.97+.076*stain+.067*grit);
+   float stripe=land*.57+.23*lip;
+   if(part==1){
+     rgb+=glint*sky*stripe*.41;
+   }else{
+     // The broken face scatters light back into the clamp. The inner
+     // rubber liner on the opposite side absorbs most of that return.
+     float edge=1.-smoothstep(2.,4.65,abs(uv.x-135.4));
+     float liner=1.-smoothstep(1.4,4.3,abs(uv.x-227.7));
+     float exit=exp(-abs(uv.x-235.5)*.72);
+     float lengthwise=smoothstep(212.,256.,uv.y)*(1.-smoothstep(559.,602.,uv.y));
+     float settled=smoothstep(4.,31.,since);
+     rgb*=1.-.59*liner*lengthwise*settled;
+     rgb+=glint*settled*lengthwise*(.39*edge+.19*exit)*.56;
+   }
+ }
  if(since>=0.&&part!=4&&part!=5)rgb=strikeHeat(rgb,n,r);
  // The ejecta briefly shade the outer glazing. The sky remains
  // visible in the fresh cuts even as the bronze face darkens.
@@ -996,14 +1047,14 @@ void main(){
  if(part==1){
    // Ash catches on the underside of the inner pressure bar. The warm
    // horizon is reflected between that shadow and the raised gasket.
-   float shelf=1.-smoothstep(384.,531.,uv.y);
+   float shelf=1.-smoothstep(391.,522.,uv.y);
    float glancing=smoothstep(.26,.61,dot(v,vec3(.951,0.,-.31)));
    float horizon=smoothstep(.37,.82,abs(r.x));
    float falloff=smoothstep(140.,194.,uv.x)*(1.-smoothstep(220.,239.,uv.x));
-   rgb*=.897+.091*shelf;
+   rgb*=.887+.116*shelf;
    rgb+=vec3(.083,.046,.021)*shelf*falloff*(.63+.4*horizon+.32*stain);
    float edgeReturn=exp(-abs(uv.x-136.2)*.54);
-   rgb+=vec3(.20,.111,.062)*shelf*edgeReturn*(.84+.35*glancing);
+   rgb+=vec3(.061,.026,.01)*shelf*edgeReturn*(.84+.35*glancing);
  }
  if(part==2){
    // Transmitted light is lost at the frosted shoulder. Keep the

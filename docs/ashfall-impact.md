@@ -42,11 +42,13 @@ Use the private 1280 × 704 PNG sequences. Run the [profile](../tools/ashfall/im
 python tools/ashfall/impact_profile.py $frames $captures > "$review/approach.json"
 ~~~
 
-At frames 120–180, locate the bright tip independently in each image, then divide the distance between centroids by the apparent stone diameter from the original flight measurements. This reports the position of the luminous gas. The projected stone size is approximate. The test fails for a missing tip or a mean offset of at least 8% of that diameter. A reference self-comparison gave zero error. Relative to 179c063, the mean fell from 18.83% to 5.61%. The largest error is 47.82% at 159. The threshold applies to the mean. Inspect the turnover near the crest and the final five exposures in motion.
+At frames 120–180, locate the bright tip independently in each image, then divide the distance between centroids by the apparent stone diameter from the original flight measurements. This reports the position of the luminous gas. The projected stone size is approximate. The test fails for a missing tip or a mean offset of at least 8% of that diameter. A reference self-comparison gave zero error. Relative to 179c063, the mean fell from 18.83% to 5.615%. The largest error is 47.82% at 159. The threshold applies to the mean. Inspect the turnover near the crest and the final five exposures in motion.
 
-The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 44 pixels against 51 in the guide. At 182 it found 66 against 96. The later cue at 198 still differs, with 0 against 27. The landing camera already shows the sill by then. Keep the ten angular ricochets separate from the liquid sheet.
+The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 46 pixels against 51 in the guide. At 182 it found 66 against 96. The later cue at 198 still differs, with 0 against 27. The landing camera already shows the sill by then. Keep the ten angular ricochets separate from the liquid sheet.
 
 In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Tune the flame spread after any change to the shell thickness or shutter. Mean bright tip area error is 2.12%.
+
+In the [glazing shader](../studies/ashfall/hatch.js), the thermal response of the deposit is separate from its coverage. Between 48 and 120 frames after each stain arrives, the thinner edges flake away. Keep a partial dark trace and thicker black inclusions along the scar. This is an authored surface change. The sheet, strands and falling drops retain their original paths.
 
 ## Regression checks
 

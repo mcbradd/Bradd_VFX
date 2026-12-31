@@ -3,7 +3,9 @@
 Run with Blender 5.2 from the repository root:
 blender -b -t 4 --factory-startup --python-exit-code 1 -P tools/ashfall/tripo/editable.py
 Pass a temporary output after -- to stage the file outside the repository.
+Use -- --verify-only [path] to compare a saved file without rebuilding it.
 """
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -17,7 +19,6 @@ from mathutils import Matrix, Quaternion
 
 ASSETS = Path(__file__).resolve().parents[3] / "studies" / "ashfall"
 SOURCE = ASSETS / "astronaut.glb"
-SAMPLES = (0, 14, 36, 106, 111, 151, 181, 229, 275, 331, 360)
 # glTF is Y-up. Blender maps +Y to +Z and +Z to -Y.
 AXES = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])
 
@@ -192,7 +193,8 @@ def verify(output, doc, read, digest, image_hashes):
     assert len(suit.data.polygons) == len(indices) // 3
     print("Packed images:", [(im.name, tuple(im.size)) for im in images])
     print("Vertices:", len(points), "Triangles:", len(indices) // 3)
-    for frame in SAMPLES:
+    worst = (0., 0)
+    for frame in range(361):
         scene.frame_set(frame)
         posed = suit.evaluated_get(bpy.context.evaluated_depsgraph_get())
         coords = np.empty_like(points)
@@ -206,13 +208,20 @@ def verify(output, doc, read, digest, image_hashes):
             moved = np.einsum("ijk,ik->ij", m[:, :3, :3], points) + m[:, :3, 3]
             expected += moved * weights[:, column, None]
         error = np.linalg.norm(actual - expected @ AXES.T, axis=1) * 1000
-        print(f"Frame {frame:3}: RMS {np.sqrt(np.mean(error**2)):.6f} mm, max {error.max():.6f} mm")
-        assert error.max() < .05, "Saved Blender mesh differs from GLB"
+        peak = float(error.max())
+        if not np.isfinite(peak) or peak >= .05:
+            raise ValueError(f"Frame {frame}, vertex {error.argmax()} differs from GLB by {peak} mm")
+        worst = max(worst, (peak, frame))
+    print(f"Verified {len(points):,} vertices in 361 poses. Maximum error {worst[0]:.8f} mm at frame {worst[1]}.")
 
 
 if __name__ == "__main__":
-    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    output = Path(args[0]).resolve() if args else ASSETS / "operator.blend"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-only", action="store_true", help="Read the existing Blender file without saving.")
+    parser.add_argument("output", nargs="?", type=Path, default=ASSETS / "operator.blend")
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+    output = args.output.resolve()
     doc, read, digest, image_hashes = read_glb()
-    build(output, digest)
+    if not args.verify_only:
+        build(output, digest)
     verify(output, doc, read, digest, image_hashes)

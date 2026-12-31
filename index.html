@@ -5,8 +5,8 @@
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=22" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=6428129235376364507">
-<link rel="modulepreload" href="studies/stage.js?v=828129235376364512">
+<link rel="modulepreload" href="home.js?v=6428129235376364513">
+<link rel="modulepreload" href="studies/stage.js?v=828129235376364513">
 <link rel="modulepreload" href="studies/redline.js?v=728353952">
 <link rel="stylesheet" href="folio.css?v=49">
 <link rel="stylesheet" href="sound.css">
@@ -195,7 +195,7 @@
 </script>
 </section>
 <nav id="projects" aria-label="Project collections">
-<a href="#scenes"><img src="studies/ashfall-sm.webp?v=57" alt=""><div><h2>VFX scenes</h2><small>18 scenes &amp; studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="#scenes"><img src="studies/ashfall-sm.webp?v=58" alt=""><div><h2>VFX scenes</h2><small>18 scenes &amp; studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="studies/films/"><img src="p1.webp" alt=""><div><h2>Style Exploration</h2><small>5 rendering experiments</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="#interactive"><img src="eskate/circuit.webp" alt=""><div><h2>Games & 3D</h2><small>Games, products & environments</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="#direction"><span class="portraits"><img src="portfolio/media/evidence/portrait-alba-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-2-thumb.webp" alt=""></span><div><h2>Art direction</h2><small>Production art & case studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
@@ -206,7 +206,7 @@
 <a href="studies/?shot=redline"><img data-loop="0" loading="lazy" src="studies/redline-sm.webp?v=52" alt=""><div>Redline</div></a>
 <a href="studies/lab/?study=water"><img data-loop="1" loading="lazy" src="studies/lab/water.webp?v=stone1" alt=""><div>Tide pools</div></a>
 <a href="studies/lab/?study=smoke"><img data-loop="10" loading="lazy" src="studies/lab/smoke.webp?v=pressure10n" alt=""><div>Pressure</div></a>
-<a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=57" alt=""><div>Ashfall</div></a>
+<a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=58" alt=""><div>Ashfall</div></a>
 <a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=stable5" alt=""><div>Surveyor</div></a>
 <a href="studies/#undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp" alt=""><div>Undertow</div></a>
 <a href="studies/#flux"><img data-loop="4" loading="lazy" src="studies/flux-sm.webp" alt=""><div>Flux</div></a>
@@ -245,7 +245,7 @@
 </div></dialog>
 <dialog id="originalReel" aria-labelledby="reel-title">
   <div class="top"><h2 id="reel-title">Original reel</h2><button aria-label="Close original reel" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
-  <div class="reelMedia"><video controls playsinline preload="none" data-poster="studies/ashfall.webp?v=57" src="studies/reel.mp4" aria-label="Bradd McBrearty VFX reel"></video></div>
+  <div class="reelMedia"><video controls playsinline preload="none" data-poster="studies/ashfall.webp?v=58" src="studies/reel.mp4" aria-label="Bradd McBrearty VFX reel"></video></div>
 </dialog>
 <script type="module">
 import {bindVideo} from './sound.js'
@@ -291,19 +291,31 @@ for(const img of scenes.querySelectorAll('.links img')){
   tiles[img.dataset.loop] = tile.getContext('2d')
 }
 const toggleLoops = document.querySelector('#loopToggle')
-let stopped = false, frameId
+let stopped = false, frameId, ashFrameId
 toggleLoops.onclick = () => {
   stopped = !stopped
   toggleLoops.classList.toggle('paused',stopped)
   toggleLoops.setAttribute('aria-label',stopped ? 'Play previews' : 'Pause previews')
   syncScenes()
 }
+// The feature tile has its own 24 fps clock. The other previews share
+// one video with fewer frames per second.
+function paintAshfall(){
+  ashFrameId = null
+  if(ashPreview.paused || !scenes.open || reel.open || motion.matches || document.hidden || stopped) return
+  if(ashPreview.readyState>=2) tiles[2].drawImage(ashPreview,0,0,256,144)
+  ashFrameId=ashPreview.requestVideoFrameCallback(paintAshfall)
+}
+function stopAshfall(){
+  if(ashFrameId != null) ashPreview.cancelVideoFrameCallback(ashFrameId)
+  ashFrameId = null
+  ashPreview.pause()
+}
 function paintScenes(){
   if(sheet.paused || !scenes.open || reel.open || motion.matches || document.hidden) return
   tiles.forEach((ctx,i) => {
     if(i!==2)ctx.drawImage(sheet,i%6*256,Math.floor(i/6)*144,256,144,0,0,256,144)
-    else if(ashPreview.readyState>=2)ctx.drawImage(ashPreview,0,0,256,144)
-    else if(ashCover.naturalWidth)ctx.drawImage(ashCover,0,0,256,144)
+    else if((ashFrameId==null || ashPreview.readyState<2) && ashCover.naturalWidth)ctx.drawImage(ashCover,0,0,256,144)
   })
   scenes.classList.add('animated')
   frameId=sheet.requestVideoFrameCallback(paintScenes)
@@ -313,15 +325,17 @@ function syncScenes(){
   if(!scenes.open || reel.open || toggleLoops.hidden || document.hidden || stopped){
     if(frameId != null) sheet.cancelVideoFrameCallback(frameId)
     sheet.pause()
-    ashPreview.pause()
+    stopAshfall()
     scenes.classList.remove('animated')
     return
   }
   if(!sheet.src) sheet.src='scene-loops.mp4?v=pressure10n'
-  if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=27'
+  if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=28'
   ashPreview.play().catch(()=>{})
-  sheet.play().catch(()=>{ashPreview.pause();scenes.classList.remove('animated')})
+  sheet.play().catch(()=>{stopAshfall();scenes.classList.remove('animated')})
 }
+ashPreview.onplaying=()=>{ if(ashFrameId==null)paintAshfall() }
+ashPreview.onerror=stopAshfall
 sheet.onplay=()=>{ if(!sheet.paused) frameId=sheet.requestVideoFrameCallback(paintScenes) }
 sheet.onerror=syncScenes
 motion.addEventListener('change',syncScenes)
@@ -355,4 +369,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=6428129235376364507"></script></body></html>
+<script type="module" src="home.js?v=6428129235376364513"></script></body></html>

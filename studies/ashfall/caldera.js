@@ -194,6 +194,10 @@ vec3 clouds(vec3 dir){
  c*=1.-vec3(.092,.073,.064)*ashVeil*(1.-smoothstep(141.,173.,frame));
  c+=vec3(.086,.046,.022)*shoulder*exp(-abs(dir.y+.135)*27.)*smoothstep(189.,220.,frame);
  c+=vec3(.06,.03,.016)*shoulder*exp(-abs(dir.y+.044)*29.)*smoothstep(141.,172.,frame)*(1.-smoothstep(181.,208.,frame));
+ // Low orange skylight behind the west saddle.
+ float evening=(1.-smoothstep(61.,116.,frame))*smoothstep(.84,.98,dir.z);
+ float lowWest=evening*exp(-abs(dir.y+.08)*9.)*(1.-smoothstep(.012,.15,dir.x));
+ c+=vec3(.24,.117,.086)*lowWest*(.34+.88*gap)*0.84;
  // Ash settles over the high bank, leaving a lower slot of sunlight.
  float highBank=smoothstep(.277,.322,-dir.y)*smoothstep(.16,.31,dir.x);
  float veilDepth=smoothstep(102.,117.,frame)*(1.-smoothstep(128.,146.,frame));
@@ -400,6 +404,13 @@ void main(){
     float depthHaze=smoothstep(13.,26.,p.z);
     rock+=vec3(.154,.116,.083)*(.69+.31*chips)*(.45+depthHaze)*(.31+.69*settle);
     rock+=vec3(.128,.071,.044)*glint*smoothstep(2.16,3.03,-p.y);
+    // Hot ash trapped between the west ridges picks up a low strip of
+    // sun. The higher plume cuts this light as the wind changes.
+    float clearing=1.-smoothstep(63.,126.,frame);
+    float bed=smoothstep(8.,17.,p.z);
+    float valleySun=clearing*(.21+.79*bed)*(.43+.63*chips);
+    float lip=exp(-.73*abs(p.y+2.4))*(.76+.53*key);
+    rock+=vec3(.35,.179,.087)*valleySun*(.59+lip)*0.84;
     c=mix(c,rock,west);
   }
   if(mode==2)c*=min(1.,.04+hot*1.34);

@@ -682,17 +682,29 @@ void main(){
    c+=vec3(.55,.36,.253)*shoulder*(.06+skim+.37*rim)*crest*(.21+1.23*detail);
    c+=vec3(.103,.058,.037)*shoulder*skim*smoothstep(.52,.71,fold+.12*grit);
  }
- // On cold basalt, sky reflections run across the tilted edges
- // of the shelves. Keep the vertical, ash-filled cracks in shadow.
+ vec3 ray=normalize(stagePoint-focus+distanceToTarget*vec3(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)));
+ // Slag cools into glassy plates. The raised shoulder has a narrow
+ // reflection of the orange sky, interrupted by rough patches of ash.
  if(part==3 || part==1){
-   float bluff=smoothstep(1.82,3.34,q.y)*(1.-smoothstep(6.5,9.32,q.y));
-   vec3 facet=normalize(stone+.17*normal+.18*vec3(grit,rough-.5,detail-.5));
+   float bluff=smoothstep(1.89,3.14,q.y)*(1.-smoothstep(6.8,10.34,q.y));
+   vec3 facet=normalize(stone+.16*normal+.15*vec3(grit,rough-.5,detail-.5));
+   float sky=smoothstep(.02,.85,-facet.y);
+   float weather=smoothstep(.22,.71,rough+.37*grit);
    float sunward=max(0.,dot(facet,normalize(vec3(-.26,-.53,.89))));
-   float terrace=exp(-abs(facet.y+.63+.32*(rough-.5)+.1*grit)*31.);
-   float sky=smoothstep(.15,.9,-facet.y);
-   float shine=.38*terrace+.57*pow(sunward,16.)+.052*sky;
-   c*=1.-bluff*.53*(1.-sky);
-   c+=vec3(.78,.47,.28)*bluff*shine*(.18+.82*detail)*(.26+.74*sunward);
+   float face=abs(dot(facet,ray));
+   float shoulder=abs(facet.y+.63+.27*(rough-.5)+.08*grit);
+   float contour=exp(-shoulder*39.);
+   float crack=abs(.11*grit+.44*facet.z+.34*facet.x+.23*(rough-.5)+.14);
+   float fissure=exp(-crack*40.);
+   float fresnel=pow(1.-face,4.);
+   float apex=pow(sunward,12.);
+   float sheen=(.12+.85*sky)*(.34+.76*weather)*(.56+.8*detail);
+   float shine=.74*(.67*contour+.44*apex+.53*fresnel)*sheen;
+   float red=exp(-1.64*river)*(.51+.69*energy)*(.36+.9*rough);
+   float wick=(.027+fissure)*(.25+.81*(1.-sky));
+   c*=1.-bluff*(.54+.29*(1.-sky));
+   c+=vec3(1.,.59,.36)*bluff*shine;
+   c+=vec3(.98,.284,.05)*bluff*wick*red*.76;
  }
  // Incandescent dust lifts off the valley as the second cloud rolls in.
  float atmospheric=smoothstep(5.,15.,distance);
@@ -717,7 +729,6 @@ void main(){
  float ashBed=smoothstep(3.3,5.9,distance)*(1.-smoothstep(5.8,9.4,distance));
  // Read the rising vapor above the channel along the viewing ray.
  // The ridge of the haze trails downwind and fades into the valley.
- vec3 ray=normalize(stagePoint-focus+distanceToTarget*vec3(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)));
  vec3 mist=p-.38*ray;
  float phase=frame*.019;
  vec3 drift=mist*vec3(2.1,3.4,1.6)+vec3(phase*.44*wind,phase,0.);
@@ -726,6 +737,16 @@ void main(){
  float steam=smoothstep(.39,.68,.64*vapor+.36*fallout);
  float lee=exp(-abs(river-.48)*2.8);
  c+=vec3(.116,.061,.033)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
+ // Little scattered light reaches the leeward faces below the ash.
+ // Keep the occasional sunlit horn against those dark hollows.
+ if(part==3){
+   float shelter=smoothstep(2.1,3.9,q.y)*(1.-smoothstep(6.81,9.01,q.y));
+   c*=1.-0.31*shelter*(1.-smoothstep(.17,.63,c.r));
+ }
+ // Sun through the western pass behind the broken apron.
+ float cutWest=1.-smoothstep(-.1,1.02,q.x);
+ float lift=(1.-smoothstep(66.,128.,frame))*smoothstep(3.1,9.8,q.y);
+ c+=vec3(.154,.084,.059)*lift*cutWest*(.29+.82*air)*0.84;
  // The dominant shard casts light on the scree through its skid.
  if(frame>=181.){
    // Measure the hot runoff below the sill in lab coordinates.

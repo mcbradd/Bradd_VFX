@@ -1,5 +1,5 @@
 import {flightPoint} from './flight-world.js?v=64508'
-import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64509'
+import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64513'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -450,8 +450,8 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='dc6c6f35fc05032bbd876cb07bbd4865577d35aec4ffd1a7c2ff45c32ba2e3f7',takePackedSHA='964d151025a7cd98d8f0404236c04a1708e9d0184e3fd8f11b4c2428027ab372'
-const takeBytes=1755904,takePayload=1057290,takeWire=495099
+const takeSHA='ac38926b19f1f44472320c1a90cb90e0f2eac2610b1dc4f6508b8e8cf73ceeee',takePackedSHA='674fd889e8214292ade64acaff17be9179a777279038bf6aab52b7e5c7a0e4e0'
+const takeBytes=1755904,takePayload=1057290,takeWire=495196
 const takeRows=361,takeColumns=730
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 

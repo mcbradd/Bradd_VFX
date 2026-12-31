@@ -1,6 +1,6 @@
 """Bake Ashfall posters and a silent 4 s home tile from capture.py output.
 
-Use capture.py FOLDER --views --frames 130 181 plus the 64 frame indices
+Use capture.py FOLDER --views --frames 130 181 plus the 96 frame indices
 printed by preview.py --frames, or use a full render with --views.
 """
 import argparse
@@ -10,8 +10,8 @@ import subprocess
 from PIL import Image
 
 STUDIES = Path(__file__).resolve().parents[2] / "studies"
-# 16 fps samples of a 24 fps timeline, rounded to the nearest source exposure.
-LOOP = [103 + (3*i + 1)//2 for i in range(64)]
+# Use all four seconds at the same 24 fps as the interactive shot.
+LOOP = list(range(103, 199))
 
 
 def read(folder, name):
@@ -49,7 +49,7 @@ def bake(folder):
         (256, 144), Image.Resampling.LANCZOS).tobytes() for frame in frames)
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pixel_format", "rgb24",
-        "-video_size", "256x144", "-framerate", "16", "-i", "pipe:0",
+        "-video_size", "256x144", "-framerate", "24", "-i", "pipe:0",
         "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-pix_fmt",
         "yuv420p", "-movflags", "+faststart", str(STUDIES / "ashfall-loop.mp4"),
     ], input=tile, check=True)

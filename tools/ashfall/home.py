@@ -98,12 +98,37 @@ def check(browser, base, reduced):
             assert page.evaluate("""ashPreview.loop && ashPreview.muted
                 && ashPreview.videoWidth===256 && ashPreview.videoHeight===144
                 && ashPreview.duration===4 && ashPreview.src.includes('ashfall-loop.mp4')""")
+            # Count distinct exposures submitted to the Ashfall canvas.
+            # The sheet callback runs at 16 fps and must not throttle this tile.
+            stats = page.evaluate("""async () => {
+              const ctx = tiles[2], draw = ctx.drawImage
+              const sample = document.createElement('canvas')
+              sample.width = 16
+              sample.height = 9
+              const probe = sample.getContext('2d',{willReadFrequently:true})
+              let previous, frames = 0
+              const start = performance.now()
+              ctx.drawImage = function(video,...args) {
+                draw.call(this,video,...args)
+                if(video!==ashPreview) return
+                probe.drawImage(this.canvas,0,0,16,9)
+                const pixels = probe.getImageData(0,0,16,9).data
+                if(!previous || pixels.some((v,i)=>v!==previous[i])) frames++
+                previous = pixels
+              }
+              try {
+                await new Promise(resolve=>setTimeout(resolve, 3000))
+                return {frames, ms:performance.now()-start}
+              } finally { delete ctx.drawImage }
+            }""")
+            print("Ashfall tile", stats)
+            assert stats['frames'] * 1000 / stats['ms'] > 18, stats
             # Observe the actual tile, not just the detached video clock.
             page.evaluate("window.firstTile = tiles[2].canvas.toDataURL()")
             page.wait_for_function("tiles[2].canvas.toDataURL() !== firstTile")
             assert any(path.endswith("ashfall-loop.mp4") for path in requests)
             page.click("#loopToggle")
-            assert page.evaluate("sheet.paused && ashPreview.paused && !scenes.classList.contains('animated')")
+            assert page.evaluate("sheet.paused && ashPreview.paused && ashFrameId==null && !scenes.classList.contains('animated')")
             page.click("#loopToggle")
             page.wait_for_function("!sheet.paused && !ashPreview.paused")
             page.keyboard.press("Escape")

@@ -1,4 +1,4 @@
-import {flankVent} from './caldera.js?v=64512'
+import {flankVent} from './caldera.js?v=64513'
 import {ventPoint} from './flight-world.js?v=64508'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
@@ -332,6 +332,9 @@ void main(){
    c*=.78+.39*fold;
    c+=vec3(.24,.124,.059)*ember*fold;
    c+=vec3(.118,.061,.03)*scatter*fold*(.43+.74*valley);
+   float skylight=1.-smoothstep(24.,88.,frame);
+   float deep=exp(-abs(height-1.81)*.77);
+   c+=vec3(.34,.158,.073)*deep*skylight*(.13+.89*fold)*(.19+.81*smoothstep(.62,1.97,height))*0.63;
    if(view()==2)c*=max(.12,exp(-abs(height))*rush);
    sum+=tr*a*c;
    tr*=1.-a;

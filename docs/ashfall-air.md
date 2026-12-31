@@ -10,7 +10,7 @@ A viewer can jump from the landing to the repair without playing the intervening
 
 | Region | Authored field | Playback samples | Packed bytes |
 |---|---|---|---:|
-| Astronaut, lab and strike | 40 × 30 × 44, 112.5 mm spacing at 24 Hz | 20 × 15 × 22 at 12 Hz, 181 times | 1,854,275 |
+| Astronaut, lab and strike | 40 × 30 × 44, 112.5 mm spacing at 24 Hz | 20 × 15 × 22 at 12 Hz, 181 times | 1,854,321 |
 | Valley and approach | 24 × 13 × 30, 600 mm spacing | 6 Hz, 91 times | 1,014,387 |
 
 The local [boundary sampler](../tools/ashfall/ash/boundaries.mjs) follows 32 spheres on the animated suit and the 163 mm flight sphere. Over the first four frames after the strike the sphere shrinks to a 98 mm proxy for the largest shard. The [solver](../tools/ashfall/ash/bake.py) uses lab metres with positive Y down, a planar floor and an oriented laboratory boundary. Warm up for 48 steps. Add local buoyancy above the [hot frame and spilled lava](ashfall-impact.md) as each surface cools. Advect staggered velocities, apply forces, impose solid face motion and project the fluid velocities with 88 red-black relaxation sweeps. This follows the moving boundary and pressure projection principles in [Crane, Llamas and Tariq, GPU Gems 3, chapter 30](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids).
@@ -47,7 +47,7 @@ The first three commands write checkpoints. The next three rebuilt them byte for
 
 | Check | Result for this take |
 |---|---|
-| Projection | Mean frame RMS divergence fell from 0.20208 to 0.00150 per second at solver resolution. After spatial reduction and quantization the centred stencil reads 0.1273 per second locally and 0.0116 in the valley. Only the native projection reduced divergence by 99.26%. |
+| Projection | Mean frame RMS divergence fell from 0.20203 to 0.00150 per second at solver resolution. After spatial reduction and quantization the centred stencil reads 0.1274 per second locally and 0.0116 in the valley. Only the native projection reduced divergence by 99.26%. |
 | Reverse-order sampling | All 256 interpolated samples per field agreed exactly. |
 | Slipstream | Half a metre behind the stone, mean along-track air speed was 4.43 m/s locally over 9 samples and 1.20 m/s in the valley over 69. The same positions a second earlier and later averaged 0.25 and 0.41 m/s. Mean curl also increased in both fields. |
 | Local contacts | Boot curl rose at 44, 61, 76 and 92 compared with 12 frames earlier. Signed flow at the pane changed from −0.210 m/s at 176 to +0.375 at 182. |
