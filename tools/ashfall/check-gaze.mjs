@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {names} from '../../studies/ashfall/operator-buffer.js'
-import {flightPoint} from '../../studies/ashfall/flight-world.js'
+import {flightPoint,panePoint} from '../../studies/ashfall/flight-world.js'
 
 const binary=readFileSync(new URL('../../studies/ashfall/take.bin',import.meta.url))
 const stride=16*names.length
@@ -27,6 +27,17 @@ for(let f=110;f<=181;f++){
   errors[f]=angle(forward(m),rock.map((x,i)=>x-eye[i]))
   turns[f]=angle(forward(m),forward(matrix(f-1,head)))
 }
+// The gaze returns to the exact point of impact while the arms drop.
+// Use the same eye approximation as the incoming trajectory check.
+const inspection=[]
+for(let f=243;f<=282;f++){
+  const m=matrix(f,head)
+  const eye=[0,1,2].map(i=>m[i+12]-1.785*m[i+4]-.045*m[i+8])
+  const error=angle(forward(m),panePoint.map((x,i)=>x-eye[i]))
+  assert.ok(error<1,'Visor lost the breach at '+f)
+  inspection.push(error)
+}
+console.log('Peak visor offset to breach, frames 243–282',Math.max(...inspection).toFixed(3))
 assert.ok(turns[110]<2&&turns[111]>2&&turns[112]>5,'Flinch missed the sound')
 assert.ok(forward(matrix(113,head))[1]>forward(matrix(110,head))[1]+.17,'Expected chin tuck')
 assert.ok(Math.max(...turns.slice(111))<11,'Abrupt helmet turn')

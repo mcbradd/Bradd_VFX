@@ -67,10 +67,11 @@ def motion(suit,names,parents,joints,bones,weights,targets=None):
     # Sample the same trajectory as WebGL, converting lab metres to
     # the suit's bind coordinates. The helmet lags behind the impact.
     flight=HERE.parents[2]/'studies/ashfall'
-    query="""import {flightPoint} from './flight-world.js'
-console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i))))"""
-    clast=np.array(json.loads(subprocess.check_output(
+    query="""import {flightPoint,panePoint} from './flight-world.js'
+console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPoint([0,0,0],i))]))"""
+    samples=np.array(json.loads(subprocess.check_output(
         ['node','--input-type=module','-e',query],cwd=flight)))*[1000,-1000,-1000]
+    breach,clast=samples[0],samples[1:]
     idx=names.index
     def loc(name):return joints[idx(name)]
     # Retain the original blocking after the withdrawal. Separate clocks
@@ -208,15 +209,20 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         settle=wave(118,133,156,176)
         load=wave(114,132,163,178)
         hip=rot('hips')
+        # Look back along the jamb, pause, then let the shoulders sink.
+        # Unwind through the waist while the pelvis stays over the boots.
+        jamb=wave(197,222,270,304)
+        slump=ramp(frame,304,337)
+        turnBack=11*jamb+8*slump
         spineBank=wave(116,136,159,174)
-        put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle)@turn(Z,1.5*spineBank),point('Hips','Spine'))
-        put('Spine1',rot('waist')@turn(Y,10.5*settle)@turn(Z,3.8*spineBank),point('Spine','Spine1'))
+        put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle-.3*turnBack)@turn(Z,1.5*spineBank),point('Hips','Spine'))
+        put('Spine1',rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,3.8*spineBank),point('Spine','Spine1'))
         chest=rot('chest')@turn(X,-2.2*gasp+.14*breath)
         chest=turn(U,-2.6*pressure+6*carry)@chest@turn(Y,24.8*follow)@turn(X,2.1*recoil-6.1*load-7.2*wave(155,166,169,177))@turn(Z,-2.1*load)
         # Let the raised shoulder carry part of the overhead arc.
         # Bank about chest forward. The waist follows one frame later.
         sky=wave(116,136,158,174)
-        chest=chest@turn(Z,7.5*sky)
+        chest=turn(Y,-turnBack)@chest@turn(Z,7.5*sky)@turn(X,-6*slump)
         put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*(11*hold-19*pressure+52*carry)+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
@@ -226,8 +232,8 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
         back=wave(224,241,257,278)
         # Head leads the shoulders into the final resigned hold.
         nod=wave(289,302,305,322)
-        intent=rot('head')@turn(Y,12*down+11*back)
-        intent=intent@turn(X,-3*gasp+14*down-12*back+8*nod)
+        intent=turn(Y,-4*jamb-5*slump)@rot('head')@turn(Y,12*down+11*back)
+        intent=intent@turn(X,-3*gasp+10*down-12*back+4*nod-7*slump)
         track=wave(180,194,205,223)
         if track:
             aim=clast[max(181,frame-2)]-point('Spine2','Neck')
@@ -277,6 +283,17 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
                 eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+looking@np.array([0,37,14])
                 looking=gaze(eye)
             head=spin(head,looking,acquire)
+        # Follow the debris down, then hold on the actual breach until
+        # the chin drops. Iterate the eye position as the neck turns.
+        stare=wave(222,243,282,306)
+        if stare:
+            pivot=point('Spine2','Neck')
+            focus=head
+            for _ in range(3):
+                hinge=spin(chest,focus,.55)
+                eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+focus@np.array([0,37,14])
+                focus=align(focus@Z,breach-eye)@focus
+            head=spin(head,focus,stare)
         # Limit the cervical arc in chest space. Keep the rapid acoustic
         # startle and the pursuit while damping the recovery from impact.
         angles=Rotation.from_matrix(chest.T@head).as_euler('YXZ',degrees=True)
@@ -505,14 +522,15 @@ console.log(JSON.stringify(Array.from({length:361},(_,i)=>flightPoint([0,0,0],i)
             chest=pose[idx('Spine2'),:3,:3]
             t=f-lag
             raise_arm=ramp(t,182,196)
-            drop=ramp(t,215,252)
-            hang=ramp(t,232,267)
+            drop=ramp(t,219,261)
+            hang=ramp(t,242,275)
             fold=ramp(t,309,332)
             sway=np.sin((t-240)*.17)*np.exp(-max(t-240,0)/22)*drop
+            settle_arm=drop*(1-fold)
             outward=chest@X*sign
             forward=unit(np.cross(chest@X,Y))
-            up=unit(-Y+outward*(.42+.07*drop-.07*fold)+forward*(.43-.41*drop-.03*fold+.05*sway))
-            low=unit(-Y*(.21+1.05*drop)+forward*(1-.67*drop+.14*sway)+outward*(.09+.09*drop-.07*fold))
+            up=unit(-Y+outward*(.42+.07*drop-.07*fold-.015*settle_arm)+forward*(.43-.41*drop-.03*fold+.05*sway+.09*settle_arm))
+            low=unit(-Y*(.21+1.05*drop)+forward*(1-.67*drop+.14*sway+.22*settle_arm)+outward*(.09+.09*drop-.07*fold+.05*settle_arm))
             shoulder=transform(pose[arm],joints[arm])
             upper,lower=links[f]
             upper=spin(I,align(upper@(joints[fore]-joints[arm]),up),.92*raise_arm)@upper
