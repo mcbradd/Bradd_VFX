@@ -1,4 +1,4 @@
-"""Limit shoulder and knee stretch in the performed motion range by fitting skin weights only."""
+"""Limit collar and limb stretch in the performed motion range by fitting skin weights only."""
 import numpy as np
 
 
@@ -12,6 +12,7 @@ def condition(suit, args, moves):
     np.add.at(result,(np.arange(len(first))[:,None],ids[first]),weights[first])
     for side,sign in (('Left',1),('Right',-1)):
         for keys,region in (
+            (('Spine2','Neck','Head'),'collar'),
             (('Spine2',side+'Shoulder',side+'Arm',side+'ElbowSleeve'),'arm'),
             (('Hips',side+'UpLeg',side+'Leg',side+'KneeGuard'),'knee'),
             (('Hips',side+'UpLeg'),'seat'),
@@ -19,6 +20,12 @@ def condition(suit, args, moves):
             active=[names.index(k) for k in keys]
             x,y,z=p.T
             live=(x*sign>103)&(x*sign<372)&(y>1210)&(y<1560)&(z>-117)&(z<138)
+            if region=='collar':
+                # Fit across the centreline once. Only the cloth transition
+                # can move. Keep rigid pack, shell and hose vertices fixed.
+                if sign<0:continue
+                live=(np.abs(x)<146)&(y>1540)&(y<1664-.32*z)&(z>-110)
+                live&=result[:,names.index('Neck')]>1.e-4
             if region=='knee':
                 live=(x*sign>50)&(x*sign<240)&(y>475)&(y<685)&(z>-145)&(z<165)
             if region=='seat':
@@ -34,6 +41,9 @@ def condition(suit, args, moves):
             # Also constrain the returning limbs so the same weights work after release.
             samples=moves[[0,7,12,18,22,26,29,34,36,38,41,44,47,49,52,55,58,62,71,78,85,90,103,182,202,221,280,325] if region=='arm'
                           else [0,3,12,26,38,43,47,49,52,56,62,67,72,77,81,85,88,91,94,103,182,202,221,280,325,350]]
+            if region=='collar':
+                samples=moves[[0,26,53,92,111,114,127,141,152,157,160,164,167,
+                               171,176,181,184,190,196,203,210,215,223,235,262,320,359]]
             posed=(samples[:,active,:3,:]@np.c_[rest,np.ones(len(rest))].T).transpose(0,3,2,1)
             prior=result[vertices][:,active]
             w=prior.copy()
@@ -49,7 +59,7 @@ def condition(suit, args, moves):
                 np.add.at(g.transpose(1,0,2),a,force.transpose(1,0,2))
                 np.add.at(g.transpose(1,0,2),b,-force.transpose(1,0,2))
                 grad=np.einsum('fvc,fvck->vk',g,diff)/len(samples)
-                w[mask]-=.0000025*(grad+(640 if region=='arm' else 115)*(w-prior))[mask]
+                w[mask]-=.0000025*(grad+(640 if region=='arm' else 900 if region=='collar' else 115)*(w-prior))[mask]
                 # Project to nonnegative weights summing to one.
                 t=np.sort(w,axis=1)[:,::-1]
                 theta=((t.cumsum(1)-1)/np.arange(1,len(active)+1)).max(1)

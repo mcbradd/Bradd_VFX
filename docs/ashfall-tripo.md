@@ -2,6 +2,25 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Following the rock from overhead to the deck
+
+Compare with ec951cd at frames 160, 167, 174, 181, 189, 203 and 215. Review a profile view as well as the film angle. The incoming track still uses the same flightPoint positions. Fit the chest-relative yaw, pitch and roll through the high crossing together, limiting head and neck angular acceleration and jerk in world space. Keep the impact pose at 181 fixed. After the hit, use the two-frame delayed fragment target and let the visor catch up in azimuth during landing. Soften the braking across the impact instead of treating the fragment deflection as a sudden neck turn.
+
+Keep the rigid hose fittings on their original joints. Smooth the orientations of interior stations 2–6 around their own moving pivots. The revised neck rotation pushed the 99th percentile of peak mesh edge stretch to 16.06 mm, above the existing 16 mm threshold. Fit only the flexible collar transition against the performed poses in strain.py. The revised result was 15.67 mm across the mesh. This measure cannot exclude local intersections.
+
+Run check-gaze.mjs with no arguments, stance.py and validate.py. The gaze check uses the helmet axis and an estimated eye point. Actual eyes are hidden. Values below are angles in degrees, with angular jerk in degrees per frame cubed at 24 Hz.
+
+| Measurement | Previous | Revised |
+| --- | ---: | ---: |
+| Peak visor offset at 164–173 | 10.19 | 8.83 |
+| Mean visor offset to the fragment at 195–216 | 8.99 | 2.46 |
+| Offset at landing, frame 203 | 9.87 | 4.97 |
+| Peak head jerk at 153–181 | 1.51 | 0.90 |
+| Peak head jerk at 181–216 | 1.10 | 0.74 |
+| Peak centre hose jerk at 153–181 | 2.82 | 1.86 |
+
+The helmet still turns off-axis to acquire the rock behind the shoulder. The return to the broken seal after frame 216 peaks at 4.39 degrees per frame versus 3.77 previously. Check the expression at half speed before accepting changes to the recovery.
+
 ## Step back from the glass
 
 Review frames 37–100 at half speed from the rear and in profile. The right boot stays down through the first left step. Inspect the next two transfers at 69–70 and 86–87 where abrupt changes in the old knee and ankle paths were most apparent. The lower body alone changes from b91943e. Sole contacts, upper-body performance, latch and flight timing stay fixed.

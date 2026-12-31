@@ -359,7 +359,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             head=spin(head,looking,acquire)
         # Recoil first. Pick up the falling central fragment a few
         # exposures late, then pause on the ground before checking the seal.
-        follow_core=wave(184,199,216,241)
+        follow_core=wave(182,198,215,241)
         if follow_core:
             pivot=point('Spine2','Neck')
             focus=head
@@ -367,8 +367,12 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 hinge=spin(chest,focus,.55)
                 eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+focus@np.array([0,37,14])
                 x,y,z=chest.T@(clast[frame-2]-eye)
-                yaw=64*np.tanh(np.degrees(np.arctan2(x,z))/44)
-                pitch=45*np.tanh(np.degrees(np.arctan2(-y,np.hypot(x,z)))/27)
+                yaw=74*np.tanh(np.degrees(np.arctan2(x,z))/50)
+                pitch=47.5*np.tanh(np.degrees(np.arctan2(-y,np.hypot(x,z)))/25)
+                # Let the helmet catch up as the fragment comes to rest.
+                # Keep a few degrees of downward tracking inside the visor.
+                land=ramp(frame,196,203)
+                yaw+=land*(min(72,np.degrees(np.arctan2(x,z)))-yaw)
                 focus=chest@turn(Y,yaw)@turn(X,pitch)@turn(Z,3)
             head=spin(head,focus,follow_core)
         # Follow the debris down, then hold on the actual breach until
@@ -583,9 +587,29 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                     [1.684, .680, .964],[1.666,1.671, .482],
                     [ .668,1.934,-.021],[-.478,1.328,-.241],
                     [-.376, .289,-.126],[ .031,-.051, .008]]
+                # Ease the yaw through the crown while the rock crosses
+                # above the helmet, leaving the impact pose unchanged.
+                keys=[153, 157, 160, 163, 166, 169, 172, 175, 178, 179]
+                adjust=CubicSpline(keys,[
+                    [0, 0, 0],
+                    [0.749, -0.419, -0.478],
+                    [0.751, -0.618, -0.608],
+                    [2.501, 0.26, -1.155],
+                    [3.117, -0.378, -1.906],
+                    [-0.119, -1.203, 1.14],
+                    [-2.21, -1.069, 3.084],
+                    [1.036, -0.889, 1.757],
+                    [0.036, -0.358, 0.131],
+                    [0, 0, 0]],bc_type='clamped')
+                smooth[154:179]+=adjust(np.arange(154,179))
                 # Let the visor carry through impact and settle. The rock
                 # stops in one exposure, the neck cannot brake that fast.
                 smooth[182:189,1]+=[4.1,6.1,6.5,5.6,3.9,2.,.6]
+                # Spread the braking and recovery across adjacent poses.
+                recovery=smooth[179:243]
+                D=np.diff(np.eye(len(recovery)),3,axis=0)
+                penalty=32.*D.T@D
+                recovery[free]-=np.linalg.solve((np.eye(len(recovery))+penalty)[free,free],(penalty@recovery)[free])
             targets[key]=smooth
         return motion(suit,names,parents,joints,bones,weights,targets)
     # Carry the glove through release as one articulated unit. Smooth
@@ -767,4 +791,15 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             pose[glove]=matrix(lowerPeel,elbow,joint)@pose[glove]
             sleeveRot=spin(pose[arm,:3,:3],pose[fore,:3,:3],.49)
             pose[sleeve]=matrix(sleeveRot,elbow,joints[sleeve])
+    # Keep the two rigid fittings and each hose pivot fixed. Dampen
+    # the rapid change of tangent in the middle of the flexible run.
+    for k in range(2,7):
+        i=idx('Breather_%02d'%k)
+        track=result[150:221,i]
+        u,_,v=np.linalg.svd(gaussian_filter1d(track[:,:3,:3],1.2,axis=0))
+        for frame,pose,r in zip(range(150,221),track,u@v):
+            mix=ramp(frame,150,160)*(1-ramp(frame,208,220))
+            if mix:
+                pivot=transform(pose,STATIONS[k])
+                pose[:]=matrix(spin(pose[:3,:3],r,mix),pivot,STATIONS[k])
     return result

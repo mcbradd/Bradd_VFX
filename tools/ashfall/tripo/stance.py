@@ -85,6 +85,13 @@ def evaluate(path):
         v=(r[1:]*r[:-1].inv()).as_rotvec(degrees=True)
         metrics[name+'Motion']={key:float(np.linalg.norm(np.diff(v,n=i,axis=0),axis=1).max())
                                  for i,key in enumerate(('step','change','jerk'))}
+    # Isolate the overhead pass and the recoil from the intentionally
+    # faster startle. Include the centre of the flexible breathing hose.
+    for segment,start,stop in [('Overhead',153,181),('Deflection',181,216)]:
+        for name in ('Head','Neck','Breather_04'):
+            r=Rotation.from_matrix(matrices[start:stop+1,names.index(name),:3,:3].astype(float))
+            v=(r[1:]*r[:-1].inv()).as_rotvec(degrees=True)
+            metrics[segment+name]=float(np.linalg.norm(np.diff(v,2,axis=0),axis=1).max())
     # Measure the turn in the lab, independently of camera movement.
     # World yaw falls as the visor leaves the rail. Count any turn back.
     for name,track in [('Visor',head),('Chest',chest)]:
@@ -149,3 +156,7 @@ if __name__=='__main__':
     assert report['HeadMotion']['change']<3.4 and report['NeckMotion']['change']<2.2
     assert report['HeadMotion']['jerk']<2.55
     assert report['NeckMotion']['jerk']<1.55
+
+    for segment,limits in [('Overhead',(1.05,.65,2.1)),('Deflection',(.85,.5,1.1))]:
+        for name,limit in zip(('Head','Neck','Breather_04'),limits):
+            assert report[segment+name]<limit,(segment,name,report[segment+name])
