@@ -44,7 +44,7 @@ const offset=f=>{
 }
 for(let f=hit-5;f<=hit+4;f++)assert.ok(offset(f)>48,'Anticipated cuff hit at '+f)
 const shove=target(hit+7)[1]-target(hit)[1]
-assert.ok(shove>.02 && shove<.09,'Missing or excessive deflection at cuff')
+assert.ok(shove>.04 && shove<.075,'Missing or excessive deflection at cuff')
 const inspectionErrors=Array.from({length:9},(_,i)=>offset(hit+16+i))
 console.log('Recoil (mm), peak visor offset at bracer (degrees)',shove*1000,Math.max(...inspectionErrors))
 assert.ok(Math.max(...inspectionErrors)<3,'Lost contact point during inspection')

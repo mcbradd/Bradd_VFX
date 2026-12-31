@@ -24,6 +24,16 @@ def evaluate(path):
                     peak_change=float(abs(np.diff(curve,2)).max()))
     contact=[]
     metrics={}
+    # In lab space Y runs downwards. The hit should travel from
+    # shoulder to hips, with a brief dip and a recovery over two boots.
+    hip_track=point('Hips')
+    drift=(hip_track[193:221]-hip_track[193])*1000
+    metrics['ImpactShift']=drift[10].tolist()
+    metrics['ShoulderLead']=float((point('LeftArm')[197,0]-point('LeftArm')[193,0])*1000-drift[4,0])
+    assert metrics['ShoulderLead']>10
+    across,down,back=metrics['ImpactShift']
+    assert 75<across<105 and 15<down<35 and 30<back<55
+    assert abs(drift[-1,1])<5
     for side in ['Left','Right']:
         hip,knee,ankle,toe=[point(side+n) for n in ('UpLeg','Leg','Foot','ToeBase')]
         axis=unit(ankle-hip)
@@ -102,6 +112,10 @@ def evaluate(path):
             ray0=window_pose(0)[0].T@((tip[0]-hand[0])*[1,-1,-1])
             metrics['InitialPressAngle']=float(np.degrees(np.arctan2(ray0[1],-ray0@(tangent*[1,-1,-1]))))
         wrist=angle(hand-elbow,middle-hand)
+        if side=='Left':
+            # The palm must line up with the forearm within eight
+            # frames of releasing the latch, even through the backswing.
+            assert wrist[:57].max()<52 and wrist[56]<43 and wrist[64:86].max()<11
         metrics[side+'Wrist']=bend_stats(wrist)
         metrics[side+'Release']=bend_stats(wrist[56:85])
         rotations=matrices[:,names.index(side+'Hand'),:3,:3].astype(float)

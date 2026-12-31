@@ -148,6 +148,22 @@ assert.deepEqual(pos(208),pos(360))
 // the 1280 x 704 shot. Use capture.py --verify-shell for the thicker
 // molten layer, its noisy surface, motion blur and the spreading sheet.
 const poses=JSON.parse(readFileSync(new URL('../../studies/ashfall/pose.json',import.meta.url)))
+// Follow a fixed point in the set at forearm depth. Isolate the camera
+// move from the impulse on the suit and the motion of the flying wedge.
+const travel=[]
+for(let frame=178;frame<=210;frame++){
+  const s=stageSpace({frame,yaw:0,pitch:0,pivot:3.91})
+  const [x,y,z]=delta(add(s.anchor,[-.19,-1.57,-.09]),s.focus)
+  const depth=z*Math.cos(s.yaw)-x*Math.sin(s.yaw)
+  const a=Math.sin(s.pitch),c=Math.cos(s.pitch)
+  const pixels=1152/(depth*c+y*a+s.distance)
+  travel.push([pixels*(x*Math.cos(s.yaw)+z*Math.sin(s.yaw)),pixels*(y*c-depth*a)])
+}
+const differences=path=>path.slice(1).map((v,i)=>delta(v,path[i]))
+const speed=differences(travel),acceleration=differences(speed)
+const peak=path=>Math.max(...path.map(v=>Math.hypot(...v)))
+report.lens={speedPx:peak(speed),accelerationPx:peak(acceleration)}
+assert.ok(report.lens.speedPx<5 && report.lens.accelerationPx<.3,JSON.stringify(report.lens))
 const survey=[-.145,-1.57,-3.98]
 for(const view of ['film','tilt']){
   let minimum=Infinity,previousY

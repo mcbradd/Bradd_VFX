@@ -3,7 +3,8 @@ from pathlib import Path
 
 import numpy as np
 from playwright.sync_api import sync_playwright
-from performance import N, Y, window_pose
+from performance import N, Y, U, window_pose
+from installation import handle
 
 
 def check():
@@ -12,6 +13,7 @@ def check():
     # Four extreme points in the plane perpendicular to the hinge axis.
     # Probe quarter frames too, so a wrong tangent fails between marks.
     points = [[0, 1.597 + h, d] for h in (-.62, .62) for d in (-.1, .16)]
+    points.extend([[-.441,1.432,.051],[-.353,1.284,.051],[-.289,1.699,.03832],[-.229,1.35,.0095]])
     frames = np.arange(0, 41, .25)
     inputs = [[*point, frame] for frame in frames for point in points]
     with sync_playwright() as pw:
@@ -27,7 +29,7 @@ def check():
             gl.attachShader(program, s)
           }
           attach(gl.VERTEX_SHADER, 'layout(location=0) in vec4 p; out vec3 result; float frame;\n'
-            + source + '\nvoid main(){frame=p.w; result=paneSeat(p.xyz); gl_Position=vec4(0.,0.,0.,1.);}')
+            + source + '\nvoid main(){frame=p.w; result=paneSeat(p.x<0.?gripSeat(p.xyz):p.xyz); gl_Position=vec4(0.,0.,0.,1.);}')
           attach(gl.FRAGMENT_SHADER, 'out vec4 c; void main(){c=vec4(0.);}')
           gl.transformFeedbackVaryings(program, ['result'], gl.INTERLEAVED_ATTRIBS)
           gl.linkProgram(program)
@@ -51,10 +53,13 @@ def check():
         }""", [source, inputs])
         browser.close()
     expected = []
-    for _, y, z, frame in inputs:
+    tilt,hinge=handle()
+    for x, y, z, frame in inputs:
         panel, offset = window_pose(frame)
-        pos = panel @ (Y*(y-1.597) + N*z) + offset/1000
-        expected.append([0, 1.597 + Y @ pos, N @ pos])
+        mount = U*x + Y*(y-1.597) + N*z
+        if x<0:mount=tilt@(mount-hinge/1000)+hinge/1000
+        pos = panel @ mount + offset/1000
+        expected.append([U @ pos, 1.597 + Y @ pos, N @ pos])
     error = np.linalg.norm(np.reshape(actual, (-1, 3)) - expected, axis=1)*1000
     print(f'{len(inputs)} samples, max shader to IK error {error.max():.6f} mm')
     assert error.max() < .01, inputs[error.argmax()]

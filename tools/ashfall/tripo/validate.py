@@ -112,6 +112,8 @@ def validate(low):
     sys.path.insert(0,str(HERE.parent/'operator'))
     from fit import hatch,clearance,section
     from performance import window_pose
+    from installation import handle
+    tilt,hinge=handle()
     a,b=np.vstack([faces[:,[i,(i+1)%3]] for i in range(3)]).T
     length=lambda p,a=a,b=b:np.linalg.norm(p[a]-p[b],axis=1)
     rest=length(suit.points)
@@ -249,7 +251,8 @@ def validate(low):
             rotation,offset=panel
             center=offset+np.array([-1280.,1597.,940.])
             from performance import U,Y,N
-            u,y,z=((p[mask]-center)@rotation@np.stack([U,Y,N]).T).T
+            in_pane=(p[mask]-center)@rotation
+            u,y,z=(((in_pane-hinge)@tilt+hinge)@np.stack([U,Y,N]).T).T
             du,dy=abs(u+398),abs(y+172)
             border=np.maximum.reduce([du-45,dy-278,(du+dy-315)/2])
             shoe=z-51+np.maximum(border,0)
@@ -258,9 +261,9 @@ def validate(low):
             zone[closer]=18
             # Plane of the opposing rest. Both fingers and thumb can
             # reach it while airborne, so test the entire glove.
-            du,dy=abs(u+286.5),abs(y+97)
+            du,dy=abs(u+293),abs(y+97)
             rest_z=z+.48*(u+280)-34
-            closer=(du<=57.5)&(dy<=316)&(du+dy<=360.5)&(rest_z<gap)
+            closer=(du<=51)&(dy<=316)&(du+dy<=354)&(rest_z<gap)
             gap[closer]=rest_z[closer]
             zone[closer]=19
             closest_pad=float(gap.min())

@@ -63,10 +63,10 @@ const camera=[
   [230,1542,3668,-1,-17], [132,1660,3883,-3,-30],
   [63,1811,4024,-13,-71], [45,2009,4202,-17,-135],
   [79,2224,4288,-9,-189], [151,2315,4286,-2,-193],
-  [245,2235,4069,0,-165], [326,2103,3878,0,-131],
-  [329,1995,3813,0,-109], [298,1970,3802,0,-102],
-  [304,1956,3813,0,-100], [295,1960,3816,0,-100],
-  [283,1965,3817,-1,-100], [274,1970,3817,-2,-100],
+  [245,2205,4069,0,-165], [302,2074,3878,0,-131],
+  [326,1949,3813,0,-109], [323,1835,3802,0,-102],
+  [312,1777,3813,0,-100], [297,1776,3816,0,-100],
+  [283,1826,3817,-1,-100], [274,1908,3817,-2,-100],
   [269,1973,3818,-3,-100], [266,1975,3818,-3,-100],
   [263,1977,3818,-3,-100], [260,1979,3818,-3,-100],
   [257,1981,3818,-3,-100], [254,1982,3819,-3,-100],
@@ -87,11 +87,10 @@ export function stageSpace(s){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
   let [x0,y0,z0,pan,elevation]=lens(s.frame)
-  // Follow the broken rock down to the gauntlet as the burst clears.
-  y0-=.235*smooth(182,203,s.frame)*(1-smooth(211,249,s.frame))
-  // Let the falling fragments clear before moving in on his hands.
-  // Widen again with the exhale to see the brace and the second vent.
-  const close=smooth(211,251,s.frame)*(1-smooth(279,334,s.frame))
+  // Stay on the continuous spline through the break and recoil. Start
+  // the push toward the open hand with zero velocity and acceleration.
+  const push=Math.max(0,Math.min(1,(s.frame-207)/48))
+  const close=push**3*(10+push*(-15+6*push))*(1-smooth(279,334,s.frame))
   x0+=.439*close
   y0-=.30*close
   z0-=1.303*close

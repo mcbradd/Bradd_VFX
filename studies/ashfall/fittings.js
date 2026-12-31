@@ -1,6 +1,17 @@
 // Two Tripo retopologies share one program and the stage depth buffer.
 // Lab normals and albedo stay attached to the assembly during installation.
 export const seating=`
+// The pressure shoe and opposing thumb rest tip out together about
+// the long outside lip. Keep their bases buried in the seal and glass.
+vec3 gripSeat(vec3 q){
+ const float a=radians(12.);
+ vec2 lip=vec2(-.441,.051);
+ vec2 v=q.xz-lip;
+ vec2 turned=lip+mat2(cos(a),sin(a),-sin(a),cos(a))*v;
+ if(q.z<0.||abs(q.z-.009)<.00005)turned.y=q.z;
+ q.xz=turned;
+ return q;
+}
 vec3 paneSeat(vec3 q){
  if(frame>=39.)return q;
  // Hermite segments from installation.py. Positions in metres, tilt in degrees.
@@ -74,8 +85,10 @@ void main(){
  seal=gl_VertexID>=sealStart?int(t.x)+1:0;
  xyz=p*.0001;
  bool carry=isPane&&seal>0;
- vec3 q=carry?paneSeat(xyz):xyz;
- vec3 rotated=carry?paneSeat(xyz+n)-q:n;
+ bool shoe=seal==10||seal==11||seal==17||seal==18;
+ vec3 mount=shoe?gripSeat(xyz):xyz;
+ vec3 q=carry?paneSeat(mount):mount;
+ vec3 rotated=carry?paneSeat(mount+n)-q:n;
  // The thumb rest bonds to the glazing. It shears off into the
  // pressure lock with the punched-out centre, leaving the rail intact.
  float age=tapAge<4.3?tapAge*24.-70.:frame-181.;
@@ -114,6 +127,8 @@ void main(){
    maps=vec4(.5,.5,.39,.52);
  }
  vec3 N=normalize(norm);
+ // The cant changes the depth of each bevel by a different amount.
+ if(seal==10||seal==11||seal==17||seal==18)N=normalize(cross(dp1,dp2));
  vec3 S=cross(dp2,N),T=cross(N,dp1);
  vec3 U=S*dt1.x+T*dt2.x,V=S*dt1.y+T*dt2.y;
  float gain=inversesqrt(max(1.e-18,max(dot(U,U),dot(V,V))));
@@ -172,8 +187,8 @@ void main(){
    c=baseGrip*(.33+.65*key+.22*sky)+vec3(.92,.61,.32)*rim*.11;
    c*=1.-.84*socket;
    if(seal>=17){
-     vec2 a=xyz.xy*1000.+vec2(286.5,-1500.);
-     float taper=smoothstep(36.,48.,abs(a.x));
+     vec2 a=xyz.xy*1000.+vec2(293.,-1500.);
+     float taper=smoothstep(33.,44.,abs(a.x));
      float edge=exp(-abs(a.x+45.)*.4);
      float stripe=smoothstep(238.,239.,abs(a.y))*(1.-smoothstep(247.,248.,abs(a.y)));
      vec3 insert=mix(vec3(.255,.237,.202)*(.79+.18*ribs+.06*wear),vec3(.45,.411,.379),taper);
@@ -264,8 +279,8 @@ export async function loadFittings(api){
    }
    // A sloped thumb rest opposite the ribbed grip. The pad lies
    // against z + .48 * (u + 280) = 34 in the moving pane basis.
-   const seat=[[-344,1197],[-331,1184],[-242,1184],[-229,1197],
-     [-229,1803],[-242,1816],[-331,1816],[-344,1803]]
+   const seat=[[-344,1197],[-331,1184],[-255,1184],[-242,1197],
+     [-242,1803],[-255,1816],[-331,1816],[-344,1803]]
    const ramp=seat.map(([x,y])=>[x,y,34-.48*(x+280)])
    const sole=seat.map(([x,y])=>[x,y,-3])
    for(let i=0;i<8;i++){

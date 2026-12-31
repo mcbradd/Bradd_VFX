@@ -1042,10 +1042,29 @@ def cuff_hit(poses,joints,names,hit,contact):
     for f in range(179,244):
         pose=poses[f]
         t=f-hit
+        # The blow passes through the belt a couple of exposures late.
+        # Sink onto the far heel, then push back up without sliding a sole.
+        shift=pulse(1,10,10,28)-.095*pulse(18,28,28,40)
+        load=pulse(1,11,12,30)
+        if shift or load:
+            fall=np.array([59*shift,-26*load,-38*shift])
+            carried=[j for j,n in enumerate(names) if not any(k in n for k in ('Leg','Knee','Foot','Toe'))]
+            pose[carried,:3,3]+=fall
+            for side in ('Left','Right'):
+                thigh,calf,foot=[side+n for n in ('UpLeg','Leg','Foot')]
+                hip,knee,sole=[get(n) for n in (thigh,calf,foot)]
+                axis=unit(sole-hip)
+                pole=knee-hip-axis*(axis@(knee-hip))
+                joint,_=bend(hip+fall,sole,pole,np.linalg.norm(knee-hip),np.linalg.norm(sole-knee))
+                high=align(knee-hip,joint-hip-fall)@orient(thigh)
+                low=align(sole-knee,sole-joint)@orient(calf)
+                put(thigh,high,hip+fall)
+                put(calf,low,joint)
+                put(side+'KneeGuard',spin(high,low,.56),joint)
         # A short compression of the near shoulder. The chest and pack
-        # absorb the impulse a beat after the elbow, the waist barely moves.
-        knock=impulse(-.52,6.9,18)-.14*pulse(10,17,17,25)
-        check=pulse(3,15,26,43)
+        # absorb the impulse a beat after the elbow, above the hip shift.
+        knock=impulse(-.54,7.15,19)-.16*pulse(11,19,19,28)
+        check=pulse(5,18.5,27,43)
         twist=turn(Y,4*knock+10*check)@turn(X,-5.4*knock)@turn(Z,-10*knock)
 
         carry=np.eye(4)
@@ -1063,7 +1082,7 @@ def cuff_hit(poses,joints,names,hit,contact):
         shoulder=get('LeftArm')
         pose[left]=matrix(swing,shoulder,shoulder)@pose[left]
         elbow=get('LeftForeArm')
-        whip=impulse(-.96,9.,17)-.22*pulse(10,17,17,25)
+        whip=impulse(-.96,9.,18.5)-.16*pulse(10,18.5,18.5,26)
         flex=turn(Z,15.5*whip-10*check)@turn(X,11*whip)
         pose[lower]=matrix(flex,elbow,elbow)@pose[lower]
         put('LeftElbowSleeve',spin(orient('LeftArm'),orient('LeftForeArm'),.49),elbow)
@@ -1078,7 +1097,7 @@ def cuff_hit(poses,joints,names,hit,contact):
             neck=spin(orient('Spine2'),focus,.55)
             eye=transform(pose[idx('Spine2')],joints[idx('Neck')])+neck@(joints[idx('Head')]-joints[idx('Neck')]-Y*6)+focus@np.array([0,37,14])
             focus=align(focus@Z,target-eye)@focus
-        look.append(spin(head,focus,pulse(4,16,25,42)))
+        look.append(spin(head,focus,pulse(5.7,17,27,43)))
     # Ease angular acceleration around the catch, in lab space.
     values=Rotation.from_matrix(look).as_euler('YXZ',degrees=True)
     d=np.diff(np.eye(len(look)),3,axis=0)

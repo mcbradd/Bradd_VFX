@@ -49,7 +49,7 @@ void main() {
     if(type > .5) p = turn(vec3(0.,0.,1.),shape.w)*p;
   } else {
     p *= shape.xyz;
-    if(type>5.5) {
+    if(type>5.5 && type<6.5) {
       // Align the flame with the three-dimensional wake. Both transverse
       // radii are equal so the choice of basis cannot roll the envelope.
       vec3 along=normalize(location.xyz-clast.xyz);
@@ -234,6 +234,23 @@ void main() {
     // aligned with its own ballistic tangent.
     float shine=smoothstep(.02,.84,abs(normalize(turnCamera(normal)).z));
     pixel=vec4(mix(vec3(.99,.82,.69),vec3(1.,.68,.18),material.b)*material.g,material.r*shine);
+    return;
+  }
+  if(type>6.5) {
+    // Warm dust shed by the wedge. The individual puffs overlap, so
+    // integrate their optical density and feather the edge of each chord.
+    vec3 eye=focus+distanceToTarget*vec3(sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch));
+    float chord=abs(dot(normal,normalize(eye-world)));
+    float age=material.g;
+    vec3 uvw=(world-anchor)*3.6+vec3(-.007*time,.014*time,.009*time);
+    vec3 curl=texture(turbulence,uvw).rgb-.5;
+    float wisp=texture(turbulence,uvw*2.65+curl*.54).g-.5;
+    float noise=.62*curl.r+.38*wisp;
+    float path=smoothstep(.12,1.,chord+noise*(.68+age)) * chord;
+    float density=material.r*path*max(.05,.8+2.6*noise);
+    vec3 ash=mix(vec3(.83,.618,.441),vec3(.91,.81,.69),age);
+    ash+=vec3(.76,.26,.056)*material.b;
+    pixel=vec4(ash*(1.+.55*curl.b),1.-exp(-density));
     return;
   }
   if(type>4.5) {
@@ -669,6 +686,29 @@ function worldTrail(f,s,geometry,volumes) {
   }
 }
 
+// Sample the incoming wedge at subframe intervals. Stop emitting at
+// contact. The suspended wake can then break up independently of the
+// ricochet and remains identical on a seek or a change of viewing angle.
+function cuffWake(f,anchor,volumes){
+  if(f<=181 || f>=strike.frame+11)return;
+  const seed=randomSequence(604);
+  for(let k=0;k<=(strike.frame-181)*6;k++){
+    const born=181+k/6;
+    const age=f-born;
+    const size=.86+.29*seed(),phase=seed()*6.283;
+    if(age<0 || age>=11)continue;
+    const t=age/11;
+    const p=position(impactPoint,gravity,strike.id,born);
+    const spread=.003+.026*t*t;
+    const x=anchor[0]+p[0]+.011*t+spread*Math.cos(phase);
+    const y=anchor[1]+p[1]-.052*t*t+spread*(Math.sin(phase)+.7*Math.sin(k*.39));
+    const z=anchor[2]+p[2]+.025*t*Math.cos(.22*k);
+    const radius=size*(.026+.045*t);
+    const density=.8*(1-t*t)**2/(1+.81*t);
+    volumes.push([x,y,z,radius,1.17,.96,1,0,density,t,Math.exp(-age*.96),7]);
+  }
+}
+
 // Ember flecks torn off the leading edge and a short, directional spray
 // at the cuff. Sample past positions so scrubbing leaves no stale trail.
 function cuffSparks(f,anchor,geometry,volumes) {
@@ -709,6 +749,7 @@ function fillInstances(f, s) {
   geometry.push([...ball,rockRadius,1,1,1,turn,0,0,0,0]);
   if(f<204) worldTrail(f,s,geometry,volumes);
   cuffSparks(f,s.anchor,geometry,volumes);
+  cuffWake(f,s.anchor,volumes);
   // The biggest shard kicks sparks out of the clinker. Their
   // release points stay fixed as the shard skids. Streaks cover
   // one half shutter interval along the instantaneous velocity.

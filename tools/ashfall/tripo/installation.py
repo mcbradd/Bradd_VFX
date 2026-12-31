@@ -21,6 +21,47 @@ def ease(frame,a,b):
     x=np.clip((frame-a)/(b-a),0.,1.)
     return x*x*x*(10+x*(-15+6*x))
 
+def handle(angle=12):
+    """Cant the shoe and opposing rest together about the outer lip."""
+    from performance import turn,U,Y,N
+    return turn(Y,-angle),-441*U+51*N
+
+def free_wrist(poses,joints,names):
+    """Transfer the load through the forearm, then relax the free glove."""
+    from performance import turn,align,unit,matrix,transform,spin,bend,N
+    idx=names.index
+    arm,fore,wrist,sleeve=[idx('Left'+n) for n in ('Arm','ForeArm','Hand','ElbowSleeve')]
+    glove=[i for i,n in enumerate(names) if n.startswith('LeftHand')]
+    # Use his relaxed hand in the forearm's frame of reference.
+    neutral=poses[84,fore,:3,:3].T@poses[84,wrist,:3,:3]
+    tilt,hinge=handle()
+    for f,pose in enumerate(poses[:83]):
+        a,e,w=[transform(pose[j],joints[j]) for j in (arm,fore,wrist)]
+        panel,offset=pane(f)
+        pivot=np.array([-1280.,1597.,940.])+offset+panel@hinge
+        carry=1-ease(f,56,75)
+        seat=spin(np.eye(3),panel@tilt@panel.T,carry)
+        free=np.sin(np.pi*np.clip((f-19)/13,0.,1.))**3
+        goal=pivot+seat@(w-pivot)+10*free*unit(w-a)
+        # Open the elbow around the shoulder-to-wrist axis while the
+        # thumb and the four pads remain glued to the angled grip.
+        angle=(-14-4*ease(f,12,24)+9*ease(f,29,51))*carry
+        pole=e-a-unit(w-a)*(unit(w-a)@(e-a))
+        pole=turn(unit(goal-a),angle)@pole
+        elbow,tip=bend(a,goal,pole,np.linalg.norm(e-a),np.linalg.norm(w-e))
+        upper=align(e-a,elbow-a)@pose[arm,:3,:3]
+        lower=align(w-e,tip-elbow)@pose[fore,:3,:3]
+        pose[arm]=matrix(upper,a,joints[arm])
+        pose[fore]=matrix(lower,elbow,joints[fore])
+        pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[fore])
+        release=ease(f,56,67)*(1-ease(f,71,83))
+        current=pose[wrist,:3,:3]
+        # Roll the fingers up during the weightless interval. The
+        # opposing thumb closes again as the lower grip takes the load.
+        raised=turn(seat@panel@N,-12*free)@seat@current
+        relaxed=spin(raised,lower@neutral,release)
+        pose[glove]=matrix(relaxed@current.T,tip,w)@pose[glove]
+
 def install(original,joints,names,vertices):
     from performance import turn,align,bend,spin,unit,matrix,transform,Y,Z,U,N,PADS,squeeze
     from weights import STATIONS,ramp
@@ -252,4 +293,5 @@ def install(original,joints,names,vertices):
             m[sleeve]=matrix(spin(upper,fore,.49),e,joints[elbow])
             r=spin(m[wrist,:3,:3],h[f]@k[f],t*weight)
             m[glove]=matrix(r@m[wrist,:3,:3].T,e+forearm,w)@m[glove]
+    free_wrist(pose,joints,names)
     return pose
