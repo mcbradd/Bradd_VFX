@@ -127,7 +127,17 @@ void main(){
      p+=radial*(.03+.142*extent);
      impulse=radial*(.38+1.98*rnd());
      if(windowHit)impulse+=n*(1.41-dot(impulse,n)*.68);
-     else impulse.y=-abs(impulse.y)*.75-.16;
+     else{
+       // The chip ploughs the powder outward before the gust picks it
+       // up. Spread a fixed mass over the growing projected area.
+       impulse.xz*=vec2(1.49,1.33);
+       impulse.y=-abs(impulse.y)*.87-.19;
+       if(puff){
+         float radius=.028+.054*seed.x;
+         float scale=radius/(radius+.124*max(0.,frame-birth)/life);
+         opacity*=0.72*scale*scale;
+       }
+     }
      nearSet=true;
      thermal=windowHit?.2:0.;
    }else if(event<.88){
@@ -295,10 +305,10 @@ void main(){
  alpha*=puff?.258*(.56+omega):min(.96,(.41+rim*.47+.24*omega)*sqrt(cover)*1.39);
  if(puff){
    // Fine powder catches the incandescent wake in transmission.
-   float inner=smoothstep(.34,.96,heat);
+   float inner=smoothstep(.24,.87,heat);
    ash=mix(vec3(.172,.159,.157),vec3(.77,.42,.21),.08+.30*sun+.51*heat);
    ash=mix(ash,vec3(1.12,0.5,.067),inner);
-   alpha*=1.-0.69*inner;
+   alpha*=1.-0.77*inner;
  }
  // Accumulated soot veils pale flakes away from direct furnace
  // light. Leave lofted powder and hot debris lit from within.
@@ -384,6 +394,10 @@ void main(){
  vec3 cell=frame<161.?vec3(2.69,-4.28,9.45):vec3(5.86,-6.24,11.67);
  vec3 fork=frame<161.?vec3(1.78,-.57,.44):vec3(-3.41,.81,-.51);
  float ion=0.;
+ // Low light passes between the two old vents. The cloud bank
+ // cuts across it as scoria overtakes the upper valley.
+ float opening=smoothstep(3.,55.,frame)*(1.-smoothstep(113.,145.,frame));
+ opening+=.26*smoothstep(192.,251.,frame)*(1.-smoothstep(288.,353.,frame));
  float tr=1.,light=0.,heat=0.;
  // Midpoint samples avoid stippling across the fast, hot wake.
  float span=stop/float(STEPS);
@@ -429,6 +443,14 @@ void main(){
    float sheetLoad=.36*peeled*smoothstep(.42,.77,.49*n+.31*tuft+.20*m);
    float eddy=.092*gust+.42*strata+.059*ground*wall+.28*wall*layer*cloud+sheetLoad;
    float air=fine+eddy+layer*(.064+.197*cloud)+.093*ceiling*cloud;
+   // Fines caught between the saddle and the bottom of the storm.
+   float slopeZ=max(0.,p.z);
+   float west=smoothstep(3.,9.,p.z)*(1.-smoothstep(.4,3.4,p.x))*
+       smoothstep(-5.3,-2.2,p.x+.24*p.z);
+   float slot=-p.y-.083*slopeZ-.31*(tuft-.48);
+   float shaft=west*smoothstep(-.53,1.08,slot)*(1.-smoothstep(2.51,4.13,slot));
+   float veil=shaft*(.76+.24*opening);
+   air*=1.-.799*veil;
    // The cone screens the low sun. Project its broad shoulder
    // downwind and soften the shadow as ash blows across the face.
    vec3 offset=p-vec3(5.845,-2.77,10.6);
@@ -456,6 +478,10 @@ void main(){
    float lip=smoothstep(.24,.68,cloud)*(1.-smoothstep(.69,.92,cloud))*clear;
    bounce*=mix(0.54,1.04,smoothstep(1.1,5.3,-p.y))*shelter;
    bounce+=.29*lip*layer*phase+.15*lifted*clear;
+   // Light catches the bank from behind the western peak.
+   float trough=west*exp(-1.13*abs(slot-.47-.23*(m-.5)));
+   bounce+=.172*shaft*(.12+opening)*(.39+1.31*clear);
+   bounce+=.48*trough*(.32+opening)*(.6+.75*clear);
    light+=lost*min(1.,bounce)*(1.-0.82*shadow);
    heat+=lost*crater*(.39+2.97*pulse)*(1.-0.87*shadow);
    if(arc>.016){
@@ -485,7 +511,7 @@ void main(){
      // Stop the bright exhaust at the crust rather than adding the
      // same billow on top of the shadowed leading face of the clast.
      float exposed=smoothstep(-.21,.024,stop-hit);
-     float glow=i<2?.083:.264*(.08+.92*exposed);
+     float glow=i<2?.119:.264*(.08+.92*exposed);
      if(i==2){
        // A backlit object also screens the incandescent cloud behind it.
        float rim=(1.-smoothstep(.132,.245,separation))*(1.-exposed);

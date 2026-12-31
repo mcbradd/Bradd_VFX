@@ -400,7 +400,7 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float fold=.63*swell+.37*raft;
    float bend=smoothstep(2.49,3.2,q.y)*(1.-smoothstep(3.68,4.3,q.y));
    float fan=smoothstep(4.14,4.88,q.y)*(1.-smoothstep(6.06,7.3,q.y));
-   float crossFlow=v+.038*seam+.011*grit+.04*(fold-.5)+.014*(strands-.5)-.035*bend;
+   float crossFlow=v+.036*seam+.007*grit+.033*(fold-.5)+.012*(strands-.5)-.035*bend;
    float edge=width+.019*bend+.042*fan-abs(crossFlow);
    float band=smoothstep(-.034,.037,edge);
    float side=exp(-abs(edge)*7.6);
@@ -408,11 +408,11 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float skin=smoothstep(.39,.51,plate)*(1.-smoothstep(.58,.74,plate));
    float split=exp(-abs(plate-.51)*19.);
    float crease=exp(-abs(.71*strands+.29*raft-.5+.09*grit)*24.);
-   float lip=exp(-abs(edge)*36.)*(.22+.92*smoothstep(.23,.7,raft+.22*rough));
-   float vein=exp(-abs(edge-.077-.093*(swell-.5))*30.);
-   float spine=exp(-abs(crossFlow+.116*(swell-.5)+.075*seam)*23.);
+   float lip=exp(-abs(edge)*48.)*(.45+.71*smoothstep(.23,.7,raft+.22*rough));
+   float vein=exp(-abs(edge-.075-.077*(swell-.5))*42.);
+   float spine=exp(-abs(crossFlow+.101*(swell-.5)+.069*seam)*35.);
    float hot=band*(.054+.26*split+.27*crease+.25*spine+.36*vein)*(1.-.84*skin);
-   hot+=band*.42*smoothstep(.57,.74,plate)*(1.-.84*skin);
+   hot+=band*.29*smoothstep(.57,.74,plate)*(1.-.84*skin);
    hot+=.58*lip;
    float smoothEdge=width-abs(v+.028*seam+.018*grit+.046*(swell-.5));
    hot+=.21*exp(-abs(smoothEdge)*25.)*(.23+.85*raft);
@@ -424,7 +424,13 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    float reserve=smoothstep(.16,.55,throat+.4*raft-.24);
    hot+=.58*fork*reserve*(.21+1.17*detail);
    hot+=.11*crease*exp(-abs(edge+.07)*7.);
-   hot*=.51+.81*detail+.36*rough;
+   // An unbroken meniscus catches the light beside the moving rafts.
+   // The trailing filament peels off where the inner stream accelerates.
+   float seamDistance=edge-.031-.048*(swell-.5);
+   float filament=exp(-abs(seamDistance)*67.);
+   float stretch=exp(-abs(crossFlow+.045*seam+.089*(swell-.5))*57.);
+   hot+=.19*(filament+.8*stretch)*(.65+.81*raft);
+   hot*=.71+.42*detail+.36*rough;
    hot=mix(hot,.16*band+.09*side,filterWidth*.27);
    hot*=1.-.26*smoothstep(.19,.38,width)*(1.-smoothstep(3.,4.6,q.y));
    return vec2(max(0.,hot),side);
@@ -743,10 +749,12 @@ void main(){
    c+=vec3(.96,.128,.017)*side*(.072+.13*rim+.085*shadow)*(.44+energy);
    // The outside of the bend splits around a low mound. The
    // slower inner runnel curls back into the wake of the mound.
+   float ripples=.5;
    if(part==0 && edgeBlend>0.){
      float crossBed=offset.x;
      float slide=q.y+frame*.014*flow;
      float ripple=fieldAt(vec3(crossBed*13.,slide*5.,18.));
+     ripples=ripple;
      float low=smoothstep(1.98,2.53,q.y)*(1.-smoothstep(4.44,5.72,q.y));
      float drift=.127*seam+.034*grit+.087*(ripple-.5);
      float shock=abs(crossBed+drift)-banks.y;
@@ -848,9 +856,55 @@ void main(){
    float shoulder=exp(-abs(offset.x-.147+.097*seam+.032*grit)*26.);
    hot+=mask*edgeBlend*.28*tail*shoulder*(.39+.72*rough);
    hot*=1.-.18*smoothstep(.87,1.31,hot);
+   // The surface moves in sheets. Fine, continuous threads remain
+   // visible through the wrinkled skin between larger breaks.
+   if(part==0 && edgeBlend>0.){
+     float track=abs(offset.x+.045*seam+.057*(ripples-.5))-banks.y;
+     float streak=exp(-abs(track-.037)*54.);
+     float wake=exp(-abs(track+.035+.051*(ripples-.5))*51.);
+     float reach=smoothstep(1.94,2.74,q.y)*(1.-smoothstep(6.34,8.58,q.y));
+     float smoothBed=reach*mask*edgeBlend;
+     hot*=1.-smoothBed*(1.-.72*ash)*.29;
+     float flood=exp(-abs(track-.083)*8.5);
+     float gutter=exp(-abs(track-.219-.052*seam-.091*(ripples-.5))*41.);
+     float fan=smoothstep(2.34,2.9,q.y)*(1.-smoothstep(4.1,4.7,q.y));
+     float surge=.62+.52*smoothstep(52.,99.,frame);
+     hot+=smoothBed*(.043+.048*fan)*flood*surge;
+     hot+=smoothBed*surge*(.25*gutter)*(.43+.59*rough);
+     hot+=smoothBed*(.29+.29*rough)*(.86*streak+wake)*(.43+.54*ash);
+     // Gaps in the cooler skin open along the flow, with long
+     // incandescent edges threading between the dark plates.
+     float skim=.49*rough+.3*detail+.21*ripples;
+     float thread=exp(-abs(skim-.46+.071*seam)*22.);
+     float crust=smoothstep(.24,.69,skim+.29*ripples-.17);
+     hot*=1.-smoothBed*(.17*crust+.057)*(1.-.4*filterWidth);
+     hot+=smoothBed*(.115+.24*ash)*thread*(.41+.56*rough)*exp(-abs(track)*4.);
+     float filament=exp(-abs(track-.06-.37*(ripples-.5))*61.);
+     hot+=smoothBed*(.23+.17*ash)*filament*(.43+.74*skim);
+     float embankment=exp(-abs(track-.283-.108*seam-.051*(ripples-.5))*27.);
+     hot+=smoothBed*(.19*embankment+.035*flood)*(.41+.81*rough);
+     c+=smoothBed*vec3(.105,.018,.004)*exp(-abs(track)*3.7)*(.41+.51*rough);
+   }
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
    vec3 core=vec3(2.56,.47,.021)*hot+vec3(.51,.81,.19)*flash;
-   c+=min(core,vec3(1.46,.58,.145)+vec3(.31,.118,.13)*smoothstep(.7,1.3,hot));
+   vec3 radiance=min(core,vec3(1.46,.58,.145)+vec3(.31,.118,.13)*smoothstep(.7,1.3,hot));
+   if(part==0 && edgeBlend>0.){
+     // Keep yellow confined to the hottest crests. The cooler
+     // orange around each thread still lights the adjacent crust.
+     float reach=smoothstep(1.94,2.74,q.y)*(1.-smoothstep(8.6,10.7,q.y));
+     float streakHeat=smoothstep(.4,.93,hot);
+     radiance*=mix(vec3(1.),vec3(1.08,.66,.79),reach*edgeBlend);
+     radiance+=reach*edgeBlend*streakHeat*vec3(.21,.262,.082);
+   }
+   c+=radiance;
+   if(part==3){
+     // A low red reflection under the ledge catches the scalloped
+     // side of the cold clinker where it touches the flow.
+     float facing=smoothstep(-.55,.05,stone.y);
+     float pool=exp(-1.9*river)*smoothstep(1.75,2.9,q.y)*(1.-smoothstep(6.6,9.7,q.y));
+     float seamLight=exp(-abs(.32*stone.y+.48*rough+.33*grit+.22*chip-.41)*33.);
+     c+=pool*facing*vec3(.72,.138,.036)*(.14+.84*seamLight)*(.37+.64*rough);
+   }
    float sparkle=smoothstep(.63,.78,detail+.24*grit)*smoothstep(.49,.65,chip);
    c+=vec3(.27,.078,.018)*sparkle*(.15+.67*bankFacing)*bounce;
    c+=vec3(.47,.23,.11)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;

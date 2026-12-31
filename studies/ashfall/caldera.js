@@ -40,10 +40,10 @@ void main(){
   // Three overlapping ridges descend into the western valley. The
   // front spur runs obliquely towards the lab, with two more distant
   // peaks standing behind its shoulder.
-  float west=smoothstep(.877,.944,dir.y)*(1.-smoothstep(-.065,.112,dir.x));
-  float spur=3.57-.534*abs(xz.x+6.04)-.51*abs(xz.y-19.4-.35*(xz.x+6.04));
-  float shoulder=3.08-.35*abs(xz.x+6.8)-.6*abs(xz.y-14.+.35*(xz.x+6.8));
-  float twin=max(2.78-.45*abs(xz.x+4.86),2.88-.44*abs(xz.x+2.52));
+  float west=smoothstep(.877,.944,dir.y)*(1.-smoothstep(.01,.132,dir.x));
+  float spur=4.49-.682*abs(xz.x+6.04)-.51*abs(xz.y-19.4-.35*(xz.x+6.04));
+  float shoulder=3.16-.412*abs(xz.x+6.8)-.6*abs(xz.y-14.+.35*(xz.x+6.8));
+  float twin=max(3.56-.47*abs(xz.x+4.86),3.84-.501*abs(xz.x+1.62));
   float back=twin-.56*abs(xz.y-27.+.6*xz.x);
   float scree=ridge(vec3(xz*vec2(6.6,1.8),6.));
   // Subsidence left two offset rims in the west. Their surviving
@@ -57,9 +57,9 @@ void main(){
   float inner=1.-smoothstep(.04,1.02,abs(strata-3.08));
   float crown=1.18+.49*smoothstep(.16,.81,radial.y)-.91*smoothstep(.45,.92,radial.x);
   float cut=smoothstep(.64,.94,radial.x)*smoothstep(-.42,.12,radial.y);
-  float rim=1.54+scarp*crown+inner*(.99-.57*cut);
-  float spire=4.49-.78*abs(xz.x+5.84)-.91*abs(xz.y-24.3+.31*xz.x);
-  float plug=3.37-1.25*abs(xz.x+3.75)-.79*abs(xz.y-19.55);
+  float rim=1.28+scarp*crown+inner*(.99-.57*cut);
+  float spire=4.18-.754*abs(xz.x+6.52)-.91*abs(xz.y-24.3+.31*xz.x);
+  float plug=2.45-1.25*abs(xz.x+3.75)-.79*abs(xz.y-19.55);
   float relief=max(max(spur,shoulder),back);
   relief=max(relief-.46*inner,max(max(plug,spire),rim));
   relief+=.35*rough+.107*scree+.55*gully;
@@ -250,6 +250,9 @@ vec3 clouds(vec3 dir){
  c*=1.-vec3(.26,.106,.027)*highBank*veilDepth;
  float lowGap=exp(-abs(dir.y+.178+.011*(veil-.5))*29.);
  c+=vec3(.154,.113,.052)*lowGap*shoulder*screen;
+ float band=smoothstep(.86,.983,dir.z)*(1.-smoothstep(.01,.21,dir.x));
+ float dusk=exp(-abs(dir.y+.093+.017*(veil-.52))*18.);
+ c+=vec3(.8,.439,.257)*dusk*band*(.51+layers)*.72;
  return c;
 }
 void main(){
@@ -287,13 +290,13 @@ void main(){
     float side=angle+.961-.045*sin(r*2.24)-.058*bend;
     float fork=channel+.03+.035*smoothstep(1.7,2.33,r)-.05*ripples;
     float split=channel-.016-.052*smoothstep(1.62,2.29,r)+.015*sin(6.2*r);
-    float runout=smoothstep(128.+r*10.,139.+r*13.,frame)*(1.-smoothstep(2.55,3.39,r));
+    float runout=smoothstep(128.+r*9.56,139.+r*12.5,frame)*(1.-smoothstep(2.64,3.46,r));
     float current=fbm(vec3(angle*15.,r*5.-t*flow*3.,2.));
     float crust=fbm(vec3(angle*61.,r*14.-t*flow*4.5,7.));
     float w=(.031+.032*current)*mix(1.,.28,smoothstep(1.25,2.12,r));
     float branch=angle+.23+.064*sin(2.58*r)-.051*bend-.06*ripples;
     float lobe=smoothstep(1.46,2.4,r)*(.58+.61*crust);
-    float stream=exp(-abs(channel)/(.9*w))+.93*exp(-abs(fork)/(.56*w));
+    float stream=exp(-abs(channel)/(1.05*w))+.93*exp(-abs(fork)/(.56*w));
     stream+=.91*exp(-abs(split)/(.57*w))*smoothstep(1.32,1.89,r);
     float drip=channel+.129-.045*sin(4.7*r)+.071*bend-.08*ripples;
     stream+=.49*exp(-abs(drip)/(.29*w))*smoothstep(1.3,1.7,r)*smoothstep(.32,.61,crust);
@@ -308,12 +311,25 @@ void main(){
     stream+=sheet*(.13+.52*pulse+.24*bankRun+.9*smoothstep(.4,.67,crust+1.16*ripples));
     float spill=max(exp(-abs(side+.015)/.072),exp(-abs(channel-.51)/.085));
     stream+=spill*(.24+.43*pulse)*smoothstep(.41,.74,crust+ripples);
+    // A hotter filament spills through each of the two outer
+    // notches. Old crust splits first at the shear line as a surge
+    // widens the channel and carries glowing plates down the flank.
+    float lag=frame-10.2*r;
+    float flood=smoothstep(126.,146.,lag)*(1.-smoothstep(174.,265.,lag));
+    float spillWest=side+.041+.037*sin(r*3.2+.2*current)+.06*ripples;
+    float spillEast=channel-.491+.035*ripples-.028*bend;
+    float dist=min(abs(spillWest),abs(spillEast));
+    float vein=(.013+.029*current)*mix(1.,.32,smoothstep(1.1,2.75,r));
+    float activeFlow=exp(-dist/(vein*(.83+.62*flood)));
+    float crustSplit=smoothstep(.14,.7,crust+.64*ripples+.26*current);
+    float front=smoothstep(1.04,1.43,r)*(1.-smoothstep(1.97,2.92,r));
+    stream+=.73*activeFlow*(.28+.34*flood+.64*crustSplit)*(.31+.69*front);
     // Filaments break into hot clinkers as the branches rejoin.
     stream+=.22*exp(-abs(channel+.04)/(.082+.062*crust))*smoothstep(1.55,2.49,r)
             *smoothstep(.27,.68,crust+.62*ripples);
     // The cooling surface loses its yellow core first. Overlapping
     // branches share the same discharge at the lip.
-    float cooling=1.-.247*smoothstep(171.,246.,frame)-.16*smoothstep(1.65,2.38,r);
+    float cooling=1.-.18*smoothstep(171.,246.,frame)-.128*smoothstep(1.65,2.38,r);
     // Long, curled filaments wind around darkening patches. The
     // unloading crest sends a second pulse down the existing runnels.
     float fold=angle*154.+current*1.9+crust*.69+ripples*.37;
@@ -322,6 +338,7 @@ void main(){
     float surge=exp(-abs(frame-342.-r*6.)*.073)*smoothstep(331.,343.,frame);
     float fire=.29+.52*current+.61*crust+.6*filament-.47*skin;
     float flowHeat=fire*runout*min(1.08,stream)*(.5+energy)*cooling*(1.+.66*surge);
+    flowHeat*=1.+.042*smoothstep(1.19,1.63,r);
     float collar=smoothstep(1.,1.36,r)*(1.-smoothstep(1.83,2.66,r));
     flowHeat*=1.+.025*collar-.055*smoothstep(2.,2.9,r)-.116*smoothstep(310.,332.,frame);
     float flare=max(exp(-abs(frame-124.)*.054),exp(-abs(frame-343.)*.061)*smoothstep(330.,341.,frame));
@@ -363,7 +380,9 @@ void main(){
     c+=vec3(.29,.08,.012)*exp(-max(0.,r-.7)*3.)*smoothstep(134.,202.,frame);
     float spillLight=exp(-abs(channel)/.14)+.58*exp(-abs(side)/.12)+.72*exp(-abs(channel-.52)/.16);
     c+=vec3(.27,.08,.014)*spillLight*runout*(.2+.81*flutes);
-    c+=vec3(1.8,.45,.071)*flowHeat+vec3(.47,.64,.22)*flowHeat*flowHeat;
+    float bankHeat=exp(-dist*9.4)*runout*(.38+.62*crustSplit);
+    c+=vec3(.26,.084,.02)*bankHeat*(.56+flood);
+    c+=vec3(1.74,.436,.091)*flowHeat+vec3(.47,.64,.22)*flowHeat*flowHeat;
     float crack=abs(fissure+.037*(ripples-.5));
     float embers=exp(-crack*72.)*smoothstep(.46,.69,chips+.19*grain);
     c+=vec3(.46,.12,.018)*embers*(.035+spillLight*runout+.43*flare);
@@ -444,7 +463,7 @@ void main(){
     // The two far summits share a lighter veil of ash. Sharp ribs pick
     // up grazing sunlight along the darker intervening spur.
     vec2 dir=normalize(p.xz);
-    float west=smoothstep(.88,.95,dir.y)*(1.-smoothstep(-.07,.06,dir.x));
+    float west=smoothstep(.88,.95,dir.y)*(1.-smoothstep(.014,.112,dir.x));
     float bank=smoothstep(16.,27.,p.z);
     vec2 old=p.xz-vec2(-5.8,20.6);
     float distanceOld=length(old);
@@ -472,6 +491,13 @@ void main(){
     float lip=exp(-.73*abs(p.y+2.4))*(.76+.53*key);
     rock+=vec3(.35,.179,.087)*valleySun*(.59+lip)*0.84;
     rock*=.57+.22*cliff+.2*face;
+    // Forward light washes out the far peaks first. Keep the nearer
+    // wall cool and catch its upwind edges as the next layer drifts by.
+    float ridgeFog=smoothstep(13.,28.,p.z);
+    float rimFog=smoothstep(1.65,2.8,-p.y);
+    rock+=vec3(.26,.194,.172)*.41*(.45+ridgeFog)*(.72+.28*key)*(.51+.38*rimFog);
+    // Keep diffuse ridges below the emission shoulder of the lens.
+    rock=rock/(1.+1.19*max(0.,rock.r-.33));
     c=mix(c,rock,west);
   }
   if(mode==2)c*=min(1.,.04+hot*1.34);

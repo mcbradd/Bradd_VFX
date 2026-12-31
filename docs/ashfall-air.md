@@ -36,15 +36,19 @@ Draw the flakes after the atmosphere and compare each fragment with opaque depth
 
 Light the powder separately from its density. The slope beneath the vent screens the low sun. Approximate its shadow with the height of the radial shoulder projected along the light direction. Use the same tuft noise as the drifting dust to feather the shadow edge. This changes the incident light and the local glow without changing the baked wind or the extinction coefficient. The near layer sits in the shadow of the ridge. The edges facing the vent catch the light while deeper folds absorb it. Screen the hot exhaust with the leading face of the stone using the distance along the camera ray. The [gas columns](../studies/ashfall/plumes.js) carry separate estimates for the length of the foreground path. Recheck the applied values whenever the coverage or lighting of the plumes changes.
 
+The [west saddle](ashfall-horizon.md) is a local break in the storm. Height above the tilted gap controls the air density. Backlight falls on the lower bank, and the drifting tuft field breaks up its upper edge. The valley and boot-scale wind grids stay unchanged.
+
+At frame 203 the hard shard throws a finite amount of dust off the floor. The puffs gain radius as the air carries them downwind. Multiply their optical weight by the square of the ratio of initial to current radius. This compensates for the increase in projected area. The initial weight and launch velocities are art directed. Watch the passing veil against both lava pools at 208, 223 and 228.
+
 The [visibility probe](../tools/ashfall/ash/visibility.py) captures 14 frames at 1280 × 704. It reads the median fractional loss of the underlying image along the view ray, before highlights and additional foreground flakes. The applied column includes the adjustment for translucent plumes. Different depths cross different parts of the storm. These are authored optical values, not measurements of actual volcanic dust.
 
 | Camera depth | Previous 05b9b76 | Storm field | Applied | Storm field with touch layout | Applied with touch layout |
 |---|---:|---:|---:|---:|---:|
-| 0–4 m | 3.14% | 19.61% | 19.61% | 19.61% | 19.61% |
-| 4–8 m | 20.00% | 42.35% | 42.35% | 42.35% | 42.35% |
-| 8–12 m | 18.04% | 45.49% | 45.10% | 45.10% | 45.10% |
-| 12–18 m | 17.65% | 74.12% | 65.49% | 73.73% | 65.88% |
-| Beyond 18 m | 19.61% | 99.61% | 64.31% | 99.61% | 64.31% |
+| 0–4 m | 3.14% | 19.22% | 19.22% | 19.22% | 19.22% |
+| 4–8 m | 20.00% | 44.71% | 44.71% | 44.71% | 44.71% |
+| 8–12 m | 18.04% | 43.53% | 43.14% | 43.53% | 43.14% |
+| 12–18 m | 17.65% | 69.41% | 61.57% | 69.41% | 61.96% |
+| Beyond 18 m | 19.61% | 99.22% | 62.35% | 99.22% | 62.75% |
 
 The lower camera changes the set of visible rays during the landing. Read these medians as a summary of the current framing.
 

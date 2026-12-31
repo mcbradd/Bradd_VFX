@@ -1,4 +1,4 @@
-import {flankVent} from './caldera.js?v=64514'
+import {flankVent} from './caldera.js?v=64518'
 import {ventPoint} from './flight-world.js?v=64508'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
@@ -133,6 +133,7 @@ void main(){
      // while cooling, then receives a separate short pulse.
      vec3 w=vec3(q.x-.162*height,height,q.z);
      w+=warp*.42;
+     w.x+=.058*rise-.041*dispersal;
      // The central updraft turns outwards under the inversion. Entrained
      // air rolls down the outside of each shoulder, stretching the fine
      // filaments as they move around the sides of the column.
@@ -167,7 +168,7 @@ void main(){
      float pocket=smoothstep(283.,328.,frame)*(1.-smoothstep(336.,352.,frame));
      float ring=.42*ventRush+.43*front+.45*pocket-length(curlPos*vec3(1.13,1.08,.88));
      bowl=max(bowl,ring);
-     bowl=max(bowl,.14+.43*surge-bank);
+     bowl=max(bowl,.14+.378*surge-bank);
      float drift=-.152+loft*.07+dispersal*.09;
      // A stem column mushrooms under the inversion layer. The upper
      // lobe rises through the first burst and detaches in the crosswind.
@@ -178,7 +179,7 @@ void main(){
      crown.x+=.069*sin(crown.y*4.+t*.87);
      crown.y+=.042*sin(crown.x*3.-t*.82);
      float pillar=.47+.14*dispersal-length(crown*vec3(.94,1.09,1.15));
-     float ear=.46+.119*dispersal-length((crown-vec3(1.065+.035*dispersal,.18*dispersal-.17,-.11))*vec3(.94,1.02,1.03));
+     float ear=.46+.119*dispersal-length((crown-vec3(1.035+.035*dispersal,.18*dispersal-.15,-.11))*vec3(.94,1.02,1.03));
      float curl=.23+.123*loft-.247*dispersal;
      float wisp=curl-length((crown-vec3(.53,.89,.35))*vec3(.69,1.28,1.02));
      float fold=.54*dispersal-length((crown-vec3(.6,-.17,-.42))*vec3(.77,1.05,1.12));
@@ -211,13 +212,21 @@ void main(){
      float taper=1.-smoothstep(2.65,3.3,height);
      shape*=smoothstep(-.34,.07,height-.127*length(w.xz)+.089*warp.y);
      taper*=1.-smoothstep(1.55,2.3,length(w.xz));
-     if(taper<=0. || (shape<=0. && (crown.y<.18 || entrain<=0.)))continue;
+     // Backlit fines spill around the far side of the column.
+     vec3 hazePos=w-vec3(.96,1.31,.70);
+     float haze=1.-smoothstep(.71,2.01,length(hazePos*vec3(.65,.94,1.18)));
+     haze*=smoothstep(.12,.82,w.z)*smoothstep(.09,.53,height)*(1.-smoothstep(1.08,2.09,height));
+     haze*=(.43+.57*f)*smoothstep(-.98,.88,w.x+.34*warp.y);
+     if(taper<=0. || (shape<=0. && haze<=0. && (crown.y<.18 || entrain<=0.)))continue;
      float density=shape*6.84*(1.-.63*swell*smoothstep(.44,.79,crown.y));
      // Fines escape through the top of the rising cap. They remain
      // suspended above the dense layer as the hot ash curls below.
      vec3 driftUV=crown-vec3(.24,.68,.11);
      float veil=1.-smoothstep(.38,1.44,length(driftUV*vec3(1.03,.91,1.23)));
      density+=veil*entrain*(.32+.53*f)*smoothstep(.18,.7,crown.y)*(.42+.58*detail);
+     float fines=haze*onset*(.66+.43*entrain);
+     density+=fines;
+     float scatter=fines/max(.0001,density);
      density*=stepT*taper;
      if(density<=0.)continue;
      float roll=n(w*3.4+warp+vec3(0.,-.57*t,1.));
@@ -259,6 +268,15 @@ void main(){
      ash+=vec3(1.42,.48,.064)*pressure*heat*(.33+.89*detail)*(.60+.85*shade);
      ash+=vec3(.64,.19,.022)*exp(-max(height+.09*warp.y,0.)*3.21)*(.47+.53*detail)*smoothstep(-.33,.08,height-.09*warp.y);
      ash+=vec3(.17,.071,.031)*shade*smoothstep(.55,1.18,height)*(.48+.61*edge);
+     // Catch the low firelight on the curled underside, keeping
+     // the interior of the rolling crown in shadow.
+     float crownShade=smoothstep(.62,1.05,height)*smoothstep(183.,220.,frame);
+     ash*=1.-.15*crownShade*(1.-.64*shade);
+     float capLight=smoothstep(.21,1.05,w.x)*smoothstep(.58,1.15,height);
+     ash+=vec3(.09,.055,.032)*capLight*shade*(.33+.57*detail);
+     float glow=exp(-2.55*length((w-vec3(.03,-.18,0.))*vec3(1.03,1.,1.1)));
+     ash+=vec3(.42,.15,.037)*glow*(.44+.86*detail);
+     ash=mix(ash,vec3(2.13,1.17,.56)*(.66+.34*detail),scatter);
      if(view()==2)ash*=.06+fire;
      sum+=tr*a*ash;
      tr*=1.-a;

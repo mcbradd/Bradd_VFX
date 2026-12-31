@@ -10,7 +10,7 @@ All frames start at zero at 24 fps. The joke depends on the instant failure of t
 | 181–186 | The hot face spreads along the pane, tears and sheds material while glass bursts outward | A round silhouette surviving the hit or lava floating over the hole |
 | 187–202 | Ten jagged pieces spin apart as the larger lobe slides off the lower lip | A second ball, a stationary glow or strands that follow the camera |
 | 203–220 | The largest fragment skids, ash rises and the larger mass spreads over the ground | Drops vanishing above the apron or an impact obscured by the camera |
-| 221–330 | The small mass reaches the apron at 223. Hold through 235 before returning to the seal | A glowing trail that resets during the hold |
+| 221–330 | The small mass reaches the apron at 223. Start the return at 228 and settle by 243 | A glowing trail that resets during the hold |
 
 ## Flight and fire
 
@@ -39,7 +39,7 @@ The [melt pass](../studies/ashfall/melt.js) makes a short impact fan and fine sp
 | 73 mm | 1.00 | 194.83 | 208.09 | 1.60 s |
 | 39 mm | 0.15 | 206.58 | 222.59 | 0.86 s |
 
-In the [motion model](../studies/ashfall/runoff.js), weight scales with the cube of radius and pinning force with the contact perimeter. Integrate a linear drag law to the lip, 584 mm below the strike. The heavier load slides faster and leaves with greater momentum. Both then accelerate at 2.7 m/s². The smaller mass loses more heat per unit volume. The loss rates, pinning coefficient and launch speeds are art direction. The deforming shell approximates spreading without solving conservation of volume or phase change. The camera pulls back from 188 through 205. Hold the lab, the entire suit and the apron together, with the eye about 2.25 m above the lab datum and 5.14 m back. Drift sideways while the lighter load hangs on. Begin to lift the framing at 228. Rejoin the original camera by 245. On a free orbit terrain can still occlude either pool.
+In the [motion model](../studies/ashfall/runoff.js), weight scales with the cube of radius and pinning force with the contact perimeter. Integrate a linear drag law to the lip, 584 mm below the strike. The heavier load slides faster and leaves with greater momentum. Both then accelerate at 2.7 m/s². The smaller mass loses more heat per unit volume. The loss rates, pinning coefficient and launch speeds are art direction. The deforming shell approximates spreading without solving conservation of volume or phase change. The camera pulls back from 188 through 205. Hold the lab, the entire suit and the apron together, with the eye about 1.52 m above the lab datum and 5.05 m back. Drift sideways while the lighter load hangs on. Begin to lift the framing at 228. Rejoin the original camera by 243. The lower eye keeps the erupting cone behind the astronaut during the landings. On a free orbit terrain can still occlude either pool.
 
 If a landing moves, update its support using landingY in apron.mjs and regenerate the two height grids with seat-runoff.mjs. Rebuild the local wind and check the camera sweep.
 
@@ -51,11 +51,11 @@ Use the private 1280 × 704 PNG sequences. Run the [profile](../tools/ashfall/im
 python tools/ashfall/impact_profile.py $frames $captures > "$review/approach.json"
 ~~~
 
-At frames 120–180, locate the bright tip independently in each image, then divide the distance between centroids by the apparent stone diameter from the original flight measurements. This reports the position of the luminous gas. The projected stone size is approximate. The test fails for a missing tip or a mean offset of at least 8% of that diameter. A reference self-comparison gave zero error. Relative to 179c063, the mean fell from 18.83% to 6.074%. The largest error is 47.33% at 159. The threshold applies to the mean. Inspect the turnover near the crest and the final five exposures in motion.
+At frames 120–180, locate the bright tip independently in each image, then divide the distance between centroids by the apparent stone diameter from the original flight measurements. This reports the position of the luminous gas. The projected stone size is approximate. The test fails for a missing tip or a mean offset of at least 8% of that diameter. A reference self-comparison gave zero error. Relative to 179c063, the mean fell from 18.83% to 6.072%. The largest error is 47.33% at 159. The threshold applies to the mean. Inspect the turnover near the crest and the final five exposures in motion.
 
-The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 50 pixels against 51 in the guide. At 182 it found 90 against 96. Both meet the 24-pixel threshold and the first two-frame flash starts at 181. The return is shorter than in the guide. At 183 the probe found zero against 89. At 198 it counted 27 in both frames. Inspect that later return visually since the falling debris can cross the same box. Keep the ten angular ricochets separate from the liquid sheet.
+The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 50 pixels against 51 in the guide. At 182 it found 90 against 96. Both meet the 24-pixel threshold and the first two-frame flash starts at 181. The return is shorter than in the guide. At 183 the probe found zero against 89. At 198 it counted zero against 27. The landing shot has already moved the sill above the measurement box. Keep the ten angular ricochets separate from the liquid sheet.
 
-In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Tune the flame spread after any change to the shell thickness or shutter. Mean bright tip area error is 7.20%, up from 6.06% in b6a0fdc.
+In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Tune the flame spread after any change to the shell thickness or shutter. Mean bright tip area error is 7.24%, up from 6.06% in b6a0fdc.
 
 ### Visibility of both deposits
 
@@ -69,9 +69,9 @@ At 1280 × 704 both deposits stayed fully inside the picture at all 28 exposures
 
 | Frame | Large centre in pixels | Large changed pixels above 1 | Small centre in pixels | Small changed pixels above 1 |
 |---|---:|---:|---:|---:|
-| 208 | 426.7, 552.1 | 1,573 | 273.2, 348.0 | 838 |
-| 223 | 444.7, 564.3 | 2,407 | 332.6, 574.4 | 533 |
-| 232 | 448.0, 624.1 | 2,795 | 333.8, 642.7 | 685 |
+| 208 | 388.6, 573.0 | 1,778 | 229.1, 328.2 | 881 |
+| 223 | 408.7, 589.7 | 2,117 | 282.0, 586.8 | 583 |
+| 232 | 412.6, 659.7 | 2,396 | 282.2, 668.2 | 587 |
 
 ## Regression checks
 

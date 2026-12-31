@@ -125,7 +125,7 @@ export function stageSpace(s,p){
   for(let i=0;i<3;i++)s.anchor[i]+=move[i]
   // Start backing away after the basalt separates. Return to the
   // broken pane as the astronaut turns to inspect the damage.
-  const landing=smooth(188,205,s.frame)*(1-smooth(228,245,s.frame))
+  const landing=smooth(188,205,s.frame)*(1-smooth(228,243,s.frame))
   const hold=smooth(170,181,s.frame)*(1-smooth(185,193,s.frame))
   s.anchor[0]+=.009*hold
   s.anchor[1]+=.014*hold
@@ -181,17 +181,17 @@ export function stageSpace(s,p){
   s.focus=focus
   s.distance=distance
   if(landing>0){
-    // Dolly back just above the helmet to include both
+    // Lower the eye as the camera pulls back to include both
     // touchdowns below the glass, with a slow sideways drift while
     // the smaller mass hangs on. Both ramps end at zero speed.
     const t=landing*(1-k)
     const drift=smooth(197,234,f)-.5
-    const turn=-0.033,angle=0.332
+    const turn=0.021,angle=0.168
     const range=4.12,depth=range*Math.cos(angle)
     // Express the desired eye in the same lab coordinates as the
     // lab window, then blend out the move as the viewer takes control.
-    const eyeX=-0.148-.044*drift,height=2.25-.076*drift
-    const back=5.14+.109*drift
+    const eyeX=0.14-.044*drift,height=1.52-.076*drift
+    const back=5.05+.109*drift
     s.anchor[0]=mix(s.anchor[0],focus[0]+Math.sin(turn)*depth-eyeX,t)
     s.anchor[1]=mix(s.anchor[1],focus[1]-Math.sin(angle)*range+height,t)
     s.anchor[2]=mix(s.anchor[2],focus[2]-depth+back,t)
