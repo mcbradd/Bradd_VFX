@@ -429,7 +429,15 @@ void main(){
    float sheetLoad=.36*peeled*smoothstep(.42,.77,.49*n+.31*tuft+.20*m);
    float eddy=.092*gust+.42*strata+.059*ground*wall+.28*wall*layer*cloud+sheetLoad;
    float air=fine+eddy+layer*(.064+.197*cloud)+.093*ceiling*cloud;
-   float crater=exp(-.45*length(p-vec3(5.845,-3.12,10.6)));
+   // The cone screens the low sun. Project its broad shoulder
+   // downwind and soften the shadow as ash blows across the face.
+   vec3 offset=p-vec3(5.845,-2.77,10.6);
+   float leeDist=dot(offset.xz,vec2(-.45,-.893));
+   float crosswind=abs(dot(offset.xz,vec2(.893,-.45)));
+   float ridge=.38*max(0.,crosswind-.63)+.067*max(0.,leeDist);
+   float shadow=smoothstep(-.27,.31,offset.y-ridge+.24*(tuft-.5))
+         *smoothstep(-.46,.62,leeDist)*(1.-smoothstep(6.,13.,leeDist));
+   float crater=exp(-.45*length(offset+vec3(0.,.35,0.)));
    float lost=tr*(1.-exp(-air*dt*strength));
    // Silver dust in shadow, copper forward scatter on a sunward lip.
    // Sample optical cover along the same fixed light direction.
@@ -448,8 +456,8 @@ void main(){
    float lip=smoothstep(.24,.68,cloud)*(1.-smoothstep(.69,.92,cloud))*clear;
    bounce*=mix(0.54,1.04,smoothstep(1.1,5.3,-p.y))*shelter;
    bounce+=.29*lip*layer*phase+.15*lifted*clear;
-   light+=lost*min(1.,bounce);
-   heat+=lost*crater*(.39+2.97*pulse);
+   light+=lost*min(1.,bounce)*(1.-0.82*shadow);
+   heat+=lost*crater*(.39+2.97*pulse)*(1.-0.87*shadow);
    if(arc>.016){
      vec3 delta=p-cell-fork*clamp(.14*strike,0.,1.);
      delta.y+=.41*(tuft-.5);

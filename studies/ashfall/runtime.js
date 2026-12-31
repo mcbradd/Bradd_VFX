@@ -58,7 +58,9 @@ vec3 runoffLight(vec3 base,vec3 p,vec3 n,vec3 reflection,float textureWeight){
    float shine=pow(max(0.,dot(reflection,direction)),8.);
    float contact=exp(-gap*2.4/radius);
    base*=1.-.37*contact*smoothstep(0.,.12,load.w);
-   float glow=load.w*exp(-8.*gap)*(.27*bounce+.13*shine);
+   // Diffuse return from the hot fold lights the lee side of
+   // nearby clinker, even where its normal is at grazing incidence.
+   float glow=load.w*exp(-8.6*gap)*(.44*bounce+.29*shine+.16);
    base+=vec3(.83,.21,.041)*glow*textureWeight;
  }
  return base;

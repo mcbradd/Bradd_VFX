@@ -85,9 +85,9 @@ void main(){
     vec3 radial=delta-path*u;
     float roll=n(radial*.16+vec3(.01,elapsed*.41,u*2.));
     float distance=length(radial)+2.5*(roll-.5);
-    float radius=mix(16.,10.,u);
+    float radius=mix(18.,11.,u);
     float heat=1.-smoothstep(radius*.45,radius*1.6,distance);
-    vec3 gas=mix(vec3(1.,.35,.018),vec3(1.,.985,.75),heat);
+    vec3 gas=mix(vec3(1.,.35,.018),vec3(1.22,1.13,.79),heat);
     color=vec4(gas,opacity*heat*smoothstep(.03,.68,face));
     return;
   }
@@ -144,6 +144,12 @@ void main(){
   float base=burst*(1.-smoothstep(.23,.81,rise));
   c=mix(c,vec3(1.,.97,.65),.35*base*smoothstep(.15,.79,body));
   alpha*=1.+.45*base*(1.-alpha);
+  // The second pressure wave briefly raises the temperature at
+  // the base of the fan. The trailing strands cool before the lip.
+  float pulse=smoothstep(331.,335.,frame)*(1.-smoothstep(338.,344.,frame));
+  float lip=smoothstep(.27,.88,body)*(.15+.85*melt);
+  c+=vec3(.31,.22,.086)*pulse*(.38+.62*lip);
+  alpha*=1.+.1*pulse*(1.-alpha);
   color=vec4(c,alpha);
 }
 `;
@@ -218,6 +224,7 @@ function populate(s,age,late) {
   const fall=late?0:Math.min(1,Math.max(0,(age-23)/32));
   const ignition=Math.min(1,age/2);
   const spread=width*(1-.52*fall)*(late?1:.83+.17*ignition);
+  const pressure=late ? Math.min(1,age/4)*Math.min(1,Math.max(0,(13-age)/6)) : 0;
   const core=hot*light;
 
   const jet=(base,z,slope,h,r,heat,alpha,type=4)=>{
@@ -239,11 +246,11 @@ function populate(s,age,late) {
     }
   }
   if (shine>0) {
-    add(fire,x,y-height*.34,0,spread*1.66+15,height*(late?.78:1.21)+19,40,0,
+    add(fire,x,y-height*.34,0,spread*(1.66+.12*pressure)+15,height*(late?.78:1.21)+19,40,0,
       [1.03*shine,.36*shine,.045*shine,2]);
-    add(fire,x,y-height*.19,1,spread*1.25+9,height*(late?.54:.86)+8,29,0,
+    add(fire,x,y-height*.19,1,spread*(1.25+.13*pressure)+9,height*(late?.54:.86)+8,29,0,
       [1.28*shine,.57*shine,.066*shine,2]);
-    add(fire,x,y-3,-1,spread*1.09,height*.5,21,0,
+    add(fire,x,y-3,-1,spread*(1.09+.19*pressure),height*.5,21,0,
       [shine,.58*shine,.12*shine,2]);
   }
   if (hot>.01) {
@@ -251,14 +258,14 @@ function populate(s,age,late) {
     add(fire,x,y-3,-7,spread*1.07,height*(.58-.37*fall),21,0,[flare,1,0,3]);
     add(fire,x,y-6,-9,spread*.89,height*(.39-.26*fall),16,0,[flare,1,0,3]);
     const vertical=late ? Math.max(.13,1.64-age/14) : Math.max(0,1.87-age/15);
-    const column=Math.min(20+age*13,height*(late?1.38:1.46));
+    const column=Math.min(20+age*13,height*(late?1.38+.08*pressure:1.46));
     const random=randomSeed(late?511:839);
     const fans=[];
     for (const side of [-1,1]) {
-      const h=height*(side===1?1.15:.99)*(1+Math.sin(age*.17+side)*.069)*(late?.97:1);
+      const h=height*(side===1?1.15:.99)*(1+Math.sin(age*.17+side)*.069)*(late?.97+.08*pressure:1);
       const launch=width*((late?.09:.22)+.66*fall);
       const slope=side*(width*(late?1.02:1.06)-launch)/h+sway;
-      const radius=width*((late?.337:.469)-.19*fall);
+      const radius=width*((late?.337:.469)-.19*fall+.026*pressure);
       const decay=side<0 ? 1-.64*fall : 1-.14*fall;
       const heat=light*(1.12+.2*hot-(late?.36:.23)*cool)*(late?.78:1);
       jet(side*launch,0,slope,h*.88,radius*1.38,.98*core,.92*decay*hot,3);
@@ -273,13 +280,13 @@ function populate(s,age,late) {
       }
     }
     const axis=(late?0:-.21)+sway;
-    jet(0,2,axis,column*(late?.75:.94),late?15:17,1.82*core,vertical,3);
+    jet(0,2,axis,column*(late?.75:.94),late?15+3*pressure:17,1.82*core,vertical,3);
     for(let i=-2;i<=2;i++){
       jet(i*2,-2,axis+i*.062,column*(.91-.12*Math.abs(i)),3.3,
         core,.76*vertical);
     }
     for(const fan of fans) jet(...fan);
-    add(fire,x,y-5,-14,spread*1.12,height*((late?.69:.56)-.35*fall),21,0,[flare,.99,0,3]);
+    add(fire,x,y-5,-14,spread*(1.12+.14*pressure),height*((late?.69:.56)-.35*fall),21,0,[flare,.99,0,3]);
   }
 
   if (!late && age>0 && age<11) {

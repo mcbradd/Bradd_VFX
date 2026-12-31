@@ -113,7 +113,7 @@ export function createMeltMesh(){
           vertices[k]=pos[0]
           vertices[k+1]=pos[1]
           vertices[k+2]=pos[2]
-          vertices[k+3]=heat*(1-.18*tail+.35*squash*tail-.12*spread*a*a+.095*rough)
+          vertices[k+3]=heat*(1-.13*tail+.382*squash*tail-.063*spread*a*a+.095*rough)
           vertices[k+4]=dx*a
           vertices[k+5]=dz*a
           vertices[k+6]=16+6*id+h
@@ -302,15 +302,20 @@ void main(){
    float pits=texture(veins,uvw*10.1).r;
    float field=slab+.25*(grain-.5)+.09*(pits-.5);
    float seam=1.-smoothstep(.016,.122,abs(field-.535));
-   float temp=skin.x*(1.03+.19*(grain-.5)-.27*abs(shell.y));
+   // The skin wrinkles against the ground. Rolling the insulated
+   // upper surface out exposes a much hotter band inside the lip.
+   float exposed=1.-smoothstep(.11,.42,abs(shell.y+.43));
+   float temp=skin.x*(1.04+.17*(grain-.5)-.18*abs(shell.y));
+   float fresh=exposed*smoothstep(.3,.73,skin.x)*(.68+.63*grain);
+   temp+=.166*fresh;
    float open=smoothstep(.37,1.13,temp+.28*(pits-.5)-1.23*abs(field-.5));
-   float glow=clamp(open+.72*seam*smoothstep(.16,.59,temp),0.,1.);
-   float gold=smoothstep(.65,1.31,temp+.19*seam-.48*abs(field-.5))*glow;
-   vec3 lit=vec3(1.43*glow,.077*glow+.71*gold,.013*glow+.137*gold*gold);
+   float glow=clamp(open+.79*seam*smoothstep(.16,.56,temp)+.19*fresh,0.,1.);
+   float gold=smoothstep(.65,1.33,temp+.23*seam-.63*abs(field-.5))*glow;
+   vec3 lit=vec3(1.47*glow,.068*glow+.706*gold,.011*glow+.124*gold*gold);
    vec3 basalt=vec3(.085,.064,.059)*(.48+.68*grain+.64*pits)*(.47+.62*facing);
    vec3 halfway=normalize(eye+turnCamera(normalize(vec3(.6,-.6,.5))));
    float wet=pow(abs(dot(normal,halfway)),17.)*(.22+.78*temp);
-   vec3 c=lit+basalt+vec3(.49,.29,.19)*wet+.074*pow(1.-facing,3.);
+   vec3 c=lit+basalt+vec3(.49,.29,.19)*wet+.053*pow(1.-facing,3.);
    if(view()==1)c=vec3(.41,.36,.32)*(.42+.58*facing);
    if(view()==2)c=lit;
    if(view()==4){

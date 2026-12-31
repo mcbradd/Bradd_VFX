@@ -381,7 +381,7 @@ void main(){
    float horizon=pow(max(0.,dot(n,ridge)),1.36);
    float trimKey=pow(1.-facing,2.3)*(.31+.69*shade)*ao;
    float lightMask=trimKey*(1.-.68*cloth)*(.29+.71*high);
-   lit+=vec3(.97,.47,.16)*lightMask*(2.51*horizon+.41*sun);
+   lit+=vec3(.97,.47,.16)*lightMask*(2.12*horizon+.41*sun);
    lit+=vec3(1.,.32,.047)*pressure*
      (brdf(n,eye,normalize(cone),diffuse,f0,rough)*scatter*1.31+.89*lightMask*horizon);
    // Broad sky through the dust gives the pale laminate some separation
@@ -424,7 +424,7 @@ void main(){
    float recess=1.-smoothstep(.21,.84,ao);
    c*=1.-.18*recess;
    c+=vec3(.027,.026,.024)*flex*ao*(.41+.59*skyFill)*wear.b;
-   c*=1.+.36*(wear.b-.5);
+   c*=1.+.24*(wear.b-.5);
    // Sun glints at the outer edges of the armor and at the exposed
    // cuffs. Restrict the return to unshadowed grazing surfaces.
    float glint=pow(1.-facing,3.)*smoothstep(.33,.87,dot(n,normalize(rim)));
@@ -438,11 +438,32 @@ void main(){
    float raised=smoothstep(1.39,1.60,-local.y);
    c+=vec3(.59,.343,.138)*raised*falloff*ao*pow(gleam,4.);
    c+=vec3(.055,.043,.035)*falloff*ao*plate*gleam;
+   // Directional return from the top of the reveal. Occluded areas
+   // retain the seam shadows. The outer faces of the finger guards
+   // are darker steel than the satin enamel across the forearm.
+   float softBox=.38+.62*max(0.,dot(n,normalize(vec3(-.42,-.72,-.58))));
+   float open=ao*(1.-visor);
+   float nearWall=bracer*(1.-smoothstep(.16,.53,wall));
+   float enamel=plate*smoothstep(.3,.52,color.g);
+   float ridge=pow(1.-facing,2.2)*(.22+.78*softBox);
+   float steel=nearWall*(1.-enamel)*(.45+.55*max(metal,coating));
+   c*=1.-.49*steel;
+   c+=vec3(.181,.104,.061)*steel*ridge*open;
+   c+=vec3(.012,.011,.01)*open*softBox*flex;
+   // The high ceramic panels pick up cool light from the opening,
+   // strongest at the cuffs. The inset marks retain the warmer light.
+   float cuff=bracer*(1.-smoothstep(.21,.88,wall));
+   float satin=smoothstep(.27,.57,color.g)*open*(1.-.73*coat);
+   c+=vec3(.039,.041,.042)*cuff*satin*(.53+.47*softBox);
+   c+=vec3(.003,.004,.005)*satin*skyFill;
+   // Narrow glints along the raised ribs of the padded sleeve.
+   float grooves=smoothstep(.37,.72,ao)*(1.-.54*coat);
+   c+=vec3(.041,.041,.039)*grooves*flex*softBox*(.6+.4*wear.r)*(1.-nearWall);
    // Powder scatters skylight in the dark recesses between plates.
    vec3 silicate=vec3(.59,.555,.51)*(.46+.42*skyFill+.32*shade);
    silicate+=vec3(.13,.08,.05)*max(0.,dot(n,normalize(key)));
    silicate*=.56+.44*smoothstep(.055,.29,c.r);
-   c=mix(c,silicate*(.77+.4*wear.r),coat*.82);
+   c=mix(c,silicate*(.77+.4*wear.r),coat*.58);
    c/=1.+.13*max(vec3(0.),c-.53);
  }
  if(visor>.001){

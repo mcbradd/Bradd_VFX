@@ -123,13 +123,11 @@ export function stageSpace(s,p){
   s.anchor[2]-=.025*seat
   const move=travel(s.frame)
   for(let i=0;i<3;i++)s.anchor[i]+=move[i]
-  // Hold the impact until the basalt separates. Ease back for the
-  // skid, then lift the framing as the astronaut checks the damage.
-  const landing=smooth(188,203,s.frame)*(1-smooth(235,254,s.frame))
-  s.anchor[1]-=1.025*landing
-  s.anchor[2]+=.83*landing
+  // Start backing away after the basalt separates. Return to the
+  // broken pane as the astronaut turns to inspect the damage.
+  const landing=smooth(188,205,s.frame)*(1-smooth(228,245,s.frame))
   const hold=smooth(170,181,s.frame)*(1-smooth(185,193,s.frame))
-  s.anchor[0]+=.009*hold-.018*landing
+  s.anchor[0]+=.009*hold
   s.anchor[1]+=.014*hold
   s.anchor[2]+=.038*hold
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
@@ -165,15 +163,7 @@ export function stageSpace(s,p){
   s.pitch=Math.max(-.207,pitch-lift*(1-smooth(0,.52,Math.hypot(yaw,tilt))))
   // The river banks rise behind the operator. Ease the lowest orbit up
   // as the lens crosses the valley, leaving the tracked camera untouched.
-  s.pitch-=(.024*hold+.012*landing)*(1-k)
-  // Raise the tracked eye above the near clinker as the first load
-  // reaches the floor. Keep both pools in view through the second
-  // landing. Fade out this move when the viewer takes the camera.
-  const crane=smooth(192,208,s.frame)*(1-smooth(235,254,s.frame))
-  s.anchor[1]+=.337*crane*(1-k)
-  s.anchor[2]+=.55*crane*(1-k)
-  focus[1]+=crane*smooth(.05,.22,Math.abs(yaw))*(1-smooth(.28,.5,Math.abs(yaw)))*.2
-  s.pitch+=.56*crane*(1-k)
+  s.pitch-=.024*hold*(1-k)
   const bank=smooth(1.28,1.98,Math.abs(yaw))
   // Looking up at the sill from the far side of the pools would
   // otherwise drag the orbit eye below the basalt at low pitch.
@@ -189,6 +179,25 @@ export function stageSpace(s,p){
   // Pan gently back to the far seal as the dust clears.
   s.yaw-=.003*smooth(222,249,s.frame)*(1-k)
   s.focus=focus
-  s.distance=distance+.68*landing*(1-k)
+  s.distance=distance
+  if(landing>0){
+    // Dolly back just above the helmet to include both
+    // touchdowns below the glass, with a slow sideways drift while
+    // the smaller mass hangs on. Both ramps end at zero speed.
+    const t=landing*(1-k)
+    const drift=smooth(197,234,f)-.5
+    const turn=-0.033,angle=0.332
+    const range=4.12,depth=range*Math.cos(angle)
+    // Express the desired eye in the same lab coordinates as the
+    // lab window, then blend out the move as the viewer takes control.
+    const eyeX=-0.148-.044*drift,height=2.25-.076*drift
+    const back=5.14+.109*drift
+    s.anchor[0]=mix(s.anchor[0],focus[0]+Math.sin(turn)*depth-eyeX,t)
+    s.anchor[1]=mix(s.anchor[1],focus[1]-Math.sin(angle)*range+height,t)
+    s.anchor[2]=mix(s.anchor[2],focus[2]-depth+back,t)
+    s.distance=mix(distance,range,t)
+    s.yaw+=turn*t
+    s.pitch+=t*(angle+lift)
+  }
   return s
 }

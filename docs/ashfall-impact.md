@@ -32,14 +32,14 @@ The [intact pane](../studies/ashfall/hatch.js) samples the core in lab space. Te
 
 Each hard piece has its own exit direction, spin and landing time. Solve the vertical velocity from gravity and the target height. Pieces land at 194, 196, 198, 201, 203, 205, 207, 208, 211 and 215. Each slides for five frames with diminishing speed, following the [terrain triangles](../tools/ashfall/apron.mjs). The largest lands at 203 and stays put from 208. That contact drives one burst of ash. The hard pieces leave no pools. After edits to the shards or apron, run `node tools/ashfall/seat-spall.mjs --write` to regenerate each contact and the six heights along each skid. Rebuild the [near wind](ashfall-air.md) when the lead trajectory changes, then run the checks below.
 
-The [melt pass](../studies/ashfall/melt.js) makes a short impact fan and fine spray. Only two loads remain on the jamb. Each closed surface stretches into a pendant, pinches free and collapses into lobes on a separate patch of [sampled terrain](../studies/ashfall/lava-bed.js). The shader keeps the fractured crust in material coordinates. The same two positions drive bounce light on the glass, ground and suit and buoyancy in the ash field.
+The [melt pass](../studies/ashfall/melt.js) makes a short impact fan and fine spray. Only two loads remain on the jamb. Each closed surface stretches into a pendant, pinches free and collapses into lobes on a separate patch of [sampled terrain](../studies/ashfall/lava-bed.js). The shader keeps the fractured crust in material coordinates. As the load folds outward the exposed rim shows hotter melt between cooler plates. Local light reaches the adjacent basalt even at grazing angles. The same two positions drive bounce light on the glass, ground and suit and buoyancy in the ash field.
 
 | Initial radius | Relative mass | Release | Contact | Half-life on apron |
 |---|---:|---:|---:|---:|
 | 73 mm | 1.00 | 194.83 | 208.09 | 1.60 s |
 | 39 mm | 0.15 | 206.58 | 222.59 | 0.86 s |
 
-In the [motion model](../studies/ashfall/runoff.js), weight scales with the cube of radius and pinning force with the contact perimeter. Integrate a linear drag law to the lip, 584 mm below the strike. The heavier load slides faster and leaves with greater momentum. Both then accelerate at 2.7 m/s². The smaller mass loses more heat per unit volume. The loss rates, pinning coefficient and launch speeds are art direction. The deforming shell approximates spreading without solving conservation of volume or phase change. The camera cranes over the near ridge to show both contacts, then rises back toward the seal by 254. On a free orbit terrain can still occlude either pool.
+In the [motion model](../studies/ashfall/runoff.js), weight scales with the cube of radius and pinning force with the contact perimeter. Integrate a linear drag law to the lip, 584 mm below the strike. The heavier load slides faster and leaves with greater momentum. Both then accelerate at 2.7 m/s². The smaller mass loses more heat per unit volume. The loss rates, pinning coefficient and launch speeds are art direction. The deforming shell approximates spreading without solving conservation of volume or phase change. The camera pulls back from 188 through 205. Hold the lab, the entire suit and the apron together, with the eye about 2.25 m above the lab datum and 5.14 m back. Drift sideways while the lighter load hangs on. Begin to lift the framing at 228. Rejoin the original camera by 245. On a free orbit terrain can still occlude either pool.
 
 If a landing moves, update its support using landingY in apron.mjs and regenerate the two height grids with seat-runoff.mjs. Rebuild the local wind and check the camera sweep.
 
@@ -53,9 +53,25 @@ python tools/ashfall/impact_profile.py $frames $captures > "$review/approach.jso
 
 At frames 120–180, locate the bright tip independently in each image, then divide the distance between centroids by the apparent stone diameter from the original flight measurements. This reports the position of the luminous gas. The projected stone size is approximate. The test fails for a missing tip or a mean offset of at least 8% of that diameter. A reference self-comparison gave zero error. Relative to 179c063, the mean fell from 18.83% to 6.074%. The largest error is 47.33% at 159. The threshold applies to the mean. Inspect the turnover near the crest and the final five exposures in motion.
 
-The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 50 pixels against 51 in the guide. At 182 it found 90 against 96. Both meet the 24-pixel threshold and the first two-frame flash starts at 181. The return is shorter than in the guide. At 183 the probe found zero against 89. The later cue at 198 still differs, with 0 against 27. The landing camera already shows the sill by then. Keep the ten angular ricochets separate from the liquid sheet.
+The glass probe counts green-channel values above 148 at the original cue, including warm debris. At 181 it counted 50 pixels against 51 in the guide. At 182 it found 90 against 96. Both meet the 24-pixel threshold and the first two-frame flash starts at 181. The return is shorter than in the guide. At 183 the probe found zero against 89. At 198 it counted 27 in both frames. Inspect that later return visually since the falling debris can cross the same box. Keep the ten angular ricochets separate from the liquid sheet.
 
 In the wake, preserve the young plume near the throat and smooth the older sweep with additional passes after six frames of travel. Shear its shaded and illuminated flanks with different phases. Tune the flame spread after any change to the shell thickness or shutter. Mean bright tip area error is 7.20%, up from 6.06% in b6a0fdc.
+
+### Visibility of both deposits
+
+Run the [landing check](../tools/ashfall/check_landings.py) in the same Chrome configuration as the film capture. It projects the actual mesh vertices using the stage camera. At each exposure it first renders the normal view, then removes the large and small deposits separately while leaving their lights and the rest of the scene in place.
+
+~~~powershell
+python tools/ashfall/check_landings.py --site $site --output "$review/landings.json"
+~~~
+
+At 1280 × 704 both deposits stayed fully inside the picture at all 28 exposures from 205 through 232. The check rejects any cropped bounds or any deposit whose removal produces no change greater than one code value in any RGB channel inside its projected box, expanded by two pixels. The numbers include filtering and may include smoke. Check the appearance in motion as well.
+
+| Frame | Large centre in pixels | Large changed pixels above 1 | Small centre in pixels | Small changed pixels above 1 |
+|---|---:|---:|---:|---:|
+| 208 | 426.7, 552.1 | 1,573 | 273.2, 348.0 | 838 |
+| 223 | 444.7, 564.3 | 2,407 | 332.6, 574.4 | 533 |
+| 232 | 448.0, 624.1 | 2,795 | 333.8, 642.7 | 685 |
 
 ## Regression checks
 
