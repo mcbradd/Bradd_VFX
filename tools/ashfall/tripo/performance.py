@@ -147,7 +147,17 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             v=sample(name)[:,3]
             if not quiet or name.startswith('foot'):return v
             return v+(.93 if name=='hips' else .81)*quiet*(take[name][110,:,3]-v)
+        # Finish squaring up to the feet on the closing step. The
+        # pelvis holds through the flight. Let the shoulders unwind
+        # earlier to carry the look back over the broken pane.
+        square=ramp(frame,82,109)
+        belt=turn(Y,12*square*(1-ramp(frame,181,219)))
+        torso=turn(Y,21*square*(1-ramp(frame,151,178)))
+        scan=turn(Y,17*square*(1-ramp(frame,130,157)))
         def rot(name):
+            basis=belt if name=='hips' else scan if name=='head' else torso
+            return basis@local_rotation(name)
+        def local_rotation(name):
             r=sample(name)[:,:3]
             if not quiet or name.startswith('foot') or name=='head':return r
             return spin(r,take[name][110,:,:3].astype(float),quiet*(.93 if name in
@@ -216,13 +226,13 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         turnBack=11*jamb+8*slump
         spineBank=wave(116,136,159,174)
         put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle-.3*turnBack)@turn(Z,1.5*spineBank),point('Hips','Spine'))
-        put('Spine1',rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,3.8*spineBank),point('Spine','Spine1'))
+        put('Spine1',rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,5*spineBank),point('Spine','Spine1'))
         chest=rot('chest')@turn(X,-2.2*gasp+.14*breath)
         chest=turn(U,-2.6*pressure+6*carry)@chest@turn(Y,24.8*follow)@turn(X,2.1*recoil-6.1*load-7.2*wave(155,166,169,177))@turn(Z,-2.1*load)
         # Let the raised shoulder carry part of the overhead arc.
         # Bank about chest forward. The waist follows one frame later.
-        sky=wave(116,136,158,174)
-        chest=turn(Y,-turnBack)@chest@turn(Z,7.5*sky)@turn(X,-6*slump)
+        sky=wave(116,136,162,174)
+        chest=turn(Y,-turnBack)@chest@turn(Z,10*sky)@turn(X,-6*slump)
         put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*(11*hold-19*pressure+52*carry)+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
@@ -269,13 +279,13 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 # Unwind progressively as elevation takes over. For a
                 # constrained yaw the closest line of sight is the
                 # projection of the target into the yawed sagittal plane.
-                limit=82-5*ramp(frame,130,159)
+                limit=82-5*ramp(frame,141,159)
                 yaw=(1-sweep)*limit+sweep*exitYaw
                 pitch=61*np.tanh(elev/59)+2.6*load+7.6*wave(149,166,171,179)
                 along=x*np.sin(np.radians(yaw))+z*np.cos(np.radians(yaw))
                 projected=np.degrees(np.arctan2(y,along))
-                pitch+=wave(117,132,155,165)*.64*(min(projected,47+15*ramp(frame,126,159))-pitch)
-                bank=-11*sky+1.5*load-3*wave(157,166,167,178)
+                pitch+=wave(117,132,155,165)*.9*(min(projected,47+15*ramp(frame,126,159))-pitch)
+                bank=-13*sky+1.5*load-3*wave(157,166,167,178)
                 return chest@turn(Y,yaw)@turn(X,-pitch)@turn(Z,bank)
             looking=gaze(pivot+chest@(Y*150))
             for _ in range(2):
@@ -362,8 +372,8 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             seat=1-ramp(age,off,33)
             base+=seat*(np.array([0,9 if s>0 else 0,0])-N*(19 if s>0 else 8))
             u=p('ForeArm')-p('Arm');v=p('Hand')-p('ForeArm')
-            pole=pos(prefix+'fore')-pos(prefix+'upper')
-            fore=pos(prefix+'hand')-pos(prefix+'fore')
+            pole=torso@(pos(prefix+'fore')-pos(prefix+'upper'))
+            fore=torso@(pos(prefix+'hand')-pos(prefix+'fore'))
             wrist=base+unit(pole)*np.linalg.norm(u)+unit(fore)*np.linalg.norm(v)
             # First pass supplies unconstrained targets for the arm swing.
             if draft:targets[prefix].append(np.r_[wrist,pole])
