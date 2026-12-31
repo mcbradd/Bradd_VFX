@@ -4,6 +4,10 @@
 
 ## Installation, retreat and eruption
 
+Keep both hands inside the opening shot, including the bottom edge of the near glove while the cartridge is tipped. Inspect frames 0, 15, 28, 35, 39, 42, 46, 50 and 58. Compare the contact and release to First_Three_Seconds and the lift to Habitat. The original Ashfall shot releases earlier, so its fingertip-clearance timing and glove mask still fail the original comparison.
+
+The first twelve lens controls in [stage-space.js](../studies/ashfall/stage-space.js) follow the lift before easing out. Evaluate the uniform cubic spline at every integer frame from 0 to 125. Compared with 81ee314, peak anchor travel increases from 22.13 to 24.77 mm per frame, while peak second difference falls from 1.42 to 0.82 mm per frame squared. Peak pan step falls from 0.40° to 0.24°. These measure the authored camera path only. The lens matches the previous path from 120 through 360. Run `node tools/ashfall/orbit-clearance.mjs` after any move.
+
 The opening follows the installation in Habitat.mp4. Start the loose pressure cartridge 460 mm below the reveal, 270 mm out and tipped 18 degrees. Lift and seat all three layers together. Two mechanical contacts from First_Three_Seconds.mp4 land at exposures 26 and 29. Release the gloves on separate clocks. The eruption draws on the radial burst near seven seconds in Habitat.mp4. Retain the first eruption cue from Ashfall_Source.mp4 at 111. The blast starts at the crater while the worker’s hands are down.
 
 The new lab shell and moving bezel use two text-prompted Tripo high detail masters, kept privately alongside the separate Smart Low Poly exports. The packed module has 19,291 triangles and the bezel has 11,924. The glazing, fracture and seal remain independent geometry. Run Blender 5.2 in background mode with [unpack_lab.py](../tools/ashfall/unpack_lab.py) and pass each realtime GLB after --. Run [pack_lab.py](../tools/ashfall/pack_lab.py) with the resulting NPZ and either module or bezel. Keep the image extracts next to the NPZ. Review the materials and silhouette from the roof and side in addition to the opening view.
