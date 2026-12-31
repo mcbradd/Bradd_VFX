@@ -192,6 +192,12 @@ vec3 clouds(vec3 dir){
  c*=1.-vec3(.092,.073,.064)*ashVeil*(1.-smoothstep(141.,173.,frame));
  c+=vec3(.086,.046,.022)*shoulder*exp(-abs(dir.y+.135)*27.)*smoothstep(189.,220.,frame);
  c+=vec3(.06,.03,.016)*shoulder*exp(-abs(dir.y+.044)*29.)*smoothstep(141.,172.,frame)*(1.-smoothstep(181.,208.,frame));
+ // Ash settles over the high bank, leaving a lower slot of sunlight.
+ float highBank=smoothstep(.277,.322,-dir.y)*smoothstep(.16,.31,dir.x);
+ float veilDepth=smoothstep(102.,117.,frame)*(1.-smoothstep(128.,146.,frame));
+ c*=1.-vec3(.26,.106,.027)*highBank*veilDepth;
+ float lowGap=exp(-abs(dir.y+.178+.011*(veil-.5))*29.);
+ c+=vec3(.154,.113,.052)*lowGap*shoulder*screen;
  return c;
 }
 void main(){
@@ -314,6 +320,14 @@ void main(){
     float backWall=smoothstep(.19,.72,unitDir.y)*smoothstep(.8,1.3,r);
     float bank=exp(-abs(r-1.29)*1.88);
     c+=vec3(.119,.037,.008)*backWall*bank*(.52+flare)*(.61+chips);
+    // The exposed face of the near lip reflects the blast. The lower
+    // flank stays in shadow except for the hot cracks under the skin.
+    float rim=exp(-abs(r-1.06+.14*(flutes-.5))*2.12);
+    float nearFace=smoothstep(.02,.72,-unitDir.y);
+    float lighting=smoothstep(114.,122.,frame)*(1.-smoothstep(126.,143.,frame));
+    c+=vec3(.39,.071,.001)*rim*nearFace*lighting*(.66+.74*chips);
+    float shoulder=smoothstep(.42,.93,-unitDir.x)*smoothstep(.97,1.55,r);
+    c+=vec3(.113,.054,.024)*shoulder*(.35+key*.45)*lighting;
     float drift=fbm(vec3(p.xz*vec2(1.22,2.84)-vec2(.08*t*wind,.03*t),4.));
     float smoke=smoothstep(.34,.68,drift)*smoothstep(1.4,2.76,r);
     c+=vec3(.22,.092,.045)*smoke*(.19+.54*bankLight+.27*spillLight)*(.42+.46*flare);

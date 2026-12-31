@@ -22,7 +22,23 @@ At frame 8 follow the spill behind the pack. The secondary channel passes about 
 
 The two moving noise fields shear the edges of the crust. Narrow bright strands follow the flow inside each channel, with a warmer exposed center and fractured edges around the darker rafts. At shallow angles the shader fades fine seams toward their mean intensity to reduce shimmer. On the rocks, the warm splits follow each block's local coordinates. The highlights change with the eye position.
 
-### Isolated comparison
+### Checking heat along the river
+
+The early pulse recedes first near the head of the spill. At the saddle, the secondary channel shines through the cracked surface before the main branch takes over. The shader shifts heat along the bed using the shot clock and distance downstream. It advects narrow fractures with the flow control. The channels, pressure ridges and contact heights remain fixed. This is an authored flow with no volume conservation.
+
+Use a new folder for the diagnostic map. Run against the same checkout, lens, resolution and shot times as the normal capture. Use the private reference and estimated depth only in the offline step.
+
+~~~powershell
+$sample = 0..45 | ForEach-Object { $_ * 8 }
+python tools/ashfall/capture.py $maps --site $site --river-map --frames $sample
+python tools/ashfall/river.py $maps $native $frames $depth > $sections
+~~~
+
+The [capture](../tools/ashfall/capture.py) isolates the valley at the original camera. It writes X and Z in 25 and 50 mm increments and identifies the ground and bank meshes. [river.py](../tools/ashfall/river.py) groups visible pixels by distance along the valley. It uses the lava mask east of column 370 and the same hot-pixel definition as compare.py. Check each section's count and centre across consecutive frames before adjusting a bend. Missing centres mean no hot pixels in that section. Since the two scenes have different occluders and the source depth is estimated, these figures do not recover physical dimensions from the film.
+
+Across 46 exposures, 218 visible sections contained 5,921,761 samples. In frames 0 through 40 at eight-frame intervals, the reach from 6.4 to 8.8 m contained 12,548 hot samples against 15,651 in the guide. The lower reach from 1.5 to 3.2 m contained 12,812 against 11,942. Raising the temperature of both would push the lower reach further away from the reference.
+
+### Earlier isolated comparison
 
 The two 1280 × 704 WebGL captures used identical snapshots of the other scene modules, swapping only the ground. The [comparison masks](../tools/ashfall/compare.py) come from the supplied film. **Hot RGB error** is mean absolute RGB error at the film's hot pixels, in percent of full scale. This mask also includes other hot objects. **Bright coverage** is the percentage of the wider lava field with Rec. 709 luma above 0.75. The field includes the surrounding landscape. The figures below describe this isolated comparison.
 
@@ -40,4 +56,4 @@ The held-out frame numbers were 6, 13, 19, 34, 51, 60, 73, 86, 98, 111, 124, 138
 
 ## Checks
 
-The local WebGL check covered 18 tracked frames and five additional viewpoints at each of eight frames. The camera center sweep sampled 3,317,229 positions across all 361 frames. Minimum clearances measured 0.212 m to terrain, 0.147 m to the lab proxy and 0.267 m to the pressure ridge bounds. It excludes small dressing, loose clinker and the corners of the near clip plane. The boot shadows approximate foot contact. See [the WIP measurements](ashfall-take.md#evidence-and-open-issues) for timings and remaining visual errors.
+The latest WebGL check covered 361 tracked frames and five additional viewpoints at each of eight frames. The camera center sweep sampled 3,317,229 positions across all 361 frames. Minimum clearances measured 0.073 m to terrain, 0.148 m to the lab proxy and 0.191 m to the pressure ridge bounds. It excludes small dressing, loose clinker and the corners of the near clip plane. The boot shadows approximate foot contact. See [the WIP measurements](ashfall-take.md#evidence-and-open-issues) for timings and remaining visual errors.

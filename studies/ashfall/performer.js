@@ -158,7 +158,7 @@ void main(){
    float hard=max(coating,metal);
    rough=mix(rough,max(.26,rough*.73),hard);
    rough=min(.96,sqrt(rough*rough+min(.18,.16*spread)));
-   delta.xy*=1.+.32*textile+.12*coating;
+   delta.xy*=1.+.43*textile+.29*coating;
    color*=1.+(.21+.42*textile)*(wear.b-.5)-.19*chip;
    color*=1.+.16*(wear.r-.5);
    color.g+=.016*smoothstep(.13,.3,color.r-color.g);
@@ -378,7 +378,18 @@ void main(){
    c*=mix(vec3(1.),vec3(.949,.893,.837),dust*(1.-.35*skyFill));
    c*=mix(.79,1.,smoothstep(.18,.74,ao));
    c*=mix(.89,1.,smoothstep(.045,.177,c.r));
-   c/=1.+.24*max(vec3(0.),c-.53);
+   // Dark oxide gathers in recessed seams. Grazing skylight
+   // picks up the raised weave and the mottled coating.
+   float recess=1.-smoothstep(.21,.84,ao);
+   c*=1.-.18*recess;
+   c+=vec3(.027,.026,.024)*flex*ao*(.41+.59*skyFill)*wear.b;
+   c*=1.+.36*(wear.b-.5);
+   // Sun glints at the outer edges of the armor and at the exposed
+   // cuffs. Restrict the return to unshadowed grazing surfaces.
+   float glint=pow(1.-facing,3.)*smoothstep(.33,.87,dot(n,normalize(rim)));
+   c+=vec3(.53,.31,.14)*glint*ao*shade*(1.-.64*flex);
+   c*=mix(vec3(.83,.84,.89),vec3(1.),smoothstep(.31,.68,c.r));
+   c/=1.+.13*max(vec3(0.),c-.53);
  }
  if(visor>.001){
    // The smoked shield picks up the bright sky and the real pressure
@@ -405,9 +416,9 @@ void main(){
      // Slim reflection of the machined catch in the convex shield.
      float land=exp(-181.*abs(abs(pane.x)-.293))*block;
      glass+=vec3(.23,.146,.092)*land;
-     glass*=.86;
+     glass*=.61;
      glass+=arc*mix(vec3(.43,.258,.175),vec3(1.,.69,.41),smoothstep(-.2,.75,n.x));
-     glass+=vec3(.262,.215,.193)*arc*sky;
+     glass+=vec3(.39,.37,.33)*arc*sky;
      glass+=vec3(.16,.12,.09)*exp(-51.*abs(reflectRay.y+.13))*(1.-block)*(.3+.7*arc);
      glass+=vec3(.09,.046,.023)*pow(1.-facing,5.);
    }

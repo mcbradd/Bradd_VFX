@@ -413,6 +413,20 @@ void main(){
    supply+=.38*(1.-ash)*smoothstep(6.12,7.35,q.y);
    supply+=.068*(1.-ash)*smoothstep(2.16,2.99,q.y)*(1.-smoothstep(4.92,5.27,q.y));
    supply-=.125*smoothstep(60.,110.,frame)*smoothstep(3.81,4.21,q.y)*(1.-smoothstep(4.98,5.32,q.y));
+   // A receding pulse exposes the secondary bed first at the head
+   // of the spill, then farther downstream. The two channels stay
+   // in the same terrain, even where they cross below the saddle.
+   float station=clamp(q.y,3.,10.);
+   float surge=1.-smoothstep(40.,95.,frame+6.8*(station-5.));
+   float fork=smoothstep(3.23,3.87,q.y)*(1.-smoothstep(9.5,11.8,q.y));
+   float highWater=surge*fork;
+   float arc=smoothstep(6.98,8.4,q.y)*(1.-smoothstep(9.6,10.64,q.y));
+   supply*=1.-highWater*(.132+.593*arc);
+   supply*=1.+.57*ash*smoothstep(8.4,9.33,q.y);
+   // Slower moving scum rafts snag on the inside of a bend.
+   float pinch=smoothstep(4.17,4.52,q.y)*(1.-smoothstep(4.95,5.23,q.y));
+   supply*=1.-.23*pinch*(1.-.77*ash);
+   supply*=1.-.12*(1.-surge)*smoothstep(2.25,3.1,q.y)*(1.-smoothstep(3.45,3.95,q.y));
    vec2 glow=vec2(0.);
    if(edgeBlend>0. && part!=3){
      if(divide<1.)glow+=(1.-divide)*supply*molten(offset.x,banks.y,q,seam,grit,rough,detail,filterWidth);
@@ -426,7 +440,8 @@ void main(){
        // The upper overflow loses heat under a skin of ash. Preserve
        // scattered orange fissures along its inactive shoulder.
        spill*=1.-.54*smoothstep(6.57,7.73,q.y);
-       glow+=divide*spill*molten(offset.y,banks.w,q,seam,grit,rough,detail,filterWidth);
+       spill+=highWater*(.074+.827*arc);
+       glow+=divide*spill*molten(offset.y,banks.w+.012*highWater,q,seam,grit,rough,detail,filterWidth);
      }
    }
    if(edgeBlend<1. && part!=3){
@@ -439,11 +454,14 @@ void main(){
    // into cracks between the rafts before reaching the foundation.
    float rill=smoothstep(1.65,2.39,q.y)*(1.-smoothstep(3.91,4.14,q.y));
    if(part==0 && rill>0.){
-     float gully=q.x-.58-.27*cos((q.y-2.72)*3.5)+.128*seam+.047*grit;
+     float gully=q.x-.59-.206*cos((q.y-2.72)*3.5)+.128*seam+.047*grit;
+     float bubble=fieldAt(vec3(gully*23.,q.y*3.8+frame*.066*flow,4.));
+     gully+=.087*(bubble-.5);
      float rimlet=abs(gully)-.089-.075*seam;
      rill*=smoothstep(-.1,.066,bank.x);
      glow.x+=rill*(.68*exp(-abs(rimlet)*52.)+.21*exp(-abs(gully)*13.))*(.04+.64*detail+.54*rough);
-     glow.y+=rill*.42*exp(-abs(rimlet)*7.);
+     glow.x+=rill*.173*exp(-abs(gully)*8.)*(.15+1.22*bubble);
+     glow.y+=rill*.54*exp(-abs(rimlet)*7.);
    }
    // The far reach is veiled by suspended ash and the bed
    // widens into a spray of shorter, broken seams.
@@ -556,13 +574,31 @@ void main(){
    // border where the branch moves faster than the broad main pool.
    float raft=smoothstep(.061,.22,-bank.x)*edgeBlend;
    hot*=1.-.21*raft;
-   hot*=.37+1.055*energy;
+   // Compress the ridges of the moving skin. Broad pools stay darker
+   // than the thin incandescent joints around the rafts.
+   float jointHeat=smoothstep(.11,.52,hot);
+   float incandescent=mix(.952,1.12,jointHeat);
+   hot*=incandescent*(.37+1.055*energy);
    c*=1.-.19*(1.-smoothstep(45.,110.,frame))*smoothstep(1.8,3.,distance);
    c+=vec3(.96,.128,.017)*side*(.072+.13*rim+.085*shadow)*(.44+energy);
-   // Incandescent edges approach yellow while the thin skin between
-   // them stays dark red. Reflected highlights follow the rock faces.
+   // Folded ropes of crust separate along the liquid margin. Tie the
+   // shallow seams to the local flow and keep their far-field average.
+   if(part==0 && edgeBlend>0.){
+     float crossBed=mix(offset.x,offset.y,step(bank.y,bank.x));
+     float slide=q.y+frame*.014*flow;
+     float ripple=fieldAt(vec3(crossBed*13.,slide*5.,18.));
+     float low=smoothstep(1.98,2.53,q.y)*(1.-smoothstep(4.44,5.72,q.y));
+     float drift=.16*seam+.048*grit+.11*(ripple-.5);
+     float shock=abs(crossBed+drift)-mix(banks.y,banks.w,step(bank.y,bank.x));
+     float exposed=exp(-abs(shock-.051)*45.)+.67*exp(-abs(shock-.135-.18*seam)*63.);
+     float wrinkle=smoothstep(.27,.72,ripple+.63*grit);
+     hot+=mask*edgeBlend*exposed*(.164+.19*low)*(.13+wrinkle)*(1.-.56*ash*divide);
+     hot*=1.-.11*(1.-filterWidth)*smoothstep(.42,.76,ripple+.38*grit)*low;
+   }
+   // The incandescent edges approach yellow under a dark red skin.
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
-   c+=vec3(2.12,.458,.057)*hot+vec3(.93,1.36,.41)*flash;
+   vec3 core=vec3(2.12,.45,.053)*hot+vec3(.93,1.18,.36)*flash;
+   c+=min(core,vec3(1.27,.78,.26)+vec3(.24,.15,.14)*smoothstep(.7,1.3,hot));
    float sparkle=smoothstep(.63,.78,detail+.24*grit)*smoothstep(.49,.65,chip);
    c+=vec3(.27,.078,.018)*sparkle*(.15+.67*bankFacing)*bounce;
    c+=vec3(.47,.23,.11)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;
@@ -575,6 +611,26 @@ void main(){
    c*=mix(1.036,.91,ash)*(1.-.39*shelter);
    c+=vec3(.019,.009,.006)*fog*(1.-.19*ash);
    embers=hot;
+ }
+ // Low sunlight catches the folded faces of dark glass. A longer
+ // wavelength parallel to the bank gives the ledges a broken edge.
+ if(part!=2 && q.y>1.25){
+   float bench=smoothstep(1.25,2.88,q.y)*(1.-smoothstep(7.3,10.8,q.y));
+   vec3 grain=p*vec3(3.8,13.1,8.5)+vec3(rough*.27,grit*.24,0.);
+   float roll=fieldAt(grain);
+   float plane=fieldAt(grain*vec3(1.83,2.1,1.7)+roll*.5);
+   float fold=.71*roll+.29*plane;
+   float joint=abs(fold-.5+.068*grit);
+   float crest=exp(-joint*47.);
+   float cooled=1.-smoothstep(.017,.124,embers);
+   float shoulder=bench*cooled*smoothstep(.1,.54,river);
+   float sun=max(0.,dot(normal,normalize(vec3(-.21,-.52,.86))));
+   float top=clamp(-normal.y,0.,1.);
+   float skim=pow(sun,4.)+.26*top;
+   float rim=pow(1.-top,3.);
+   c*=1.-shoulder*(.62-.15*smoothstep(.52,.73,fold));
+   c+=vec3(.55,.36,.253)*shoulder*(.06+skim+.37*rim)*crest*(.21+1.23*detail);
+   c+=vec3(.103,.058,.037)*shoulder*skim*smoothstep(.52,.71,fold+.12*grit);
  }
  // Incandescent dust lifts off the valley as the second cloud rolls in.
  float atmospheric=smoothstep(5.,15.,distance);
@@ -592,9 +648,11 @@ void main(){
  c*=1.-.29*closeRocks*(1.-smoothstep(.16,.52,c.r));
  c+=vec3(.048,.027,.016)*smoothstep(4.6,8.7,distance)*smoothstep(.13,.59,c.r);
  c=mix(c,haze,atmospheric*(.41-.19*smoothstep(.04,.54,embers)));
+ float veil=smoothstep(3.9,8.2,q.y)*smoothstep(30.,75.,frame);
+ c+=veil*vec3(.078,.051,.029)*(.36+.87*air)*(.41+.59*bank);
  // Light, low-lying wisps collect in hollows. Confine them to the
  // basalt surface, away from the plinth and moving boots.
- float ashBed=smoothstep(2.7,5.,distance)*(1.-smoothstep(5.8,9.4,distance));
+ float ashBed=smoothstep(3.3,5.9,distance)*(1.-smoothstep(5.8,9.4,distance));
  // Read the rising vapor above the channel along the viewing ray.
  // The ridge of the haze trails downwind and fades into the valley.
  vec3 ray=normalize(stagePoint-focus+distanceToTarget*vec3(-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)));
@@ -605,7 +663,7 @@ void main(){
  float fallout=fieldAt(drift*2.82+vec3(.7*vapor,0.,4.));
  float steam=smoothstep(.39,.68,.64*vapor+.36*fallout);
  float lee=exp(-abs(river-.48)*2.8);
- c+=vec3(.157,.071,.035)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
+ c+=vec3(.116,.061,.033)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
  // The dominant shard casts light on the scree through its skid.
  if(frame>=181.){
    // Measure the hot runoff below the sill in lab coordinates.

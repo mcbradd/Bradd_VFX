@@ -172,14 +172,14 @@ vec3 glazing(vec3 reflection,float fresnel,float streak,float grit){
  haze*=1.-.53*smoothstep(ridge-.003,ridge+.003,reflection.y);
  float bed=reflection.y-.074-.29*drift+.0022*(clinker-.5);
  bed+=.003*(ash-.5)+.001*sin(149.*reflection.z);
- float vein=exp(-302.*abs(bed))+.84*exp(-392.*abs(bed+.007+.008*(ash-.5)));
+ float vein=exp(-414.*abs(bed))+.74*exp(-451.*abs(bed+.007+.008*(ash-.5)));
  vein+=.23*exp(-435.*abs(bed-.043+.02*cloud));
  // A close reflection of the ash cloud obscures the distant flow
  // where the glass has powdered and settled after the impact.
  vein*=mix(1.,.16,smoothstep(.0,15.,since));
  vec3 color=vec3(.218,.115,.074)+vec3(.036,.025,.021)*sky;
- color+=vec3(.606,.285,.134)*haze*(.55+.32*ash);
- color+=vec3(1.24,.478,.128)*vein*(.23+.77*clinker)*(.44+.54*energy);
+ color+=vec3(.52,.241,.115)*haze*(.55+.32*ash);
+ color+=vec3(1.54,.545,.109)*vein*(.14+.95*clinker)*(.44+.54*energy);
  color+=vec3(.09,.065,.047)*ash*clinker+vec3(.26,.16,.089)*fresnel;
  // Reflection of the inner reveal is visible behind the soot stains.
  float top=uv.y-212.-.57*(uv.x-133.);
@@ -426,7 +426,12 @@ void main(){
      float split=step(1.,local.x+local.y);
      float tilt=hash(vec3(id,split));
      float sparkle=smoothstep(.42,.95,tilt)*smoothstep(.2,.55,pits);
-     rgb+=vec3(.62,.58,.54)*(fracture+.31*frost+.08*crush);
+     // Staggered secondary fractures catch light only on the side
+     // facing the opening. Dust softens their return at grazing angles.
+     float splinterLight=smoothstep(.39,.84,splinter)*(.42+.58*tilt);
+     float chippedRim=exp(-distanceToLip*.39);
+     rgb+=vec3(.62,.58,.54)*(fracture*(.71+.38*tilt)+.31*frost+.08*crush);
+     rgb+=vec3(.35,.28,.22)*chippedRim*splinterLight;
      float glint=pow(max(0.,dot(r,normalize(vec3(.8,-.32,-.5)))),4.);
      float scatter=hash(vec3(floor(uv*vec2(.95,.77)),6.));
      float cleave=smoothstep(.62,.95,scatter);
@@ -446,7 +451,8 @@ void main(){
      lift*=smoothstep(412.,528.,uv.y);
      float powder=.28+.72*grain(vec3(uv*vec2(.45,.12),6.));
      rgb+=vec3(.047,.037,.029)*lift*powder;
-     rgb+=vec3(.27,.25,.23)*fracture*smoothstep(465.,530.,uv.y);
+     rgb+=vec3(.19,.18,.17)*fracture*smoothstep(465.,530.,uv.y);
+
      rgb+=vec3(.62,.57,.51)*facet*(.046+.32*bloom+.31*fracture);
      rgb+=vec3(.051,.029,.017)*smoothstep(193.,217.,uv.x)*(1.-.6*bloom);
      rgb*=1.-.32*smoothstep(218.,232.,uv.x);

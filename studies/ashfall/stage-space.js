@@ -113,7 +113,7 @@ export function stageSpace(s,p){
   for(let i=0;i<3;i++)s.anchor[i]+=move[i]
   // Hold the impact until the basalt separates. Ease back for the
   // skid, then lift the framing as the astronaut checks the damage.
-  const landing=smooth(188,203,s.frame)*(1-smooth(219,233,s.frame))
+  const landing=smooth(188,203,s.frame)*(1-smooth(219.5,228,s.frame))
   s.anchor[1]-=.99*landing
   s.anchor[2]+=.79*landing
   const hold=smooth(170,181,s.frame)*(1-smooth(185,193,s.frame))
