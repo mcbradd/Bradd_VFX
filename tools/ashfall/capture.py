@@ -8,6 +8,7 @@ parser.add_argument('--site',default='http://127.0.0.1:8264/')
 parser.add_argument('--frames',nargs='*',type=int)
 parser.add_argument('--views',action='store_true')
 parser.add_argument('--touch',action='store_true',help='Use coarse-pointer assets at the same comparison resolution')
+parser.add_argument('--double',action='store_true',help='Render the film at 2560 x 1408 for supersampling')
 parser.add_argument('--profile',action='store_true')
 args=parser.parse_args()
 out=args.folder
@@ -24,10 +25,10 @@ with sync_playwright() as p:
  page.goto(base+'site.css')
  began=time.monotonic()
  version=re.search(r"import\('\./stage\.js\?v=(\d+)'\)",(Path(__file__).resolve().parents[2]/'studies/site.js').read_text(encoding='utf8')).group(1)
- info=page.evaluate("""async version=>{
+ info=page.evaluate("""async ([version,scale])=>{
    const {createStage}=await import('./stage.js?v='+version)
    const c=document.createElement('canvas')
-   c.width=1280;c.height=704
+   c.width=1280*scale;c.height=704*scale
    const stage=createStage(c)
    const gl=c.getContext('webgl2')
    const dev=gl.getExtension('WEBGL_debug_renderer_info')
@@ -51,7 +52,7 @@ with sync_playwright() as p:
    }
    capture(0,0,0,0,.65,{},false)
    return {renderer:gl.getParameter(dev.UNMASKED_RENDERER_WEBGL),webgl:gl.getParameter(gl.VERSION),browser:navigator.userAgent}
- }""",version)
+ }""",[version,2 if args.double else 1])
  info['startup']=time.monotonic()-began
  print(info,flush=True)
  def draw(name,*arg):

@@ -1,5 +1,7 @@
 # Ashfall | The operator and the lab
 
+> Historical character notes. The [Tripo workflow](ashfall-tripo.md) supersedes the former suit, skeleton and associated build steps.
+
 **Archive only.** This page records the retired 23-joint prototype. The later 31-joint build also failed character review. For all new work follow the [astronaut rebuild plan](ashfall-operator.md). The construction and test commands below apply only to the historical asset.
 
 [Play](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Free view](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) · [Equipment wall](ashfall-habitat.md) · [Footing](ashfall-ground.md)

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-FRAMES, STRIDE = 361, 150 * 16
+FRAMES = 361
 BLOCK, ORDER = 64, 4
 
 
@@ -16,8 +16,9 @@ def digest(data):
 
 
 def compact(raw):
-    if len(raw) != FRAMES * STRIDE * 4:
-        raise ValueError("Expected 361 frames of 150 float32 matrices")
+    STRIDE = len(raw) // (FRAMES * 4)
+    if not 16 <= STRIDE <= 4096 or STRIDE % 16 or len(raw) != FRAMES * STRIDE * 4:
+        raise ValueError("Expected 361 frames of float32 matrices")
     words = np.frombuffer(raw, dtype="<u4").reshape(FRAMES, STRIDE)
     # First use fixes dictionary order, including duplicate leading exposures.
     def dictionary(data):

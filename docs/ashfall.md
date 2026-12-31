@@ -1,10 +1,10 @@
 # Ashfall | The broken window
 
-The [astronaut rebuild plan](ashfall-operator.md) governs all character work. Use this board for the shot timing, asset list and acceptance criteria. The original suit implementation has been retired as a modeling reference.
+Use the [supplied Tripo suit and shot workflow](ashfall-tripo.md) for the current character. This board records the shot timing, asset list and original comparison targets.
 
 [Play the shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Flight measurements](ashfall-flight.md) · [Production research](ashfall-methods.md) · [Window](ashfall-hatch.md) · [Fountain](ashfall-vent.md) · [Mix](ashfall-audio.md) · [Rig](ashfall-rig.md) · [Lab](ashfall-habitat.md) · [Ground](ashfall-ground.md) · [Build](ashfall-build.md)
 
-[Current WIP measurements](ashfall-take.md#evidence-and-open-issues) · [Inspect the torso and shoulders](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html#armor)
+[Current measurements](ashfall-tripo.md#comparison) · [Inspect the torso and shoulders](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html#armor)
 
 ## Direction and timing
 

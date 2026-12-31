@@ -93,14 +93,14 @@ input[type=range]{touch-action:none}
  aside input{height:24px}
 }
 </style>
-<header><a href="../?shot=ashfall"><strong>←</strong> Ashfall</a><a href="arm.html">Arm study <strong>↗</strong></a><a href="operator.blend?v=64421" download>Blender <strong>↓</strong></a><a href="astronaut.glb?v=64421" download>GLB <strong>↓</strong></a></header>
+<header><a href="../?shot=ashfall"><strong>←</strong> Ashfall</a><a href="ashfall.mp4?v=64500" download>Film <strong>↓</strong></a><a href="operator.blend?v=64500" download>Blender <strong>↓</strong></a><a href="astronaut.glb?v=64500" download>GLB <strong>↓</strong></a></header>
 <main>
 <div><small>Ashfall</small><h1>Pressure suit</h1>
 <nav aria-label="Camera"><button data-view="full">Full suit</button><button data-view="head">Helmet</button><button data-view="armor">Armor</button><button data-view="hand">Gloves</button><button data-view="elbow">Elbow</button><button data-view="pack">Life support</button></nav></div>
 <div id="stage"><canvas tabindex="0" aria-label="Astronaut. Drag or use arrow keys to orbit. Pinch, scroll or use plus and minus to zoom."></canvas><div id="status" role="status">Loading suit…</div></div>
 <aside>
 <label>Surface</label>
-<section aria-label="Surface"><button data-pass="0">Final</button><button data-pass="1">Clay</button><button data-pass="4">Mesh</button><button data-pass="5">Edge loops</button><button data-pass="6">Weights</button></section>
+<section aria-label="Surface"><button data-pass="0">Final</button><button data-pass="1">Clay</button><button data-pass="4">Mesh</button><button data-pass="5">Creases</button><button data-pass="6">Weights</button></section>
 <label for="light">Key light <output id="degrees"></output></label>
 <input id="light" type="range" min="-180" max="180" value="0">
 <label for="zoom">Zoom <output id="scale"></output></label>
@@ -110,7 +110,7 @@ input[type=range]{touch-action:none}
 <footer><button id="play" aria-label="Play">▶</button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button id="reset">Reset</button></footer>
 <script type="module">
 import {runtime} from './runtime.js?v=6408'
-import {createPerformer} from './performer.js?v=64421'
+import {createPerformer} from './performer.js?v=64500'
 import {smooth} from './stage-space.js?v=64416'
 const find=s=>document.querySelector(s)
 const canvas=find('canvas'),light=find('#light'),zoom=find('#zoom'),timeline=find('#timeline')
@@ -185,7 +185,8 @@ function render(now){
    :view==='elbow'?draw.point(frame,'Lfore',.239,-1.178,0)
    :view==='pack'?draw.point(frame,'chest',0,-1.36,.23):draw.point(frame,'hips',0,-.996,0)
  s.focus=center
- s.helmetOnly=view==='head'
+ // The helmet and flexible collar share one continuous skin. Keep the neck visible.
+ s.helmetOnly=false
  const aspect=width/height
  const lens=Math.min(1,.55*aspect)*(1+.48*(1-smooth(.54,1.16,aspect)))
  // Zoom the lens without moving the eye through the selected part.

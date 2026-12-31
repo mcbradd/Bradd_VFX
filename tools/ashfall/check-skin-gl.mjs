@@ -28,7 +28,7 @@ const check=async()=>{
    const result=await page.evaluate(async url=>{
      const check=(ok,message)=>{if(!ok)throw Error(message)}
      const get=name=>fetch(new URL(name,url)).then(r=>{check(r.ok,name);return r.arrayBuffer()})
-     const [source,pose,raw]=await Promise.all([get('astronaut.glb?v=64421'),get('pose.json?v=1'),get('take.bin')])
+     const [source,pose,raw]=await Promise.all([get('astronaut.glb?v=64500'),get('pose.json?v=1'),get('take.bin')])
      const docSize=new DataView(source).getUint32(12,true)
      const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(source,20,docSize)))
      const prim=doc.meshes[0].primitives[0]
@@ -43,12 +43,13 @@ const check=async()=>{
      const indices=new Uint32Array(corners.buffer,corners.byteOffset,corners.length/4)
      const poses=JSON.parse(new TextDecoder().decode(pose))
      const {runtime}=await import(new URL('runtime.js?v=6408',url))
-     const {tableBytes}=await import(new URL('operator-buffer.js?v=64421',url))
-     const {createPerformer}=await import(new URL('performer.js?v=64421',url))
+     const {tableBytes}=await import(new URL('operator-buffer.js?v=64500',url))
+     const {createPerformer}=await import(new URL('performer.js?v=64500',url))
      const canvas=document.createElement('canvas')
      canvas.width=1920;canvas.height=1080
      const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
      check(gl,'WebGL2 unavailable')
+     const compact=gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE)>=tableBytes
      const api=runtime(gl,null,true)
      const sources=new Map()
      const program=api.program
@@ -60,7 +61,7 @@ const check=async()=>{
        const vao=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
        const table=gl.getIndexedParameter(gl.UNIFORM_BUFFER_BINDING,1)
        const take=gl.getIndexedParameter(gl.UNIFORM_BUFFER_BINDING,0)
-       check(table&&take,'Missing UBO')
+       check(!!table===compact&&take,'Missing or unexpected UBO')
        draws.push({program,vao,table,take,args})
        original(...args)
      }
@@ -94,7 +95,7 @@ const check=async()=>{
        const src=sources.get(d.program)
        const begin=src.indexOf('layout(location=0) in vec3 position;')
        const end=src.indexOf('\n}',src.indexOf('mat4 boneMatrix(){',begin))+2
-       check(begin>=0&&end>begin&&src.includes('SkinTables'),'Missing compact shader')
+       check(begin>=0&&end>begin&&src.includes('SkinTables')===compact,'Wrong skin shader')
        const vs=compile(gl.VERTEX_SHADER,'#version 300 es\nprecision highp float;precision highp int;\n'+src.slice(begin,end)+
          '\nout vec4 probeBones;flat out uvec4 probeWeights;out vec4 probePose;\nvoid main(){mat4 skin=boneMatrix();probeBones=bones;probeWeights=floatBitsToUint(weight);probePose=skin*vec4(position,1.);gl_Position=vec4(0.);}')
        const fs=compile(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;out vec4 pixel;void main(){pixel=vec4(0.);}')
@@ -103,12 +104,12 @@ const check=async()=>{
        gl.transformFeedbackVaryings(program,['probeBones','probeWeights','probePose'],gl.INTERLEAVED_ATTRIBS)
        gl.linkProgram(program)
        check(gl.getProgramParameter(program,gl.LINK_STATUS),gl.getProgramInfoLog(program))
-       block(program,'Take',poseBytes,0);block(program,'SkinTables',tableBytes,1)
+       block(program,'Take',poseBytes,0);if(compact)block(program,'SkinTables',tableBytes,1)
        gl.useProgram(program)
        gl.bindBufferBase(gl.UNIFORM_BUFFER,0,d.take)
        gl.bindBufferBase(gl.UNIFORM_BUFFER,1,d.table)
        gl.bindVertexArray(d.vao)
-       check(gl.getVertexAttrib(4,gl.VERTEX_ATTRIB_ARRAY_INTEGER)&&gl.getVertexAttrib(4,gl.VERTEX_ATTRIB_ARRAY_TYPE)===gl.UNSIGNED_SHORT,'Wrong integer attribute')
+       check(gl.getVertexAttrib(4,gl.VERTEX_ATTRIB_ARRAY_INTEGER)===compact&&gl.getVertexAttrib(4,gl.VERTEX_ATTRIB_ARRAY_TYPE)===(compact?gl.UNSIGNED_SHORT:gl.UNSIGNED_BYTE),'Wrong joint attribute')
        const vbo=gl.getVertexAttrib(4,gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)
        gl.bindBuffer(gl.ARRAY_BUFFER,vbo)
        const span=gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)/4

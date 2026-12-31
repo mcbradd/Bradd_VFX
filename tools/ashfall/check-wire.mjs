@@ -34,7 +34,7 @@ async function capture(fn,packed){
   TEXTURE0:33984,TEXTURE_2D:3553,RGBA:6408,UNSIGNED_BYTE:5121,TEXTURE_MIN_FILTER:10241,
   LINEAR_MIPMAP_LINEAR:9987,ARRAY_BUFFER:34962,ELEMENT_ARRAY_BUFFER:34963,STATIC_DRAW:35044,
   FLOAT:5126,TRIANGLES:4,UNSIGNED_INT:5125,
-  isContextLost:()=>false,createTexture:()=>({}),bindTexture(){},activeTexture(){},
+  isContextLost:()=>false,getExtension:()=>null,createTexture:()=>({}),bindTexture(){},activeTexture(){},
   texImage2D(){},texParameteri(){},generateMipmap(){},getUniformLocation(_,name){return name},
   createVertexArray:()=>++vao,bindVertexArray(){},createBuffer:()=>({}),bindBuffer(){},
   bufferData(target,data,usage){

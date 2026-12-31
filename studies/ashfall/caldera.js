@@ -123,6 +123,16 @@ vec3 clouds(vec3 dir){
  // A narrow gap along the horizon and a sunlit veil of stratified
  // dust, with the banks of ash moving across them.
  float veil=fbm(q*vec3(1.82,14.9,2.)+soot*.39);
+ // High ash catches the sunset between the billows. The same
+ // backlight grazes the lower layers as a blast lights the cone.
+ float ray=dot(dir,normalize(vec3(.61,-.27,.74)));
+ float scatter=pow(max(0.,ray),12.);
+ float ribs=fbm(q*vec3(3.,16.,2.)+vec3(.6*ash));
+ float silver=smoothstep(.46,.66,.41*veil+.59*ribs);
+ float light=exp(-abs(dir.y+.29)*4.5);
+ float blast=exp(-abs(frame-124.)*.042)+exp(-abs(frame-342.)*.046);
+ c+=vec3(.71,.37,.18)*scatter*light*(.1+.68*silver);
+ c+=vec3(.43,.115,.028)*scatter*blast*(.28+soot);
  float gapY=dir.y+.061+.008*(bank-.5)+.009*(veil-.5);
  float clear=exp(-abs(gapY)*32.);
  float gradient=smoothstep(.19,.57,dir.x)*smoothstep(.35,.75,dir.z);
@@ -200,7 +210,14 @@ void main(){
     // The cooling surface loses its yellow core first. Overlapping
     // branches share the same discharge at the lip.
     float cooling=1.-.247*smoothstep(171.,246.,frame)-.16*smoothstep(1.65,2.38,r);
-    float flowHeat=(.31+.54*current+.75*crust)*runout*min(1.08,stream)*(.5+energy)*cooling;
+    // Long, curled filaments wind around darkening patches. The
+    // unloading crest sends a second pulse down the existing runnels.
+    float fold=angle*154.+current*1.9+crust*.69+ripples*.37;
+    float filament=exp(-abs(fract(fold)-.5)*13.);
+    float skin=smoothstep(.42,.67,crust+.32*ripples);
+    float surge=exp(-abs(frame-342.-r*6.)*.073);
+    float fire=.29+.52*current+.61*crust+.6*filament-.47*skin;
+    float flowHeat=fire*runout*min(1.08,stream)*(.5+energy)*cooling*(1.+.66*surge);
     float flare=max(exp(-abs(frame-124.)*.054),exp(-abs(frame-343.)*.061));
     float glow=exp(-max(0.,r-.76)*2.45)*(.026+.63*flare)*(.62+.66*chips);
     float ridges=fbm(vec3(unitDir*14.,r*2.8));
@@ -218,7 +235,13 @@ void main(){
     float reflected=discharge*exp(-max(0.,r-.91)*1.83);
     c+=vec3(.59,.144,.018)*reflected*(.61+.62*flutes);
     c+=vec3(.29,.08,.012)*exp(-max(0.,r-.7)*3.)*smoothstep(134.,202.,frame);
-    c+=vec3(1.71,.48,.072)*flowHeat+vec3(.25,.34,.2)*flowHeat*flowHeat;
+    float spillLight=exp(-abs(channel)/.14)+.58*exp(-abs(side)/.12)+.72*exp(-abs(channel-.52)/.16);
+    c+=vec3(.26,.072,.016)*spillLight*runout*(.22+.81*flutes);
+    c+=vec3(1.78,.42,.052)*flowHeat+vec3(.47,.64,.22)*flowHeat*flowHeat;
+    float crack=abs(fissure+.037*(ripples-.5));
+    float embers=exp(-crack*72.)*smoothstep(.46,.69,chips+.19*grain);
+    c+=vec3(.46,.12,.018)*embers*(.035+spillLight*runout+.43*flare);
+    hot+=embers*spillLight*runout;
     hot+=flowHeat+glow+reflected;
     c+=vec3(.078,.039,.023)*smoothstep(2.,4.2,r);
     // Smoke and reflected light over the western lava field thin out
@@ -227,6 +250,9 @@ void main(){
     c+=vec3(.37,.157,.073)*steam*(.69+.45*grain)*smoothstep(.23,.99,-unitDir.x);
     float bankLight=exp(-abs(r-2.71)*1.79)*smoothstep(.61,.97,-unitDir.x);
     c+=vec3(.11,.049,.018)*bankLight*(.35+grain);
+    float drift=fbm(vec3(p.xz*vec2(1.22,2.84)-vec2(.08*t*wind,.03*t),4.));
+    float smoke=smoothstep(.34,.68,drift)*smoothstep(1.4,2.76,r);
+    c+=vec3(.27,.125,.067)*smoke*(.19+.57*bankLight+.27*spillLight)*(.47+.74*flare);
   }else{
     float high=smoothstep(1.6,3.7,-p.y);
     float mist=.56*high+.26*key+.33*grain;

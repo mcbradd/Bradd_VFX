@@ -271,12 +271,13 @@ for name,material,first,length,start,size,owner in doc['extras']['parts']:
         helmet.append([first,length])
 assert helmet and all(0<=first<first+length<=count for first,length in helmet)
 meta['helmet']=helmet
+if 'anchors' in doc['extras']:meta['anchors']=doc['extras']['anchors']
 if mirror:meta['mirror']=mirror
 runtime=target/'operator-buffer.js'
 script=runtime.read_text(encoding='utf-8')
 assert script.startswith('const layout=')
 assert "const widths=[3,3,4,2,4,4]" in script and "const types=[5126,5126,5126,5126,5121,5126]" in script
-assert "download('./operator.geo?v=64420'" in script and "download('./operator.maps?v=64420'" in script
+assert "download('./operator.geo?v=64500'" in script and "download('./operator.maps?v=64500'" in script
 line='const layout='+json.dumps(meta,separators=(',',':'))
 outputs=[('operator.geo',encoded),('operator.maps',photos)]
 if 'edges' in doc.get('extras',{}):

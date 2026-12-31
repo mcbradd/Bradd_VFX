@@ -34,12 +34,13 @@ void main() {
     if(type < .5) {
       // A round core under a fractured, ablated outer shell.
       vec3 chips=textureLod(turbulence,sphere*1.47,0.).rgb;
-      p *= 1.+.11*(chips.r-.5)+.048*(chips.b-.5);
+      float seam=textureLod(turbulence,sphere*.247,0.).a;
+      p *= 1.+.16*(chips.r-.5)+.068*(chips.b-.5)-.032*exp(-seam*9.);
       p += .023*(chips-.5);
       p = rotation*p;
       local = rotation*sphere;
-      float stretch = smoothstep(169.,180.,time)*(1.-smoothstep(180.,181.,time));
-      p.xy += direction*dot(p.xy,direction)*.056*stretch;
+      float stretch = smoothstep(167.,180.,time)*(1.-smoothstep(180.,181.,time));
+      p.xy += direction*dot(p.xy,direction)*.12*stretch;
     }
     if(type > .5) p = turn(vec3(0.,0.,1.),shape.w)*p;
   } else {
@@ -65,22 +66,10 @@ flat in vec4 material;
 flat in float wakeAge;
 out vec4 pixel;
 
-vec3 hash3(vec3 p) {
-  p = fract(p*vec3(.1031,.1030,.0973));
-  p += dot(p,p.yxz+33.33);
-  return fract((p.xxy+p.yxx)*p.zyx);
-}
+// The alpha channel stores the distance to the nearest fracture.
+// Sample it in the rotating shell's frame, including during exposure.
 float cracks(vec3 p) {
-  vec3 base = floor(p), q = fract(p);
-  vec2 nearest = vec2(10.);
-  for(int x=-1; x<=1; x++) for(int y=-1; y<=1; y++) for(int z=-1; z<=1; z++) {
-    vec3 cell = vec3(x,y,z);
-    vec3 d = cell + hash3(base+cell) - q;
-    float dist = dot(d,d);
-    nearest.y = min(nearest.y,max(dist,nearest.x));
-    nearest.x = min(nearest.x,dist);
-  }
-  return nearest.y-nearest.x;
+  return textureLod(turbulence,p/6.,0.).a;
 }
 void main() {
   int layer = view();
@@ -108,10 +97,20 @@ void main() {
       vec3 grain = texture(turbulence,surface*.66).rgb;
       vec3 detail = texture(turbulence,surface*1.86).rgb;
       vec3 warp = texture(turbulence,surface*.38).rgb-.5;
-      float fissure = cracks(surface*1.44 + .46*warp + .28*(grain-.5));
-      float width=.028+.041*grain.r+.18*fwidth(fissure);
-      float line=exp(-fissure/max(width,.021));
-      float heat=smoothstep(.53,.65,grain.g+.37*(detail.r-.5)+.23*warp.b);
+      vec3 cell=surface*1.48 + .61*warp + .32*(grain-.5);
+      float fissure = cracks(cell);
+      float hairline = cracks(cell*2.17+grain);
+      float scale = max(length(dFdx(surface)),length(dFdy(surface)));
+      float pores = texture(turbulence,surface*5.43).r;
+      float relief = detail.r*.074 + detail.g*.027 + pores*.012 - .026*exp(-fissure*9.);
+      vec3 px=dFdx(world), py=dFdy(world);
+      vec3 slope = cross(py,normal)*dFdx(relief)+cross(normal,px)*dFdy(relief);
+      float area = max(abs(dot(normal,cross(px,py))),1e-8);
+      normal=normalize(normal-slope*(clast.w*.36/area));
+      light=max(dot(normal,sun),0.);
+      float width=.012+.037*grain.r+.13*scale;
+      float line=exp(-max(0.,fissure-.039)/width);
+      float heat=smoothstep(.54,.70,grain.g+.29*(detail.r-.5)+.23*warp.b);
       heat*=smoothstep(.33,.61,detail.b+.12*grain.r);
       float cool=smoothstep(124.,174.,time);
       vec3 eye=normalize(focus+distanceToTarget*vec3(sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch))-world);
@@ -124,24 +123,42 @@ void main() {
       float hot=max(line*heat,pow(max(detail.g,0.),9.)*heat);
       float corrosion=smoothstep(.79,.93,grain.r+.27*detail.g);
       float cracksHot=max(hot,.82*line*corrosion);
+      cracksHot+=.55*exp(-hairline*22.)*smoothstep(.58,.78,detail.r+warp.g*.47);
+      cracksHot+=.14*exp(-fissure*8.)*smoothstep(.41,.6,grain.g);
       // During descent, integrate the luminous fissures over a short
       // exposure on the spinning rock, in its own material space.
       float speed=smoothstep(163.,179.,time)*(1.-smoothstep(180.,181.,time));
       if(speed>.01) {
         float trail=0.;
-        for(int i=-4;i<=4;i++) {
-          vec3 q=surface+velocity*(float(i)*.055*speed);
+        for(int i=-2;i<=2;i++) {
+          vec3 q=surface+velocity*(float(i)*.097*speed);
           vec3 g=textureLod(turbulence,q*.66,0.).rgb;
           vec3 w=textureLod(turbulence,q*.38,0.).rgb-.5;
-          float gap=cracks(q*1.44+.46*w+.28*(g-.5));
-          trail+=exp(-gap/.081)*smoothstep(.48,.71,g.g+.21*w.b);
+          float gap=cracks(q*1.48+.61*w+.32*(g-.5));
+          trail+=exp(-max(0.,gap-.044)/.038)*smoothstep(.49,.69,g.g+.21*w.b);
         }
-        cracksHot=mix(cracksHot,trail*.132,speed*.94);
+        cracksHot=mix(cracksHot,trail*.32,speed*.77);
       }
-      float molten=cracksHot*(.97+.23*contact)*(.45+energy);
+      // The lee face retains a glowing network of exposed veins. The
+      // leading face is insulated by a cooler, thicker crust.
+      float lee=smoothstep(-.33,.72,dot(normal,vec3(.94,-.24,-.31)));
+      float heatMask=mix(1.,.12+lee,smoothstep(174.,187.,time));
+      float molten=cracksHot*(1.24+.35*contact)*(.45+energy)*heatMask;
+      float exposed=smoothstep(.35,.71,detail.b+.31*(grit-.5));
+      molten+=.48*exp(-max(0.,fissure-.05)/.025)*exposed*heatMask*(1.-speed);
+      molten*=1.-.59*smoothstep(218.,249.,time);
       c=mix(vec3(.128,.019,.009),vec3(.045,.031,.027),cool);
       c*=.56+.71*grain.b+.32*(detail.r-.5);
-      c+=vec3(.048,.033,.026)*light*(.37+grain.g);
+      c+=vec3(.081,.056,.041)*light*(.32+grain.g);
+      c*=.84+.31*pores+.23*(detail.r-.5);
+      float glint=pow(max(0.,dot(normal,normalize(sun+eye))),18.);
+      c+=vec3(.54,.33,.22)*glint*(.24+.76*grit)*smoothstep(.37,.72,pores);
+      c+=vec3(.14,.024,.004)*exp(-fissure*7.)*(.21+heat)*heatMask;
+      c+=vec3(.28,.14,.087)*pow(max(0.,dot(normal,vec3(.21,-.49,.84))),6.)*burst*(.36+grit);
+      float impact=smoothstep(181.,184.,time)*(1.-smoothstep(185.,200.,time));
+      c+=vec3(.29,.073,.011)*impact*light*lee;
+      c+=vec3(.47,.12,.027)*pow(lee,4.)*edge*(.27+.73*grit)*smoothstep(181.,185.,time);
+      c+=vec3(.25,.13,.07)*pow(max(0.,dot(normal,normalize(vec3(-.28,-.95,-.18)))),4.)*(.58+pores)*(.28+.37*speed);
       c+=vec3(.22,.13,.11)*edge*(.25+.4*grit);
       c+=vec3(1.24,.052,.014)*molten+vec3(.27,.46,.112)*molten*molten;
       c+=vec3(.013,.005,.002)*line*(.5+grain.g);
@@ -150,18 +167,21 @@ void main() {
       c+=vec3(.11,.018,.006)*burst*(1.-cool)*grain.r;
       c+=vec3(.072,.055,.052)*pow(grit,4.);
 
-      vec3 band=surface-velocity*.93*dot(surface,velocity);
-      float streak=texture(turbulence,band*3.8).b;
+      vec3 band=surface-velocity*.95*dot(surface,velocity);
+      float streak=texture(turbulence,band*4.8).b;
       c+=vec3(.076,.061,.054)*smoothstep(.44,.74,streak)*speed;
       float ignition=1.-smoothstep(112.,122.,time);
       float afterglow=smoothstep(148.,162.,time)*(1.-smoothstep(165.,175.,time));
       float flash=smoothstep(178.,181.,time)*(1.-smoothstep(181.,195.,time));
       c+=vec3(.165,.026,.001)*ignition;
       c+=vec3(.046,.009,.001)*(1.-smoothstep(134.,145.,time));
-      c+=vec3(.088,.009,.001)*afterglow;
-      c+=vec3(.053,.02,.013)*smoothstep(164.,178.,time);
-      c+=vec3(.075,.044,.03)*flash*(.53+detail.b);
+      c+=vec3(.048,.009,.001)*afterglow;
+      c+=vec3(.026,.013,.008)*smoothstep(164.,178.,time);
+      c+=vec3(.039,.021,.015)*flash*(.53+detail.b);
       c+=vec3(.60,.16,.012)*pow(crest,1.75)*burst;
+      float ablation=smoothstep(.63,.97,dot(direction,local.xy)+.14*(grit-.5));
+      c+=vec3(.81,.060,.024)*ablation*burst*(.52+streak);
+      c+=vec3(.67,.117,.034)*speed*smoothstep(.66,.87,streak)*smoothstep(.05,.71,crest);
       c+=vec3(.42,.14,.018)*crest*(.24+.98*streak)*speed;
       float rush=smoothstep(177.,180.,time)*(1.-smoothstep(180.,181.,time));
       c+=vec3(.71,.15,.018)*rush*smoothstep(.35,.96,dot(direction,local.xy));
@@ -175,7 +195,7 @@ void main() {
   if(type<3.5) {
     // Sliding glints on the spray. Each sliver is a short exposure
     // aligned with its own ballistic tangent.
-    float shine=smoothstep(.05,.91,abs(normalize(turnCamera(normal)).z));
+    float shine=smoothstep(.02,.84,abs(normalize(turnCamera(normal)).z));
     pixel=vec4(vec3(.99,.82,.69)*material.g,material.r*shine);
     return;
   }
@@ -213,7 +233,20 @@ void main() {
     // Fade with the chord through each parcel so the overlapping shells
     // do not leave a series of hard, circular rims on the trail.
     float alpha=material.r*density*(.46+.87*detail)*smoothstep(.14,.79,edge);
+    // Sheared pockets of hot gas stretch along the wake. The
+    // incandescent streaks end before the turbulent smoke takes over.
     float launch=1.-smoothstep(117.,125.,time);
+    if(glow>.05) {
+      vec3 jet=world-clast.xyz;
+      vec3 axis=vec3(direction,0.);
+      vec3 stream=jet-axis*dot(jet,axis);
+      vec3 strands=textureLod(turbulence,stream*16.+jet*1.4+vec3(.0,.0,-time*.082),0.).rgb;
+      float shear=smoothstep(.49,.82,strands.b+.24*(fine.g-.5));
+      float burn=smoothstep(.09,.83,glow)*(1.-smoothstep(1.8,4.,tail));
+      flame+=vec3(.61,.021,.049)*burn*shear;
+      flame+=vec3(.27,.017,.046)*burn*smoothstep(.4,.77,detail);
+      alpha*=.97+.06*strands.r;
+    }
     ash=mix(ash,vec3(1.,.39,.047)*(.91+.29*detail),launch);
     // Fade the plume through the clast surface rather than leaving
     // a hard intersection when the long-axis plume grazes its rim.
@@ -224,11 +257,12 @@ void main() {
       float aged=smoothstep(3.,9.,wakeAge)*smoothstep(2.15,3.8,tail)*smoothstep(121.,130.,time);
       vec3 swirl=texture(turbulence,local*.41+.58*coarse+.18*fine+
         vec3(.013*wakeAge*flow,-.006*wakeAge,.09*material.b)).rgb;
-      float folds=(swirl.g-.5)*1.84+(fine.b-.5)*.71;
+      vec3 ridges=textureLod(turbulence,coord*1.1+swirl*.34,0.).rgb;
+      float folds=(swirl.g-.5)*1.54+(fine.b-.5)*.83+(ridges.g-.5)*1.33;
       float soot=smoothstep(.19,.75,detail+.24*folds);
       float scroll=flank+.19*folds;
       float crescent=smoothstep(.42,.96,abs(scroll));
-      float foldLight=smoothstep(.25,.83,.44*coarse.g+.56*swirl.b+.15*folds);
+      float foldLight=smoothstep(.22,.79,.44*coarse.g+.56*swirl.b+.25*folds);
       // The low sun catches the upper outward face of a roll,
       // leaving the dense smoke behind the projectile in shadow.
       float distant=smoothstep(.75,5.65,world.z-anchor.z);
@@ -236,12 +270,12 @@ void main() {
       vec3 body=ash*(.3+.31*soot+.19*foldLight);
       body*=1.-.5*updraft*smoothstep(.1,.85,scroll);
       body*=mix(mix(.66,1.56,distant),1.01,updraft);
-      body+=vec3(.46,.259,.145)*sunward*(.54+.94*foldLight)*(.095+1.005*updraft+.432*distant);
-      body+=vec3(.19,.102,.058)*crescent*(.4+foldLight)*(.56+.42*scroll);
+      body+=vec3(.56,.31,.18)*sunward*(.48+1.07*foldLight)*(.22+1.005*updraft+.432*distant);
+      body+=vec3(.23,.126,.069)*crescent*(.4+foldLight)*(.56+.42*scroll);
       body+=vec3(.18,.107,.063)*pow(1.-edge,2.)*(.41+soot);
       ash=mix(ash,body,aged);
       float broken=smoothstep(.09,.87,edge+folds*.25+2.09*(detail-.5));
-      alpha=mix(alpha,material.r*broken*(.44+.87*detail)*smoothstep(.14,.8,edge),aged);
+      alpha=mix(alpha,material.r*broken*(.41+.98*detail)*smoothstep(.12,.76,edge),aged);
     }
     pixel=vec4(mix(ash,flame,smoothstep(.04,.59,glow)),alpha);
     if(type>5.5) {
@@ -251,7 +285,11 @@ void main() {
       float core=smoothstep(.36,.91,edge+.12*(detail-.5));
       float cooling=1.-smoothstep(1.55,2.15,radius);
       core*=.66+.34*cooling;
-      vec3 tip=mix(vec3(1.,.26,.01),vec3(1.,.67,.083),core);
+      vec3 jet=world-clast.xyz;
+      vec3 stream=jet-dot(jet,vec3(direction,0.))*vec3(direction,0.);
+      float streak=texture(turbulence,stream*19.+jet*1.5).r;
+      vec3 tip=mix(vec3(1.,.26,.01),vec3(1.,.66,.083),core);
+      tip+=vec3(.11,.038,.031)*(streak-.5);
       tip+=vec3(.15,.16,.21)*smoothstep(.53,1.,core);
       pixel=vec4(tip,burn*material.r);
     }
@@ -269,7 +307,11 @@ void main() {
   float transmittance=exp(-material.r*thickness*smoothstep(.99,1.34,clearance));
   vec3 soot=vec3(.031,.016,.011)+noise.r*vec3(.044,.023,.016);
   vec3 fines=vec3(.84,.61,.45)*(.69+.43*coarse.b+.15*noise.g);
-  pixel=vec4(mix(soot,fines,material.g),1.-transmittance);
+  // Light the briefly exposed dust from the still incandescent rock.
+  float scatter=exp(-.17*max(0.,time-181.))*exp(-.89*max(0.,clearance-1.));
+  vec3 dust=mix(soot,fines,material.g);
+  dust+=vec3(.46,.19,.048)*scatter*(.36+clouds);
+  pixel=vec4(dust,1.-transmittance);
   return;
 }
 `;
@@ -297,7 +339,7 @@ function randomSequence(seed) {
 // Periodic, trilinear noise. The three channels carry independent scales.
 function noiseVolume() {
   const random = randomSequence(73);
-  const data = new Uint8Array(64**3*3);
+  const data = new Uint8Array(64**3*4);
   for (let channel=0; channel<3; channel++) {
     const volume = new Float32Array(64**3);
     for (let n=4; n<=64; n*=2) {
@@ -314,7 +356,37 @@ function noiseVolume() {
         volume[x+64*(y+64*z)] += weight*mix(plane(w),plane(w+1),c);
       }
     }
-    for (let i=0; i<volume.length; i++) data[3*i+channel] = Math.round(255*volume[i]);
+    for (let i=0; i<volume.length; i++) data[4*i+channel] = Math.round(255*volume[i]);
+  }
+  // Periodic Voronoi cells. Update only the voxels in reach of each
+  // seed and store the gap between the two closest squared distances.
+  const closest=new Float32Array(64**3).fill(256);
+  const second=new Float32Array(64**3).fill(256);
+  const cells=6;
+  const step=64/cells;
+  for(let z=0;z<cells;z++) for(let y=0;y<cells;y++) for(let x=0;x<cells;x++) {
+    const cx=(x+.14+.72*random())*step-.5;
+    const cy=(y+.14+.72*random())*step-.5;
+    const cz=(z+.14+.72*random())*step-.5;
+    for(let k=Math.ceil(cz-16);k<=cz+16;k++) {
+      const dz=(k-cz)**2;
+      for(let j=Math.ceil(cy-16);j<=cy+16;j++) {
+        const dy=dz+(j-cy)**2;
+        if(dy>256)continue;
+        for(let i=Math.ceil(cx-16);i<=cx+16;i++) {
+          const d=dy+(i-cx)**2;
+          if(d>256)continue;
+          const index=(i&63)+64*((j&63)+64*(k&63));
+          if(d<closest[index]){
+            second[index]=closest[index];
+            closest[index]=d;
+          } else if(d<second[index])second[index]=d;
+        }
+      }
+    }
+  }
+  for(let i=0;i<closest.length;i++) {
+    data[4*i+3]=Math.round(255*Math.min(1,(second[i]-closest[i])/(step*step)));
   }
   return data;
 }
@@ -388,22 +460,22 @@ function worldTrail(f,s,geometry,volumes) {
     const point=flightPoint(s.anchor,born);
     if(age<.85) continue;
     drift(point,born);
-    const spread=.024+.008*age;
+    const spread=.021+.006*age;
     point[0]+=(s.wind-.5)*.009*age+spread*(random()-.5);
     point[1]-=spread*(random()-.5);
     point[2]+=spread*(random()-.5);
     const eddy=clamp((age-3)/11);
     const swell=1+eddy*(.23*Math.sin(born*1.14)+.14*Math.sin(born*.59)+.41*(random()-.5));
     const roll=clamp((age-6)/8)*clamp((f-121)/8);
-    const phase=born*1.23+.069*age*s.flow;
+    const phase=born*1.14+.079*age*s.flow;
     const curl=.22*Math.sin(phase)+.11*Math.cos(phase*.63);
-    const size=(clastRadius(born)*.84+.00335*age)*swell*(1+roll*(curl*.63-.058-.25*clamp((age-38)/16)));
+    const size=(clastRadius(born)*.86+.00345*age)*swell*(1+roll*(curl*.63-.058-.25*clamp((age-38)/16)));
     const rim=clamp((born-113)/6.5);
     const angle=1.26-2.06*clamp((born-122)/55);
-    const heat=Math.max(0,.75-age/8.6)*charge*clamp((184-f)/4)*(1-.28*clamp((f-172)/8));
+    const heat=Math.max(0,.76-age/8.7)*charge*clamp((184-f)/4)*(1-.27*clamp((f-172)/8));
     // Each billow keeps its phase at emission. Cross-stream drift and
     // depth displacement then rotate it around the local flight tangent.
-    const radial=roll*(.041+.001*age);
+    const radial=roll*(.055+.0013*age);
     const offset=radial*(Math.sin(phase*.87)+.48*Math.cos(phase*.43));
     point[0]-=offset*Math.sin(angle);
     point[1]+=offset*Math.cos(angle);
@@ -449,7 +521,36 @@ function worldTrail(f,s,geometry,volumes) {
     const a=nozzle[k-1], b=nozzle[k];
     const shell=a[1]+(b[1]-a[1])*(f-a[0])/(b[0]-a[0]);
     const angle=Math.atan2(axis[1],axis[0])+.31*bell(175,6);
-    volumes.push([...hot,radius*spread*shell,.76,1.37,1,angle,strength*charge,0,0,6]);
+    // The final flare wraps farther around the rim as the rock
+    // stretches along its direction of travel.
+    const flare=Math.min(.76,clamp((f-178)/1.4));
+    volumes.push([...hot,radius*spread*shell,.76+.085*flare,1.37+.111*flare,1,angle,strength*charge,0,0,6]);
+  }
+  // Fast droplets break free of the glowing lip. Their short streaks
+  // fade as they leave the exhaust and cool into individual cinders.
+  const spray=randomSequence(2048);
+  for(let i=0;i<540;i++) {
+    const born=112+i*.127;
+    const age=f-born;
+    const life=2.5+spray()*5;
+    const phase=spray()*Math.PI*2;
+    const offset=.61+.58*spray();
+    const speed=.024+.13*spray();
+    const size=.0013+.0023*spray();
+    if(age<0||age>life)continue;
+    const p=flightPoint(s.anchor,born);
+    const q=flightPoint(s.anchor,born-1);
+    const angle=Math.atan2(q[1]-p[1],q[0]-p[0]);
+    const along=[Math.cos(angle),Math.sin(angle)];
+    const r=clastRadius(born);
+    const width=Math.cos(phase)*(r*offset+.013*age);
+    const dist=r*.91+speed*age;
+    p[0]+=along[0]*dist-along[1]*width;
+    p[1]+=along[1]*dist+along[0]*width+.0015*age*age;
+    p[2]+=Math.sin(phase)*r*offset+(q[2]-p[2])*.59*age;
+    const brightness=charge*(1-age/life)*clamp((185-f)/4);
+    volumes.push([...p,size,2.4+.11*speed/size,.81,1,angle,
+      .78*brightness,1.15*brightness,0,3]);
   }
   // Backlit spatter detaches from the rind and trails the rock.
   const sparks=randomSequence(903);
@@ -459,15 +560,16 @@ function worldTrail(f,s,geometry,volumes) {
     const life=4+14*sparks();
     const spread=.28+.037*age;
     const speed=[sparks()-.5,sparks()-.5,sparks()-.5];
-    const size=.00075+.00155*sparks();
+    const size=.001+.0022*sparks();
     if(age<0||age>life) continue;
     const point=flightPoint(s.anchor,born);
     drift(point,born);
     for(let k=0;k<3;k++) point[k]+=speed[k]*spread;
     point[1]+=.0006*age*age;
     point[2]-=.11+.08*speed[0];
-    const heat=(1-.62*age/life)*charge;
-    geometry.push([...point,size,1.75,.82,1.3,age*.17,heat,.56*heat,.11*heat,1]);
+    const heat=(1-.72*age/life)*charge;
+    const tangent=Math.atan2(speed[1]*.037+.0012*age,speed[0]*.037);
+    geometry.push([...point,size,2.25,.74,1.1,tangent,heat,.53*heat,.11*heat,1]);
   }
 }
 
@@ -485,9 +587,9 @@ function fillInstances(f, s) {
   for (let i=0; i<62; i++) {
     const age = f-181;
     const angle = random()*Math.PI*2;
-    const speed = .006+random()*.032;
+    const speed = .006+random()*.038;
     const life = 5+random()*21;
-    const size = .002+random()*.005;
+    const size = .002+random()*.006;
     const dz = (random()-.8)*.056;
     const angleOffset = random()*6;
     if (age<0 || age>life) continue;
@@ -495,7 +597,8 @@ function fillInstances(f, s) {
     const v = point[1]+Math.sin(angle)*(.163+speed*age)+.0015*age*age;
     const z = point[2]+dz*age;
     const ember = i%4===0;
-    const color = ember ? [charge,.29*charge,.047] : [.19,.095,.061];
+    const glow=charge*(1-age/life);
+    const color = ember ? [glow,.29*glow,.047] : [.19,.095,.061];
     geometry.push([u,v,z,size,1,.58,1.5,angleOffset+age*.23,...color,1]);
   }
   if (f>=181) {
@@ -521,6 +624,24 @@ function fillInstances(f, s) {
           point[1]+radial*Math.sin(phi)+.0025*t*t,point[2]-depth,
           size,length/size,.64,1,Math.atan2(vy,vx),alpha,shine,0,3]);
       }
+    }
+    // Larger flakes of the rind tumble away from the contact patch.
+    // Their hot faces die out while the dark chips keep falling.
+    const slag=randomSequence(910);
+    for(let i=0;i<27;i++) {
+      const phi=slag()*Math.PI*2;
+      const speed=.009+.048*slag();
+      const size=.004+.009*slag()**2;
+      const offset=slag()*6;
+      const zSpeed=-.012-.029*slag();
+      const burn=slag();
+      const distance=.14+speed*age;
+      const x=point[0]+distance*Math.cos(phi);
+      const y=point[1]+distance*Math.sin(phi)+.0019*age*age;
+      if(y>s.anchor[1]-.005||age>42)continue;
+      const heat=charge*burn*Math.exp(-.19*age);
+      geometry.push([x,y,point[2]+age*zSpeed,size,1.4,.53,.81,offset+age*.37,
+        .13+heat,.069+.28*heat,.042+.056*heat,1]);
     }
     const smooth=(lo,hi)=>{
       const t=Math.min(1,Math.max(0,(age-lo)/(hi-lo)));
@@ -565,9 +686,11 @@ export async function createMeteor(api) {
   })
   const mesh = sphereMesh(23);
   const puff = sphereMesh(8);
-  const vertices = new Float32Array(mesh.length+puff.length);
+  const fleck = sphereMesh(4);
+  const vertices = new Float32Array(mesh.length+puff.length+fleck.length);
   vertices.set(mesh);
   vertices.set(puff,mesh.length);
+  vertices.set(fleck,mesh.length+puff.length);
   const originalVAO = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
   const originalBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
   const vao = gl.createVertexArray();
@@ -589,15 +712,15 @@ export async function createMeteor(api) {
   const previousTexture = gl.getParameter(gl.TEXTURE_BINDING_3D);
   const field = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_3D,field);
-  gl.texImage3D(gl.TEXTURE_3D,0,gl.RGB8,64,64,64,0,gl.RGB,gl.UNSIGNED_BYTE,noiseVolume());
+  gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,64,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,noiseVolume());
   gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.bindTexture(gl.TEXTURE_3D,previousTexture);
 
-  function drawBatch(rows, detailed=false) {
+  function drawBatch(rows, shape) {
     if (!rows.length) return;
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(rows.flat()),gl.DYNAMIC_DRAW);
-    gl.drawArraysInstanced(gl.TRIANGLES,detailed ? 0 : mesh.length/3,
-      (detailed ? mesh : puff).length/3,rows.length);
+    const start=shape===mesh ? 0 : shape===puff ? mesh.length : mesh.length+puff.length;
+    gl.drawArraysInstanced(gl.TRIANGLES,start/3,shape.length/3,rows.length);
   }
 
   return function draw(s) {
@@ -623,12 +746,13 @@ export async function createMeteor(api) {
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,instances);
     gl.enable(gl.CULL_FACE);
-    drawBatch([geometry[0]],true);
-    drawBatch(geometry.slice(1));
+    drawBatch([geometry[0]],mesh);
+    drawBatch(geometry.slice(1),fleck);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    drawBatch(volumes);
+    drawBatch(volumes.filter(row=>row[11]!==3),puff);
+    drawBatch(volumes.filter(row=>row[11]===3),fleck);
     gl.blendFunc(gl.ONE,gl.ZERO);
     gl.depthMask(true);
     gl.disable(gl.BLEND);

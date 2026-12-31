@@ -1,5 +1,7 @@
 # Ashfall build and verification
 
+> Historical character notes. The [Tripo workflow](ashfall-tripo.md) supersedes the former suit, skeleton and associated build steps.
+
 [Shot and source](ashfall.md) · [Operator rebuild](ashfall-take.md#rebuild) · [Current measurements](ashfall-take.md#evidence-and-open-issues) · [Player](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall)
 
 Use the supplied film as the sole visual and sound reference. Keep the source, decoded frames, model caches and diagnostics outside the public checkout. Fit the camera, contact targets, scale and timing from the film. Build missing surfaces in 3D. Never project footage onto the scene or substitute a second model for inspection.

@@ -7,7 +7,7 @@ const read=(name,root=base)=>fs.readFileSync(new URL(name,root))
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const {createPerformer}=await import(new URL('performer.js',trial))
 const {runtime}=await import(new URL('runtime.js',trial))
-const {names,tableBytes,boneCount,weightCount}=await import(new URL('operator-buffer.js?v=64421',trial))
+const {names,tableBytes,boneCount,weightCount}=await import(new URL('operator-buffer.js?v=64500',trial))
 const glb=read('astronaut.glb'),offset=glb.readUInt32LE(12)
 const doc=JSON.parse(glb.toString('utf8',20,20+offset))
 const prim=doc.meshes[0].primitives[0]
@@ -25,8 +25,9 @@ const header=JSON.parse(read('operator-buffer.js').toString().split('\n')[0].sli
 assert.deepEqual(layout,header)
 assert.equal(layout.source,hash(glb))
 assert.equal(tableBytes,16*(Math.ceil(header.counts[4]/4)+header.counts[5]))
-assert.ok(tableBytes>0&&tableBytes<=16384)
-assert.equal(names.length,150)
+assert.ok(tableBytes>0&&tableBytes<layout.points*16)
+assert.ok(poseBytes<=16384)
+assert.equal(names.length,76)
 assert.equal(poses.length,361)
 const loaded=new Map()
 globalThis.matchMedia=()=>({matches:false})
@@ -40,8 +41,8 @@ function mock(mode){
   LINK_STATUS:8,INVALID_INDEX:0xffffffff,FRAMEBUFFER_COMPLETE:9,UNIFORM_BLOCK_DATA_SIZE:10,
   BUFFER_SIZE:11,FLOAT:5126,UNSIGNED_BYTE:5121,UNSIGNED_INT:5125,TRIANGLES:4,
   drawingBufferWidth:1920,drawingBufferHeight:1080,canvas:new EventTarget(),
-  isContextLost:()=>false,
-  getParameter:k=>k===1?(mode==='limit'?tableBytes-1:16384):k===2?12:24,
+  isContextLost:()=>false,getExtension:()=>null,
+  getParameter:k=>k===1?(mode==='limit'?tableBytes-1:mode==='minimum'?16384:Math.max(tableBytes,16384)):k===2?12:24,
   checkFramebufferStatus:()=>9,
   createProgram(){const obj={stages:[],blocks:new Map()};programs.push(obj);return obj},
   createShader:()=>({}),shaderSource:(s,text)=>s.src=text,attachShader:(p,s)=>p.stages.push(s.src),
@@ -126,7 +127,7 @@ function validate(draw,wire,studio){
  return {count,checked,size}
 }
 const results={}
-for(const mode of ['gallery','studio','master','limit','link','invalid','size','allocation','missingCrypto','missingStream','corrupt','restore']){
+for(const mode of ['gallery','studio','minimum','master','limit','link','invalid','size','allocation','missingCrypto','missingStream','corrupt','restore']){
  const studio=mode!=='gallery'
  const state=mock(mode)
  const {gl,draws,programs,binding}=state

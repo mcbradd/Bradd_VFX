@@ -65,7 +65,11 @@ void main(){
    // Warp moves the summit in XZ by at most .36 * sqrt(.5).
    // Beyond this padded radius the taper gives exactly zero density.
    if(summit && length(vec2(q.x-.162*height,q.z))>2.58)continue;
-   vec3 uv=q*vec3(1.23,.93,1.23)+vec3(.08*t,.59*t,.046*t);
+   // A fresh release travels faster through the low lobes. Use a
+   // continuous displacement so reverse seeks and manual launches
+   // follow the same motion as playback.
+   float lift=summit ? .007*clamp(frame-123.,0.,66.)+.015*max(frame-331.,0.) : 0.;
+   vec3 uv=q*vec3(1.23,.93,1.23)+vec3(.08*t,.59*t+lift,.046*t);
    vec3 warp=vec3(n(uv*.82),n(uv.zxy*.81),n(uv.yzx*.91))-.5;
    float f=turb(uv*1.8+warp*1.64);
    float shape;
@@ -80,8 +84,10 @@ void main(){
      // A low taper supplies two rolling lobes. The stem expands
      // while cooling, then receives a separate short pulse.
      vec3 w=vec3(q.x-.162*height,height,q.z);
-     w+=warp*.36;
-     float h=.09+rise*.05+fall*.26;
+     w+=warp*.47;
+     float ventRush=smoothstep(331.,349.,frame);
+     float front=smoothstep(146.,181.,frame)*(1.-smoothstep(194.,234.,frame));
+     float h=.06+rise*.068+fall*.27+.21*front;
      float l=length((w-vec3(.12,h,.12))*vec3(1.04,1.08,1.06));
      float ruff=length((w-vec3(-.395,h-.12,-.14))*vec3(1.26,1.11,1.22));
      float skirt=length((w-vec3(.59,h-.14,.16))*vec3(.89,1.36,.93));
@@ -90,39 +96,56 @@ void main(){
      // fountain collapses. The late jet lifts both sides again.
      float surge=smoothstep(135.,172.,frame)*(1.-smoothstep(181.,210.,frame))+.82*fall;
      float bank=length((vec3(abs(w.x-.11),w.y,w.z)-vec3(.85,.08+.32*surge,.09))*vec3(1.05,.93,1.33));
+     vec3 curlPos=vec3(abs(w.x-.11),w.y,w.z);
+     curlPos.x-=.56+.24*ventRush;
+     curlPos.y-=.39+.45*ventRush+.29*front;
+     float ring=.53*ventRush+.43*front-length(curlPos*vec3(1.19,1.15,.88));
+     bowl=max(bowl,ring);
      bowl=max(bowl,.14+.43*surge-bank);
      float drift=-.152+loft*.07+dispersal*.09;
      // A stem column mushrooms under the inversion layer. The upper
      // lobe rises through the first burst and detaches in the crosswind.
-     float capY=.74+loft*.075+dispersal*.595+.48*smoothstep(258.,357.,frame);
-     vec3 crown=w-vec3(-.32-drift,capY,.06);
-     float pillar=.46+.19*dispersal-length(crown*vec3(.85,1.16,1.15));
-     float ear=.454+.14*dispersal-length((crown-vec3(1.08-.05*dispersal,.122*dispersal-.11,-.11))*vec3(.89,1.04,1.02));
+     float capY=.72+loft*.075+dispersal*.56+.49*smoothstep(258.,357.,frame);
+     vec3 crown=w-vec3(-.43-drift,capY,.06);
+     crown.x+=.069*sin(crown.y*4.+t*.87);
+     crown.y+=.042*sin(crown.x*3.-t*.82);
+     float pillar=.5+.21*dispersal-length(crown*vec3(.91,1.19,1.15));
+     float ear=.44+.19*dispersal-length((crown-vec3(1.07-.04*dispersal,.18*dispersal-.11,-.11))*vec3(.94,1.04,1.02));
      float curl=.23+.123*loft-.247*dispersal;
      float wisp=curl-length((crown-vec3(.53,.89,.35))*vec3(.69,1.28,1.02));
-     float fold=.59*dispersal-length((crown-vec3(.56,-.13,-.42))*vec3(.75,1.,1.13));
+     float fold=.58*dispersal-length((crown-vec3(.56,-.13,-.42))*vec3(.75,1.,1.13));
+     // Smaller folds turn up from the neck into the mushroom cap.
+     float knot=.41*dispersal-length((crown-vec3(.19,-.47,.02))*vec3(.89,1.14,1.1));
+     float crest=.39*dispersal-length((crown-vec3(.74,.39,.12))*vec3(1.1,1.19,.97));
+     fold=max(fold,max(knot,crest));
      float billow=max(max(pillar,ear),max(wisp,fold))-1.6*(1.-smoothstep(142.,188.,frame));
-     float chute=.445+.08*surge-length(w.xz-vec2(.04,0.))*.89;
-     float mass=max(bowl, max(billow,chute-1.6*smoothstep(1.2,2.25,height)));
-     float turbulent=mass+.59*(f-.5)+.48*(turb(uv*4.37+.64*warp)-.5);
-     shape=smoothstep(-.065,.28,turbulent)*(.66+.64*f);
+     float chute=.44+.08*surge-.047*dispersal-length(w.xz-vec2(.04,0.))*.89;
+     chute-=.08*smoothstep(.47,.95,height)*dispersal;
+     float mass=max(bowl, max(billow,chute-1.6*smoothstep(1.36,2.32,height)));
+     float detail=turb(uv*4.37+.74*warp);
+     float turbulent=mass+.57*(f-.5)+.53*(detail-.5);
+     shape=smoothstep(-.061,.259,turbulent)*(.76+.61*f);
      shape*=mix(.75,1.,rise)*onset;
      shape*=1.-smoothstep(2.65,3.3,height);
      shape*=smoothstep(-.34,.07,height-.127*length(w.xz)+.089*warp.y);
      shape*=1.-smoothstep(1.55,2.3,length(w.xz));
      if(shape<=0.)continue;
-     float density=shape*stepT*5.38;
+     float density=shape*stepT*5.68;
      float roll=n(w*3.4+warp+vec3(0.,-.6*t,1.));
+     // Sample the incident light side of the same fold. A pocket
+     // facing the sun is brighter than an adjacent recessed pocket.
+     float shadow=n(uv*1.8+warp*1.64+vec3(.52,-.19,-.17));
      float a=1.-exp(-density);
-     float edge=smoothstep(-.13,1.46,w.x+.62*warp.x-.31*w.z);
-     vec3 ash=mix(vec3(.086,.038,.029),vec3(.49,.234,.102),edge*.29+.134*f);
-     ash+=vec3(.219,.105,.052)*(.28+.72*edge)*smoothstep(.24,.64,roll+.27*warp.x);
-     ash+=vec3(.78,.381,.165)*exp(-3.39*shape)*(.33+.67*edge)*(.39+f);
-     // The higher curls catch the sun where the column rolls out.
-     ash+=vec3(.22,.11,.048)*smoothstep(.18,.72,roll)*smoothstep(.46,.95,height)*exp(-4.6*abs(turbulent-.12));
-     float fire=exp(-max(0.,height+.146)*3.2)*(.26+.49*rush);
-     fire*=1.-smoothstep(.18,1.3,length(w.xz)*.8);
-     ash+=vec3(.827,.251,.038)*fire*(.49+f);
+     float edge=smoothstep(-.18,1.25,w.x+.57*warp.x-.35*w.z);
+     float curlLight=smoothstep(.32,.73,roll+.16*warp.x+.34*(.5-shadow));
+     float thickness=exp(-max(0.,turbulent)*4.);
+     vec3 ash=vec3(.038,.016,.011)+vec3(.127,.066,.039)*f;
+     ash+=vec3(.16,.086,.042)*(.34+.66*edge)*curlLight;
+     ash+=vec3(.69,.355,.176)*thickness*(.21+.79*edge)*(.32+.69*detail);
+     ash+=vec3(.294,.151,.081)*curlLight*smoothstep(.46,.95,height)*thickness;
+     float fire=exp(-max(0.,height+.096)*2.67)*(.24+.54*rush);
+     fire*=1.-smoothstep(.24,1.46,length(w.xz)*.81);
+     ash+=vec3(.94,.27,.027)*fire*(.41+.56*f+.39*detail);
      if(view()==2)ash*=.06+fire;
      sum+=tr*a*ash;
      tr*=1.-a;
@@ -174,11 +197,12 @@ void main(){
    rim*=.55+.45*(1.-smoothstep(2.33,4.82,height));
    float scatter=exp(-3.78*max(core,0.))*rim;
    float roll=smoothstep(.19,.78,shadow+.32*warp.y);
-   scatter*=.49+1.14*roll;
+   scatter*=.32+1.28*roll;
 
    float low=exp(-max(0.,height-.39)*.83);
    vec3 c=vec3(.039,.019,.015)+vec3(.119,.066,.044)*f;
-   c+=vec3(.94,.445,.21)*scatter*(.08+.86*f+.84*fine);
+   c+=vec3(.99,.51,.26)*scatter*(.08+.86*f+.84*fine);
+   c+=vec3(.16,.084,.038)*smoothstep(.47,.79,capNoise)*roll*exp(-2.1*max(0.,core));
    c+=vec3(.66,.31,.15)*low*(.34+rush)*(.2+f+.73*fine);
    float spill=smoothstep(3.65,6.4,height)*(.13+.87*capNoise);
    c+=vec3(.154,.071,.036)*spill;

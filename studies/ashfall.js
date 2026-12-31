@@ -1,11 +1,11 @@
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64416'
 import {runtime} from './ashfall/runtime.js?v=6408'
-import {createPerformer} from './ashfall/performer.js?v=64421'
-import {createValley} from './ashfall/valley.js?v=64421'
+import {createPerformer} from './ashfall/performer.js?v=64500'
+import {createValley} from './ashfall/valley.js?v=64500'
 import {createHatch} from './ashfall/hatch.js?v=64421'
-import {createVent} from './ashfall/vent.js?v=64418'
-import {createMeteor} from './ashfall/meteor.js?v=64418'
+import {createVent} from './ashfall/vent.js?v=64500'
+import {createMeteor} from './ashfall/meteor.js?v=64500'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
@@ -17,7 +17,7 @@ export async function createAshfall(gl,field){
  ]).finally(meshes.stop)
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
- const resolve=createResolve(api)
+ const resolve=createResolve(api,field)
  api.finishLinks()
  return function render(t,x,y,pass,energy,controls){
    const {shot=-1,pitch=0,yaw=0,amount=.65,steering=.5,split=.5,tap}=controls
@@ -49,7 +49,7 @@ export async function createAshfall(gl,field){
 
 // Resolve subpixel highlights in the final view only. Each exposure
 // reads its own colour buffer, never the preceding frame or camera.
-function createResolve(api){
+function createResolve(api,field){
  const {gl,program,bind}=api
  const p=program(`
 void main(){
@@ -57,6 +57,7 @@ void main(){
  gl_Position=vec4(a*2.-1.,0.,1.);
 }`,`
 uniform sampler2D image;
+uniform sampler3D air;
 out vec4 pixel;
 float luma(vec3 c){return dot(c,vec3(.36,.54,.10));}
 void main(){
@@ -90,6 +91,28 @@ void main(){
  float glare=smoothstep(.49,.92,spill.r)*smoothstep(.236,.54,spill.g);
  outColor=mix(outColor,spill,.128*edge-.018);
  outColor+=vec3(.111,.044,.012)*glare*(1.-outColor);
+ // Rising air bends the image a few pixels above hot surfaces.
+ // Use the current exposure to locate the heat so the effect
+ // follows the channels, ejecta and reflected light during orbit.
+ vec2 scale=stepUV*(resolution.y/704.);
+ vec3 below=texture(image,uv-vec2(0.,9.)*scale).rgb;
+ float heat=smoothstep(.16,.49,below.r-below.b)*smoothstep(.25,.65,below.r);
+ float glow=smoothstep(.08,.39,spill.r-spill.b)*smoothstep(.15,.55,spill.r);
+ float strength=max(heat,.72*glow)*(.56+.44*energy);
+ // Two differently scaled currents deform the moving boundary.
+ // All motion is sampled at the shot time, including after a seek.
+ vec3 drift=vec3(uv*vec2(62.,31.),5.)+frame*vec3(.018*wind,-.14,.026);
+ float curl=texture(air,drift/64.).r-.5;
+ float ripple=texture(air,(drift*2.6+vec3(13.*curl,0.,8.))/64.).r-.5;
+ vec2 bend=vec2(4.8*curl+2.8*ripple,2.1*ripple-1.3*curl);
+ float fade=pass==3?smoothstep(2.5,6.,gl_FragCoord.x-split*resolution.x):1.;
+ vec3 refracted=texture(image,uv+scale*bend*strength*fade).rgb;
+ float hotEdge=smoothstep(.055,.39,center.r-center.b);
+ float mixAir=fade*strength*(.33+.48*hotEdge);
+ outColor=mix(outColor,refracted,mixAir);
+ // Soot passing over the hot air picks up warm light from below.
+ float smoke=smoothstep(.02,.38,curl+.27*ripple);
+ outColor+=vec3(.117,.055,.026)*smoke*heat*(1.-glare)*fade;
  // Expose the shaded lab side as the lens moves out of the
  // close-up. Keep the bright core and black point anchored.
  float level=luma(outColor);
@@ -103,6 +126,8 @@ void main(){
 }`)
  // The gallery requests an opaque canvas. Use RGB8 so this copy
  // never needs an alpha channel from the default framebuffer.
+ let air
+ api.afterLinks(()=>{air=gl.getUniformLocation(p,'air')})
  const map=gl.createTexture()
  gl.bindTexture(gl.TEXTURE_2D,map)
  for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR)
@@ -112,6 +137,10 @@ void main(){
  return s=>{
    if((s.pass!==0&&s.pass!==3)||!gl.drawingBufferWidth||!gl.drawingBufferHeight)return
    bind(p,s)
+   gl.activeTexture(gl.TEXTURE2)
+   gl.bindTexture(gl.TEXTURE_3D,field)
+   gl.uniform1i(air,2)
+   gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,map)
    if(w!==gl.drawingBufferWidth||h!==gl.drawingBufferHeight){
      w=gl.drawingBufferWidth

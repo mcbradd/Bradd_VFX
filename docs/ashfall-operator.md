@@ -1,5 +1,7 @@
 # Ashfall astronaut rebuild
 
+> Historical character notes. The [Tripo workflow](ashfall-tripo.md) supersedes the former suit, skeleton and associated build steps.
+
 **Full character WIP.** The [reproducible pipeline](realtime-character/SKILL.md) is the current build procedure. The original plan and rejected baseline below explain the design choices. [Inspect the complete assembly](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) or read the [build and review results](ashfall-take.md). Keep the [isolated arm](ashfall-arm.md) for repeatable bend and finger curl tests. The rejected export remains in the project history for comparison.
 
 [Character construction](human-performance.md) · [Baking and delivery](humanoid-rendering.md) · [Indexed posts](character-posts.md) · [Shot timing](ashfall.md) · [Source calibration](ashfall-flight.md)
