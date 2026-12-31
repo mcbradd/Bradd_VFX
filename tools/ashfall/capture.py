@@ -10,6 +10,7 @@ parser.add_argument('--views',action='store_true')
 parser.add_argument('--touch',action='store_true',help='Use coarse-pointer assets at the same comparison resolution')
 parser.add_argument('--double',action='store_true',help='Render the film at 2560 x 1408 for supersampling')
 parser.add_argument('--profile',action='store_true')
+parser.add_argument('--verify-break',action='store_true',help='Compare the impact against a second render with intact glazing')
 args=parser.parse_args()
 out=args.folder
 out.mkdir(exist_ok=True,parents=True)
@@ -25,7 +26,7 @@ with sync_playwright() as p:
  page.goto(base+'site.css')
  began=time.monotonic()
  version=re.search(r"import\('\./stage\.js\?v=(\d+)'\)",(Path(__file__).resolve().parents[2]/'studies/site.js').read_text(encoding='utf8')).group(1)
- info=page.evaluate("""async ([version,scale])=>{
+ setup="""async ([version,scale])=>{
    const {createStage}=await import('./stage.js?v='+version)
    const c=document.createElement('canvas')
    c.width=1280*scale;c.height=704*scale
@@ -52,7 +53,9 @@ with sync_playwright() as p:
    }
    capture(0,0,0,0,.65,{},false)
    return {renderer:gl.getParameter(dev.UNMASKED_RENDERER_WEBGL),webgl:gl.getParameter(gl.VERSION),browser:navigator.userAgent}
- }""",[version,2 if args.double else 1])
+ }"""
+ settings=[version,2 if args.double else 1]
+ info=page.evaluate(setup,settings)
  info['startup']=time.monotonic()-began
  print(info,flush=True)
  def draw(name,*arg):
@@ -81,6 +84,40 @@ with sync_playwright() as p:
     info['synchronous_ms']={k:round(float(np.percentile(elapsed,q)),2) for k,q in [('median',50),('p95',95),('p99',99),('max',100)]}
     info['over41ms']=int((elapsed>1000/24).sum())
     print(info,flush=True)
+ if args.verify_break:
+    # Reflections can trip the luminance detector before glass breaks.
+    # Freeze only the pane's age in a second page load, retaining all light,
+    # camera and flight cues. Compare fresh captures from this run.
+    from io import BytesIO
+    from PIL import Image, ImageChops
+    def pane_sample(f):
+        png=base64.b64decode(page.evaluate('f=>capture(f)',f))
+        return Image.open(BytesIO(png)).convert('RGB')
+    normal={f:pane_sample(f) for f in range(165,185)}
+    intercepted=[]
+    def hold_pane(route):
+        response=route.fetch()
+        script=response.text()
+        if script.count('s.frame-181')==1:
+            intercepted.append(True)
+            script=script.replace('s.frame-181','Math.min(-1,s.frame-181)')
+        route.fulfill(response=response,body=script)
+    page.route('**/ashfall/hatch.js*',hold_pane)
+    page.reload()
+    page.evaluate(setup,settings)
+    if not intercepted:
+        errors.append('Unable to hold pane intact. Check the hatch imports and age expression.')
+    changes={}
+    for f,im in normal.items():
+        delta=ImageChops.difference(im,pane_sample(f))
+        r,g,blue=delta.split()
+        peak=ImageChops.lighter(r,ImageChops.lighter(g,blue))
+        pixels=im.width*im.height
+        changes[f]=pixels-peak.histogram()[0]
+        if (f<181 and changes[f]) or (f>=181 and changes[f]<.01*pixels):
+            errors.append(f'Unexpected fracture response at {f} ({changes[f]} pixels)')
+    info['fracture_pixels']=changes
+    print('Fracture response',changes,flush=True)
  info['errors']=errors
  (out/'capture.json').write_text(json.dumps(info,indent=2))
  b.close()

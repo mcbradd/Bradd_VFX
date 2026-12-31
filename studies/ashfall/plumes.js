@@ -62,7 +62,7 @@ void main(){
    float r=length(q.xz)/spread;
    if(!summit && r>2.6)continue;
    if(summit && (height>=3.3||r>3.9))continue;
-   // Warp moves the summit in XZ by at most .36 * sqrt(.5).
+   // Leave room for turbulence to displace the outline of the plume.
    // Beyond this padded radius the taper gives exactly zero density.
    if(summit && length(vec2(q.x-.162*height,q.z))>2.58)continue;
    // A fresh release travels faster through the low lobes. Use a
@@ -84,7 +84,24 @@ void main(){
      // A low taper supplies two rolling lobes. The stem expands
      // while cooling, then receives a separate short pulse.
      vec3 w=vec3(q.x-.162*height,height,q.z);
-     w+=warp*.47;
+     w+=warp*.42;
+     // The central updraft turns outwards under the inversion. Entrained
+     // air rolls down the outside of each shoulder, stretching the fine
+     // filaments as they move around the sides of the column.
+     float liftPhase=t*(.53+.76*flow);
+     float entrain=smoothstep(147.,218.,frame);
+     vec2 axis=w.xz-vec2(.095,.02);
+     float dist=length(axis);
+     vec2 outward=axis/max(.16,dist);
+     float swash=sin(w.y*4.8-liftPhase+warp.y*1.9);
+     float rollPhase=dist*4.3+w.y*3.7-liftPhase;
+     float torus=cos(rollPhase+swash*.56);
+     float curlStrength=entrain*smoothstep(.17,.75,height)*smoothstep(.23,.85,dist);
+     w.xz+=outward*(.043*torus+.044*swash)*curlStrength;
+     w.y+=.058*sin(rollPhase)*curlStrength;
+     vec3 sheetUV=uv*4.37+.74*warp;
+     sheetUV.xz+=outward*swash*.47*curlStrength;
+     sheetUV.y+=torus*.64*curlStrength;
      float ventRush=smoothstep(331.,349.,frame);
      float front=smoothstep(146.,181.,frame)*(1.-smoothstep(194.,234.,frame));
      float h=.055+rise*.043+fall*.26+.23*front;
@@ -99,53 +116,83 @@ void main(){
      vec3 curlPos=vec3(abs(w.x-.11),w.y,w.z);
      curlPos.x-=.56+.24*ventRush;
      curlPos.y-=.39+.45*ventRush+.29*front;
-     float ring=.53*ventRush+.43*front-length(curlPos*vec3(1.19,1.15,.88));
+     float pocket=smoothstep(283.,328.,frame)*(1.-smoothstep(336.,352.,frame));
+     float ring=.54*ventRush+.43*front+.45*pocket-length(curlPos*vec3(1.13,1.08,.88));
      bowl=max(bowl,ring);
      bowl=max(bowl,.14+.43*surge-bank);
      float drift=-.152+loft*.07+dispersal*.09;
      // A stem column mushrooms under the inversion layer. The upper
      // lobe rises through the first burst and detaches in the crosswind.
-     float capY=.79+loft*.096+dispersal*.51+.39*smoothstep(251.,336.,frame);
-     vec3 crown=w-vec3(-.46-drift,capY,.06);
+     float capY=.71+loft*.138+dispersal*.442+.429*smoothstep(251.,336.,frame);
+     vec3 crown=w-vec3(-.48-drift,capY,.06);
+     crown.y-=.043*sin(crown.x*4.1+liftPhase*.58);
+     crown.x+=.03*sin(crown.z*5.7+liftPhase);
      crown.x+=.069*sin(crown.y*4.+t*.87);
      crown.y+=.042*sin(crown.x*3.-t*.82);
-     float pillar=.5+.24*dispersal-length(crown*vec3(.95,1.13,1.15));
-     float ear=.44+.22*dispersal-length((crown-vec3(1.12-.01*dispersal,.14*dispersal-.12,-.11))*vec3(.92,1.04,1.02));
+     float pillar=.46+.24*dispersal-length(crown*vec3(.94,1.09,1.15));
+     float ear=.43+.19*dispersal-length((crown-vec3(1.13-.01*dispersal,.14*dispersal-.16,-.11))*vec3(.94,1.02,1.03));
      float curl=.23+.123*loft-.247*dispersal;
      float wisp=curl-length((crown-vec3(.53,.89,.35))*vec3(.69,1.28,1.02));
-     float fold=.56*dispersal-length((crown-vec3(.56,-.13,-.42))*vec3(.75,1.,1.13));
+     float fold=.57*dispersal-length((crown-vec3(.6,-.17,-.42))*vec3(.77,1.05,1.12));
      // Smaller folds turn up from the neck into the mushroom cap.
-     float knot=.46*dispersal-length((crown-vec3(.27,-.51,.02))*vec3(.89,1.03,1.1));
-     float crest=.39*dispersal-length((crown-vec3(.74,.39,.12))*vec3(1.1,1.19,.97));
+     float knot=.42*dispersal-length((crown-vec3(.26,-.49,.02))*vec3(.87,1.01,1.1));
+     float crest=.42*dispersal-length((crown-vec3(.83,.39,.12))*vec3(1.1,1.19,.97));
+     float swell=smoothstep(178.,201.,frame)*(1.-smoothstep(232.,287.,frame));
+     float escape=.42*swell-length((crown-vec3(.48,.81,.11))*vec3(.73,1.19,1.13));
+     float eddy=.51*swell-length((crown-vec3(1.23,-.35,-.08))*vec3(.96,1.09,1.19));
+     fold=max(fold,max(escape,eddy));
      fold=max(fold,max(knot,crest));
      float billow=max(max(pillar,ear),max(wisp,fold))-1.6*(1.-smoothstep(142.,188.,frame));
-     float chute=.47+.13*surge-.045*dispersal-length(w.xz-vec2(.04,0.))*.89;
+     float chute=.43+.11*surge-.061*dispersal-length(w.xz-vec2(.04,0.))*.92;
      chute-=.029*smoothstep(.47,.95,height)*dispersal;
      float mass=max(bowl, max(billow,chute-1.6*smoothstep(1.36,2.32,height)));
-     float detail=turb(uv*4.37+.74*warp);
-     float turbulent=mass+.48*(f-.5)+.42*(detail-.5);
-     shape=smoothstep(-.048,.254,turbulent)*(.76+.61*f);
+     float detail=turb(sheetUV);
+     float fine=n(sheetUV*2.5+warp*2.06);
+     float shear=sin(rollPhase+.66*swash+1.64*detail);
+     float turbulent=mass+.42*(f-.5)+.38*(detail-.5);
+     turbulent+=.077*(fine-.5)*entrain+.024*shear*curlStrength;
+     shape=smoothstep(-.04,.23,turbulent)*(.75+.62*f);
      shape*=mix(.75,1.,rise)*onset;
-     shape*=1.-smoothstep(2.65,3.3,height);
+     float taper=1.-smoothstep(2.65,3.3,height);
      shape*=smoothstep(-.34,.07,height-.127*length(w.xz)+.089*warp.y);
-     shape*=1.-smoothstep(1.55,2.3,length(w.xz));
-     if(shape<=0.)continue;
-     float density=shape*stepT*5.83;
-     float roll=n(w*3.4+warp+vec3(0.,-.6*t,1.));
+     taper*=1.-smoothstep(1.55,2.3,length(w.xz));
+     if(taper<=0. || (shape<=0. && (crown.y<.18 || entrain<=0.)))continue;
+     float density=shape*5.83*(1.-.63*swell*smoothstep(.44,.79,crown.y));
+     // Fines escape through the top of the rising cap. They remain
+     // suspended above the dense layer as the hot ash curls below.
+     vec3 driftUV=crown-vec3(.24,.68,.11);
+     float veil=1.-smoothstep(.38,1.44,length(driftUV*vec3(1.03,.91,1.23)));
+     density+=veil*entrain*(.51+.69*f)*smoothstep(.18,.7,crown.y)*(.42+.58*detail);
+     density*=stepT*taper;
+     if(density<=0.)continue;
+     float roll=n(w*3.4+warp+vec3(0.,-.57*t,1.));
      // Sample the incident light side of the same fold. A pocket
      // facing the sun is brighter than an adjacent recessed pocket.
-     float shadow=n(uv*1.8+warp*1.64+vec3(.52,-.19,-.17));
+     float shadow=n(sheetUV+vec3(.61,-.31,-.34));
      float a=1.-exp(-density);
      float edge=smoothstep(-.18,1.25,w.x+.57*warp.x-.35*w.z);
-     float curlLight=smoothstep(.32,.73,roll+.16*warp.x+.34*(.5-shadow));
-     float thickness=exp(-max(0.,turbulent)*4.);
-     vec3 ash=vec3(.038,.016,.011)+vec3(.127,.066,.039)*f;
-     ash+=vec3(.16,.086,.042)*(.34+.66*edge)*curlLight;
-     ash+=vec3(.69,.355,.176)*thickness*(.21+.79*edge)*(.32+.69*detail);
-     ash+=vec3(.294,.151,.081)*curlLight*smoothstep(.46,.95,height)*thickness;
-     float fire=exp(-max(0.,height+.096)*2.49)*(.3+.69*rush);
+     float curlLight=smoothstep(.36,.76,roll+.13*warp.x+.47*(.5-shadow));
+     float thickness=exp(-max(0.,turbulent)*4.27);
+     vec3 ash=vec3(.031,.014,.009)+vec3(.119,.059,.032)*f;
+     ash+=vec3(.125,.066,.033)*(.31+.69*edge)*curlLight;
+     ash+=vec3(.61,.301,.151)*thickness*(.25+.75*edge)*(.29+.71*detail);
+     ash+=vec3(.29,.14,.071)*curlLight*smoothstep(.46,.95,height)*thickness;
+     // The thin sunlit banks pick up the high-frequency folds, while
+     // the unlit interior remains opaque.
+     float ridge=smoothstep(.22,.55,detail-.43*shadow+.09*fine);
+     ash+=vec3(.179,.089,.046)*ridge*(.26+.74*edge)*(.47+.53*thickness)*entrain;
+     ash+=vec3(.112,.056,.022)*smoothstep(.13,.72,height)*(.12+.88*edge)*thickness*(.5+.5*shear);
+     float wisps=smoothstep(.28,.71,detail+.51*warp.y-.11*shadow);
+     ash+=vec3(.105,.054,.03)*wisps*(.52+.48*edge)*smoothstep(.21,.88,height)*thickness;
+     float reflected=exp(-abs(w.y-.75)*2.2);
+     ash+=vec3(.115,.044,.012)*reflected*(.28+.72*detail)*(.6+.8*ventRush);
+     ash+=vec3(.04,.018,.01)*swell;
+     ash*=1.-.17*smoothstep(.6,1.47,height)*smoothstep(241.,314.,frame);
+     ash=mix(ash,vec3(.33,.151,.078),.55*veil*smoothstep(.16,.81,crown.y));
+     float fire=exp(-max(0.,height+.096)*2.51)*(.3+.69*rush+.46*ventRush);
      fire*=1.-smoothstep(.24,1.46,length(w.xz)*.81);
      ash+=vec3(1.,.29,.022)*fire*(.43+.58*f+.41*detail);
+     ash+=vec3(.29,.088,.012)*exp(-abs(height-.56)*2.4)*ventRush*(.47+.62*detail);
      if(view()==2)ash*=.06+fire;
      sum+=tr*a*ash;
      tr*=1.-a;

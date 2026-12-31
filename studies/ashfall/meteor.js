@@ -308,12 +308,16 @@ void main() {
       vec3 strands=texture(turbulence,windUV+warp*.37).rgb-.5;
       float comb=texture(turbulence,windUV*2.93+warp*.51+strands*.27).r-.5;
       float flamelet=1.68*strands.g+2.14*warp.r+.74*comb;
-      float folded=edge+.46*flamelet+.61*(detail-.5);
-      float burn=smoothstep(.12,.82,folded)*smoothstep(.02,.54,edge);
-      float core=smoothstep(.35,1.06,folded-.28*(radius-1.2));
-      vec3 tip=mix(vec3(1.,.147,.006),vec3(1.,.67,.056),core);
-      tip+=vec3(.39,.32,.59)*smoothstep(.58,1.,core);
-      pixel=vec4(tip,burn*material.r);
+      float folded=edge+.19*flamelet+.36*(detail-.5);
+      float burn=smoothstep(.14,.91,folded)*smoothstep(.03,.61,edge);
+      float core=smoothstep(.29,.97,folded-.36*(radius-1.2));
+      vec3 tip=mix(vec3(1.,.147,.006),vec3(1.,.68,.065),core);
+      tip+=vec3(.24,.14,.098)*smoothstep(.58,1.,core);
+      float stretch=smoothstep(.96,2.33,radius);
+      tip=mix(tip,vec3(1.,.27,.021),.19*stretch);
+      float fade=1.-smoothstep(1.5,2.73,radius);
+      float launchFade=(1.-smoothstep(120.,132.,time))*smoothstep(1.27,2.16,radius);
+      pixel=vec4(tip,burn*material.r*mix(.64,1.,fade)*(1.-.26*launchFade));
     }
     return;
   }
@@ -461,12 +465,13 @@ function wakeDrift(f) {
 // Relative radius of the incandescent pocket as it contracts, flares
 // on descent and disperses on contact. Keys are at 24 Hz.
 const nozzle = [
-  [111,1.000],[120,0.999],[123,0.972],[126,0.933],[129,0.991],[131,1.073],
-  [133,1.063],[135,1.049],[139,0.981],[143,0.936],[145,0.902],[147,0.914],
-  [149,0.904],[152,0.916],[154,0.936],[156,0.924],[158,0.910],[160,0.919],
-  [161,0.899],[163,0.975],[164,0.997],[165,0.937],[167,0.965],[168,0.954],
-  [169,0.925],[170,0.933],[171,0.848],[172,0.750],[173,0.969],[174,0.985],[175,1.020],
-  [176,1.119],[177,1.204],[178,1.132],[179,1.078],[180,1.412]
+  [111,1.00],[120,1.35],[123,1.32],[126,1.23],[129,1.15],[131,1.13],
+  [133,1.12],[135,1.15],[139,1.01],[142,1.12],[145,1.02],[148,1.12],
+  [149,1.03],[151,1.02],[152,1.10],[154,1.11],[155,1.06],[157,1.09],
+  [159,1.02],[161,1.18],[163,1.21],[164,1.29],[165,1.20],[166,1.26],
+  [167,1.24],[168,1.25],[169,1.19],[170,1.21],[171,1.14],[172,1.11],
+  [173,1.23],[174,1.19],[175,1.12],[176,1.16],[177,1.25],[178,1.09],
+  [179,.77],[180,.61]
 ];
 function worldTrail(f,s,geometry,volumes) {
   const random=randomSequence(733);
@@ -532,8 +537,8 @@ function worldTrail(f,s,geometry,volumes) {
     axis[1]+=.037*bell(179,1.45);
     axis[1]-=.105*bell(164,8)+.11*bell(170,2)-.16*bell(176,3)-.025*bell(146,12)-.029*bell(164,5);
     const at=k=>center.map((v,i)=>v+axis[i]*radius*k);
-    const hot=at(.72-.13*turn);
-    const haze=at(.93-.11*turn);
+    const hot=at(.70-.15*turn-.092*stop+.079*launch);
+    const haze=at(.91-.11*turn+.078*launch);
     volumes.push([...haze,radius*.96,1,1,.69,0,.46*strength,charge,0,5]);
     const spread=.534+.355*launch**2.4+.038*Math.sin(Math.PI*descent)-.047*turn;
 
@@ -543,7 +548,7 @@ function worldTrail(f,s,geometry,volumes) {
     const angle=Math.atan2(axis[1],axis[0])+.31*bell(175,6);
     // The final flare wraps around the rim just before contact.
     const flare=Math.min(.76,clamp((f-178)/1.4));
-    volumes.push([...hot,radius*spread*shell,1.61+.18*flare,1.48+.23*flare-.45*launch,1,angle,strength*charge,0,0,6]);
+    volumes.push([...hot,radius*spread*shell,1.61+.18*flare-.13*launch,1.48+.23*flare-.50*launch,1,angle,strength*charge,0,0,6]);
   }
   // Fast droplets break free of the glowing lip. Their short streaks
   // fade as they leave the exhaust and cool into individual cinders.

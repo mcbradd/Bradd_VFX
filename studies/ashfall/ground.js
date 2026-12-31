@@ -130,6 +130,47 @@ void main(){
  shade=1.;
  if(part==0){
    p.y=height(p.xz);
+   // Pull troughs below the static collision envelope. The bank is
+   // stationary and both arms of the spill undulate in local metres.
+   if(p.z>2.48){
+     vec4 bed=profile(p.z);
+     vec2 v=p.xx-bed.xz;
+     float d=min(abs(v.x)-bed.y,abs(v.y)-bed.w);
+     float side=smoothstep(-.04,.075,d);
+     float scroll=frame*.041*flow;
+     vec2 uv=vec2((abs(v.x)-bed.y<abs(v.y)-bed.w) ? v.x : v.y,p.z);
+     float fold=rock(uv*vec2(12.,3.4)+vec2(0.,scroll),2.);
+     p.y+=(.011+.021*fold)*(1.-side)*smoothstep(2.48,2.91,p.z);
+   }
+ }else if(part==4){
+   // Gas pockets burst through the skin. Travel and exposure length
+   // follow the same downslope velocity, with a short ballistic hop.
+   float clock=frame*(.56+.68*flow)/24.;
+   float period=abs(detail.w);
+   float t=fract(clock/period+placement.w)*period;
+   vec3 v=detail.xyz;
+   vec3 source=vec3(placement.x,height(placement.xy),placement.y);
+   vec3 center=source;
+   center+=t*(v+vec3((wind-.5)*.39*t,1.35*t,0.));
+   float life=clamp(1.-t*1.35/max(.001,-v.y),0.,1.);
+   float glow=smoothstep(0.,.29,life)*(.24+.76*life);
+   float radius=placement.z*smoothstep(0.,.12,life)*smoothstep(.35,1.07,length(cameraPoint(anchored(center))));
+   p=center+radius*mesh+mesh.y*(v+vec3(0.,2.7*t,0.))*.009*glow;
+   shade=glow*(.69+1.03*energy);
+   if(detail.w<0.){
+     // Light ash decouples from the ballistic spray. Advection
+     // sweeps it across the flow as the incandescent faces cool.
+     float phase=t/period;
+     float sustain=smoothstep(.0,.13,phase)*(1.-smoothstep(.74,1.,phase));
+     vec3 plume=source;
+     vec3 gust=vec3(.21+.64*(wind-.5),-.26,-.027);
+     vec3 lift=vec3(.046*sin(6.*t+placement.x),.028*cos(4.*t+placement.w),.037*cos(5.*t));
+     plume+=(v+gust)*t+lift;
+     float nearby=smoothstep(.55,1.47,length(cameraPoint(anchored(plume))));
+     p=plume+nearby*placement.z*sustain*mesh;
+     shade=(1.-phase)*(.6+.72*energy);
+   }
+   stone=mesh;
  }else if(part==3){
    // Cooled blocks of lava have a heavy scalloped crown and a buried
    // lower edge. Each instance follows its actual place on the bank.
@@ -205,35 +246,36 @@ float boxField(vec2 p,vec2 size) {
 vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float detail,float filterWidth){
    // Sample two overlapping stretches of the same stream. The flow
    // follows the bed and the thin outer margin moves more slowly.
-   float speed=1.-.52*smoothstep(.35,1.05,abs(v)/width);
-   float a=fract(frame*.013*flow),b=fract(a+.5);
+   float margin=smoothstep(.27,1.14,abs(v)/width);
+   float speed=1.-.62*margin;
+   float a=fract(frame*.0115*flow),b=fract(a+.5);
    float blend=abs(2.*a-1.);
-   vec2 uv=vec2(v*18.,q.y*3.1);
-   vec2 drift=vec2(0.,2.7*speed);
+   vec2 uv=vec2(v*15.,q.y*1.94);
+   vec2 drift=vec2(0.,2.37*speed);
    float swell=mix(fieldAt(vec3(uv+a*drift,2.)),fieldAt(vec3(uv+b*drift,2.)),blend);
-   vec2 cell=uv*vec2(2.3,2.15)+vec2(.66*seam,1.2*swell);
-   float raft=mix(fieldAt(vec3(cell+2.15*a*drift,9.)),fieldAt(vec3(cell+2.15*b*drift,9.)),blend);
-   float crossFlow=v+.054*seam+.029*grit+.057*(swell-.5)+.023*(raft-.5);
+   vec2 cell=uv*vec2(2.52,2.18)+vec2(.81*seam,1.2*swell);
+   float raft=mix(fieldAt(vec3(cell+2.18*a*drift,9.)),fieldAt(vec3(cell+2.18*b*drift,9.)),blend);
+   // Narrow seams open between irregular rafts of cooling crust.
+   // The downstream side of a fold rolls over a brighter liquid lip.
+   float crossFlow=v+.069*seam+.022*grit+.081*(swell-.5)+.036*(raft-.5);
    float edge=width-abs(crossFlow);
-   float band=smoothstep(-.022,.013,edge);
-   float side=exp(-abs(edge)*10.);
-   // The tension in the viscous skin pulls the splits into long
-   // irregular folds. Dark islands divide the bright arterial flow.
-   float split=crossFlow*18.+swell*1.39+raft*.72+rough*.31;
-   float crease=abs(fract(split)-.5);
-   float strand=exp(-crease*17.);
-   float crack=exp(-22.*abs(raft+.58*swell+.18*grit-.81));
-   float crust=smoothstep(.44,.61,.48*raft+.37*swell+.15*rough);
-   float lip=exp(-abs(edge)*76.);
-   float vein=exp(-abs(edge-.045-.057*(swell-.5))*39.);
-   float spine=exp(-abs(crossFlow+.089*(swell-.5)+.031*seam)*28.);
-   float surge=.46+.68*swell+.32*raft+.28*detail;
-   float hot=band*(.019+.32*crack+.65*strand+.34*spine)*(1.-.85*crust);
-   hot+=band*(.63*strand+.77*crack)*smoothstep(.42,.74,detail);
-   hot+=.79*lip*(.44+.87*detail)+.48*vein*(1.-.76*crust);
+   float band=smoothstep(-.019,.014,edge);
+   float side=exp(-abs(edge)*8.1);
+   float swellHeight=.62*swell+.38*raft;
+   float skin=smoothstep(.37,.66,swellHeight+.14*(rough-.5));
+   float ridge=abs(.58*raft+.42*swell-.46+.07*seam);
+   float split=exp(-ridge*29.);
+   float crest=exp(-abs(swellHeight-.62)*33.);
+   float lip=exp(-abs(edge)*64.);
+   float vein=exp(-abs(edge-.044-.049*(swell-.5))*37.);
+   float spine=exp(-abs(crossFlow+.084*(swell-.5)+.041*seam)*29.);
+   float surge=.64+.58*swell+.15*raft+.12*detail;
+   float hot=band*(.027+.6*split+.26*crest+.27*spine)*(1.-.79*skin);
+   hot+=band*.16*smoothstep(.52,.76,raft+.12*seam)*(1.-skin);
+   hot+=.53*lip*(.59+.63*detail)+.33*vein*(1.-.78*skin);
    hot*=surge;
-   hot=mix(hot,.24*band+.21*side,filterWidth*.52);
-   hot*=1.-.46*smoothstep(.19,.38,width)*(1.-smoothstep(3.,4.6,q.y));
+   hot=mix(hot,.195*band+.129*side,filterWidth*.47);
+   hot*=1.-.42*smoothstep(.19,.38,width)*(1.-smoothstep(3.,4.6,q.y));
    return vec2(max(0.,hot),side);
 }
 float boot(vec2 r){
@@ -241,6 +283,14 @@ float boot(vec2 r){
  return .72*exp(-spread)+.27*exp(-spread*.22);
 }
 void main(){
+ if(part==4){
+   float edge=clamp(1.-dot(stone,stone),0.,1.);
+   vec3 glow=vec3(1.76,.63,.071)*shade+vec3(.37,.42,.19)*shade*shade;
+   if(view()==1)glow=vec3(.42);
+   if(view()==4)glow=vec3(.86,.33,.09);
+   pixel=vec4(glow*(.64+.54*edge),1.);
+   return;
+ }
  vec3 p=asset;
  vec2 q=p.xz;
  float distance=length(q);
@@ -337,6 +387,12 @@ void main(){
    float seamHeat=smoothstep(2.8,3.55,q.y)*(1.-smoothstep(4.42,5.51,q.y));
    supply*=.86-.226*pulse+.164*seamHeat;
    supply+=upper*mix(-.28,.34,ash);
+   float saddle=smoothstep(4.6,5.2,q.y)*(1.-smoothstep(5.86,6.38,q.y));
+   supply*=1.-.28*smoothstep(2.4,2.95,q.y)*(1.-smoothstep(3.4,3.89,q.y));
+   supply+=.39*saddle*smoothstep(112.,169.,frame);
+   supply+=.38*(1.-ash)*smoothstep(6.12,7.35,q.y);
+   supply+=.068*(1.-ash)*smoothstep(2.16,2.99,q.y)*(1.-smoothstep(4.92,5.27,q.y));
+   supply-=.125*smoothstep(60.,110.,frame)*smoothstep(3.81,4.21,q.y)*(1.-smoothstep(4.98,5.32,q.y));
    vec2 glow=vec2(0.);
    if(edgeBlend>0. && part!=3){
      if(divide<1.)glow+=(1.-divide)*supply*molten(offset.x,banks.y,q,seam,grit,rough,detail,filterWidth);
@@ -347,6 +403,9 @@ void main(){
        spill+=.79*cooling*(1.-smoothstep(3.2,4.1,q.y));
        spill*=1.-.31*ash*(1.-smoothstep(3.2,4.35,q.y))*(1.-cooling);
        spill*=1.-.45*ash*smoothstep(5.35,6.45,q.y);
+       // The upper overflow loses heat under a skin of ash. Preserve
+       // scattered orange fissures along its inactive shoulder.
+       spill*=1.-.54*smoothstep(6.57,7.73,q.y);
        glow+=divide*spill*molten(offset.y,banks.w,q,seam,grit,rough,detail,filterWidth);
      }
    }
@@ -385,13 +444,17 @@ void main(){
      float scatter=pow(max(.0,1.-abs(dot(lensNormal,eye))),3.);
      float low=smoothstep(-.71,-.15,stone.y);
      c=mix(c*.58,vec3(.075,.046,.033)*(.58+sky)*(.63+.62*rough+.33*detail),.72);
+     c*=vec3(.91,.98,1.14);
+     float rockRim=pow(max(0.,dot(lensNormal,normalize(vec3(-.13,-.61,.78)))),6.);
+     float hotRim=rockRim*(.41+.73*rough)*smoothstep(.42,.76,detail+.12*chip);
+     c+=vec3(.21,.142,.091)*hotRim*(.43+.54*sky);
      c+=vec3(.526,.278,.155)*(.85*crest+1.68*scatter*sky)*((.062+1.24*max(0.,chip-.36))*(.35+1.27*rough));
      c+=vec3(.145,.043,.012)*exp(-river*2.5)*low;
      // Broken incandescent rims follow the submerged base and split
      // faces of the clinker. Keep the upper silica skin cool.
      float splitFace=abs(.34+stone.y+.48*grit-.58*rough-.31*chip);
      float joint=exp(-splitFace*44.)*smoothstep(.26,.74,rough+grit*.56);
-     hot=exp(-river*.92)*(1.23*fresh*low+.55*fissures+.96*low*sparks+1.04*joint);
+     hot=exp(-river*.92)*(.91*fresh*low+.44*fissures+.76*low*sparks+.87*joint);
      float glaze=smoothstep(.31,.59,rough+.73*grit);
      c+=vec3(.44,.182,.07)*scatter*(.08+.92*sky)*chip*glaze;
      c+=vec3(.31,.172,.097)*pow(sky,7.)*edge*glaze*chip;
@@ -411,8 +474,21 @@ void main(){
    float bounce=exp(-bedDistance*2.25)*mask*edgeBlend;
    float bankFacing=max(0.,-n.x*clamp(mix(offset.x,offset.y,divide)*6.,-1.,1.));
    float bankLight=bounce*(.42+.58*bankFacing)*(.67+.46*rough);
-   c+=vec3(.18,.054,.014)*bankLight*(.36+energy);
+   // Hot reflected light on the rock faces beside the spillway.
+   float shine=exp(-3.05*abs(min(bank.x,bank.y)))*edgeBlend;
+   float grazing=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+   float highlight=pow(max(.0,dot(n,normalize(vec3(.09,-.39,.91)))),9.);
+   float wet=shine*(.39+.86*detail)*(grazing+.66*highlight);
+   c+=vec3(.41,.093,.024)*wet;
+   c+=vec3(.18,.054,.018)*bankLight*(.36+energy);
    c+=vec3(.045,.014,.004)*bounce*(1.-smoothstep(.03,.29,bedDistance));
+   if(part==1)c+=vec3(.149,.062,.028)*bounce;
+   c+=vec3(.047,.018,.007)*bounce*(1.-ash)*smoothstep(.81,1.32,q.y);
+   if(part==0){
+     // Thin breakouts through the cooling shoulders.
+     float fracture=exp(-abs(bank.x-.14-.38*seam-.164*grit)*51.);
+     hot+=fracture*smoothstep(.36,.81,detail)*edgeBlend*.4;
+   }
    if(part==3){
      float poolRef=exp(-1.2*bedDistance)*mask;
      float edgeLight=pow(max(0.,dot(n,normalize(vec3(-.77,-.14,-.48)))),6.);
@@ -431,19 +507,22 @@ void main(){
    // Incandescent edges approach yellow while the thin skin between
    // them stays dark red. Reflected highlights follow the rock faces.
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
-   c+=vec3(1.74,.32,.022)*hot+vec3(.79,1.22,.31)*flash;
+   c+=vec3(1.85,.401,.052)*hot+vec3(.86,1.22,.37)*flash;
    float sparkle=smoothstep(.63,.78,detail+.24*grit)*smoothstep(.49,.65,chip);
    c+=vec3(1.22,.43,.095)*sparkle*(.15+.67*bankFacing)*bounce;
-   c+=vec3(.55,.29,.15)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;
+   c+=vec3(.47,.23,.11)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;
    float lee=smoothstep(1.72,2.74,q.y)*(1.-smoothstep(3.4,4.56,q.y));
    c+=vec3(.08,.027,.005)*lee*exp(-1.74*bedDistance)*mask*(.53+dark);
    float fog=smoothstep(4.5,11.,distance);
    c*=mix(1.036,.91,ash);
-   c+=vec3(.032,.016,.007)*fog*(1.-.19*ash);
+   c+=vec3(.038,.019,.012)*fog*(1.-.19*ash);
    embers=hot;
  }
+ // Incandescent dust lifts off the valley as the second cloud rolls in.
  float atmospheric=smoothstep(5.,15.,distance);
  float air=fieldAt(p*2.7);
+ float driftLight=smoothstep(172.,246.,frame)*smoothstep(2.,4.2,distance);
+ c+=vec3(.022,.011,.012)*driftLight*(.61+.81*air);
  float bank=1.-smoothstep(.2,2.3,river);
  // Warm banks of low-lying dust catch the light between the flows.
  float dust=smoothstep(5.,10.5,distance)*(.36+.54*air);
@@ -581,6 +660,23 @@ export function pressureRidges(){
    [2.24,5.61,.261,.89,1.17],[2.21,4.22,.304,.76,.96],
    [2.52,4.09,.31,.79,1.35],[3.09,4.39,.31,.76,1.25]
  ])add(x,z,r,h,w)
+ // Serrated margins on the upstream side of the main rapids. Include
+ // partially submerged crust islands where the flow fans out.
+ for(let i=0;i<95;i++){
+   const z=2.55+rand()**1.41*6.72
+   const [a,aw,b,bw]=channelProfile(z)
+   const k=i%3===0,bank=k?b:a,w=k?bw:aw
+   const r=.016+.067*rand()**1.6
+   const x=bank+(i%2?1:-1)*(w+r*(.63+rand()*1.9))
+   add(x,z,r,.53+.34*rand(),.81+.44*rand())
+ }
+ for(const [x,z,r,h,w] of [
+   [.41,3.47,.117,.77,1.16],[.66,3.29,.088,.71,.95],
+   [1.16,3.10,.091,.7,1.18],[.89,3.24,.104,.71,1.15],
+   [1.28,3.64,.061,.75,1.15],[.799,4.07,.096,.82,1.26],
+   [1.26,4.31,.156,.92,1.08],[1.45,4.13,.166,.83,.99],
+   [.334,4.85,.246,.92,1.24],[.55,5.11,.176,.91,1.04]
+ ])add(x,z,r,h,w)
  return new Float32Array(blocks)
 }
 
@@ -603,6 +699,37 @@ function stones(){
    data.push(x,z,size,.65+random()*.69,random()*6.28,.42+.75*random(),.79+.89*random(),0);
  }
  return new Float32Array(data);
+}
+
+// Fixed emitter groups share a pulse. Separate random phases and
+// velocities keep the smaller droplets scattered between bursts.
+function spatter(){
+ let seed=92533;
+ const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const a=[];
+ for(let i=0;i<32;i++){
+   const z=i<6?[4.14,4.82,5.92,6.16,8.93,10.06][i]:2.63+rand()*7.91;
+   const [u,w,v,t]=channelProfile(z);
+   const east=(i===2||i===3||i%5===4)&&z<7.;
+   const x=(east?v:u)+(rand()-.5)*(east?t:w)*1.27;
+   const pressure=rand(),phase=rand(),period=1.85+rand()*2.63;
+   for(let j=0;j<(i<6?61:25);j++){
+     const burst=j<44&&i<6;
+     const q=rand(),size=(.004+.010*q*q)*(.82+z*.071);
+     const r=burst?.021:.065;
+     a.push(x+r*(rand()-.5),z+r*(rand()-.5),size,burst?phase+.096*rand():rand(),
+       (rand()-.47)*.89,-(.41+rand()**1.32*(burst?1.41:.89))*(1.13-.37*q+.28*pressure),
+       (rand()-.65)*.76,period);
+   }
+ }
+ for(let i=0;i<620;i++){
+   const z=2.12+10.4*rand()**1.7;
+   const [x,w]=channelProfile(z);
+   const size=.001+.007*rand()**2;
+   a.push(x+w*(rand()-.5),z,size,rand(),.49*(rand()-.5),-.31*rand(),
+          (rand()-.5)*.47,-(1.36+rand()*3.69));
+ }
+ return new Float32Array(a);
 }
 
 export function createGround(api,noise){
@@ -638,7 +765,9 @@ export function createGround(api,noise){
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,width,1,0,gl.RGBA,gl.FLOAT,bedData);
  for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.NEAREST);
  gl.bindTexture(gl.TEXTURE_2D,null);
- const meshes=[mesh(makeGroundMesh()),mesh(clinkerMesh(),stones()),mesh(footings()),mesh(crustBlock(),pressureRidges())];
+ const meshes=[mesh(makeGroundMesh()),mesh(clinkerMesh(),stones()),mesh(footings()),mesh(crustBlock(),pressureRidges()),
+   mesh({positions:[1,0,0,-.5,0,.87,-.5,0,-.87,0,-1,0,0,1,0],
+     indices:[0,3,1,1,3,2,2,3,0,0,1,4,1,2,4,2,0,4]},spatter())];
  return s=>{
    bind(shader,s);
    gl.uniform3fv(uniforms.bomb,flightPoint([0,0,0],s.frame));
