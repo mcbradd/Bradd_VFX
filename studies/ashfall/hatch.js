@@ -1,4 +1,4 @@
-import {loadFittings,seating} from './fittings.js?v=4'
+import {loadFittings,seating} from './fittings.js?v=5'
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
 import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=64514'
 
@@ -28,7 +28,12 @@ void main(){
  recess=point.z;
  corners=vec3(0.);
  corners[gl_VertexID%3]=1.;
- world=surface(uv,point.z*.001);
+ // Give the vertical returns a real chamfer. At the two long rails
+ // the mitre lands used to lie directly on the side walls.
+ vec2 profile=uv;
+ if(part==14&&abs(uv.x-118.)<.01&&recess==16.)profile.x-=.65;
+ if(part==14&&abs(uv.x-127.)<.01&&recess==17.)profile.x+=.65;
+ world=surface(profile,point.z*.001);
 
  if(part==2||part==5){
    // Keep the pane seated at the gasket and narrow only the torn lip.

@@ -134,6 +134,8 @@ def validate(low):
     body=np.array([not any(k in names[i] for k in
                    ('Hand','Arm','Elbow','Shoulder','Breather')) for i in ids[:,0]])
     gloves={side:np.array([side+'Hand' in names[i] for i in ids[:,0]]) for side in plants}
+    contact={side:[] for side in plants}
+    thigh={side:np.array([side+'UpLeg' in names[i] for i in ids[:,0]]) for side in plants}
     hanging={side:(np.inf,None) for side in plants}
     cuffs={side:np.array([side+'ForeArm' in names[i] for i in ids[:,0]]) for side in plants}
     cuff_gap={side:(np.inf,None) for side in plants}
@@ -180,7 +182,17 @@ def validate(low):
         if frame>181:
             tree=cKDTree(p[body])
             for side,mask in gloves.items():
-                gap=float(tree.query(p[mask])[0].min())
+                # During the sigh each glove rests on its own thigh.
+                # Keep the full clearance check against belt, opposite leg
+                # and torso. Independently measure the intended contacts.
+                keep=tree
+                if frame>=305:
+                    keep=cKDTree(p[body&~thigh[side]])
+                    distance=float(cKDTree(p[thigh[side]]).query(p[mask])[0].min())
+                    if frame>=334:
+                        assert distance<5,(side,frame,distance)
+                        contact[side].append(distance)
+                gap=float(keep.query(p[mask])[0].min())
                 hanging[side]=min(hanging[side],(gap,frame))
                 assert gap>20,(side,frame,gap)
                 if frame>=227:
@@ -266,7 +278,7 @@ def validate(low):
         joint_motion=joint_motion(names,local,stream),
         regrip_mm=regrip,pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
         lift_clearance_mm_frame=lift,release_clearance_mm_frame=peel,tracking_clearance_mm_frame=tracking,
-        opening_margin_px_frame=margins,retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
+        opening_margin_px_frame=margins,retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,thigh_contact_mm=contact,projectile_clearance_mm_frame=closest,release_mm=releases,
         withdrawal_mm_frame=withdrawal,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},
         edge_growth_mm_p95_p99_max=np.percentile(peak,[95,99,100]).tolist()),indent=2))

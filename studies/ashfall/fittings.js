@@ -118,10 +118,13 @@ export async function loadFittings(api){
      return [.00385*q-.176,1.597-(v-414-.20*q)*(.00243+.0000034*q)]
    })
    const rim=[[-.47,2.11],[-.41,2.18],[.123,2.18],[.18,2.118],[.18,1.012],[.121,.955],[-.47,.955]]
-   const path=[[0,.002],[.05,.007],[.09,.008],[.135,.014],[.76,.014],[.84,.017],[1,.017],[1,-.077],[0,-.077]]
+   // Keep the rubber land behind the fixed 14 mm retaining face.
+   // The inner return sits under the lip, clear of the glass sidewall.
+   const path=[[0,.002],[.05,.007],[.09,.008],[.135,.011],[.76,.011],[.84,.017],[1,.017],[1,-.077],[0,-.077]]
    const data=[]
    function corner(i,j){
-     const [t,z]=path[j],a=aperture[i],b=rim[i]
+     const [ratio,z]=path[j],a=aperture[i],b=rim[i]
+     const t=ratio||.012
      return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z]
    }
    for(let i=0;i<aperture.length;i++)for(let j=0;j<path.length;j++){

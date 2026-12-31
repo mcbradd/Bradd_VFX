@@ -87,7 +87,7 @@ export function stageSpace(s){
   // Bring the torn glazing back to eye level as the camera settles.
   // The tilt control keeps the same orbit target for inspecting the floor.
   const settle=smooth(169,233,s.frame)
-  s.anchor=[x0+.006*settle,y0-.116*settle,z0]
+  s.anchor=[x0+.006*settle,y0-.116*settle-.215*smooth(291,337,s.frame),z0]
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))

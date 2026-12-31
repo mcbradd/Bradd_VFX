@@ -862,6 +862,41 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 pose[fore]=matrix(lower,elbow,joints[fore])
                 pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
                 pose[glove]=matrix(palmRot@pose[wrist,:3,:3].T,dest,transform(pose[wrist],joints[wrist]))@pose[glove]
+        # Brace against the thigh armour for the last exhale. Carry each
+        # contact with the upper leg while the shoulders finish settling.
+        thigh=idx(side+'UpLeg')
+        reference=result[340]
+        shift,tilt,poleBias=(( [99,42,-44],[36,-24,32],[50,0,115]) if sign>0 else
+                             ( [73,48,108],[-16,24,2],[-75,0,-95]))
+        rx,ry,rz=tilt
+        grip=turn(Z,rz)@turn(X,rx)@turn(Y,ry)
+        anchor=transform(reference[wrist],joints[wrist])+shift
+        support=np.linalg.inv(reference[thigh])@matrix(grip,anchor,anchor-shift)@reference[wrist]
+        for f in range(305,361):
+            pose=result[f]
+            t=min(1.,(f-304)/(30 if sign>0 else 28))
+            load=t**3*(10-15*t+6*t*t)
+            goal=pose[thigh]@support
+            shoulder=transform(pose[arm],joints[arm])
+            joint=transform(pose[fore],joints[fore])
+            at=transform(pose[wrist],joints[wrist])
+            dest=at+load*(transform(goal,joints[wrist])-at)
+            dest+=4*load*(1-load)*(np.array([0,32,16]) if sign>0 else np.array([-21,35,0]))
+            reach=dest-shoulder
+            span=np.linalg.norm(reach)
+            limit=np.linalg.norm(joint-shoulder)+np.linalg.norm(at-joint)-8
+            dest-=unit(reach)*np.logaddexp(0,(span-limit)/9)*9*ramp(f,304,315)
+            axis=unit(at-shoulder)
+            pole=joint-shoulder-axis*(axis@(joint-shoulder))
+            elbow,dest=bend(shoulder,dest,pole+load*np.array(poleBias),
+                            np.linalg.norm(joint-shoulder),np.linalg.norm(at-joint))
+            upper=align(joint-shoulder,elbow-shoulder)@pose[arm,:3,:3]
+            lower=align(at-joint,dest-elbow)@pose[fore,:3,:3]
+            rotHand=spin(pose[wrist,:3,:3],goal[:3,:3],load)
+            pose[glove]=matrix(rotHand@pose[wrist,:3,:3].T,dest,at)@pose[glove]
+            pose[arm]=matrix(upper,shoulder,joints[arm])
+            pose[fore]=matrix(lower,elbow,joints[fore])
+            pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
     # Keep the two rigid fittings and each hose pivot fixed. Dampen
     # the rapid change of tangent in the middle of the flexible run.
     for k in range(2,7):
