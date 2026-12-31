@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Cuff clearance during release
+
+Inspect 39, 43, 44, 45, 48 and 51 from the film camera and the far side of the worker. Keep both hands fixed through their individual release frames. The rail arm swings out around the shoulder. On the glass side, transfer the forearm to the moving elbow and rotate it independently so the fingertips clear the jamb. Both corrections use a quintic ease and end before 62. Only poses 34–61 changed from 9d739df.
+
+Run validate.py with the original rigged GLB. The 33–53 interval now has separate clearance checks. Left and right cuff minima went from 0.95 and 0.50 mm to 14.64 and 13.59 mm between sampled vertices. The right glove cleared the pane and frame by at least 17.35 mm after the first five release frames. Distances between vertices do not exclude triangle intersections. Check both sides and the film view. The first 72 frames against First Three Seconds went from 12.121% to 12.126% RGB error using a 1280 × 704 resize. The benefit here is clearance, with no image match gain.
+
 ## Following the projectile overhead
 
 Watch frames 127, 150, 164, 166, 170, 176 and 181 from the film lens and from behind the worker. The upper back lifts under the helmet. The near elbow opens during the bank and the far cuff clears the belt as the shoulders unwind. Keep the planted boots and the acoustic startle.

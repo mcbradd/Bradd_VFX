@@ -724,4 +724,28 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 clearance=6*ramp(f,155,174)*(1-ramp(f,182,194))
             arc=turn(front,sign*(openOut*(5.7 if sign>0 else 6.0)+clearance))
             pose[chain]=matrix(arc,pivot,pivot)@pose[chain]
+        # Peel outward around the shoulder before the bent elbows pass
+        # the rigid chest ports. Each cuff crests separately. The quintic
+        # envelope joins the contact and swing with zero speed and acceleration.
+        crest,end,angles=(45,58,[-5,12,15]) if sign>0 else (46.5,62,[-1.5,-6,-22])
+        for f in range(release+1,end):
+            pose=result[f]
+            phase=min((f-release)/(crest-release),(end-f)/(end-crest))
+            ease=phase**3*(10+phase*(-15+6*phase))
+            pivot=transform(pose[arm],joints[arm])
+            axis=pose[idx('Spine2'),:3,:3]@np.radians(angles)
+            peel=Rotation.from_rotvec(axis*ease).as_matrix()
+            # Carry the lower glove with the elbow. The glass hand
+            # needs a separate forearm arc to miss the proud jamb.
+            lowerPeel=peel
+            if sign<0:
+                lowAxis=pose[idx('Spine2'),:3,:3]@np.radians([-4,6.5,-2])
+                lowerPeel=Rotation.from_rotvec(lowAxis*ease).as_matrix()
+            joint=transform(pose[fore],joints[fore])
+            elbow=pivot+peel@(joint-pivot)
+            pose[arm]=matrix(peel,pivot,pivot)@pose[arm]
+            pose[fore]=matrix(lowerPeel,elbow,joint)@pose[fore]
+            pose[glove]=matrix(lowerPeel,elbow,joint)@pose[glove]
+            sleeveRot=spin(pose[arm,:3,:3],pose[fore,:3,:3],.49)
+            pose[sleeve]=matrix(sleeveRot,elbow,joints[sleeve])
     return result
