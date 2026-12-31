@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Boot contact and swing
+
+Review frames 37–100 at half speed in the film camera and from behind the suit (yaw 2.25, pitch 0.02 radians). Each set of airborne keys in `performance.py` starts one frame after liftoff and ends one frame before landing. Keep both endpoints locked. The offsets are in bind-space millimetres before the knee solve. After changes, run `stance.py` and `validate.py`, then rebuild the operator, packed take and ash field.
+
+Against af83814, peak third differences in joint position fell from 10.89 to 9.35 on the left knee and 7.13 to 5.80 on the right. At the ankles the changes were 9.70 to 8.43 and 7.85 to 6.71 respectively, in mm per frame cubed at 24 fps. Peak left knee speed increased from 72.1 to 75.0 mm per frame. All four swings have a single clearance peak and both planted treads remain stationary. These measurements describe the rig, independent of reference image similarity.
+
 ## Launch cue and animation review
 
 Compare the seated gloves and the step back in Final and Clay at half speed. The 361 delivered poses keep at least one boot transform fixed across every frame interval. The left boot settles at 86 and the right at 100. Knee flexion spans 20–82.3 degrees and elbow flexion spans 19.1–95 degrees across both sides. The seating test measures panel motion against the IK target, not the gap to every skinned finger.
@@ -41,7 +47,7 @@ Check forearm twist even when elbow flexion passes. For each pair of adjacent wo
 
 Keep the initial recoil at frame 111 and let the chin finish tucking at 114. Use a least squares fit on the unwrapped angles in chest space for frames 111–119, pinning three samples on each end outside the interval. The cost is squared departure from the pose plus 3.7 times squared third differences. Weight frame 112 fivefold to preserve the first sharp reaction. Validate on the exported world rotations. Compared with a10b423, peak head jerk fell from 5.01 to 2.98 degrees per frame cubed and peak angular acceleration from 4.93 to 3.33 degrees per frame squared. Neck jerk fell from 2.90 to 1.80 while its peak step rose from 5.20° to 5.25°. These limits apply to this shot at 24 fps.
 
-Shift the pelvis toward each supporting boot before lifting the other foot. Pitch the boot during the swing only and return to the original ground transform before taking weight. The left boot stays planted on 0–37, 53–70 and 86–360. The right boot stays planted on 0–54, 69–87 and 100–360. The skinned tread samples show zero displacement in each interval. Compared with 0752fb2, the intermediate contacts move 32 mm on the left and 79 mm on the right. The pelvis lowers during the last transfer. Between frames 86 and 90, minimum right knee flexion rises from 17° to 36°. Measure the lowest point of the skinned tread on every frame. Each swing must clear the deck, reach a single peak and settle without bouncing. The four peaks are 47.1 mm at frame 46, 40.3 mm at 63, 47.2 mm at 79 and 40.2 mm at 94.
+Shift the pelvis toward each supporting boot before lifting the other foot. Pitch the boot during the swing only and return to the original ground transform before taking weight. The left boot stays planted on 0–37, 53–70 and 86–360. The right boot stays planted on 0–54, 69–87 and 100–360. The skinned tread samples show zero displacement in each interval. Compared with 0752fb2, the intermediate contacts move 32 mm on the left and 79 mm on the right. The pelvis lowers during the last transfer. Between frames 86 and 90, minimum right knee flexion rises from 17° to 36°. Measure the lowest point of the skinned tread on every frame. Each swing must clear the deck, reach a single peak and settle without bouncing. The four peaks are 42.0 mm at frame 45, 35.8 mm at 63, 45.2 mm at 79 and 34.7 mm at 94.
 
 Rebuild the local ash when these paths change. A ring of displaced dust follows each descending sole. Check all four landings for increased local curl over the preceding stride apex.
 

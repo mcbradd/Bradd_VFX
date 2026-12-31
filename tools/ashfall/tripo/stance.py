@@ -43,6 +43,11 @@ def evaluate(path):
         metrics[side+'LiftJerk']=float(np.linalg.norm(np.diff(lift,3,axis=0),axis=1).max())
         metrics[side+'Elbow']=bend_stats(angle(elbow-upper,hand-elbow))
         metrics[side+'Knee']=bend_stats(flex)
+        # Include planted samples around each swing so an abrupt
+        # transition to a stationary contact cannot hide at a cut.
+        for joint,path in [('Knee',knee),('Ankle',ankle)]:
+            jerk=np.linalg.norm(np.diff(path*1000,3,axis=0),axis=1)
+            metrics[side+joint+'Jerk']=float(jerk.max())
         # The angle from forearm to middle metacarpal exposes wrist
         # kinks even with good pad clearance and an acceptable elbow arc.
         middle=point(side+'HandMiddle1')
@@ -90,7 +95,9 @@ if __name__=='__main__':
         assert m['last_moving_frame']<=100
         assert report[side+'LiftJerk'] < 1.2,side
         knee=report[side+'Knee']
-        assert knee['peak_step']<5.1 and knee['peak_change']<3,(side,knee)
+        assert knee['peak_step']<4.8 and knee['peak_change']<2.6,(side,knee)
+        assert report[side+'KneeJerk'] < (9.6 if side=='Left' else 6.1),side
+        assert report[side+'AnkleJerk'] < (8.7 if side=='Left' else 7),side
         assert report[side+'Wrist']['max_deg']<70
         assert report[side+'Release']['max_deg']<55
         assert report[side+'GloveStep']<11

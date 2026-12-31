@@ -81,6 +81,38 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
     # Four alternating steps, with a short two-foot transfer each time.
     # Sample the original first and final contact frames exactly. The
     # intermediate footholds stay beneath the pelvis during the retreat.
+    # Millimetre offsets in bind space for the airborne exposures only.
+    # Fit ankle travel and two-link knee travel together against peak
+    # acceleration and jerk, retaining the original roll and pole targets.
+    swing={
+        37:[
+            (-0.55, 0.03, 0.89),(-2.0, -0.57, 3.01),(-2.47, -1.68, 4.04),
+            (-1.7, -3.01, 3.42),(-0.5, -3.28, 1.74),(0.44, -2.62, 0.14),
+            (1.04, -2.26, -0.8),(1.17, -3.22, -0.6),(1.33, -5.17, -0.3),
+            (1.94, -6.12, -1.39),(2.89, -5.03, -3.64),(3.54, -3.15, -5.55),
+            (3.33, -1.56, -5.75),(2.21, -0.22, -4.16),(0.59, 0.23, -1.18),
+        ],
+        54:[
+            (-0.53, 0.03, 1.07),(-1.94, -0.44, 3.65),(-2.58, -1.32, 4.47),
+            (-2.07, -2.43, 3.22),(-1.16, -3.57, 0.98),(-0.54, -4.11, -0.61),
+            (-0.65, -3.99, -0.46),(-0.68, -4.17, -0.06),(0.6, -4.5, -0.99),
+            (1.98, -4.65, -2.78),(3.23, -4.11, -4.46),(3.82, -2.98, -4.97),
+            (2.97, -1.64, -3.63),(0.83, -0.34, -1.02),
+        ],
+        70:[
+            (-0.66, 0.23, 1.2),(-2.08, -0.08, 4.32),(-2.28, -1.05, 5.38),
+            (-1.12, -2.47, 4.02),(0.37, -3.43, 1.51),(1.03, -2.82, -0.31),
+            (0.82, -1.95, -0.47),(0.47, -1.59, 0.1),(0.67, -1.97, 0.24),
+            (1.12, -3.48, -1.0),(1.91, -4.52, -3.5),(2.68, -4.21, -6.13),
+            (2.72, -2.94, -7.18),(1.79, -1.17, -5.55),(0.29, -0.09, -1.6),
+        ],
+        87:[
+            (-0.01, -0.46, 1.0),(-0.13, -1.79, 3.35),(0.39, -3.97, 4.27),
+            (0.36, -5.92, 3.45),(-0.12, -6.55, 1.93),(-0.31, -5.98, 0.43),
+            (-0.06, -5.46, -0.86),(-0.3, -5.31, -2.05),(-0.32, -4.75, -3.31),
+            (0.38, -3.59, -3.92),(0.72, -2.13, -3.17),(0.34, -0.63, -0.93),
+        ],
+    }
     def footfall(prefix,f):
         # Split the retreat between the strides so the rear knee
         # stays loaded while the other boot takes his weight.
@@ -96,6 +128,8 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         a=ramp(f,lift,land)
         b=ramp(f,depart,stop)
         p=first*(1-a)+np.array(via)*(a-b)+last*b
+        if lift<f<land:p+=swing[lift][f-lift-1]
+        if depart<f<stop:p+=swing[depart][f-depart-1]
         # Allow less lift on the shorter closing steps. The toe
         # clears the deck with less knee travel as his weight settles.
         arc=4*(a*(1-a)+b*(1-b))
