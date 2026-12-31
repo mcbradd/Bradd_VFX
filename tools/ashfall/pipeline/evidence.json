@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "environment": "CPython 3.12.13, Windows AMD64",
-  "lock_sha256": "f2b6c2ea173047d080875bad6975703282ef13a73a386846a85c5e140bc55586",
+  "lock_sha256": "1c7cd061e75a863de5e153d5e86162a1c267f726cbd1e2a06af81fd0c481009b",
   "surfaces": {
     "arm": {
       "size": 2048,
       "high_size": 4096,
       "triangles": 59668,
-      "high_samples": 6459754,
+      "high_samples": 6435272,
       "overlap_samples": 0,
-      "coverage": 0.40155529975891113
+      "coverage": 0.4000394344329834
     },
     "body": {
       "size": 2048,
@@ -33,40 +33,39 @@
     "motion_sha256": "52232dedf628570f160142d1a0a7e4f07a1bae32aeea4729f7d3329d8555ea54",
     "sha256": {
       "anchors.json": "26b7b4f188fe428662809012fcefc6e6f4f87e127c1a1369cdbd887b74d1fc32",
-      "arm/assembly.json": "58ac948c3aa033f58ce33d16785e7174d878162c3f7fe6ad2953f4c89214aa86",
-      "arm/bake.json": "ce27070972f125aef24ffcf2012a759f7f9b0450b3a3600be7c14d27dc2f3271",
-      "arm/base.png": "156ba6dca643be377ed8d986227e67e347f5c67190d862dd2dd00a511239e5f8",
-      "arm/hand-fit.json": "821a5b7e19d6bb740492964f9757c0da6f65dbb526207bdd7dd06180df4d25e1",
-      "arm/normal.png": "149b10daa8f70fe8bfad5b98b8edf43f5521b2f1b69861450fb58927e5e80c38",
-      "arm/orm.png": "fc978515777ebd08293d081a5f4272717377fed05f6254b382a8905fe4277dc7",
-      "arm/relief.npz": "dbd9105bd1169b0608ddb666e0b0af3ac28bab7115499a4c6045155c2037335e",
-      "arm/surfaces.json": "9cc88a49443ca58468196601ee0c2f665961fae0ba1e878f9a98dca5d04cdc31",
-      "assembly.json": "1f13fb61369e8b2d5eadc61d373d3a979a70bfcc82e8e3d197927eb55a49b095",
-      "base.png": "a3c6e6637a2d7322fd9e13f43d81864ead821c463f085458346603a235c0511d",
+      "arm/assembly.json": "9eb817c104d080005c4261b08a273f9bbb43c34338b19c7556d2c8adc4605e1e",
+      "arm/bake.json": "fbed6bb7a3ffd89572fed297046ad5713f4ff131c7d5a46adf677f3cec8729d6",
+      "arm/base.png": "0d42e9f4fdd902a4bd3f37ff150af84e937f6c28399e072f963d4b477471077f",
+      "arm/hand-fit.json": "056966efbc116a88bc48db61337fc6fb07f03aa8b13aee085bda389af04470cf",
+      "arm/normal.png": "8e58646fb058771ca5616a7a15fd0ffa34f8256c53c46529735135927155ebbf",
+      "arm/orm.png": "ea67321eea61aa72ed1b6ff87744616431ce9bbc5d47eba173e8dd043dd004b0",
+      "arm/relief.npz": "6e97489da1f478d698e920c61ca25b2c739b6c3c2077a2ea591c1a61907f7bbf",
+      "arm/surfaces.json": "de2e6dc0f0861240306c87886a03a08eb7434b84c29d4d3960f2c7979acc6fe4",
+      "assembly.json": "f740bbe5acf5233fe0a8e5b12f91aee8d439e72c1d2d29391a89c2e906549383",
+      "base.png": "3ac184b05b90c711cda34df252ef6c6e7cffd4106327c79bcdfb266321a8fc39",
       "body/bake.json": "570b9c83ad62932440dc39efe09a4a3d9f999aca5c8f422bae70996815c673af",
       "body/base.png": "8b30e6dd4f9282025a9cbbdbe006282c8addbe72121df3fa0bf4a32a7d4016e4",
       "body/normal.png": "4e87daa4a91d785b075482eebfe6b1a30262707f79268789912c6b1fc5cbc62a",
       "body/orm.png": "99fff677e9289ff9dec4e62e5a0885f5ad0e30bb0b526a8985deba908d45c252",
       "body/relief.npz": "a07a2a82783d178e2e61b17c0d2283c9040715de937d18fe2ec60d0b61747afb",
       "body/surfaces.json": "fa68b7d8bdf877b03f14fe85d68e214fbefcd9c71d7ffedbb7275277f6ae3dec",
-      "hand-fit.json": "821a5b7e19d6bb740492964f9757c0da6f65dbb526207bdd7dd06180df4d25e1",
-      "normal.png": "a5c9b2a264b0b5bdf7a365fc4949534304b7400765e715c1c909deb3e18dd9b9",
-      "orm.png": "37ee462bef759dd79ddd1beb056b56731a303d49a33454ba0bd8d97388786733",
-      "studies/ashfall/arm.glb": "2d6d677f87f8c1030cfbebb0b6fb4d56f86e9d7b1b3dd07918cfe5be678c82ed",
-      "studies/ashfall/astronaut.glb": "38c35abaef41a81fdfdae76e3b4a6de27e41fa7a1f6f1c1d63c170af57dfadd8",
-      "studies/ashfall/operator-buffer.js": "53f3e32eab5f22223b47c1f881b27a37bc9636b1a4ba19592b9806a3e3c8ecc4",
-      "studies/ashfall/operator.geo": "1ec7c0423b859272906cffa1721697f23c91c7c1948d1d198bd465c7293c642a",
+      "hand-fit.json": "056966efbc116a88bc48db61337fc6fb07f03aa8b13aee085bda389af04470cf",
+      "normal.png": "573f0515ca8a29a293cb2af52ef2ab8611c9bfdf1a63d1562a3dfd1f66824d5d",
+      "orm.png": "2e29ba3c7a295f956b98d0a4802c163a8783408ab19e7745c6fc71f9a78d0a04",
+      "studies/ashfall/arm.glb": "890a1796e1aad92fd152fee8292204d5b9bdf31e5f07da013d20ab7c73f14758",
+      "studies/ashfall/astronaut.glb": "315a44cfa2e3bc698514823323761169002f548addec6fecebcf7a6f8fc59e2d",
+      "studies/ashfall/operator-buffer.js": "7e5739e40901dbbf572a3b6790d9e586495cf423ad61d203b1226c2edac30dd5",
+      "studies/ashfall/operator.geo": "1bcd5c92260a2583247a4ea6387955a9d568d8b23be6647ab99b29968eb55e6c",
       "studies/ashfall/operator.loops": "226c287bb620472b6b6ecd0ed38804b87d226b954b137b156f01248bbcf4c7c1",
-      "studies/ashfall/operator.maps": "db794a0eb4e33f4c6e9e7daf792242d76a15f3e872671794282d8b8bb3f94f5b",
-      "studies/ashfall/performer.js": "249f848b1ba57ba3b39f6e205e33c94c95d4680ba444f7b932e7402755b6aa53",
+      "studies/ashfall/operator.maps": "e37029233b0390a0845ae6be7a5e1d928ad8f3c3aeab926399e3777b945d8b9d",
+      "studies/ashfall/performer.js": "7f30312d04a12a84dda13f1ed56e0b75dfc253ca62b929b2391e011bd1bc82e3",
       "studies/ashfall/take.atk": "55d1e4726d3289bd6327e946e32e5e6fb066aa77e672dffc7dc6bb310f5d6cbf",
       "studies/ashfall/take.bin": "9e2d4c2dda05db63252ac50056c8ad5fd0474544454632ff0801045e87e61816"
     },
     "reused_surface_bakes": [
       "body"
     ],
-    "changed_from_bdf12d5": [
-      "anchors.json",
+    "changed_from_37eb29c": [
       "arm/assembly.json",
       "arm/bake.json",
       "arm/base.png",
@@ -85,9 +84,7 @@
       "studies/ashfall/operator-buffer.js",
       "studies/ashfall/operator.geo",
       "studies/ashfall/operator.maps",
-      "studies/ashfall/performer.js",
-      "studies/ashfall/take.atk",
-      "studies/ashfall/take.bin"
+      "studies/ashfall/performer.js"
     ]
   },
   "blender_evaluation": {
@@ -103,7 +100,7 @@
       "150 joints, 361 frames, 239 tracks, max matrix error 2.49e-07, orthogonality 9.34e-08, determinant error 1.01e-07",
       "Peak joint step 100.957 mm, Rlittle2 at 25->26",
       "Peak joint step 27.790 degrees, Rtwist4 at 28->29",
-      "1567 parts, 1540 rigid, 262523 vertices, 268316 triangles, 221267 rigid vertices, 23865 blended",
+      "1567 parts, 1540 rigid, 262547 vertices, 268316 triangles, 221267 rigid vertices, 23895 blended",
       "Edge ratios (0.2725020689168684, 22, 'R_Pressure_Sleeve') to (2.3348196341836474, 22, 'R_Pressure_Sleeve'), rigid edge drift 0.000028 mm, vertex drift 0.000131 mm",
       "Peak vertex step (mm, frame, part) (116.10443790038634, 29, 'R_Cup_Stud_1'), second difference (65.16960950628156, 30, 'R_Cup_Stud_0')"
     ],
@@ -226,20 +223,20 @@
       }
     },
     "web_after": {
-      "sha256": "38c35abaef41a81fdfdae76e3b4a6de27e41fa7a1f6f1c1d63c170af57dfadd8",
+      "sha256": "315a44cfa2e3bc698514823323761169002f548addec6fecebcf7a6f8fc59e2d",
       "frames": 361,
       "hands": {
         "L_Glove_Liner": {
-          "edges": 5472,
+          "edges": 5484,
           "frame8": {
             "frame": 8,
             "maximum": 1.7205768879119354,
             "minimum": 0.34444863985214697,
-            "p99": 1.2520733138292346,
+            "p99": 1.2555917480788061,
             "over_double": 0,
             "edge": [
-              196663,
-              196681
+              195882,
+              195886
             ],
             "influences": [
               "Lpalm_index",
@@ -251,11 +248,11 @@
             "frame": 33,
             "maximum": 1.736328779888762,
             "minimum": 0.4840281917626594,
-            "p99": 1.4109357537397729,
+            "p99": 1.4108798881138738,
             "over_double": 0,
             "edge": [
-              196543,
-              196613
+              196610,
+              196679
             ],
             "influences": [
               "Llittle1",
@@ -269,11 +266,11 @@
             "frame": 15,
             "maximum": 1.7205731238037236,
             "minimum": 0.34444847473587314,
-            "p99": 1.252073207261865,
+            "p99": 1.2555917480788061,
             "over_double": 0,
             "edge": [
-              196663,
-              196681
+              195882,
+              195886
             ],
             "influences": [
               "Lpalm_index",
@@ -284,16 +281,16 @@
           "frames_over_double": 0
         },
         "R_Glove_Liner": {
-          "edges": 5472,
+          "edges": 5484,
           "frame8": {
             "frame": 8,
             "maximum": 1.2439052772124861,
             "minimum": 0.33872681990500564,
-            "p99": 1.1630717391011507,
+            "p99": 1.1630703862897704,
             "over_double": 0,
             "edge": [
-              257859,
-              257870
+              257938,
+              257949
             ],
             "influences": [
               "Rlittle1",
@@ -309,8 +306,8 @@
             "p99": 1.4016567049701798,
             "over_double": 0,
             "edge": [
-              258090,
-              258160
+              258169,
+              258238
             ],
             "influences": [
               "Rlittle1",
@@ -324,11 +321,11 @@
             "frame": 0,
             "maximum": 1.2439046330836623,
             "minimum": 0.33872681990500564,
-            "p99": 1.1630688627500363,
+            "p99": 1.1630674003793362,
             "over_double": 0,
             "edge": [
-              257859,
-              257870
+              257938,
+              257949
             ],
             "influences": [
               "Rlittle1",

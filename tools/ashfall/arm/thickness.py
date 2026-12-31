@@ -42,8 +42,35 @@ def measure():
     return rows
 
 
+def initial_grip():
+    """Check the closed grip against the arm study cylinder before baking."""
+    import model
+
+    model.build()
+    pose = model.palette(model.pose(model.control(0)))
+    hand = pose[list(model.joints).index("hand")]
+    # The fixed fixture is aligned to the wrist at the start of the study.
+    center = hand[:3, :3] @ glove.JAMB + hand[:3, 3]
+    axis = hand[:3, 0]
+    gaps = {}
+    for part in model.parts:
+        if not part["name"].startswith("Glove_"):
+            continue
+        rel = model.skin(part, pose) - center
+        along = rel @ axis
+        radius = np.linalg.norm(rel-along[:, None]*axis, axis=1)
+        distance = np.column_stack((radius-glove.JAMB_RADIUS, np.abs(along-15)-64))
+        gap = np.linalg.norm(np.maximum(distance, 0), axis=1) + np.minimum(distance.max(1), 0)
+        gaps[part["name"]] = float(gap.min())
+    return min(gaps.items(), key=lambda pair: pair[1])
+
+
 if __name__ == "__main__":
     for digit, sections in measure().items():
         print(digit, " | ".join(f"{a:.2f} to {b:.2f}" for a, b in sections))
         if any(not 0 < a < b for a, b in sections):
             raise ValueError(f"Insufficient transverse span on {digit}")
+    name, gap = initial_grip()
+    print(f"Closest glove part to the cylinder at frame 0 is {name} at {gap:.3f} mm")
+    if gap < -.05:
+        raise ValueError("Glove intersects the arm study cylinder")

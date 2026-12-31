@@ -149,6 +149,17 @@ def fit():
         reach=np.clip((depth-t-22)/24,0.,1.)
         mask=(a[:,3*i+3:3*i+6].sum(1)>.82)
         glove[:,0]+=.10*reach*mask*(glove[:,0]-x)
+    # The opposed thumb points across the other fingers. Widen the
+    # two phalanges along the flexion axis. Delay padding on the web
+    # side until it clears the index when pressed against the pane.
+    base=THUMB[1]
+    axis=unit(THUMB[2]-base)
+    u=(shell-base)@axis
+    width=(glove-base)@THUMB_HINGE
+    web=np.clip((width+2)/8,0.,1.)
+    ramp=np.clip((u+4-22*web)/24,0.,1.)*thumb
+    ramp=ramp*ramp*(3-2*ramp)
+    glove+=(0.235*width*ramp)[:,None]*THUMB_HINGE
     # The glove changes edge lengths in the interdigital webs. Blend
     # across the actual cage, weighting shorter edges more heavily.
     # Pin all shafts, pads and isolated palm rows to their original skin.
@@ -330,7 +341,7 @@ def build(mesh, joint):
     # Thumb pivots come directly from the adult male rig. Its guard
     # and contact pad follow two different axes and rigid owners.
     bones = ['thumb1','thumb2','thumb3']
-    joint('thumb1','hand',WRIST+THUMB[0],[0.4551281,-0.1978242,-0.8681728],48.552670)
+    joint('thumb1','hand',WRIST+THUMB[0],[0.4551281,-0.1978242,-0.8681728],49.052670)
     joint('thumb2','thumb1',WRIST+THUMB[1],[0.2783425,-0.7898864,0.5464476],37.861662)
     joint('thumb3','thumb2',WRIST+THUMB[2],[0.9608283,-0.1410437,0.2385702],26.353901)
     def thumb_cover(k,side):

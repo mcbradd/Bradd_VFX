@@ -1,4 +1,4 @@
-import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64419'
+import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64420'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -522,7 +522,7 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
    caster=program(castVertex,'void main(){}')
    return {program:shader,compact:false}
  }:null
- const geometry=studio?fetch(new URL('./operator.loops?v=64419',import.meta.url),{signal})
+ const geometry=studio?fetch(new URL('./operator.loops?v=64420',import.meta.url),{signal})
     .then(r=>{if(!r.ok)throw Error('Missing edit edges');return r.arrayBuffer()})
     .then(m=>{check();return skinBuffer(gl,shader,names,current,new Uint8Array(m),select)}):skinBuffer(gl,shader,names,current,null,select)
  const [poses,detail,draw,data]=await Promise.all([tracking,texture('surface-detail.webp?v=1',check,signal),geometry,
