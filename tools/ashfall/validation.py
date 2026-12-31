@@ -55,7 +55,15 @@ def verify(png, a, b):
         raise ValueError(f'Blend shifted or changed source values in {png[1]}')
 
 
-def build(ref, captures, out):
+def raised_hand(f):
+    # One path traced on the film. Never recenter the crop on a candidate.
+    frames = [0, 11, 15, 17, 20]
+    x = int(np.interp(f, frames, [264, 264, 282, 301, 337]))
+    y = int(np.interp(f, frames, [148, 148, 190, 252, 356]))
+    return x, y, 231, 186
+
+
+def build(ref, captures, out, *, release=False):
     out = out.resolve()
     if any(out.is_relative_to(d.resolve()) for d in (ROOT, ref, captures)):
         raise ValueError('Use a separate private directory outside the project and inputs')
@@ -63,16 +71,22 @@ def build(ref, captures, out):
     if any(out.iterdir()) and not (out / 'proof.json').is_file():
         raise ValueError('Choose an empty folder or an earlier proof folder')
     records = {}
-    for f, label in VIEWS.items():
+    exposures = dict(VIEWS)
+    if release:
+        for f in range(21):
+            exposures.setdefault(f, 'Raised hand')
+    for f, label in exposures.items():
         a, b = image(ref, f), image(captures, f)
         key = f'{f:03d}'
         paths = [folder / (key + '.png') for folder in (ref, captures)]
         rec = dict(frame=f, label=label, reference=digest(paths[0]), render=digest(paths[1]))
         if f <= 20:
             rec['fingertip_mask_loss'] = round(shape_error(glove(a), glove(b)), 4)
-        views = {key: None}
+        views = {key: None} if f in VIEWS else {}
         if f == 8:
             views.update({key + '-' + k: rect for k, rect in DETAILS.items()})
+        if release and f <= 20:
+            views[key + '-raised-hand'] = raised_hand(f)
         for name, rect in views.items():
             crops = np.s_[:, :]
             if rect:
@@ -87,6 +101,13 @@ def build(ref, captures, out):
                     numpy=np.__version__, camera=digest(ROOT / 'studies/ashfall/stage-space.js'),
                     ffmpeg=subprocess.check_output(['ffmpeg', '-version'], text=True).splitlines()[0],
                     views=records)
+    if release:
+        evidence['raised_hand_rgb_mae_percent'] = {
+            label: round(float(np.mean([records[f'{f:03d}-raised-hand']['rgb_mae_percent']
+                                        for f in frames])), 4)
+            for label, frames in [('hold_0_11', range(12)), ('release_12_20', range(12, 21))]
+        }
+        print(evidence['raised_hand_rgb_mae_percent'])
     (out/'proof.json').write_text(json.dumps(evidence, indent=2), encoding='utf8')
     (out/'index.html').write_text(PAGE.replace('RECORDS', json.dumps(records)), encoding='utf8')
     print(f'{len(records)} pairs and overlays verified in {out}')
@@ -144,5 +165,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('reference', 'captures', 'private_output'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--release', action='store_true',
+                        help='Include the moving raised glove crop at every frame from 0 through 20')
     args = parser.parse_args()
-    build(args.reference, args.captures, args.private_output)
+    build(args.reference, args.captures, args.private_output, release=args.release)

@@ -30,9 +30,9 @@
   "delivery": {
     "matched_files_against_checkout": 9,
     "matched_files_across_workspaces": 29,
-    "motion_sha256": "52232dedf628570f160142d1a0a7e4f07a1bae32aeea4729f7d3329d8555ea54",
+    "motion_sha256": "893e15cd91a1c0d19db898855c959ef3008027466d92ec07e36165c547604f45",
     "sha256": {
-      "anchors.json": "26b7b4f188fe428662809012fcefc6e6f4f87e127c1a1369cdbd887b74d1fc32",
+      "anchors.json": "2977c9a41684ae90fd863f2c1dad21aca4c22661d3e8eff19fba9364ec8c1a38",
       "arm/assembly.json": "9eb817c104d080005c4261b08a273f9bbb43c34338b19c7556d2c8adc4605e1e",
       "arm/bake.json": "fbed6bb7a3ffd89572fed297046ad5713f4ff131c7d5a46adf677f3cec8729d6",
       "arm/base.png": "0d42e9f4fdd902a4bd3f37ff150af84e937f6c28399e072f963d4b477471077f",
@@ -41,7 +41,7 @@
       "arm/orm.png": "ea67321eea61aa72ed1b6ff87744616431ce9bbc5d47eba173e8dd043dd004b0",
       "arm/relief.npz": "6e97489da1f478d698e920c61ca25b2c739b6c3c2077a2ea591c1a61907f7bbf",
       "arm/surfaces.json": "de2e6dc0f0861240306c87886a03a08eb7434b84c29d4d3960f2c7979acc6fe4",
-      "assembly.json": "f740bbe5acf5233fe0a8e5b12f91aee8d439e72c1d2d29391a89c2e906549383",
+      "assembly.json": "59c259da03e818a3fa2afdba49fa32e49be0507aa08610b4499cdf8c60d4bb6f",
       "base.png": "3ac184b05b90c711cda34df252ef6c6e7cffd4106327c79bcdfb266321a8fc39",
       "body/bake.json": "570b9c83ad62932440dc39efe09a4a3d9f999aca5c8f422bae70996815c673af",
       "body/base.png": "8b30e6dd4f9282025a9cbbdbe006282c8addbe72121df3fa0bf4a32a7d4016e4",
@@ -53,56 +53,45 @@
       "normal.png": "573f0515ca8a29a293cb2af52ef2ab8611c9bfdf1a63d1562a3dfd1f66824d5d",
       "orm.png": "2e29ba3c7a295f956b98d0a4802c163a8783408ab19e7745c6fc71f9a78d0a04",
       "studies/ashfall/arm.glb": "890a1796e1aad92fd152fee8292204d5b9bdf31e5f07da013d20ab7c73f14758",
-      "studies/ashfall/astronaut.glb": "315a44cfa2e3bc698514823323761169002f548addec6fecebcf7a6f8fc59e2d",
-      "studies/ashfall/operator-buffer.js": "7e5739e40901dbbf572a3b6790d9e586495cf423ad61d203b1226c2edac30dd5",
+      "studies/ashfall/astronaut.glb": "5f775831ac953afb781be65c9c3b0297e9217830792022c1244288d20fd60c61",
+      "studies/ashfall/operator-buffer.js": "c879fe2e74d4a78c0e27c93f92620b8952bdf774fa0b31bab25837e329c01f54",
       "studies/ashfall/operator.geo": "1bcd5c92260a2583247a4ea6387955a9d568d8b23be6647ab99b29968eb55e6c",
       "studies/ashfall/operator.loops": "226c287bb620472b6b6ecd0ed38804b87d226b954b137b156f01248bbcf4c7c1",
       "studies/ashfall/operator.maps": "e37029233b0390a0845ae6be7a5e1d928ad8f3c3aeab926399e3777b945d8b9d",
-      "studies/ashfall/performer.js": "7f30312d04a12a84dda13f1ed56e0b75dfc253ca62b929b2391e011bd1bc82e3",
-      "studies/ashfall/take.atk": "55d1e4726d3289bd6327e946e32e5e6fb066aa77e672dffc7dc6bb310f5d6cbf",
-      "studies/ashfall/take.bin": "9e2d4c2dda05db63252ac50056c8ad5fd0474544454632ff0801045e87e61816"
+      "studies/ashfall/performer.js": "70a3681de6b7388720ed2a65aa2ec8310d4aa5d32aae987a2fdcaec796f182e8",
+      "studies/ashfall/take.atk": "24e6ea20a923ae1bbd83e0771dea2e9e45a246de2248d814d661f6277cc48318",
+      "studies/ashfall/take.bin": "27f71b153ca135a17c412e536ec0ca0f15322b6555339547610d90438f0fb89a"
     },
     "reused_surface_bakes": [
+      "arm",
       "body"
     ],
-    "changed_from_37eb29c": [
-      "arm/assembly.json",
-      "arm/bake.json",
-      "arm/base.png",
-      "arm/hand-fit.json",
-      "arm/normal.png",
-      "arm/orm.png",
-      "arm/relief.npz",
-      "arm/surfaces.json",
+    "changed_from_2dcbabc": [
+      "anchors.json",
       "assembly.json",
-      "base.png",
-      "hand-fit.json",
-      "normal.png",
-      "orm.png",
-      "studies/ashfall/arm.glb",
       "studies/ashfall/astronaut.glb",
       "studies/ashfall/operator-buffer.js",
-      "studies/ashfall/operator.geo",
-      "studies/ashfall/operator.maps",
-      "studies/ashfall/performer.js"
+      "studies/ashfall/performer.js",
+      "studies/ashfall/take.atk",
+      "studies/ashfall/take.bin"
     ]
   },
   "blender_evaluation": {
     "poses_per_asset": 12,
     "arm_max_mm": 0.000412,
-    "operator_max_mm": 0.001535,
+    "operator_max_mm": 0.001466,
     "comparison": "Evaluated vertex positions against source at selected frames. Blend file bytes excluded."
   },
   "verification": {
     "arm_frames": 201,
     "arm_max_mm": 7.632730424121912e-05,
     "operator": [
-      "150 joints, 361 frames, 239 tracks, max matrix error 2.49e-07, orthogonality 9.34e-08, determinant error 1.01e-07",
-      "Peak joint step 100.957 mm, Rlittle2 at 25->26",
-      "Peak joint step 27.790 degrees, Rtwist4 at 28->29",
+      "150 joints, 361 frames, 239 tracks, max matrix error 2.6e-07, orthogonality 9.34e-08, determinant error 1.01e-07",
+      "Peak joint step 136.447 mm, Lmiddle3 at 28->29",
+      "Peak joint step 22.673 degrees, Rtwist4 at 28->29",
       "1567 parts, 1540 rigid, 262547 vertices, 268316 triangles, 221267 rigid vertices, 23895 blended",
-      "Edge ratios (0.2725020689168684, 22, 'R_Pressure_Sleeve') to (2.3348196341836474, 22, 'R_Pressure_Sleeve'), rigid edge drift 0.000028 mm, vertex drift 0.000131 mm",
-      "Peak vertex step (mm, frame, part) (116.10443790038634, 29, 'R_Cup_Stud_1'), second difference (65.16960950628156, 30, 'R_Cup_Stud_0')"
+      "Edge ratios (0.2756177049536007, 23, 'R_Pressure_Sleeve') to (2.331617327406212, 23, 'R_Pressure_Sleeve'), rigid edge drift 0.000028 mm, vertex drift 0.000131 mm",
+      "Peak vertex step (mm, frame, part) (141.9154629373023, 29, 'L_Glove_MiddleNail'), second difference (78.57767247197559, 27, 'L_Glove_MiddleNail')"
     ],
     "rejected": [
       "incorrect chart checksum",
@@ -223,7 +212,7 @@
       }
     },
     "web_after": {
-      "sha256": "315a44cfa2e3bc698514823323761169002f548addec6fecebcf7a6f8fc59e2d",
+      "sha256": "5f775831ac953afb781be65c9c3b0297e9217830792022c1244288d20fd60c61",
       "frames": 361,
       "hands": {
         "L_Glove_Liner": {
@@ -246,9 +235,9 @@
           },
           "peak": {
             "frame": 33,
-            "maximum": 1.736328779888762,
-            "minimum": 0.4840281917626594,
-            "p99": 1.4108798881138738,
+            "maximum": 1.7363285735865241,
+            "minimum": 0.4840279492332105,
+            "p99": 1.4108830370290035,
             "over_double": 0,
             "edge": [
               196610,
@@ -284,9 +273,9 @@
           "edges": 5484,
           "frame8": {
             "frame": 8,
-            "maximum": 1.2439052772124861,
-            "minimum": 0.33872681990500564,
-            "p99": 1.1630703862897704,
+            "maximum": 1.243900285964965,
+            "minimum": 0.3387329195487271,
+            "p99": 1.1630643026659848,
             "over_double": 0,
             "edge": [
               257938,
@@ -318,18 +307,17 @@
             ]
           },
           "trough": {
-            "frame": 0,
-            "maximum": 1.2439046330836623,
-            "minimum": 0.33872681990500564,
-            "p99": 1.1630674003793362,
+            "frame": 18,
+            "maximum": 1.4826437303958915,
+            "minimum": 0.28961601258738473,
+            "p99": 1.257766317627528,
             "over_double": 0,
             "edge": [
-              257938,
-              257949
+              258242,
+              258249
             ],
             "influences": [
               "Rlittle1",
-              "Rpalm_little",
               "Rpalm_ring",
               "Rring1"
             ]

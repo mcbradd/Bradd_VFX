@@ -1,4 +1,4 @@
-import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64420'
+import {names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64421'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -344,8 +344,8 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='9e2d4c2dda05db63252ac50056c8ad5fd0474544454632ff0801045e87e61816',takePackedSHA='55d1e4726d3289bd6327e946e32e5e6fb066aa77e672dffc7dc6bb310f5d6cbf'
-const takeBytes=3465600,takePayload=1782498,takeWire=942714
+const takeSHA='27f71b153ca135a17c412e536ec0ca0f15322b6555339547610d90438f0fb89a',takePackedSHA='24e6ea20a923ae1bbd83e0771dea2e9e45a246de2248d814d661f6277cc48318'
+const takeBytes=3465600,takePayload=1782498,takeWire=954497
 const takeRows=360,takeColumns=1234
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 

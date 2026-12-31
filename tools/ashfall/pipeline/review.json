@@ -67,8 +67,8 @@
     "percentages": {
       "glove_mask": {
         "n": 20,
-        "mean": 20.801,
-        "p95": 26.654,
+        "mean": 20.887,
+        "p95": 26.555,
         "worst": 38.017,
         "worst_frame": 19
       },
@@ -108,140 +108,140 @@
   },
   "regions": {
     "full": {
-      "rgb_mae": 7.89166,
-      "luma_mae": 7.755437,
-      "ssim_loss": 44.667419,
-      "temporal_mae": 2.913854,
-      "edges_mae": 1.668418,
-      "heat_mae": 0.714175
+      "rgb_mae": 7.801413,
+      "luma_mae": 7.667042,
+      "ssim_loss": 44.211753,
+      "temporal_mae": 2.855887,
+      "edges_mae": 1.649811,
+      "heat_mae": 0.757356
     },
     "astronaut": {
-      "rgb_mae": 10.426203,
-      "luma_mae": 10.349989,
-      "ssim_loss": 72.49204,
-      "temporal_mae": 5.231885,
-      "edges_mae": 2.672604,
-      "heat_mae": 0.259426
+      "rgb_mae": 10.453862,
+      "luma_mae": 10.360317,
+      "ssim_loss": 72.674565,
+      "temporal_mae": 5.198444,
+      "edges_mae": 2.66122,
+      "heat_mae": 0.265303
     },
     "hatch": {
-      "rgb_mae": 9.681136,
-      "luma_mae": 9.514985,
-      "ssim_loss": 58.740624,
-      "temporal_mae": 3.826386,
-      "edges_mae": 2.545748,
-      "heat_mae": 0.598918
+      "rgb_mae": 9.666361,
+      "luma_mae": 9.500056,
+      "ssim_loss": 58.605959,
+      "temporal_mae": 3.766922,
+      "edges_mae": 2.538387,
+      "heat_mae": 0.597296
     },
     "glass": {
-      "rgb_mae": 9.676125,
-      "luma_mae": 9.512197,
-      "ssim_loss": 57.564536,
-      "temporal_mae": 3.837063,
-      "edges_mae": 2.608442,
-      "heat_mae": 0.709699
+      "rgb_mae": 9.686542,
+      "luma_mae": 9.51878,
+      "ssim_loss": 57.666739,
+      "temporal_mae": 3.777904,
+      "edges_mae": 2.60469,
+      "heat_mae": 0.707656
     },
     "landscape": {
-      "rgb_mae": 6.984154,
-      "luma_mae": 6.848277,
-      "ssim_loss": 36.039477,
-      "temporal_mae": 2.142687,
-      "edges_mae": 1.27188,
-      "heat_mae": 0.877021
+      "rgb_mae": 6.870886,
+      "luma_mae": 6.743338,
+      "ssim_loss": 35.430483,
+      "temporal_mae": 2.07357,
+      "edges_mae": 1.245743,
+      "heat_mae": 0.95098
     },
     "crater": {
-      "rgb_mae": 8.60434,
-      "luma_mae": 8.435838,
-      "ssim_loss": 46.162841,
-      "temporal_mae": 2.456375,
-      "edges_mae": 1.642449,
-      "heat_mae": 1.885969
+      "rgb_mae": 8.455049,
+      "luma_mae": 8.276721,
+      "ssim_loss": 45.5586,
+      "temporal_mae": 2.431185,
+      "edges_mae": 1.636423,
+      "heat_mae": 1.882326
     },
     "sky_smoke": {
-      "rgb_mae": 5.845075,
-      "luma_mae": 5.740399,
-      "ssim_loss": 17.076091,
-      "temporal_mae": 1.053595,
-      "edges_mae": 0.481802,
-      "heat_mae": 0.653293
+      "rgb_mae": 5.84503,
+      "luma_mae": 5.741064,
+      "ssim_loss": 17.047132,
+      "temporal_mae": 1.042231,
+      "edges_mae": 0.479913,
+      "heat_mae": 0.652533
     },
     "lava_field": {
-      "rgb_mae": 8.595012,
-      "luma_mae": 8.441775,
-      "ssim_loss": 65.892592,
-      "temporal_mae": 3.596585,
-      "edges_mae": 2.471113,
-      "heat_mae": 1.198652
+      "rgb_mae": 8.164261,
+      "luma_mae": 8.032143,
+      "ssim_loss": 63.707312,
+      "temporal_mae": 3.41838,
+      "edges_mae": 2.39066,
+      "heat_mae": 1.414309
     },
     "hot_pixels": {
-      "rgb_mae": 20.064389,
-      "luma_mae": 21.384406,
-      "ssim_loss": 65.068564,
-      "temporal_mae": 5.555908,
-      "edges_mae": 3.504136,
-      "heat_mae": 11.367332
+      "rgb_mae": 19.48667,
+      "luma_mae": 20.800329,
+      "ssim_loss": 64.974458,
+      "temporal_mae": 5.430211,
+      "edges_mae": 3.510092,
+      "heat_mae": 11.251106
     },
     "gloves": {
-      "rgb_mae": 9.581598,
-      "luma_mae": 9.500234,
-      "ssim_loss": 56.945155,
-      "temporal_mae": 4.780969,
-      "edges_mae": 1.928452,
-      "heat_mae": 0.29196
+      "rgb_mae": 9.541048,
+      "luma_mae": 9.445145,
+      "ssim_loss": 56.96342,
+      "temporal_mae": 4.714061,
+      "edges_mae": 1.934871,
+      "heat_mae": 0.292838
     },
     "eruption": {
-      "rgb_mae": 7.749634,
-      "luma_mae": 7.605275,
-      "ssim_loss": 33.928272,
-      "temporal_mae": 2.782902,
-      "edges_mae": 1.183211,
-      "heat_mae": 2.679523
+      "rgb_mae": 7.713234,
+      "luma_mae": 7.564651,
+      "ssim_loss": 33.767866,
+      "temporal_mae": 2.78222,
+      "edges_mae": 1.183072,
+      "heat_mae": 2.678726
     },
     "projectile": {
-      "rgb_mae": 6.405132,
-      "luma_mae": 5.215814,
-      "ssim_loss": 46.073386,
-      "temporal_mae": 7.170479,
-      "edges_mae": 2.064646,
+      "rgb_mae": 6.406298,
+      "luma_mae": 5.216976,
+      "ssim_loss": 46.073028,
+      "temporal_mae": 7.168649,
+      "edges_mae": 2.064501,
       "heat_mae": 0.773086
     },
     "projectile_context": {
-      "rgb_mae": 7.963244,
-      "luma_mae": 7.49197,
-      "ssim_loss": 43.966079,
-      "temporal_mae": 6.779786,
-      "edges_mae": 1.893473,
-      "heat_mae": 1.634373
+      "rgb_mae": 7.948549,
+      "luma_mae": 7.47564,
+      "ssim_loss": 43.950624,
+      "temporal_mae": 6.772623,
+      "edges_mae": 1.893418,
+      "heat_mae": 1.63443
     },
     "wake": {
-      "rgb_mae": 8.85567,
-      "luma_mae": 8.680438,
-      "ssim_loss": 39.667988,
-      "temporal_mae": 5.118914,
-      "edges_mae": 1.309745,
-      "heat_mae": 2.978214
+      "rgb_mae": 8.855623,
+      "luma_mae": 8.680328,
+      "ssim_loss": 39.66749,
+      "temporal_mae": 5.118922,
+      "edges_mae": 1.309765,
+      "heat_mae": 2.978215
     },
     "broken_glass": {
-      "rgb_mae": 9.072111,
-      "luma_mae": 8.879621,
-      "ssim_loss": 60.923116,
-      "temporal_mae": 2.106035,
-      "edges_mae": 3.207327,
-      "heat_mae": 0.796638
+      "rgb_mae": 9.083266,
+      "luma_mae": 8.880985,
+      "ssim_loss": 61.228844,
+      "temporal_mae": 2.098797,
+      "edges_mae": 3.224211,
+      "heat_mae": 0.796612
     },
     "hole": {
-      "rgb_mae": 6.91981,
-      "luma_mae": 6.78877,
-      "ssim_loss": 49.258018,
-      "temporal_mae": 2.076436,
-      "edges_mae": 2.789031,
-      "heat_mae": 0.02236
+      "rgb_mae": 6.920531,
+      "luma_mae": 6.789417,
+      "ssim_loss": 49.274269,
+      "temporal_mae": 2.07638,
+      "edges_mae": 2.789203,
+      "heat_mae": 0.022297
     },
     "fragments": {
-      "rgb_mae": 7.308628,
-      "luma_mae": 7.170162,
-      "ssim_loss": 46.121784,
-      "temporal_mae": 4.068354,
-      "edges_mae": 1.602402,
-      "heat_mae": 0.202705
+      "rgb_mae": 7.304436,
+      "luma_mae": 7.164359,
+      "ssim_loss": 46.169468,
+      "temporal_mae": 4.071371,
+      "edges_mae": 1.606504,
+      "heat_mae": 0.197947
     }
   },
   "unverified": [
@@ -253,19 +253,19 @@
     "all remaining material and mask differences"
   ],
   "suit-final": {
-    "median": 2.4,
-    "p95": 4.1,
-    "p99": 4.8,
-    "max": 6.1
+    "median": 1.9,
+    "p95": 5.1,
+    "p99": 7.98,
+    "max": 9.2
   },
   "suit-coarse": {
     "median": 2.0,
-    "p95": 2.8,
-    "p99": 3.38,
-    "max": 5.2
+    "p95": 4.6,
+    "p99": 6.98,
+    "max": 8.5
   },
   "import_blender": {
-    "max_mm": 0.000817,
+    "max_mm": 0.000978,
     "poses": [
       0,
       8,
@@ -286,7 +286,7 @@
   "crops_8": {
     "008": {
       "bounds": null,
-      "rgb_mae_percent": 10.2346
+      "rgb_mae_percent": 10.1361
     },
     "008-near-hand": {
       "bounds": [
@@ -295,7 +295,7 @@
         466,
         262
       ],
-      "rgb_mae_percent": 10.0754
+      "rgb_mae_percent": 10.1102
     },
     "008-far-hand": {
       "bounds": [
@@ -304,7 +304,7 @@
         332,
         248
       ],
-      "rgb_mae_percent": 9.8531
+      "rgb_mae_percent": 9.8558
     },
     "008-helmet": {
       "bounds": [
@@ -313,7 +313,7 @@
         378,
         324
       ],
-      "rgb_mae_percent": 10.7661
+      "rgb_mae_percent": 10.6364
     },
     "008-shoulder-pack": {
       "bounds": [
@@ -322,7 +322,17 @@
         468,
         484
       ],
-      "rgb_mae_percent": 10.7826
+      "rgb_mae_percent": 10.7706
+    }
+  },
+  "raised_hand_rgb_mae_percent": {
+    "2dcbabc": {
+      "hold_0_11": 11.6132,
+      "release_12_20": 10.8813
+    },
+    "current": {
+      "hold_0_11": 11.9013,
+      "release_12_20": 10.2315
     }
   }
 }

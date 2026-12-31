@@ -92,14 +92,14 @@ def contact(s,f):
         return lab(-297.159,1380.752,170.738),palm@rx(25.529)@ry(6.982)
     reach=unit(.575*Y-.818*U)
     palm=np.stack([np.cross(reach,N),-reach,N],axis=1)
-    return lab(-106,1598,40.04+seat(f)),palm@rx(-1.18)
+    return lab(-104,1602,40.04+seat(f)),turn(N,-1)@palm@rx(-1.18)
 
 def hold(origin,orientation,s,f):
     m=mirror(s)
     wrist,palm=contact(s,f)
     pole=np.array([.27,-.75,.61]) if s>0 else np.array([.12,-.36,-1])
     if s>0:pole=turn(unit(wrist-origin),-80)@pole
-    else:pole=turn(unit(wrist-origin),4)@pole
+    else:pole=turn(unit(wrist-origin),blend(-11,4,smooth(16,23,f)))@pole
     elbow=bend(origin,wrist,pole,328,299)
     upper=m.T@orientation.T@unit(elbow-origin)
     fore=m.T@orientation.T@unit(wrist-elbow)
@@ -125,6 +125,28 @@ def peel(basis,rotation,angle,wrist,shift):
     return r,bend_angle,(r@rz(-bend_angle)).T@fore@wrist
 
 
+# Transfer weight onto the retreating boot, then carry the chin up.
+# Frame, heading, hip X/Z (mm), gaze, tilt, chest pitch, arm swings,
+# elbow flexion and lateral spread. Paired channels are left/right.
+_RETREAT=np.array([
+    [ 22,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0],
+    [ 24,   0,   0,   0,   0,  -1,   0,   4,   0,   4,   0,   0,   0],
+    [ 26,   1,  -1,   3,  -1,  -3,   0,  12,   6,  13,   6,   0,  -1],
+    [ 30,   3,  -4,   6,  -3,  -5,   1,   2,   2,   3,   1,  -1,   0],
+    [ 36,   2,   7,   0,  -6,  -9,   4,   7,  -6,   4,  -5,  -2,   0],
+    [ 42,   4,   9,   6,  -5,  -9,   3,   4,  -3,   6,  -1,  -2,   1],
+    [ 48,   2,   1,   2,  -5,  -9,   2,   0,   0,   1,   0,   0,   1],
+    [ 57,   3,  22,  34,  -3,  -7,   3,  -1,  -1,   4,  -1,  -1,   2],
+    [ 62,   4,  23,  37,  -3,  -5,   3,  -2,  -1,   1,  -1,  -1,   2],
+    [ 70,   1,  -4,  14,  -3,  -4,   1,   0,   0,   1,  -2,  -1,   0],
+    [ 78,   0, -18,   8,  -3,  -2,   1,   0,   1,   1,   0,   0,   0],
+    [ 87,  -5, -60,  28,  -7,  -3,   1,   1,   1,   2,  -1,  -1,  -1],
+    [ 93,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0],
+],float)
+# Both end tangents flatten into the existing bracing and turn curves.
+_retreat=PchipInterpolator(np.r_[21,_RETREAT[:,0],94],
+                           np.pad(_RETREAT[:,1:],((1,1),(0,0))),axis=0)
+
 # The rising glance, recoil and bow share the existing planted-foot solve.
 # Each row adds heading, hip X/Z, gaze, tilt, torso pitch and the
 # left/right upper-arm swing, elbow flexion and shoulder spread.
@@ -137,6 +159,7 @@ _STANCE = np.array([
     [  0,  10,  13,   0,   0,   0,   1,   1,   2,   1,   2,   1],
 ],float)
 def stance(f):
+    if 22<f<93:return _retreat(f)
     return (wave(f,92,101,103,110)*_STANCE[0] +
             wave(f,124,143,146,162)*_STANCE[1] +
             wave(f,164,180,182,192)*_STANCE[2] +
@@ -263,6 +286,8 @@ def articulate(native,s,f,recoil,gait):
         if key!='middle':
             cup=peel*rest
             set_joint('palm_'+key,ry((-5,0,5,12)[i]*cup)@rx((1,0,3,7)[i]*cup))
+        # Delay finger flexion until the raised hand rolls away.
+        if s<0:rest*=1-.35*wave(f,11,16,18,24)
         flex=np.array([(13,22,10),(19,27,13),(25,34,16),(31,38,19)][i])*rest
         spread=(-3.4,-.4,1.85,4.1)[i]*(1+.85*recoil)
         for j,bend in enumerate(flex):
@@ -270,17 +295,23 @@ def articulate(native,s,f,recoil,gait):
             r=rx(blend(LOADED[s][i][j],bend,t))
             if j==0:r=rz(spread*t)@r
             set_joint(key+str(j+1),r)
-    opening=smooth(off,off+12,f)
+    opening=smooth(off,off+12,f) if s>0 else smooth(11,20,f)
     # Opposition starts inside the hand. Both exposed segments curl on
     # the thumb's own oblique axis. No additional kink at the web.
     # The far thumb draws in toward the index as the pads approach the
     # glass. The bracing hand keeps its own opposed thumb off the jamb.
     seated=ry(-32)@rx(1)@rz(6) if s>0 else rx(-24)@ry(4)@rz(-1)
     free=ry(-26)@rx(1-3*recoil+2*s*gait)@rz(2)
-    set_joint('thumb1',spin(seated,free,opening))
+    opposition=spin(seated,free,opening)
+    if s<0:
+        # Keep the distal pad following the index while the palm rolls.
+        close=wave(f,11,16,19,26)
+        opposition=opposition@rz(4*close)@ry(-3*close)
+    set_joint('thumb1',opposition)
     for j,key in enumerate(('thumb2','thumb3')):
         t=smooth(off+j,off+9+j*3,f)
         curl=blend((9,6)[j] if s>0 else (10,7)[j],(11,8)[j]-4*recoil+2*gait*s,t)
+        if s<0:curl+=(10,7)[j]*wave(f,11,16,19,25)
         set_joint(key,turn(model.glove.THUMB_HINGE,curl))
 
 
@@ -427,7 +458,13 @@ def evaluate(f,arm,drivers=()):
             if s>0:
                 shift=N*114*wave(release,16,21,21,32)-U*24*wave(release,16,18,18,24)-Y*40*wave(f,14,19,20,27)
             else:
+                # Roll the raised forearm as its pads clear the glass.
+                # Unwind before the elbow drops beside the cargo belt.
+                supination=39*wave(f,11,15,16,24)
+                wrist=wrist@ry(supination)
+                roll+=supination
                 shift=N*227*wave(f,11,20,26,32)-Y*38*wave(f,11,21,23,30)-U*97*wave(f,11,21,23,30)
+                shift+=Y*24*wave(f,11,15,16,21)-U*40*wave(f,11,16,18,24)+N*18*wave(f,11,15,17,23)
             if np.linalg.norm(shift)>0:motion,flex,wrist=peel(chest@clav@m,motion,flex,wrist,shift)
         if k<1:
             # Let the forearm carry the roll. Limit wrist deviation as the

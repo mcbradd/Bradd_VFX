@@ -1,9 +1,9 @@
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64416'
 import {runtime} from './ashfall/runtime.js?v=6408'
-import {createPerformer} from './ashfall/performer.js?v=64420'
-import {createValley} from './ashfall/valley.js?v=64419'
-import {createHatch} from './ashfall/hatch.js?v=64418'
+import {createPerformer} from './ashfall/performer.js?v=64421'
+import {createValley} from './ashfall/valley.js?v=64421'
+import {createHatch} from './ashfall/hatch.js?v=64421'
 import {createVent} from './ashfall/vent.js?v=64418'
 import {createMeteor} from './ashfall/meteor.js?v=64418'
 

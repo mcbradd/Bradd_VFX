@@ -359,7 +359,10 @@ void main(){
      rgb=vec3(.31,.202,.143)+vec3(.22,.116,.068)*direct;
      if(recess<20.)rgb*=.55;
    }else{
-     rgb=vec3(.17,.12,.095)+amber*(.14*direct+.46*glint);
+     // Darkened bolt sockets, burnished around the drive.
+     float d=abs(uv.x-(uv.x<180.?125.:255.));
+     rgb=vec3(.09,.06,.049)+amber*(.09*direct+.36*glint);
+     rgb+=vec3(.16,.115,.09)*smoothstep(1.,4.,d);
    }
    rgb*=rough;
  }else{
@@ -406,24 +409,30 @@ void main(){
          // edge on either side of the blue enamel catches broad light.
          float rollIn=(1.-smoothstep(70.,72.,x))*smoothstep(60.,70.,x);
          float rollOut=smoothstep(82.,87.,x);
-         rgb*=vec3(.65,.76,.83);
-         rgb+=openLight*(gilt*.25*rollIn+gilt*.28*rollOut);
-         rgb+=chrome*.13*exp(-abs(x-69.5)*1.36);
+         // The dark enamel turns blue in the skylight, with a warm
+         // highlight from the narrow return nearest the frame.
+         rgb*=vec3(.39,.58,.73);
+         float lipLight=exp(-abs(x-87.)*1.77);
+         rgb+=gilt*.56*lipLight;
+         rgb+=openLight*(gilt*.16*rollIn+gilt*.23*rollOut);
+         rgb+=chrome*.09*exp(-abs(x-69.5)*1.36);
        }
        if(recess==4.){
          float bevel=smoothstep(48.,53.,x)*(1.-smoothstep(55.,61.,x));
          rgb=vec3(.155,.103,.078)+vec3(.14,.131,.135)*bevel;
          rgb+=chrome*(.17*exp(-abs(x-44.)*.76)+.09*exp(-abs(x-56.)*1.14));
          rgb*=.54+.46*openLight;
+         rgb*=.96+.04*smoothstep(47.,59.,x);
+         rgb+=chrome*.16*exp(-abs(x-59.)*.91);
          float land=exp(-abs(x-45.)*.76);
          float exposed=(1.-smoothstep(173.,329.,y))*(1.-smoothstep(45.,52.,x));
          rgb+=gilt*(.103+.56*land)*exposed;
          // Ground bounce on the rolled shoulder of the return.
          float rim=exp(-abs(x-29.)*.43);
          rgb+=gilt*.5*rim*(.71+.29*openLight);
-         rgb*=1.-.28*smoothstep(53.,61.,x);
+         rgb*=1.-.20*smoothstep(53.,61.,x);
          float glint=exp(-abs(x-33.)*.82);
-         rgb+=gilt*.30*glint*(1.-smoothstep(156.,298.,y));
+         rgb+=gilt*.31*glint*(1.-smoothstep(156.,298.,y));
          rgb+=chrome*.17*exp(-abs(x-41.)*1.16);
          rgb+=chrome*.074*exp(-abs(x-57.)*.67);
          rgb*=1.-.18*exp(-abs(x-46.)*.37);
@@ -431,9 +440,14 @@ void main(){
        if(recess==10.){
          float channel=exp(-abs(x-285.)*.19);
          rgb=vec3(.142,.068,.049)+gilt*(.45*channel+.14*exp(-abs(x-281.)*1.32));
-         rgb*=.41+.56*openLight;
+         rgb*=.4+.53*openLight;
+         rgb+=gilt*.13*exp(-abs(x-279.)*1.65);
        }
-       if(recess==92.)rgb=vec3(.154,.109,.091)*(.65+stain*.55);
+       if(recess==92.){
+         rgb=vec3(.154,.109,.091)*(.65+stain*.55);
+         rgb+=gilt*.27*exp(-abs(x-95.)*.61);
+         rgb+=chrome*.16*exp(-abs(x-98.)*.87);
+       }
      }else if(recess==52.){
        // Recessed steel beside the hinge, shaded by the raised rails.
        float ledge=min(abs(x-115.),abs(y-660.+.225*(x-138.)));
@@ -454,7 +468,7 @@ void main(){
        rgb=vec3(.462,.278,.191)*(.85+.15*stain)*sheen;
        rgb*=.56+.44*(1.-smoothstep(240.,254.,x));
        rgb*=.45+.55*sill;
-       rgb+=gilt*(.29*edgeSun+.18*exp(-abs(lip-2.)*.94));
+       rgb+=gilt*(.25*edgeSun+.18*exp(-abs(lip-2.)*.94));
        rgb+=chrome*(.072*cap+.17*exp(-abs(lip-13.)*.75));
        rgb+=gilt*(.26+.16*cap)*rebate*smoothstep(137.,149.,x);
        float endShade=smoothstep(194.,228.,x)*(1.-smoothstep(7.,28.,top));
@@ -468,12 +482,12 @@ void main(){
        float crown=exp(-abs(top-11.)*.56);
        rgb+=gilt*(.25*inner*(.32+.68*cap)+.14*crown);
        // A thin polished rail around the outer land.
-       rgb+=gilt*.38*exp(-abs(lip-3.)*1.25);
-       rgb*=1.-.24*exp(-abs(lip-5.)*.9);
-       rgb+=gilt*.31*exp(-abs(x-126.)*.93);
+       rgb+=gilt*.32*exp(-abs(lip-3.)*1.25);
+       rgb*=1.-.31*exp(-abs(lip-5.)*.9);
+       rgb+=gilt*.26*exp(-abs(x-126.)*.93);
        float land=smoothstep(121.,126.,x)*(1.-smoothstep(128.,132.,x));
        rgb+=gilt*.13*land;
-       rgb*=1.-.08*smoothstep(230.,255.,x)*smoothstep(22.,47.,top);
+       rgb*=1.-.14*smoothstep(230.,255.,x)*smoothstep(22.,47.,top);
        if(x>249.){
          float socket=length(vec2(x-255.,mod(y-309.,127.)-63.));
          rgb*=.33+.67*smoothstep(.6,2.5,socket);
@@ -498,15 +512,19 @@ void main(){
        rgb+=chrome*.077*smoothstep(321.,574.,y)*smoothstep(237.,248.,x);
        rgb+=gilt*.27*exp(-abs(top-9.)*.16)*exp(-abs(x-198.)*.022);
        rgb*=1.-.34*crown*smoothstep(221.,251.,x);
-       rgb*=.85+.23*roll;
+       rgb*=.82+.23*roll;
        rgb*=1.-.15*smoothstep(230.,248.,x)*smoothstep(17.,49.,top)*smoothstep(24.,56.,bottom);
        rgb*=1.-.3*(1.-smoothstep(136.,141.,x));
        rgb+=gilt*(.27*roll+.17*exp(-abs(shoulder-4.)*.67));
+       // Recessed pressure seal bears against the far return.
+       float inside=smoothstep(225.,241.,x)*smoothstep(21.,37.,top)*smoothstep(22.,43.,bottom);
+       rgb*=1.-.14*inside;
+       rgb+=gilt*.24*exp(-abs(x-244.)*.84)*inside;
        // The bevel under the glass picks up a broad band of light
        // from the spray. The bare brass beneath is darker when clean.
        float powder=smoothstep(5.,27.,since);
-       rgb*=1.-.42*sill*(1.-powder);
-       rgb*=1.-.16*sides*(1.-powder);
+       rgb*=1.-.33*sill*(1.-powder);
+       rgb*=1.-.13*sides*(1.-powder);
        // Chips bank against the lower inside edge of the frame.
        float drift=exp(-abs(bottom-13.)*.21-abs(x-190.)*.041)*smoothstep(8.,33.,since);
        rgb+=vec3(.77,.69,.62)*drift*(.32+smoothstep(.32,.76,pits));
@@ -551,6 +569,8 @@ void main(){
        rgb*=1.-.19*longSide*support;
        rgb+=gilt*.17*side*longSide;
        rgb*=1.-.14*longSide*(1.-smoothstep(127.,151.,x));
+       float edgeLight=exp(-abs(x-130.)*.78);
+       rgb+=gilt*.16*edgeLight*longSide;
      }
    }
    if(part==3||part==12)rgb*=vec3(.48,.56,.64);

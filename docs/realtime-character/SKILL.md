@@ -48,6 +48,7 @@ Use the first comparison only when the candidate is expected to match the checko
 ~~~powershell
 python tools/ashfall/capture.py "$work/render" --site $site --views --profile
 python tools/ashfall/assess.py $frames $depth "$work/render" "$work/proof"
+python tools/ashfall/validation.py $frames "$work/render" "$work/hand-proof" --release
 python tools/ashfall/arm/review.py $site "$work/arm-review"
 python tools/ashfall/operator/review.py $site "$work/suit-review"
 python tools/ashfall/operator/review_touch.py $site "$work/touch-review"
@@ -55,6 +56,8 @@ python tools/ashfall/player.py "$work/player" --site $site
 ~~~
 
 Read `proof/index.html` for side-by-side, wipe and opacity review. The script checks each pair against both inputs and every overlay against the RGB average to half a code value. `assessment.json` lists failed measures and unverified domains. Review the individual failures even if the full-frame mean improves. The existing foreground masks estimate depth and include scenery. Inspect the film and the rendered outline independently. Run the same tests for coarse-pointer rendering with `--touch` on capture and a separate destination.
+
+Use the raised-hand views in `hand-proof/index.html` to follow each exposure through frame 20. Compare `raised_hand_rgb_mae_percent` in the two proof files from before and after a motion change. Keep the camera and crop path fixed for both runs. Score the five-pad hold (0-11) separately from the wrist roll (12-20). The moving crop includes some glass and cuff. Verify pad gaps, thumb spacing and the wrist silhouette alongside its color error. Then inspect the fastest fingertip interval in the take log at normal speed and one frame at a time. A good contact pose can still snap on release.
 
 ## Acceptance and publication
 
