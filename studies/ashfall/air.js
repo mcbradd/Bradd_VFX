@@ -1,5 +1,5 @@
 import {decodeWind} from './wind-codec.js?v=1'
-import {flightPoint,panePoint} from './flight-world.js?v=64501'
+import {flightPoint,panePoint} from './flight-world.js?v=64504'
 
 // One 3D atlas per scale. A snapshot occupies a single brick. Constrain
 // trilinear filtering to cell centres in that brick, then interpolate time.
@@ -323,6 +323,10 @@ void main(){
  float t=frame/24.;
  float phase=pow(max(0.,dot(dir,normalize(vec3(.52,-.20,.83)))),5.);
  float pulse=exp(-abs(frame-127.)*.056)+exp(-abs(frame-346.)*.065);
+ // A crosswind pushes the overcast east. Directional fill drops
+ // under the cloud bank while grazing light from the vent survives.
+ float lee=1.-smoothstep(.064,.42,dir.x+.05*dir.z);
+ float lid=smoothstep(.015,.21,-dir.y)*lee*(1.-.78*smoothstep(183.,263.,frame));
  float strength=(.53+.73*energy);
  float tr=1.,light=0.,heat=0.;
  // Midpoint samples avoid stippling across the fast, hot wake.
@@ -352,7 +356,8 @@ void main(){
    float air=.006+.013*dust+.032*ground*dust+.023*gust+.164*strata;
    float crater=exp(-.44*length(p-vec3(5.845,-3.12,10.6)));
    float lost=tr*(1.-exp(-air*dt*strength));
-   float bounce=.18+.48*phase+.16*ground+.16*dust+.18*lifted;
+   float bounce=(.088+.51*phase+.15*dust)*(1.-.78*lid);
+   bounce+=.075*ground+.24*lifted;
    light+=lost*min(1.,bounce);
    heat+=lost*crater*(.74+3.9*pulse);
    tr-=lost;
@@ -374,14 +379,14 @@ async function getWind(file){
  // suffix so a CDN does not mistake it for an HTTP content encoding.
  if(typeof DecompressionStream==='function'){
    try{
-     const r=await fetch(new URL(file+'.wind?v=1',import.meta.url))
+     const r=await fetch(new URL(file+'.wind?v=2',import.meta.url))
      if(r.ok&&r.body){
        const stream=r.body.pipeThrough(new DecompressionStream('gzip'))
        return decodeWind(new Uint8Array(await new Response(stream).arrayBuffer()))
      }
    }catch{ /* A truncated packed response can retry the raw grid. */ }
  }
- const r=await fetch(new URL(file+'.bin?v=1',import.meta.url))
+ const r=await fetch(new URL(file+'.bin?v=2',import.meta.url))
  if(!r.ok)throw Error('Missing wind cache '+file)
  return r.arrayBuffer()
 }

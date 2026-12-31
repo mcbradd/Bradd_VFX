@@ -2,6 +2,8 @@
 
 Use the [supplied film](ashfall.md#direction-and-timing) as the only reference. All frame numbers are zero-based at 24 fps. The measured positions below are pixels from the upper left of a 1280 × 704 frame. Keep the film and comparison images private.
 
+For the current 3D trajectory, deformation and runoff, see [Molten impact](ashfall-impact.md). The following notes describe the original measurements and earlier implementation.
+
 ## What the camera sees
 
 [The calibration table](../studies/ashfall/flight.js) records estimated centers and radii of the visible rock. The [comparison tool](../tools/ashfall/compare.py) uses these measurements for image regions. Motion blur, occlusion and clipping make the estimates uncertain, especially near contact and exit.

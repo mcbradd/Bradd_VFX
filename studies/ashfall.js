@@ -1,12 +1,13 @@
-import {prepareAir} from './ashfall/air.js?v=64503'
+import {createMelt} from './ashfall/melt.js?v=64504'
+import {prepareAir} from './ashfall/air.js?v=64504'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
-import {stageSpace} from './ashfall/stage-space.js?v=64501'
+import {stageSpace} from './ashfall/stage-space.js?v=64504'
 import {runtime} from './ashfall/runtime.js?v=64503'
-import {createPerformer} from './ashfall/performer.js?v=64503'
-import {createValley} from './ashfall/valley.js?v=64503'
-import {createHatch} from './ashfall/hatch.js?v=64503'
-import {createVent} from './ashfall/vent.js?v=64501'
-import {createMeteor} from './ashfall/meteor.js?v=64503'
+import {createPerformer} from './ashfall/performer.js?v=64504'
+import {createValley} from './ashfall/valley.js?v=64504'
+import {createHatch} from './ashfall/hatch.js?v=64504'
+import {createVent} from './ashfall/vent.js?v=64504'
+import {createMeteor} from './ashfall/meteor.js?v=64504'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
@@ -18,6 +19,7 @@ export async function createAshfall(gl,field){
  ]).finally(meshes.stop)
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
+ const melt=createMelt(api,field)
  const resolve=createResolve(api,field)
  api.finishLinks()
  return function render(t,x,y,pass,energy,controls){
@@ -40,6 +42,7 @@ export async function createAshfall(gl,field){
    vent(s)
    performer(s)
    hatch(s,true,performer)
+   melt(s)
    meteor(s)
    hatch.spray(s)
    air.draw(s)
@@ -80,7 +83,7 @@ vec3 veil(vec2 uv,vec3 color){
    weight+=w;
  }
  vec3 integral=total/max(.08,weight);
- vec3 scatter=vec3(.185,.127,.101)*integral.x+vec3(.449,.177,.059)*integral.y;
+ vec3 scatter=vec3(.088,.065,.056)*integral.x+vec3(.473,.201,.076)*integral.y;
  scatter+=vec3(.69,.236,.046)*integral.z;
  // The scene color has already passed through a display shoulder.
  // Approximate over-range emission through the dust, preserving the

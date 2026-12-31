@@ -1,4 +1,4 @@
-import {flightPoint} from './flight-world.js?v=64501'
+import {flightPoint} from './flight-world.js?v=64504'
 
 // Station along the valley, centre and half width of each channel in metres.
 // The spill winds east, then crosses the trunk at the saddle. Both beds
@@ -507,28 +507,31 @@ void main(){
    // Incandescent edges approach yellow while the thin skin between
    // them stays dark red. Reflected highlights follow the rock faces.
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
-   c+=vec3(1.85,.401,.052)*hot+vec3(.86,1.22,.37)*flash;
+   c+=vec3(2.12,.458,.057)*hot+vec3(.93,1.36,.41)*flash;
    float sparkle=smoothstep(.63,.78,detail+.24*grit)*smoothstep(.49,.65,chip);
    c+=vec3(1.22,.43,.095)*sparkle*(.15+.67*bankFacing)*bounce;
    c+=vec3(.47,.23,.11)*pow(max(0.,dot(n,normalize(vec3(.45,-.61,.65)))),9.)*edge*shade;
    float lee=smoothstep(1.72,2.74,q.y)*(1.-smoothstep(3.4,4.56,q.y));
    c+=vec3(.08,.027,.005)*lee*exp(-1.74*bedDistance)*mask*(.53+dark);
    float fog=smoothstep(4.5,11.,distance);
-   c*=mix(1.036,.91,ash);
-   c+=vec3(.038,.019,.012)*fog*(1.-.19*ash);
+   // The porous basalt below the shiny crust receives very little
+   // skylight. Keep the wet, grazing reflections and molten seams.
+   float shelter=(1.-smoothstep(.14,.48,c.r))*(1.-smoothstep(.015,.19,hot));
+   c*=mix(1.036,.91,ash)*(1.-.39*shelter);
+   c+=vec3(.019,.009,.006)*fog*(1.-.19*ash);
    embers=hot;
  }
  // Incandescent dust lifts off the valley as the second cloud rolls in.
  float atmospheric=smoothstep(5.,15.,distance);
  float air=fieldAt(p*2.7);
  float driftLight=smoothstep(172.,246.,frame)*smoothstep(2.,4.2,distance);
- c+=vec3(.022,.011,.012)*driftLight*(.61+.81*air);
+ c+=vec3(.006,.003,.003)*driftLight*(.61+.81*air);
  float bank=1.-smoothstep(.2,2.3,river);
  // Warm banks of low-lying dust catch the light between the flows.
  float dust=smoothstep(5.,10.5,distance)*(.36+.54*air);
- c+=vec3(.059,.028,.018)*dust;
+ c+=vec3(.026,.011,.007)*dust;
  vec3 haze=vec3(.63,.3,.14)*(.47+.43*air+.27*bank);
- c=mix(c,haze,atmospheric*(.54-.26*smoothstep(.04,.54,embers)));
+ c=mix(c,haze,atmospheric*(.41-.19*smoothstep(.04,.54,embers)));
  // Light, low-lying wisps collect in hollows. Confine them to the
  // basalt surface, away from the plinth and moving boots.
  float ashBed=smoothstep(2.7,5.,distance)*(1.-smoothstep(5.8,9.4,distance));
@@ -542,10 +545,20 @@ void main(){
  float fallout=fieldAt(drift*2.82+vec3(.7*vapor,0.,4.));
  float steam=smoothstep(.39,.68,.64*vapor+.36*fallout);
  float lee=exp(-abs(river-.48)*2.8);
- c+=vec3(.25,.12,.054)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
+ c+=vec3(.19,.079,.032)*ashBed*steam*(.22+.78*lee)*(1.-.76*smoothstep(.15,.52,embers));
  // Hot core against the scree. Use the actual centre and nearest
  // surface, including the brief gap on the second bounce.
  if(frame>=181.){
+   // The apron continues to catch light after the core has bounced
+   // away. Measure the heated band in the lab's actual sill coordinates.
+   vec2 apron=q+vec2(1.33456,1.107376);
+   vec2 local=vec2(dot(apron,vec2(.31,.951)),dot(apron,vec2(.951,-.31)));
+   float glass=length(vec2(max(0.,abs(local.x)-.18),local.y-.15));
+   float pools=length(local-vec2(-.13,.64));
+   float run=smoothstep(195.,215.,frame)*exp(-.026*max(0.,frame-222.));
+   float landing=smoothstep(201.,204.,frame)*exp(-.032*max(0.,frame-214.));
+   c+=vec3(.54,.124,.025)*(.36+.79*detail)*(
+     run*exp(-8.*glass)+landing*exp(-5.7*pools));
    vec3 delta=bomb-p;
    float r=length(delta);
    float gap=max(.0,r-.163);

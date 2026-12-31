@@ -1,4 +1,4 @@
-import { ventPoint } from './flight-world.js?v=64501';
+import { ventPoint } from './flight-world.js?v=64504';
 // Local distances at the throat are 1.28 cm. The same world-space spray
 // is used for the moving shot, interactive orbit and manual launch.
 const vertex = `
@@ -56,7 +56,7 @@ void main(){
       // A hot leading edge trails a dimmer filament along its velocity.
       float tip=smoothstep(-.48,.87,local.y);
       vec3 glow=mix(vec3(1.,.24,.012),kind.rgb,tip);
-      color=vec4(glow,opacity*pow(face,.82)*(.66+.34*tip));
+      color=vec4(glow,opacity*pow(face,1.12)*(.58+.42*tip));
     }
     else {
       vec3 faceNormal=normalize(cross(dFdx(location),dFdy(location)));
@@ -115,13 +115,13 @@ void main(){
   power*=mix(1.36,.69,smoothstep(.13,.78,rise));
   vec3 c=mix(vec3(.57,.072,.004),vec3(1.,.37,.025),smoothstep(.05,.57,power));
   c=mix(c,vec3(1.,.78,.22),smoothstep(.58,.96,power));
-  c=mix(c,vec3(1.,.956,.69),smoothstep(.86,1.25,power));
+  c=mix(c,vec3(1.,.98,.74),smoothstep(.86,1.25,power));
   // Thin shafts of white light pass through the mouth before the
   // outer sheets reach full height.
   float throat=core*smoothstep(.25,.81,face)*(1.-smoothstep(.29,.73,rise));
-  c=mix(c,vec3(1.,.962,.6),throat*smoothstep(.45,.88,kind.x));
+  c=mix(c,vec3(1.,.985,.66),throat*smoothstep(.45,.88,kind.x));
   float alpha=kind.y*edge*cutoff;
-  if(core>.5) alpha*=smoothstep(.19,.86,face+.88*(sheet-.5));
+  if(core>.5) alpha*=smoothstep(.09,.72,face+.58*(sheet-.5));
   alpha*=mix(smoothstep(.01,.45,body)*(.14+.86*melt),smoothstep(.01,.98,face),core);
   color=vec4(c,alpha);
 }
@@ -181,8 +181,8 @@ const second = [
 
 function populate(s,age,late) {
   const solids = [], fire = [], sparks = [];
-  const x=late?-4:17+3*Math.exp(-age*.13);
-  const y=late?28:22+15*Math.min(1,age/28);
+  const x=late?-7:13+7*Math.exp(-age*.43);
+  const y=late?33:18+19*Math.min(1,age/22);
   const light = .54+.72*s.energy;
   const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
   const add = (batch, u,v,z, rx,ry,rz, a, c, opacity=1) => {
@@ -192,11 +192,13 @@ function populate(s,age,late) {
   };
   const [width,height,hot,halo]=interpolate(late?second:first,age);
   const sway=(s.wind-.5)*.54;
-  const shine=light*halo*(late?.97:.76);
+  const shine=light*halo*(late?1.10:1.17);
   const cool=Math.min(1,Math.max(0,(age-(late?16:21))/(late?13:22)));
   const fall=late?0:Math.min(1,Math.max(0,(age-23)/32));
-  const spread=width*(1-.52*fall);
+  const ignition=Math.min(1,age/2);
+  const spread=width*(1-.52*fall)*(late?1:.83+.17*ignition);
   const core=hot*light;
+
   const jet=(base,z,slope,h,r,heat,alpha,type=4)=>{
     const angle=Math.atan(slope);
     add(fire,x+base+.43*slope*h,y-h*.43,z,r,.74*h/Math.cos(angle),r*.71,angle,
@@ -217,28 +219,28 @@ function populate(s,age,late) {
   }
   if (shine>0) {
     add(fire,x,y-height*.34,0,spread*1.66+15,height*1.21+19,40,0,
-      [1.03*shine,.346*shine,.044*shine,2]);
+      [1.03*shine,.36*shine,.045*shine,2]);
     add(fire,x,y-height*.19,1,spread*1.25+9,height*.86+8,29,0,
-      [1.28*shine,.49*shine,.059*shine,2]);
+      [1.28*shine,.57*shine,.066*shine,2]);
     add(fire,x,y-3,-1,spread*1.09,height*.5,21,0,
       [shine,.58*shine,.12*shine,2]);
   }
   if (hot>.01) {
-    const flare=1.69*core*(1-.32*cool);
+    const flare=1.98*core*(1-.32*cool)*(late?.81+.19*ignition:.69+.31*ignition);
     add(fire,x,y-3,-7,spread*1.07,height*(.58-.37*fall),21,0,[flare,1,0,3]);
     add(fire,x,y-6,-9,spread*.89,height*(.39-.26*fall),16,0,[flare,1,0,3]);
-    const vertical=late ? Math.max(.19,1.54-age/18) : Math.max(0,1.63-age/21);
-    const column=Math.min(20+age*12,height*(late?1.27:1.42));
+    const vertical=late ? Math.max(.13,1.64-age/14) : Math.max(0,1.87-age/15);
+    const column=Math.min(20+age*13,height*(late?1.22:1.46));
     const random=randomSeed(late?511:839);
     const fans=[];
     for (const side of [-1,1]) {
-      const h=height*(side===1?1.05:.96)*(1+Math.sin(age*.17+side)*.069)*(late?.91:1);
+      const h=height*(side===1?1.05:.96)*(1+Math.sin(age*.17+side)*.069)*(late?.97:1);
       const launch=width*((late?.09:.22)+.66*fall);
       const slope=side*(width*(late?1.19:1.06)-launch)/h+sway;
-      const radius=width*((late?.362:.469)-.19*fall);
+      const radius=width*((late?.348:.469)-.19*fall);
       const decay=side<0 ? 1-.64*fall : 1-.14*fall;
-      const heat=light*(1.035+.15*hot-.12*cool);
-      jet(side*launch,0,slope,h*.88,radius*1.38,.84*core,.73*decay*hot,3);
+      const heat=light*(1.12+.2*hot-.23*cool);
+      jet(side*launch,0,slope,h*.88,radius*1.38,.98*core,.92*decay*hot,3);
       fans.push([side*launch,-4,slope,h*1.075,radius,heat,decay*Math.min(1,hot*2.4)]);
       // Narrow fingers survive above the perforated sheets.
       for(let i=0;i<7;i++){
@@ -249,8 +251,8 @@ function populate(s,age,late) {
         jet(offset,-6+random()*13,lean,reach,r,heat*1.31,.79*decay*Math.min(1,hot*1.62));
       }
     }
-    const axis=(late?0:-.12)+sway;
-    jet(0,2,axis,column*(late?.74:.89),late?13:15,1.21*core,vertical,3);
+    const axis=(late?0:-.21)+sway;
+    jet(0,2,axis,column*(late?.75:.94),late?15:17,1.82*core,vertical,3);
     for(let i=-2;i<=2;i++){
       jet(i*2,-2,axis+i*.062,column*(.91-.12*Math.abs(i)),3.3,
         core,.76*vertical);
@@ -287,8 +289,8 @@ function populate(s,age,late) {
     } else {
       const warm=Math.min(1,light*(1-t/92))*Math.min(1,Math.max(0,(82-age)/29));
       if(warm<.08)continue;
-      const opacity=Math.min(1,t/4)*Math.max(0,1-t/57)*(.52+.48*glow)*(late?1.53:1.69);
-      const streak=1.22+glow*glow*2.38;
+      const opacity=Math.min(1,t/4)*Math.max(0,1-t/57)*(.52+.48*glow)*(late?1.12:1.24);
+      const streak=1.03+glow*glow*1.52;
       const speed=Math.hypot(vx,vy-grav*t);
       add(sparks,x+dx,y+dy,z,radius,radius*streak*(.5+speed*.09),radius,angle,
         [1,.58+glow*.41,.14+glow*.61,0],opacity*warm);
@@ -300,7 +302,7 @@ function populate(s,age,late) {
   for(let i=0;i<29;i++){
     const center=i<13;
     const side=i%2===0?1:-1;
-    const speed=(late?.78:1)*(center?7.6+2.2*trail():7.8+2.4*trail());
+    const speed=(late?.92:1)*(center?7.6+2.2*trail():7.8+2.4*trail());
     const vx=center?(trail()-.64)*1.16:side*(2.48+trail()*1.62);
     const base=(center?.14:.55)*vx*3;
     for(let j=0;j<19;j++){
@@ -310,10 +312,10 @@ function populate(s,age,late) {
       const dy=.146*t*t-speed*t;
       const z=trail()*18-9;
       if(t<0||t>34)continue;
-      const opacity=Math.min(1,((center?34:26)-t)/15)*Math.min(1,t/4)*light*(center?.98:.87);
+      const opacity=Math.min(1,((center?34:26)-t)/15)*Math.min(1,t/4)*light*(center?1.18:.87);
       if(opacity<=0)continue;
-      add(sparks,x+dx,y+dy,z,size,size*(2.4+.38*Math.max(0,speed-.292*t)),size,Math.atan2(vx,speed-.292*t),
-        [1,.87,.53,0],opacity);
+      add(sparks,x+dx,y+dy,z,size,size*(late?1.7:2.4+.38*Math.max(0,speed-.292*t)),size,Math.atan2(vx,speed-.292*t),
+        [1,.92,.61,0],opacity);
     }
   }
   // Fast incandescent spray shears off the outer face of each sheet.
@@ -333,8 +335,8 @@ function populate(s,age,late) {
     const dy=-vy*t*drag+.134*t*t;
     const dx=side*7+vx*t*drag;
     const speed=vy*(1-.012*t)-.268*t;
-    const size=.46+.89*mass;
-    const glow=Math.min(1,t/4)*Math.min(1,(life-t)/7)*light*.86;
+    const size=.39+.68*mass;
+    const glow=Math.min(1,t/4)*Math.min(1,(life-t)/7)*light*.69;
     add(sparks,x+dx,y+dy,z,size,size+(1.4+mass)*Math.hypot(vx,speed)*.42,size,
       Math.atan2(vx*(1-.012*t),speed),[1,.83,.48,0],glow);
   }
@@ -354,7 +356,7 @@ function populate(s,age,late) {
       if(t<=0||t>=23)continue;
       const dx=base+vx*t;
       const dy=-vy*t+.157*t*t;
-      const opacity=light*Math.min(1,t/4)*Math.min(1,(23-t)/11);
+      const opacity=light*Math.min(1,t/4)*Math.min(1,(23-t)/11)*.79;
       add(sparks,x+dx,y+dy,z,size,7.54,size,Math.atan2(vx,vy-.314*t),
         [1,.91,.61,0],opacity);
     }

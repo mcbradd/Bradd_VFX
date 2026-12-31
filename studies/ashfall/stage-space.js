@@ -48,7 +48,7 @@ const lensTravel=[
   [77,-36,40,-14],[85,-27,40,1],[94,2,32,7],[102,25,28,-9],
   [108,4,15,-18],[111,-25,13,-65],[116,-53,26,-129],[121,-59,39,-143],
   [130,-13,18,-49],[135,-25,35,-86],[141,-61,96,-218],[148,-72,146,-305],
-  [154,-75,189,-396],[160,-55,203,-443],[165,-23,181,-425],[170,13,118,-336],
+  [154,-75,208,-358],[160,-55,232,-392],[165,-23,189,-412],[170,13,118,-336],
   [174,25,47,-182],[178,0,1,0],[183,11,0,19],[188,9,5,9],
   [197,-2,3,0],[211,-2,2,0],[224,0,0,0],[256,0,0,0],
   [314,0,0,0],[344,0,0,0],[360,0,0,0]]
@@ -113,9 +113,9 @@ export function stageSpace(s,p){
   for(let i=0;i<3;i++)s.anchor[i]+=move[i]
   // Recoil into a wider two-shot of the boots and the bouncing rock.
   // Let the next look at the pane pull the spectator back up with it.
-  const landing=smooth(183,204,s.frame)*(1-smooth(216,251,s.frame))
-  s.anchor[1]-=1.03*landing
-  s.anchor[2]+=.91*landing
+  const landing=smooth(185,203,s.frame)*(1-smooth(220,237,s.frame))
+  s.anchor[1]-=.99*landing
+  s.anchor[2]+=.83*landing
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {stageSpace} from '../../studies/ashfall/stage-space.js'
-import {flightPoint,panePoint,radius,gravity} from '../../studies/ashfall/flight-world.js'
+import {flightPoint,panePoint,radius,gravity,drag} from '../../studies/ashfall/flight-world.js'
 import {channelProfile} from '../../studies/ashfall/ground.js'
 
 // Lab space before adding the moving anchor. Y increases downward.
@@ -150,7 +150,29 @@ for(let f=111;f<=232;f+=.125){
   assert.ok(Math.hypot(...delta(p,test))<1e-12)
   report.flightSamples++
 }
-for(let [a,b] of [[111,181],[181,203],[203,213]]){
+// Compare against the equation of motion with independent five-point
+// differences. Test every pre-impact exposure and each half exposure.
+// Derivatives are in metres per second, independent of shutter width.
+assert.equal(drag,.04)
+assert.equal(gravity,2.7)
+assert.equal(radius,.163)
+assert.ok(Math.hypot(...delta(pos(111),[5.9119,-2.9279,10.5634]))<1e-10)
+const h=.25,dt=h/24
+let previous=Infinity
+for(let f=111.5;f<=180.5;f+=.5){
+  const [p,q,r,s,t]=[-2,-1,0,1,2].map(i=>pos(f+i*h))
+  const v=r.map((_,i)=>(p[i]-8*q[i]+8*s[i]-t[i])/(12*dt))
+  const a=r.map((x,i)=>(-p[i]+16*q[i]-30*x+16*s[i]-t[i])/(12*dt*dt))
+  const speed=Math.hypot(...v)
+  const err=Math.hypot(...a.map((x,i)=>x+drag*speed*v[i]-(i===1?gravity:0)))
+  report.accelError=Math.max(report.accelError,err)
+  assert.ok(err<1e-6,'Drag solve at '+f+' residual '+err)
+  const mechanical=speed*speed/2-gravity*r[1]
+  assert.ok(mechanical<previous,'Drag must dissipate energy')
+  previous=mechanical
+}
+// Both short post-impact hops still use the original gravity-only solve.
+for(let [a,b] of [[181,203],[203,213]]){
   for(let f=a+1;f<b;f++){
     const d=delta(delta(pos(f+1),pos(f)),delta(pos(f),pos(f-1)))
     const err=Math.hypot(...delta(d.map(x=>x*24*24),[0,gravity,0]))

@@ -122,6 +122,23 @@ def advect(old, new, mask, surface, wind, heat, rock, flight, frame, feet):
                             force += impulse * (dx, dy, dz)[axis] / DT
                             if axis == 1:
                                 force -= 0.21 * impulse / DT
+                    # The hot film clings to the rail even after the
+                    # centre rebounds. Buoyancy grows down the window,
+                    # then lifts fines over the two landing pools.
+                    if frame >= 181 and axis == 1 and i < 21:
+                        wx = X0 + H * (x - 0.5) + 1.33456
+                        wy = Y0 + H * (y - 0.5) + 1.597
+                        wz = Z0 + H * (z - 0.5) + 1.107376
+                        along = 0.31 * wx + 0.951 * wz
+                        depth = 0.951 * wx - 0.31 * wz
+                        run = min(0.55, 0.035 * (frame - 181))
+                        height = max(0.0, wy - run, -wy - 0.18)
+                        rim = abs(along) - 0.18
+                        hot = 37 * rim**2 + 61 * (depth - 0.095)**2 + 17 * height**2
+                        force -= 4.1 * math.exp(-hot - 0.033 * (frame - 181))
+                        if frame >= 203:
+                            pool = (wx - 0.59)**2 + (wz + 0.31)**2 + (wy - 1.42)**2
+                            force -= 3.7 * math.exp(-14 * pool - 0.045 * (frame - 203))
                     if j > NY - 6:
                         for n in range(len(feet)):
                             dx = X0 + H * (x - 0.5) - feet[n, 0]

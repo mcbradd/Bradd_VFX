@@ -1,4 +1,6 @@
-import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64501';
+import {createColumn} from './column.js?v=64504';
+import {clastVertex,clastSurface} from './clast.js?v=64504';
+import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64504';
 
 const vertex = `
 layout(location=0) in vec3 sphere;
@@ -39,6 +41,7 @@ void main() {
       p += .023*(chips-.5);
       p = rotation*p;
       local = rotation*sphere;
+      ${clastVertex}
     }
     if(type > .5) p = turn(vec3(0.,0.,1.),shape.w)*p;
   } else {
@@ -189,6 +192,7 @@ void main() {
       c+=vec3(.71,.26,.018)*rush*smoothstep(.35,.96,dot(direction,local.xy));
       c+=vec3(.36,.072,.017)*wrap*crest*(1.-smoothstep(183.,206.,time));
       c*=1.-.29*smoothstep(178.,180.,time)*(1.-smoothstep(180.,183.,time))*(1.-crest);
+      ${clastSurface}
       if(layer==2)c=max(c-vec3(.06),vec3(0.));
     } else c *= .48+.7*light;
     float coverage=1.;
@@ -293,9 +297,13 @@ void main() {
       body+=vec3(.18,.107,.063)*pow(1.-edge,2.)*(.41+soot);
       // Cooling ash on the distant arc loses its furnace bounce first.
       body*=1.-.19*distant*smoothstep(27.,56.,wakeAge);
+      // A thick soot core shields its lee face from scattered sunlight.
+      float shelter=smoothstep(.11,.84,edge+.33*folds);
+      body*=mix(.78,.21,shelter)*(.89+.15*sunward);
+      body+=vec3(.11,.047,.019)*crescent*sunward*foldLight;
       ash=mix(ash,body,aged);
       float broken=smoothstep(.09,.87,edge+folds*.25+2.09*(detail-.5));
-      alpha=mix(alpha,material.r*broken*(.41+.98*detail)*smoothstep(.12,.76,edge),aged);
+      alpha=mix(alpha,material.r*broken*(.41+.98*detail)*smoothstep(.12,.76,edge)*1.34,aged);
     }
     float warmth=1.-smoothstep(117.,122.,time);
     float foot=smoothstep(1.35,2.26,tail);
@@ -316,7 +324,7 @@ void main() {
     pixel=vec4(mix(ash,flame,fire),alpha);
     if(type>5.5) {
       // The white-hot gas is confined to the first pocket of the wake.
-      float radius=length(world-clast.xyz)/clast.w;
+      float radius=length(world-clast.xyz)/(clast.w*(1.+.39*(1.-smoothstep(156.,174.,time))));
       // Strands stretch away from the contact band. Low frequencies
       // break the perimeter, finer streaks carry hot gas into the smoke.
       vec3 axis=normalize(vec3(direction,.73));
@@ -328,11 +336,11 @@ void main() {
       vec3 strands=texture(turbulence,windUV+warp*.37).rgb-.5;
       float comb=texture(turbulence,windUV*2.93+warp*.51+strands*.27).r-.5;
       float flamelet=1.68*strands.g+2.14*warp.r+.74*comb;
-      float folded=edge+.19*flamelet+.36*(detail-.5);
+      float folded=edge+.109*exp(-pow(abs(time-151.)*.083,2.))+.19*flamelet+.36*(detail-.5);
       float burn=smoothstep(.14,.91,folded)*smoothstep(.03,.61,edge);
-      float core=smoothstep(.29,.97,folded-.36*(radius-1.2));
-      vec3 tip=mix(vec3(1.,.147,.006),vec3(1.,.68+.034*smoothstep(160.,176.,time),.065),core);
-      tip+=vec3(.24,.14,.098)*smoothstep(.58,1.,core);
+      float core=smoothstep(.23,.944,folded-.291*(radius-1.25));
+      vec3 tip=mix(vec3(1.,.147,.006),vec3(1.,.717+.02*smoothstep(160.,176.,time),.065),core);
+      tip+=vec3(.27,.247,.095)*smoothstep(.58,1.,core);
       float stretch=smoothstep(.96,2.33,radius);
       tip=mix(tip,vec3(1.,.27,.021),.19*stretch);
       float fade=1.-smoothstep(1.5,2.73,radius);
@@ -485,13 +493,17 @@ function wakeDrift(f) {
 // Relative radius of the incandescent pocket as it contracts, flares
 // on descent and disperses on contact. Keys are at 24 Hz.
 const nozzle = [
-  [111,1.00],[120,1.35],[123,1.32],[126,1.23],[129,1.15],[131,1.13],
-  [133,1.12],[135,1.15],[139,1.01],[142,1.12],[145,1.02],[148,1.12],
-  [149,1.03],[151,1.02],[152,1.10],[154,1.11],[155,1.06],[157,1.09],
-  [159,1.02],[161,1.18],[163,1.21],[164,1.29],[165,1.20],[166,1.26],
-  [167,1.24],[168,1.25],[169,1.19],[170,1.21],[171,1.14],[172,1.11],
-  [173,1.23],[174,1.19],[175,1.12],[176,1.16],[177,1.25],[178,1.09],
-  [179,.77],[180,.61]
+  [111,1],[120,1.318],[121,1.187],[122,1.288],[123,1.263],[124,1.168],
+  [125,1.018],[126,1.008],[127,1.109],[128,1.128],[129,1.125],[130,1.127],
+  [131,1.077],[132,1.119],[133,1.095],[134,1.121],[135,1.065],[136,1.125],
+  [137,1.124],[138,1.045],[139,1.096],[140,1.266],[141,1.473],[142,1.396],
+  [143,1.455],[144,1.676],[145,1.678],[146,1.710],[147,1.474],[148,1.443],
+  [149,1.514],[150,1.539],[151,1.537],[152,1.464],[153,1.467],[154,1.571],
+  [155,1.607],[156,1.781],[157,1.848],[158,1.778],[159,1.606],[160,1.279],
+  [161,1.181],[162,1.174],[163,1.340],[164,1.372],[165,1.167],[166,1.146],
+  [167,1.182],[168,1.131],[169,1.066],[170,1.038],[171,1.015],[172,1.001],
+  [173,1.163],[174,1.195],[175,1.146],[176,1.147],[177,1.156],[178,1.091],
+  [179,0.822],[180,0.680]
 ];
 function worldTrail(f,s,geometry,volumes) {
   const random=randomSequence(733);
@@ -516,7 +528,7 @@ function worldTrail(f,s,geometry,volumes) {
     point[1]-=spread*(random()-.5);
     point[2]+=spread*(random()-.5);
     const eddy=clamp((age-3)/11);
-    const swell=1+eddy*(.23*Math.sin(born*1.14)+.14*Math.sin(born*.59)+.41*(random()-.5));
+    const swell=1+eddy*(.09*Math.sin(born*1.14)+.09*Math.sin(born*.59)+.44*(random()-.5));
     const roll=clamp((age-6)/8)*clamp((f-121)/8);
     const phase=born*1.14+.079*age*s.flow;
     const curl=.22*Math.sin(phase)+.11*Math.cos(phase*.63);
@@ -531,7 +543,7 @@ function worldTrail(f,s,geometry,volumes) {
     point[0]-=offset*Math.sin(angle);
     point[1]+=offset*Math.cos(angle);
     point[2]+=radial*Math.cos(phase*.87);
-    volumes.push([...point,size,1,1.06,1,age,fade*rim*(.61+.19*random()),heat,angle,5]);
+    volumes.push([...point,size,1,1.06,1,age,fade*rim*(.61+.19*random())*(1-.88*eddy),heat,angle,5]);
   }
   // The trailing fire breaks up against the glass. Only the last
   // parcels of exhaust remain luminous after the reversal.
@@ -557,7 +569,7 @@ function worldTrail(f,s,geometry,volumes) {
     axis[1]+=.037*bell(179,1.45);
     axis[1]-=.105*bell(164,8)+.11*bell(170,2)-.16*bell(176,3)-.025*bell(146,12)-.029*bell(164,5);
     const at=k=>center.map((v,i)=>v+axis[i]*radius*k);
-    const hot=at(.70-.15*turn-.092*stop+.079*launch);
+    const hot=at(.70+(.36+.38*bell(151,11))*(1-clamp((f-156)/17))-.15*turn-.092*stop+.079*launch);
     const haze=at(.91-.11*turn+.078*launch);
     volumes.push([...haze,radius*.96,1,1,.69,0,.46*strength,charge,0,5]);
     const spread=.534+.355*launch**2.4+.038*Math.sin(Math.PI*descent)-.047*turn;
@@ -625,7 +637,7 @@ function fillInstances(f, s) {
   const point=panePoint.map((v,i)=>s.anchor[i]+v);
   const roll=Math.max(0,Math.min(.72,(f-213)/24));
   const turn=Math.min(f-111,70)*.072+Math.max(0,Math.min(32,f-181))*.104+1.78*roll*(1-.5*roll/.72);
-  // Rigid shell. Only the incandescent mantle, smoke and spray vary in size.
+  // The collision proxy remains fixed as the hot surface flows around it.
   geometry.push([...ball,rockRadius,1,1,1,turn,0,0,0,0]);
   if(f<204) worldTrail(f,s,geometry,volumes);
   // Each contact sheds a diminishing fan of molten scales. Their
@@ -799,6 +811,7 @@ export async function createMeteor(api) {
   gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.bindTexture(gl.TEXTURE_3D,previousTexture);
 
+  const column=createColumn(api,field);
   function drawBatch(rows, shape) {
     if (!rows.length) return;
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(rows.flat()),gl.DYNAMIC_DRAW);
@@ -873,6 +886,8 @@ export async function createMeteor(api) {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.disable(gl.CULL_FACE);
+    if(f<295)column(s,wakeDrift(f));
+    gl.activeTexture(gl.TEXTURE3);
     gl.bindVertexArray(array);
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     gl.bindTexture(gl.TEXTURE_3D,texture);

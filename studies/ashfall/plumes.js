@@ -1,4 +1,4 @@
-import {ventPoint} from './flight-world.js?v=64501'
+import {ventPoint} from './flight-world.js?v=64504'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
 // The shorter summit box uses the same number of samples over a
@@ -259,9 +259,13 @@ void main(){
    float back=step(4.,origin.x);
    float lee=smoothstep(.2,.85,puff.x);
    float lip=exp(-abs(billow-.09)*6.)*lee;
-   c*=mix(.82,1.,back);
+   // Only the sunward edge of the outer roll sees the sky.
+   // Shade the core without flattening the little incandescent eddies.
+   float shelter=smoothstep(.85,2.36,height)*(1.-.53*climb);
+   float cavity=smoothstep(-.09,.31,core+.14*shadow);
+   c*=mix(.87,1.,back)*(1.-shelter*(.19+.42*cavity));
    // Thin, sun-facing layers are lit before the pockets below.
-   c+=vec3(.26,.127,.059)*lip*(.3+.7*roll)*smoothstep(.9,1.94,height)*(1.-.68*back);
+   c+=vec3(.36,.174,.079)*lip*(.3+.7*roll)*smoothstep(.9,1.94,height)*(1.-.68*back);
    c*=1.-.18*smoothstep(.14,.44,billow)*lee;
    c+=vec3(.195,.092,.042)*back*climb*(1.-smoothstep(1.85,3.6,height))*(.5+.64*fine);
    if(view()==2)c*=max(.12,exp(-abs(height))*rush);
