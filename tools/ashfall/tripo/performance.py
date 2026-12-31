@@ -248,7 +248,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # The eruption's first attack is in exposure 111. A fast tuck
         # precedes the turn. Solve the knees from the held pelvis to the original boot contacts.
         tuck=wave(110,113.27,113.27,120)
-        recoil=wave(110.8,114,114,121)
+        recoil=wave(110.25,115,115,122)
         follow=wave(114,128,158,175)
         settle=wave(118,133,156,176)
         load=wave(114,132,163,178)
@@ -539,11 +539,20 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 # second exposure extra weight to keep a sharp flinch.
                 cue=smooth[108:123]
                 D=np.diff(np.eye(len(cue)),n=3,axis=0)
-                penalty=3.7*D.T@D
+                penalty=7.5*D.T@D
                 fidelity=np.eye(len(cue))
-                fidelity[4,4]=5
+                fidelity[4,4]=8
                 free=slice(3,-3)
                 cue[free]-=np.linalg.solve((fidelity+penalty)[free,free],(penalty@cue)[free])
+                # Chest-space YXZ offsets (degrees), keyed at 24 Hz. Ease
+                # into the chin tuck and let the shoulders crest one beat
+                # later. Minimize the peak head and neck angular jerk while
+                # retaining the first two turns on the sound at 111–112.
+                smooth[111:119]+=[
+                    [-.168,-.419, .409],[ .748,-.268, .888],
+                    [1.684, .680, .964],[1.666,1.671, .482],
+                    [ .668,1.934,-.021],[-.478,1.328,-.241],
+                    [-.376, .289,-.126],[ .031,-.051, .008]]
                 # Let the visor carry through impact and settle. The rock
                 # stops in one exposure, the neck cannot brake that fast.
                 smooth[182:189,1]+=[4.1,6.1,6.5,5.6,3.9,2.,.6]

@@ -2,6 +2,12 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Eruption recoil
+
+Compare frames 100–135 at quarter speed against 519726d. The helmet starts on exposure 111 and the shoulder response peaks at 115. The eight chest-relative keys in performance.py shape the tuck before gaze acquisition. They were fitted offline at 24 Hz by minimizing peak third differences of the head and neck rotations with bounds on acceleration, retaining the two opening turns and downward visor travel. Keep these keys before the neck split and hose solve. Rebuild the ash cache after changing the recoil.
+
+In the delivered palette the largest change in angular acceleration (degrees per frame cubed) fell from 2.990 to 2.341 for the head, 1.801 to 1.425 for the neck and 1.709 to 1.068 for the right forearm. Head acceleration peaked at 3.34 versus 3.37 degrees per frame squared. Maximum angular step grew slightly from 10.18 to 10.22 degrees. Check the sound onset and pursuit with check-gaze.mjs and the motion bounds with stance.py.
+
 ## Reading the motion through the ash
 
 Keep the c514f8e animation, ash cache and camera. The shell now catches a wider warm reflection at grazing angles, with a weaker response on flexible seals. Compare 0, 26, 40, 53 and 71 against First Three Seconds for contact and release. The initial pane tilt follows Habitat. Over 361 poses the largest measured pad gap during holds was 0.572 mm, slip was below 0.001 mm and each planted sole had zero measured displacement. Repeat with the stance and validation scripts below.

@@ -133,5 +133,7 @@ if __name__=='__main__':
         turn=report[name+'Motion']
         assert turn['step']<12.5 and turn['change']<2.5 and turn['jerk']<2.5,(name,turn)
     assert report['CollarArc']['max_deg']<91,report['CollarArc']
-    assert report['HeadMotion']['jerk']<3.2
-    assert report['NeckMotion']['jerk']<2.0
+    assert report['RightForeArmMotion']['jerk']<1.2
+    assert report['HeadMotion']['change']<3.4 and report['NeckMotion']['change']<2.2
+    assert report['HeadMotion']['jerk']<2.55
+    assert report['NeckMotion']['jerk']<1.55
