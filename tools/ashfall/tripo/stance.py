@@ -31,6 +31,11 @@ def evaluate(path):
             return v-axis*(axis*v).sum(1,keepdims=True)
         aim=toe-ankle
         aim[:,1]=0
+        if side=='Right':
+            # Lab +Z points away from the lens. His right toes go toward -X.
+            yaw=np.degrees(np.arctan2(-aim[107:,0],-aim[107:,2]))
+            metrics['RightTurnout']=float(yaw.mean())
+            assert np.ptp(yaw)<.01 and 29<yaw.mean()<34
         # Compare directions in the plane perpendicular to the leg.
         pole=plane(knee-hip)
         error=angle(pole,plane(aim))

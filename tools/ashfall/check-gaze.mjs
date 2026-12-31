@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {names} from '../../studies/ashfall/operator-buffer.js'
 import {flightPoint,panePoint} from '../../studies/ashfall/flight-world.js'
+import {strike} from '../../studies/ashfall/spall.js'
 
 const binary=readFileSync(new URL('../../studies/ashfall/take.bin',import.meta.url))
 const stride=16*names.length
@@ -27,20 +28,26 @@ for(let f=110;f<=181;f++){
   errors[f]=angle(forward(m),rock.map((x,i)=>x-eye[i]))
   turns[f]=angle(forward(m),forward(matrix(f-1,head)))
 }
-// After the recoil, follow spall cell zero to the deck and hold
-// through the last landing. Measure against its current position,
-// including the one-frame tracking delay in the authored motion.
-const core=[]
-for(let f=195;f<=216;f++){
-  const m=matrix(f,head)
-  const eye=[0,1,2].map(i=>m[i+12]-1.785*m[i+4]-.045*m[i+8])
-  const target=flightPoint([0,0,0],f)
-  core.push(angle(forward(m),target.map((x,i)=>x-eye[i])))
+// Reconstruct the hit in forearm space. He looks at the spot on his
+// moving bracer after recoil, even as the chip skips away to the floor.
+const axes=[0,1,2],cuff=joint('LeftForeArm'),hit=strike.frame
+const initial=matrix(hit,cuff)
+const mark=axes.map(c=>axes.reduce((s,i)=>s+initial[4*c+i]*(strike.contact[i]-initial[12+i]),0))
+const target=f=>{
+  const m=matrix(f,cuff)
+  return axes.map(i=>axes.reduce((s,c)=>s+m[4*c+i]*mark[c],m[12+i]))
 }
-const coreMean=core.reduce((sum,value)=>sum+value,0)/core.length
-console.log('Visor to central fragment (degrees), frames 195–216',
-  {mean:coreMean,peak:Math.max(...core),landing:core[203-195]})
-assert.ok(coreMean<1.85 && Math.max(...core)<4.8,'Lost the falling core')
+const offset=f=>{
+  const m=matrix(f,head)
+  const eye=axes.map(i=>m[i+12]-1.785*m[i+4]-.045*m[i+8])
+  return angle(forward(m),target(f).map((x,i)=>x-eye[i]))
+}
+for(let f=hit-5;f<=hit+4;f++)assert.ok(offset(f)>48,'Anticipated cuff hit at '+f)
+const shove=target(hit+7)[1]-target(hit)[1]
+assert.ok(shove>.02 && shove<.09,'Missing or excessive deflection at cuff')
+const inspectionErrors=Array.from({length:9},(_,i)=>offset(hit+16+i))
+console.log('Recoil (mm), peak visor offset at bracer (degrees)',shove*1000,Math.max(...inspectionErrors))
+assert.ok(Math.max(...inspectionErrors)<3,'Lost contact point during inspection')
 // The gaze returns to the exact point of impact while the arms drop.
 // Use the same eye approximation as the incoming trajectory check.
 const inspection=[]

@@ -1,6 +1,6 @@
 import {deposits,lab} from './runoff.js?v=64515'
 import {bed} from './lava-bed.js?v=64515'
-import {pieces,orientation,position} from './spall.js?v=64508'
+import {pieces,orientation,position,strike} from './spall.js?v=64565'
 import {impactPoint, panePoint, gravity} from './flight-world.js?v=64508'
 
 // Swept ribbons, pinching threads and free drops share the same hot interior.
@@ -203,7 +203,7 @@ export function createMeltMesh(){
           vertices[j+k]=center[k]+local[0]*a[k]+local[1]*b[k]+local[2]*c[k]
           vertices[j+4+k]=local[k]+piece.center[k]
         }
-        vertices[j+3]=(fresh?-2:-1)-(local===corners[0]?.48:0)
+        vertices[j+3]=(fresh?-2:-1)-(local===corners[0]?.48:0)-(id===strike.id?2:0)
       }
     }
   }
@@ -243,7 +243,9 @@ void main(){
    vec3 q=skin.yzw;
    // The skin is quenched. Fresh breaks show a hotter band where
    // the thin melt layer was trapped between two blocks.
-   float fresh=step(1.5,-skin.x);
+   float wedge=step(3.,-skin.x);
+   float face=-skin.x-2.*wedge;
+   float fresh=step(1.5,face);
    // The field has one R8 channel. Offset its coordinates for
    // independent vein, blister and grain frequencies.
    float grit=texture(veins,q*.26+.13).r;
@@ -252,7 +254,7 @@ void main(){
    float crack=abs(grit+.24*(pores-.5)+.09*(grain-.5)-.5);
    float seam=1.-smoothstep(.011,.058,crack);
    float core=1.-smoothstep(.054,.125,length(q));
-   float facet=clamp((-skin.x-1.-fresh)/.48,0.,1.);
+   float facet=clamp((face-1.-fresh)/.48,0.,1.);
    float rim=1.-smoothstep(.012,.16,facet+.17*(grain-.45));
    float exposed=fresh*(.29+.52*core+.45*(grit-.39)+.36*(pores-.44));
    float age=max(0.,frame-182.);
@@ -265,6 +267,10 @@ void main(){
    float spot=texture(veins,q*1.69+.04*grain).r;
    float scab=smoothstep(.33,.62,pores*.68+grain*.14+.34*spot);
    heat*=.39+.79*scab;
+   // Keep the fresh cleavage legible against the black chest webbing.
+   // A little remaining melt shears off when it skips off the bracer.
+   float live=wedge*(1.-smoothstep(193.,206.,frame));
+   heat+=live*(.16+.65*seam+.55*rim+.36*exposed)*(.68+.57*grain);
    float glow=smoothstep(.34,1.07,heat);
    float light=max(0.,dot(n,normalize(vec3(.64,-.54,.46))));
    float edge=pow(1.-facing,3.);
@@ -277,6 +283,7 @@ void main(){
    coal+=vec3(.186,.112,.066)*light*rim*grain;
    float pits=smoothstep(.19,.69,grain*.43+.54*spot+.21*pores);
    coal*=.48+.63*pits;
+   coal+=live*vec3(.69,.139,.009)*edge*(.6+.5*pores);
    vec3 halfLight=normalize(eye+turnCamera(normalize(vec3(.69,-.51,-.32))));
    float shine=pow(abs(dot(normal,halfLight)),15.);
    coal+=vec3(.31,.181,.078)*(shine*spot+.44*rim*grain)*pits;

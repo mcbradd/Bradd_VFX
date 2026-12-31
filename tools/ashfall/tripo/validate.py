@@ -6,14 +6,17 @@ import json,subprocess
 def projectiles():
     """Use actual launch and fragment paths, in lab metres, positive Y down."""
     query="""import {flightPoint,radius,gravity,impactPoint} from './flight-world.js'
-import {pieces,position} from './spall.js'
+import {pieces,position,orientation,strike} from './spall.js'
 const fragments=pieces()
 const radii=fragments.map(p=>Math.max(...p.tris.flatMap(t=>t.corners.map(v=>Math.hypot(...v)))))
 const row=f=>[
     ...(f<=181 ? [[...flightPoint([0,0,0],f),radius]]:[]),
     ...(f>=181 ? fragments.map((p,id)=>[...position(impactPoint,gravity,id,f),radii[id]]) : [])
 ]
-console.log(JSON.stringify(Array.from({length:361},(_,f)=>f<111?[]:row(f))))"""
+const wedge=fragments[strike.id]
+strike.vertices=Array.from({length:7},(_,i)=>
+    wedge.tris.flatMap(t=>t.corners.map(orientation(wedge,strike.frame-3+i))))
+console.log(JSON.stringify([strike,Array.from({length:361},(_,f)=>f<111?[]:row(f))]))"""
     return json.loads(subprocess.check_output(['node','--input-type=module','-e',query],cwd=TARGET))
 
 def opening_views():
@@ -148,7 +151,7 @@ def validate(low):
     tracking={}
     holds={}
     releases={}
-    spheres=projectiles()
+    strike,spheres=projectiles()
     closest={}
     assert len(spheres)==361 and len(spheres[181])==11
     # Compare every posed vertex to conservative bounding spheres for
@@ -159,6 +162,27 @@ def validate(low):
         gap=float(np.sqrt(np.einsum('ij,ij->i',q,q).min())-1000*sphere[3])
         assert gap>0,(kind,frame,gap)
         closest[kind]=min(closest.get(kind,(np.inf,0)),(gap,frame))
+    def check_cuff(frame,p,sphere):
+        # Near contact the bounding ball includes empty space outside the
+        # chipped wedge. Test its oriented convex envelope against the suit.
+        from scipy.spatial import ConvexHull
+        dt=frame-strike['frame']
+        axes=np.array([1000,-1000,-1000])
+        center=sphere[:3]*axes
+        hull=ConvexHull(np.array(strike['vertices'][dt+3])*axes)
+        near=np.flatnonzero(np.linalg.norm(p-center,axis=1)<450)
+        h=hull.equations
+        gap=((p[near]-center)@h[:,:3].T+h[:,3]).max(1)
+        if dt==0:
+            vertex=near[gap.argmin()]
+            assert cuffs['Left'][vertex] and abs(gap.min())<2,(vertex,gap.min())
+            error=np.linalg.norm(p[vertex]-strike['contact']*axes)
+            assert error<3,error
+            assert np.all(cuffs['Left'][near[gap<1]]),'Off-target contact'
+            closest['cuff_contact_error']=(float(error),frame)
+        else:
+            assert gap.min()>5,(frame,gap.min())
+            closest['cuff_approach']=min(closest.get('cuff_approach',(np.inf,0)),(float(gap.min()),frame))
     for frame,matrix in enumerate(stream):
         v=np.einsum('ij,ijkl->ikl',weights,matrix[ids])
         p=np.einsum('ijk,ik->ij',v[:,:3,:3],suit.points)+1000*v[:,:3,3]
@@ -204,6 +228,9 @@ def validate(low):
                     assert cuff>12,(side,frame,cuff)
         for side in plants:tread[side].append(p[soles[side]])
         for i,sphere in enumerate(spheres[frame]):
+            if i==strike['id'] and abs(frame-strike['frame'])<=3:
+                check_cuff(frame,p,sphere)
+                continue
             kind='incoming' if frame<=181 and i==0 else 'fragments'
             check_sphere(frame,kind,p,sphere)
         if frame<=80:

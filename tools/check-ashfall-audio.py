@@ -24,10 +24,14 @@ def compare(path):
     reference = decode(path)
     wav = decode(ROOT / "studies/ashfall.wav")
     assert len(reference) >= SAMPLES and len(wav) == SAMPLES
-    # The opening is a new mix made from Habitat. Compare the rest of
-    # the take to the source and check the two physical contact sounds.
-    error = wav[96000:] - reference[96000:SAMPLES]
-    relative = np.linalg.norm(error) / np.linalg.norm(reference[96000:SAMPLES])
+    # Check the unchanged bed and dialogue separately from the opening
+    # and the quarter-second of new foley over the explosion tail.
+    at = round(193 * 32000 / 24)
+    same = np.r_[96000:at-1000, at+8000:SAMPLES]
+    error = wav[same] - reference[same]
+    relative = np.linalg.norm(error) / np.linalg.norm(reference[same])
+    delta = wav[at:at+8000] - reference[at:at+8000]
+    assert abs(delta[:1600]).max() > .28 and abs(delta[-1000:]).max() < .015
     for frame in (37,44):
         at = round(frame * 32000 / 24)
         hit = abs(wav[at:at+2400]).max()

@@ -33,7 +33,7 @@ def mid_side(pcm):
 
 def lanes(a):return a.astype('<u2').view('u1').reshape(len(a),4).T.tobytes()
 
-PROFILES={'ashfall':(2,1,'3'),'redline':(1,0,'2')}
+PROFILES={'ashfall':(2,1,'4'),'redline':(1,0,'2')}
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()

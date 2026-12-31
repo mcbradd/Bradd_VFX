@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 import {stageSpace,smooth} from '../../studies/ashfall/stage-space.js'
 import {flightPoint,flightRadius,impactPoint,panePoint,radius,gravity,drag} from '../../studies/ashfall/flight-world.js'
 
-import {pieces,orientation,position,seats} from '../../studies/ashfall/spall.js'
+import {pieces,orientation,position,seats,strike} from '../../studies/ashfall/spall.js'
 import {terrainY} from './apron.mjs'
 export {terrainY,landingY,surface} from './apron.mjs'
 
@@ -61,11 +61,19 @@ const velocities=new Set()
 const landings=new Set()
 for(const [id,part] of parts.entries()){
   const {hit,center,vx,vz}=part
-  const start=add(impactPoint,center)
-  const duration=(hit-181)/24
+  const release=id===strike.id?strike.frame:181
+  const launch=add(impactPoint,center)
+  const start=id===strike.id?strike.center:launch
+  const duration=(hit-release)/24
   const vy=(seats[id][0]-start[1])/duration-gravity*duration/2
   const velocity=[vx,vy,vz]
-  assert.ok(vx*normal[0]+vz*normal[2]>0,'No outward motion for shard '+id)
+  if(id===strike.id){
+    const t=(strike.frame-181)/24
+    const incident=scale(delta(start,launch),1/t)
+    incident[1]+=.5*gravity*t
+    assert.ok(incident[0]>1.8 && incident[1]>1 && incident[2]>1)
+    assert.ok(vx<0 && vy<0 && vz<0 && length(velocity)<length(incident),'Expected glancing rebound')
+  }else assert.ok(vx*normal[0]+vz*normal[2]>0,'No outward motion for shard '+id)
   velocities.add(JSON.stringify(velocity))
   landings.add(hit)
   // Independent surface samples, including every vertex. The seat
@@ -82,13 +90,18 @@ for(const [id,part] of parts.entries()){
   let minGap=Infinity,maxGap=-Infinity,landingGap,lowest=-Infinity,maxRise=0
   for(let f=181;f<=hit+5;f+=.125){
     const p=position(impactPoint,gravity,id,f)
-    const elapsed=Math.min(f-181,hit-181)/24
+    const elapsed=Math.min(f-release,hit-release)/24
     const coast=Math.max(0,f-hit)
     const travel=elapsed+coast*(1-coast/10)/24
     const expected=add(start,scale(velocity,travel))
     const k=Math.min(4,Math.floor(coast))
     expected[1]=f<hit?start[1]+vy*elapsed+gravity*elapsed**2/2:
       seats[id][k]+(coast-k)*(seats[id][k+1]-seats[id][k])
+    if(f<release){
+      const u=(f-181)/(release-181)
+      for(let k=0;k<3;k++)expected[k]=launch[k]*(1-u)+start[k]*u
+      expected[1]-=.5*gravity*(release-f)*(f-181)/24**2
+    }
     assert.ok(length(delta(expected,p))<1e-10,'Shard trajectory '+id+' at '+f)
     if(!id){
       assert.deepEqual(p,pos(f))

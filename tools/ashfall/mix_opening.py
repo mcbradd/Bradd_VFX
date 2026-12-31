@@ -1,4 +1,4 @@
-"""Mix the supplied window contacts into the 361-frame Ashfall soundtrack."""
+"""Mix the supplied window and armor contacts into the 361-frame Ashfall soundtrack."""
 import argparse
 import json
 from pathlib import Path
@@ -48,12 +48,38 @@ def opening(clip):
     return mix
 
 
-def blend(base, contacts, rate):
+def bracer(clip):
+    # Repitch the two metal transients from Habitat. A bright tick leads
+    # a short, hollow knock. Remove the pressure rumble from each layer.
+    mix = np.zeros((RATE // 4, 2))
+    for attack, offset, up, down, cutoff, weight in [
+        (1883, 0, 3, 5, 710, .62), (1552, 6, 4, 5, 110, .48),
+        (1883, 47, 7, 9, 1150, .15)
+    ]:
+        layer = clip[(attack-4)*48:(attack+176)*48].astype(float)
+        layer = sosfilt(butter(2, cutoff, btype='high', fs=RATE, output='sos'), layer, axis=0)
+        layer = resample_poly(layer, up, down, axis=0)
+        t = np.arange(len(layer)) / RATE
+        layer *= (np.minimum(1, t*480) * np.exp(-19*t) * np.minimum(1, (t[-1]-t)*50))[:, None]
+        i = offset*48
+        mix[i:i+len(layer)] += layer * (weight / np.max(abs(layer)))
+    return mix * np.array([.91, 1.])
+
+
+def blend(base, contacts, knock, rate):
     # Keep the original ambient bed and restore full gain before the line.
     time = np.arange(len(contacts)) / rate
     gain = np.interp(time, [0, .32, 1.28, 1.5, 2, 2.62], [1, .56, .57, .31, .43, 1])
     result = base.copy()
     result[:len(contacts)] = base[:len(contacts)] * gain[:, None] + contacts
+    # Give the strike some space in the decay of the glass explosion.
+    at = round(193 * rate / 24)
+    t = np.arange(-rate//32, len(knock)) / rate
+    volume = np.interp(t, [-1/32, 0, .049, .18], [1, .63, .66, 1])
+    result[at-rate//32:at+len(knock)] *= volume[:, None]
+    result[at:at+len(knock)] += knock
+    window = result[at:at+len(knock)]
+    window /= np.maximum(1, np.max(abs(window), axis=1, keepdims=True) / .98)
     if np.max(np.abs(result[:len(contacts)])) >= 1:
         raise ValueError("Audio peak exceeds full scale")
     return result
@@ -68,13 +94,15 @@ def main():
     packer = runpy.run_path(str(ROOT / "tools/pack-gallery-audio.py"))
     header, current = packer["source"]("ashfall")
     original = decode(args.source, 32000, "s16le")[:len(current)]
-    if not np.array_equal(original[96000:], current[96000:].view("<i2")):
-        raise ValueError("Source differs from the gallery after three seconds")
-    contacts = opening(decode(args.window, RATE, "f32le"))
-    gallery = blend(original / 32768, resample_poly(contacts, 2, 3), 32000)
+    unchanged = np.r_[96000:256000, 266000:len(current)]
+    if not np.array_equal(original[unchanged], current[unchanged].view("<i2")):
+        raise ValueError("Source differs from the gallery outside the edited sections")
+    clip = decode(args.window, RATE, "f32le")
+    contacts, knock = opening(clip), bracer(clip)
+    gallery = blend(original / 32768, resample_poly(contacts, 2, 3), resample_poly(knock, 2, 3), 32000)
     samples = np.rint(gallery * 32768).astype("<i2")
-    assert np.array_equal(samples[96000:], original[96000:])
-    film = blend(resample_poly(original / 32768, 3, 2)[:361 * 2000], contacts, RATE)
+    assert np.array_equal(samples[unchanged], original[unchanged])
+    film = blend(resample_poly(original / 32768, 3, 2)[:361 * 2000], contacts, knock, RATE)
     # Allow for intersample peaks in the original recording.
     film *= 0.96 / np.max(np.abs(film))
     assert len(film) == 361 * 2000
@@ -84,7 +112,7 @@ def main():
         output.writeframes(pcm.view("u1").reshape(-1, 4)[:, :3].tobytes())
 
     (STUDIES / "ashfall.wav").write_bytes(header + samples.tobytes())
-    packet, metadata = packer["pack"]("ashfall", 2, 1, "3")
+    packet, metadata = packer["pack"]("ashfall", *packer["PROFILES"]["ashfall"])
     (STUDIES / "ashfall.wgp").write_bytes(packet)
     runtime = STUDIES / "wave.js"
     line, code = runtime.read_bytes().split(b"\n", 1)

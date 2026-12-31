@@ -102,9 +102,11 @@ def motion(suit,names,parents,joints,bones,weights,targets=None):
     # the suit's bind coordinates. The helmet lags behind the impact.
     flight=HERE.parents[2]/'studies/ashfall'
     query="""import {flightPoint,panePoint} from './flight-world.js'
-console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPoint([0,0,0],i))]))"""
-    samples=np.array(json.loads(subprocess.check_output(
-        ['node','--input-type=module','-e',query],cwd=flight)))*[1000,-1000,-1000]
+import {strike} from './spall.js'
+console.log(JSON.stringify([strike,panePoint,...Array.from({length:361},(_,i)=>flightPoint([0,0,0],i))]))"""
+    strike,*positions=json.loads(subprocess.check_output(
+        ['node','--input-type=module','-e',query],cwd=flight))
+    samples=np.array(positions)*[1000,-1000,-1000]
     breach,clast=samples[0],samples[1:]
     idx=names.index
     def loc(name):return joints[idx(name)]
@@ -336,19 +338,12 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*reach+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
-        # Follow the deflection down to the pad. Pick the torn seal
-        # back up with the visor before the hands finish dropping.
-        down=wave(196,213,223,241)
+        # Return to the torn seal after the cuff check.
         back=wave(224,241,257,278)
         # Head leads the shoulders into the final resigned hold.
         nod=wave(289,302,305,322)
-        intent=turn(Y,-4*jamb-5*slump-12*resignation)@rot('head')@turn(Y,12*down+11*back)
-        intent=intent@turn(X,-3*gasp+10*down-12*back+4*nod-1.5*slump)
-        track=wave(180,194,205,223)
-        if track:
-            aim=clast[max(181,frame-2)]-point('Spine2','Neck')
-            aimed=align(intent@Z,aim)@intent
-            intent=spin(intent,aimed,track*.40)
+        intent=turn(Y,-4*jamb-5*slump-12*resignation)@rot('head')@turn(Y,11*back)
+        intent=intent@turn(X,-3*gasp-12*back+4*nod-1.5*slump)
         # Raise the visor to inspect the upper seal, then ease back into
         # the turn. Neck and breathing hose follow this same head target.
         inspect=12*(1-ramp(frame,29,51))+5*wave(3,14,25,40)+16*wave(35,59,66,104)
@@ -400,29 +395,9 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+looking@np.array([0,37,14])
                 looking=gaze(eye)
             head=spin(head,looking,acquire)
-        # Recoil first. Pick up the falling central fragment one
-        # exposure late, then pause on the ground before checking the seal.
-        follow_core=wave(182,196,216,241)
-        if follow_core:
-            pivot=point('Spine2','Neck')
-            focus=head
-            for _ in range(3):
-                hinge=spin(chest,focus,.55)
-                eye=pivot+hinge@(loc('Head')-loc('Neck')-6*Y)+focus@np.array([0,37,14])
-                x,y,z=chest.T@(clast[frame-1]-eye)
-                yaw=74*np.tanh(np.degrees(np.arctan2(x,z))/50)
-                pitch=47.5*np.tanh(np.degrees(np.arctan2(-y,np.hypot(x,z)))/25)
-                # Let the helmet catch up as the fragment comes to rest.
-                # Keep a few degrees of downward tracking inside the visor.
-                land=ramp(frame,196,203)
-                yaw+=land*(min(72,np.degrees(np.arctan2(x,z)))-yaw)
-                alignCore=ramp(frame,189,204)
-                pitch+=alignCore*(np.degrees(np.arctan2(-y,np.hypot(x,z)))-pitch)
-                yaw+=alignCore*(np.degrees(np.arctan2(x,z))-yaw)
-                focus=chest@turn(Y,yaw)@turn(X,pitch)@turn(Z,3)
-            head=spin(head,focus,follow_core)
-        # Follow the debris down, then hold on the actual breach until
-        # the chin drops. Iterate the eye position as the neck turns.
+        # Hold on the hole as the glass goes. The near arm is still being
+        # solved here. Its moving inspection target is fitted after the IK.
+        head=spin(head,turn(Y,-42)@turn(X,11),wave(182,189,218,240))
         stare=wave(222,243,282,306)
         if stare:
             pivot=point('Spine2','Neck')
@@ -946,20 +921,23 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 pose[fore]=matrix(lower,elbow,joints[fore])
                 pose[sleeve]=matrix(spin(upper,lower,.49),elbow,joints[sleeve])
                 pose[glove]=matrix(palmRot@pose[wrist,:3,:3].T,dest,transform(pose[wrist],joints[wrist]))@pose[glove]
+    from installation import install
+    installed=install(result,joints,names,suit.points)
+    reacted=reactions(installed,joints,names)
+    open_stance(reacted,joints,names)
+    contact=np.array(strike['contact'])*[1000,-1000,-1000]
+    cuff_hit(reacted,joints,names,strike['frame'],contact)
     # Keep the two rigid fittings and each hose pivot fixed. Dampen
     # the rapid change of tangent in the middle of the flexible run.
     for k in range(2,7):
         i=idx('Breather_%02d'%k)
-        track=result[150:221,i]
+        track=reacted[150:221,i]
         u,_,v=np.linalg.svd(gaussian_filter1d(track[:,:3,:3],1.2,axis=0))
         for frame,pose,r in zip(range(150,221),track,u@v):
             mix=ramp(frame,150,160)*(1-ramp(frame,208,220))
             if mix:
                 pivot=transform(pose,STATIONS[k])
                 pose[:]=matrix(spin(pose[:3,:3],r,mix),pivot,STATIONS[k])
-    from installation import install
-    installed=install(result,joints,names,suit.points)
-    reacted=reactions(installed,joints,names)
     return exhale(reacted,joints,names,breach)
 
 def reactions(poses,joints,names):
@@ -1019,6 +997,110 @@ def reactions(poses,joints,names):
                     pivot=get(chain[0])
                     fan=turn(normal,(5,1,-2,-6)[k]*loose)
                     pose[chain]=matrix(fan,pivot,pivot)@pose[chain]
+    return poses
+
+def open_stance(poses,joints,names):
+    """Turn the trailing boot during flight and carry the knee on the same arc."""
+    from installation import ease
+    idx=names.index
+    boot=idx('RightFoot')
+    leg=[idx('Right'+name) for name in ('UpLeg','Leg','KneeGuard')]
+    tread=[idx('Right'+name) for name in ('Foot','ToeBase','Toe_End')]
+    for f in range(95,len(poses)):
+        pose=poses[f]
+        hip=transform(pose[leg[0]],joints[leg[0]])
+        ankle=transform(pose[boot],joints[boot])
+        u=ease(f,94,107)
+        pose[tread]=matrix(turn(Y,-22*u),ankle,ankle)@pose[tread]
+        # Same hinge through both plates. Keep the ankle and socket pinned.
+        pose[leg]=matrix(turn(unit(hip-ankle),-8*u),hip,hip)@pose[leg]
+    return poses
+
+def cuff_hit(poses,joints,names,hit,contact):
+    """Brace against the pane burst, take a glancing blow, inspect the cuff."""
+    from installation import ease
+    idx=names.index
+    def get(n):return transform(pose[idx(n)],joints[idx(n)])
+    def put(n,r,v):pose[idx(n)]=matrix(r,v,joints[idx(n)])
+    def orient(n):return pose[idx(n),:3,:3]
+    def pulse(a,b,c,d):
+        return ease(t,a,b)*(1-ease(t,c,d))
+    def impulse(a,b,end):
+        # Enter the ease with nonzero speed on the frame after contact.
+        start=ease(0,a,b)
+        return max(0.,ease(t,a,b)-start)/(1-start)*(1-ease(t,b,end))
+    upper=[i for i,n in enumerate(names) if any(n.startswith(k) for k in
+           ('LeftArm','RightArm','LeftShoulder','RightShoulder','LeftForeArm','RightForeArm',
+            'LeftHand','RightHand','LeftElbow','RightElbow'))]
+    glove=[i for i,n in enumerate(names) if n.startswith('LeftHand')]
+    left=[j for j in upper if names[j].startswith('Left') and j!=idx('LeftShoulder')]
+    lower=[idx('LeftForeArm')]+glove
+    # Stick to a point on the sleeve, even when the wrist comes up for inspection.
+    cuff=poses[hit,idx('LeftForeArm')]
+    mark=cuff[:3,:3].T@(contact-cuff[:3,3])
+    look=[]
+    for f in range(179,244):
+        pose=poses[f]
+        t=f-hit
+        # A short compression of the near shoulder. The chest and pack
+        # absorb the impulse a beat after the elbow, the waist barely moves.
+        knock=impulse(-.52,6.9,18)-.14*pulse(10,17,17,25)
+        check=pulse(3,15,26,43)
+        twist=turn(Y,4*knock+10*check)@turn(X,-5.4*knock)@turn(Z,-10*knock)
+
+        carry=np.eye(4)
+        last=0
+        for n,u in [('Spine',.42),('Spine1',.82),('Spine2',1.)]:
+            pivot=transform(carry,get(n))
+            carry=matrix(spin(I,twist,u-last),pivot,pivot)@carry
+            pose[idx(n)]=carry@pose[idx(n)]
+            last=u
+        # Carry the clavicles and both hands from the displaced chest.
+        # Keep each cuff and its fingers together.
+        pose[upper]=carry@pose[upper]
+        shock=impulse(-.68,7.8,16)-.17*pulse(8,15,15,23)
+        swing=turn(Y,10*shock-6*check)@turn(Z,4*shock)@turn(X,9*shock)
+        shoulder=get('LeftArm')
+        pose[left]=matrix(swing,shoulder,shoulder)@pose[left]
+        elbow=get('LeftForeArm')
+        whip=impulse(-.96,9.,17)-.22*pulse(10,17,17,25)
+        flex=turn(Z,15.5*whip-10*check)@turn(X,11*whip)
+        pose[lower]=matrix(flex,elbow,elbow)@pose[lower]
+        put('LeftElbowSleeve',spin(orient('LeftArm'),orient('LeftForeArm'),.49),elbow)
+        # Hold on the torn seal. The helmet lags the shoulder before
+        # deliberately coming down to the mark on the moving bracer.
+        head=orient('Head')
+        still=turn(Y,-42+3*knock)@turn(X,11-4*knock)@turn(Z,-3*knock)
+        head=spin(head,still,pulse(-11,-5,26,45))
+        target=transform(pose[idx('LeftForeArm')],mark)
+        focus=turn(Y,-6)@turn(X,44)@turn(Z,8)
+        for _ in range(4):
+            neck=spin(orient('Spine2'),focus,.55)
+            eye=transform(pose[idx('Spine2')],joints[idx('Neck')])+neck@(joints[idx('Head')]-joints[idx('Neck')]-Y*6)+focus@np.array([0,37,14])
+            focus=align(focus@Z,target-eye)@focus
+        look.append(spin(head,focus,pulse(4,16,25,42)))
+    # Ease angular acceleration around the catch, in lab space.
+    values=Rotation.from_matrix(look).as_euler('YXZ',degrees=True)
+    d=np.diff(np.eye(len(look)),3,axis=0)
+    penalty=50*d.T@d
+    free=slice(3,-3)
+    values[free]-=np.linalg.solve((np.eye(len(look))+penalty)[free,free],(penalty@values)[free])
+    for f,head in enumerate(Rotation.from_euler('YXZ',values,degrees=True).as_matrix(),179):
+        if f<182 or f>240:continue
+        pose=poses[f]
+        chest=orient('Spine2')
+        neck=spin(chest,head,.55-.17*(1-ramp(f,182,193)))
+        put('Neck',neck,transform(pose[idx('Spine2')],joints[idx('Neck')]))
+        put('Head',head,transform(pose[idx('Neck')],joints[idx('Head')])-neck@Y*6)
+        pose[idx('HeadTop_End')]=pose[idx('Head')]
+        path=[]
+        for k,p in enumerate(STATIONS):
+            a,b=[transform(pose[idx(n)],p) for n in ['Head','Spine2']]
+            path.append(a+(b-a)*ramp(k/8,.015,.985))
+        for k in range(1,8):
+            r=spin(head,chest,k/8)
+            aim=align(r@(STATIONS[k+1]-STATIONS[k-1]),path[k+1]-path[k-1])
+            put('Breather_%02d'%k,aim@r,path[k])
     return poses
 
 def exhale(poses,joints,names,breach):
@@ -1089,6 +1171,9 @@ def exhale(poses,joints,names,breach):
             toe=at(side+'ToeBase')-b
             u,v=joint(shin)-joint(thigh),joint(boot)-joint(shin)
             front=unit(toe-Y*toe[1])
+            # Retain the right toe turnout as he folds, sharing the load
+            # between hip and ankle. Both gloves solve onto these plates.
+            if s<0:front=turn(Y,12.7)@front
             heading=unit(.86*front+.14*(hip@Z)+(.11-.065*unwind)*s*np.cross(Y,front))
             knee,_=bend(a,b,heading,length(u),length(v))
             hinge=unit(np.cross(heading,b-a))

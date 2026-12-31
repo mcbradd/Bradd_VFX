@@ -1,6 +1,7 @@
 import {createColumn} from './column.js?v=64554';
 import {rind,clastVertex,clastSurface} from './clast.js?v=64516';
-import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
+import { flightPoint, impactPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
+import {position, strike} from './spall.js?v=64565';
 
 const vertex = `
 ${rind}
@@ -668,6 +669,34 @@ function worldTrail(f,s,geometry,volumes) {
   }
 }
 
+// Ember flecks torn off the leading edge and a short, directional spray
+// at the cuff. Sample past positions so scrubbing leaves no stale trail.
+function cuffSparks(f,anchor,geometry,volumes) {
+  if(f<183||f>206)return;
+  const seed=randomSequence(5616);
+  const glow=(p,v,t,r,h)=>{
+    const [x,y,z]=p.map((a,i)=>anchor[i]+a+v[i]*t+(i===1?.5*gravity*t*t:0));
+    const vy=v[1]+gravity*t;
+    const length=.008*Math.hypot(v[0],vy);
+    const angle=Math.atan2(vy,v[0]);
+    volumes.push([x,y,z,r,1+length/r,.8,1,angle,Math.min(1,h),h,.92,3]);
+    if(h>.8)geometry.push([x,y,z,r*.76,1.4+length/r,.9,1,angle,h,.42*h*h,.08*h,1]);
+  };
+  for(let i=0;i<40;i++){
+    const birth=182+seed()*(strike.frame-182),t=(f-birth)/24;
+    const vel=[.35+seed()*.98,seed()*.78-.32,.44+seed()*.52];
+    const size=.0015+seed()*.0032;
+    if(t>=0&&t<.15)glow(position(impactPoint,gravity,strike.id,birth),vel,t,size,1.34*Math.exp(-13*t));
+  }
+  for(let i=0;i<56;i++){
+    const t=(f-strike.frame+.72-1.64*seed()**3)/24;
+    const v=[(seed()-.49)*4.46,.85-3.01*seed(),-.43-2.04*seed()];
+    const size=.0027+seed()*.0048;
+    const heat=(1.38+1.08*seed())*Math.exp(-6.7*t);
+    if(t>=0&&heat>.1)glow(strike.contact,v,t,size,heat);
+  }
+}
+
 function fillInstances(f, s) {
   const geometry = [], volumes = [];
   const charge = .55 + .7*s.energy;
@@ -679,6 +708,7 @@ function fillInstances(f, s) {
   // The solid interior has already split into separate indexed cells.
   geometry.push([...ball,rockRadius,1,1,1,turn,0,0,0,0]);
   if(f<204) worldTrail(f,s,geometry,volumes);
+  cuffSparks(f,s.anchor,geometry,volumes);
   // The biggest shard kicks sparks out of the clinker. Their
   // release points stay fixed as the shard skids. Streaks cover
   // one half shutter interval along the instantaneous velocity.

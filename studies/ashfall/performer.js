@@ -1,5 +1,6 @@
-import {flightPoint} from './flight-world.js?v=64508'
-import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64564'
+import {flightPoint,impactPoint,gravity} from './flight-world.js?v=64508'
+import {position,strike} from './spall.js?v=64565'
+import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64565'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -291,6 +292,14 @@ void main(){
      lit+=vec3(1.,.174,.029)*visibility*irradiance*
        (.308*diffuse*max(.0,dot(n,l))+.43*sheen*(1.-rough));
    }
+   if(frame>=185.&&frame<206.){
+     vec3 delta=clastCenter-p;
+     float bounce=1.-smoothstep(194.,206.,frame);
+     float flash=exp(-1.1*abs(frame-193.));
+     float falloff=(.012*bounce+.043*flash)/(.014+dot(delta,delta));
+     float wrap=max(0.,.25+.75*dot(n,normalize(delta)));
+     lit+=vec3(1.,.29+.12*flash,.048)*falloff*wrap*(.28+diffuse);
+   }
    // Broad fabric sheen is strongest across raised folds, while
    // downward-facing folds stay dark under the rigid guards.
    float nap=smoothstep(.55,.82,finish.g)*cloth;
@@ -551,8 +560,8 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='3b22f0651d9136a687bc48f3141a38e55beddf1b1f1d476906830cd66788eee8',takePackedSHA='3b55bb538ec082fdc10462cd8d1f8747a2b8d02be7b66836a4a5516a5addcfd0'
-const takeBytes=1755904,takePayload=1110718,takeWire=550419
+const takeSHA='d8840c39abf655c7aa06a0dd468d25d258aa5bfbe81f05932e441da900bd057e',takePackedSHA='08d2559733c3b4f75b5854f0bdca79eb6ea06081f04f2b544214c2f20d7abd2f'
+const takeBytes=1755904,takePayload=1110718,takeWire=554220
 const takeRows=361,takeColumns=767
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
@@ -803,7 +812,8 @@ async function preparePerformer(api,tracking,studio,signal,check,current){
     gl.uniform1f(u.studio,studio?1:0)
     // The four occluders follow the same skin matrices as the mesh.
     if(!studio){
-      gl.uniform3fv(u.clastCenter,flightPoint([0,0,0],f))
+      gl.uniform3fv(u.clastCenter,f>=185&&f<206 ?
+       position(impactPoint,gravity,strike.id,f) : flightPoint([0,0,0],f))
       gl.uniform3fv(u.helmetCenter,render.point(f,'head',0,-1.775,0))
       gl.uniform3fv(u.vestCenter,render.point(f,'chest',0,-1.385,0))
       gl.uniform3fv(u.leftArm,render.point(f,'Lupper',.239,-1.38,0))

@@ -24,8 +24,11 @@ const split=[
   [[.013,.084,-.089],0,194,.93,-1.56,-5.2],
   [[.038,-.028,.134],0,215,.8734,.2287,8.8],
   [[-.127,.041,.014],0,205,.115,-.58,6.8],
-  [[.129,.018,-.028],0,208,1.5077,-1.088,-7.7]
+  [[.129,.018,-.028],0,219,-.58,-1.36,-7.7]
 ]
+// The outer wedge clips the raised left vambrace en route to the apron.
+// Centre of mass and the point on the rigid cuff are distinct lab points.
+export const strike={id:9,frame:193,center:[-.09,-1.313,-.46],contact:[-.107,-1.27,-.395]}
 function cut(poly,n,h){
   const faces=[],seam=[]
   for(const face of poly){
@@ -114,7 +117,7 @@ function partition(whole,[seed,weight,hit,vx,vz,twist],id){
       rotation=Math.acos(dot(n,down))
     }
   }
-  return {center,hit,vx,vz,twist,axis,rotation,tris}
+  return {id,center,hit,vx,vz,twist,axis,rotation,tris}
 }
 let cached
 export function pieces(){
@@ -122,7 +125,10 @@ export function pieces(){
 }
 export function orientation(piece,frame){
   const {axis,rotation,twist,hit}=piece
-  const u=sat((frame-181)/(hit-181))
+  // The chipped edge catches on the cuff and takes spin off the wedge.
+  const u=piece.id===strike.id ?
+    (4/9)*sat((frame-181)/(strike.frame-181))+(5/9)*sat((frame-strike.frame)/(hit-strike.frame)):
+    sat((frame-181)/(hit-181))
   const a=u*rotation,c=cos(a),s=sin(a)
   const t=u*twist,ct=cos(t),st=sin(t)
   return p=>{
@@ -142,7 +148,7 @@ export const seats=[
   [-0.065772,-0.077972,-0.084357,-0.091454,-0.095424,-0.096265],
   [-0.039099,-0.043459,-0.046035,-0.047758,-0.04886,-0.049187],
   [-0.079377,-0.082383,-0.083207,-0.083484,-0.083363,-0.082891],
-  [-0.037213,-0.038957,-0.042506,-0.043585,-0.04347,-0.042362]
+  [-0.099639,-0.091359,-0.084,-0.077813,-0.07375,-0.072686]
 ]
 // First contact between each shard and the terrain, in lab metres.
 export const contacts=[
@@ -155,17 +161,29 @@ export const contacts=[
   [-0.681897,-0.036509,-2.08951],
   [0.101973,-0.016582,-0.702683],
   [-1.118835,-0.064117,-1.775897],
-  [0.581316,-0.017797,-2.415785]
+  [-0.796376,-0.078812,-1.936579]
 ]
 export function position(start,g,id,f){
   const {center,hit,vx,vz}=pieces()[id]
-  const duration=(hit-181)/24
-  const s=min(duration,max(0,(f-181)/24))
+  let origin=plus(start,center),release=181
+  if(id===strike.id){
+    if(f<strike.frame){
+      const duration=(strike.frame-release)/24
+      const t=max(0,(f-release)/24)
+      const p=plus(origin,scale(minus(strike.center,origin),t/duration))
+      p[1]+=.5*g*t*(t-duration)
+      return p
+    }
+    origin=strike.center
+    release=strike.frame
+  }
+  const duration=(hit-release)/24
+  const s=min(duration,max(0,(f-release)/24))
   const coast=min(5,max(0,f-hit))
   const run=s+coast*(1-coast*.1)/24
-  const y0=start[1]+center[1]
+  const y0=origin[1]
   const strip=seats[id],k=min(4,Math.floor(coast))
   const y=f>=hit?strip[k]+(strip[k+1]-strip[k])*(coast-k):
     y0+s*((strip[0]-y0)/duration+.5*g*(s-duration))
-  return [start[0]+center[0]+vx*run,y,start[2]+center[2]+vz*run]
+  return [origin[0]+vx*run,y,origin[2]+vz*run]
 }
