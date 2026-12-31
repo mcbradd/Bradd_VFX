@@ -7,7 +7,7 @@ const read=(name,root=base)=>fs.readFileSync(new URL(name,root))
 const hash=data=>createHash('sha256').update(data).digest('hex')
 const {createPerformer}=await import(new URL('performer.js',trial))
 const {runtime}=await import(new URL('runtime.js',trial))
-const {names,tableBytes,boneCount,weightCount}=await import(new URL('operator-buffer.js?v=64415',trial))
+const {names,tableBytes,boneCount,weightCount}=await import(new URL('operator-buffer.js?v=64417',trial))
 const glb=read('astronaut.glb'),offset=glb.readUInt32LE(12)
 const doc=JSON.parse(glb.toString('utf8',20,20+offset))
 const prim=doc.meshes[0].primitives[0]

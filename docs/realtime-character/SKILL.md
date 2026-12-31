@@ -36,6 +36,7 @@ From the Pages repository set the variables in the [locked build instructions](.
 & $blender --background --factory-startup --python-exit-code 1 --python tools/ashfall/arm/clearance.py -- "$work/arm"
 & $blender --background --factory-startup --python-exit-code 1 --python tools/ashfall/arm/clearance.py -- $work
 & $py tools/ashfall/operator/fit.py
+& $py tools/ashfall/web_strain.py "$work/studies/ashfall" "$work/strain.json"
 node tools/ashfall/check-take.mjs
 node tools/ashfall/check-skin.mjs
 node tools/ashfall/check-wire.mjs

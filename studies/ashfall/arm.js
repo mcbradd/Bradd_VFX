@@ -242,7 +242,7 @@ const resize=()=>{boxKey='';renderer.setSize(canvas.clientWidth,canvas.clientHei
 new ResizeObserver(resize).observe(canvas)
 resize()
 try{
- const g=await new GLTFLoader().loadAsync('./arm.glb?v=64415')
+ const g=await new GLTFLoader().loadAsync('./arm.glb?v=64417')
  state=g.parser.json.extras
  const liner=state.parts.find(([name])=>name==='Glove_Liner')
  $('#layer option[value="fit"]').disabled=!liner||state.fittedHand?.length!==liner[5]*3

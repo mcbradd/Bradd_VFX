@@ -32,15 +32,15 @@
     "motion_sha256": "9ae0283ab31726480f82ec2f748a4e2fbeef6a8da1e14725075a5c48ae34773b",
     "sha256": {
       "anchors.json": "3ddb1f3a5bbd898c56305ab5e2364ff5ed534943dd6f8a28fe34444774a266af",
-      "arm/assembly.json": "7d849f71880615ddbe716878e85aa26597bbd951149f504076f485ee6c6093a5",
+      "arm/assembly.json": "be927ad2f1c7dacc8ae0ecfbdb67dc0698cf1f60c956e3a319e6535adb4a09fc",
       "arm/bake.json": "6028085a1f6276ceefce99263664905785a29ac1bd49e1ad8333a43633200cb6",
       "arm/base.png": "da15c14dde84d786bea7a7fe96b9bcd72968421a39d8d1477feb213566befd74",
-      "arm/hand-fit.json": "40821506fbbf07ff7217e04e6a5b77f917d35af3c1fba1b12ddb39cfb88c7251",
+      "arm/hand-fit.json": "193c779d143984d33abb4519490e48262df768cad3eaccf57d31bb8e9d5f0daf",
       "arm/normal.png": "da08efd43b5f659a9c2dbff8dffe29f27724d93122709fee7fa71878efb2ce67",
       "arm/orm.png": "107cc7d49067fc306f4c5322c8a72a8ba782dc81fc397e4908d5d5914d854258",
       "arm/relief.npz": "258a1f49e90c5f1f04a27ec6aa7184e58a7ff99a20090abf846202ab2af9db8b",
       "arm/surfaces.json": "a0e8031488d840b96a7721b189f71acca570438acaca7f5b9f87fea342c32508",
-      "assembly.json": "fcfc5737971cfada2a4cb8c0ab0f27782f96e8d819a0afd80f94c5973c4947ed",
+      "assembly.json": "d7cd929305b13839578515965242cc645734a54a688c8aa7a1d05527fd1d115a",
       "base.png": "812cf7df4650f278a91dcee6d856e5439262b6fa9f0fb94b4a8073f735781087",
       "body/bake.json": "570b9c83ad62932440dc39efe09a4a3d9f999aca5c8f422bae70996815c673af",
       "body/base.png": "8b30e6dd4f9282025a9cbbdbe006282c8addbe72121df3fa0bf4a32a7d4016e4",
@@ -48,16 +48,16 @@
       "body/orm.png": "99fff677e9289ff9dec4e62e5a0885f5ad0e30bb0b526a8985deba908d45c252",
       "body/relief.npz": "a07a2a82783d178e2e61b17c0d2283c9040715de937d18fe2ec60d0b61747afb",
       "body/surfaces.json": "fa68b7d8bdf877b03f14fe85d68e214fbefcd9c71d7ffedbb7275277f6ae3dec",
-      "hand-fit.json": "40821506fbbf07ff7217e04e6a5b77f917d35af3c1fba1b12ddb39cfb88c7251",
+      "hand-fit.json": "193c779d143984d33abb4519490e48262df768cad3eaccf57d31bb8e9d5f0daf",
       "normal.png": "ce1fc972211a5c9471675c7c3a27282539100c264612d73528862002a5f7ca33",
       "orm.png": "eda6f55b687443eeb2e2b7e597ec4d179deb865dcf80a0453387393f43fdaa38",
-      "studies/ashfall/arm.glb": "a0a3b7126413087f43858896d1e0a8cbb2ea9b1322c7aef98dd8c30c111dd6c5",
-      "studies/ashfall/astronaut.glb": "5303e656ae6a81fcab7c210b93b29cf740ee280e8d0af911581cdd4e84a12218",
-      "studies/ashfall/operator-buffer.js": "15b58f98bf96efe1cb0f31f699de6b72bf16b253009f7c9ce5db0ba1c89edb9b",
-      "studies/ashfall/operator.geo": "daa5554ac75b3b053c4554d5ab97f1acb44ae60020ce6ea04d32e80292d94763",
+      "studies/ashfall/arm.glb": "64ffd7694f91abeae167cdd01d11ba9ef49b448dfd34478a57dd5dac4a904a7e",
+      "studies/ashfall/astronaut.glb": "a4b619bd543cc1925f2661cb6e524a32755187dae84bff3110703c50624f8761",
+      "studies/ashfall/operator-buffer.js": "2037ba5009725c015e314ff0c1c39f38a8e4b6e78bc0e7256dc5c23b170422b4",
+      "studies/ashfall/operator.geo": "783d33f3abc6a83caf50c0ad07e709d63bed6c36bc0ccbcbf2518e83209cd400",
       "studies/ashfall/operator.loops": "226c287bb620472b6b6ecd0ed38804b87d226b954b137b156f01248bbcf4c7c1",
       "studies/ashfall/operator.maps": "80f8af2f8d5426051b01dbf090db334cb5aeaf49a3bdf38c3c4dd362c47ccf9d",
-      "studies/ashfall/performer.js": "37e681ceec6831b82b6a0fad682796b4cba562588ab89d66355ab4b069f54da1",
+      "studies/ashfall/performer.js": "cb4478e6d0d9f02e300902cd8915971d0abed25309f1204156327308d66ba7e7",
       "studies/ashfall/take.atk": "cc52d0d4aaae6dc7b8dd75c01036bf3429ac198b3cd2eea3478f34631db684d2",
       "studies/ashfall/take.bin": "46279ff5fdac0ec241412cedf249faf57942c84329178f3f881449b80486ea35"
     },
@@ -73,6 +73,17 @@
     "reused_surface_bakes": [
       "arm",
       "body"
+    ],
+    "changed_after_skin_edit": [
+      "arm/assembly.json",
+      "arm/hand-fit.json",
+      "assembly.json",
+      "hand-fit.json",
+      "studies/ashfall/arm.glb",
+      "studies/ashfall/astronaut.glb",
+      "studies/ashfall/operator-buffer.js",
+      "studies/ashfall/operator.geo",
+      "studies/ashfall/performer.js"
     ]
   },
   "blender_evaluation": {
@@ -88,8 +99,8 @@
       "150 joints, 361 frames, 239 tracks, max matrix error 2.41e-07, orthogonality 9.28e-08, determinant error 1.01e-07",
       "Peak joint step 101.859 mm, Rlittle2 at 25->26",
       "Peak joint step 27.921 degrees, Rtwist4 at 28->29",
-      "1567 parts, 1540 rigid, 262467 vertices, 268316 triangles, 221267 rigid vertices, 23823 blended",
-      "Edge ratios (0.22934552962803534, 3, 'R_Glove_Liner') to (3.335380137301327, 16, 'L_Glove_Liner'), rigid edge drift 0.000028 mm, vertex drift 0.000132 mm",
+      "1567 parts, 1540 rigid, 262467 vertices, 268316 triangles, 221267 rigid vertices, 23821 blended",
+      "Edge ratios (0.2733177040786626, 22, 'R_Pressure_Sleeve') to (2.333973783133821, 22, 'R_Pressure_Sleeve'), rigid edge drift 0.000028 mm, vertex drift 0.000132 mm",
       "Peak vertex step (mm, frame, part) (116.97862448968615, 29, 'R_Cup_Stud_1'), second difference (65.64446995934514, 30, 'R_Cup_Stud_0')"
     ],
     "rejected": [
@@ -98,6 +109,233 @@
       "repository work directory",
       "uninitialized nonempty directory"
     ],
-    "fresh_arm_unwrap_matched_v1_once": true
+    "fresh_arm_unwrap_matched_v1_once": true,
+    "web_before": {
+      "sha256": "5303e656ae6a81fcab7c210b93b29cf740ee280e8d0af911581cdd4e84a12218",
+      "frames": 361,
+      "hands": {
+        "L_Glove_Liner": {
+          "edges": 5445,
+          "frame8": {
+            "frame": 8,
+            "maximum": 3.335382779179457,
+            "minimum": 0.28296771765037426,
+            "p99": 1.1824247664417349,
+            "over_double": 4,
+            "edge": [
+              195680,
+              195750
+            ],
+            "influences": [
+              "Lpalm_index",
+              "Lthumb1",
+              "Lthumb2"
+            ]
+          },
+          "peak": {
+            "frame": 0,
+            "maximum": 3.335382779179457,
+            "minimum": 0.28296771765037426,
+            "p99": 1.1824247664417349,
+            "over_double": 4,
+            "edge": [
+              195680,
+              195750
+            ],
+            "influences": [
+              "Lpalm_index",
+              "Lthumb1",
+              "Lthumb2"
+            ]
+          },
+          "trough": {
+            "frame": 0,
+            "maximum": 3.335382779179457,
+            "minimum": 0.28296771765037426,
+            "p99": 1.1824247664417349,
+            "over_double": 4,
+            "edge": [
+              195680,
+              195750
+            ],
+            "influences": [
+              "Lpalm_index",
+              "Lthumb1",
+              "Lthumb2"
+            ]
+          },
+          "frames_over_double": 361
+        },
+        "R_Glove_Liner": {
+          "edges": 5445,
+          "frame8": {
+            "frame": 8,
+            "maximum": 2.9882862849291696,
+            "minimum": 0.229351244738051,
+            "p99": 1.1953299385584466,
+            "over_double": 5,
+            "edge": [
+              258135,
+              258153
+            ],
+            "influences": [
+              "Rpalm_index",
+              "Rthumb1",
+              "Rthumb2"
+            ]
+          },
+          "peak": {
+            "frame": 354,
+            "maximum": 3.210388667952073,
+            "minimum": 0.3784124489247554,
+            "p99": 1.415313650959596,
+            "over_double": 5,
+            "edge": [
+              258250,
+              258258
+            ],
+            "influences": [
+              "Rlittle1",
+              "Rlittle2",
+              "Rpalm_ring",
+              "Rring1"
+            ]
+          },
+          "trough": {
+            "frame": 3,
+            "maximum": 2.988294972086071,
+            "minimum": 0.22934620553669238,
+            "p99": 1.19533156487851,
+            "over_double": 5,
+            "edge": [
+              258135,
+              258153
+            ],
+            "influences": [
+              "Rpalm_index",
+              "Rthumb1",
+              "Rthumb2"
+            ]
+          },
+          "frames_over_double": 361
+        }
+      }
+    },
+    "web_after": {
+      "sha256": "a4b619bd543cc1925f2661cb6e524a32755187dae84bff3110703c50624f8761",
+      "frames": 361,
+      "hands": {
+        "L_Glove_Liner": {
+          "edges": 5445,
+          "frame8": {
+            "frame": 8,
+            "maximum": 1.7205804772421673,
+            "minimum": 0.3444483962230735,
+            "p99": 1.1877015284639139,
+            "over_double": 0,
+            "edge": [
+              196617,
+              196635
+            ],
+            "influences": [
+              "Lpalm_index",
+              "Lthumb1",
+              "Lthumb2"
+            ]
+          },
+          "peak": {
+            "frame": 33,
+            "maximum": 1.7363278363793309,
+            "minimum": 0.4840317050469153,
+            "p99": 1.4136522751062777,
+            "over_double": 0,
+            "edge": [
+              196734,
+              196735
+            ],
+            "influences": [
+              "Llittle1",
+              "Llittle2",
+              "Lpalm_little",
+              "Lpalm_ring",
+              "Lring1"
+            ]
+          },
+          "trough": {
+            "frame": 0,
+            "maximum": 1.7205804772421673,
+            "minimum": 0.3444483962230735,
+            "p99": 1.1877015284639139,
+            "over_double": 0,
+            "edge": [
+              196617,
+              196635
+            ],
+            "influences": [
+              "Lpalm_index",
+              "Lthumb1",
+              "Lthumb2"
+            ]
+          },
+          "frames_over_double": 0
+        },
+        "R_Glove_Liner": {
+          "edges": 5445,
+          "frame8": {
+            "frame": 8,
+            "maximum": 1.57183603330139,
+            "minimum": 0.38201817680030814,
+            "p99": 1.1948506719784375,
+            "over_double": 0,
+            "edge": [
+              256771,
+              256772
+            ],
+            "influences": [
+              "Rhand",
+              "Rpalm_index",
+              "Rthumb1",
+              "Rthumb2"
+            ]
+          },
+          "peak": {
+            "frame": 284,
+            "maximum": 1.7260197855210813,
+            "minimum": 0.4705626078825672,
+            "p99": 1.4070738636088724,
+            "over_double": 0,
+            "edge": [
+              258253,
+              258254
+            ],
+            "influences": [
+              "Rlittle1",
+              "Rlittle2",
+              "Rpalm_little",
+              "Rpalm_ring",
+              "Rring1"
+            ]
+          },
+          "trough": {
+            "frame": 0,
+            "maximum": 1.5718359625896714,
+            "minimum": 0.3820155940593995,
+            "p99": 1.19485252211049,
+            "over_double": 0,
+            "edge": [
+              256771,
+              256772
+            ],
+            "influences": [
+              "Rhand",
+              "Rpalm_index",
+              "Rthumb1",
+              "Rthumb2"
+            ]
+          },
+          "frames_over_double": 0
+        }
+      }
+    }
   }
 }

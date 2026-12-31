@@ -33,3 +33,13 @@ The [MakeHuman licensing FAQ](https://static.makehumancommunity.org/mpfb/faq/can
 The extract contains 1,685 vertices, 1,673 quads, 20 joint landmarks and 20 weight columns. The fitted 1,638-quad hand keeps the thumb chain through the saddle, knuckle, interphalangeal joint and tip. The tip is an endpoint. [The fitting code](../tools/ashfall/arm/glove.py) aligns the remaining rays with a radial basis function, trims the wrist and builds insulation around the continuous palm and webs. The hidden hand shares the liner's pose and has no separate draw in the shot. A fit comparison can expose a poor silhouette despite matching weights.
 
 Reimport with the locked build interpreter and a local checkout using `python tools/ashfall/arm/import_hand.py PATH_TO_MPFB2 PRIVATE_HAND.npz`. The checked-in extract and repeat import both hashed to `35e478537224b04dd8cff5398a6365f0c7f3b1c1ad80d04d097f271e41f8251c` with SHA-256. The [primer](realtime-character/SKILL.md) explains the validation sequence.
+
+## Interdigital web test
+
+At frame 8 the fitted glove stretched a short edge between the thumb and index from 4.65 to 15.52 mm. On the opposite side, five edges stretched beyond twice their rest lengths. The rigid fingertip contact tests passed despite this. The same issue appeared across the ring and little fingers in free swing.
+
+Keep the imported finger shafts and tip weights. On shared web rows only, blend the weights along existing quad edges, weighting neighbors by inverse squared distance on the padded surface. Guard near-zero edge lengths at 1.2 mm. Normalize the four strongest influences and return them to the shared 1/32 weight grid. Both hands use the same rest-space solution.
+
+Four iterations at 75% interpolation reduced peak strain but caused two self-intersections in each of 17 isolated grip exposures. We tested 42 variants on the loaded grip. Three iterations at 70% passed the full 201-frame bench and 361-frame shot sweeps. At 8 the maximum ratios fell from 3.335× to 1.721× on the left and 2.988× to 1.572× on the right. Across the take no delivery edge on either liner exceeded twice its own rest length. This threshold flags concentrated stretch. It does not establish pose accuracy or acceptable compression.
+
+Run `python tools/ashfall/web_strain.py studies/ashfall PRIVATE_REPORT.json` with the locked build interpreter. Compare the peak frame, edge indices, influences, lower tail and frame 8 against [the saved before and after results](../tools/ashfall/pipeline/evidence.json). The test measures 5,445 UV-split triangle edges per hand including diagonals.

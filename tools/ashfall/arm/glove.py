@@ -142,6 +142,26 @@ def fit():
         glove+=reach[:,None]*(shaped-glove)
     for k in range(3):
         glove+=.28*(H@glove-glove)
+    # The glove changes edge lengths in the interdigital webs. Blend
+    # across the actual cage, weighting shorter edges more heavily.
+    # Pin all shafts, pads and isolated palm rows to their original skin.
+    skin=np.array([[row.get(key,0.) for key in ids] for row in weights])
+    thumb=skin[:,:3].sum(1)
+    web=(thumb>.012)&(thumb<.999)&(skin[:,15]>0)
+    rays=skin[:,3:15].reshape(len(skin),4,3).sum(2)
+    web|=rays.sum(1)-rays.max(1)>.01
+    i,j=edges.T
+    length=np.linalg.norm(glove[i]-glove[j],axis=1)
+    inv=1/np.maximum(length,1.2)**2
+    flow=csr_matrix((inv/np.bincount(i,weights=inv)[i],(i,j)),shape=H.shape)
+    for _ in range(3):
+        skin[web]+=.70*((flow@skin)[web]-skin[web])
+    for idx in np.flatnonzero(web):
+        k=np.argsort(-skin[idx])[:4]
+        row=skin[idx,k]
+        n=np.rint(32*row/row.sum()).astype(int)
+        n[0]+=32-n.sum()
+        weights[idx]={ids[j]:int(x)/32 for j,x in zip(k,n) if x}
     return v+WRIST,glove+WRIST,f.tolist(),weights
 
 
