@@ -37,19 +37,20 @@ def evaluate(path):
         flex=angle(knee-hip,ankle-knee)
         step=angle(pole[1:],pole[:-1])
         upper,elbow,hand=[point(side+n) for n in ('Arm','ForeArm','Hand')]
-        # Isolate the lift through seating. The two intermediate marks
-        # should carry momentum during the continuous rail hold.
-        lift=hand[:27]*1000
-        if side=='Right':
-            metrics['RegripJerk']=float(np.linalg.norm(np.diff(lift[:19],3,axis=0),axis=1).max())
-            lift=lift[16:]
-        metrics[side+'LiftJerk']=float(np.linalg.norm(np.diff(lift,3,axis=0),axis=1).max())
-        release=36 if side=='Left' else 33
-        metrics[side+'DropAt42']=float(1000*(hand[42,1]-hand[release,1]))
-        metrics[side+'DropAt49']=float(1000*(hand[49,1]-hand[release,1]))
+        # Measure the pickup and two relocations in the final frame
+        # rate. Affected intervals now include the unweighted toss.
+        held=np.r_[0:20,32:41,53:57] if side=='Left' else np.r_[0:5,18:43,55:59]
+        thumb=point(side+'HandThumb4')-point(side+'HandThumb1')
+        reach=point(side+'HandMiddle4')-hand
+        span=point(side+'HandPinky4')-point(side+'HandIndex4')
+        metrics[side+'Opposition']=bend_stats(angle(thumb,reach)[held])
+        metrics[side+'Fan']=float(np.linalg.norm(span[held],axis=1).min()*1000)
+        metrics[side+'Rise']=float(1000*(hand[0,1]-hand[29,1]))
+        metrics[side+'Set']=float(1000*(hand[55,1]-hand[39,1]))
         for label,joint in [('Wrist',hand),('Elbow',elbow)]:
-            peak=np.linalg.norm(np.diff(joint[30:72]*1000,3,axis=0),axis=1).max()
-            metrics[side+label+'PeelJerk']=float(peak)
+            jerk=np.linalg.norm(np.diff(joint[:85]*1000,3,axis=0),axis=1)
+            metrics[side+label+'LiftJerk']=float(jerk[:37].max())
+            metrics[side+label+'PeelJerk']=float(jerk[37:].max())
         # Once the gloves brace, shoulders can still sink. Measure wrist
         # travel in the thigh frame through the last exhale.
         leg=matrices[334:,names.index(side+'UpLeg')].astype(float)
@@ -61,7 +62,7 @@ def evaluate(path):
             metrics[side+label]=float(np.linalg.norm(np.diff(path,axis=0),axis=1).sum())
         armFlex=angle(elbow-upper,hand-elbow)
         metrics[side+'Elbow']=bend_stats(armFlex)
-        metrics[side+'PressFlexion']=armFlex[[0,12,20,26]].tolist()
+        metrics[side+'PressFlexion']=armFlex[[0,12,24,39]].tolist()
         metrics[side+'Knee']=bend_stats(flex)
         # Include planted samples around each swing so an abrupt
         # transition to a stationary contact cannot hide at a cut.
@@ -71,10 +72,10 @@ def evaluate(path):
         # The angle from forearm to middle metacarpal exposes wrist
         # kinks even with good pad clearance and an acceptable elbow arc.
         middle=point(side+'HandMiddle1')
-        # Seated pane at frame 26. Project the hand into the plane of
+        # Seated pane at frame 39. Project the hand into the plane of
         # the glass. Positive angles turn from the left rail toward up.
         tip=point(side+'HandMiddle4')
-        ray=tip[26]-hand[26]
+        ray=tip[39]-hand[39]
         tangent=unit(np.array([[.31,0.,.951]]))[0]
         metrics[side+'PaneAngle']=float(np.degrees(np.arctan2(-ray[1],-ray@tangent)))
         if side=='Right':
@@ -84,7 +85,7 @@ def evaluate(path):
             metrics['InitialPressAngle']=float(np.degrees(np.arctan2(ray0[1],-ray0@(tangent*[1,-1,-1]))))
         wrist=angle(hand-elbow,middle-hand)
         metrics[side+'Wrist']=bend_stats(wrist)
-        metrics[side+'Release']=bend_stats(wrist[33:65])
+        metrics[side+'Release']=bend_stats(wrist[56:85])
         rotations=matrices[:,names.index(side+'Hand'),:3,:3].astype(float)
         trace=(rotations[1:]*rotations[:-1]).sum((1,2))
         metrics[side+'GloveStep']=float(np.degrees(np.arccos(np.clip((trace-1)/2,-1,1))).max())
@@ -138,41 +139,39 @@ if __name__=='__main__':
     print('Delivered',report)
     assert not report['unsupported_intervals']
     assert report['VisorReverseDeg']<.1 and report['ChestReverseDeg']<.5
-    assert 54<=report['VisorCross40']<=63 and 80<=report['ChestCross40']<=93
+    assert 62<=report['VisorCross40']<=69 and 80<=report['ChestCross40']<=93
     # Keep a bend in reserve while lifting, absorb the load and let
     # the arm begin to straighten as the pane reaches the seal.
     start,mid,press,seat=report['LeftPressFlexion']
-    assert 38 < start < mid < 70 and start+10 < press < 72 and 40 < seat < press
-    assert 49 < report['InitialPressAngle'] < 54
-    assert report['RegripJerk']<3.1
-    assert -11 < report['LeftPaneAngle'] < -4
-    assert 76 < report['RightPaneAngle'] < 83
-    # The high hand drops first as the lower glove braces the rail.
-    assert report['RightDropAt42']-report['LeftDropAt42']>140
-    # Catch a late brace release or a sharp correction after the rail.
-    assert 335<report['LeftDropAt49']<365
-    assert report['LeftWristPeelJerk']<4.45 and report['LeftElbowPeelJerk']<4.6
+    assert 32<start<mid<82 and 86<press<100 and 48<seat<press
+    assert 38<report['InitialPressAngle']<45
+    assert -6<report['LeftPaneAngle']<6
+    assert 76<report['RightPaneAngle']<83
     for side in ['Left','Right']:
         m=report[side]
         assert m['max_bend_to_toe_deg']<16
         assert 5<m['flex_min_deg']<m['flex_max_deg']<85
         assert m['largest_pole_step_deg']<10
-        assert m['last_moving_frame']<=100
-        assert report[side+'LiftJerk'] < .35,side
+        assert m['last_moving_frame']<=107
+        assert 78<report[side+'Opposition']['min_deg']<=report[side+'Opposition']['max_deg']<95
+        assert 132<report[side+'Fan']<160
+        assert 480<report[side+'Rise']<690
+        assert 105<report[side+'Set']<205
+        for joint in ('Elbow','Wrist'):
+            assert report[side+joint+'LiftJerk']<8
+            assert report[side+joint+'PeelJerk']<8
         knee=report[side+'Knee']
         assert knee['peak_step']<4.1 and knee['peak_change']<1.8,(side,knee)
-        assert report[side+'KneeJerk'] < (8.5 if side=='Left' else 5.9),side
+        assert report[side+'KneeJerk'] < (8.5 if side=='Left' else 6.5),side
         assert report[side+'AnkleJerk'] < (7.1 if side=='Left' else 6.2),side
         # Include the two stationary samples either side of each swing.
         # A steady ankle position can still conceal a snap in the sole.
         assert report[side+'FootMotion']['jerk']<(.6 if side=='Left' else .9),side
         assert report[side+'Wrist']['max_deg']<70
-        assert report[side+'Release']['max_deg']<55
+        assert report[side+'Release']['max_deg']<62
         assert report[side+'GloveStep']<11
         assert report[side+'SupportDrift']<3
         assert report[side+'Settle']<9
-        assert report[side+'WristPeelJerk']<5.9
-        assert report[side+'ElbowPeelJerk']<5.2
 
         for joint,limit in [('Elbow',115),('Knee',85)]:
             bend=report[side+joint]

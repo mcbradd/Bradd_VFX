@@ -106,7 +106,9 @@ assert.equal(new Set(names).size, names.length)
 assert.ok(frames.every(row => row.every(sphere => sphere.every(Number.isFinite))))
 const boot = frames[0][names.indexOf('Lboot')]
 assert.ok(Math.abs(boot[1] + boot[3]) < .02, 'Boot sole must meet the floor')
-assert.ok(frames[0][0][1] < -1.5 && frames[0][0][1] > -2, 'Expected +Y down, metres')
+const crouch = frames[0][0][1], upright = frames[39][0][1]
+assert.ok(crouch < -1.43 && crouch > -1.58 && upright > -2 && upright < -1.62 &&
+  crouch - upright > .15, 'Expected a crouch and rise in +Y down metres')
 assert.equal(frames[110].at(-1)[3], 0)
 assert.equal(frames[111].at(-1)[3], radius)
 const contact = frames[181].at(-1)

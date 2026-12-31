@@ -12,7 +12,7 @@ from seek import capture, page_for
 def remove_contact(route):
     response = route.fetch()
     shader = response.text()
-    marker = 'if(frame<54.){'
+    marker = 'if(frame<70.){'
     assert shader.count(marker) == 1, 'Inspect contact shader'
     route.fulfill(response=response, body=shader.replace(marker, 'if(false){'))
 
@@ -26,23 +26,28 @@ def check(site, output):
         control, _ = page_for(browser, site, errors, hatch_control=remove_contact,
                               fittings_control=remove_contact)
         held = None
-        for frame in (0, 4, 8, 12, 16, 26, 33, 36, 39, 42, 48, 54, 36):
+        for frame in (0, 4, 8, 12, 16, 19, 25, 32, 36, 39, 42, 48, 54, 56, 58, 70, 36):
             image = capture(normal, output / f'{frame}.png', frame)
             flat = capture(control, output / f'{frame}-control.png', frame)
             delta = flat.astype(np.int16) - image
-            # Isolate the upper palm and the lower rail in the film view.
-            upper = np.count_nonzero(delta[85:303, 205:525, 0] > 8)
-            rail = np.count_nonzero(delta[325:525, 145:365, 0] > 8)
+            # Isolate the pad returns in each camera region. The near
+            # hand enters from below as the window is lifted.
+            # The moving camera carries the contact across the screen.
+            # Keep both masks disjoint at every measured exposure.
+            split = 579 if frame < 19 else 478 if frame == 19 else 362 if frame < 50 else 425
+            left = 535 if frame <= 25 else 450 if frame < 50 else 277
+            upper = np.count_nonzero(delta[90:split, left:835, 0] > 8)
+            rail = np.count_nonzero(delta[split:, 142:left+125, 0] > 8)
             print(frame, upper, rail, delta.max())
-            if frame <= 33:
+            if frame in (0,4,19,25,32,36,39,42,56,58):
                 assert upper > 100, 'Pane lost the pressing glove'
-            if frame <= 36:
+            if frame in (16,19,32,36,39,54,56):
                 assert rail > 100, 'Rail lost the bracing glove'
             if frame == 36:
                 if held is not None:
                     assert np.array_equal(image, held), 'Contact changed after seeking back'
                 held = image
-            if frame == 54:
+            if frame == 70:
                 assert np.array_equal(flat, image), 'Residual shading after release'
         browser.close()
     assert not errors, errors

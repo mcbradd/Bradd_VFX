@@ -1,4 +1,4 @@
-import {loadFittings,seating} from './fittings.js?v=6'
+import {loadFittings,seating} from './fittings.js?v=7'
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
 import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=64514'
 
@@ -102,7 +102,7 @@ void main(){
  // The upper catch engages first. Its drive and bevel slide over the
  // fixed washer, then the second catch seats beside the bracing hand.
  if((part==14||part==16||part==17)&&recess<=2.&&abs(uv.x-125.)<5.){
-   float click=uv.y<350.?26.:29.;
+   float click=uv.y<350.?39.:44.;
    if(abs(uv.y-(uv.y<350.?295.:414.))<5.){
      float lock=smoothstep(click-2.,click,frame);
      world+=vec3(.31,0.,.951)*(.004*lock);
@@ -118,6 +118,51 @@ uniform float since;
 uniform sampler2D fractureMap;
 uniform vec3 handContact[22];
 uniform vec4 clast;
+
+// A recess behind the seal. Trace the eye ray into the pressure lock,
+// including the side return, the second light and its recessed surround.
+float bevelBox(vec2 p,vec2 span,float r){
+ vec2 d=abs(p)-span+r;
+ return length(max(d,0.))+min(max(d.x,d.y),0.)-r;
+}
+vec3 cabin(vec3 local,vec3 eye){
+ vec3 u=vec3(.31,0.,.951),z=vec3(.951,0.,-.31);
+ vec3 a=local+vec3(1.28,0.,.94);
+ vec3 q=vec3(dot(a,u),-a.y,dot(a,z));
+ vec3 d=vec3(-dot(eye,u),eye.y,-dot(eye,z));
+ vec3 start=q+d*q.z/max(.03,-d.z);
+ float back=(q.z+.475)/max(.03,-d.z);
+ float side=(.945-q.x)/max(.03,d.x);
+ float t=min(back,side);
+ vec3 p=q+d*t;
+ vec2 uv=vec2(side<back?1.42+p.z:p.x,p.y);
+ float seam=abs(fract((uv.x+.08)*3.1)-.5);
+ vec3 wall=mix(vec3(.089,.098,.094),vec3(.244,.234,.202),smoothstep(1.33,1.94,p.y));
+ wall*=.62+.38*smoothstep(.004,.074,seam);
+ wall+=vec3(.11,.09,.061)*exp(-abs(seam-.036)*147.);
+ wall*=.71+.29*smoothstep(0.,.1,abs(p.z+.475)+abs(p.x-.945));
+ // Machined reveals and black liner around the far inspection port.
+ vec2 center=uv-vec2(.238,1.505);
+ float port=bevelBox(center,vec2(.133,.208),.02);
+ float rebate=bevelBox(center,vec2(.176,.253),.037);
+ float flange=bevelBox(center,vec2(.20,.279),.057);
+ wall*=.45+.55*smoothstep(.0,.048,flange);
+ wall+=vec3(.29,.245,.17)*(.45*exp(-abs(rebate)*300.)+exp(-abs(flange)*240.));
+ wall+=vec3(.47,.248,.108)*exp(-abs(port)*82.);
+ vec3 ray=q+d*(t+.05);
+ float slope=ray.y-1.516+.05*sin(ray.x*14.)+.012*sin(ray.x*39.);
+ vec3 sky=mix(vec3(.63,.244,.09),vec3(1.32,.831,.463),smoothstep(1.29,1.67,p.y));
+ sky*=.3+.7*smoothstep(-.02,.001,slope);
+ sky+=vec3(.51,.13,.01)*exp(-abs(slope)*33.);
+ wall=mix(wall,sky,1.-smoothstep(-.005,.002,port));
+ float lamp=bevelBox(uv-vec2(.257,1.875),vec2(.157,.012),.01);
+ wall*=.46+.54*smoothstep(.016,.027,lamp);
+ wall+=vec3(1.,.86,.611)*(1.57*exp(-max(lamp,0.)*192.)+.31*exp(-abs(lamp)*15.));
+ // The near face of the reveal occludes the distant walls.
+ float lip=bevelBox(start.xy-vec2(-.15,1.59),vec2(.212,.476),.034);
+ vec3 ribs=vec3(.087,.081,.069)+vec3(.16,.127,.081)*exp(-abs(lip-.016)*161.);
+ return mix(wall,ribs,smoothstep(.001,.013,lip));
+}
 
 // Distance to a rounded row of finger pads in stage metres. Both
 // ends come from the same bone palette that positions the glove.
@@ -911,23 +956,7 @@ void main(){
    float daylight=smoothstep(.31,.43,v.x)*(1.-smoothstep(-.07,.065,v.y));
    rgb+=vec3(.034,.035,.037)*daylight;
  }
- // A little skylight reaches the cavity behind the crushed edge.
- // An inset sterile vestibule is just visible before the cartridge
- // closes. Cast a short ray from the fixed jamb into the light well.
- if(part==4&&since<0.){
-   vec3 U=vec3(.31,0.,.951), W=vec3(.951,0.,-.31);
-   vec2 shift=vec2(dot(v,U),v.y)/max(.24,dot(v,W));
-   vec2 q=vec2((uv.x-184.)*.00385,(uv.y-411.)*.00243);
-   vec2 well=q-.13*shift;
-   float cap=1.-smoothstep(.157,.166,abs(well.x));
-   float glint=exp(-abs(abs(q.x)-.166)*265.);
-   float rear=(1.-smoothstep(.082,.087,abs(well.x+.02)))*(1.-smoothstep(.138,.145,abs(well.y+.018)));
-   rgb=vec3(.058,.069,.071)+vec3(.042,.038,.031)*glint;
-   rgb+=rear*mix(vec3(.61,.31,.118),vec3(.095,.077,.058),smoothstep(-.075,.035,well.y));
-   float slot=abs(well.y+.277-.21*well.x);
-   rgb+=vec3(1.,.835,.572)*cap*(1.5*exp(-slot*163.)+.085*exp(-slot*16.));
-   rgb*=.76+.24*cap;
- }else if(part==4)rgb*=.84;
+ if(part==4)rgb*=.84;
  // Look along the burnished rails. Their front faces fall into shadow
  // while the return on each socket picks up the low light.
  if(part==0){
@@ -1077,10 +1106,21 @@ void main(){
    float soot=1.-smoothstep(4.,42.,since);
    rgb*=1.-(.04+.11*stainEdge+.101*soot)*(1.-smoothstep(.24,.87,fracture));
  }
+ if((part==1||part==4)&&since<0.){
+   vec3 interior=cabin(world-anchor,v);
+   float through=1.-smoothstep(116.,175.,frame);
+   if(part==4)rgb=mix(rgb,interior,through);
+   if(part==1){
+     float seated=smoothstep(16.,36.,frame);
+     vec3 enamel=vec3(.126,.157,.153)+.31*rgb;
+     vec3 clear=interior*vec3(.68,.72,.69)+.34*rgb+vec3(.044,.077,.073);
+     rgb=mix(rgb,mix(enamel,clear,seated),through*(.93-.35*grazing));
+   }
+ }
  // Apply after the pane and rail highlights. Both hands remain on
  // the moving assembly past the latch. Their distance to the surface
  // drives separation, including during reverse scrubbing.
- if(frame<54.){
+ if(frame<70.){
    vec3 point=world-anchor;
    float pressure=0.,mirror=0.;
    for(int base=0;base<22;base+=11){
@@ -1096,7 +1136,7 @@ void main(){
      pressure=max(pressure,.88*cover(point,palm,knuckles,.062));
      if(part==1)mirror=max(mirror,reflectedPad(point,r,knuckles,palm,.048));
    }
-   rgb*=1.-max(.96*pressure,.81*mirror)*(1.-smoothstep(48.,54.,frame));
+   rgb*=1.-max(.96*pressure,.81*mirror)*(1.-smoothstep(64.,70.,frame));
  }
  if(mode==2)rgb*=part==2||part==5?.84:.085;
  rgb+=flash*(part==4?.008:mode==2?1.:.09+.16*fracture);
@@ -1286,7 +1326,7 @@ export async function createHatch(api,meshes){
    const age=s.tapAge<4.3?24*s.tapAge-70:s.frame-181
    const old=gl.getParameter(gl.CURRENT_PROGRAM), oldVAO=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
    habitat(s)
-   if(s.frame<54&&operator){
+   if(s.frame<70&&operator){
      for(let i=0;i<contactKeys.length;i++)
        contacts.set(operator.point(s.frame,contactKeys[i]),3*i)
    }
@@ -1297,7 +1337,7 @@ export async function createHatch(api,meshes){
    if(flight>=168&&flight<181){
      gl.uniform4f(approach,...flightPoint([0,0,0],flight),clastRadius)
    }
-   if(s.frame<54&&operator)gl.uniform3fv(pads,contacts)
+   if(s.frame<70&&operator)gl.uniform3fv(pads,contacts)
    const previousMap=gl.getParameter(gl.TEXTURE_BINDING_2D)
    gl.bindTexture(gl.TEXTURE_2D,fractureMap)
    gl.bindVertexArray(vao)

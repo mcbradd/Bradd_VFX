@@ -19,7 +19,7 @@ console.log(JSON.stringify(Array.from({length:361},(_,f)=>f<111?[]:row(f))))"""
 def opening_views():
     """Sample the film camera through the release at native frame times."""
     query="""import {stageSpace} from './stage-space.js'
-const views=Array.from({length:46},(_,frame)=>{
+const views=Array.from({length:60},(_,frame)=>{
     const d=Math.max(0,(frame-36)/86)
     return stageSpace({frame,yaw:0,pitch:0,pivot:1.59+2.32*d*d*(3-2*d)})
 })
@@ -110,18 +110,18 @@ def validate(low):
     from fit import hatch,clearance,section
     from performance import window_pose
     a,b=np.vstack([faces[:,[i,(i+1)%3]] for i in range(3)]).T
-    length=lambda p:np.linalg.norm(p[a]-p[b],axis=1)
+    length=lambda p,a=a,b=b:np.linalg.norm(p[a]-p[b],axis=1)
     rest=length(suit.points)
     peak=np.zeros(len(rest))
     # Check the deformed pads and tread, not just the end effector.
     withdrawal={}
-    regrip=[]
+    regrip={}
     pads={}
     contacts={}
     slip={}
     soles={}
-    plants={'Left':[(0,37),(53,70),(86,360)],
-            'Right':[(0,54),(69,87),(100,360)]}
+    plants={'Left':[(0,44),(60,77),(93,360)],
+            'Right':[(0,61),(76,94),(107,360)]}
     for side in plants:
         foot=names.index('mixamorig:'+side+'Foot')
         mask=(ids[:,0]==foot)&(weights[:,0]>.5)
@@ -165,13 +165,16 @@ def validate(low):
         peak=np.maximum(peak,length(p)-rest)
         if frame<len(views):
             for part,mask in framed.items():
+                # The carrier rises into frame. Only its near glove
+                # enters from below, before the exchange of grips.
+                if part=='Left' and frame<16:continue
                 gap=frame_margin(p[mask],views[frame])
                 margins[part]=min(margins.get(part,(np.inf,None)),(gap,frame))
                 assert gap>24,(part,frame,gap)
         # The shallowest clearance can occur before the crossing steps.
         # Keep the glove release, retreat and flight minima separate.
         if frame<196:
-            gaps=lift if frame<33 else peel if frame<54 else retreat if frame<110 else tracking
+            gaps=lift if frame<39 else peel if frame<64 else retreat if frame<110 else tracking
             tree=cKDTree(p[body])
             for part,masks,minimum in [('Glove',gloves,25),('Cuff',cuffs,12)]:
                 for side,mask in masks.items():
@@ -203,11 +206,15 @@ def validate(low):
         for i,sphere in enumerate(spheres[frame]):
             kind='incoming' if frame<=181 and i==0 else 'fragments'
             check_sphere(frame,kind,p,sphere)
-        if frame<=68:
+        if frame<=80:
+            separation=cKDTree(p[gloves['Left']]).query(p[gloves['Right']])[0].min()
+            assert separation>20,(frame,separation)
             panel=window_pose(frame)
             h=hatch(frame=frame,panel=panel)
-        for hand,off in [('LeftHand',36),('RightHand',33)]:
-            if frame>68:continue
+        for hand,rests in [('LeftHand',[(0,19),(32,40),(53,56)]),
+                           ('RightHand',[(0,4),(18,42),(55,58)])]:
+            if frame>80:continue
+            off=rests[-1][1]
             mask=np.array([hand in names[i] for i in ids[:,0]])
             gap,zone=clearance(h,section(p[mask]),panel)
             # The moving shoe has a 4 mm bevel and clipped corners.
@@ -217,11 +224,18 @@ def validate(low):
             from performance import U,Y,N
             u,y,z=((p[mask]-center)@rotation@np.stack([U,Y,N]).T).T
             du,dy=abs(u+398),abs(y+172)
-            border=np.maximum.reduce([du-45,dy-116,(du+dy-153)/2])
+            border=np.maximum.reduce([du-45,dy-278,(du+dy-315)/2])
             shoe=z-51+np.maximum(border,0)
             closer=(border<=4)&(shoe<gap)
             gap[closer]=shoe[closer]
             zone[closer]=18
+            # Plane of the opposing rest. Both fingers and thumb can
+            # reach it while airborne, so test the entire glove.
+            du,dy=abs(u+286.5),abs(y+97)
+            rest_z=z+.48*(u+280)-34
+            closer=(du<=57.5)&(dy<=316)&(du+dy<=360.5)&(rest_z<gap)
+            gap[closer]=rest_z[closer]
+            zone[closer]=19
             closest_pad=float(gap.min())
             # Once the fingers have peeled off, the descending cuff can
             # still catch the rail. No projected overlap gives +infinity.
@@ -231,14 +245,14 @@ def validate(low):
                     withdrawal[hand]=min(withdrawal.get(hand,(np.inf,0)),(closest_pad,frame))
                 continue
             assert np.isfinite(closest_pad) and closest_pad>0,(hand,frame,closest_pad)
-            # The right hand unloads once, then lands in a new place.
-            # Check clearance on every exposure, including the airborne arc.
-            if hand=='RightHand' and frame<=16:
-                regrip.append(closest_pad)
-                if 0<frame<16:
-                    continue
-            if frame<=off:
-                assert zone[gap.argmin()] in ((18,1) if hand=='LeftHand' else (1,)),(hand,frame,zone[gap.argmin()])
+            # Track every change of grip, including the smaller one
+            # after seating. Begin each hold with a new material point.
+            for (_,a),(b,_) in zip(rests,rests[1:]):
+                if a<=frame<=b:
+                    regrip.setdefault(hand+str(a),[]).append(closest_pad)
+            first=next((a for a,b in rests if a<=frame<=b),None)
+            if first is not None:
+                assert zone[gap.argmin()] in ((18,19) if hand=='LeftHand' else (1,)),(hand,frame,zone[gap.argmin()])
                 holds.setdefault(hand,[]).append(closest_pad)
                 for digit in ('Index','Middle','Ring','Pinky','Thumb'):
                     vertices=np.array([hand+digit+'3' in names[i] for i in ids[mask,0]])
@@ -247,10 +261,10 @@ def validate(low):
                     # Track one material point per distal pad through
                     # the lift. A fresh closest point can hide sliding.
                     key=hand+digit
-                    part=1 if hand=='RightHand' or digit=='Thumb' else 18
+                    part=1 if hand=='RightHand' else 19 if digit=='Thumb' else 18
                     rotation,offset=panel
                     center=offset+np.array([-1280.,1597.,940.])
-                    if frame==0 or (hand=='RightHand' and frame==16):
+                    if frame==first:
                         contacts[key]=(nearest,rotation.T@(p[mask][nearest]-center))
                     fixed,origin=contacts[key]
                     assert zone[nearest]==zone[fixed]==part,(key,frame)
@@ -259,8 +273,11 @@ def validate(low):
                     assert slip[key]<.1,(key,frame,slip[key])
                     pads.setdefault(hand+digit,[]).append(float(gap[nearest]))
             if frame>=off:releases.setdefault(hand,[]).append(closest_pad)
-    assert len(regrip)==17 and 60<regrip[8]<68,regrip
-    assert min(np.diff(regrip[:9]))>0 and max(np.diff(regrip[8:]))<0,regrip
+    assert len(regrip)==4
+    for key,arc in regrip.items():
+        apex=int(np.argmax(arc))
+        assert arc[0]<.75 and arc[-1]<.75 and 20<arc[apex]<65,(key,arc)
+        assert 4<=apex<=9 and np.all(np.diff(arc[:apex+1])>0) and np.all(np.diff(arc[apex:])<0),(key,arc)
     assert len(withdrawal)==2
     for hand,path in releases.items():
         assert len(path)==6 and min(np.diff(path))>0,(hand,path)

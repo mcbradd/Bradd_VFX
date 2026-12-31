@@ -1,6 +1,7 @@
 """Retarget the film blocking to the Tripo bind pose without changing the mesh."""
 from inputs import HERE, np, Rotation, json
 import subprocess
+from installation import pane as window_pose
 from weights import STATIONS, ramp
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.ndimage import gaussian_filter1d
@@ -87,7 +88,7 @@ def squeeze(pose,joints,chain,axis,vertex,degrees):
 lift_curve=CubicSpline([0,10,20,26],[[215,125,5.5],[132,82,3.4],[24,19,0.8],[0,0,0]],
                        bc_type='clamped')
 
-def window_pose(frame):
+def template_pose(frame):
     drop,depth,pitch=lift_curve(frame) if frame<26 else (0.,0.,0.)
     return turn(U,pitch),N*depth-Y*drop
 
@@ -261,7 +262,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # into the seal, then lag slightly as he recoils from the strike.
         hold=1-ramp(frame,36,53)
         pressure=wave(12,26,30,45)
-        panel,offset=window_pose(frame)
+        panel,offset=template_pose(frame)
         carry=1-ramp(frame,0,23)
         gasp=wave(177,184,187,198)
         breath=(3+3*wave(197,218,310,342))*np.sin(.153*frame)
@@ -987,4 +988,5 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             if mix:
                 pivot=transform(pose,STATIONS[k])
                 pose[:]=matrix(spin(pose[:3,:3],r,mix),pivot,STATIONS[k])
-    return result
+    from installation import install
+    return install(result,joints,names,suit.points)

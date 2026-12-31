@@ -19,7 +19,7 @@ def condition(suit, args, moves):
             ((side+'Leg',side+'Foot'),'ankle')):
             active=[names.index(k) for k in keys]
             x,y,z=p.T
-            live=(x*sign>103)&(x*sign<372)&(y>1210)&(y<1560)&(z>-117)&(z<138)
+            live=(x*sign>103)&(x*sign<372)&(y>1210)&(y<1560)&(z>-143)&(z<138)
             if region=='collar':
                 # Fit across the centreline once. Only the cloth transition
                 # can move. Keep rigid pack, shell and hose vertices fixed.
@@ -39,7 +39,7 @@ def condition(suit, args, moves):
             mask=live[vertices]
             length=np.linalg.norm(rest[a]-rest[b],axis=1)
             # Also constrain the returning limbs so the same weights work after release.
-            samples=moves[[0,7,12,18,22,26,29,34,36,38,41,44,47,49,52,55,58,62,71,78,85,90,103,182,202,221,280,325] if region=='arm'
+            samples=moves[[0,7,12,18,22,26,29,32,35,36,37,38,39,41,44,47,49,52,55,57,58,59,60,61,62,66,71,78,85,90,103,182,202,221,280,325] if region=='arm'
                           else [0,3,12,26,38,43,47,49,52,56,62,67,72,77,81,85,88,91,94,103,182,202,221,280,325,350]]
             if region=='collar':
                 samples=moves[[0,26,53,92,111,114,127,141,152,157,160,164,167,
@@ -50,7 +50,7 @@ def condition(suit, args, moves):
             diff=posed-posed.mean(3,keepdims=True)
             # Keep fixed neighbours on their own joints, including forearm and collar.
             fixed=np.einsum('fjcd,vd,vj->fvc',samples[:,:,:3],np.c_[rest,np.ones(len(rest))],result[vertices])
-            for _ in range(165 if region=='arm' else 240):
+            for _ in range(245 if region=='arm' else 240):
                 now=fixed+np.einsum('fvck,vk->fvc',diff,w-prior)
                 r=now[:,a]-now[:,b]
                 excess=np.maximum(0,1-(1.12*length+1.4)/np.maximum(1.e-6,np.linalg.norm(r,axis=2)))
@@ -59,7 +59,7 @@ def condition(suit, args, moves):
                 np.add.at(g.transpose(1,0,2),a,force.transpose(1,0,2))
                 np.add.at(g.transpose(1,0,2),b,-force.transpose(1,0,2))
                 grad=np.einsum('fvc,fvck->vk',g,diff)/len(samples)
-                w[mask]-=.0000025*(grad+(640 if region=='arm' else 900 if region=='collar' else 115)*(w-prior))[mask]
+                w[mask]-=.0000025*(grad+(370 if region=='arm' else 900 if region=='collar' else 115)*(w-prior))[mask]
                 # Project to nonnegative weights summing to one.
                 t=np.sort(w,axis=1)[:,::-1]
                 theta=((t.cumsum(1)-1)/np.arange(1,len(active)+1)).max(1)

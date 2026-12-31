@@ -12,7 +12,7 @@ def check():
     # Four extreme points in the plane perpendicular to the hinge axis.
     # Probe quarter frames too, so a wrong tangent fails between marks.
     points = [[0, 1.597 + h, d] for h in (-.62, .62) for d in (-.1, .16)]
-    frames = np.arange(0, 37, .25)
+    frames = np.arange(0, 41, .25)
     inputs = [[*point, frame] for frame in frames for point in points]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome')

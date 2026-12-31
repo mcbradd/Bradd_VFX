@@ -217,7 +217,7 @@ python tools/pack-gallery.py
 python tools/pack-gallery.py --check
 ```
 
-Use Blender 5.2.0 LTS. The editable scene contains the animated astronaut. The habitat, lens, effects and lights run in WebGL. With the checked-out site served at `$site`, use the existing Chrome, Playwright, OpenCV and FFmpeg environment. Pass directories outside the repository for both captures. Use the original AAC stream as delivered.
+Use Blender 5.2.0 LTS. The editable scene contains the animated astronaut. The habitat, lens, effects and lights run in WebGL. With the checked-out site served at `$site`, use the existing Chrome, Playwright, OpenCV and FFmpeg environment. Pass directories outside the repository for both captures. Use Habitat as the second input to mix_opening.py. The supplied Ashfall performance continues after the new contact mix. Encode the resulting stereo WAV with the film.
 
 ```powershell
 python tools/ashfall/capture.py $native --site $site --views --profile --verify-break --verify-shell
@@ -453,7 +453,7 @@ Validate the delivered palette with stance.py and validate.py. Check wrist trave
 
 Run `python tools/ashfall/check_window_depth.py <site-root> <capture-folder>` with the same environment as capture.py. Compare LESS and LEQUAL at identical times to isolate equal-depth draws. The gasket land sits 3 mm behind the retaining face. The long metal returns at drafting coordinates 118 and 127 have transverse depth to separate them from the parallel jamb walls. At 1280 by 704 the frame 35 count dropped from 8,810 to 23 pixels with differences above four channel values. The test detects coincident faces and does not rule out all aliasing.
 
-### Carrying the load through the glove
+### Earlier grip study
 
 The moving cartridge now has a chamfered grip shoe with a 90 × 232 mm contact face. It stands 21 mm above the fixed reveal at the seated pose. Previously the contact test transformed the entire jamb with the pane even though the visible jamb stayed behind. The fixed surfaces now stay in lab space. Check the carrier against the deployed hand in profile as well as the film lens.
 
@@ -466,3 +466,22 @@ Run the contact, stance and validation checks above. Also run `python tools/ashf
 Use the first five seconds of Habitat for the base and installation up to the satisfied line. The empty cabin opening and the removable unit must be distinct. Follow the pickup from below, the quick toss to improve the grip, the catch, the full push into the opening and the separate check at the sill. Keep the cabin light, the recessed window on the opposite wall, the heavy painted frame and the silhouette of the astronaut against the lava. Match the sound to the load transfers. Preserve the eruption, the breach, the watchful silence and the defeated line from the original performance.
 
 In Habitat at 24 Hz, the near glove reaches its high point at 26. The window keeps rising through 29 as the hand moves down relative to the rim. The cartridge seats around 38. The arm pushes for several more frames. Both gloves move to the sill around 60–65, the near glove leaves first and the visor turns out before the chest. Inspect the whole gesture at normal speed and the grip change frame by frame.
+
+### Two-handed installation at 24 fps
+
+The current opening uses the first five seconds of Habitat as a movement and set reference. The camera holds the installation in profile and starts its turn toward the volcano during the retreat. The clock runs slightly ahead of Habitat after seating to preserve the original Ashfall dialogue and the first eruption on frame 111. The near hand enters the bottom of the composition during the pickup. Both gloves are fully framed from 16 through seating.
+
+| Frame | Load and contact |
+| --- | --- |
+| 0–4 | He crouches with the cartridge 745 mm low and pitched back 16 degrees. Both grips hold. |
+| 5–17 | The far glove lifts clear and opens into a high press. The near glove carries the frame. |
+| 19–32 | The near hand lets go, then catches 166 mm lower. The pane rises 39 mm above its final mark on 29. |
+| 37–44 | The heel lands and the catches engage in sequence. The torso follows the hands into the seal. |
+| 53–58 | He checks the lower seat, releases the near hand on 56, then the far hand on 58. |
+| 65–107 | The visor leads the chest into the turn. The nod and lift accompany “There we go.” |
+
+The clamped cubic in `tools/ashfall/tripo/installation.py` drives the rigid window transform. Its knots and derivatives are encoded in metres in `fittings.js`. The fitted shoe has a 90 × 556 mm ribbed surface and a separate sloping thumb rest bonded to the glass. The slope gives the thumb a surface to oppose the four finger pads. It breaks away into the lock at impact. The airlock uses a ray intersection with inner walls behind the seal, with parallax in the rear port and lamp.
+
+At each hold the angle between the thumb base-to-tip vector and wrist-to-middle-finger vector is 83–86 degrees to the nearest degree. The index-to-little-finger spread at the tips is 140–144 mm. The measured pad gaps stay below 0.51 mm, with less than 0.001 mm travel relative to the contact surface. The validation checks fixed distal vertices on all six holds and clearance between them. These are samples at the frame rate of the film. They do not measure contact force. The four planted boot transitions have no measurable sole drift. The far glove adjustment and the little toss clear the surfaces by 27 and 52 mm respectively.
+
+The sound edit uses the heave, rim strike, catch and smaller handling sounds from the supplied Habitat clip. Listen around frames 18, 32, 37, 44 and 54. The gallery sample stream returns to the original Ashfall recording by three seconds. To check the mix and the mute, loop, seek and resume behaviour, run `python tools/check-ashfall-audio.py $reference --base "$site/studies/"`. Keep reference video, test frames and the uncompressed mix outside the repository.

@@ -19,7 +19,7 @@ def hatch(stroke=0.,frame=None,panel=None):
         pivot=np.array([0.,1597.,0.])
         v[~moving]=(v[~moving]-pivot-axes@offset)@(axes@rot@axes.T)+pivot
     if frame is not None:
-        for y,click in [(295,26),(414,29)]:
+        for y,click in [(295,39),(414,44)]:
             head=np.isin(part,[14,16,17])&(recess<=2)&(abs(raw[:,:,0]/16-125)<5)&(abs(raw[:,:,1]/16-y)<5)
             v[:,:,0]+=4*smooth(click-2,click,frame)*head
     a=v[:,0];b=v[:,1]-a;c=v[:,2]-a

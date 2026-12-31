@@ -1,5 +1,5 @@
 import {flightPoint} from './flight-world.js?v=64508'
-import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64561'
+import {anchors,names,skinBuffer,boneRows,weightCount,tableBytes} from './operator-buffer.js?v=64562'
 
 // Bind positions also anchor the grain. Apply the cofactor of the skin blend
 // for flexible textile normals. Rigid pieces have exactly one joint.
@@ -508,6 +508,16 @@ void main(){
      glass+=vec3(.39,.37,.33)*arc*sky;
      glass+=vec3(.16,.12,.09)*exp(-51.*abs(reflectRay.y+.13))*(1.-block)*(.3+.7*arc);
      glass+=vec3(.09,.046,.023)*pow(1.-facing,5.);
+     // Gold dichroic return. The strip and its falloff travel across
+     // the visor with the two gasket corners as the head comes up.
+     float amber=1.-smoothstep(128.,176.,frame);
+     vec2 uv=pane+vec2(.15,.141);
+     float hatch=boxLight(uv,vec2(.247,.52),.02)*block;
+     float tube=exp(-abs(uv.y+.293-.14*uv.x)*44.)*hatch;
+     float sunline=exp(-abs(reflectRay.y+.14)*5.6);
+     glass+=amber*(vec3(.36,.124,.017)*(.26+.78*sky+.65*sunline)+
+         vec3(.59,.256,.056)*hatch*(.6+.4*sky)+vec3(1.,.82,.35)*tube+
+         vec3(.87,.27,.021)*pow(sunline,3.)*(1.-block));
      // The curved smoked glass only returns the clast when the reflected
      // ray actually crosses its angular extent. The core occludes the
      // hotter rim. Discard the reflection when the shell comes apart.
@@ -525,6 +535,7 @@ void main(){
    }
    c=mix(c,glass,visor);
  }
+ if(studio<.5)c+=vec3(.147,.115,.087)*(1.-visor)*(.32+.68*coating)*(.28+.72*ao)*(1.-smoothstep(108.,158.,frame));
  int mode=view();
  if(mode==1)c=vec3(.82,.81,.79)*(.35+.48*max(0.,dot(n,normalize(key)))+.18*max(0.,dot(n,normalize(fill))))*contact*(.41+.59*ao);
  if(mode==2)c=vec3(.98,.29,.06)*(.045*bounce+.03*pow(1.-facing,3.)+flash);
@@ -535,9 +546,9 @@ void main(){
  }
  pixel=vec4(c,1.);
 }`
-const takeSHA='83c9e09af16b727da8397bc1896dd637ec42b36776ce6d78e18ea66bb3f8e267',takePackedSHA='5483ccb79382db6eebb2684fc0555bbb83a06b2126be1e7d76fe8076c6d8fd5a'
-const takeBytes=1755904,takePayload=1063066,takeWire=511710
-const takeRows=361,takeColumns=734
+const takeSHA='1e1ef3da5120a8059d489e39f199a3fbf44e541d42497de7eaa22782859a18cc',takePackedSHA='2e14cfe594c7c559eae298c4235df035c2ed093c80b386d5108f0d3e5f5e6256'
+const takeBytes=1755904,takePayload=1110718,takeWire=530844
+const takeRows=361,takeColumns=767
 const takeURL='./take.atk?v='+takePackedSHA,takeMasterURL='./take.bin?v='+takeSHA
 
 function restoreTake(data){

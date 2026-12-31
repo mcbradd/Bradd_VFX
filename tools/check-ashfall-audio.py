@@ -24,11 +24,17 @@ def compare(path):
     reference = decode(path)
     wav = decode(ROOT / "studies/ashfall.wav")
     assert len(reference) >= SAMPLES and len(wav) == SAMPLES
-    error = wav - reference[:SAMPLES]
-    relative = np.linalg.norm(error) / np.linalg.norm(reference[:SAMPLES])
+    # The opening is a new mix made from Habitat. Compare the rest of
+    # the take to the source and check the two physical contact sounds.
+    error = wav[96000:] - reference[96000:SAMPLES]
+    relative = np.linalg.norm(error) / np.linalg.norm(reference[96000:SAMPLES])
+    for frame in (37,44):
+        at = round(frame * 32000 / 24)
+        hit = abs(wav[at:at+2400]).max()
+        assert .25 < hit < .995, (frame, hit)
     print(f"Stereo frames {len(wav)}, padding {len(reference)-SAMPLES}, "
           f"peak {abs(wav).max()}, peak error {abs(error).max()}, relative RMS error {relative:.8%}")
-    assert relative < 0.08
+    assert relative < 0.001
 
 
 def transport(browser, base):
@@ -128,6 +134,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     compare(args.reference)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(channel='chrome')
         transport(browser, args.base)
         browser.close()
