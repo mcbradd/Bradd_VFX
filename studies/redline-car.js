@@ -4,11 +4,37 @@ const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)}
 let geometry, pending, rainHits
 // Rebuild geometry with tools/build-wheels.py, then pack Rosso with tools/pack-rosso.py.
 const meshDigest='df3221d2cda08d8c651fcb08498d2fd3952d584dff1e140ede1dd005d7b8d5ed'
+// The table only applies to an instance whose complete canonical mesh passed
+// SHA-256. A fixture, unverified mesh or different count uses the grid.
+const verifiedMeshes=new WeakSet(),contactTables=new WeakMap()
+const roofRecipe='49a47a7c7f85c51f5a6ad5ef900ce6ad4adda799d5d50fd47dd499e6c9913bd3'
+const roofDigest='c9574fd9932def52f68948b4205cdadcf0350c89a504821dd989263e8a57c027'
+const roofData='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'
+async function readRoofTable(encoded=roofData){
+  if(!globalThis.crypto?.subtle)return null
+  try{
+    const raw=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+    if(raw.length!==2031)return null
+    const hash=await crypto.subtle.digest('SHA-256',raw)
+    if(Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')!==roofDigest)return null
+    const faces=new Uint32Array(677)
+    let missing=0
+    for(let i=0,j=0;i<faces.length;i++,j+=3){
+      const face=raw[j]|raw[j+1]<<8|raw[j+2]<<16
+      if(face>210068)return null
+      if(face===0)missing++
+      faces[i]=face
+    }
+    return missing===106?faces:null
+  }catch{return null}
+}
+
 async function verifyMesh(buffer){
   if(globalThis.crypto?.subtle){
     const hash=await crypto.subtle.digest('SHA-256',buffer)
     const digest=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
     if(digest!==meshDigest)throw Error('Rosso mesh mismatch')
+    verifiedMeshes.add(buffer)
   }
   return buffer
 }
@@ -255,8 +281,8 @@ function expandVertices(packed){
 }
 
 export function prepareCar(){
-  return pending??=loadGeometry()
-    .then(buffer=>{
+  return pending??=Promise.all([loadGeometry(),readRoofTable()])
+    .then(([buffer,table])=>{
       const [count,n]=new Uint32Array(buffer,0,2)
       if(buffer.byteLength!==8+n*4+count*14)throw Error('Invalid Rosso mesh')
       const indices=new Uint32Array(buffer,8,n)
@@ -264,6 +290,7 @@ export function prepareCar(){
       // Keep one decoded file backing both the triangle order and the
       // original signed-short records. Expanded floats are staging data.
       geometry={indices,packed,vertices:expandVertices(packed)}
+      if(table&&verifiedMeshes.has(buffer))contactTables.set(geometry,table)
     }).catch(e=>{pending=null;throw e})
 }
 function assemble(){
@@ -276,10 +303,16 @@ export function roofContacts(count=512){
   const {vertices:v,indices:idx}=assemble()
   // The second unsigned byte of the packed detail attribute is the part ID.
   const detail=new Uint8Array(v.buffer,v.byteOffset,v.byteLength)
-  const grid=32,cells=Array.from({length:grid*grid},()=>[])
+  const table=count===512&&contactTables.get(geometry)
+  const grid=32,cells=table?null:Array.from({length:grid*grid},()=>[])
+  const candidate=[0]
+  function fallback(){
+    contactTables.delete(geometry)
+    return roofContacts(count)
+  }
   const gx=x=>min(grid-1,max(0,Math.floor((x+1.2)/2.4*grid)))
   const gz=z=>min(grid-1,max(0,Math.floor((z+2.5)/5.2*grid)))
-  for(let j=0;j<idx.length;j+=3){
+  if(!table)for(let j=0;j<idx.length;j+=3){
     const a=idx[j]*stride,b=idx[j+1]*stride,c=idx[j+2]*stride
     if(detail[a*4+25]>=14)continue
     const x1=gx(min(v[a],v[b],v[c])),x2=gx(max(v[a],v[b],v[c]))
@@ -290,7 +323,12 @@ export function roofContacts(count=512){
   for(let n=1;hits.length<count&&n<=count*8;n++){
     const x=2.4*((n*.754877666)%1)-1.2,z=5.2*((n*.569840291)%1)-2.5
     let best=-1,normal
-    for(const k of cells[gx(x)+gz(z)*grid]){
+    if(table){
+      if(n>table.length)return fallback()
+      if(!table[n-1])continue
+      candidate[0]=3*(table[n-1]-1)
+    }
+    for(const k of table?candidate:cells[gx(x)+gz(z)*grid]){
       const a=idx[k]*stride,b=idx[k+1]*stride,c=idx[k+2]*stride
       const dx=x-v[a],dz=z-v[a+2],bx=v[b]-v[a],bz=v[b+2]-v[a+2],cx=v[c]-v[a],cz=v[c+2]-v[a+2]
       const det=bx*cz-bz*cx
@@ -304,8 +342,11 @@ export function roofContacts(count=512){
       normal=unit([blend(3),blend(4),blend(5)])
       if(normal[1]<0)normal=normal.map(a=>-a)
     }
+    if(table&&best===-1)return fallback()
     if(best>.25&&normal[1]>.31)hits.push({position:[x,best,z],normal})
+    if(table&&hits.length===count&&n!==table.length)return fallback()
   }
+  if(table&&hits.length!==count)return fallback()
   if(count===512){
     rainHits=hits
     if(geometry.uploaded)geometry.vertices=null

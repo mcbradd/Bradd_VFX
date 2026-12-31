@@ -379,7 +379,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=82812923537636441445')
+    const {createStage,warmDriver}=await import('./stage.js?v=8281292353763644144552')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
