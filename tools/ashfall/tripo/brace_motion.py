@@ -1,4 +1,4 @@
-"""Compare the bracing glove with First_Three_Seconds at 1280x704, 24 fps.
+"""Compare the bracing glove and helmet with First_Three_Seconds at 1280x704, 24 fps.
 
 Supply folders of numbered PNGs, 000.png through 026.png. This measures
 screen displacement from each first frame, independently of contact in 3D.
@@ -22,7 +22,7 @@ def track(folder, x, y):
     mask[y-36:y+37, x-42:x+43] = 255
     pts = cv.goodFeaturesToTrack(prev, 50, .01, 4, mask=mask)
     if pts is None:
-        raise ValueError('No bracing glove features')
+        raise ValueError('No trackable features')
     positions = [pts.copy()]
     valid = np.ones(len(pts), dtype=bool)
     for i in range(1, 27):
@@ -34,7 +34,7 @@ def track(folder, x, y):
         positions.append(q)
         pts, prev = q, cur
     if valid.sum() < 8:
-        raise ValueError(f'Only {valid.sum()} consistent tracks. Inspect glove crop.')
+        raise ValueError(f'Only {valid.sum()} consistent tracks. Inspect tracking crop.')
     path = np.array(positions)[:,valid,0]
     return np.median(path - path[0], axis=1)
 
@@ -44,6 +44,7 @@ if __name__ == '__main__':
     parser.add_argument('clip', type=Path)
     parser.add_argument('capture', type=Path)
     parser.add_argument('--center', type=int, nargs=2, default=(316,415))
+    parser.add_argument('--helmet-center', type=int, nargs=2, default=(729,177))
     args = parser.parse_args()
     ref = track(args.clip, 304, 420)
     test = track(args.capture, *args.center)
@@ -53,3 +54,12 @@ if __name__ == '__main__':
     print('Mean displacement error in pixels', round(float(error),2))
     if test[-1,0] >= 0 or np.ptp(test[:,1]) > 25 or error > 28:
         raise SystemExit('Check bracing hand travel through seating')
+
+    # The ear fitting is a rigid landmark. The visor reflection can move
+    # independently as the pane seats and is unsuitable for tracking.
+    ear = track(args.clip, 727, 168)
+    rendered = track(args.capture, *args.helmet_center)
+    travel = np.linalg.norm(rendered - ear, axis=1)
+    print('Helmet mean displacement error in pixels', round(float(travel.mean()),2))
+    if travel.mean() > 10 or rendered[20,0] >= 0 or rendered[-1,0] <= rendered[20,0]:
+        raise SystemExit('Check helmet approach and recovery through seating')

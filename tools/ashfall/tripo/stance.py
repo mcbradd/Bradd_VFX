@@ -53,7 +53,9 @@ def evaluate(path):
         for label,lo,hi in [('Follow',332,348),('Settle',352,360)]:
             path=offset[lo:hi+1]
             metrics[side+label]=float(np.linalg.norm(np.diff(path,axis=0),axis=1).sum())
-        metrics[side+'Elbow']=bend_stats(angle(elbow-upper,hand-elbow))
+        armFlex=angle(elbow-upper,hand-elbow)
+        metrics[side+'Elbow']=bend_stats(armFlex)
+        metrics[side+'PressFlexion']=armFlex[[0,12,20,26]].tolist()
         metrics[side+'Knee']=bend_stats(flex)
         # Include planted samples around each swing so an abrupt
         # transition to a stationary contact cannot hide at a cut.
@@ -115,6 +117,10 @@ if __name__=='__main__':
     assert not report['unsupported_intervals']
     assert report['VisorReverseDeg']<.1 and report['ChestReverseDeg']<.5
     assert 54<=report['VisorCross40']<=63 and 80<=report['ChestCross40']<=93
+    # Keep a bend in reserve while lifting, absorb the load and let
+    # the arm begin to straighten as the pane reaches the seal.
+    start,mid,press,seat=report['LeftPressFlexion']
+    assert 38 < start < mid < 70 and start+10 < press < 72 and 40 < seat < press
     # The high hand drops first as the lower glove braces the rail.
     assert report['RightDropAt42']-report['LeftDropAt42']>140
     # Catch a late brace release or a sharp correction after the rail.

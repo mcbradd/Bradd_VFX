@@ -358,7 +358,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     link.textContent='Inspect the suit in 3D'
     link.style.textDecoration='underline'
     const film=document.createElement('a')
-    film.href='./ashfall/ashfall.mp4?v=64552'
+    film.href='./ashfall/ashfall.mp4?v=64553'
     film.download='Ashfall.mp4'
     film.textContent='Download film'
     film.style.textDecoration='underline'
@@ -384,7 +384,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364552')
+    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364553')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

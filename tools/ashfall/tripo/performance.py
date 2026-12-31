@@ -284,13 +284,16 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         crown=wave(150,165,167,179)
         put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle-.3*turnBack)@turn(Z,1.5*spineBank),point('Hips','Spine'))
         put('Spine1',rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,7*spineBank)@turn(X,-4*crown),point('Spine','Spine1'))
-        chest=rot('chest')@turn(X,-2.2*gasp+.14*breath)
-        chest=turn(U,-2.6*pressure+6*carry)@chest@turn(Y,24.8*follow)@turn(X,2.1*recoil-6.1*load-7.2*wave(155,166,169,177))@turn(Z,-2.1*load)
+        # Lead with the near shoulder and lean into the pane, then
+        # release the bank as the load transfers to the latch.
+        chest=turn(Y,-9*(1-ramp(frame,14,33)))@rot('chest')@turn(X,-2.2*gasp+.14*breath)
+        chest=turn(U,-2.6*pressure+3*carry-4.6*wave(1,13,17,28))@chest@turn(Y,24.8*follow)@turn(X,2.1*recoil-6.1*load-7.2*wave(155,166,169,177))@turn(Z,-2.1*load)
         # Let the raised shoulder carry part of the overhead arc.
         # Bank about chest forward. The waist follows one frame later.
         sky=wave(116,136,162,174)
         chest=turn(Y,-turnBack)@chest@turn(Z,15*sky)@turn(X,4*slump-10*crown)
-        put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*(11*hold-19*pressure+52*carry)+X*12*lean)
+        reach=11*hold-19*pressure+14*carry-14*(1-ramp(frame,14,32))
+        put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*reach+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
         # Follow the deflection down to the pad. Pick the torn seal
@@ -308,7 +311,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             intent=spin(intent,aimed,track*.40)
         # Raise the visor to inspect the upper seal, then ease back into
         # the turn. Neck and breathing hose follow this same head target.
-        inspect=9*(1-ramp(frame,31,51))+16*wave(35,59,66,104)
+        inspect=12*(1-ramp(frame,29,51))+5*wave(3,14,25,40)+16*wave(35,59,66,104)
         intent=intent@turn(X,-inspect)
         head=spin(chest,intent,.90)
         # Look up from the sealing rail and turn in one continuous arc.
@@ -395,7 +398,9 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             head=chest@Rotation.from_euler('YXZ',[yaw,pitch,roll],degrees=True).as_matrix()
         neck=spin(chest,head,.55-.17*acquire)
         put('Neck',neck,point('Spine2','Neck'))
-        put('Head',head,point('Neck','Head')+neck@np.array([0.,-6.,-7*hold]))
+        # Uncompress the collar while the visor follows the upper seal.
+        collar=-6.-13*carry+9*pressure
+        put('Head',head,point('Neck','Head')+neck@np.array([0.,collar,-7*hold]))
         out[idx('HeadTop_End')]=move('Head')
         # A bending centreline through the existing ribbed tube. Each
         # station has its own rigid transform. Match both end tangents.
@@ -489,7 +494,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 elbow=base+turn(bendAxis,38*wave(34,47,49,62))@(elbow-base)
             # Open the rail elbow around the fixed shoulder-to-wrist axis.
             else:
-                elbow=base+turn(unit(wrist-base),8*(1-ramp(frame,33,48)))@(elbow-base)
+                elbow=base+turn(unit(wrist-base),8*(1-ramp(frame,33,48))+8*wave(-12,17,24,36))@(elbow-base)
             upper=rot(prefix+'upper')@align(u,-Y)
             upper=align(upper@u,elbow-base)@upper
             low=rot(prefix+'guard')@align(v,-Y)

@@ -39,7 +39,7 @@ The maximum single right knee bend step increased from 3.39 to 3.42 degrees. Pea
 
 ## Window lift and bracing elbow
 
-Compare frames 0, 10, 18, 23, 26 and 36 with 086b443 in the film camera and around the jamb. The near hand grips 55 mm lower on the rail. The high hand still presses the glass. The approach starts 215 mm down and 125 mm out at 5.5 degrees. Leave the seat and two latch timings unchanged. Rotate the near elbow around the shoulder-to-wrist axis by eight degrees and ease that correction out on frames 33–48. Rebuild the wind field after changing either arm.
+Compare frames 0, 10, 18, 23, 26 and 36 with 086b443 in the film camera and around the jamb. The near hand grips 55 mm lower on the rail. The high hand still presses the glass. The approach starts 215 mm down and 125 mm out at 5.5 degrees. Leave the seat and two latch timings unchanged. Rotate the near elbow around the shoulder-to-wrist axis by eight degrees, with another eight degrees at peak load. Ease the extra rotation out by frame 36 and the original rotation out by 48. Rebuild the wind field after changing either arm.
 
 Use the installation clip for frames 0–71. The old 335 mm lift rolled the lower wrist up through the shot even as the camera followed the helmet. Keep both hands in the moving pane frame, beginning closer to the opening. Interpolate the following offsets with the clamped cubic in performance.py. In fittings.js divide the first two channels by 1,000 and use the spline derivatives at 10 and 20 for the interior tangents. Verify fractional exposures with check_seating.py.
 
@@ -52,7 +52,7 @@ Use the installation clip for frames 0–71. The old 335 mm lift rolled the lowe
 
 Compared with 83e9356 the peak third differences of wrist position during frames 0–26 dropped from 0.671 to 0.282 on the left and from 0.669 to 0.284 on the right, in mm per frame cubed. These measurements describe motion smoothness. Review the spacing of the gloves and the amount of frame visible separately.
 
-Run check_seating.py, validate.py and stance.py as below. The lift now has its own cuff and glove checks for frames 0–32. The smallest sampled left cuff distance during that interval increased from 1.09 to 12.84 mm. These are vertex samples, so inspect for surface intersections in orbit too. Peak left elbow flexion change per exposure fell from 7.69 to 4.96 degrees. Maximum measured pad slip was below 0.001 mm and both planted feet had zero measured displacement. In 592 browser shader samples the maximum difference from the IK pane transform was below 0.001 mm.
+Run check_seating.py, validate.py and stance.py as below. The lift now has its own cuff and glove checks for frames 0–32. The smallest sampled left cuff distance during that interval increased from 1.09 to 13.93 mm. These are vertex samples, so inspect for surface intersections in orbit too. Peak left elbow flexion change per exposure fell from 7.69 to 4.96 degrees. Maximum measured pad slip was below 0.001 mm and both planted feet had zero measured displacement. In 592 browser shader samples the maximum difference from the IK pane transform was below 0.001 mm.
 
 The first 72 frames against First Three Seconds measured 12.153% full-scale RGB error versus 12.126% before. Full-film RGB error against Ashfall Source was 9.568% versus 9.560%. This revision prioritizes the lower grip and smoother bend. Both reference comparisons remain above the fidelity target.
 
@@ -361,7 +361,7 @@ Run the Tripo validator against the supplied low-poly file. It now measures flex
 |---|---:|---:|
 | Left knee | 20.01–82.26 | 3.96° |
 | Right knee | 23.81–81.84 | 3.42° |
-| Left elbow | 18.69–78.25 | 4.96° |
+| Left elbow | 21.85–78.25 | 4.96° |
 | Right elbow | 20.98–99.03 | 6.02° |
 | Head relative to upper chest | up to 86.87 | 9.37° |
 
@@ -378,3 +378,17 @@ The free swing accelerates after the initial peel. A second smoothing pass on th
 Run `python tools/ashfall/tripo/brace_motion.py <installation-frames> <capture>` on 1280 × 704 frames at 24 fps. Use the first 27 frames from First_Three_Seconds.mp4 and the corresponding native renders. The tracker follows an initial glove patch in each shot and discards features that fail forward and backward tracking. Check the selected crop when changing the lens or staging. The measure excludes the initial position offset and cannot establish fingertip contact.
 
 Against 83e9356 (use `--center 322 504` for that take) the vertical span dropped from 126.18 to 16.83 pixels. The clip spans 10.58 pixels. Mean displacement error fell from 81.72 to 20.74 pixels. The hand still moves about 21 pixels less to the left than in the clip. Keep the separate full-frame and silhouette comparisons in the review.
+
+
+### Shoulder and helmet during installation
+
+The left elbow now bends while the worker takes the weight and starts to extend as the seal takes over. Check the four flexion samples in stance.py. The camera and fixed pane targets are unchanged from e2dae9c.
+
+| Frame | Previous left elbow | Revised left elbow |
+|---|---:|---:|
+| 0 | 18.69° | 46.48° |
+| 12 | 23.47° | 58.69° |
+| 20 | 44.54° | 61.12° |
+| 26 | 49.05° | 53.22° |
+
+The shoulder leads the press. The collar extends as the visor rises to the upper seal. Run brace_motion.py as above to track the rigid ear fitting on the same 27 exposures. On e2dae9c use --helmet-center 764 163. The revised starting centre is 729 177. Motion error relative to each starting point fell from 17.83 to 6.37 pixels. The bracing patch error moved from 20.74 to 21.04 pixels. These are feature tracks at native resolution, so recheck both crops after any framing change. Confirm the air hose, upper cuff and visor clearances in a side orbit before approving a new pose.
