@@ -1,5 +1,5 @@
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
-import {createHabitat,habitatSpace,weathering} from './habitat.js?v=64513'
+import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=64514'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
 // The stored cross sections use sixteenths of a drafting unit in X/Y
@@ -86,7 +86,7 @@ void main(){
  if(((part==1||part==6)&&since>=0.)||((part==2||part==5)&&since<0.))gl_Position=vec4(2.,2.,2.,1.);
 }
 `
-const fragment=inputs+weathering+`
+const fragment=inputs+weathering+powder+`
 uniform float since;
 uniform sampler2D fractureMap;
 uniform vec3 handContact[13];
@@ -976,6 +976,52 @@ void main(){
    rgb*=1.-.46*inner;
  }
  if(part!=1&&part!=2&&part!=5)rgb*=vec3(.73,.77,.84);
+ if(mode==0&&part!=4&&part!=5&&part!=6&&recess<=85.){
+   // The raised bead traps powder along the lower corner of the
+   // pane. The edge thickens where the jamb arrests lateral flow.
+   vec3 local=vec3(uv.x*.00385,-uv.y*.00243,-recess*.001);
+   float lee=1.-smoothstep(133.,212.,uv.x);
+   float sill=620.-.16*(uv.x-133.)-uv.y;
+   float crest=grain(local*vec3(17.,2.,.1));
+   float trapped=exp(-max(0.,sill)*(.109-.05*lee)/(.55+.79*crest));
+   float pocket=exp(-abs(uv.x-135.)*.15);
+   float bottom=smoothstep(507.,592.,uv.y);
+   float lip=bottom*trapped*(.64+.38*lee);
+   float shelter=.12*pocket+.29*pocket*bottom;
+   float wedge=1.-smoothstep(0.,8.,uv.x-133.);
+   shelter+=.24*wedge*bottom;
+   float ledge=smoothstep(.21,.83,-n.y);
+   float load=0.;
+   if(part==1||part==2){
+     float seat=1.-smoothstep(39.,46.,recess);
+     load=seat*max(lip,shelter);
+     // Impact clears the exposed sheet. A thin toe survives behind
+     // the bead where the pressure wave cannot reach it.
+     load*=1.-smoothstep(0.,9.,since)*(.94-.53*trapped);
+   }else{
+     float seam=exp(-abs(sill+6.)*.24)*smoothstep(112.,136.,uv.x)
+                *(1.-smoothstep(232.,250.,uv.x));
+     load=max(ledge*(.51+.18*lee),.67*seam);
+     load+=.17*pocket*bottom;
+     // Small crescents form behind the pressure screws on the
+     // near rail. Their centres are spaced 119 drafting units apart.
+     if(uv.x<138.&&uv.y>167.&&uv.y<665.){
+       vec2 offset=vec2(uv.x-125.,mod(uv.y-295.+59.5,119.)-59.5);
+       float side=exp(-abs(offset.x+4.)*.25);
+       float cap=exp(-abs(offset.y+4.)*.33);
+       load+=.64*side*cap+.28*exp(-abs(length(offset)-5.6)*.68)
+                      *(1.-smoothstep(-2.,4.,offset.y));
+     }
+   }
+   float deposit=drift(local,load,footprint*.003,1.-.84*trapped);
+   float low=1.-smoothstep(0.,8.,abs(sill));
+   float shade=1.-.23*low;
+   float ridge=exp(-abs(load-.5)*3.);
+   vec3 dust=vec3(.53,.515,.48)*(.41+.54*sky+.35*sun);
+   dust+=vec3(.12,.068,.032)*sun;
+   dust*=shade+.25*ridge;
+   rgb=mix(rgb,dust*(.78+.36*stain+.22*grit),deposit*.91);
+ }
  if(frame<30.){
    vec3 point=world-anchor;
    float brace=cover(point,handContact[0],handContact[1],.061);

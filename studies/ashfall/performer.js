@@ -151,6 +151,7 @@ void main(){
  color=clamp((color-.32)*1.24+.30,0.,1.);
  color*=dirt*(.98+.09*(wear.b-.5)*textile);
  color=mix(color,vec3(.02,.026,.042),visor);
+ float coat=0.;
  if(studio<.5){
    // Tighten the specular lobe on hard surfaces and filter glints from
    // partially resolved bevels as the operator moves away from the hatch.
@@ -165,9 +166,25 @@ void main(){
    color.r+=.132*smoothstep(.13,.3,color.r-color.g)*(1.-visor);
    // Silicate dust catches on upper ledges. Keep the grain fixed to
    // the bind surface, including as the shoulders and wrists turn.
-   float exposed=smoothstep(.14,.82,-n.y-.24*n.x);
-   float capture=smoothstep(.29,.77,wear.g*.57+wear.b*.4+.39*(1.-ao));
-   float coat=exposed*capture*(1.-visor)*(.25+.17*smoothstep(120.,283.,frame));
+   float lee=clamp(.5-.45*n.x-.21*n.z,0.,1.);
+   float up=smoothstep(.17,.87,-n.y);
+   float groove=1.-smoothstep(.37,.91,ao);
+   float depth=.38*up+.31*groove+.26*lee+.11*textile;
+   // The plate rim and the seat of the piping trap a narrow line
+   // of powder as the suit turns through the wind.
+   float seam=smoothstep(.20,.55,ao)*(1.-smoothstep(.64,.88,ao));
+   depth+=.12*seam+.09*up*(1.-textile);
+   // The fine edge sheds on the rapid pullback. Deposits in the
+   // folds survive the gust and refill from the subsequent fall.
+   float gust=exp(-.09*abs(frame-77.))+.7*exp(-.13*abs(frame-181.));
+   float settled=.10*smoothstep(99.,300.,frame);
+   vec2 surfaceUV=vec2(rest.x+.518*rest.z,rest.y+.62*rest.z);
+   vec3 grains=texture(detail,fract(1.43*surfaceUV)).rgb;
+   float grain=.65*(grains.r-.5)+.63*(wear.b-.5)+.34*(wear.r-.5);
+   float flake=smoothstep(.63,.84,grains.b);
+   grain+=.31*flake;
+   depth+=grain+settled-.17*gust*(1.-groove);
+   coat=smoothstep(.48,.71,depth)*(1.-visor)*max(up,max(.55*groove,.52*lee));
    rough=mix(rough,.87,coat);
    metal*=1.-coat;
    color=mix(color,vec3(.49,.444,.402)*(.74+.47*wear.r),coat);
@@ -405,6 +422,11 @@ void main(){
    float raised=smoothstep(1.39,1.60,-local.y);
    c+=vec3(.59,.343,.138)*raised*falloff*ao*pow(gleam,4.);
    c+=vec3(.055,.043,.035)*falloff*ao*plate*gleam;
+   // Powder scatters skylight in the dark recesses between plates.
+   vec3 silicate=vec3(.59,.555,.51)*(.46+.42*skyFill+.32*shade);
+   silicate+=vec3(.13,.08,.05)*max(0.,dot(n,normalize(key)));
+   silicate*=.56+.44*smoothstep(.055,.29,c.r);
+   c=mix(c,silicate*(.77+.4*wear.r),coat*.82);
    c/=1.+.13*max(vec3(0.),c-.53);
  }
  if(visor>.001){

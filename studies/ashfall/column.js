@@ -236,7 +236,8 @@ export function createColumn(api,field){
    gl.uniform3fv(loc[1],core)
    gl.disable(gl.CULL_FACE)
    gl.enable(gl.BLEND)
-   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+   // Surface alpha tracks how much distant background remains behind the column.
+   gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA)
    gl.depthMask(false)
    if(f<206){
      const arc=[]

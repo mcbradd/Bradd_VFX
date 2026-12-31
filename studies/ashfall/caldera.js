@@ -46,8 +46,28 @@ void main(){
   float twin=max(2.78-.45*abs(xz.x+4.86),2.88-.44*abs(xz.x+2.52));
   float back=twin-.56*abs(xz.y-27.+.6*xz.x);
   float scree=ridge(vec3(xz*vec2(6.6,1.8),6.));
-  float relief=max(max(spur,shoulder),back)+.19*rough+.154*scree;
+  // Subsidence left two offset rims in the west. Their surviving
+  // buttresses drain radially into the older ravine between them.
+  vec2 basin=xz-vec2(-5.8,20.6);
+  float radiusOld=length(basin);
+  vec2 radial=basin/max(.01,radiusOld);
+  float gully=n(vec3(radial*12.,radiusOld*.24));
+  float strata=radiusOld+.44*rough+.86*gully;
+  float scarp=1.-smoothstep(.14,1.58,abs(strata-5.05));
+  float inner=1.-smoothstep(.04,1.02,abs(strata-3.08));
+  float crown=1.18+.49*smoothstep(.16,.81,radial.y)-.91*smoothstep(.45,.92,radial.x);
+  float cut=smoothstep(.64,.94,radial.x)*smoothstep(-.42,.12,radial.y);
+  float rim=1.54+scarp*crown+inner*(.99-.57*cut);
+  float spire=4.49-.78*abs(xz.x+5.84)-.91*abs(xz.y-24.3+.31*xz.x);
+  float plug=3.37-1.25*abs(xz.x+3.75)-.79*abs(xz.y-19.55);
+  float relief=max(max(spur,shoulder),back);
+  relief=max(relief-.46*inner,max(max(plug,spire),rim));
+  relief+=.35*rough+.107*scree+.55*gully;
+  relief-=.42*cut*(1.-smoothstep(4.6,7.1,radiusOld));
   y=mix(y,min(y*.44+.61,-relief),west);
+  // A thick, truncated lava bench encircles the far basin.
+  float bench=radius+1.56*rough+.79*n(vec3(dir*5.,8.));
+  y-=.47*smoothstep(15.3,17.,bench)*(1.-smoothstep(18.,23.,bench))*(1.-west);
   p=vec3(xz.x,y,xz.y);
  }else{
   float d=.004+4.88*t*t;
@@ -96,6 +116,32 @@ void main(){
   height-=outer*.12*smoothstep(.54,.95,-dir.x);
   height+=(.13-.161*crest)*bank*smoothstep(.37,.91,dir.x)*smoothstep(.15,.69,dir.y);
   height-=.046*lip*wall*(1.-smoothstep(.16,.56,abs(dir.x)));
+  // A breached parasitic crater sits inside the old summit apron.
+  // Keep the westSpill lip and the west fissure on their original bed.
+  float apron=smoothstep(1.09,1.64,d)*(1.-smoothstep(3.28,4.44,d));
+  float pocket=length(offset+vec2(2.615,.56));
+  float flank=apron*smoothstep(.24,.91,pocket);
+  vec2 bend=dir+vec2(.034*sin(d*2.17),.061*cos(d*1.51));
+  float course=n(vec3(bend*7.,d*.31));
+  float ravine=n(vec3(bend*21.,d*.74));
+  float spur=1.-smoothstep(.04,.29,abs(course+.57*ravine+.23*flute));
+  float shelf=d+.24*ash+.29*course+.23*dir.x;
+  float cliff=smoothstep(1.67,1.9,shelf)*(1.-smoothstep(1.93,2.37,shelf));
+  float oldMouth=length(offset-vec2(-1.48,-.98))+.14*ash;
+  float broken=1.-smoothstep(.07,.32,abs(oldMouth-.56));
+  float outlet=smoothstep(-.57,.05,offset.y+.77);
+  float crater=broken*(1.-outlet)-.75*(1.-smoothstep(.24,.5,oldMouth));
+  float streamSide=dir.x+.16*dir.y*dir.y;
+  float terraces=1.-smoothstep(.06,.19,abs(streamSide));
+  float breach=1.-smoothstep(.04,.17,abs(dir.x-.33));
+  float westSpill=1.-smoothstep(.02,.15,abs(dir.x+.79));
+  float runnels=max(max(terraces,breach),westSpill)*(1.-smoothstep(-.33,.02,dir.y));
+  float relief=.19*spur-.04-.11*course-.11*ravine-.07*cliff-.19*crater;
+  height+=flank*mix(relief,.02*course,runnels);
+  // Remnants of a tilted stack of cooled flows stand above the rim.
+  float crownBreak=1.-smoothstep(.035,.27,length(dir-vec2(-.68,.73)));
+  float tooth=1.-smoothstep(.015,.19,length(dir-vec2(.77,.64)));
+  height-=lip*wall*(.24*crownBreak+.17*tooth)*(.97-.44*collapse);
   p=vec3(offset.x+5.845,height,offset.y+10.6);
   seam=1.-smoothstep(.4,1.14,d);
  }
@@ -283,7 +329,16 @@ void main(){
     float ridges=fbm(vec3(unitDir*14.,r*2.8));
     float relief=smoothstep(.23,.86,grain*.41+chips*.38+ridges*.36);
     float flutes=fbm(vec3(unitDir*38.,r*1.9)+vec3(bend*.54));
+    // Dark stream beds separate the raised, older basalt lobes.
+    float meander=angle+.086*sin(r*1.86)+.12*bend;
+    float bed=n(vec3(meander*9.,r*.71,4.));
+    float lobeEdge=bed+.36*(flutes-.5)+.13*ripples;
+    float scarp=smoothstep(.39,.49,lobeEdge);
+    float ashLine=smoothstep(.63,.86,flutes+.35*(grain-.5));
+    float bankRock=smoothstep(1.07,1.69,r)*(1.-smoothstep(.11,.52,flowHeat));
     c*=.41+relief*.47+.53*flutes;
+    c*=1.-bankRock*(.57-.46*scarp);
+    c+=bankRock*vec3(.093,.055,.031)*(.24+.76*key)*scarp*(.33+ashLine);
     c+=vec3(.098,.055,.038)*relief*key;
     c+=vec3(.095,.043,.027)*(.5+.4*chips);
     float crustLight=smoothstep(.44,.81,flutes*.62+ridges*.32+grain*.27);
@@ -391,7 +446,12 @@ void main(){
     vec2 dir=normalize(p.xz);
     float west=smoothstep(.88,.95,dir.y)*(1.-smoothstep(-.07,.06,dir.x));
     float bank=smoothstep(16.,27.,p.z);
-    float glint=smoothstep(.54,.76,chips+.2*grain)*key*key;
+    vec2 old=p.xz-vec2(-5.8,20.6);
+    float distanceOld=length(old);
+    float furrow=n(vec3(old*12./max(.01,distanceOld),distanceOld*.24));
+    float cliff=smoothstep(.38,.61,furrow+.19*(grain-.5));
+    float face=abs(dot(normal,normalize(vec3(.8,-.15,.58))));
+    float glint=smoothstep(.45,.77,chips+.18*grain+.19*cliff)*face*face;
     vec3 rock=vec3(.128,.078,.055)*(.78+.32*chips+.17*key);
     rock+=vec3(.168,.076,.032)*glint+vec3(.08,.069,.055)*smoothstep(1.35,3.45,-p.y);
     rock=mix(rock,vec3(.447,.269,.184),.795*bank);
@@ -411,6 +471,7 @@ void main(){
     float valleySun=clearing*(.21+.79*bed)*(.43+.63*chips);
     float lip=exp(-.73*abs(p.y+2.4))*(.76+.53*key);
     rock+=vec3(.35,.179,.087)*valleySun*(.59+lip)*0.84;
+    rock*=.57+.22*cliff+.2*face;
     c=mix(c,rock,west);
   }
   if(mode==2)c*=min(1.,.04+hot*1.34);

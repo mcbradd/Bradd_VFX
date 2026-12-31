@@ -4,6 +4,14 @@ The ground uses the actor's floor as its origin. It covers a radius of 22 m with
 
 A fixed seed places clinker fragments around the site. The fragments shrink within the boot clearance zone and near the lens to avoid cutting through soles or blocking low viewpoints. Directional shading and contact darkening follow both boot positions. The foundation consists of two stepped solids beneath the lab footprint, aligned with the hatch's right and forward axes.
 
+## Stacked flows and sheltered ash
+
+The tilted layers visible at the outside of the bend at frame 106 come from successive eruptions. At startup, [ground.js](../studies/ashfall/ground.js) builds 46 overlapping lobes in a 19.2 m square around the landing. Each has its own bearing, width, curved nose and inflated lip. Five older drainage cuts cross these layers. The current hot channels then incise both banks. Small folds follow the curved fronts. On the cut faces, displaced bands, dark joints, discontinuous highlights and scorched seams expose the older rock.
+
+The field has 768 × 768 samples at 25 mm intervals. Its channels carry displacement in 1/128 m increments, the folded crust, shelter and local shadow. Only displacement moves the mesh. The other channels guide surface shading. The denser half of the radial grid faces the river. The opposite side retains the earlier impact apron spacing near the lab so the baked shard contacts still match. Bank rocks interpolate the three supporting mesh vertices, preventing them from hanging above a narrow cut.
+
+The prevailing horizontal wind in [bake.py](../tools/ashfall/ash/bake.py) points toward negative X and negative Z. The terrain samples uphill in the opposite direction at four distances. Each sizeable rock also leaves a tapered wake that narrows away from its base. The strongest shelter at each sample controls a powder drift of up to about 36 mm before quantization and contact masking. Powder also catches on upper rock faces and along the foundation. The exposed edge varies with the shot clock and wind control while the protected core stays in place. Hot channels reject deposits. This is an authored accumulation and scour effect. It does not track the mass of individual falling grains.
+
 ## One landscape for the shot and orbit
 
 The tracked camera, free camera and diagnostic views draw one continuous set. The horizon is an angular ridge mesh inside a spherical procedural sky. A separate radial mesh carries the broken rim and runnels of the volcano. A sundown layer catches light through the moving ash. Ray integration through the vent volumes supplies the near smoke. A rising column rolls around smaller lobes before joining the high cloud. The shorter summit release swells and cools independently. The viewport receives no movie frames or captured backgrounds.
@@ -66,4 +74,4 @@ The held-out frame numbers were 6, 13, 19, 34, 51, 60, 73, 86, 98, 111, 124, 138
 
 ## Checks
 
-The latest WebGL check covered 361 tracked frames and five additional viewpoints at each of eight frames. The camera center sweep sampled 3,317,229 positions across all 361 frames. Minimum clearances measured 0.073 m to terrain, 0.148 m to the lab proxy and 0.191 m to the pressure ridge bounds. It excludes small dressing, loose clinker and the corners of the near clip plane. The boot shadows approximate foot contact. See [the WIP measurements](ashfall-take.md#evidence-and-open-issues) for timings and remaining visual errors.
+A local WebGL terrain check sampled frames 8, 52, 106, 157, 181, 203, 245 and 300 at 1280 × 704 in Chrome. Eight additional camera and inspection settings at 106 included a low view, steep views, clay and mesh. Returning to the tracked view at 106 reproduced every pixel. The camera center sweep sampled 3,317,229 positions across all 361 frames. Minimum clearances measured 0.072 m to terrain, 0.148 m to the lab proxy and 0.266 m to the pressure ridge bounds. It excludes small dressing, loose clinker and the corners of the near clip plane. The boot shadows approximate foot contact. See [the WIP measurements](ashfall-take.md#evidence-and-open-issues) for timings and remaining visual errors.

@@ -16,8 +16,8 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 
-FRAMES = (8, 44, 126, 171, 176, 181, 187, 203, 213, 331)
-JUMPS = (331, 213, 181, 8, 187, 176, 44, 203, 171, 126)
+FRAMES = (8, 44, 65, 71, 126, 171, 176, 181, 187, 203, 213, 261, 267, 331)
+JUMPS = (331, 213, 65, 181, 8, 187, 267, 176, 44, 203, 261, 171, 71, 126)
 SETUP = """async version => {
   const {createStage} = await import('./stage.js?v=' + version)
   const canvas = document.createElement('canvas')
@@ -54,7 +54,11 @@ def control_air(route, control):
     if count != 1:
         raise RuntimeError("Check air.js: expected one particle draw")
     if control == "clear":
-        integral = r"pixel\s*=\s*vec4\(\s*1\.0?\s*-\s*tr\s*,\s*light\s*,\s*(z\s*/\s*\(\s*z\s*\+\s*4\.0?\s*\))\s*,\s*heat\s*\)"
+        # Include the geometry of the intracloud leaders in the control.
+        if source.count("   lightning(s)")!=1:
+            raise RuntimeError("Check the storm leader pass")
+        source=source.replace("   lightning(s)", "")
+        integral = r"pixel\s*=\s*vec4\(\s*1\.0?\s*-\s*tr\s*,\s*light\s*,\s*(z\s*/\s*\(\s*z\s*\+\s*4\.0?\s*\))\s*,\s*ion\s*\)"
         source, count = re.subn(integral, r"pixel=vec4(0.,0.,\1,0.)", source)
         if count != 1:
             raise RuntimeError("Check air.js: expected one optical integral output")

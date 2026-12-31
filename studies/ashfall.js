@@ -1,13 +1,13 @@
 import {createMelt} from './ashfall/melt.js?v=64508'
-import {prepareAir} from './ashfall/air.js?v=64513'
+import {prepareAir} from './ashfall/air.js?v=64514'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64512'
 import {runtime} from './ashfall/runtime.js?v=64503'
-import {createPerformer} from './ashfall/performer.js?v=64513'
-import {createValley} from './ashfall/valley.js?v=64513'
-import {createHatch} from './ashfall/hatch.js?v=64513'
+import {createPerformer} from './ashfall/performer.js?v=64514'
+import {createValley} from './ashfall/valley.js?v=64514'
+import {createHatch} from './ashfall/hatch.js?v=64514'
 import {createVent} from './ashfall/vent.js?v=64510'
-import {createMeteor} from './ashfall/meteor.js?v=64511'
+import {createMeteor} from './ashfall/meteor.js?v=64514'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
@@ -50,6 +50,7 @@ export async function createAshfall(gl,field){
    gl.activeTexture(gl.TEXTURE0)
    gl.disable(gl.DEPTH_TEST)
    resolve(s,air)
+   air.flakes(s)
  }
 }
 
@@ -83,16 +84,32 @@ vec3 veil(vec2 uv,vec3 color){
    weight+=w;
  }
  vec3 integral=total/max(.08,weight);
- vec3 scatter=vec3(.088,.065,.056)*integral.x+vec3(.473,.201,.076)*integral.y;
- scatter+=vec3(.69,.236,.046)*integral.z;
- // The scene color has already passed through a display shoulder.
- // Approximate over-range emission through the dust, preserving the
- // bright jet as well as occlusion from opaque ash in front of it.
+ // Ash absorbs the skyline long before the local sill and gloves.
+ // Emission is more penetrating than reflected light, but still fades.
+ // The surface alpha carries the remaining background contribution
+ // under gas and smoke. Do not bury a nearby smoke curl under the
+ // entire optical depth of the sky behind it.
+ float gas=1.-texelFetch(image,ivec2(gl_FragCoord.xy),0).a;
+ integral.xy*=1.-gas*smoothstep(3.,13.,z);
+ vec3 scatter=vec3(.119,.118,.134)*integral.x+vec3(.568,.234,.081)*integral.y;
+ scatter+=vec3(.422,.576,.857)*integral.z;
  float fire=smoothstep(.64,.98,color.r)*smoothstep(.23,.53,color.g);
- float white=smoothstep(.58,.97,color.g);
- float luminous=.89*max(fire,white);
- color+=vec3(.124,.23,.034)*0.84*fire*integral.z*(1.-color);
- return mix(color*(1.-integral.x)+scatter,color,luminous);
+ float white=smoothstep(.59,.97,color.g);
+ float luminous=.94*max(fire,white);
+ float through=1.-integral.x;
+ vec3 bed=color*through+scatter;
+ // Recover the over-range core of the eruption after tone mapping.
+ // A blown-out ember still reads through a much longer path than
+ // an iron-red glow on cooler clinker.
+ float core=smoothstep(.76,.965,color.r);
+ // Suppress the broad sky and retain local scattering around white
+ // hot material. A long sight line through the plume stays dim.
+ core*=1.-.63*smoothstep(18.,32.,z)*(1.-gas)*(1.-smoothstep(.68,.87,color.g));
+ vec3 hot=color*mix(through,1.,.99*core)+scatter*(1.-core);
+ bed=mix(bed,max(bed,hot),luminous);
+ float local=1.-smoothstep(4.,7.,z);
+ bed+=vec3(.038,.113,.029)*fire*local*(1.-bed)*(.74+.32*energy);
+ return bed;
 }
 uniform sampler3D air;
 out vec4 pixel;

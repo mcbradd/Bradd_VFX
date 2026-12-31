@@ -1,4 +1,4 @@
-import {createColumn} from './column.js?v=64510';
+import {createColumn} from './column.js?v=64514';
 import {rind,clastVertex,clastSurface} from './clast.js?v=64511';
 import { flightPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
 
@@ -849,6 +849,7 @@ export async function createMeteor(api) {
     // and angular motion are in stage space, so foreshortening and occlusion
     // follow the same camera as the rest of the take. The impact is a single
     // hard contact and the inspection passes keep their exact geometry.
+    // Preserve gas transmission in surface alpha for the ash resolve.
     const shutter=f>=160 && f<181 && (s.pass===0 || s.pass===3);
     let foreground=volumes;
     if(shutter) {
@@ -865,7 +866,7 @@ export async function createMeteor(api) {
       });
       gl.depthMask(false);
       gl.enable(gl.BLEND);
-      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);
       // Composite the receding gas behind the exposed silhouette before
       // accumulating the shell. A hard centre-depth cut clips the hot rim.
       const toEye=camera.map((v,i)=>v-a[i]);
@@ -883,7 +884,7 @@ export async function createMeteor(api) {
     drawBatch(geometry.slice(1),fleck);
     gl.depthMask(false);
     gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);
     drawBatch(foreground.filter(row=>row[11]!==3),puff);
     drawBatch(volumes.filter(row=>row[11]===3),fleck);
     gl.blendFunc(gl.ONE,gl.ZERO);

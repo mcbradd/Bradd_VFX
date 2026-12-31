@@ -37,12 +37,27 @@ float grain(vec3 p){
                 mix(hash(a+vec3(0,1,1)),hash(a+vec3(1)),b.x),b.y),b.z);
 }
 `
+// A fixed bed of ash with loose grains scoured from its exposed edge.
+// Coordinates are in metres and follow the receiving surface.
+export const powder=`
+float drift(vec3 p,float shelter,float footprint,float gust){
+ float swell=grain(p*vec3(19.,31.,21.));
+ float ripple=grain(p*vec3(74.,103.,91.));
+ float fleck=hash(floor(p*430.));
+ float fine=1.-smoothstep(.001,.006,footprint);
+ float bed=shelter+.42*(swell-.5)+.22*(ripple-.5)+.18*fine*(fleck-.5);
+ bed+=.09*smoothstep(45.,320.,frame);
+ float scour=grain(p*vec3(9.,17.,9.)+vec3(.036*frame,0.,.017*frame));
+ bed-=gust*(.08*wind+.12*scour+.27*exp(-.15*abs(frame-181.)));
+ return smoothstep(.36,.62,bed);
+}
+`
 const fragment=`
 in vec3 position, point, corners;
 in vec2 trim;
 flat in int material;
 out vec4 pixel;
-`+weathering+`
+`+weathering+powder+`
 void main(){
  int mode=view();
  float edge=min(corners.x,min(corners.y,corners.z));
@@ -193,6 +208,18 @@ void main(){
  if(material==1&&saddle&&point.z>0.)c*=.69;
  if(material==13)c*=.83;
  if(material==0&&point.z>0.)c*=.76;
+ // In lab coordinates the prevailing wind runs into the wall and
+ // towards the near jamb. A lip casts a short wake over the tread.
+ if(mode==0&&material!=6&&material!=10&&material!=14){
+   float lee=clamp(.5-.45*n.x-.21*n.z,0.,1.);
+   float top=smoothstep(.22,.85,-n.y);
+   float pocket=1.-smoothstep(.1,.68,point.z+.14);
+   float wake=top*(.31+.24*lee+.19*pocket+.07*ledge);
+   float load=drift(point,wake,footprint,1.-.63*pocket);
+   vec3 powderColor=vec3(.54,.51,.49)*(.37+.53*sky+.43*sun);
+   powderColor+=vec3(.16,.095,.049)*sun;
+   c=mix(c,powderColor*(.78+.37*weather+.22*grit),load*.95);
+ }
  if(mode==1)c=vec3(.41,.39,.36)*(.52+.65*sun+.33*sky+.16*ledge)*ao;
  if(mode==2)c*=material==6||material==10?.69:.073;
  pixel=vec4(c,1.);

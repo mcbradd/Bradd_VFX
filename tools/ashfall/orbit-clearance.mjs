@@ -5,7 +5,7 @@
 import {readFileSync} from 'node:fs'
 import {stageSpace} from '../../studies/ashfall/stage-space.js'
 
-import {channelProfile,crustBlock,pressureRidges} from '../../studies/ashfall/ground.js'
+import {channelProfile,crustBlock,pressureRidges,flowField,side,span,sectors,rings,bearing,radialIndex,cellAt} from '../../studies/ashfall/ground.js'
 
 const poses=JSON.parse(readFileSync(new URL('../../studies/ashfall/pose.json',import.meta.url)))
 if(poses.length!==361)throw Error('Expected 361 measured poses')
@@ -33,7 +33,18 @@ function noise(x,y,z){
   const slice=c=>mix(row(j,c),row(j+1,c),y-j)
   return mix(slice(k),slice(k+1),z-k)/255-.5
 }
-const sectors=320,rings=169
+const relief=flowField()
+function thickness(x,z){
+  // Reproduce textureLod(...,0) with LINEAR sampling and clamp-to-edge.
+  const texel=q=>max(0,min(side-1,(q/span+.5)*side-.5))
+  const u=texel(x),v=texel(z)
+  const i=min(side-2,floor(u)),j=min(side-2,floor(v))
+  function row(k){
+    const a=4*(i+k*side)
+    return mix(relief[a],relief[a+4],u-i)
+  }
+  return mix(row(j),row(j+1),v-j)/128
+}
 function vertex(x,z,r){
   const rock=(scale,w)=>noise(x*scale,z*scale,w)
   const u=.31*(x+1.28)+.951*(z+.94),v=.951*(x+1.28)-.31*(z+.94)
@@ -55,22 +66,23 @@ function vertex(x,z,r){
   const shelf=smooth(.25,1.24,river)
   const cliff=smooth(.1,1.55,river)
   const lip=smooth(.35,.75,river)*(1-smooth(.8,1.85,river))
-  const raised=.33*cliff+.12*lip+.31*crag+.49*rough
+  const raised=.33*cliff+.12*lip+.23*crag+.226*rough
   const wall=raised*(.30+.67*smooth(1.19,3,x))
-    +smooth(1.4,4.6,river)*(.24+.55*crag+.8*rock(.48,1))
-    +smooth(1.55,3.3,x)*smooth(4.,7.6,r)*(.062+.28*rough)
+    +smooth(1.4,4.6,river)*(.24+.39*crag+.56*rock(.48,1))
+    +smooth(1.55,3.3,x)*smooth(4.,7.6,r)*(.062+.16*rough)
     -.21*smooth(1.35,3.15,-x)*smooth(3.6,8.,r)
     -.304*smooth(1.74,3.61,x)*smooth(4.9,7.31,z)
     +smooth(1.48,3.95,x)*smooth(2.94,4.52,z)*(1-smooth(5.43,8,z))
        *(.023+.044*crag+.051*rough+.056*sin(5.7*x+z*1.66))
   const bankWeight=smooth(1.15,2.48,z)*(1-smooth(15,21,r))
   const bankHeight=basin-wall*(1-bed)-.05*shelf
-  return {x,z,r,pad,base,detail,bankWeight,bankHeight}
+  const layer=thickness(x,z)*smooth(.32,.96,river)*max(smooth(.13,1.55,z),smooth(4.8,6.5,r))
+  return {x,z,r,pad,base,detail,bankWeight,bankHeight,layer}
 }
 const ground=Array.from({length:rings+1},(_,j)=>{
-  const r=.005+22*(j/rings)**1.74
+  const r=.005+22*(radialIndex(j)/169)**1.74
   return Array.from({length:sectors},(_,i)=>{
-    const a=i*2*PI/sectors
+    const a=bearing(i)
     return vertex(r*cos(a),r*sin(a),r)
   })
 })
@@ -82,15 +94,12 @@ function altitude(v,s){
     contact=min(contact,min(hypot(v.x-b[0],v.z-b[1]),hypot(v.x-b[2],v.z-b[3]))-.17)
   }
   const foot=smooth(.05,.57,contact)
-  return mix(v.base+v.detail*foot,v.bankHeight,v.bankWeight*foot)
+  return mix(v.base+v.detail*foot,v.bankHeight,v.bankWeight*foot)-v.layer*foot
 }
 function groundY(x,z,s){
   // The radial grid is polygonal. Find the ring using radius normal to
   // the sector chord, then interpolate on the two actual index triangles.
-  const step=2*PI/sectors,angle=(Math.atan2(z,x)+2*PI)%(2*PI)
-  const i=min(sectors-1,floor(angle/step)),j=(i+1)%sectors
-  const r=hypot(x,z)*cos(angle-(i+.5)*step)/cos(step*.5)
-  const k=r<.005?-1:floor(rings*((r-.005)/22)**(1/1.74))
+  const {i,k}=cellAt(x,z),j=(i+1)%sectors
   if(k>=rings)throw Error('Lens beyond the terrain mesh')
   function triangle(a,b,c,fallback){
     const det=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z)
@@ -123,14 +132,14 @@ function ridgeBounds(){
     const [x,z,r,,angle,height,sx,sz]=instances.subarray(i,i+8)
     const v=vertex(x,z,hypot(x,z))
     if(v.bankWeight!==1||v.pad<.57||v.r<2.4)throw Error('Ridge inside variable terrain')
-    const y=v.bankHeight
+    const y=groundY(x,z,{boots:[0,0,0,0]})
     let dx=0,dy=0,dz=0
     for(let k=0;k<positions.length;k+=3){
       const a=positions[k]*sx,b=positions[k+2]*sz
       const u=cos(angle)*a-sin(angle)*b,w=sin(angle)*a+cos(angle)*b
       dx=max(dx,abs(u)*1.26*r+.005)
       dz=max(dz,abs(w)*1.26*r+.005)
-      dy=max(dy,(abs(positions[k+1]*height+.23*u-.14*w+.215)+.18)*r+.005)
+      dy=max(dy,(abs(positions[k+1]*height+.23*u-.14*w+.27)+.18)*r+.005)
     }
     bounds.push([x-dx,x+dx,y-dy,y+dy,z-dz,z+dz])
   }

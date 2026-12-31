@@ -38,6 +38,11 @@ with sync_playwright() as p:
     def lens_depth(route):
         response=route.fetch()
         script=response.text()
+        # Flakes now render after the atmosphere, with their own depth.
+        # Do not let their pigment overwrite millimetres in the probe.
+        if script.count('air.flakes(s)')!=1:
+            raise RuntimeError('Check the Ashfall particle pass before fitting')
+        script=script.replace('air.flakes(s)','')
         marker='pixel=vec4(veil(uv,outColor),1.);'
         if script.count(marker)!=1:
             raise RuntimeError('Check the Ashfall resolve pass before fitting')
@@ -63,7 +68,7 @@ with sync_playwright() as p:
             '''+script[end:]
         else:
             begin=script.index('   air.begin(s,performer)')
-            end=script.index('   resolve(s,air)')+len('   resolve(s,air)')
+            end=script.index('   air.flakes(s)')+len('   air.flakes(s)')
             script=script[:begin]+'   api.begin(s)\n   valley(s)\n   gl.bindVertexArray(null)'+script[end:]
         route.fulfill(response=response,body=script)
     page.route('**/studies/ashfall.js*',river_map)
@@ -187,7 +192,7 @@ with sync_playwright() as p:
             script=script.replace('pixel = vec4(c,coverage);','pixel = vec4(1.);')
         else:
             begin=script.index('   air.begin(s,performer)')
-            end=script.index('   resolve(s,air)')+len('   resolve(s,air)')
+            end=script.index('   air.flakes(s)')+len('   air.flakes(s)')
             script=script[:begin]+'   api.begin(s)\n   meteor(s)\n   gl.bindVertexArray(null)'+script[end:]
         route.fulfill(response=response,body=script)
     page.route('**/studies/ashfall.js*',isolate)

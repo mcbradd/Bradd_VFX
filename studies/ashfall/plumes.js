@@ -1,4 +1,4 @@
-import {flankVent} from './caldera.js?v=64513'
+import {flankVent} from './caldera.js?v=64514'
 import {ventPoint} from './flight-world.js?v=64508'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
@@ -356,7 +356,10 @@ export function createPlumes(api,field){
    gl.bindVertexArray(null)
    gl.depthMask(false)
    gl.enable(gl.BLEND)
-   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+   // Approximate the remaining optical path through suspended ash
+   // for the mid-distance plumes, short of the far horizon.
+   gl.blendColor(0,0,0,.48)
+   gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.CONSTANT_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
    gl.activeTexture(gl.TEXTURE2)
    gl.bindTexture(gl.TEXTURE_3D,field)
    gl.uniform1i(u.field,2)
@@ -380,6 +383,7 @@ export function createPlumes(api,field){
    gl.uniform1f(u.activity,0.53*(pressure+.18*burst))
    gl.drawArrays(gl.TRIANGLES,0,36)
    gl.activeTexture(gl.TEXTURE0)
+   gl.blendColor(0,0,0,0)
    gl.blendFunc(gl.ONE,gl.ZERO)
    gl.disable(gl.BLEND)
    gl.depthMask(true)
