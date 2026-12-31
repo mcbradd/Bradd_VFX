@@ -60,8 +60,12 @@ assert.ok(Math.max(...turns.slice(111))<11,'Abrupt helmet turn')
 assert.ok(errors[127]<38&&errors[140]<30&&errors[150]<25&&errors[166]<24,'Lost shoulder turn')
 const pursuit=errors.slice(127,182)
 const meanOffset=pursuit.reduce((sum,error)=>sum+error,0)/pursuit.length
-assert.ok(meanOffset<23,'Lost sustained tracking across the flight')
+assert.ok(meanOffset<18.5,'Lost sustained tracking across the flight')
 console.log('Mean visor offset in degrees, frames 127–181',meanOffset.toFixed(3))
+// Keep the visor on the incoming rock through the overhead crossing.
+const crossing=Math.max(...errors.slice(164,174))
+assert.ok(crossing<11,'Lost the rock above the helmet')
+console.log('Peak overhead offset in degrees, frames 164–173',crossing.toFixed(3))
 const chest=joint('Spine2')
 for(let f=111;f<=181;f++){
   const turn=angle(forward(matrix(110,chest)),forward(matrix(f,chest)))

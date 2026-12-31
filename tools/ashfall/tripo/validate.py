@@ -112,6 +112,7 @@ def validate(low):
     framed={**gloves,'Helmet':np.array(['Head' in names[i] for i in ids[:,0]])}
     margins={}
     retreat={}
+    tracking={}
     holds={}
     releases={}
     spheres=projectiles()
@@ -134,14 +135,16 @@ def validate(low):
                 gap=frame_margin(p[mask],views[frame])
                 margins[part]=min(margins.get(part,(np.inf,None)),(gap,frame))
                 assert gap>24,(part,frame,gap)
-        # Sample the crossing strides separately from the final slump.
-        if 54<=frame<110:
+        # Check the crossing strides and both sides of the overhead
+        # turn. Keep the two minima separate to localize regressions.
+        if 54<=frame<196:
+            gaps=retreat if frame<110 else tracking
             tree=cKDTree(p[body])
             for part,masks,minimum in [('Glove',gloves,25),('Cuff',cuffs,12)]:
                 for side,mask in masks.items():
                     gap=float(tree.query(p[mask])[0].min())
                     key=side+part
-                    retreat[key]=min(retreat.get(key,(np.inf,None)),(gap,frame))
+                    gaps[key]=min(gaps.get(key,(np.inf,None)),(gap,frame))
                     assert gap>minimum,(key,frame,gap)
         if frame>181:
             tree=cKDTree(p[body])
@@ -222,6 +225,7 @@ def validate(low):
     assert np.percentile(peak,99)<16 and peak.max()<60
     print(json.dumps(dict(sha256=digest,triangles=len(faces),poses=len(stream),
         pad_gap_max_mm=max_gap,pad_slip_mm=slip,sole_displacement_mm=drift,swing_apex_frame_mm=clearance,
+        tracking_clearance_mm_frame=tracking,
         opening_margin_px_frame=margins,retreat_mm_frame=retreat,cuff_body_mm_frame=cuff_gap,glove_body_mm_frame=hanging,projectile_clearance_mm_frame=closest,release_mm=releases,
         withdrawal_mm_frame=withdrawal,
         max_matrix_error=float(err.max()),glove_clearance_mm={k:[min(g),max(g)] for k,g in holds.items()},

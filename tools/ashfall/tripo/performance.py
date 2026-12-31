@@ -265,14 +265,15 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         resignation=ramp(frame,273,306)
         turnBack=11*jamb+8*slump+13*resignation
         spineBank=wave(116,136,159,174)
+        crown=wave(150,165,167,179)
         put('Spine',spin(hip,rot('waist'),.55)@turn(Y,3.8*settle-.3*turnBack)@turn(Z,1.5*spineBank),point('Hips','Spine'))
-        put('Spine1',rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,5*spineBank),point('Spine','Spine1'))
+        put('Spine1',rot('waist')@turn(Y,10.5*settle-.65*turnBack)@turn(Z,7*spineBank)@turn(X,-4*crown),point('Spine','Spine1'))
         chest=rot('chest')@turn(X,-2.2*gasp+.14*breath)
         chest=turn(U,-2.6*pressure+6*carry)@chest@turn(Y,24.8*follow)@turn(X,2.1*recoil-6.1*load-7.2*wave(155,166,169,177))@turn(Z,-2.1*load)
         # Let the raised shoulder carry part of the overhead arc.
         # Bank about chest forward. The waist follows one frame later.
         sky=wave(116,136,162,174)
-        chest=turn(Y,-turnBack)@chest@turn(Z,10*sky)@turn(X,4*slump)
+        chest=turn(Y,-turnBack)@chest@turn(Z,15*sky)@turn(X,4*slump-10*crown)
         put('Spine2',chest,point('Spine1','Spine2')+Y*(breath+5*gasp-5*recoil)+N*(11*hold-19*pressure+52*carry)+X*12*lean)
         # The helmet and the rigid pack lie on opposite ends of the hose.
         # Let the chest absorb the largest share of the turn.
@@ -318,7 +319,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 elev=np.degrees(np.arctan2(y,np.hypot(x,z)))
                 # Transfer the turn into chin lift well before the
                 # object crosses the crown. Unwind onto the impact.
-                sweep=ramp(frame,157,178)
+                sweep=ramp(frame,157.8,176.7)
                 # Bridge the singularity toward the known window side.
                 # Reacquire its actual azimuth once the rock clears the crown.
                 catch=ramp(frame,170,177)
@@ -326,13 +327,13 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
                 # Unwind progressively as elevation takes over. For a
                 # constrained yaw the closest line of sight is the
                 # projection of the target into the yawed sagittal plane.
-                limit=82-5*ramp(frame,141,159)
+                limit=83.25-4.5*ramp(frame,145,160)
                 yaw=(1-sweep)*limit+sweep*exitYaw
-                pitch=61*np.tanh(elev/59)+2.6*load+7.6*wave(149,166,171,179)
+                pitch=61*np.tanh(elev/59)+2.6*load+7.6*wave(149,166,171,179)+4.9*wave(152,164,166,178)
                 along=x*np.sin(np.radians(yaw))+z*np.cos(np.radians(yaw))
                 projected=np.degrees(np.arctan2(y,along))
                 pitch+=wave(117,132,155,165)*.9*(min(projected,47+15*ramp(frame,126,159))-pitch)
-                bank=-13*sky+1.5*load-3*wave(157,166,167,178)
+                bank=-16*sky+1.5*load-3*wave(157,166,167,178)
                 return chest@turn(Y,yaw)@turn(X,-pitch)@turn(Z,bank)
             looking=gaze(pivot+chest@(Y*150))
             for _ in range(2):
@@ -535,7 +536,7 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
             raw=np.array(targets[key])
             if key=='look':
                 raw=np.degrees(np.unwrap(np.radians(raw),axis=0))
-                raw=np.clip(raw,[-82,-64.5,-17],[83,46,17])
+                raw=np.clip(raw,[-83.25,-64.5,-17],[83,46,17])
             smooth=gaussian_filter1d(raw,sigma,axis=0,mode='nearest')
             if key=='look':
                 # Keep the sound cue and the last four frames of pursuit exact.
@@ -708,11 +709,19 @@ console.log(JSON.stringify([panePoint,...Array.from({length:361},(_,i)=>flightPo
         # Clear the belt on the crossing steps. Swing the whole chain
         # about the shoulder so each finger keeps its released pose.
         chain=[arm,fore,sleeve,*glove]
-        for f in range(41,129):
+        for f in range(41,197):
             pose=result[f]
             pivot=transform(pose[arm],joints[arm])
             front=pose[idx('Spine2'),:3,2]
             openOut=ramp(f,40,54)*(1-ramp(f,109,129))
-            arc=turn(front,sign*openOut*(5.7 if sign>0 else 6.0))
+            # The raised shoulder rolls the near elbow into the belt.
+            # Open that arm before the bank peaks. The opposite glove
+            # clears the pouch as the shoulders unwind at the breach.
+            if sign>0:
+                clearance=19*ramp(f,111,132)*(1-ramp(f,158,180))
+                clearance+=5*ramp(f,162,178)*(1-ramp(f,183,196))
+            else:
+                clearance=6*ramp(f,155,174)*(1-ramp(f,182,194))
+            arc=turn(front,sign*(openOut*(5.7 if sign>0 else 6.0)+clearance))
             pose[chain]=matrix(arc,pivot,pivot)@pose[chain]
     return result

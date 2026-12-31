@@ -2,6 +2,14 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Following the projectile overhead
+
+Watch frames 127, 150, 164, 166, 170, 176 and 181 from the film lens and from behind the worker. The upper back lifts under the helmet. The near elbow opens during the bank and the far cuff clears the belt as the shoulders unwind. Keep the planted boots and the acoustic startle.
+
+Run check-gaze.mjs on the decoded master. It compares the helmet forward axis with the direction from an estimated eye point to the simulated rock. Against 3d2d528 the mean offset over 127–181 falls from 21.78 to 17.96 degrees. The maximum over 164–173 falls from 22.52 to 10.19 degrees. The rock starts almost behind the worker and is still 35.7 degrees off axis at 127. The opaque visor hides the eyes. This test measures the helmet and cannot verify eye fixation.
+
+Run stance.py and validate.py before repacking. Peak head rotation per exposure rises from 10.22 to 10.62 degrees, with the largest combined collar angle falling from 87.25 to 86.26 degrees. From frame 110 to 195 the smallest sampled vertex distances to the body are 75.27 and 66.59 mm for the gloves and 17.18 and 19.41 mm for the cuffs, left and right. Check nearby frames in orbit because vertex distances do not rule out face intersections.
+
 ## Framing the window press
 
 Review the opening at 1, 17, 32, 45, 63, 82 and 108. Use First Three Seconds for the release and the original film for the retreat. The first thirteen translation controls in stage-space.js keep the helmet inside the top border as the cartridge seats. The pan and elevation keys, poses, contact timing and eruption timing remain unchanged. The original spline resumes at 130.
