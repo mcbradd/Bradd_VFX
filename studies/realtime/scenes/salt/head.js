@@ -1,5 +1,5 @@
-import {portraitGeometry} from './portrait.js?v=27010101'
-import {fetchData} from './base/stage.js?v=27010101'
+import {portraitGeometry} from './portrait.js?v=27010102'
+import {fetchData} from './base/stage.js?v=27010102'
 import {eyes} from './ocular.js?v=4'
 
 const noise=`

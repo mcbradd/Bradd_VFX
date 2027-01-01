@@ -1,13 +1,13 @@
 import {expression} from './expression.js?v=1'
 import {dress} from './garment.js?v=27010101'
-import {pilotAir} from './pilot-air.js?v=27010101'
-import {bindPortrait} from './performance.js?v=27010101'
+import {pilotAir} from './pilot-air.js?v=27010102'
+import {bindPortrait} from './performance.js?v=27010102'
 import {fitHead} from './head-fit.js?v=2'
-import {makeHead} from './head.js?v=27010101'
+import {makeHead} from './head.js?v=27010102'
 import {helmet} from './helmet.js?v=27010101'
-import {atmosphere,interpolate} from './base/stage.js?v=27010101'
+import {atmosphere,interpolate} from './base/stage.js?v=27010102'
 import {pilotDesert} from './base/desert.js?v=27010101'
-import {portraitStage} from './portrait.js?v=27010101'
+import {portraitStage} from './portrait.js?v=27010102'
 
 // Loose hairs curve from the liner across the cheek. Sample the fitted
 // surface once so that the tips follow the cheekbone in profile and orbit.

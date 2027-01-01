@@ -82,3 +82,68 @@ unsafe fn accumulate(ptr: *mut f32, delta: v128) {
     let pair = f32x4_demote_f64x2_zero(f64x2_add(old, delta));
     v128_store64_lane::<0>(pair, ptr.cast());
 }
+
+// RG8 transfer function for the close shot. The scalar path rounds
+// 255 * (1 - exp(-mass)). The upper 16 bits of a positive f32 select
+// a bin with relative width <= 1/128. Each bin therefore contains at
+// most one transition (255 * max(x exp(-x)) / 128 < 1).
+const FIRST: usize = 0x3b00; // 2^-9, below the first half-code
+const LAST: usize = 0x4100; // 8, above saturation
+const BINS: usize = LAST - FIRST;
+static mut RG: [u8; 2 * COUNT] = [0; 2 * COUNT];
+static mut BASE: [u8; BINS] = [0; BINS];
+static mut NEXT: [f64; BINS] = [0.; BINS];
+
+#[no_mangle]
+pub fn pixels() -> *mut u8 {
+    let mut code = 0u8;
+    let threshold = |v: u8| -(1. - (v as f64 + 0.5) / 255.).ln();
+    let mut edge = threshold(code);
+    for i in 0..BINS {
+        let min = f32::from_bits(((i + FIRST) << 16) as u32) as f64;
+        if min >= edge {
+            code += 1;
+            edge = if code == 255 {
+                f64::INFINITY
+            } else {
+                threshold(code)
+            };
+        }
+        unsafe {
+            BASE[i] = code;
+            NEXT[i] = edge;
+        }
+    }
+    (&raw mut RG).cast()
+}
+
+#[no_mangle]
+pub fn pack() {
+    // Each pose completely replaces RG. Empty runs dominate the sky.
+    unsafe {
+        for row in (0..COUNT).step_by(4) {
+            let four = v128_load(mass().add(row).cast());
+            if !v128_any_true(four) {
+                v128_store64_lane::<0>(four, (&raw mut RG).cast::<u8>().add(2 * row).cast());
+                continue;
+            }
+            for i in row..row + 4 {
+                let m = MASS[i];
+                let bin = (m.to_bits() >> 16) as usize;
+                let j = bin.wrapping_sub(FIRST);
+                RG[2 * i] = if j < BINS {
+                    BASE[j] + ((m as f64) >= NEXT[j]) as u8
+                } else if bin < FIRST {
+                    0
+                } else {
+                    255
+                };
+                RG[2 * i + 1] = if (m as f64) > 0.0001 {
+                    (255. * AIR[i] as f64 / m as f64) as u8
+                } else {
+                    0
+                };
+            }
+        }
+    }
+}

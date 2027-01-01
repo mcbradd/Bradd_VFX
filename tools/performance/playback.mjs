@@ -68,9 +68,12 @@ function measure(kind){
        const visible=canvas.checkVisibility({opacityProperty:true,visibilityProperty:true})
        // Film openings are authored black. Require motion beyond frame zero.
        const started=kind!=='film'||(window.atelierPlayer?.state.presentationFrame??0)>0
-       if(visible&&started){
+       // An opaque canvas underneath a fully opaque lab preview is still hidden.
+       const cover=kind==='lab'&&canvas.style.zIndex==='-1'&&document.querySelector('#preview:not([hidden])')
+       const opacity=Number(getComputedStyle(canvas).opacity)*(cover?1-Number(getComputedStyle(cover).opacity):1)
+       if(visible&&started&&opacity>0){
          evidence.first??=performance.now()
-         if(Number(getComputedStyle(canvas).opacity)>=.999)evidence.opaque=performance.now()
+         if(opacity>=.999)evidence.opaque=performance.now()
        }
      }
      if(evidence.first)evidence.frames.push(t)

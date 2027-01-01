@@ -1,5 +1,5 @@
 import {bindSuit} from './suit.js?v=3'
-import {interpolate} from './stage.js?v=27010101'
+import {interpolate} from './stage.js?v=27010102'
 
 // Local axes use metres, +Y up and -Z forward.
 export function walker(stage) {

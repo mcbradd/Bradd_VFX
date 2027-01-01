@@ -1,4 +1,4 @@
-import {fetchData,interpolate} from './base/stage.js?v=27010101'
+import {fetchData,interpolate} from './base/stage.js?v=27010102'
 
 // A Pixal export has a single indexed primitive. Read its explicit offsets
 // so the same decoder works with both PNG and lossless WebP payloads.

@@ -4,7 +4,7 @@ import {surfaceGrain} from './grain.js?v=1'
 import {coat} from './finish.js?v=27010101'
 import {vehicle} from './vehicle.js?v=27010101'
 import {terrain,sky} from './desert.js?v=8'
-import {dust} from './dust.js?v=8'
+import {dust} from './dust.js?v=9'
 import {sprayCrust} from './crust.js?v=4'
 
 function sample(rows,frame,extend=false){
@@ -52,18 +52,28 @@ function envMap(T,far){
  const sky=far?[.09,.135,.22]:[.105,.245,.34]
  const horizon=far?[.61,.32,.21]:[.74,.82,.86]
  const playa=far?[.29,.25,.24]:[.49,.43,.415]
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const elevation=((y+.5)/h-.5)*Math.PI,phi=((x+.5)/w-.5)*2*Math.PI
-   const ridge=.033+.016*Math.sin(7*phi)+.012*Math.sin(17*phi)+.006*Math.sin(48*phi)
-   const cloud=Math.max(0,Math.sin(6*phi+2*elevation)*Math.cos(elevation*9+phi))
-   const glint=Math.exp(42*(Math.cos(phi-(far?-1.5:-2.59))*Math.cos(elevation-(far?.08:.71))-1))
-   for(let c=0;c<3;c++){
-     const air=sky[c]+(horizon[c]-sky[c])*Math.exp(-Math.abs(elevation)*3.7)
-     const light=elevation>ridge?air*(1+.24*cloud)+glint*[3.2,2.7,2.15][c]:
-       elevation>-.025?[.16,.104,.088][c]:playa[c]*(1+.63*Math.exp(6*elevation))
-     data[(y*w+x)*4+c]=T.DataUtils.toHalfFloat(light)
+ const trim=[.16,.104,.088],sun=[3.2,2.7,2.15]
+ const azimuth=new Float64Array(w),ridge=new Float64Array(w),glare=new Float64Array(w)
+ for(let x=0;x<w;x++){
+   const phi=azimuth[x]=((x+.5)/w-.5)*2*Math.PI
+   ridge[x]=.033+.016*Math.sin(7*phi)+.012*Math.sin(17*phi)+.006*Math.sin(48*phi)
+   glare[x]=Math.cos(phi-(far?-1.5:-2.59))
+ }
+ for(let y=0;y<h;y++){
+   const elevation=((y+.5)/h-.5)*Math.PI
+   const haze=Math.exp(-Math.abs(elevation)*3.7),shine=Math.cos(elevation-(far?.08:.71))
+   const air=sky.map((v,c)=>v+(horizon[c]-v)*haze)
+   const sand=elevation>-.025?trim:playa.map(v=>v*(1+.63*Math.exp(6*elevation)))
+   for(let x=0;x<w;x++){
+     const index=(y*w+x)*4
+     if(elevation>ridge[x]){
+       const phi=azimuth[x]
+       const cloud=Math.max(0,Math.sin(6*phi+2*elevation)*Math.cos(elevation*9+phi))
+       const glint=Math.exp(42*(glare[x]*shine-1))
+       for(let c=0;c<3;c++)data[index+c]=T.DataUtils.toHalfFloat(air[c]*(1+.24*cloud)+glint*sun[c])
+     }else for(let c=0;c<3;c++)data[index+c]=T.DataUtils.toHalfFloat(sand[c])
+     data[index+3]=0x3c00
    }
-   data[(y*w+x)*4+3]=0x3c00
  }
  const tex=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType)
  tex.mapping=T.EquirectangularReflectionMapping
@@ -76,28 +86,54 @@ async function roverDensity(signal){
  if(typeof WebAssembly==='undefined')return null
  try{
    // Pin this build to the matching grid dimensions and exported memory layout.
-   const integrity='sha256-P5XXF15lpHoXzFzh1TZrV3peyW/GLBBWaHHiLQ/WjbU='
-   const response=await fetch(new URL('./density.wasm',import.meta.url),{signal,integrity})
+   const integrity='sha256-o0Fa0ZgBstCOAoJ+4WRHM8sYHdSqHBVB/qO3n+1eveE='
+   const response=await fetch(new URL('./density.wasm?v=2',import.meta.url),{signal,integrity})
    if(!response.ok)return null
    const {instance}=await WebAssembly.instantiate(await response.arrayBuffer())
    const api=instance.exports
-   if(api.memory && api.mass && api.air && api.deposit)return api
+   if(api.memory && api.mass && api.air && api.deposit && api.pixels && api.pack)return api
  }catch{ /* Offline, aborted, incompatible SIMD or wrong binary. */ }
  return null
 }
 
-export async function createRally({THREE:T,renderer,assetURL,signal,rally},far){
+async function loadRallyMaps({THREE:T,renderer,assetURL,signal}){
  const folder='data/salt-circuit/rally/'
  const assets=['camera.json','storm-ridge.bin','rover-visibility.bin','clasts.json','crust.png','rover-finish.png','emission.json','strata.bin','lacquer.png'].map(async name=>{
    if(name.endsWith('-visibility.bin'))return packedBuffer(assetURL(folder+name),signal)
    const r=await fetch(assetURL(folder+name),{signal});if(!r.ok)throw Error('Rally '+name+' '+r.status)
    return name.endsWith('json')?r.json():name.endsWith('.png')?createImageBitmap(await r.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}):r.arrayBuffer()
  })
- // Loading a slow optional accelerator must never hold up playback.
- const kernel=far?null:roverDensity(signal)
  const [data,storm,visibility,clasts,crustImage,pigmentImage,emission,strata,lacquerImage]=await Promise.all(assets)
  const tex=new T.DataTexture(new Uint8Array(storm),1280,362,T.RGFormat,T.UnsignedByteType)
  tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true;tex.unpackAlignment=1
+ const vol=new T.Data3DTexture(new Uint8Array(visibility),79,60,137)
+ vol.format=T.RGFormat;vol.type=T.UnsignedByteType;vol.minFilter=vol.magFilter=T.LinearFilter;vol.unpackAlignment=1;vol.needsUpdate=true
+ const crust=new T.Texture(crustImage);crust.wrapS=crust.wrapT=T.RepeatWrapping
+ crust.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());crust.needsUpdate=true
+ const pigment=new T.Texture(pigmentImage);pigment.flipY=false
+ pigment.minFilter=pigment.magFilter=T.LinearFilter;pigment.generateMipmaps=false;pigment.needsUpdate=true
+ const lacquer=new T.Texture(lacquerImage)
+ lacquer.wrapS=lacquer.wrapT=T.RepeatWrapping
+ lacquer.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+ lacquer.needsUpdate=true
+ const grain=surfaceGrain(T)
+ return {
+   data,clasts,emission,strata,tex,vol,crust,pigment,lacquer,grain,
+   dispose(){
+     for(const map of [tex,vol,crust,pigment,lacquer,grain])map.dispose()
+     for(const image of [crustImage,pigmentImage,lacquerImage])image.close()
+   }
+ }
+}
+
+// The film releases both cuts together. Standalone shot callers own their
+// own maps. Keep animation state, depth, shadow, uniforms and lighting local.
+export async function createRally(context,far){
+ const {THREE:T,renderer,signal,rally}=context
+ const kernel=far?null:roverDensity(signal)
+ const maps=await (rally?(rally.maps??=loadRallyMaps(context)):loadRallyMaps(context))
+ const {data,clasts,strata,tex,vol,crust,pigment,lacquer,grain}=maps
+ const emission={...maps.emission}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,16/9,.085,3500)
  const orbitTarget=new T.Vector3(),up=new T.Vector3(0,1,0)
  const target=new T.WebGLRenderTarget(768,768,{depthTexture:new T.DepthTexture(768,768)})
@@ -106,21 +142,10 @@ export async function createRally({THREE:T,renderer,assetURL,signal,rally},far){
  const depth=new T.MeshBasicMaterial({color:0,side:T.DoubleSide})
  const uniforms={inverseLens:{value:camera.projectionMatrixInverse},directed:{value:new T.Vector3()},intensity:{value:1},cloudDepth:{value:tex},lightAngle:{value:0},phase:{value:0},chase:{value:far?1:0},mode:{value:0},
   shadowMatrix:{value:new T.Matrix4()},tireShadow:{value:target.depthTexture}}
- const vol=new T.Data3DTexture(new Uint8Array(visibility),79,60,137)
- vol.format=T.RGFormat;vol.type=T.UnsignedByteType;vol.minFilter=vol.magFilter=T.LinearFilter;vol.unpackAlignment=1;vol.needsUpdate=true
  uniforms.visibilityField={value:vol};uniforms.toRig={value:new T.Matrix4()}
- const crust=new T.Texture(crustImage);crust.wrapS=crust.wrapT=T.RepeatWrapping
- crust.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());crust.needsUpdate=true
  uniforms.crust={value:crust}
- const pigment=new T.Texture(pigmentImage);pigment.flipY=false
- pigment.minFilter=pigment.magFilter=T.LinearFilter;pigment.generateMipmaps=false;pigment.needsUpdate=true
  uniforms.coatCorrection={value:pigment}
- const lacquer=new T.Texture(lacquerImage)
- lacquer.wrapS=lacquer.wrapT=T.RepeatWrapping
- lacquer.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
- lacquer.needsUpdate=true
  uniforms.lacquer={value:lacquer}
- const grain=surfaceGrain(T)
  uniforms.surfaceGrain={value:grain}
  const m=finishes(T)
  for(const finish of [m.enamel,m.edge,m.fold]){
@@ -251,7 +276,9 @@ export async function createRally({THREE:T,renderer,assetURL,signal,rally},far){
   // Film teardown releases the two cuts together. Direct shot callers own their rig.
   for(const g of geometry)if(!rally?.disposed.has(g)){g.dispose();rally?.disposed.add(g)}
   for(const a of materials)a.dispose()
-  scene.environment.dispose();uniforms.axlePath.value.dispose();grain.dispose();lacquer.dispose();lacquerImage.close();target.dispose();depthPass.dispose();powder.dispose();tex.dispose();vol.dispose();crust.dispose();crustImage.close();pigment.dispose();pigmentImage.close()
+  scene.environment.dispose();uniforms.axlePath.value.dispose()
+  target.dispose();depthPass.dispose();powder.dispose()
+  if(!rally?.disposed.has(maps)){maps.dispose();rally?.disposed.add(maps)}
  }
  return {scene,camera,orbitTarget,eyeFloor:far?.74:.50,wheels:rig.wheels,depthPass,update,render,dispose}
 }

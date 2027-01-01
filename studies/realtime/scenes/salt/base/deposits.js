@@ -43,12 +43,7 @@ export function deposits(stage){
   }
   dune.geometry.computeVertexNormals()
   dune.geometry.computeBoundingSphere()
-  const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
   const rng=i=>{const x=Math.sin(57.8*i+19)*34847.23;return x-Math.floor(x)}
-  function bed(x,z){
-    ray.set(new T.Vector3(x,35,z),down)
-    return ray.intersectObjects([bank,dune],false)[0]?.point.y??0
-  }
   // Shadow and mineral deposits are evaluated on the receiving geometry,
   // including the sloping pedestals and the narrow wet fringe.
   const turn={value:0}
@@ -123,18 +118,58 @@ export function deposits(stage){
     stone(x,.045,z,r,0x365963)
     stone(x-r*.51,.065,z-.05,r*.82,0xe4dfc7)
   }
+  const samples=[]
   for(const [x,z,r] of [[19,-48,.32],[22,-46,.41],[24,-47,.31],[25,-46,.16],[17,-49,.19],[-10,-58,.18],[-9,-58,.14],[-8,-58,.13],[-31,-69,.18]]){
     for(let i=0;i<10;i++){
       const X=x+2*(rng(i+x)-.5),Z=z+1.5*(rng(i+z)-.5)
-      stone(X,bed(X,Z),Z,r*(i===0?1:rng(i+z)*.38),i%3===2?0xd7bd9d:0x553729)
+      samples.push({x:X,z:Z,r:r*(i===0?1:rng(i+z)*.38),color:i%3===2?0xd7bd9d:0x553729})
     }
   }
   for(let i=0;i<80;i++){
     const x=-34+6*rng(i+124),z=-70+1.6*rng(i+71)
-    stone(x,bed(x,z),z,i%8===0?.192:.065,i%5?0x78472d:0xffdf9f)
+    samples.push({x,z,r:i%8===0?.192:.065,color:i%5?0x78472d:0xffdf9f})
   }
+  sampleHeights(T,[bank,dune],samples)
+  for(const {x,y,z,r,color} of samples)stone(x,y??0,z,r,color)
   batch.count=count
   scene.add(batch)
   retain(clasts,material,batch)
   return pose=>{turn.value=pose.light;batch.visible=pose.pass==='final'}
+}
+
+// Both rebuilt meshes are double-sided indexed triangles in world space.
+// Bin the rays, not the geometry. One pass over each surface gives every
+// vertical ray its nearest hit, even where the dune overlaps the bank.
+function sampleHeights(T,meshes,samples){
+  const bins=new Map()
+  let low=Infinity,high=-Infinity
+  for(const point of samples){
+    const key=Math.floor(point.x)
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(point)
+    low=Math.min(low,key)
+    high=Math.max(high,key)
+  }
+  const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0))
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),hit=new T.Vector3()
+  for(const {geometry} of meshes){
+    const ids=geometry.index.array,p=geometry.attributes.position.array
+    for(let i=0;i<ids.length;i+=3){
+      const u=3*ids[i],v=3*ids[i+1],w=3*ids[i+2]
+      const left=Math.min(p[u],p[v],p[w]),right=Math.max(p[u],p[v],p[w])
+      const end=Math.min(high,Math.floor(right))
+      for(let key=Math.max(low,Math.floor(left));key<=end;key++){
+        const bin=bins.get(key)
+        if(!bin)continue
+        const front=Math.min(p[u+2],p[v+2],p[w+2]),back=Math.max(p[u+2],p[v+2],p[w+2])
+        for(const point of bin){
+          const {x,z}=point
+          if(x<left||x>right||z<front||z>back)continue
+          ray.origin.set(x,35,z)
+          if(ray.intersectTriangle(a.fromArray(p,u),b.fromArray(p,v),c.fromArray(p,w),false,hit))
+            point.y=Math.max(point.y??-Infinity,hit.y)
+        }
+      }
+    }
+  }
 }

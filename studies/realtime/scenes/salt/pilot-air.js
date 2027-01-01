@@ -1,4 +1,4 @@
-import {interpolate} from './base/stage.js?v=27010101'
+import {interpolate} from './base/stage.js?v=27010102'
 
 // Daylight radiance by elevation, followed by veils of salt at increasing
 // ground angles. The two surfaces share their scattering at the waterline.

@@ -420,8 +420,18 @@ async function run(){
  get('reset').disabled=false
  statusLabel.textContent='3D · Drag to orbit'
  if(active&&!capture&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const fade=canvas.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})
-  await fade.finished.catch(()=>{})
+  // #screen is isolated. Dissolve the preview above the opaque WebGL
+  // layer to keep 4K compositing off the moving canvas. Pointer events
+  // still go to the live camera during the handoff.
+  canvas.style.zIndex='-1'
+  preview.style.pointerEvents='none'
+  try{
+   const fade=preview.animate([{opacity:1},{opacity:0}],{duration:180,easing:'ease-out'})
+   await fade.finished.catch(()=>{})
+  }finally{
+   canvas.style.zIndex=''
+   preview.style.pointerEvents=''
+  }
  }
  if(lost()){
   canvas.classList.remove('live')

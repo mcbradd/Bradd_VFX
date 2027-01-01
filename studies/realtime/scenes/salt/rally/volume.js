@@ -12,6 +12,7 @@ export function cloudVolume(T,scene,u,far,pending){
      if(!api)return
      mass=new Float32Array(api.memory.buffer,api.mass(),N)
      air=new Float32Array(api.memory.buffer,api.air(),N)
+     field.image.data=new Uint8Array(api.memory.buffer,api.pixels(),N*2)
      kernel=api
    })
  }
@@ -147,7 +148,8 @@ export function cloudVolume(T,scene,u,far,pending){
  volume.name='Entrained oxide and salt volume';volume.renderOrder=17;volume.frustumCulled=false;scene.add(volume)
  function update(particles,pos){
   mass??=new Float32Array(N);air??=new Float32Array(N)
-  mass.fill(0);air.fill(0);voxels.fill(0);first.fill(kernel?0:nx);end.fill(kernel?nx:0)
+  mass.fill(0);air.fill(0)
+  if(!kernel){voxels.fill(0);first.fill(nx);end.fill(0)}
   const origin=[pos.x+offset[0],offset[1],pos.z+offset[2]]
   // Slide by whole voxels to keep resting powder on the same sample lattice.
   if(far)origin[2]=Math.floor(origin[2]*nz/ext[2])*ext[2]/nz
@@ -184,7 +186,10 @@ export function cloudVolume(T,scene,u,far,pending){
      }
     }
   }
-  for(let row=0;row<end.length;row++){
+  // Write directly into the texture backing store. The kernel overwrites
+  // both bytes of every cell, including empty cells on backwards seeks.
+  if(kernel)kernel.pack()
+  else for(let row=0;row<end.length;row++){
     const stop=nx*row+end[row]
     for(let k=nx*row+first[row];k<stop;k++){
       const m=mass[k]

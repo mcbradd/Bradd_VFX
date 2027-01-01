@@ -1,6 +1,6 @@
 import {spacing,offset,setback,shoulder,height} from './release.js'
-import {saltSpray} from './spray.js?v=3'
-import {cloudVolume} from './volume.js?v=7'
+import {saltSpray} from './spray.js?v=4'
+import {cloudVolume} from './volume.js?v=8'
 
 const unit=(n)=>{const q=Math.sin(n*127.1+311.7)*43758.5453;return q-Math.floor(q)}
 const scatter=(n)=>unit(n)*2-1

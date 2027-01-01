@@ -61,3 +61,22 @@ Run `node tools/performance/salt-circuit.test.mjs` from a Git checkout containin
 | Combined rig construction in two Node runs, ms | 1194 and 673 | 282 and 160 |
 
 Construction timings are illustrative. The baseline ran first in each process, CPU contention varied, and geometry byte counts exclude renderer bookkeeping, textures and generated wireframes. Shader keys do not measure actual GPU program counts. These CPU checks provide no live load, playback, audio or visual acceptance result. Refer to the release measurements for those gates.
+
+## Second pass on the shore and moving dust
+
+A local Chrome CPU profile of b2a426a at the Mobile preset sampled about 4.56 s in the shore raycasts before the first draw at 8.95 s. During a separate 3.5 s capture around the fifth cut, the density update occupied about 1.97 s including 0.87 s inside the WebAssembly deposit function. These are sampled costs under CPU throttling.
+
+1. Collect the 170 vertical queries for the shore in their original order. Group by metre of X and visit the two indexed surfaces once. Use inclusive projected bounds and the same double-sided Three.js triangle test from Y = 35. Keep the highest hit or zero on a miss. Require all 797 live transforms and colors to match the previous raycaster output exactly on the rebuilt shore.
+2. Pack the moving rover density in the existing WebAssembly instance. Skip empty runs and avoid the second JavaScript scan over the full 523,224-cell field. Preserve the continuous particle history, double precision integration, float stores, saturation, rounding and scalar fallback. Check adjacent conversion boundaries, all original edit poses, fractional samples, reverse seeks and independent pursuit. Reject a change to a single output byte. Compare in the browser at the cut and in inspection views. Keep only changes that improve the whole-film profile without changing its look.
+
+### Second-pass implementation checks
+
+The renderer now bins the survey rays by metre, samples the exact triangles once per surface and preserves placement order. The two vehicle cuts share six immutable maps and decode their source images once. The pursuit keeps its own emission speed. The reflection calculation reuses angular terms by row and column, and the rebuilt bank no longer fetches its discarded texture. The spray caches the launch parameters of the last 39 tread contacts per wheel. Poses and particle ages still come from the requested frame.
+
+The new Rust kernel packs both volume channels straight into the texture. It skips four empty cells at a time. Each positive float bin spans at most one half-code boundary of the extinction curve, so one threshold comparison replaces an exponential per occupied voxel. A missing, stale or unsupported binary still uses the scalar path. Ship the binary, digest and versioned module graph together. Rebuild with the command in tools/rally.rs.
+
+On this host, the old and new shore placement functions took about 1,021 and 19 ms in a paired Node run. These timings isolate the function. The 20-second local Mobile playback test reached its first draw at 3,916 ms, with a minimum of 35 frames per second and an average of 53.20. All six cuts are still prepared up front. The first-draw target remains open.
+
+- `node tools/performance/salt-fields.test.mjs` checks all 797 transforms and colors, RG8 conversion boundaries and clearing, 94 rover and 116 pursuit poses, including reversals. The scalar and SIMD close shots agree on every output byte in these poses.
+- `node tools/performance/salt-circuit.test.mjs` keeps the 3b1b13b versus 31339dc shader comparison and separately checks all 42 current shaders against the 6d95173 lighting pass. It verifies the same 287,696 triangles per rig.
+- Browser checks passed the 132 opening half-frame camera samples, wheel motion and wake tests, 72 forward and reverse pilot poses and 432 inspected views. The final seven local fixed captures matched b2a426a exactly. The original plan's staged loading and changes to the volume integration shader remain unshipped.

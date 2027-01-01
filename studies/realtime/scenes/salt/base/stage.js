@@ -28,7 +28,10 @@ export async function loadStage({THREE:T,renderer,assetURL,signal},shot,loadExtr
   function texture(name,anisotropy=1){
     signal?.throwIfAborted()
     if(disposed)throw Error('Salt stage released')
-    if(!textures.has(name))textures.set(name,loader.loadAsync(url(name)).then(map=>{
+    if(!textures.has(name))textures.set(name,loader.loadAsync(url(name)).then(async map=>{
+      // Decode independent images while the other shots assemble. A failed
+      // decode hint still leaves Three's normal upload path available.
+      if(map.image.decode)await map.image.decode().catch(()=>{})
       // TextureLoader cannot cancel an in-flight image on sibling failure.
       if(disposed||signal?.aborted){
         map.dispose()
@@ -47,7 +50,9 @@ export async function loadStage({THREE:T,renderer,assetURL,signal},shot,loadExtr
     const manifest=json('surface.json')
     ;[surface,data,motion,maps,extras]=await Promise.all([
       manifest,packedBuffer(url('surface.bin'),signal),json('motion.json'),
-      manifest.then(spec=>Promise.all(spec.objects.map(part=>part.map?texture(part.map,4):null))),
+      // The rebuilt bar uses a procedural material and drops its survey UVs.
+      manifest.then(spec=>Promise.all(spec.objects.map(part=>
+        part.map&&!(shot==='flats'&&part.name==='tidal-bar')?texture(part.map,4):null))),
       loadExtras?.({json,texture})
     ])
     signal?.throwIfAborted()
@@ -88,7 +93,7 @@ export async function loadStage({THREE:T,renderer,assetURL,signal},shot,loadExtr
       geometry.setIndex(new T.BufferAttribute(small,1))
     }else geometry.setIndex(new T.BufferAttribute(indices,1))
     geometry.computeVertexNormals()
-    const material=new T.MeshPhysicalMaterial({map,color:map?0xffffff:new T.Color(...part.color.map(v=>v/255)).convertSRGBToLinear(),
+    const material=new T.MeshPhysicalMaterial({map,color:part.map?0xffffff:new T.Color(...part.color.map(v=>v/255)).convertSRGBToLinear(),
       envMapIntensity:.025,roughness:part.name.includes('shell')?.54:.9,metalness:0,specularIntensity:.015,side:T.DoubleSide})
     // A pale painted reflector, bare support metal and chalky towers
     // must remain distinct under a rotated desert sun.

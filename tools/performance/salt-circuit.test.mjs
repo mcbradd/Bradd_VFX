@@ -1,4 +1,4 @@
-/** Node 24+ from a checkout containing 3b1b13b. No browser, WebGL or downloads. */
+/** Node 24+ from a checkout with 3b1b13b, 31339dc and 6d95173. No browser, WebGL or downloads. */
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
@@ -20,13 +20,16 @@ const hooks=registerHooks({
   },
   load(url,context,next){
     if(!url.startsWith('original:'))return next(url,context)
-    const name=new URL(url).pathname.slice(1)
+    const [rev,name]=new URL(url).pathname.slice(1).split('/')
+    assert.ok(['3b1b13b','31339dc','6d95173'].includes(rev))
     assert.match(name,/^[a-z-]+\.js$/)
-    const source=execFileSync('git',['show','3b1b13b:'+path+name],{encoding:'utf8'})
+    const source=execFileSync('git',['show',rev+':'+path+name],{encoding:'utf8'})
     return {format:'module',source,shortCircuit:true}
   }
 })
-const baseline=await modules('original:/')
+const baseline=await modules('original:/3b1b13b/')
+const optimized=await modules('original:/31339dc/')
+const lit=await modules('original:/6d95173/')
 hooks.deregister()
 
 function build(api){
@@ -68,13 +71,23 @@ function build(api){
   return {rigs,shaders,metrics:{times,bytes,dynamicBytes,keys:new Set([...shaders.values()].map(s=>s.key)).size}}
 }
 const old=build(baseline),now=build(candidate)
+// Isolate the numeric-row optimization from the later art-directed
+// clearcoat and metalness change. Keep both comparisons strict.
+const first=build(optimized).shaders,production=build(lit).shaders
+assert.equal(first.size,42)
+assert.equal(now.shaders.size,42)
 const programs=new Map()
 for(const [key,shader] of now.shaders){
-  const expected=old.shaders.get(key)
-  assert.equal(shader.vertexShader,expected.vertexShader)
+  const expected=old.shaders.get(key),uniform=first.get(key),current=production.get(key)
+  assert.equal(uniform.vertexShader,expected.vertexShader,key)
+  assert.equal(shader.vertexShader,current.vertexShader,key)
+  assert.equal(shader.fragmentShader,current.fragmentShader,key)
+  assert.equal(shader.key,current.key,key)
   const row=shader.uniforms.pigmentRow.value
   assert.ok(Number.isInteger(row)&&row>=0&&row<21)
-  const fragment=shader.fragmentShader.replace('       uniform float pigmentRow;\n','').replace('pigmentRow*17.',row+'.0*17.')
+  assert.equal(row,uniform.uniforms.pigmentRow.value,key)
+  assert.equal(row,current.uniforms.pigmentRow.value,key)
+  const fragment=uniform.fragmentShader.replace('       uniform float pigmentRow;\n','').replace('pigmentRow*17.',row+'.0*17.')
   assert.equal(fragment,expected.fragmentShader,key)
   const source=shader.vertexShader+shader.fragmentShader
   if(programs.has(shader.key))assert.equal(programs.get(shader.key),source,key)

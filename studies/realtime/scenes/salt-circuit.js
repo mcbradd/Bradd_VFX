@@ -2,12 +2,12 @@ import {motionSound} from './salt/foley.js?v=1'
 // Shot ownership follows the edit. All resources must be available before the
 // player compiles the six scenes or begins its audio-clocked playback.
 import {trackingLens} from './salt/tracking-lens.js'
-import {createShot as station} from './salt/station.js?v=27010101'
-import {createShot as pilot} from './salt/pilot.js?v=27010101'
+import {createShot as station} from './salt/station.js?v=27010102'
+import {createShot as pilot} from './salt/pilot.js?v=27010102'
 import {createShot as studio} from './salt/studio.js?v=27010101'
 import {createShot as burst} from './salt/burst.js?v=27010101'
-import {createShot as rover} from './salt/rover.js?v=27010101'
-import {createShot as pursuit} from './salt/pursuit.js?v=27010101'
+import {createShot as rover} from './salt/rover.js?v=27010102'
+import {createShot as pursuit} from './salt/pursuit.js?v=27010102'
 
 export async function createFilm(context) {
   const {renderer,THREE} = context
