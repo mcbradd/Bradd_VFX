@@ -172,6 +172,25 @@ async function layout(browser,width,height,touch){
   return {width,height,touch,rects}
 }
 
+// Check the actual Unmute affordance and the stored choice across scenes.
+async function sharedSound(browser){
+  const {page,errors,hit}=await open(browser,390,844,true)
+  for(const [shot,enabled] of [['redline',true],['ashfall',false],['undertow',true]]){
+    await page.goto(site+'?shot='+shot,{waitUntil:'domcontentloaded'})
+    await page.waitForSelector('#studio.cinema.ready')
+    const sound=page.locator('#sound')
+    const badge=page.locator('#stage .muteBadge')
+    assert.equal(await sound.getAttribute('aria-pressed'),String(enabled))
+    assert.equal(await badge.isVisible(),!enabled)
+    if(shot==='undertow')break
+    await hit(enabled?'#sound':'#stage .muteBadge')
+    await page.waitForFunction(muted=>localStorage.getItem('Bradd_VFX.muted')===String(muted),enabled)
+    assert.equal(await badge.isVisible(),enabled)
+  }
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+
 async function sound(browser){
   const {page,errors,hit}=await open(browser,1024,640,false,false)
   const assets={}
@@ -245,20 +264,8 @@ async function sound(browser){
   await hit('#again')
   await waitSource(4)
   assert.equal((await trace()).starts[3].offset,0)
-  await page.evaluate(()=>document.querySelector('[data-open=reel]').click())
+  await page.evaluate(()=>document.querySelector('[data-open=about]').click())
   assert.equal((await trace()).stops.length,4)
-  const reel=page.locator('#reel video')
-  assert.equal(await reel.evaluate(video=>video.muted),false)
-  await reel.evaluate(video=>video.muted=true)
-  // volumechange is queued by the browser and may arrive after Escape.
-  await page.waitForFunction(()=>!document.querySelector('#reel .nativeMute')||
-    localStorage.getItem('Bradd_VFX.muted')==='true')
-  await page.keyboard.press('Escape')
-  await page.evaluate(()=>document.querySelector('[data-open=reel]').click())
-  assert.equal(await reel.evaluate(video=>video.muted),true)
-  // The portfolio shares sound preferences across the reel and studies.
-  await reel.evaluate(video=>video.muted=false)
-  await page.waitForFunction(()=>localStorage.getItem('Bradd_VFX.muted')!=='true')
   await page.keyboard.press('Escape')
   await seek(360)
   await hit('#roll')
@@ -499,6 +506,7 @@ async function delayedLoad(browser){
       report.layouts.push(await layout(browser,...profile))
       console.log('Layout',...profile)
     }
+    await sharedSound(browser)
     await failedLoad(browser)
     await blockedAutoplay(browser)
     await allowedAutoplay()

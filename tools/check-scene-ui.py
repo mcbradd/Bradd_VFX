@@ -67,6 +67,11 @@ def check(page, name):
     else:
         page.wait_for_selector('.scene-bar:visible [data-camera]:enabled', timeout=60000)
         assert reset.inner_text().replace('\n', ' ') == 'Reset camera'
+    if name == 'arm':
+        # The rig is interactive before the studio environment finishes loading.
+        # Compare the camera under the same lighting on both sides of the orbit.
+        wait("performance.getEntriesByType('resource').some(r=>r.name.endsWith('/softbox.hdr'))", timeout=60000)
+        page.wait_for_load_state('networkidle')
     if name in films:
         wait('window.atelierPlayer?.state.ready', timeout=60000)
         assert view.get_attribute('data-film') == name

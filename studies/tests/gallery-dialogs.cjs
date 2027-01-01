@@ -47,7 +47,7 @@ async function checkRotation(b){
   await open('navigation');await open('about');await open('work')
   await p.setViewportSize({width:1366,height:768});await esc()
   assert.deepEqual((await act()).slice(0,2),['BUTTON','work'])
-  await open('about');await open('reel');await open('work')
+  await open('about');await open('work')
   await p.setViewportSize({width:375,height:800});await esc()
   assert.deepEqual((await act()).slice(0,2),['BUTTON','navigation'])
   await open('navigation');await open('contact')
