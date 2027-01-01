@@ -5,7 +5,7 @@ import {march,weather,basis} from './front.js?v=2'
 import {drift} from './drift.js?v=3'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
-import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
+import {flightPoint,flightRadius,panePoint,ventPoint} from './flight-world.js?v=64508'
 
 // One 3D atlas per scale. A snapshot occupies a single brick. Constrain
 // trilinear filtering to cell centres in that brick, then interpolate time.
@@ -407,6 +407,12 @@ void main(){
  float farZ=.024891/max(.000004,1.0000035-rangeDepth);
  float ridge=smoothstep(410.,820.,farZ)*(1.-smoothstep(2000.,2500.,farZ));
  float stop=mix(min(z*length(slope),26.),clamp(farZ/96.,12.,19.),ridge);
+ // The valley mesh ends before the cone. End its illuminated mist
+ // at the same survey range as the foothills. Otherwise the last
+ // ground triangles collect more light than the slope behind them.
+ vec3 toward=normalize(vec3(${ventPoint.join(',')})-survey);
+ float apron=smoothstep(.968,.99,dot(dir,toward))*(1.-step(.999045,rangeDepth));
+ stop=mix(stop,min(stop,12.3),apron);
  // Decode the rock's approach in the same scale as its wake.
  // The distance-to-camera field alone would bury the entire shell
  // behind the valley's maximum optical length until it reached us.

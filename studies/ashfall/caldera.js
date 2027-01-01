@@ -3,7 +3,53 @@
 // silhouette at grazing angles. No camera-dependent surveys are sampled.
 // Shared world-space origin for the exposed fissure and its gas plume.
 export const flankVent=[3.23,-1.38,10.04]
+// The height field and the emitting surface sample the same spillway.
+// The first head of lava reaches the rim as the launch clears it. The
+// second pulse runs over the partly frozen remains of the first.
+const spillway=`
+float pulseAge(){return frame-(frame>=331.?331.:111.);}
+float fallTime(float r){
+  // Short fall over the ledge, then a slower spreading apron.
+  return 6.6*r+5.1*max(0.,r-1.68);
+}
+// Integrate a gradual slowdown as the crust sets. Restore full speed
+// at the next launch without resetting the material coordinates.
+float travel(){
+  float t=clamp((frame-172.)/48.,0.,1.);
+  float coast=24.*t*t+clamp(frame-220.,0.,111.);
+  return (frame-.91*coast)*flow*.52;
+}
+// Return coverage, fresh supply, signed bank distance and exposed rib.
+vec4 overflow(float a,float r,float rocks){
+  float s=a+.39+.074*sin(3.14*r)+.084*rocks;
+  float plain=smoothstep(1.45,2.34,r);
+  float transit=fallTime(r)+plain*(3.8*sin(18.*s)+6.4*rocks);
+  float age=pulseAge()-transit;
+  float wet=smoothstep(-2.,4.,age)*step(111.,frame);
+  float surge=smoothstep(2.,26.,age)*(1.-smoothstep(51.,87.,age));
+  float spread=.45+.093*plain+.18*surge+.19*rocks;
+  float bank=abs(s)-spread-.069*sin(5.*r+3.*s);
+  // Fast tongues fork out along the old drainage below the bench.
+  float runnels=min(abs(s+.62+.13*plain),abs(s-.56+.073*sin(4.*r)));
+  bank=min(bank,runnels-.12+.72*(1.-plain)-.06*rocks);
+  float spur=abs(s-.15*sin(4.*r)-.25*rocks);
+  float fork=smoothstep(1.85,2.74,r+.13*rocks);
+  bank=max(bank,fork*(.31+.14*rocks)-.071-spur);
+  float flank=1.-smoothstep(2.63,3.43,r+.33*sin(14.*s)+.54*rocks);
+  float apronCover=(1.-smoothstep(-.03,.047,bank))*flank;
+  // A standing rib divides the first pour. The flood overtops its
+  // lower end, then leaves a hot horseshoe as the supply drains.
+  vec2 rock=vec2((s+.06-.062*rocks)*4.45,(r-1.41)*2.16);
+  float island=1.-smoothstep(.55,1.12,length(rock)+.97*surge+.19*rocks);
+  float pool=1.-smoothstep(.58,.99,r);
+  float cover=mix(apronCover*(1.-island),1.,pool);
+  float settled=smoothstep(169.,217.,frame-transit);
+  float heat=wet*(1.-smoothstep(45.,82.,age));
+  return vec4(max(wet,settled)*cover,heat,bank,island);
+}
+`
 const vs=`
+${spillway}
 layout(location=0) in vec2 st;
 uniform sampler3D field;
 uniform int layer;
@@ -142,6 +188,23 @@ void main(){
   float crownBreak=1.-smoothstep(.035,.27,length(dir-vec2(-.68,.73)));
   float tooth=1.-smoothstep(.015,.19,length(dir-vec2(.77,.64)));
   height-=lip*wall*(.24*crownBreak+.17*tooth)*(.97-.44*collapse);
+  // A rough lip, a short steep drop and a shelf where the sheet
+  // piles up. +Y points down. Raise the free surface with the flood.
+  float aFace=atan(dir.x,-dir.y);
+  float scar=ridge(vec3(dir*8.,d*2.));
+  vec4 water=overflow(aFace,d,scar);
+  float falls=smoothstep(1.045,1.59,d+.116*scar+.039*sin(aFace*13.));
+  float platform=-2.64+.46*falls+.32*max(0.,d-1.53)+.33*smoothstep(2.14,3.5,d);
+  float mouth=1.-smoothstep(.48,.81,abs(aFace+.39+.16*scar));
+  float bed=mouth*smoothstep(.66,1.03,d)*(1.-smoothstep(1.95,2.54,d));
+  height=mix(height,platform+.1*scar+.061*ash,bed*.91);
+  height-=.123*bed*water.w;
+  height-=.27*smoothstep(1.72,2.33,d)*exp(-abs(aFace+.39-.11*sin(4.*d))*2.7);
+  float wave=n(vec3(aFace*12.,(fallTime(d)+4.*falls-travel())*.47,5.));
+  float level=platform-.054-.135*water.y+.132*scar-.12*wave;
+  // Let the surface settle onto the existing flutes past the ledge.
+  level=mix(level,height-.045-.061*water.y-.052*wave,smoothstep(1.74,2.46,d));
+  height=mix(height,min(height-.037,level),water.x);
   p=vec3(offset.x+5.845,height,offset.y+10.6);
   seam=1.-smoothstep(.4,1.14,d);
  }
@@ -151,6 +214,7 @@ void main(){
  if(layer==0)gl_Position.z=gl_Position.w*.9999999;
 }`
 const fs=`
+${spillway}
 uniform sampler3D field;
 uniform int layer;
 in vec3 terrain;
@@ -288,66 +352,38 @@ void main(){
     float angle=atan(unitDir.x,-unitDir.y);
     float bend=n(vec3(p.xz*2.75,3.))-.5;
     float ripples=fbm(p*10.5)-.5;
-    // Runoff starts in three gaps in the near rim. Rivulets drift
-    // apart as they descend the fluted apron.
-    float channel=angle+.162-.025*sin(3.4*r)-.052*bend-.034*ripples;
-    // A broad bend at the break in slope sends the inner strand west.
-    float bendBack=smoothstep(1.34,1.89,r)*(1.-smoothstep(2.04,2.7,r));
-    channel+=.019*bendBack-.011*smoothstep(2.,2.65,r);
-    float side=angle+.961-.045*sin(r*2.24)-.058*bend;
-    float fork=channel+.03+.035*smoothstep(1.7,2.33,r)-.05*ripples;
-    float split=channel-.016-.052*smoothstep(1.62,2.29,r)+.015*sin(6.2*r);
-    float runout=smoothstep(128.+r*9.56,139.+r*12.5,frame)*(1.-smoothstep(2.64,3.46,r));
-    float current=fbm(vec3(angle*15.,r*5.-t*flow*3.,2.));
-    float crust=fbm(vec3(angle*61.,r*14.-t*flow*4.5,7.));
-    float w=(.031+.032*current)*mix(1.,.28,smoothstep(1.25,2.12,r));
-    float branch=angle+.23+.064*sin(2.58*r)-.051*bend-.06*ripples;
-    float lobe=smoothstep(1.46,2.4,r)*(.58+.61*crust);
-    float stream=exp(-abs(channel)/(1.05*w))+.93*exp(-abs(fork)/(.56*w));
-    stream+=.91*exp(-abs(split)/(.57*w))*smoothstep(1.32,1.89,r);
-    float drip=channel+.129-.045*sin(4.7*r)+.071*bend-.08*ripples;
-    stream+=.49*exp(-abs(drip)/(.29*w))*smoothstep(1.3,1.7,r)*smoothstep(.32,.61,crust);
-    stream+=lobe*(.41*exp(-abs(branch)/(.89*w))+.28*exp(-abs(channel+.05)/(.063+.05*crust)));
-    float tongue=angle+.32-.066*ripples-.052*sin(2.1*r);
-    float sheet=.91*exp(-abs(side)/(.6*w))+1.18*exp(-abs(channel-.49)/(.74*w))
-               +.62*exp(-abs(channel-.46)/(.47*w))+.32*exp(-abs(tongue)/(.29*w));
-    float eastFork=channel-.63+.04*sin(2.1*r)-.072*ripples;
-    sheet+=.73*exp(-abs(eastFork)/(.42*w));
-    float pulse=smoothstep(130.,157.,frame)*(1.-smoothstep(180.,231.,frame));
-    float bankRun=smoothstep(183.,211.,frame)*(1.-smoothstep(1.8,2.79,r));
-    stream+=sheet*(.13+.52*pulse+.24*bankRun+.9*smoothstep(.4,.67,crust+1.16*ripples));
-    float spill=max(exp(-abs(side+.015)/.072),exp(-abs(channel-.51)/.085));
-    stream+=spill*(.24+.43*pulse)*smoothstep(.41,.74,crust+ripples);
-    // A hotter filament spills through each of the two outer
-    // notches. Old crust splits first at the shear line as a surge
-    // widens the channel and carries glowing plates down the flank.
-    float lag=frame-10.2*r;
-    float flood=smoothstep(126.,146.,lag)*(1.-smoothstep(174.,265.,lag));
-    float spillWest=side+.041+.037*sin(r*3.2+.2*current)+.06*ripples;
-    float spillEast=channel-.491+.035*ripples-.028*bend;
-    float dist=min(abs(spillWest),abs(spillEast));
-    float vein=(.013+.029*current)*mix(1.,.32,smoothstep(1.1,2.75,r));
-    float activeFlow=exp(-dist/(vein*(.83+.62*flood)));
-    float crustSplit=smoothstep(.14,.7,crust+.64*ripples+.26*current);
-    float front=smoothstep(1.04,1.43,r)*(1.-smoothstep(1.97,2.92,r));
-    stream+=.73*activeFlow*(.28+.34*flood+.64*crustSplit)*(.31+.69*front);
-    // Filaments break into hot clinkers as the branches rejoin.
-    stream+=.22*exp(-abs(channel+.04)/(.082+.062*crust))*smoothstep(1.55,2.49,r)
-            *smoothstep(.27,.68,crust+.62*ripples);
-    // The cooling surface loses its yellow core first. Overlapping
-    // branches share the same discharge at the lip.
-    float cooling=1.-.18*smoothstep(171.,246.,frame)-.128*smoothstep(1.65,2.38,r);
-    // Long, curled filaments wind around darkening patches. The
-    // unloading crest sends a second pulse down the existing runnels.
-    float fold=angle*154.+current*1.9+crust*.69+ripples*.37;
-    float filament=exp(-abs(fract(fold)-.5)*13.);
-    float skin=smoothstep(.42,.67,crust+.32*ripples);
-    float surge=exp(-abs(frame-342.-r*6.)*.073)*smoothstep(331.,343.,frame);
-    float fire=.29+.52*current+.61*crust+.6*filament-.47*skin;
-    float flowHeat=fire*runout*min(1.08,stream)*(.5+energy)*cooling*(1.+.66*surge);
-    flowHeat*=1.+.042*smoothstep(1.19,1.63,r);
-    float collar=smoothstep(1.,1.36,r)*(1.-smoothstep(1.83,2.66,r));
-    flowHeat*=1.+.025*collar-.055*smoothstep(2.,2.9,r)-.116*smoothstep(310.,332.,frame);
+    // Flood front. Use the same frequencies as ridge() on the mesh.
+    vec3 rib=vec3(unitDir*8.,r*2.);
+    float scar=n(rib)+.54*n(2.21*rib)+.22*n(5.7*rib)+.12*n(14.8*rib)-.94;
+    vec4 spill=overflow(angle,r,scar+.23*ripples);
+    float runout=spill.x;
+    float flood=spill.y;
+    float collar=smoothstep(1.,1.36,r)*(1.-smoothstep(2.16,3.16,r));
+    float spillLight=exp(-max(0.,spill.z)*5.)*(1.-smoothstep(2.46,3.6,r));
+    // Track a parcel over the fall, stretching it down the scarp and
+    // curling it around the island. Folds run across the falling sheet.
+    float drop=fallTime(r)+4.*smoothstep(1.04,1.6,r)-travel();
+    float arc=angle+.39+.074*sin(3.14*r);
+    float fan=arc*(1.-.32*smoothstep(1.39,2.65,r));
+    vec3 sheet=vec3(fan*7.,drop*.39,3.);
+    float roll=fbm(sheet+vec3(.22*scar,.48*sin(arc*7.),0.))-.5;
+    vec3 uvw=vec3(fan*24.+roll*3.61,drop*1.67+2.63*roll+1.48*scar,6.);
+    float flakes=fbm(uvw);
+    float grit=n(uvw*3.15+flakes);
+    float crust=flakes+.13*(grit-.5)+.33*roll;
+    float torn=1.-smoothstep(.015,.079,abs(crust-.47));
+    float exposed=smoothstep(.39,.62,crust+.04*flood);
+    float hydraulicJump=exp(-abs(r-1.68-.18*scar)*3.);
+    float foam=(.38+.62*smoothstep(.24,.67,flakes+.18*grit))*(.37*collar+1.42*hydraulicJump);
+    float chilled=smoothstep(1.93,3.51,r);
+    float pool=1.-smoothstep(.85,1.23,r);
+    float drain=1.-smoothstep(164.,254.,frame);
+    float cooling=.29+.46*drain;
+    float liquid=mix(cooling*(.18*exposed+.68*torn+.06),
+                     .39+.34*exposed+.157*torn+.196*foam+.138*pool+.175*roll,flood);
+    float skin=smoothstep(.564,.74,crust+.1*chilled-.033*flood);
+    skin*=1.-.58*hydraulicJump*flood;
+    float flowHeat=runout*(.53+.73*energy)*liquid*(1.-.83*skin)*(1.-.14*chilled);
     float flare=max(exp(-abs(frame-124.)*.054),exp(-abs(frame-343.)*.061)*smoothstep(330.,341.,frame));
     float glow=exp(-max(0.,r-.76)*2.45)*(.026+.63*flare)*(.62+.66*chips);
     float ridges=fbm(vec3(unitDir*14.,r*2.8));
@@ -385,11 +421,14 @@ void main(){
     float reflected=discharge*exp(-max(0.,r-.91)*1.83);
     c+=vec3(.45,.123,.018)*reflected*(.41+.62*flutes);
     c+=vec3(.29,.08,.012)*exp(-max(0.,r-.7)*3.)*smoothstep(134.,202.,frame);
-    float spillLight=exp(-abs(channel)/.14)+.58*exp(-abs(side)/.12)+.72*exp(-abs(channel-.52)/.16);
-    c+=vec3(.27,.08,.014)*spillLight*runout*(.2+.81*flutes);
-    float bankHeat=exp(-dist*9.4)*runout*(.38+.62*crustSplit);
-    c+=vec3(.26,.084,.02)*bankHeat*(.56+flood);
-    c+=vec3(1.74,.436,.091)*flowHeat+vec3(.47,.64,.22)*flowHeat*flowHeat;
+    float bankHeat=spillLight*smoothstep(-6.,3.,frame-111.-fallTime(r));
+    c+=vec3(.41,.083,.009)*bankHeat*(.11+.67*flood)*(.4+.76*flutes);
+    // Basalt survives as dark rafts. Visible hot folds go from dull
+    // red through vermilion to yellow at the boiling foot of the fall.
+    vec3 basalt=vec3(.108,.057,.044)*(.53+grain+.62*key);
+    c=mix(c,basalt,runout*.91);
+    c+=vec3(1.96,.115,.006)*flowHeat+vec3(.27,.737,.066)*flowHeat*flowHeat;
+    c+=vec3(.21,.014,.002)*runout*torn*(.58+.42*flood);
     float crack=abs(fissure+.037*(ripples-.5));
     float embers=exp(-crack*72.)*smoothstep(.46,.69,chips+.19*grain);
     c+=vec3(.46,.12,.018)*embers*(.035+spillLight*runout+.43*flare);
@@ -512,7 +551,7 @@ void main(){
  if(mode==1||mode==4){
    c=layer==0?vec3(.091,.082,.08):vec3(.32,.305,.295)*(.46+.6*key);
    if(mode==4&&layer>0){
-     vec2 index=coord*vec2(layer==1?928.:256.,64.);
+     vec2 index=coord*vec2(layer==1?928.:320.,layer==1?64.:96.);
      vec2 v=abs(fract(index+.5)-.5)/max(fwidth(index),vec2(.00001));
      c*=.13+1.13*(1.-smoothstep(.15,.68,min(v.x,v.y)));
    }
@@ -526,8 +565,8 @@ export function createCaldera({gl,bind,program,afterLinks},field){
    layer=gl.getUniformLocation(shader,'layer')
    noise=gl.getUniformLocation(shader,'field')
  })
- const surfaces=[80,928,256].map((w,i)=>{
-   const cols=w+1,rows=i===0?32:64,points=[],faces=[]
+ const surfaces=[80,928,320].map((w,i)=>{
+   const cols=w+1,rows=i===0?32:i===1?64:96,points=[],faces=[]
    for(let j=0;j<=rows;j++)for(let k=0;k<=w;k++){
      points.push(k/w,j/rows)
      const l=j*cols+k

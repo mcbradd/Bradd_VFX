@@ -174,6 +174,28 @@ export function flowField(chips=stones(),blocks=pressureRidges()){
 }
 
 const channels=`
+// The eruption feeds an existing river. The rising front outruns the
+// rafts. The tail drains first at the head of the valley.
+float lavaSurge(float z){
+ float lag=frame-10.8*max(0.,11.4-z)/(.54+.71*flow);
+ float pulse=lag-(lag>=331.?331.:111.);
+ return smoothstep(19.,46.,pulse)*(1.-smoothstep(57.,104.,pulse));
+}
+// Shear in short overlapping intervals so the faster midstream
+// current cannot stretch a patch indefinitely. +Z is upstream.
+vec3 riverDrift(float track,float z){
+ float centre=1.-smoothstep(.16,1.24,abs(track));
+ float a=fract(frame*flow*.36/24.);
+ float b=fract(a+.5);
+ float slide=.61+.58*centre;
+ return vec3(z+slide*a,z+slide*b,smoothstep(0.,1.,abs(a*2.-1.)));
+}
+float carry(vec3 phase,float x,float scale,float seed){
+ vec2 z=phase.xy*scale;
+ float a=textureLod(field,vec3(x,z.x,seed)*.015625,0.).r;
+ float b=textureLod(field,vec3(x,z.y,seed)*.015625,0.).r;
+ return mix(a,b,phase.z);
+}
 uniform highp sampler2D beds,geology;
 vec4 profile(float z){
  float u=clamp(z*(1023./20.),0.,1023.);
@@ -281,10 +303,12 @@ void main(){
      vec2 v=p.xx-bed.xz;
      float d=min(abs(v.x)-bed.y,abs(v.y)-bed.w);
      float side=smoothstep(-.04,.075,d);
-     float scroll=frame*.041*flow;
-     vec2 uv=vec2((abs(v.x)-bed.y<abs(v.y)-bed.w) ? v.x : v.y,p.z);
-     float fold=rock(uv*vec2(12.,3.4)+vec2(0.,scroll),2.);
-     p.y+=(.011+.021*fold)*(1.-side)*smoothstep(2.48,2.91,p.z);
+     if(side<1.){
+       float track=abs(v.x)-bed.y<abs(v.y)-bed.w?v.x/(bed.y+.05):v.y/(bed.w+.05);
+       float fold=carry(riverDrift(track,p.z),track*1.8,3.2,6.);
+       float trough=(.009+.031*fold)*(1.-.79*lavaSurge(p.z));
+       p.y+=trough*(1.-side)*smoothstep(2.48,2.91,p.z);
+     }
    }
  }else if(part==4){
    // Gas pockets burst through the skin. Travel and exposure length
@@ -821,48 +845,45 @@ void main(){
    float broken=exp(-abs(grit+.4*seam+.3*rough-.164)*48.)*smoothstep(.42,.68,chip);
    hot+=hotBed*(.4*split+.41*broken)*(.36+.74*rough);
    hot*=.73+.64*detail+.12*grit;
-   // The fast central sheet pulls apart on the slower, cooled levees.
-   // Advect along the cubic bed. Two overlapping phases reset the
-   // shear before a raft stretches into an infinitely long stripe.
-   if(part==0 && edgeBlend>0.){
-     float u=q.x-banks.x+.024*seam;
-     float halfBed=banks.y+.045+.028*seam;
-     float track=u/halfBed;
-     float margin=abs(track);
-     float run=mask*edgeBlend*(1.-smoothstep(8.7,12.,q.y));
-     float centre=1.-smoothstep(.19,1.44,margin);
-     float t=frame*flow/24.;
-     float a=fract(t*.36),b=fract(a+.5);
-     float blend=smoothstep(0.,1.,abs(a*2.-1.));
-     float slide=.39+.94*centre;
-     vec2 coord=vec2(track*1.51,q.y*1.81);
-     vec2 fall=vec2(0.,slide*2.78);
-     float curl=mix(fieldAt(vec3(coord+a*fall,6.)),fieldAt(vec3(coord+b*fall,6.)),blend)-.5;
-     float s=track+.43*curl+.091*seam;
-     vec2 ribbon=vec2(s*3.77,q.y*3.6);
-     float tear=mix(fieldAt(vec3(ribbon+a*fall*2.,13.)),fieldAt(vec3(ribbon+b*fall*2.,13.)),blend);
-     float split=abs(s+.14*(tear-.5));
-     float shear=abs(split-.91);
-     float seamWidth=.063+.074*filterWidth;
-     float lip=1.-smoothstep(.012,seamWidth+.066,shear);
-     float inner=exp(-abs(split-.53-.51*curl-.12*(tear-.5))*16.);
-     float strand=exp(-abs(s-.09+.33*seam+.28*curl)*22.);
-     float crust=smoothstep(.32,.72,tear+.17*grit+.36*curl);
-     float skin=1.-smoothstep(.88,1.22,split);
-     // Clinker buckles and fractures as the two currents meet.
-     float compression=abs(.72*tear+.28*rough+.23*curl-.54);
-     float fissure=exp(-compression*39.)*skin;
-     float shoal=exp(-abs(split-1.43-.21*seam)*15.);
-     float sheet=.136*skin+.54*lip+.36*inner+.31*strand+.27*shoal;
-     sheet*=1.-crust*(.89-.54*lip);
-     sheet+=.066*skin+.21*fissure+.038*exp(-shear*2.3);
-     float heat=run*(.38+energy)*(.83+.34*rough);
-     heat*=1.+.63*(1.-ash)-.16*ash+.05*smoothstep(3.62,4.68,q.y);
-     float front=exp(-abs(split-1.65-.39*curl-.27*seam)*13.);
-     sheet+=front*(.065+.35*crust);
-     hot*=1.-run*(.32+.28*skin);
-     hot+=sheet*heat;
-     c+=vec3(.24,.042,.006)*run*exp(-shear*1.37)*(.44+.72*detail);
+   // Crust floats with the current. A new surge lifts the rafts and
+   // opens broader gaps, then the cooler islands weld back together.
+   float fresh=0.;
+   if(part==0 && edgeBlend>0. && min(bank.x,bank.y)<.33){
+     bool fork=bank.y<bank.x;
+     float surge=lavaSurge(q.y);
+     float lateral=q.x-(fork?banks.z:banks.x);
+     float halfBed=(fork?banks.w:banks.y)+.05+.039*seam;
+     float track=lateral/halfBed;
+     vec3 phase=riverDrift(track,q.y);
+     float roll=carry(phase,track*1.8,3.2,6.)-.5;
+     float crossBed=track+.46*roll+.17*seam;
+     vec3 bend=vec3(phase.xy+.094*roll+.037*sin(3.1*crossBed),phase.z);
+     float slab=carry(bend,crossBed*3.2,6.4,13.);
+     float folds=carry(bend,crossBed*8.7+slab,17.,18.);
+     float foam=carry(bend,crossBed*21.+1.41*folds,39.,11.);
+     // The cracked rind rides on the same folds as its hot underside.
+     float skin=.68*slab+.32*folds+.12*roll+.14*(foam-.5);
+     float crack=abs(skin-.48);
+     float width=.029+.039*surge+.013*filterWidth;
+     float tear=1.-smoothstep(width*.36,width+.036,crack);
+     float joint=1.-smoothstep(.006,.044,abs(folds+.19*foam-.57));
+     float rapids=smoothstep(.55,.78,slab+.26*roll+.18*surge);
+     float scum=smoothstep(.32,.58,folds+.12*grit);
+     float side=abs(crossBed)-.98-.21*surge-.08*(foam-.5);
+     float cover=1.-smoothstep(-.14,.21,side);
+     float lip=exp(-abs(side)*7.7)*(.25+.72*foam);
+     float run=mask*edgeBlend*(1.-smoothstep(9.5,13.6,q.y));
+     run*=fork ? .21+.39*surge : 1.;
+     float heat=.052+.29*tear+.105*joint+.29*rapids+.22*lip;
+     heat+=surge*(.084+.17*scum+.092*tear);
+     heat*=1.-.64*smoothstep(.19,.27,crack);
+     heat*=.68+.42*foam+.17*folds;
+     float coverage=run*cover;
+     hot=mix(hot,heat*(.48+.8*energy)+.12*hot,coverage);
+     hot+=run*.24*lip*(.26+.74*surge);
+     fresh=coverage*(.39+.61*surge);
+     c*=1.-coverage*.63*(1.-tear);
+     c+=vec3(.23,.036,.004)*run*exp(-abs(side)*1.7)*(.44+.72*detail);
    }
    float flash=hot*hot*(1.+.72*smoothstep(.28,.72,hot));
    vec3 core=vec3(2.56,.47,.021)*hot+vec3(.51,.81,.19)*flash;
@@ -874,6 +895,7 @@ void main(){
      float streakHeat=smoothstep(.4,.93,hot);
      radiance*=mix(vec3(1.),vec3(1.16,.43,.51),reach*edgeBlend);
      radiance+=reach*edgeBlend*streakHeat*vec3(.21,.21,.067);
+     radiance=mix(radiance,vec3(1.98,.18,.011)*hot+vec3(.51,.88,.081)*hot*hot,fresh);
    }
    // Fresh fissures expose a hot yellow interior. Keep the bank dark.
    float liquid=smoothstep(.18,.69,hot);
@@ -1097,6 +1119,9 @@ void main(){
  float closeRocks=(1.-smoothstep(2.2,6.5,distance))*smoothstep(37.,105.,frame);
  c*=1.-.29*closeRocks*(1.-smoothstep(.16,.52,c.r));
  c+=vec3(.048,.027,.016)*smoothstep(4.6,8.7,distance)*smoothstep(.13,.59,c.r);
+ // Silhouette the far ridge against the luminous base of the falls.
+ float ridge=smoothstep(7.,11.,distance)*smoothstep(2.,4.5,q.x);
+ haze*=1.-ridge*(.51-.21*air);
  c=mix(c,haze,atmospheric*(.41-.19*smoothstep(.04,.54,embers)));
  float veil=smoothstep(3.9,8.2,q.y)*smoothstep(30.,75.,frame);
  c+=veil*vec3(.059,.042,.03)*(.36+.87*air)*(.41+.59*bank);

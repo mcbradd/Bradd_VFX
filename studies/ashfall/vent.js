@@ -65,9 +65,9 @@ void main(){
     else if(layer==4) color=vec4(.95,.51,.22,1.);
     else if(kind.w<.5) {
       // A hot leading edge trails a dimmer filament along its velocity.
-      float tip=smoothstep(-.48,.87,local.y);
-      vec3 glow=mix(vec3(1.,.24,.012),kind.rgb,tip);
-      color=vec4(glow,opacity*pow(face,1.12)*(.58+.42*tip));
+      float tip=smoothstep(-.48,.87,-local.y);
+      vec3 glow=mix(vec3(.93,.135,.006),kind.rgb,tip);
+      color=vec4(glow,opacity*pow(face,.48)*(.76+.24*tip));
     }
     else {
       float light=abs(dot(faceNormal,vec3(.65,-.62,-.36)));
@@ -90,7 +90,7 @@ void main(){
   float scale=length(summitPoint(vec3(1.,0.,0.))-summitPoint(vec3(0.)));
   vec3 offset=((location-anchored(summitPoint(rim-anchor)))/scale-chord*travel)/.0128;
 
-  float cutoff=1.-smoothstep(22.,37.,offset.y);
+  float cutoff=1.-smoothstep(18.,37.,offset.y);
   if(kind.w>5.5 && kind.w<6.5){
     // Smoke left at each earlier position of the cooling block.
     vec3 dust=offset*.13+kind.z*11.;
@@ -118,7 +118,7 @@ void main(){
   // Three-dimensional turbulence keeps the pressure front coherent
   // during orbit. Each lobe stretches as the gas decompresses.
   vec3 q=axis*3.7+kind.z*6.;
-  q+=vec3(.09,.26,.12)*elapsed;
+  q+=vec3(.05,.149,.05)*elapsed;
   vec3 curl=vec3(n(q*.65),n(q.yzx*.66+8.),n(q.zxy*.63+17.))-.5;
   q+=curl*1.68;
   float cloud=.49*n(q)+.26*n(q*2.3)+.16*n(q*5.6)+.09*n(q*12.8);
@@ -132,11 +132,13 @@ void main(){
     // Pressure ruptures the soot shell, exposing hot pockets in the gas.
     float cavity=n(q*.57+vec3(2.,-elapsed*.21,11.));
     float fissure=.64*cloud+.36*cavity;
-    float flame=heat*max(0.,fissure-.41)*3.3;
+    float source=1.-smoothstep(15.,77.,-offset.y);
+    float flame=heat*max(0.,fissure-.31)*(1.54+.28*source);
     vec3 fire=mix(vec3(.083,.031,.018),vec3(.86,.094,.009),smoothstep(.04,.44,flame));
-    fire=mix(fire,vec3(1.14,.47,.024),smoothstep(.39,.84,flame));
-    fire=mix(fire,vec3(1.23,1.07,.69),smoothstep(.81,1.12,flame));
-    float opening=smoothstep(.43,.74,fissure+.04*face)*smoothstep(.046,.23,flame);
+    fire=mix(fire,vec3(1.14,.39,.012),smoothstep(.39,.84,flame));
+    fire=mix(fire,vec3(1.26,.846,.103),smoothstep(.81,1.12,flame));
+    float opening=smoothstep(.34,.69,fissure+.13*face)*smoothstep(.01,.13,flame);
+    fire+=vec3(.39,.17,.018)*source*min(1.,heat)*(.6+.4*cloud);
     color=vec4(fire,opacity*edge*opening);
   } else {
     soot+=vec3(.48,.066,.009)*heat*fringe*fringe;
@@ -145,7 +147,9 @@ void main(){
     vec3 radial=offset-vec3(9.,13.,0.);
     float falloff=1./(1.+dot(radial,radial)*.00019);
     float light=falloff*min(1.,heat*13.)*(.64+1.21*fringe);
-    soot+=vec3(.92,.27,.045)*light;
+    soot+=vec3(1.19,.223,.019)*light;
+    // Clear the spillway as the pressure cloud rolls up off the lip.
+    density*=1.-smoothstep(-45.,-8.,offset.y);
     color=vec4(soot,opacity*edge*density);
   }
 }
@@ -197,7 +201,7 @@ function randomSeed(seed) {
 function populate(s,age,late) {
   const solids = [], fire = [], sparks = [], trails = [];
   const mouthX=late?-7:13;
-  const mouthY=late?23:18;
+  const mouthY=late?3:18;
   const light = .54+.72*s.energy;
   const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
   const add = (batch, u,v,z, rx,ry,rz, a, c, opacity=1) => {
@@ -207,14 +211,14 @@ function populate(s,age,late) {
   };
   const sway=(s.wind-.5)*.54;
   const smoke = [];
-  const shock=1-Math.exp(-age/12);
+  const shock=1-Math.exp(-age/15);
   const lift=1-Math.exp(-age/25);
   const fade=Math.min(1,Math.max(0,(98-age)/39));
   const heat=Math.exp(-age/22);
   const windDrift=(s.wind-.79)*Math.max(0,age-9)*1.7;
   const coreY=mouthY-16-22*lift;
   const flash=light*(.05+.67*Math.exp(-age/7));
-  const flare=light*(late ? .65+.35*Math.min(1,age/6):1)*(1.35*heat+1.61*Math.exp(-age/32));
+  const flare=light*(late ? 1.12-.12*Math.min(1,age/6):1)*(1.35*heat+1.61*Math.exp(-age/32));
   const field=randomSeed(late?72:515);
 
   // A compact flash expands into a rising cloud. The lobes share a
@@ -233,57 +237,90 @@ function populate(s,age,late) {
       const y=coreY-18*shock-(.16+.73*field())*distance-43*lift*lift;
       const z=distance*Math.sin(angle);
       add(smoke,x,y,z,size,size*(.81+.47*field()),size,angle,
-        [heat*.34,0,field()*6,5],fade*Math.min(1,age/5)*.96);
+        [heat*.34,0,field()*6,5],fade*Math.min(1,age/5)*.77);
     }
     add(smoke,mouthX,coreY,-11,glow*1.2,glow*1.14,glow,.14,
       [heat*.64,0,1.9,5],fade*.93);
     for(let i=0;i<10;i++){
       const angle=field()*Math.PI*2;
-      const size=(.61+.46*field())*(20+16*shock);
+      const size=(.61+.46*field())*(18+16*shock);
       const x=mouthX+Math.cos(angle)*(12+26*shock)+windDrift*.47;
-      const y=coreY+Math.sin(angle)*size*.79;
+      const y=coreY+Math.sin(angle)*size*.68;
       const z=-19+field()*17;
       add(fire,x,y,z,size,size*.96,size,angle,[flare*(.89+.51*field()),0,field()*6,7],
         fade*Math.min(1,1.63*heat+.14));
     }
   }
 
-  if(late || age<78){
-    // A sustained fountain under the ejecta. Feed new parcels from the
-    // throat while the pressure cloud above it cools and blows clear.
+  // New liquid wells up across a fissure. The parcels in a group
+  // share the same pressure pulse. They spread, crest and fall back
+  // under gravity, carrying a fringe of finer drops past the lip.
+  if(age<96){
     const jet=randomSeed(late?9065:5432)
-    const decay=late?1:1-Math.max(0,Math.min(1,(age-36)/42))
-    const pressure=(.36+.64*Math.min(1,age/7))*Math.sqrt(decay)
-    for(let i=0;i<(late ? 94 : 151);i++){
-      const born=i*(late ? .34 : .48)-1.8, dt=age-born
-      const angle=jet()*Math.PI*2, speed=2.4+jet()*8.1
-      const rise=4+jet()*6.7, life=9+jet()*9
-      const size=8+jet()*12, phase=jet()*9
-      if(dt<0||dt>life)continue
-      const t=dt/life
-      const x=mouthX+Math.cos(angle)*speed*dt+windDrift*.18
-      const y=mouthY-4-rise*dt+.094*dt*dt
-      const radius=size*(1-.62*t)*pressure
-      const hot=light*(1-t*t)*1.42*decay
-      add(fire,x,y,-24+Math.sin(angle)*speed*dt,radius,radius*2.25,radius,
-        Math.cos(angle)*speed*.11,[hot*3.5,0,phase,7],Math.min(1,dt*.65)*(1-t*t))
+    const groups=late?31:61
+    for(let i=0;i<groups;i++){
+      const born=i*1.13-1.4+jet()*.65
+      const x0=(jet()-.5)*84
+      const z0=-27+jet()*31
+      const pulse=.52+.48*Math.sin(born*.21+(late?1:0))
+      const pressure=Math.min(1,Math.max(0,(69-born)/32))*(.69+.31*pulse)
+      const speed=(4+jet()*4.4+3.61*Math.exp(-((x0+9)*(x0+9))/411))*pressure
+      const vx=x0*.014+(jet()-.5)*2
+      const vz=(jet()-.68)*3.4
+      const size=10+jet()*7
+      for(let j=0;j<32;j++){
+        const fine=j>=5, spread=fine?6.1:1.8
+        const u=vx+(jet()-.5)*spread+.84*Math.sin(born*.23)
+        const v=speed*(.75+.44*jet())+(fine?jet()*2.55:0)
+        const w=vz+(jet()-.5)*spread
+        const dt=age-born-jet()*3
+        const seed=jet(), phase=jet()*9
+        const acc=.88, rise=v-acc*dt
+        const life=2*v/acc
+        if(dt<=0||dt>=life||pressure<=0)continue
+        const t=dt/life
+        const x=x0+u*dt+windDrift*.09
+        const y=mouthY-16-v*dt+.5*acc*dt*dt
+        const z=z0+w*dt
+        const fade=Math.min(1,dt*.81,(life-dt)*.55)*pressure
+        const tilt=Math.atan2(u,rise)
+        const hot=light*(1-.71*t*t)
+        if(fine){
+          const r=.57+1.3*seed
+          add(sparks,x,y,z,r,r*(1+.125*Math.abs(rise)),r,tilt,
+              [1.16,.3+.57*hot,.024+.09*seed,0],fade)
+        }else{
+          const r=size*(1-.67*t)*(.72+.54*seed)
+          add(fire,x,y,z,r,r*(1.35+.117*Math.abs(rise)),r,tilt,
+              [3.45*hot,0,phase,7],fade)
+        }
+      }
     }
-    add(fire,mouthX,mouthY-14,-28,102*pressure,56*pressure,42,0,
-        [1.52*light*decay,.82*light*decay,.23*light*decay,2])
+    // Glowing spray trapped just above the overtopping edge.
+    const pressure=Math.min(1,age/7,Math.max(0,(81-age)/35))
+    if(pressure>0)add(fire,mouthX,mouthY-22,-28,96,44,52,0,
+        [1.42*light*pressure,.54*light*pressure,.039*pressure,2])
+  }
+
+  // The second pulse flashes through a denser curtain of ash.
+  // Its bright centre is on the near side of the boiling liquid.
+  if(late && age<11){
+    const flash=light*Math.min(1,(11-age)/6);
+    add(fire,mouthX+7,coreY-6,-46,35,25,23,0,[1.34*flash,1.12*flash,.12*flash,2]);
   }
 
   // Fine radial scoria breaks through from the pressure shell.
   // Each strand has a separate release time, drag and cooling rate.
   const powder=randomSeed(late?432:169);
-  for(let i=0;i<520;i++){
+  for(let i=0;i<214;i++){
     const angle=powder()*Math.PI*2;
-    const horizontal=1.2+powder()*10.8;
+    const horizontal=1.2+powder()*8.1;
     const vx=Math.cos(angle)*horizontal;
     const vz=Math.sin(angle)*horizontal;
-    const vy=2.6+powder()*11.7;
+    const vy=2.6+powder()*8.4;
     const t=age-powder()*7;
     const radius=.31+powder()*.86;
-    const stretch=16+powder()*27;
+    const stretch=6+powder()*12;
     const seed=powder()*6;
     const lightness=powder();
     if(t<=0||t>=64)continue;
@@ -293,7 +330,7 @@ function populate(s,age,late) {
     const opacity=Math.min(1,t/5,(64-t)/27);
     add(smoke,mouthX+vx*d+windDrift*.69,coreY-vy*d+.011*t*t,vz*d,
       radius,length,radius,Math.atan2(vx*Math.exp(-t/26),rise),
-      [lightness*(.42+heat),0,seed,4],opacity*.82);
+      [lightness*(.42+heat),0,seed,4],opacity*.3);
   }
 
   // The initial shock launches several heavy blocks. Each gets its own
@@ -308,7 +345,7 @@ function populate(s,age,late) {
     const vz=Math.sin(angle)*speed;
     const vy=4.7+8.7*r();
     const t=age-r()*(i<10?7:19);
-    const size=i<10?6.8+5.7*r():1.4+3.9*r();
+    const size=i<10?3.3+3.8*r():1.1+2.4*r();
     const aspect=.67+.58*r();
     const spin=(r()-.5)*.16;
     const seed=r()*6;
@@ -320,38 +357,34 @@ function populate(s,age,late) {
     const fade=Math.min(1,t/2,(landing+7-t)/8,(134-age)/14);
     if(i<10){
       for(let j=19;j>=1;j--){
-        const ageOfAsh=j*.66;
+        const ageOfAsh=j*.34;
         const u=t-ageOfAsh;
         if(u<=0)continue;
-        const radius=size*(.66+.014*j);
+        const radius=size*(.91+.034*j);
         add(trails,launchX+vx*u+sway*ageOfAsh,mouthY-vy*u+.5*gravity*u*u-.34*ageOfAsh,launchZ+vz*u,
-          radius,radius*.89,radius,0,[rockHeat*(1-j/20)**2,0,seed,6],fade*.36*(1-j/20));
+          radius,radius*.89,radius,0,[rockHeat*(1-j/20)**2,0,seed,6],fade*.24*(1-j/20));
       }
     }
     add(solids,launchX+vx*t,mouthY-vy*t+.5*gravity*t*t,launchZ+vz*t,size,size*aspect,size*.85,
       seed+spin*t,[rockHeat,0,seed,1],fade);
   }
-  // Short-lived fines break away in loose clusters, including jets
-  // into and out of the image plane. Faster particles cool first.
+  // Low splashes where the broad sheet lands on the bench. The
+  // stony rib in the middle stays exposed until both pours meet.
   const spray=randomSeed(late?28:112);
-  for(let i=0;i<880;i++){
-    const angle=spray()*Math.PI*2;
-    const fountain=i%3!==0;
-    const speed=fountain ? 1.1+spray()*5.6 : 1.3+9.4*spray();
-    const vx=Math.cos(angle)*speed+sway;
-    const vz=Math.sin(angle)*speed;
-    const vy=3.1+9.2*spray();
-    const t=age-spray()*(fountain?(late?28:49):(late?19:32));
-    const mass=spray();
-    const size=fountain ? .88+mass*1.54 : .36+mass*1.09;
-    const life=fountain?9+mass*14:13+mass*22;
-    if(t<=0||t>=life)continue;
-    const drag=1-.007*t;
-    const rise=vy*(1-.014*t)-.26*t;
-    const opacity=Math.min(1,t/2,(life-t)/8)*light*(fountain ? .96 : .51);
-    add(sparks,mouthX+vx*t*drag,mouthY-vy*t*drag+.13*t*t,vz*t*drag,
-      size,size*(1+(fountain ? .46 : .14)*Math.hypot(vx,rise)),size,Math.atan2(vx,rise),
-      [1,.45+.39*mass,.12+.28*mass,0],opacity);
+  for(let i=0;i<690;i++){
+    const birth=13+spray()*(late?20:50);
+    const angle=-.39+(spray()-.5)*(.76+.48*Math.min(1,(birth-13)/13));
+    const radius=1.59+.17*spray();
+    const speed=1.9+2.2*spray();
+    const rise=1.1+5.4*spray();
+    const size=.52+1.25*spray();
+    const dt=age-birth, lifetime=2.13*rise;
+    if(dt<=0||dt>=lifetime)continue;
+    const d=radius/.0128+speed*dt;
+    const y=19-rise*dt+.47*dt*dt;
+    const fade=Math.min(1,dt*.76,(lifetime-dt)*.42);
+    add(sparks,d*Math.sin(angle),y,-d*Math.cos(angle),size,size*1.36,size,angle,
+      [1.17,.55+.27*light,.054,0],fade*.93);
   }
   return {solids,fire,sparks,trails,smoke};
 }

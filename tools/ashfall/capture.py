@@ -70,7 +70,7 @@ with sync_playwright() as p:
               else pixel=vec4((q.x+2.)*40.,q.y*20.,float(part)+246.,255.)/255.;
             '''+script[end:]
         else:
-            begin=script.index('   air.begin(s,performer)')
+            begin=script.index('   air.begin(s,performer,valley.survey)')
             end=script.index('   resolve(s,air)')+len('   resolve(s,air)')
             script=script[:begin]+'   api.begin(s)\n   valley(s)\n   gl.bindVertexArray(null)'+script[end:]
         route.fulfill(response=response,body=script)
@@ -195,7 +195,7 @@ with sync_playwright() as p:
             script=script.replace('if(f<295)column(s,wakeDrift(f));','')
             script=script.replace('pixel = vec4(c,coverage);','pixel = vec4(1.);')
         else:
-            begin=script.index('   air.begin(s,performer)')
+            begin=script.index('   air.begin(s,performer,valley.survey)')
             end=script.index('   resolve(s,air)')+len('   resolve(s,air)')
             script=script[:begin]+'   api.begin(s)\n   meteor(s)\n   gl.bindVertexArray(null)'+script[end:]
         route.fulfill(response=response,body=script)

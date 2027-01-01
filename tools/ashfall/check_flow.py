@@ -1,9 +1,40 @@
-"""Exercise Ashfall's lava speed at fixed shot time across both phase wraps."""
+"""Check Ashfall's eruption cues, spillway and lava speed across both phase wraps."""
 from pathlib import Path
 import sys
 
 import numpy as np
 from ash.seek import capture, page_for, sync_playwright
+
+
+def overflow(page, output):
+    # Windows follow the 1280 x 704 film lens. They measure visible light,
+    # including haze and spray, not temperature or simulated lava volume.
+    def shot(frame):
+        return capture(page, output / f'{frame:03}.png', frame)
+
+    def molten(frame):
+        r, g, b = shot(frame).transpose(2, 0, 1)
+        return (r > 222) & (g > 126) & (b < 125)
+
+    # Use the two-exposure crater thresholds from landmarks.events.
+    for frame, y, x in [(111, slice(215, 310), slice(1080, 1205)),
+                        (331, slice(305, 403), slice(1040, 1200))]:
+        counts = [int((shot(f)[y, x, 1] > 210).sum()) for f in range(frame-1, frame+2)]
+        print('Ignition', frame, counts)
+        assert counts[0] < 64 <= min(counts[1:]), 'Check flash timing'
+
+    split = molten(130)
+    lip = split[344:365]
+    left, island, right = [lip[:, x:x+20].mean() for x in (1060, 1080, 1120)]
+    print('Split at rim', np.round([left, island, right], 3))
+    assert min(left, right) > .35 and island < .15, 'Check split around the rib'
+    peak = molten(144)[454:492, 982:].sum()
+    cooled = molten(190)[340:490, 982:].sum()
+    river = molten(244)[530:, 900:].sum()
+    print('Broad fall, cooling, lower bend', peak, cooled, river)
+    assert peak > 2000 and cooled < .45 * peak, 'Check flood and cooling'
+    assert river > 2500, 'Check downstream surge'
+    assert np.array_equal(split, molten(130)), 'Overflow changed after a backward seek'
 
 
 def check(site, output):
@@ -27,6 +58,12 @@ def check(site, output):
             print(phase, steps.round(4))
             assert steps.min() > .02, 'Flow stopped'
             assert steps.max() < 2 * np.median(steps), 'Check phase reset'
+        overflow(page, output)
+        page.close()
+        touch = output / 'touch'
+        touch.mkdir(exist_ok=True)
+        page, _ = page_for(browser, site, errors, touch=True)
+        overflow(page, touch)
         browser.close()
     assert not errors, errors
 

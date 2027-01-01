@@ -1,12 +1,12 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=64578'
-import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010127'
+import {prepareAir} from './ashfall/air.js?v=27010139'
+import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010139'
 import {stageSpace} from './ashfall/stage-space.js?v=64578'
 import {runtime} from './ashfall/runtime.js?v=64521'
 import {createPerformer} from './ashfall/performer.js?v=27010101'
-import {createValley} from './ashfall/valley.js?v=64578'
+import {createValley} from './ashfall/valley.js?v=27010139'
 import {createHatch} from './ashfall/hatch.js?v=27010101'
-import {createVent} from './ashfall/vent.js?v=64535'
+import {createVent} from './ashfall/vent.js?v=27010139'
 import {createMeteor} from './ashfall/meteor.js?v=64566'
 
 export async function createAshfall(gl,field){
@@ -268,6 +268,19 @@ void main(){
  float hotEdge=smoothstep(.055,.39,center.r-center.b);
  float mixAir=fade*max(strength*(.33+.48*hotEdge),plume);
  outColor=mix(outColor,refracted,mixAir);
+ // Light from the fountain diffuses through the surrounding ash.
+ // Limit the halo to distant rays, behind the suit and the projectile.
+ float erupt=step(111.,frame)*(1.-smoothstep(173.,215.,frame))+step(331.,frame);
+ if(surface>48. && erupt>0.){
+   vec3 scatter=vec3(0.);
+   for(int i=0;i<8;i++){
+     float phi=float(i)*2.4;
+     vec2 radius=vec2(cos(phi),sin(phi))*sqrt(float(i)+.5)*6.;
+     vec3 neighbor=texture(image,uv+scale*radius).rgb;
+     scatter+=neighbor*smoothstep(.36,.78,neighbor.g)*smoothstep(.38,.73,neighbor.r-neighbor.b);
+   }
+   outColor+=vec3(.42,.145,.027)*scatter*.125*erupt*(1.-outColor);
+ }
  // Soot passing over the hot air picks up warm light from below.
  float smoke=smoothstep(.02,.38,curl+.27*ripple);
  outColor+=vec3(.117,.055,.026)*smoke*heat*(1.-glare)*fade;

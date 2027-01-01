@@ -1,10 +1,14 @@
 # Ashfall lava field
 
+The [spill over the crater](ashfall-vent.md) feeds a pulse into the existing two channels. Follow the wave from the head of the valley around 150 to the lower bend around 244. The surge lifts the surface inside the banks and widens the hot seams between moving rafts. The height and colour shaders share a pair of overlapping motion phases. The Lava flow control changes their speed and the downstream delay. The surveyed banks and the apron under the performer stay fixed.
+
+## Earlier channel fit
+
 At frame 99, follow the bright threads from the far slope around the eastern bank. The broad lower bend has a cooler centre, and a small spill forks away toward the lab. Rotate the view to see where the rocks hide the flow.
 
 The [ground shader](../studies/ashfall/ground.js) evaluates the melt in metres on the existing terrain. It reduces the glow across broad pools while keeping the broken edges hot. A narrow spill follows the inner bank and fades into the crust before the foundation. Surface normals and distance from the two main channels control the warm light on nearby stone. The distant flow retains more of its color through the haze. These changes leave the bed geometry, footing, rock placement and camera clearance intact.
 
-## Local comparison
+### Local comparison
 
 We changed only the ground shader against revision `2dcbabc`. After tuning on 24 frames, we compared 31 separate frames in Chrome at 1280 × 704. The [capture tool](../tools/ashfall/capture.py) sampled the scene at film timestamps. The [comparison tool](../tools/ashfall/compare.py) defined each region from the reference. The hot-pixel mask includes the eruption and other hot areas throughout the shot.
 
@@ -20,7 +24,7 @@ The lava field and full image had lower SSIM loss on all 31 frames. Both had low
 
 Coarse-pointer checks covered five orbit angles at frames 103 and 275, repeated seeks, and the frames immediately before and at each [visible cue](../tools/ashfall/landmarks.py). The fingertips cleared at 21, the first hot core appeared at 111, glass glinted at 181 and the second hot core appeared at 331. These checks ran on desktop hardware.
 
-## Advection around the cooled crust
+### Advection around the cooled crust
 
 The moving sheet uses distance along the main channel and signed cross-stream distance divided by local half width. Two overlapping noise samples move down the bed. The inner current moves faster than the margin. Each sample has zero weight and zero blend slope when its phase resets. This gives the folds a finite lifetime without storing previous frames. Dark plates interrupt the narrow seams, and glassy ridges pick up a grazing reflection. The resolve pass damps the long refraction over the brightest part of the source. The short ripple remains visible there.
 

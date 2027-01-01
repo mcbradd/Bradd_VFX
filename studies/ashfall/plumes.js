@@ -1,4 +1,4 @@
-import {flankVent} from './caldera.js?v=64521'
+import {flankVent} from './caldera.js?v=27010139'
 import {ventPoint} from './flight-world.js?v=64508'
 // Raymarch the gases above the fixed caldera vents. Each box is an
 // integration domain in world metres. The opaque summit hides the roots.
@@ -218,6 +218,11 @@ void main(){
      haze*=smoothstep(.12,.82,w.z)*smoothstep(.09,.53,height)*(1.-smoothstep(1.08,2.09,height));
      haze*=(.43+.57*f)*smoothstep(-.98,.88,w.x+.34*warp.y);
      if(taper<=0. || (shape<=0. && haze<=0. && (crown.y<.18 || entrain<=0.)))continue;
+     // The exposed ledge lies in front of the stem. Keep the roots
+     // inside the bowl and light the rolling ash from the lava below.
+     float pour=smoothstep(111.,133.,frame)*(1.-smoothstep(166.,211.,frame))
+               +smoothstep(331.,347.,frame);
+     shape*=smoothstep(-.053,.56,height-.12*warp.y);
      float density=shape*6.84*(1.-.63*swell*smoothstep(.44,.79,crown.y));
      // Fines escape through the top of the rising cap. They remain
      // suspended above the dense layer as the hot ash curls below.
@@ -276,6 +281,8 @@ void main(){
      ash+=vec3(.09,.055,.032)*capLight*shade*(.33+.57*detail);
      float glow=exp(-2.55*length((w-vec3(.03,-.18,0.))*vec3(1.03,1.,1.1)));
      ash+=vec3(.42,.15,.037)*glow*(.44+.86*detail);
+     float bounce=pour*exp(-.86*height-.45*length(w.xz));
+     ash+=vec3(1.68,.32,.028)*bounce*(.35+.81*detail)*(.63+.51*shade);
      ash=mix(ash,vec3(2.13,1.17,.56)*(.66+.34*detail),scatter);
      if(view()==2)ash*=.06+fire;
      sum+=tr*a*ash;
