@@ -94,11 +94,15 @@ export function sprayCrust(T,scene,u,data,emission){
         float force=.5+.5*sin(tooth*.82+branch*1.73+sin(tooth*.43)*.92);
         float beats=.55+.45*sin(tooth*.31+branch*2.17);
         float wave=.015+.985*pow(force,2.3)*(.58+.42*beats);
-        float release=smoothstep(.12,.52,age);
+        float release=smoothstep(.0,.075,age);
+        // The sheets leave with the tread, break up and fall back. Only
+        // the crushed berm and its contact shadow persist on the playa.
+        float flight=clamp(age/(.37+.32*event.w),0.,1.);
+        float arc=4.*flight*(1.-flight);
         float settled=1.-smoothstep(3.30,4.95,age);
-        float growth=.34+.66*smoothstep(.42,1.72,age);
-        float gain=release*settled*wave*(branch>0.?1.:.21);
-        float outward=(.14+.35*wave)*smoothstep(.10,1.67,age);
+        float growth=arc;
+        float gain=release*(1.-smoothstep(.64,1.,flight))*(.24+.76*wave)*(branch>0.?1.:.78);
+        float outward=(.13+.38*wave)*flight;
         vec3 p=position;
         shade=0.;
         if(kind<.5){
@@ -110,11 +114,11 @@ export function sprayCrust(T,scene,u,data,emission){
         }else if(kind<1.5){
           p.y*=growth*(.65+.32*wave);
           p.x+=outward*.35*(branch>0.?1.:.42);
-          p.z+=.20*event.w;
+          p.z+=(.18+.44*event.w)*flight;
         }else if(kind<2.5){
           p.y*=growth*(.55+.55*wave)*(1.-.18*smoothstep(2.5,4.5,age));
           p.x+=outward*.78;
-          p.z+=.08*event.w;
+          p.z+=(.21+.57*event.w)*flight;
           gain*=.67;
         }else{
           p.x+=outward;

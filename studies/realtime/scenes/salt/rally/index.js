@@ -3,9 +3,9 @@ import {finishes} from './workshop.js?v=3'
 import {surfaceGrain} from './grain.js?v=1'
 import {coat} from './finish.js?v=6'
 import {vehicle} from './vehicle.js?v=5'
-import {terrain,sky} from './desert.js?v=6'
-import {dust} from './dust.js?v=6'
-import {sprayCrust} from './crust.js?v=2'
+import {terrain,sky} from './desert.js?v=7'
+import {dust} from './dust.js?v=7'
+import {sprayCrust} from './crust.js?v=3'
 
 function sample(rows,frame,extend=false){
  let hi=rows.findIndex(a=>a[0]>=frame)
@@ -15,6 +15,16 @@ function sample(rows,frame,extend=false){
  const a=rows[hi-1],b=rows[hi],fraction=(frame-a[0])/(b[0]-a[0])
  const t=extend?fraction:Math.max(0,Math.min(1,fraction))
  return a.slice(1).map((v,i)=>v+(b[i+1]-v)*t)
+}
+
+// Least-squares fit of camera.json pursuit [centre, roof, width] over
+// normalized edit time. Fit width quadratically so that the dolly eases
+// away monotonically, including the six frames after the last measurement.
+function pursuitLens(i){
+ const u=i/107
+ return [658.1466+u*(-27.5783+u*(18.8242-13.9621*u)),
+         377.7584+u*(5.1981+u*(-20.4512+14.7517*u)),
+         137.278+u*(-32.5451+12.9187*u)]
 }
 
 function mineralScatter(T,scene,m,far,clasts,u){
@@ -168,7 +178,7 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
    rig.update(t,far?t*emission.speed:pos.z,far?0:.055*Math.sin(t*1.6+.6),bounce)
    orbitTarget.set(pos.x,far?.92:1.1,pos.z)
    if(far){
-     const [x,top,w]=sample(data.pursuit,edit)
+     const [x,top,w]=pursuitLens(i)
      const f=1000,dist=f*3.06/w+rig.L
      // Frame the taller shared cab between the tracked roof and tire contacts.
      const H=2.25+(top-362)*dist/f

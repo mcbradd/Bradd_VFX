@@ -1,5 +1,5 @@
-import {saltSpray} from './spray.js'
-import {cloudVolume} from './volume.js?v=5'
+import {saltSpray} from './spray.js?v=2'
+import {cloudVolume} from './volume.js?v=6'
 
 const unit=(n)=>{const q=Math.sin(n*127.1+311.7)*43758.5453;return q-Math.floor(q)}
 const scatter=(n)=>unit(n)*2-1
@@ -43,26 +43,54 @@ export function dust(T,scene,far,uniforms,path,W,L,emission,kernel){
         const loading=seam*seam*(3-2*seam)
         const axleWeight=far?1:side===1?.115:axle===1?.80+1.48*loading:1.22+2.32*loading
         let opacity=(veil?.33:2.72)*axleWeight*lifeBlend**(far?.93:1.06)*(.14+2.1*wave)*Math.min(1,age*27)
+        if(!far&&side<0){
+          // Backlit powder rolls up behind the loaded rear tire. Keep the
+          // leading edge low, so the front contact remains visible.
+          const rise=(1-Math.exp(-age*5))*loading
+          if(axle<0){
+            r[1]*=1+rise*.52
+            r[0]*=1+rise*.16
+            y+=.041*rise
+          }else if(!veil){
+            y-=.043*rise
+            r[1]*=1-.12*rise
+          }
+        }
         if(far){
           const [power,wind,radius]=history(t-age,-side)
-          const pulse=Math.max(.09,power*4.4)
-          lateral=wx-wind*e*.85+scatter(id+10)*e*.17
-          fore=wz-emission.drift*e+scatter(id+27)*.20*e
+          // Wind is measured in world space. The rear axle also ejects
+          // powder outboard, even through quieter parts of the wake.
+          const pulse=.15+power*4.12+.31*Math.exp(-age*3.4)
+          const peel=1-Math.exp(-age*3.4)
+          const spread=.018+.114*wave+.061*phase
+          lateral=wx+side*spread*peel-wind*e*.82+scatter(id+10)*e*.26
+          fore=wz-emission.drift*e-.42*peel+scatter(id+27)*.20*e
           x=pos.x+cs*lateral+sn*fore;z=pos.z-sn*lateral+cs*fore
-          y=.024+Math.min(1,age*5)*(.092+.065*vel)*Math.min(1.65,pulse)+(veil?.063*age:0)
-          r[0]=(.065+radius*.79*e)*(veil?1.58:1)*(.78+.27*vel)
-          r[1]=(.063+(.086+.057*phase)*e*(.69+Math.min(1.65,pulse)))*(veil?1.86:1)
-          r[2]=(.09+(.135+.09*phase)*e)*(veil?1.53:1)
-          opacity=(veil?.19:1.86)*pulse**1.14*(.27+wave*1.32)*Math.min(1,age*24)
+          const settle=1-.54*e
+          y=.022+Math.min(1,age*5)*(.075+.068*vel)*Math.min(1.65,pulse)*settle+(veil?.058*age:0)
+          r[0]=(.075+.069*peel+radius*.88*e)*(veil?1.58:1)*(.78+.27*vel)
+          r[1]=(.069+(.085+.061*phase)*peel*(.69+Math.min(1.65,pulse)))*(veil?1.86:1)
+          r[2]=(.109+(.127+.094*phase)*peel)*(veil?1.53:1)
+          opacity=(veil?.19:1.58)*pulse**1.08*(.27+wave*1.36)*Math.min(1,age*24)*Math.min(1,lifeBlend*2.6)
         }
         particles.push({c:[x,y,z],r,info:[phase*32,opacity,age,veil?.87+.12*vel:far?.21+.42*age/life:.035+.34*age/life]})
         if(far&&!veil&&j%3===0){
+          // A brief pale veil scatters the low sun just behind the wheel.
+          const haze=age*Math.exp(-age*2.6)
+          particles.push({c:[x,.12+.10*e,z+.18*e],
+            r:[.18+.34*e,.14+.32*e,.29+.49*e],
+            info:[phase*23,1.52*haze,age,.99]})
+          // Ground-hugging fines fill the gaps between successive lug strikes.
+          // Let the outer spray separate from the windblown salt underneath it.
+          particles.push({c:[x+side*.08*e,.04,z],
+            r:[.13+.28*e,.079+.036*e,.24+.20*e],
+            info:[phase*19,.34*opacity,age,.24]})
           // Thin filaments detach from the heavy core and shear laterally.
           const spread=(.16+.21*vel)*e
           const height=.095+.33*e*(.45+.48*phase)
-          particles.push({c:[x-side*spread,height,z+.16*e],
+          particles.push({c:[x-side*spread,height*Math.min(1,age*4)*.84,z+.16*e],
             r:[.12+.34*e,.086+.13*e,.14+.21*e],
-            info:[phase*32,.31*opacity,age,.83]})
+            info:[phase*32,.46*opacity,age,.94]})
         }
       }
     }

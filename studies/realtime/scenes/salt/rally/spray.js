@@ -68,7 +68,8 @@ export function saltSpray(T,scene,path,far,W,L,speed){
             const roll=Math.min(.19,Math.max(0,age-life))*.28
             const x=origin+side*vx*(air+roll)
             const z=fore+vz*(air+roll)
-            const size=k===0?.026+.013*random(seed+10):k<4?.011+.009*random(seed+10):.002+.006*random(seed+10)
+            const settle=1-T.MathUtils.smoothstep(age,1.,1.30)
+            const size=settle*(k===0?.026+.013*random(seed+10):k<4?.011+.009*random(seed+10):.002+.006*random(seed+10))
             const y=ground+size*.52+Math.max(0,launch+vy*air-4.905*air*air)
             chip.position.set(pos.x+cs*x+sn*z,y,pos.z-sn*x+cs*z)
             chip.scale.set(size*(.88+random(seed+7)),size*(k===0?.31:.75),size*(.55+.74*random(seed+8)))

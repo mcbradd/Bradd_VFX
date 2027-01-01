@@ -89,7 +89,7 @@ export function terrain(T,scene,far,data,u,strata){
      }
      float centerTrack=exp(-pow(abs(g.x-.05)/.30,2.));
 
-     float channels=pow(.5+.5*cos(g.x*160.),3.);
+     float channels=pow(.5+.5*cos(g.x*160.),3.)*(1.-smoothstep(.021,.049,fwidth(g.x)));
      rgb-=grooves*vec3(.28,.28,.26)*(.68+.39*channels)*fade;
      rgb-=centerTrack*vec3(.14,.15,.17)*(.38+channels)*fade;
      rgb+=ridges*vec3(.072,.042,.01)*(brush+.45)*fade;
@@ -128,8 +128,8 @@ export function terrain(T,scene,far,data,u,strata){
        vec3 q=(P+vec3(dir.x*h,h,dir.y*h)-volOrigin)/volSize;
        if(all(greaterThan(q,vec3(0.)))&&all(lessThan(q,vec3(1.))))mass+=textureLod(smokeField,q,0.).r;
      }
-     vec3 bounce=mix(vec3(.64,.34,.17),vec3(.24,.149,.12),chase);
-     rgb=mix(bounce,rgb,exp(-mix(.14,.31,chase)*intensity*mass));
+     vec3 bounce=mix(vec3(.64,.34,.17),vec3(.18,.151,.164),chase);
+     rgb=mix(bounce,rgb,exp(-mix(.14,.52,chase)*intensity*mass));
    }
    if(mode==1)rgb=vec3(.67+v*.32-.10*mark)*(1.-sh*.44);
    if(mode==2){vec2 grid=abs(fract(g*2.)-.5)/max(fwidth(g)*2.,.0001);rgb=mix(vec3(.1,.22,.22),vec3(.32,.65,.60),1.-smoothstep(0.,.75,min(grid.x,grid.y)));}

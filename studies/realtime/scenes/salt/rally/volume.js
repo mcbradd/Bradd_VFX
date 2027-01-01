@@ -72,12 +72,16 @@ export function cloudVolume(T,scene,u,far,pending){
        // Roll the plume around each wheel's longitudinal axis. The contact
        // patch is pinned while the upper lip drifts out in the slipstream.
        vec3 rig=(toRig*vec4(P,1.)).xyz;
-       float billow=sin(rig.z*7.3+phase*(chase>.5?34.8:14.)+rig.x*1.8);
+       // Keep the eddies in world space as the rig passes them.
+       float billow=sin(P.z*5.1-phase*2.6+P.x*1.8);
        float entrain=smoothstep(.01,.21,P.y);
        if(chase>.5){
          float lane=sign(rig.x);
          uv.y+=(.040*billow+.048*(noise3(q*.52)-.5))*entrain;
-         uv.x+=lane*.024*entrain*billow;
+         // Pull the airborne lip out and back, leaving the foot in
+         // the tread. rig.x is reversed relative to the world here.
+         uv.x+=lane*P.y*(.115+.058*billow);
+         uv.z-=P.y*.037;
          field=textureLod(smokeField,uv,0.).rg;
        }
        float n=field.r>.013?curl(q):0.;
@@ -91,11 +95,11 @@ export function cloudVolume(T,scene,u,far,pending){
             textureLod(smokeField,uv+sun*.85/volSize,0.).r*.53;
          float direct=exp(-shadow*intensity*(chase>.5?3.08:3.50));
          float lit=clamp(.06+direct*(.41+.64*n)+(n-curl(q+sun*.61))*1.34,0.,1.);
-         vec3 low=chase>.5?vec3(.22,.053,.018):vec3(.18,.008,.002);
-         vec3 high=chase>.5?vec3(1.,.60,.29):vec3(1.,.61,.27);
+         vec3 low=chase>.5?vec3(.31,.062,.011):vec3(.18,.008,.002);
+         vec3 high=chase>.5?vec3(1.,.56,.24):vec3(1.,.61,.27);
          vec3 code=mix(low,high,smoothstep(.10,.89,lit));
          float branch=smoothstep(.09,.52,P.y);
-         float airy=clamp(aerial*(chase>.5?.67:.81)+branch*(chase>.5?.07:.17),0.,1.);
+         float airy=clamp(aerial*(chase>.5?.61:.81)+branch*(chase>.5?.07:.17),0.,1.);
          if(chase<.5){
            vec3 local=(toRig*vec4(P,1.)).xyz;
            // Ferric grit stays low. A broad veil of pale salt rises above it.
@@ -111,11 +115,11 @@ export function cloudVolume(T,scene,u,far,pending){
            code*=mix(vec3(1.),vec3(.39,.24,.12),oxide*(1.-smoothstep(.07,.21,P.y))*(1.-lit));
          }
          if(chase>.5){
-           float rim=smoothstep(.14,.40,P.y)*(.25+.75*direct);
-           code*=mix(vec3(.50,.28,.19),vec3(1.),smoothstep(.02,.22,P.y));
-           code=mix(code,vec3(1.,.89,.80),.59*rim);
+           float rim=smoothstep(.09,.32,P.y)*(.25+.75*direct);
+           code*=mix(vec3(.51,.22,.11),vec3(1.),smoothstep(.02,.22,P.y));
+           code=mix(code,vec3(1.,.89,.78),.69*rim);
          }
-         code=mix(code,chase>.5?vec3(.89,.82,.77):vec3(.91,.81,.76),airy);
+         code=mix(code,chase>.5?vec3(.97,.90,.86):vec3(.91,.81,.76),airy);
          if(mode==1)code=vec3(.34+.43*lit);
          if(mode==2)code=vec3(.60,.39,.18);
          if(mode==3)code=vec3(.85,.57,.14);
@@ -142,6 +146,8 @@ export function cloudVolume(T,scene,u,far,pending){
   mass??=new Float32Array(N);air??=new Float32Array(N)
   mass.fill(0);air.fill(0);voxels.fill(0);first.fill(kernel?0:nx);end.fill(kernel?nx:0)
   const origin=[pos.x+offset[0],offset[1],pos.z+offset[2]]
+  // Slide by whole voxels to keep resting powder on the same sample lattice.
+  if(far)origin[2]=Math.floor(origin[2]*nz/ext[2])*ext[2]/nz
   u.volOrigin.value.fromArray(origin);volume.position.set(...origin).addScaledVector(u.volSize.value,.5)
   const densityScale=far?.77:.68
   for(const v of particles){

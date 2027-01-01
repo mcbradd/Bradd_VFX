@@ -1,5 +1,5 @@
 import {loadStage,atmosphere} from './base/stage.js?v=2'
-import {walker,dust} from './base/flats.js?v=6'
+import {walker,dust} from './base/flats.js?v=7'
 import {loadSuit} from './base/suit.js?v=3'
 import {stationHorizon} from './base/desert.js?v=3'
 import {deposits} from './base/deposits.js'
@@ -10,6 +10,10 @@ export async function createShot(context) {
   stationHorizon(stage)
   const salt=deposits(stage),walk=walker(stage),water=brine(stage),sand=dust(stage),sky=atmosphere(stage)
   const {scene,camera,orbitTarget}=stage
+  // The survey is a locked shot. Preserve the tracked middle pose without
+  // letting subpixel tracking residuals move the shoreline or its reflection.
+  camera.near=.20
+  camera.updateProjectionMatrix()
   // Thin cirrus bands follow the atmosphere's world-space view ray.
   const air=scene.children.find(mesh=>mesh.renderOrder===-100).material
   air.fragmentShader=air.fragmentShader.replace('gl_FragColor=vec4(c,1.);',`
@@ -26,6 +30,6 @@ export async function createShot(context) {
     gl_FragColor=vec4(c,1.);`)
 
   return {scene,camera,orbitTarget,eyeFloor:.68,
-    update(pose){stage.update(pose);salt(pose);walk(pose.frame);water(pose);sand(pose);sky(pose)},
+    update(pose){stage.update({...pose,frame:35});salt(pose);walk(pose.frame);water(pose);sand(pose);sky(pose)},
     render(){stage.renderer.render(scene,camera)},dispose:stage.dispose}
 }
