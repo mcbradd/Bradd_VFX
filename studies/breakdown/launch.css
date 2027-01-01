@@ -1,0 +1,59 @@
+html:has(#vfx-gallery[open]){overflow:hidden}
+#vfx-gallery:modal{
+  inset:0;box-sizing:border-box;width:100%;height:100dvh;max-height:none;max-width:none;
+  border:0;border-radius:0;background:#090a0b;color:#faf9f6;padding:0;margin:0;
+  overflow:auto;overscroll-behavior:contain;scrollbar-color:#56575a #090a0b;animation:none
+}
+#vfx-gallery::backdrop{background:#090a0b}
+#shotHeader .vfx-open,.vfx-open{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  white-space:nowrap;padding:0 15px;font:700 14px Studio,Manrope,sans-serif;
+  cursor:pointer;color:#faf9f6;border:1px solid #ffffff96;border-radius:40px;background:#090a0bd9;
+  margin:0;letter-spacing:normal;pointer-events:auto
+}
+.vfx-open::before{
+  content:'';width:19px;height:19px;flex:none;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff8178' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5'/%3E%3C/svg%3E")
+}
+#shotHeader .vfx-open:hover,.vfx-open:hover{border-color:#ff8178;color:#ff8178}
+.vfx-open:focus-visible{outline:3px solid #ff8178;outline-offset:2px}
+#shotHeader .shotTools{display:flex;align-items:center;justify-self:end;gap:8px;margin-right:calc(max(16px,env(safe-area-inset-right)) + 54px)}
+#shotHeader .shotTools #shotFull{margin:0}
+#desk .line{flex-wrap:wrap;gap:8px}
+#desk .line #type{margin-right:auto}
+.intro .vfx-open{margin-top:16px}
+#studio:not(.inactive) #stillPasses{display:none}
+#studio.inactive .actions{flex-wrap:wrap;max-width:92vw}
+@media(max-width:720px){
+ #shotHeader .vfx-open,#desk .vfx-open{font-size:12px;padding:0 11px;gap:5px}
+ #shotHeader .shotTools{gap:4px}
+ #shotHeader .vfx-open::before{width:16px;height:16px}
+ #desk .line a{order:1}
+}
+@media(max-width:680px) and (min-width:559px){
+ #shotHeader .vfx-open::before{display:none}
+}
+@media(max-width:460px){
+ #shotHeader a{font-size:0}
+ #shotHeader a svg{width:24px;height:24px}
+ #shotHeader .shotTools{margin-right:60px}
+ #desk .line{font-size:14px}
+ #desk .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px}
+ #desk .line a,.surveyor #desk .line a{margin:0;justify-self:start}
+ #desk .vfx-open{grid-area:1/2/3;justify-self:end}
+ #desk :is(#hydraulics,#pinDistance){order:2}
+}
+@media(max-width:360px){
+ #shotHeader .vfx-open::before,#hero #inspect svg{display:none}
+ #shotHeader .vfx-open{padding:0 8px}
+}
+#studio .labHead .vfx-open{margin-left:auto;margin-right:12px}
+@media(max-width:740px){
+ #studio .labHead .vfx-open{font-size:12px;padding-inline:10px}
+}
+@media(max-width:590px){
+ #studio .labHead .vfx-open{position:absolute;top:calc(100% + 6px);right:0;margin:0}
+}
+@media(max-width:355px){
+ #hero .actions button{padding-inline:9px}
+ #hero .actions button svg{display:none}
+}

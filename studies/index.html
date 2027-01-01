@@ -959,7 +959,7 @@ button.nativeMute {bottom:54px}
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Bradd McBrearty","jobTitle":"Technical Art Director","url":"https://mcbradd.github.io/Bradd_VFX/studies/","sameAs":["https://bradd.artstation.com/resume","https://www.linkedin.com/in/braddmcbrearty/"]}}
   </script>
-<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"><script defer src="/Bradd_VFX/navigation.js"></script></head>
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"><script defer src="/Bradd_VFX/navigation.js"></script><link rel="stylesheet" href="breakdown/launch.css"><script type="module" src="breakdown/launch.js"></script></head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -1033,7 +1033,7 @@ button.nativeMute {bottom:54px}
       <div class="actions">
         <button id="explore"><svg><use href="#adjust"/></svg>Explore scene</button>
         <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button>
-        <button id="inspect"><svg><use href="#layers"/></svg>Breakdown</button>
+        <button id="inspect" data-breakdown aria-haspopup="dialog"><svg><use href="#layers"/></svg>VFX Breakdown</button><button id="stillPasses">Render passes</button>
       </div>
     </section>
 
@@ -1083,7 +1083,8 @@ button.nativeMute {bottom:54px}
           <button id="stepBack" class="icon" aria-label="Previous scene"><svg><use href="#arrow"/></svg></button>
           <button id="stepForward" class="icon" aria-label="Next scene"><svg><use href="#arrow"/></svg></button>
         </div>
-        <button class="circle" id="back" aria-label="Close breakdown"><svg><use href="#close"/></svg></button>
+        <button class="vfx-open" type="button" data-breakdown aria-haspopup="dialog">VFX Breakdown</button>
+        <button class="circle" id="back" aria-label="Close scene controls"><svg><use href="#close"/></svg></button>
       </div>
       <div id="divider" hidden>
         <input id="comparison" type="range" min="4" max="96" value="50" aria-label="Split position">
@@ -1126,7 +1127,7 @@ button.nativeMute {bottom:54px}
           <p id="description"></p>
           <p id="prompt"></p>
           <div class="labLinks">
-            <button id="switchMode"><svg><use href="#layers"/></svg><span>Breakdown</span></button>
+            <button id="switchMode"><svg><use href="#layers"/></svg><span>Render passes</span></button>
             <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button>
             <button id="restore"><svg><use href="#reset"/></svg>Reset</button>
             <a id="undertowFilm" href="undertow/undertow.mp4?v=27010128" download="Undertow.mp4" aria-label="Download Undertow film, 1080p MP4">Download film</a>
@@ -1139,9 +1140,9 @@ button.nativeMute {bottom:54px}
     <div id="shotHeader">
       <a href="../#scenes"><svg aria-hidden="true"><use href="#arrow"/></svg>VFX scenes</a>
       <h2 id="shotName"></h2>
-      <button id="shotFull" class="icon" hidden aria-label="Fullscreen" title="Fullscreen">
+      <div class="shotTools"><button class="vfx-open" type="button" data-breakdown aria-haspopup="dialog">VFX Breakdown</button><button id="shotFull" class="icon" hidden aria-label="Fullscreen" title="Fullscreen">
         <svg aria-hidden="true"><use href="#expand"/></svg>
-      </button>
+      </button></div>
     </div>
     <div id="player" hidden>
       <div id="transport" role="group" aria-label="Camera playback">
@@ -1889,7 +1890,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     loadingScene=ready=true
     opening=false
     $('#stage').dataset.loadingPass='Loading 3D…'
-    startShot(!motion.matches,true)
+    startShot(!motion.matches&&!$('#vfx-gallery'),true)
     if(playing)showLoadingFilm()
   }
   // Slow connections can still finish. Offer a restart without replacing
@@ -1923,7 +1924,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     syncPlay()
     $('#sequence').disabled=false
     $('#sequence').lastChild.textContent=soundtrack()||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
-    if(opening){opening=false;startShot(!motion.matches,true)}
+    if(opening){opening=false;startShot(!motion.matches&&!$('#vfx-gallery'),true)}
     else if(!cinema)hintOrbit()
     if(cinema&&playing){advanceShot();updateShot()}
     render()
@@ -1964,7 +1965,7 @@ function updateReadouts(){
 }
 function setLabMode(live,view=0){
   lab.classList.toggle('live',live)
-  $('#switchMode span').textContent=live?'Breakdown':'Explore scene'
+  $('#switchMode span').textContent=live?'Render passes':'Explore scene'
   $('#switchMode use').setAttribute('href',live?'#layers':'#adjust')
   $('#back').setAttribute('aria-label',live?'Close scene controls':'Close breakdown')
   updateNotes()
@@ -2337,7 +2338,25 @@ motion.addEventListener('change',e=>{
   playing=!e.matches
   syncPlay()
 })
-$('#inspect').onclick=()=>inspect(true)
+$('#stillPasses').onclick=()=>inspect(true)
+document.addEventListener('breakdownopen',({detail})=>{
+  const resume=opening?!motion.matches:playing
+  const scene=index
+  if(cinema)pauseShot()
+  else {playing=false;syncPlay()}
+  detail.key=names[index]
+  detail.title=shots[index].name
+  detail.resume=()=>{
+    if(index!==scene)return
+    if(cinema){
+      if(resume&&!playing)roll.click()
+    }else{
+      playing=resume
+      syncPlay()
+    }
+    wake()
+  }
+})
 // A failed module import is cached by the document. Reloading retries the
 // complete graph with a clean context and preserves the selected URL.
 for(const button of $$('[data-retry]'))button.onclick=()=>location.reload()

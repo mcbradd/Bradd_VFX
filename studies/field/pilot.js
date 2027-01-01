@@ -80,6 +80,13 @@ function playback(state) {
   }
 }
 play.onclick = () => playback(!playing)
+document.addEventListener('breakdownopen',({detail})=>{
+  const resume = playing || (play.disabled && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  playback(false)
+  Object.assign(detail,{key:'pilot',title:'Borrowing time',resume:()=>{
+    if (resume && !play.disabled) playback(true)
+  }})
+})
 seek.oninput = () => { playback(false); draw() }
 split.oninput = draw
 // A native slider thumb sits at mid-height, far above the visible grip.
@@ -179,7 +186,7 @@ async function boot() {
   extend()
   draw()
   play.disabled = seek.disabled = false
-  if (!document.hidden && !reduced.matches) playback(true)
+  if (!document.hidden && !reduced.matches && !document.getElementById("vfx-gallery")) playback(true)
   if (opening) pending.unshift(loadRest(continuation))
   else continuation.then(image => image?.close?.())
   const results = await Promise.allSettled(pending.map(task => task.then(extend)))

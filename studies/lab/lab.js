@@ -177,6 +177,16 @@ function play(state){
  active=state;wake();get('play').classList.toggle('paused',!active);get('play').setAttribute('aria-label',active?'Pause':'Play')
 }
 play(active)
+document.addEventListener('breakdownopen',({detail})=>{
+ const resume=active
+ play(false)
+ previewPlayback()
+ Object.assign(detail,{key:id,title,resume:()=>{
+  play(resume)
+  previewPlayback()
+  invalidate()
+ }})
+})
 get('play').onclick=()=>{
  // Sample the stopped clock. Pause can advance the decoder across a
  // centisecond boundary between reading currentTime and updating the UI.

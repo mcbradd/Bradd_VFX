@@ -506,7 +506,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     loadingScene=ready=true
     opening=false
     $('#stage').dataset.loadingPass='Loading 3D…'
-    startShot(!motion.matches,true)
+    startShot(!motion.matches&&!$('#vfx-gallery'),true)
     if(playing)showLoadingFilm()
   }
   // Slow connections can still finish. Offer a restart without replacing
@@ -540,7 +540,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     syncPlay()
     $('#sequence').disabled=false
     $('#sequence').lastChild.textContent=soundtrack()||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
-    if(opening){opening=false;startShot(!motion.matches,true)}
+    if(opening){opening=false;startShot(!motion.matches&&!$('#vfx-gallery'),true)}
     else if(!cinema)hintOrbit()
     if(cinema&&playing){advanceShot();updateShot()}
     render()
@@ -581,7 +581,7 @@ function updateReadouts(){
 }
 function setLabMode(live,view=0){
   lab.classList.toggle('live',live)
-  $('#switchMode span').textContent=live?'Breakdown':'Explore scene'
+  $('#switchMode span').textContent=live?'Render passes':'Explore scene'
   $('#switchMode use').setAttribute('href',live?'#layers':'#adjust')
   $('#back').setAttribute('aria-label',live?'Close scene controls':'Close breakdown')
   updateNotes()
@@ -954,7 +954,25 @@ motion.addEventListener('change',e=>{
   playing=!e.matches
   syncPlay()
 })
-$('#inspect').onclick=()=>inspect(true)
+$('#stillPasses').onclick=()=>inspect(true)
+document.addEventListener('breakdownopen',({detail})=>{
+  const resume=opening?!motion.matches:playing
+  const scene=index
+  if(cinema)pauseShot()
+  else {playing=false;syncPlay()}
+  detail.key=names[index]
+  detail.title=shots[index].name
+  detail.resume=()=>{
+    if(index!==scene)return
+    if(cinema){
+      if(resume&&!playing)roll.click()
+    }else{
+      playing=resume
+      syncPlay()
+    }
+    wake()
+  }
+})
 // A failed module import is cached by the document. Reloading retries the
 // complete graph with a clean context and preserves the selected URL.
 for(const button of $$('[data-retry]'))button.onclick=()=>location.reload()
