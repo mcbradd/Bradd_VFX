@@ -36,6 +36,7 @@
     document.head.append(still)
   }
   </script>
+  <script type="importmap">{"imports":{"./realtime/vendor/three.core.js":"./realtime/vendor/compact/three.core.js","./realtime/vendor/three.module.js":"./realtime/vendor/compact/three.module.js","./ashfall/spall.js?v=64508":"./ashfall/spall.js?v=64566","./ashfall/spall.js?v=64565":"./ashfall/spall.js?v=64566","./ashfall/caldera.js?v=64521":"./ashfall/caldera.js?v=64540"}}</script>
   <link rel="modulepreload" href="driver.js?v=1">
   <link rel="preload" href="barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
@@ -155,7 +156,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=64572","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64508","ashfall/lava-bed.js?v=64515","ashfall/spall.js?v=64565","ashfall/air.js?v=64572","ashfall/particles.js?v=1","ashfall/drift.js?v=2","ashfall/squalls.js?v=4","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=64414","ashfall/stage-space.js?v=64567","ashfall/runtime.js?v=64521","ashfall/performer.js?v=64567","ashfall/spall.js?v=64566","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64557","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64557","ashfall/hatch.js?v=64566","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=4391753383564294","undertow/creature.js?v=4391753383564294","undertow/creature-appendages.js?v=4391753383564294","realtime/vendor/three.module.js","realtime/vendor/three.core.js","undertow/track.js?v=4391753383564294","undertow/blocking.js?v=4391753383564294","undertow/diver.js?v=4391753383564294","undertow/diver-pose.js?v=4391753383564294","undertow/diver-shape.js?v=4391753383564294","undertow/diver-kit.js?v=4391753383564294","undertow/habitat.js?v=4391753383564294","undertow/nacre.js?v=4391753383564294","undertow/nacre-head.js?v=4391753383564294","undertow/nacre-mantle.js?v=4391753383564294","undertow/nacre-fins.js?v=4391753383564294","undertow/diver-maps.js?v=4391753383564294","undertow/habitat-maps.js?v=4391753383564294","undertow/fx-main.js?v=4391753383564294","undertow/fx-form.js?v=4391753383564294","undertow/fx-air.js?v=4391753383564294","undertow/fx-surge.js?v=4391753383564294","undertow/fx-light.js?v=4391753383564294","undertow/fx-optics.js?v=4391753383564294","undertow/water-light.js?v=4391753383564294","undertow/lights.js?v=4391753383564294","undertow/ocean.js?v=4391753383564294","undertow/clear-water.js?v=4391753383564294","undertow/water-fields.js?v=4391753383564294","undertow/optics.js?v=4391753383564294","undertow/reflection.js?v=4391753383564294","undertow/direction.js?v=4391753383564294"],"flux":["flux.js?v=23","space.js?v=12"],"redline":["redline.js?v=728353952","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=413552","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=64573","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64566","ashfall/lava-bed.js?v=64515","ashfall/air.js?v=64572","ashfall/particles.js?v=1","ashfall/drift.js?v=2","ashfall/squalls.js?v=4","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=64572","ashfall/stage-space.js?v=64567","ashfall/runtime.js?v=64521","ashfall/performer.js?v=64567","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64572","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64572","ashfall/hatch.js?v=64566","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=4391753383564701","undertow/creature.js?v=4391753383564294","undertow/creature-appendages.js?v=4391753383564294","realtime/vendor/compact/three.module.js","realtime/vendor/compact/three.core.js","undertow/track.js?v=4391753383564294","undertow/blocking.js?v=4391753383564294","undertow/diver.js?v=4391753383564294","undertow/diver-pose.js?v=4391753383564294","undertow/diver-shape.js?v=4391753383564294","undertow/diver-kit.js?v=4391753383564294","undertow/habitat.js?v=4391753383564294","undertow/nacre.js?v=4391753383564701","undertow/nacre-head.js?v=4391753383564294","undertow/nacre-mantle.js?v=4391753383564294","undertow/nacre-fins.js?v=4391753383564294","undertow/diver-maps.js?v=4391753383564701","undertow/habitat-maps.js?v=4391753383564294","undertow/fx-main.js?v=4391753383564294","undertow/fx-form.js?v=4391753383564294","undertow/fx-air.js?v=4391753383564294","undertow/fx-surge.js?v=4391753383564294","undertow/fx-light.js?v=4391753383564294","undertow/fx-optics.js?v=4391753383564294","undertow/water-light.js?v=4391753383564294","undertow/lights.js?v=4391753383564294","undertow/ocean.js?v=4391753383564701","undertow/clear-water.js?v=4391753383564294","undertow/water-fields.js?v=4391753383564294","undertow/optics.js?v=4391753383564294","undertow/reflection.js?v=4391753383564294","undertow/direction.js?v=4391753383564294"],"flux":["flux.js?v=24","space.js?v=12"],"redline":["redline.js?v=728353953","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=413552","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=23","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=23","space.js?v=12"],"bloom":["bloom.js?v=25","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=3","space.js?v=12","orrery-instrument.js?v=3","orrery-optics.js?v=1","orrery-observatory.js?v=2"]}
     for(const url of sceneModules[names[initial.id]]||[]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -163,7 +164,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=4391753383564295').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=4391753383564701').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,handheld,get poster(){return poster},fit,select}
   })()
   </script>
@@ -1227,7 +1228,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=4391753383564296">
+  <script type="module" data-source="site.js?v=4391753383564701">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1519,6 +1520,7 @@ function sizeStage(){
     fullSize.width=ashWidth
     fullSize.height=ashWidth*11/20
     if(canvas.width!==fullSize.width||canvas.height!==fullSize.height){
+      lastExposure=-1
       canvas.width=fullSize.width
       canvas.height=fullSize.height
     }
@@ -1541,6 +1543,7 @@ function sizeStage(){
   const scale=orbiting&&!playing?fullScale:scaleFor(quality)
   const width=Math.round(w*scale), height=Math.round(h*scale)
   if(canvas.width!==width||canvas.height!==height){
+    lastExposure=-1
     canvas.width=width
     canvas.height=height
   }
@@ -1595,11 +1598,15 @@ function paint(){
 const undertowFrame=()=>Math.floor(time*fps+1e-5)
 function drawStage(){
   if(loadingScene)return
-  // No redraw of an unchanged directed Ashfall or Undertow exposure. Keep transport
+  // No redraw of an unchanged Ashfall or directed Undertow exposure. Keep transport
   // polling at display cadence and invalidate for all inspection controls.
-  if((index===0||index===1)&&cinema&&playing){
-    const exposure=index===1?undertowFrame()%360:Math.floor(time*fps+1e-6)
-    const stamp=[index,exposure,pass,intensity.value,yaw,pitch,
+  if((index===0||index===1&&cinema)&&playing){
+    // Free Ashfall also samples integer exposures. A tap starts at frame
+    // 111 and keeps its own impact age, even across a camera change.
+    const manual=!cinema&&tap&&tap.time<=time
+    const tick=manual?Math.floor((time-tap.time)*fps+1e-6):-1
+    const exposure=index===1?undertowFrame()%360:manual?111+tick:Math.floor(time*fps+1e-6)
+    const stamp=[index,cinema,exposure,tick,pass,intensity.value,yaw,pitch,
       amount.value,steering.value,comparison.value,canvas.width,canvas.height].join('/')
     if(lastExposure===stamp&&studio.classList.contains('ready'))return
     lastExposure=stamp
@@ -1771,6 +1778,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   stillCamera=false
   const ticket=++token
   if(cinema)endShot()
+  lastExposure=-1
   const previous=index
   index=(i+shots.length)%shots.length
   if(index!==previous){mixController?.abort();mix=null;media=null}
@@ -1846,7 +1854,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564295')
+    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564701')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

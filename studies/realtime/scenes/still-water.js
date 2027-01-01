@@ -1,7 +1,7 @@
 import {movingCast} from './ink/animals.js?v=3'
 import {finish,lakeDepth,pitch} from './ink/carving.js?v=3'
 import {landscape} from './ink/landscape.js?v=3'
-import {crests,lake,margin,mist} from './ink/water.js?v=3'
+import {crests,lake,margin,mist} from './ink/water.js?v=4'
 
 export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   const response=await fetch(assetURL('data/still-water/measurements.json'),{signal})
@@ -15,8 +15,18 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   const surface=finish(T), land=landscape(T,measured.branches,measured.sedges,measured.roof,surface), fog=mist(T)
   const motion=movingCast(T,measured)
   const cast=new T.Mesh(motion.at(0,0),surface), water=lake(T), border=margin(T)
-  const waveSets=measured.waves.map((groups,i)=>crests(T,groups,i))
-  for(const waves of waveSets)basis.add(waves.mesh)
+  const waveSets=[]
+  function wavesFor(shot) {
+    if(!waveSets[shot]){
+      const waves=crests(T,measured.waves[shot],shot)
+      waveSets[shot]=waves
+      basis.add(waves.mesh)
+      // Keep crest meshes before the landscape in traversal order.
+      basis.children.unshift(basis.children.pop())
+    }
+    return waveSets[shot]
+  }
+  wavesFor(0)
   basis.add(land,fog,cast);scene.add(water)
   const orbitTarget=new T.Vector3()
   let mode='final'
@@ -35,7 +45,9 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     const code=['final','clay','mesh','ids','effects'].indexOf(pass)
     scene.background.set(code===4?0x1a1a1a:0xf3eddf)
     fog.visible=intensity>0
+    if(intensity>0)wavesFor(shot)
     for(const [i,waves] of waveSets.entries()){
+      if(!waves)continue
       waves.mesh.visible=i===shot && intensity>0
       if(waves.mesh.visible)waves.update(frame,light,code,intensity)
     }
@@ -72,7 +84,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   function dispose() {
     motion.dispose()
     for(const mesh of [...land.children,fog,border.scene.children[0],water])mesh.geometry.dispose()
-    for(const w of waveSets)w.dispose()
+    for(const w of waveSets)w?.dispose()
     surface.dispose();fog.material.dispose();border.material.dispose();water.dispose()
   }
   return {scene,camera,orbitTarget,update,render,dispose,handlesIntensity:true}

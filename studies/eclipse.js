@@ -8,6 +8,8 @@ vec3 stars(vec3 d,float frequency,float threshold){
  vec3 p=d*frequency;
  vec3 cell=floor(p);
  float h=n(cell+.5);
+ float hue=n(cell.yzx+.5);
+ if(h<=threshold)return vec3(0.);
  vec3 delta=fract(p)-.5;
  // Keep the energy of distant stars bounded as they shrink below a pixel.
  float footprint=frequency*frame().y/resolution.y;
@@ -15,7 +17,7 @@ vec3 stars(vec3 d,float frequency,float threshold){
  float d2=dot(delta,delta)/sq(size);
  float star=exp(-d2)+.064*exp(-d2*.18);
  float energyScale=.0055/sq(size);
- return mix(vec3(.34,.59,1.),vec3(1.,.73,.41),n(cell.yzx+.5))*star*smoothstep(threshold,1.,h)*energyScale;
+ return mix(vec3(.34,.59,1.),vec3(1.,.73,.41),hue)*star*smoothstep(threshold,1.,h)*energyScale;
 }
 vec3 sky(vec3 dir){
  vec3 v=dir;
@@ -91,6 +93,8 @@ void main(){
  vec3 up=cross(right,cam);
  vec3 origin=cam*10.;
  vec3 ray=normalize(-cam+v.x*right*.821+v.y*up*.821);
+ vec3 initialRay=ray;
+ mat2 rotation=turn(time*.74);
  bool raw=before();
  float mass=raw?0.:.29+.57*amount;
  vec3 c=vec3(0),p=origin;
@@ -123,7 +127,7 @@ void main(){
      float width=sqrt(sq(depth)+.34*sq(span));
      float body=exp(-sq(z/width))*depth/width*exp(-abs(rad-2.61)*.62);
      body*=1.-smoothstep(.015,.105,abs(cam.y));
-     vec2 flow=turn(time*.74)*mid.xz;
+     vec2 flow=rotation*mid.xz;
      float billow=n(vec3(flow*3.,mid.y*13.+time*.32));
      float path=light*stepSize*smoothstep(1.85,2.28,rad)*(.35+1.3*billow);
      path*=(1.-smoothstep(5.5,7.8,rad))*(1.-smoothstep(.73,1.35,z));
@@ -162,7 +166,7 @@ void main(){
  }
  float side=smoothstep(-.18,.19,v.x)*cos(latitude);
  vec3 rim=mix(vec3(1.,.25,.052),vec3(.74,.56,1.),side);
- float impact=length(cross(origin,normalize(-cam+v.x*right*.821+v.y*up*.821)));
+ float impact=length(cross(origin,initialRay));
  float glow=trapped?0.:exp(-abs(nearest-.92)*7.);
  c+=rim*light*glow*.094*energy;
  if(!raw){

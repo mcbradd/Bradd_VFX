@@ -1,6 +1,6 @@
 import {packedBuffer} from '../packed.js'
 import {makeSignet} from './contour/signet.js?v=2'
-import {createPalm,preparePalm} from './contour/palm.js?v=2'
+import {createPalm,preparePalm} from './contour/palm.js?v=3'
 import {makePaper} from './contour/paper.js'
 import {makeRoom} from './contour/room.js'
 
@@ -383,8 +383,10 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
     renderer.shadowMap.enabled=prevPass==='final'||prevPass==='clay'
     if(renderer.shadowMap.enabled){
       sun.shadow.autoUpdate=false
-      sun.shadow.needsUpdate=shot!==shadowShot||presentationFrame!==shadowFrame||light!==shadowAngle||prevPass!==shadowPass
-      shadowShot=shot;shadowFrame=presentationFrame;shadowAngle=light;shadowPass=prevPass
+      // The stone and its Clay light stay fixed as the camera moves.
+      const pose=shot===0&&prevPass==='clay'?0:presentationFrame
+      sun.shadow.needsUpdate=shot!==shadowShot||pose!==shadowFrame||light!==shadowAngle||prevPass!==shadowPass
+      shadowShot=shot;shadowFrame=pose;shadowAngle=light;shadowPass=prevPass
     }
     const clear=renderer.autoClear
     const background=scene.background

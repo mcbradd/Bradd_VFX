@@ -350,12 +350,17 @@ const fragmentBody=`
 }
 `
 
-export async function mapDiver(actor){
+export async function loadDiverGrain(){
  const size=384
  const response=await fetch(new URL('./diver-grain.bin?v=4391753383564294',import.meta.url))
  if(!response.ok)throw new Error('Diver surface data HTTP '+response.status)
  const pixels=new Uint8Array(await response.arrayBuffer())
  if(pixels.length!==size*size*4)throw new Error('Unexpected diver grain field size')
+ return pixels
+}
+export async function mapDiver(actor,loaded){
+ const size=384
+ const pixels=await (loaded??loadDiverGrain())
  const grain=new T.DataTexture(pixels,size,size,T.RGBAFormat,T.UnsignedByteType)
  grain.name='D1–D5 mill grain'
  grain.magFilter=T.LinearFilter

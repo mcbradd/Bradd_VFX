@@ -1,4 +1,4 @@
-// Start the laboratory mesh immediately. The existing hatch request
+// Start the laboratory and ground meshes immediately. The existing hatch request
 // supplies its bytes independently of the laboratory generator.
 export function beginMeshes(gl,field){
  let worker,timer,hatchSent=false
@@ -20,7 +20,7 @@ export function beginMeshes(gl,field){
    })
  }
  try{
-   worker=new Worker(new URL('./mesh-worker.js?v=64414',import.meta.url),{type:'module'})
+   worker=new Worker(new URL('./mesh-worker.js?v=64572',import.meta.url),{type:'module'})
    gl.canvas.addEventListener('webglcontextlost',stop)
    timer=setTimeout(stop,5000)
    worker.onmessage=({data})=>{
@@ -36,6 +36,7 @@ export function beginMeshes(gl,field){
    }
  }catch{stop()}
  const habitat=request('habitat')
+ const ground=request('ground')
  function upload(mesh,original,stride){
    if(gl.isContextLost()||!gl.isTexture(field))throw Error('Ashfall context changed')
    if(!mesh){
@@ -50,5 +51,5 @@ export function beginMeshes(gl,field){
    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.elements,gl.STATIC_DRAW)
    return ()=>gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0)
  }
- return {habitat,request,upload,stop}
+ return {habitat,ground,request,upload,stop}
 }

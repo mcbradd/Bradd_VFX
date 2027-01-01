@@ -7,7 +7,7 @@ try{
   const p=await browser.newPage({reducedMotion:'reduce'})
   const errors=[]
   p.on('pageerror',e=>errors.push(String(e)))
-  await p.route('**/common.js',()=>{})
+  await p.route('**/common.js*',()=>{})
   await p.goto(root+'studies/lab/?study='+id,{waitUntil:'commit'})
   await p.waitForFunction(()=>document.querySelector('#time')?.oninput)
   await p.evaluate(seconds=>{
@@ -31,7 +31,7 @@ try{
  }
  for(const id of ['home','water','smoke']){
   const p=await browser.newPage()
-  await p.route('**/common.js',()=>{})
+  await p.route('**/common.js*',()=>{})
   await p.route('**/stage.js*',()=>{})
   await p.route('**/0.m4s',()=>{})
   await p.addInitScript(()=>{

@@ -3,9 +3,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Donor frames · VFX field guide · Bradd McBrearty</title>
 <link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="field.css?v=4">
-<link rel="preload" as="image" href="pilot-0.webp" fetchpriority="high">
+<link rel="preload" as="image" href="pilot-opening.webp" fetchpriority="high">
 <link rel="preload" as="fetch" href="pilot.json" crossorigin>
-<script type="module" src="pilot.js?v=3"></script><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"></head>
+<script type="module" src="pilot.js?v=6"></script><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"></head>
 <body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a class="word" href="../../"><em></em>Bradd McBrearty</a><span>Technical Art Direction</span><a href="../lab/">Effects lab</a><a href="../lab/guide.html">Guide ↗</a></header>
@@ -28,6 +28,7 @@
 <article id="method"><div><small>SALT CIRCUIT &nbsp; / &nbsp; PILOT</small>
 <h2>Find the rigid edge.</h2>
 <p>We warped the center of the ear cup in 32 frames, keeping a clean copy for scoring. A patch from five frames earlier put the metal back, but its screws jumped. Registering the rim before blending cut the average error by 72% over a direct paste.</p>
+<p>The source runs at 16 fps. During playback, ½ marks a motion-estimated frame between two originals. Pause or drag the timeline to inspect an original and its score.</p>
 <p>Drag across the enlargement to compare. Switch to Original to check the reflections. Even an accurate fit can bring back a highlight from the wrong instant.</p>
 <table><caption>Mean absolute channel error · 32 frames</caption>
 <tbody><tr><th>Injected fault</th><td>14.52</td></tr><tr><th>LaMa fill</th><td>10.15</td></tr><tr><th>Direct paste</th><td>7.05</td></tr><tr><th>Aligned paste</th><td>2.00</td></tr></tbody></table>

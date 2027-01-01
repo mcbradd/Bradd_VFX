@@ -7,8 +7,15 @@ function discharge(){
  const geometry=new T.BufferGeometry()
  // 32 leader segments, four 12-segment forks and seven 32-segment bridges.
  const capacity=304
- const data=new T.InterleavedBuffer(new Float32Array(capacity*6*10),10)
- const corners=[0,0,1,0,1,1,0,0,1,1,0,1]
+ const data=new T.InterleavedBuffer(new Float32Array(capacity*4*10),10)
+ data.setUsage(T.DynamicDrawUsage)
+ const corners=[0,0,1,0,1,1,0,1]
+ const indices=new Uint16Array(capacity*6)
+ for(let i=0;i<capacity;i++){
+  const base=i*4
+  indices.set([base,base+1,base+2,base,base+2,base+3],i*6)
+ }
+ geometry.setIndex(new T.BufferAttribute(indices,1))
  geometry.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0))
  geometry.setAttribute('span',new T.InterleavedBufferAttribute(data,3,3))
  geometry.setAttribute('style',new T.InterleavedBufferAttribute(data,4,6))
@@ -50,15 +57,23 @@ function discharge(){
   start(color){count=0;material.uniforms.tint.value.setHex(color)},
   segment(a,b,radius,power){
    const span=V().subVectors(b,a)
-   for(let i=0;i<6;i++){
+   for(let i=0;i<4;i++){
     const offset=count++*10
     const point=corners[i*2]?b:a
     point.toArray(data.array,offset)
     span.toArray(data.array,offset+3)
-    data.array.set([corners[i*2],corners[i*2+1],radius,power],offset+6)
+    data.array[offset+6]=corners[i*2]
+    data.array[offset+7]=corners[i*2+1]
+    data.array[offset+8]=radius
+    data.array[offset+9]=power
    }
   },
-  finish(){geometry.setDrawRange(0,count);data.needsUpdate=true}
+  finish(){
+   geometry.setDrawRange(0,count/4*6)
+   data.clearUpdateRanges()
+   data.addUpdateRange(0,count*data.stride)
+   data.needsUpdate=true
+  }
  }
 }
 

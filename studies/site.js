@@ -138,6 +138,7 @@ function sizeStage(){
     fullSize.width=ashWidth
     fullSize.height=ashWidth*11/20
     if(canvas.width!==fullSize.width||canvas.height!==fullSize.height){
+      lastExposure=-1
       canvas.width=fullSize.width
       canvas.height=fullSize.height
     }
@@ -160,6 +161,7 @@ function sizeStage(){
   const scale=orbiting&&!playing?fullScale:scaleFor(quality)
   const width=Math.round(w*scale), height=Math.round(h*scale)
   if(canvas.width!==width||canvas.height!==height){
+    lastExposure=-1
     canvas.width=width
     canvas.height=height
   }
@@ -214,11 +216,15 @@ function paint(){
 const undertowFrame=()=>Math.floor(time*fps+1e-5)
 function drawStage(){
   if(loadingScene)return
-  // No redraw of an unchanged directed Ashfall or Undertow exposure. Keep transport
+  // No redraw of an unchanged Ashfall or directed Undertow exposure. Keep transport
   // polling at display cadence and invalidate for all inspection controls.
-  if((index===0||index===1)&&cinema&&playing){
-    const exposure=index===1?undertowFrame()%360:Math.floor(time*fps+1e-6)
-    const stamp=[index,exposure,pass,intensity.value,yaw,pitch,
+  if((index===0||index===1&&cinema)&&playing){
+    // Free Ashfall also samples integer exposures. A tap starts at frame
+    // 111 and keeps its own impact age, even across a camera change.
+    const manual=!cinema&&tap&&tap.time<=time
+    const tick=manual?Math.floor((time-tap.time)*fps+1e-6):-1
+    const exposure=index===1?undertowFrame()%360:manual?111+tick:Math.floor(time*fps+1e-6)
+    const stamp=[index,cinema,exposure,tick,pass,intensity.value,yaw,pitch,
       amount.value,steering.value,comparison.value,canvas.width,canvas.height].join('/')
     if(lastExposure===stamp&&studio.classList.contains('ready'))return
     lastExposure=stamp
@@ -390,6 +396,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   stillCamera=false
   const ticket=++token
   if(cinema)endShot()
+  lastExposure=-1
   const previous=index
   index=(i+shots.length)%shots.length
   if(index!==previous){mixController?.abort();mix=null;media=null}
@@ -465,7 +472,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564295')
+    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564701')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

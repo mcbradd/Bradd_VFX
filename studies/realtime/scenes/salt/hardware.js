@@ -1,4 +1,4 @@
-import {workshop} from './rally/workshop.js?v=3'
+import {workshop} from './rally/workshop.js?v=4'
 
 // The upper flange follows the brow, then drops below the chin and
 // returns to the regulator. Share the flange curve with the glass edge.

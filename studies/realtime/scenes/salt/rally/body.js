@@ -1,5 +1,5 @@
-import {fenders} from './fenders.js?v=2'
-import {cabin,doorLine,lowerSill,mix,reflect,rearRim,windFoot} from './cabin.js?v=2'
+import {fenders} from './fenders.js?v=3'
+import {cabin,doorLine,lowerSill,mix,reflect,rearRim,windFoot} from './cabin.js?v=3'
 import {engine} from './engine.js?v=1'
 
 // Half sections follow the original vehicle in metres. The front lip and

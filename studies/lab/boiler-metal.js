@@ -1,4 +1,4 @@
-import {T,V,tau,mesh,mat,put,surface,world} from './common.js'
+import {T,V,tau,mesh,mat,put,prepareSurface,world} from './common.js'
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js'
 
 const {sin,cos,PI}=Math
@@ -10,12 +10,21 @@ function shared(key,build){
  return geometries.get(key)
 }
 
-export async function metals(){
+export function metals(){
  const loader=new T.TextureLoader()
- const [stone,iron,casting,tooling,oxide,dial,enamel]=await Promise.all([
-  surface('damaged_concrete_floor',11,0x68645f),surface('rusty_metal_02',1.3,0x655f58),
-  ...['casting','tooling','oxide','dial','normal'].map(name=>loader.loadAsync('assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure10n':'')))
- ])
+ const floor=prepareSurface('damaged_concrete_floor',11,0x68645f)
+ const rust=prepareSurface('rusty_metal_02',1.3,0x655f58)
+ const stone=floor.material,iron=rust.material
+ const pending=[floor.ready,rust.ready]
+ const [casting,tooling,oxide,dial,enamel]=['casting','tooling','oxide','dial','normal'].map(name=>{
+  const url='assets/boiler-'+name+'.webp'+(name==='dial'?'?v=pressure10n':'')
+  let texture
+  pending.push(new Promise((resolve,reject)=>{
+   texture=loader.load(url,resolve,undefined,reject)
+  }))
+  return texture
+ })
+ const ready=Promise.all(pending)
  for(const tex of [casting,tooling,oxide,dial,enamel]){
   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
  }
@@ -394,7 +403,7 @@ export async function metals(){
     outgoingLight*=1.-.51*min(1.,rearTear.x)*smoothstep(.05,.72,h);
     #include <opaque_fragment>`)
  }
- return {stone,iron,plate,dial,shell,bankIron,rearTear,
+ return {ready,stone,iron,plate,dial,shell,bankIron,rearTear,
   update({t,heat,puff,pulse,crack,strain,fireCentre,gain,variant,blast}){
    spill.value=variant===1?0:gain*ease(.69,2.03,t)*(1-.65*ease(4.2,7.3,t))
    grate.value.copy(fireCentre)

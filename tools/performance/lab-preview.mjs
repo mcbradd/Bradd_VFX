@@ -20,7 +20,7 @@ try{
    }
    Object.defineProperty(navigator,'connection',{value:{effectiveType:'4g',saveData:false,downlink:10}})
   })
-  await page.route('**/common.js',async route=>{await gate;await route.continue()})
+  await page.route('**/common.js*',async route=>{await gate;await route.continue()})
   await page.route('**/*.m4s',async route=>{
    const n=Number(route.request().url().split('/').pop().split('.')[0])
    if(test==='error'+n)return route.fulfill({status:503,body:'error'})

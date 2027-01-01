@@ -151,14 +151,18 @@ void main(){
   float floorDist=(floorY-ro.y)/ray.y;
   float ceiling=(5.4-ro.y)/ray.y;
   float blur=.037+.079*pushIn();
-  vec3 color=walls(ro,ray,blur);
-  if(ceiling>0.&&ceiling<t){
-    t=ceiling;
-    color=vec3(.01,.016,.018);
-  }
+  vec3 color;
+  bool ceilingHit=ceiling>0.&&ceiling<t;
+  if(ceilingHit)t=ceiling;
   if(floorDist>0.&&floorDist<t){
     t=floorDist;
     color=marble(ro+t*ray,ray);
+  }else if(ceilingHit){
+    color=vec3(.01,.016,.018);
+  }else{
+    vec3 pos=ro+t*ray;
+    if(plane.x<plane.y)pos.xz=pos.zx;
+    color=masonry(pos,blur);
   }
   for(int i=0;i<6;i++){
     float stepHeight=.072*float(i+1);

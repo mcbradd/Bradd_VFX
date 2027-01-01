@@ -94,28 +94,34 @@ export function silk(){
    const flutter=.5+.5*sin(phase*4-2*a)
    const flow=wind*(.11+.11*flutter)
    const wrinkle=13*a+.72*sin(3*a+phase)+.55*cos(5*a-2*phase)
+   const swing=flow*(.72+.28*cos(2*a-3*phase))
+   const waveSpeed=1.28*sin(phase*3-2*a)
+   const spreadBase=cos(release),drop=sin(release)
+   const swell=sin(4*a-phase*2),drift=.06*sin(3*a-phase*3)
    for(let j=1;j<=rows;j++){
     const r=radius*j/rows,d=Math.max(0,r-start)
     const theta=Math.min(r/R,release)
     const fall=d/(.35+d)
-    const wave=wrinkle+fall*(1.28*sin(phase*3-2*a)+.85*d)
-    const fold=.24*sin(wave)+.055*sin(2*wave+.7)+.035*cos(17*a-2*phase-2*d)
-    const swing=flow*(.72+.28*cos(2*a-3*phase))
-    const spread=cos(release)+.065*d+fold*fall
-    const rho=R*sin(theta)+d*(spread+.09*fall*sin(4*a-phase*2))
-    const angle=a+fall*(.06*sin(3*a-phase*3)+.025*sin(wave))
+    const wave=wrinkle+fall*(waveSpeed+.85*d)
+    const waveSine=sin(wave)
+    const fold=.24*waveSine+.055*sin(2*wave+.7)+.035*cos(17*a-2*phase-2*d)
+    const spread=spreadBase+.065*d+fold*fall
+    const rho=R*sin(theta)+d*(spread+.09*fall*swell)
+    const angle=a+fall*(drift+.025*waveSine)
     const shift=d*fall*(swing+.09*sin(phase*3-d))
     const X=rho*cos(angle)+shift
     const Z=rho*sin(angle)+d*fall*.075*cos(phase*2-d)
     const lift=.085+.10*flutter+.17*fold+shift*.30
     const ripple=.067*sin(phase*5-6*a-2*d)+.04*sin(3*a-4*phase-3*d)
-    const height=R*cos(theta)-d*sin(release)+d*fall*(lift+ripple)
+    const height=R*cos(theta)-d*drop+d*fall*(lift+ripple)
     const distance=Math.hypot(X,Z,height)
     const outside=Math.max(1,R/distance)
     pos.setXYZ((j-1)*segments+i+1,x+X*outside,y+height*outside,Z*outside)
    }
   }
   pos.needsUpdate=true
+  const initial=!geo.attributes.normal
   geo.computeVertexNormals()
+  if(initial)geo.attributes.normal.setUsage(T.DynamicDrawUsage)
  }}
 }

@@ -2,7 +2,7 @@ import {surf} from './surf.js?v=stone1'
 import {shower} from './shower.js?v=idle39'
 import {shoreline,wetness} from './wetness.js?v=restore9'
 import {stoneMaterial,stonePalette} from './stone.js?v=1'
-import {sunlight} from './sunlight.js?v=batch22'
+import {sunlight} from './sunlight.js?v=prewarm1'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
 import {entry} from './entry.js?v=6'
 
@@ -229,6 +229,7 @@ async function tide(){
  // The six drainage frames and rates are shared by every texel.
  const previous=new Int32Array(6),following=new Int32Array(6)
  const foamAge=new Float64Array(6),drainage=new Float64Array(6)
+ const midFall=new Float64Array(6),fastFall=new Float64Array(6)
  for(let k=1;k<=6;k++)foamAge[k-1]=1-k/7
  const pulses=new Int8Array(data.buffer,216*stride,125*stride/2)
  const uv=new Int8Array(data.buffer,uvStart)
@@ -242,10 +243,12 @@ async function tide(){
  residue.minFilter=residue.magFilter=T.LinearFilter
  const map=new T.DataTexture(packed,128,128,T.RGBAFormat)
  map.magFilter=map.minFilter=T.LinearFilter
- function sample(j,i,w){
-  const a=data[(i+215)%216*stride+j],b=data[i%216*stride+j]
-  const c=data[(i+1)%216*stride+j],d=data[(i+2)%216*stride+j]
+ function interpolate(a,b,c,d,w){
   return b+.5*w*(c-a+w*(2*a-5*b+4*c-d+w*(3*(b-c)+d-a)))
+ }
+ function sample(j,i,w){
+  return interpolate(data[(i+215)%216*stride+j],data[i%216*stride+j],
+    data[(i+1)%216*stride+j],data[(i+2)%216*stride+j],w)
  }
  let level=1,phase=0
  function surface(x,z){
@@ -269,10 +272,11 @@ async function tide(){
  function update(t,events,gain){
   level=gain;phase=t*Math.PI/9
   const f=t*12,i=Math.floor(f),a=i%216*stride,b=(i+1)%216*stride,w=f-i
+  const prior=(i+215)%216*stride,later=(i+2)%216*stride
   for(let j=0;j<16384;j++)liquid[j]=Math.round(drift[a/2+j]*(1-w)+drift[b/2+j]*w)
   column.needsUpdate=true
   for(let j=0;j<stride;j+=2){
-   frame[j]=sample(j,i,w)
+   frame[j]=interpolate(data[prior+j],data[a+j],data[b+j],data[later+j],w)
    frame[j+1]=Math.round(data[a+j+1]*(1-w)+data[b+j+1]*w)
   }
   events.forEach(({age},index)=>{
@@ -298,6 +302,8 @@ async function tide(){
    previous[k-1]=old*stride
    following[k-1]=(old+1)%216*stride
    drainage[k-1]=k*k/level
+   midFall[k-1]=3.6*drainage[k-1]
+   fastFall[k-1]=6.2*drainage[k-1]
   }
   // Foam drains on a shorter clock than moisture in the rock.
   for(let j=0;j<stride;j+=2){
@@ -314,10 +320,9 @@ async function tide(){
     air=Math.max(air,(data[r+1]*(1-w)+data[n+1]*w)*foamAge[k-1])
     // Heights reached by three drainage rates. The squared age is
     // gravitational fall with increasing resistance on shallow ledges.
-    const fall=drainage[k-1]
-    slow=Math.max(slow,past-fall)
-    mid=Math.max(mid,past-3.6*fall)
-    fast=Math.max(fast,past-6.2*fall)
+    slow=Math.max(slow,past-drainage[k-1])
+    mid=Math.max(mid,past-midFall[k-1])
+    fast=Math.max(fast,past-fastFall[k-1])
    }
    wash[o]=slow;wash[o+1]=mid;wash[o+2]=fast
    wash[o+3]=Math.min(255,air+.65*(peak-h))
@@ -496,7 +501,76 @@ export async function prepare(){
  return {loader,assets}
 }
 
-export async function build(renderer,prepared){
+const field=`
+ uniform float clock,gain,kind,heading;
+ uniform vec4 strike;
+ uniform sampler2D tideMap;
+ vec2 field(vec2 p){
+  float t=clock*.34906585;
+  vec3 data=texture2D(tideMap,p*.1+.5).rgb;
+  float blend=smoothstep(3.65,4.9,max(abs(p.x),abs(p.y)));
+  float sea=.069*sin(2.3*p.y-11.*t+.6*p.x)+.036*sin(3.4*p.y-15.*t-1.2*p.x);
+  float h=mix((data.r*255.+data.b-128.)/450.,sea,blend);
+  float foam=data.g*(1.-blend);
+  h+=.009*sin(dot(p,vec2(5.,9.))-17.*t+sin(p.x*4.-t*3.))+.005*sin(dot(p,vec2(-13.,7.))-23.*t);
+  if(kind==3. && strike.z>=0. && strike.z<1.2 && distance(p,strike.xy)<1.7){
+   float age=strike.z;
+   vec2 axis=vec2(cos(heading),sin(heading));
+   vec2 q=p-strike.xy-axis*.16*age;
+   float d=length(q)+.018*sin(q.x*13.+heading)*sin(q.y*17.);
+   float lobe=dot(axis,q)/(.08+d);
+   float theta=atan(q.y,q.x+.0001);
+   float teeth=.68*sin((3.+floor(heading))*theta+heading)+.42*cos(3.*theta-2.*heading);
+   teeth+=.31*sin(13.*theta+sin(11.*theta+heading));
+   float edge=d-strike.w-.47*age-.026*teeth;
+   float jet=exp(-86.*(age-.32)*(age-.32)-105.*d*d);
+   float energy=smoothstep(0.,.055,age)*exp(-5.9*age)*strike.w*(1.+.39*lobe);
+   h+=energy*((.83+.44*teeth)*exp(-185.*edge*edge)-1.48*cos(15.*age)*exp(-64.*d*d))+jet*strike.w*1.04;
+   foam+=energy*3.4*(1.+.64*teeth)*exp(-28.*edge*edge);
+   foam+=strike.w*2.6*smoothstep(0.,.16,age)*exp(-1.9*age-9.*d*d);
+  }
+  return vec2(h*gain,foam);
+ }`
+const waves='varying vec3 wp; varying vec4 clip;\n'+field
+
+function parallelCompiler(renderer){
+ const ext=renderer.extensions.has('KHR_parallel_shader_compile')&&renderer.extensions.get('KHR_parallel_shader_compile')
+ if(ext&&T.REVISION==='188'&&Array.isArray(renderer.info.programs)&&
+    renderer.getRenderTarget()===null&&renderer.clippingPlanes.length===0)return ext
+}
+
+// Submit the actual private receiver while the asset requests are in flight.
+// Its shader depends only on the field source and the receiver target.
+export function prewarm(renderer){
+ const gl=renderer.getContext()
+ if(!parallelCompiler(renderer)||renderer.info.programs.length||gl.isContextLost())return null
+ const mobile=matchMedia('(pointer: coarse)').matches
+ const receiver=sunlight(mobile,waves,{})
+ let lost=false,adopted=false
+ const invalidate=()=>{lost=true}
+ gl.canvas.addEventListener('webglcontextlost',invalidate)
+ const dispose=()=>{
+  gl.canvas.removeEventListener('webglcontextlost',invalidate)
+  if(!adopted)receiver.dispose()
+ }
+ try{
+  receiver.submit(renderer)
+  const program=renderer.info.programs[0]?.program
+  return {dispose,adopt(target,coarse,uniforms){
+   if(lost||gl.isContextLost()||target!==renderer||coarse!==mobile||!program||
+      renderer.info.programs.length!==1||renderer.info.programs[0].program!==program)return null
+   receiver.bind(uniforms)
+   adopted=true
+   return {receiver,program}
+  }}
+ }catch(error){
+  dispose()
+  if(!gl.isContextLost())throw error
+  return null
+ }
+}
+
+export async function build(renderer,prepared,early){
  const {loader,assets}=prepared??await prepare()
  const [,a,b,flow,reef,coast,spume,chip,bed,grain]=assets
  grain.wrapS=grain.wrapT=T.RepeatWrapping
@@ -588,36 +662,6 @@ export async function build(renderer,prepared){
  scene.fog=new T.FogExp2(0xb7cee1,.038)
  const mobile=matchMedia('(pointer: coarse)').matches
  if(mobile)sun.shadow.mapSize.set(1024,1024)
- const field=`
- uniform float clock,gain,kind,heading;
- uniform vec4 strike;
- uniform sampler2D tideMap;
- vec2 field(vec2 p){
-  float t=clock*.34906585;
-  vec3 data=texture2D(tideMap,p*.1+.5).rgb;
-  float blend=smoothstep(3.65,4.9,max(abs(p.x),abs(p.y)));
-  float sea=.069*sin(2.3*p.y-11.*t+.6*p.x)+.036*sin(3.4*p.y-15.*t-1.2*p.x);
-  float h=mix((data.r*255.+data.b-128.)/450.,sea,blend);
-  float foam=data.g*(1.-blend);
-  h+=.009*sin(dot(p,vec2(5.,9.))-17.*t+sin(p.x*4.-t*3.))+.005*sin(dot(p,vec2(-13.,7.))-23.*t);
-  if(kind==3. && strike.z>=0. && strike.z<1.2 && distance(p,strike.xy)<1.7){
-   float age=strike.z;
-   vec2 axis=vec2(cos(heading),sin(heading));
-   vec2 q=p-strike.xy-axis*.16*age;
-   float d=length(q)+.018*sin(q.x*13.+heading)*sin(q.y*17.);
-   float lobe=dot(axis,q)/(.08+d);
-   float theta=atan(q.y,q.x+.0001);
-   float teeth=.68*sin((3.+floor(heading))*theta+heading)+.42*cos(3.*theta-2.*heading);
-   teeth+=.31*sin(13.*theta+sin(11.*theta+heading));
-   float edge=d-strike.w-.47*age-.026*teeth;
-   float jet=exp(-86.*(age-.32)*(age-.32)-105.*d*d);
-   float energy=smoothstep(0.,.055,age)*exp(-5.9*age)*strike.w*(1.+.39*lobe);
-   h+=energy*((.83+.44*teeth)*exp(-185.*edge*edge)-1.48*cos(15.*age)*exp(-64.*d*d))+jet*strike.w*1.04;
-   foam+=energy*3.4*(1.+.64*teeth)*exp(-28.*edge*edge);
-   foam+=strike.w*2.6*smoothstep(0.,.16,age)*exp(-1.9*age-9.*d*d);
-  }
-  return vec2(h*gain,foam);
- }`
  const shore=shoreline(),stoneUniforms={}
  // Same islands on the two materials, independent of the viewing direction.
  const lace=`
@@ -690,7 +734,6 @@ export async function build(renderer,prepared){
  const reflectionTarget=()=>new T.WebGLRenderTarget(1,1,{type})
  let rt=refractionTarget(),mirror=reflectionTarget()
  const reflected=new T.PerspectiveCamera(),reflection=new T.Matrix4(),inv=new T.Matrix4()
- const waves='varying vec3 wp; varying vec4 clip;\n'+field
  const plane=new T.PlaneGeometry(10,10,mobile?174:244,mobile?174:244)
  plane.rotateX(-Math.PI/2)
  const pos=plane.attributes.position
@@ -818,7 +861,9 @@ export async function build(renderer,prepared){
  const wet=wetness(shore,flow,rollers,impact,spray,rain)
  Object.assign(stoneUniforms,wet.uniforms,{suds:{value:spume},residue:{value:flow.residue},grit:{value:grain}})
  for(const name of ['clock','gain','kind','strike','heading','tideMap'])stoneUniforms[name]=m.uniforms[name]
- const caustics=sunlight(mobile,waves,m.uniforms)
+ const warmed=early?.adopt(renderer,mobile,m.uniforms)
+ const caustics=warmed?.receiver??sunlight(mobile,waves,m.uniforms)
+ let submitted=warmed?.program
  m.uniforms.focused.value=caustics.map
  const water=mesh(plane,m,0,0,0,fx);water.castShadow=false
  const size=new T.Vector2(),clipPlane=[new T.Plane(V(0,1,0),.035)]
@@ -832,6 +877,7 @@ export async function build(renderer,prepared){
  renderer.domElement.addEventListener('webglcontextlost',invalidateSimulation)
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   invalidateSimulation()
+  submitted=undefined
   shadowDirty=true
   // Three attaches disposal callbacks to the target. Do not let a
   // later mode change delete framebuffers from the lost context.
@@ -847,15 +893,16 @@ export async function build(renderer,prepared){
  return {get sky(){return loaded?sky:null},coastDetail,
  async warm(camera){
   // Only the pinned, fresh renderer exposes the complete program list.
-  const ext=renderer.extensions.has('KHR_parallel_shader_compile')&&renderer.extensions.get('KHR_parallel_shader_compile')
-  const batch=ext&&T.REVISION==='188'&&Array.isArray(renderer.info.programs)&&
-   renderer.info.programs.length===0&&renderer.getRenderTarget()===null&&
-   renderer.clippingPlanes.length===0
+  const ext=parallelCompiler(renderer)
+  const programs=renderer.info.programs
+  const ready=ext&&submitted&&programs.length===1&&programs[0].program===submitted
+  const batch=ext&&(ready||programs.length===0)
+  submitted=undefined
   if(batch){
    const planes=renderer.clippingPlanes
    try{
     // Submit synchronously. Never leave a target or clip plane bound across a yield.
-    caustics.submit(renderer)
+    if(!ready)caustics.submit(renderer)
     renderer.compile(scene,camera)
     renderer.setRenderTarget(rt)
     renderer.compile(world,camera,scene)
@@ -900,15 +947,14 @@ export async function build(renderer,prepared){
  update(t,g,k,elapsed=t){
   const reuse=Number.isFinite(t)&&Object.is(t,lastTime)&&Object.is(g,lastGain)&&
      Object.is(k,lastMode)&&Object.is(elapsed,lastElapsed)
+  // The deposits, dynamic geometry and uniforms all depend on the same
+  // simulation key. Camera-dependent sizing and passes still run in before().
+  if(reuse)return
   const state=at=>seaState(at,g,k,reef,flow)
   const {sea,level,events}=state(elapsed)
-  if(!reuse){
-   invalidateSimulation()
-   wet.update(elapsed,g,k,state)
-   flow.update(sea,events,level)
-  }
-  // Rebuild the dynamic spray and impact geometry on every draw. Replaying
-  // identical peak deposits leaves the cached flow textures unchanged.
+  invalidateSimulation()
+  wet.update(elapsed,g,k,state)
+  flow.update(sea,events,level)
   rollers.update(sea,elapsed,level,events)
   impact(t,events,g)
   spray(sea,level)

@@ -11,13 +11,15 @@ import { stagePose, anchors, frameCamera } from './direction.js?v=43917533835642
 
 const val=value=>({value})
 const v3=()=>val(new T.Vector3())
-export async function createOcean(gl,cast,bundles,rig={}){
-  const sea=await createWaterFields()
+export async function createOcean(gl,cast,bundles,rig={},sea){
+  sea??=await createWaterFields()
   const renderer=new T.WebGLRenderer({canvas:gl.canvas,context:gl,alpha:false,antialias:false})
   renderer.autoClear=false
   renderer.info.autoReset=false
   renderer.setClearColor(0x000000,1)
   const scene=new T.Scene(),veil=new T.Scene()
+  // draw() updates the posed tree once before the light and camera passes.
+  scene.matrixWorldAutoUpdate=false
   const camera=new T.PerspectiveCamera(34,1,.05,410)
   const U={...sea.uniforms,uNearFar:val(new T.Vector2()),uSize:val(new T.Vector2()),
     uEnergy:val(.65),uMode:val(0),uSplit:val(.5),uIsolate:val(0),uInverse:val(new T.Matrix4()),

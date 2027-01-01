@@ -9,9 +9,14 @@ function grain(wood=false){
  const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(512,512)
  for(let i=0;i<512*512;i++){
   const x=i%512,y=i>>9
-  const streak=sin(x*.47+sin(y*.014)*.8+sin(x*.02+y*.006)*2)
-  const value=wood?116+streak*19+rand()*54:84+rand()*48+7*sin(x*.029+y*.018)+6*sin(x*.09-y*.058)
-  pixels.data.set([value,value*(wood?.83:1.08),value*(wood?.66:.46),255],i*4)
+  const value=wood
+   ?116+sin(x*.47+sin(y*.014)*.8+sin(x*.02+y*.006)*2)*19+rand()*54
+   :84+rand()*48+7*sin(x*.029+y*.018)+6*sin(x*.09-y*.058)
+  const offset=i*4
+  pixels.data[offset]=value
+  pixels.data[offset+1]=value*(wood?.83:1.08)
+  pixels.data[offset+2]=value*(wood?.66:.46)
+  pixels.data[offset+3]=255
  }
  ctx.putImageData(pixels,0,0)
  if(!wood){
@@ -30,7 +35,7 @@ function grain(wood=false){
 }
 
 export async function meadow(){
- await environment('autumn_field',.68,.58,2.3)
+ const [,a]=await Promise.all([environment('autumn_field',.68,.58,2.3),model('rock_09')])
  const sky=mesh(new T.SphereGeometry(92,48,24),shader(`
  varying vec3 ray;
  void main(){
@@ -51,6 +56,7 @@ export async function meadow(){
  const h=(x,z)=>{
   const r=Math.hypot(x,z)
   const near=.13*sin(x*1.6+.8*z)+.15*sin(z*1.25)+.29*cos(x*.67)
+  if(r<=6)return near
   const far=1.1*sin(.23*x+.11*z)+1.2*cos(.19*z-.14*x)+.35*sin(x*.38+z*.33)+.7+.22*sin(x*.91-z*.58)*cos(z*.74)
   return near+(far-near)*T.MathUtils.smoothstep(r,6,20)-Math.max(0,r-42)*.4
  }
@@ -94,7 +100,6 @@ export async function meadow(){
   `)
  }
  mesh(soil,turf)
- const a=await model('rock_09')
  for(let i=0;i<17;i++){
   const x=(rand()-.5)*14,z=-1.4-rand()*6
   prop(a,.52+rand()*1.3,x,h(x,z)-.35,z,rand()*7)
@@ -115,13 +120,15 @@ export async function meadow(){
   s.vertexShader='uniform float phase,force,weather;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 root=instanceMatrix[3].xyz;
-   float offset=dot(root.xz,vec2(1.52,.64));
-   float gust=sin(offset-phase*6.+.65*sin(root.z*1.1+phase*2.));
-   float flutter=.17*sin(root.z*3.1+root.x*2.9-phase*13.);
-   float wave=.54+.47*gust+flutter;
-   if(weather==1.)wave=0.;
-   if(weather==2.)wave=1.7+.59*gust+flutter;
-   if(weather==3.)wave=.25+1.32*sin(length(root.xz)*3.2-phase*11.);
+   float wave=0.;
+   if(weather==3.){
+    wave=.25+1.32*sin(length(root.xz)*3.2-phase*11.);
+   }else if(weather!=1.){
+    float offset=dot(root.xz,vec2(1.52,.64));
+    float gust=sin(offset-phase*6.+.65*sin(root.z*1.1+phase*2.));
+    float flutter=.17*sin(root.z*3.1+root.x*2.9-phase*13.);
+    wave=weather==2.?1.7+.59*gust+flutter:.54+.47*gust+flutter;
+   }
    float bend=position.y*position.y*force*wave;
    vec3 windOffset=vec3(.43,-.1*abs(bend),.16)*bend*length(instanceMatrix[1].xyz);
    transformed+=transpose(mat3(instanceMatrix))*windOffset/
@@ -137,15 +144,17 @@ export async function meadow(){
    lightRay=normalize(mat3(viewMatrix)*vec3(-5.,4.,-6.));
   `)
   s.fragmentShader='varying float leaf,vLeafX; varying vec3 lightRay;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-   float transmission=pow(max(0.,dot(normalize(vViewPosition),-lightRay)),4.);
-   float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+   vec3 viewDir=normalize(vViewPosition);
+   float transmission=pow(max(0.,dot(viewDir,-lightRay)),4.);
+   float edge=pow(1.-abs(dot(normal,viewDir)),3.);
    outgoingLight+=diffuseColor.rgb*(.22+transmission*1.15+edge*.19);
    float rib=1.-smoothstep(.01,.12,abs(vLeafX));
    outgoingLight*=mix(.11,1.03,smoothstep(.0,1.,leaf))*(1.+.14*rib);
    #include <opaque_fragment>
   `)
  }
- const blades=new T.InstancedMesh(geo,grass,count),dummy=new T.Object3D()
+ const blades=new T.InstancedMesh(geo,grass,count)
+ const matrices=blades.instanceMatrix.array
  const diagnostics=new Map()
  // Only the instanced blades need wind in the shared clay and wireframe passes.
  function render(renderer,camera){
@@ -194,12 +203,22 @@ export async function meadow(){
   for(let j=0;j<7;j++){
    const phi=angle+j*2.4,spread=.055*rand()
    const u=x+spread*cos(phi),w=z+spread*sin(phi)
-   dummy.position.set(u,h(u,w)-.085,w)
-   dummy.rotation.set(0,phi,0)
+   // Match Matrix4.compose for a pure Y rotation, including its rounding order.
+   const qy=sin(phi*.5),qw=cos(phi*.5)
+   const diagonal=1-qy*(qy+qy),cross=qw*(qy+qy)
    const height=length*(.62+rand()*.57)
-   dummy.scale.set(.027+rand()*.041,height,height*(.32+rand()*.6))
-   dummy.updateMatrix()
-   blades.setMatrixAt(i+j,dummy.matrix)
+   const width=.027+rand()*.041,depth=height*(.32+rand()*.6)
+   const offset=(i+j)*16
+   matrices[offset]=diagonal*width
+   matrices[offset+2]=-cross*width
+   // Preserve the signed zeros of the two off-axis quaternion products.
+   matrices[offset+4]=matrices[offset+9]=0*qy-0*qw
+   matrices[offset+5]=height
+   matrices[offset+8]=cross*depth
+   matrices[offset+10]=diagonal*depth
+   matrices[offset+12]=u
+   matrices[offset+13]=h(u,w)-.085
+   matrices[offset+14]=w
    color.setHSL(hue+.02*rand(),.45+rand()*.35,.12+rand()*.19)
    blades.setColorAt(i+j,color)
   }

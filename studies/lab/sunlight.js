@@ -41,6 +41,14 @@ export function sunlight(mobile,field,uniforms){
  const surface=new T.Mesh(new T.PlaneGeometry(10,10,segments,segments),lens)
  surface.frustumCulled=false;stage.add(surface)
  return {map:target.texture,
+ // Three caches the uniform dictionary during compile. Keep that identity
+ // and share the live water uniform entries when the assets are ready.
+ bind(uniforms){Object.assign(lens.uniforms,uniforms)},
+ dispose(){
+  surface.geometry.dispose()
+  lens.dispose()
+  target.dispose()
+ },
  submit(renderer){
   const previous=renderer.getRenderTarget()
   try{

@@ -1,8 +1,8 @@
 import {packedBuffer} from '../../../packed.js'
-import {finishes} from './workshop.js?v=3'
+import {finishes} from './workshop.js?v=4'
 import {surfaceGrain} from './grain.js?v=1'
-import {coat} from './finish.js?v=6'
-import {vehicle} from './vehicle.js?v=5'
+import {coat} from './finish.js?v=7'
+import {vehicle} from './vehicle.js?v=6'
 import {terrain,sky} from './desert.js?v=8'
 import {dust} from './dust.js?v=8'
 import {sprayCrust} from './crust.js?v=4'
@@ -86,7 +86,7 @@ async function roverDensity(signal){
  return null
 }
 
-export async function createRally({THREE:T,renderer,assetURL,signal},far){
+export async function createRally({THREE:T,renderer,assetURL,signal,rally},far){
  const folder='data/salt-circuit/rally/'
  const assets=['camera.json','storm-ridge.bin','rover-visibility.bin','clasts.json','crust.png','rover-finish.png','emission.json','strata.bin','lacquer.png'].map(async name=>{
    if(name.endsWith('-visibility.bin'))return packedBuffer(assetURL(folder+name),signal)
@@ -131,7 +131,7 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
  m.tailLamp=new T.MeshPhysicalMaterial({color:0x9a0911,emissive:0xff1406,
    emissiveIntensity:far?.76:.27,roughness:.19,clearcoat:.95,clearcoatRoughness:.12})
  // One production rig for both cameras, including axle spacing and tire radii.
- const rig=vehicle(T,m,data.base)
+ const rig=vehicle(T,m,data.base,rally)
  scene.add(rig.root)
  const items=[]
  rig.root.traverse(o=>{if(o.isMesh){o.layers.enable(1);items.push([o,o.material])}})
@@ -174,10 +174,12 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
    // Only the close-up stills retain the held frames in the source print.
    const i=!far&&!continuous&&n%3===1?n-1:n,t=i/24,edit=cut+i,pos=track(t)
    const moving=edit!==lastFrame
-   rig.root.position.set(pos.x,far?-.046:0,pos.z);rig.root.rotation.y=pos.yaw;rig.root.updateMatrixWorld(true);uniforms.toRig.value.copy(rig.root.matrixWorld).invert()
+   rig.root.position.set(pos.x,far?-.046:0,pos.z);rig.root.rotation.y=pos.yaw
+   // Only the root is needed here. The renderer propagates the new pose to children.
+   rig.root.updateWorldMatrix(true,false);uniforms.toRig.value.copy(rig.root.matrixWorld).invert()
    const bounce=(far?0:-.016)+.007*Math.sin(t*12.8+.5)+.005*Math.sin(t*20.4)
    // Positive angular motion around local X cancels forward travel at the tread.
-   rig.update(t,far?-pos.z:pos.z,far?0:.055*Math.sin(t*1.6+.6),bounce)
+   if(moving)rig.update(t,far?-pos.z:pos.z,far?0:.055*Math.sin(t*1.6+.6),bounce)
    orbitTarget.set(pos.x,far?.92:1.1,pos.z)
    if(far){
      const [x,top,w]=pursuitLens(i)
@@ -246,7 +248,9 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
  function dispose(){
   const geometry=new Set(),materials=new Set([...Object.values(m),clay,wire,effects,...diagnostic.values(),depth])
   scene.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)materials.add(o.material)})
-  for(const g of geometry)g.dispose();for(const a of materials)a.dispose()
+  // Film teardown releases the two cuts together. Direct shot callers own their rig.
+  for(const g of geometry)if(!rally?.disposed.has(g)){g.dispose();rally?.disposed.add(g)}
+  for(const a of materials)a.dispose()
   scene.environment.dispose();uniforms.axlePath.value.dispose();grain.dispose();lacquer.dispose();lacquerImage.close();target.dispose();depthPass.dispose();powder.dispose();tex.dispose();vol.dispose();crust.dispose();crustImage.close();pigment.dispose();pigmentImage.close()
  }
  return {scene,camera,orbitTarget,eyeFloor:far?.74:.50,wheels:rig.wheels,depthPass,update,render,dispose}

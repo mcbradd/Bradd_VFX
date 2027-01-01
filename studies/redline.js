@@ -111,18 +111,24 @@ vec3 city(vec3 eye,vec3 ray){
  vec2 v=vec2(dot(a.xz,vec2(axis.y,-axis.x)),a.y);
  float crown=75.2-v.y;
  float r=max(0.,.062+.012*crown+.00375*sq(max(0.,crown-5.)));
- if(crown>0.&&crown<28.){
-   float distance=abs(v.x)-r;
+ // The lattice and base never overlap. Share one wet surface evaluation
+ // while keeping the separate light contributions in their original order.
+ bool lattice=crown>0.&&crown<28.;
+ float distance=abs(v.x)-r;
+ if((lattice&&distance<0.)||(crown>=28.&&abs(v.x)<6.2)){
+   c=skySurface(lattice?vec3(.43,.048,.041):vec3(.12,.1,.11),
+     vec3(lattice?.07:.04),lattice?.49:.64,vec3(axis.x,0.,axis.y),-ray);
+   if(!lattice)c+=vec3(.021,.003,.004)*exp(-(crown-28.)*.94);
+ }
+ if(lattice){
    float steps=exp(-sq((fract(crown*.231-.2)-.5)*7.));
    float rib=exp(-sq(distance*5.8));
    float brace=step(.69,sin(crown*3.8+abs(v.x)*4.));
-   if(distance<0.)c=skySurface(vec3(.43,.048,.041),vec3(.07),.49,vec3(axis.x,0.,axis.y),-ray)+vec3(.13,.005,.004)*brace;
+   if(distance<0.)c+=vec3(.13,.005,.004)*brace;
    c+=vec3(.26,.028,.022)*exp(-sq(distance*12.))*step(.34,sin(crown*10.));
    c+=vec3(.21,.013,.011)*slit(v.x,r,.32)*slit(band(crown,2.16),.08,.14);
    c+=vec3(.183,.002,.005)*rib+vec3(.47,.077,.061)*steps*slit(v.x,r,.3);
    c+=vec3(.034,.001,.002)*exp(-abs(v.x)*.58)*smoothstep(3.,8.,crown);
- }else if(crown>=28.&&abs(v.x)<6.2){
-   c=skySurface(vec3(.12,.1,.11),vec3(.04),.64,vec3(axis.x,0.,axis.y),-ray)+vec3(.021,.003,.004)*exp(-(crown-28.)*.94);
  }
  c+=vec3(.03,.002,.004)*exp(-abs(v.x)*.38-sq((crown-22.)*.13));
  c+=vec3(.097,.098,.115)*exp(-sq((elevation-.084)*23.))*sq(cloud(ray*vec3(54.,41.,47.)+time*.067));
@@ -1174,7 +1180,10 @@ const rubber={vertex:rubberVertex,fragment:rubberFragment,draw(gl,small,pass,u,m
  gl.enable(gl.BLEND)
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
  gl.depthMask(false)
- gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*(Math.min(207,Math.floor(24*motion.shotTime))+2),4)
+ // Row 149 is the first guaranteed transparent row. Even at the start
+ // of a tick its time is 148/24, past the 6.1 s fade. Keep that closing row.
+ const rows=Math.min(150,Math.floor(24*motion.shotTime)+2)
+ gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*rows,4)
  gl.disable(gl.BLEND)
  gl.depthMask(true)
 }}

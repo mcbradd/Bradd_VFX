@@ -204,16 +204,6 @@ void main() {
         // Stagger the sample radii to soften the shadow at its outer edge.
         vec2 texel = 1./vec2(textureSize(fullSize,0));
         float shadow = 0.;
-        for(int i=0;i<12;i++){
-            float angle = float(i)*.5235988;
-            vec2 delta = vec2(cos(angle),sin(angle))*texel;
-            float radius = 3.+float(i%4)*2.;
-            float nearDepth = texture(fullSize,uv+delta*radius).a;
-            float farDepth = texture(fullSize,uv+delta*(radius*2.+7.)).a;
-            shadow += smoothstep(.035,.11,surface.a-nearDepth);
-            shadow += .55*smoothstep(.055,.14,surface.a-farDepth);
-        }
-        shadow = smoothstep(.0,8.,shadow);
         // Feather the contact across the depth step. Each diagonal tap
         // averages four texels, so even a one-pixel corner fades smoothly.
         vec2 edge = texel*1.5;
@@ -223,7 +213,21 @@ void main() {
             float depth = texture(fullSize,uv+delta).a;
             coverage += smoothstep(-.08,-.005,depth-surface.a);
         }
-        shadow *= smoothstep(.57,.95,coverage*.25);
+        // Outside the contact fringe the radial samples cannot affect the result.
+        float contact = smoothstep(.57,.95,coverage*.25);
+        if(contact>0.){
+            for(int i=0;i<12;i++){
+                float angle = float(i)*.5235988;
+                vec2 delta = vec2(cos(angle),sin(angle))*texel;
+                float radius = 3.+float(i%4)*2.;
+                float nearDepth = textureLod(fullSize,uv+delta*radius,0.).a;
+                float farDepth = textureLod(fullSize,uv+delta*(radius*2.+7.),0.).a;
+                shadow += smoothstep(.035,.11,surface.a-nearDepth);
+                shadow += .55*smoothstep(.055,.14,surface.a-farDepth);
+            }
+            shadow = smoothstep(.0,8.,shadow);
+            shadow *= contact;
+        }
         // Leave a softer fringe where only loose filaments cross the silhouette.
         shadow *= surface.a>=.999?.48:1.;
         c *= 1.-.45*shadow;
@@ -282,6 +286,12 @@ export async function createFlux(gl) {
     });
     gl.bindTexture(gl.TEXTURE_2D,null);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    function resizeTarget(t,w,h){
+        if(t.w===w && t.h===h)return;
+        t.w=w; t.h=h;
+        gl.bindTexture(gl.TEXTURE_2D,t.tex);
+        gl.texImage2D(gl.TEXTURE_2D,0,hdr?gl.RGBA16F:gl.RGBA8,w,h,0,gl.RGBA,hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
+    }
     let strike=-10, origin=0, lastTap, samples
     const draw = (time,x,y,pass,energy=.65,yaw=0,pitch=0,shape=.5,split=.5,trail=.65,tap,quality)=>{
         const w=gl.drawingBufferWidth, h=gl.drawingBufferHeight;
@@ -299,11 +309,7 @@ export async function createFlux(gl) {
             gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
             gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
             gl.bindRenderbuffer(gl.RENDERBUFFER,null);
-            targets.forEach((t,i)=>{
-                t.w=Math.max(1,w>>i); t.h=Math.max(1,h>>i);
-                gl.bindTexture(gl.TEXTURE_2D,t.tex);
-                gl.texImage2D(gl.TEXTURE_2D,0,hdr?gl.RGBA16F:gl.RGBA8,t.w,t.h,0,gl.RGBA,hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
-            });
+            resizeTarget(targets[0],w,h);
             gl.bindTexture(gl.TEXTURE_2D,null);
         }
         gl.bindFramebuffer(gl.FRAMEBUFFER,targets[0].fb);
@@ -367,6 +373,7 @@ export async function createFlux(gl) {
             gl.uniform1i(down.source,0);
             for(let i=1;i<targets.length;i++){
                 const t=targets[i];
+                resizeTarget(t,Math.max(1,w>>i),Math.max(1,h>>i));
                 gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb);
                 gl.viewport(0,0,t.w,t.h);
                 gl.bindTexture(gl.TEXTURE_2D,targets[i-1].tex);

@@ -1,4 +1,4 @@
-import {workshop} from './workshop.js?v=3'
+import {workshop} from './workshop.js?v=4'
 
 // A pivot's two coordinates are in chassis space and in the upright frame.
 // Keep the lower end fixed to the upright as steering and heave change.
@@ -77,11 +77,12 @@ export function movingLinks(T,root,links){
     link.parts=[]
     for(const part of link.group.children){
       const material=part.material
-      const batch=batches.get(material)||{count:0}
+      const batch=batches.get(material)||{count:0,indices:[]}
       batches.set(material,batch)
       const points=part.geometry.getAttribute('position')
       const normals=part.geometry.getAttribute('normal')
       link.parts.push({batch,offset:batch.count,points,normals})
+      for(const vertex of part.geometry.index.array)batch.indices.push(batch.count+vertex)
       batch.count+=points.count
       part.geometry.dispose()
     }
@@ -89,6 +90,8 @@ export function movingLinks(T,root,links){
   }
   for(const [material,batch] of batches){
     const g=new T.BufferGeometry()
+    g.setIndex(batch.indices)
+    delete batch.indices
     batch.position=new T.BufferAttribute(new Float32Array(3*batch.count),3)
     batch.normal=new T.BufferAttribute(new Float32Array(3*batch.count),3)
     batch.position.setUsage(T.DynamicDrawUsage)

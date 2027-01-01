@@ -5,14 +5,16 @@ const seek = get('seek'), play = get('play'), split = get('split')
 const buttons = [...document.querySelectorAll('[data-mode]')]
 const keys = ['damaged','direct','aligned','lama']
 const plates = []
+let opening
 let mode = 2, rows, playing = false, start, request, available = 0
 
+let interpolate, midpoint = false
+
 function draw() {
+  midpoint = false
   const n = Number(seek.value)
-  const image = plates[n >> 3]
+  const {image,y,crops} = source(n)
   if (!image || !rows) return
-  const y = (n % 8) * 352
-  const crops = [[544,y], [688,y], [544,y+144], [688,y+144], [320,y+83]]
   scene.drawImage(image,0,y,544,352,0,0,544,352)
   scene.drawImage(image,...crops[mode],144,144,320,83,144,144)
   detail.drawImage(image,...crops[mode],144,144,0,0,144,144)
@@ -24,14 +26,36 @@ function draw() {
   get('label').textContent = get('result').textContent = buttons[mode].textContent
 }
 
+function cropPositions(y) {
+  return [[544,y], [688,y], [544,y+144], [688,y+144], [320,y+83]]
+}
+
+function source(n) {
+  const image = n === 0 && opening ? opening : plates[n >> 3]
+  const y = (n % 8 - (opening && n > 0 && n < 8 ? 1 : 0)) * 352
+  return {image,y,crops: cropPositions(y)}
+}
+
 function tick(now) {
   const elapsed = Math.max(0, Math.floor((now-start)*.016))
   const next = elapsed % available
   // Keep the loop clock local so newly decoded frames extend the current lap.
   start += (elapsed - next) * 62.5
-  if (next !== Number(seek.value)) {
+  const middle = interpolate && (now-start) >= (next+.5)*62.5
+  if (next !== Number(seek.value) || Boolean(middle) !== midpoint) {
     seek.value = next
-    draw()
+    if (middle) {
+      try {
+        interpolate(next,mode,Number(split.value))
+        midpoint = true
+        get('frame').value = 'F ' + String(rows[next].frame).padStart(3,'0') + '½'
+        get('score').textContent = '—'
+      } catch {
+        interpolate = null
+        get('rate').textContent = '16 FPS'
+        draw()
+      }
+    } else draw()
   }
   request = requestAnimationFrame(tick)
 }
@@ -39,6 +63,7 @@ function playback(state) {
   playing = state
   cancelAnimationFrame(request)
   play.textContent = state ? 'Pause' : 'Play'
+  if (!state && midpoint) draw()
   if (state) {
     start = performance.now() - seek.value * 62.5
     request = requestAnimationFrame(tick)
@@ -85,27 +110,58 @@ buttons.forEach((button,i) => button.onclick = () => {
   draw()
 })
 
-async function load(i) {
+async function decode(name) {
   const image = new Image()
-  image.src = 'pilot-' + i + '.webp'
+  image.src = 'pilot-' + name + '.webp'
   await image.decode()
-  plates[i] = image
+  return image
+}
+
+async function load(i) {
+  plates[i] = await decode(i)
+  if (i === 0) opening = null
+}
+
+async function loadOpening() {
+  try {
+    opening = await decode('opening')
+  } catch {
+    await load(0)
+  }
+}
+
+async function loadRest() {
+  try {
+    plates[0] = await decode('rest')
+  } catch {
+    await load(0)
+  }
 }
 function extend() {
+  available = 0
   while (available < rows.length && plates[available >> 3]) available += 8
+  if (!available && opening) available = 1
   seek.max = available - 1
   get('rate').textContent = available === rows.length ? '16 FPS' : available + '/' + rows.length
 }
 
 async function boot() {
-  const [data] = await Promise.all([fetch('pilot.json').then(r=>r.json()),load(0)])
+  const [data] = await Promise.all([fetch('pilot.json').then(r=>r.json()),loadOpening()])
   rows = data
   extend()
   draw()
   play.disabled = seek.disabled = false
   if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) playback(true)
   // Decode in parallel, exposing only the contiguous range even on a slow link.
-  const results = await Promise.allSettled([1,2,3].map(i => load(i).then(extend)))
+  const pending = [1,2,3].map(i => load(i).then(extend))
+  if (opening) pending.unshift(loadRest().then(extend))
+  const results = await Promise.allSettled(pending)
+  if (available === rows.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    import('./motion.js?v=1').then(m => m.prepare(source, scene, detail)).then(render => {
+      interpolate = render
+      get('rate').textContent = '32 FPS'
+    }).catch(() => {})
+  }
   if (results.some(r => r.status === 'rejected')) {
     get('rate').textContent = available + '/' + rows.length
     const notice = document.createElement('p')

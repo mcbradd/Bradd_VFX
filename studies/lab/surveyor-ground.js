@@ -151,8 +151,35 @@ function writeVertex(geometry,index,x,z,localZ,y,settings,uvOrigin) {
   const albedo=value*(1.045-.21*smooth(7.5,15,Math.abs(x)))
   attr.color.setXYZ(index,albedo,albedo,albedo)
 }
+// These grids always use indexed, packed Float32 triples. Match Three's
+// triangle order and round each addition in the destination buffer.
+function gridNormals(geometry) {
+  const indices=geometry.index.array
+  const position=geometry.attributes.position.array
+  const normal=geometry.attributes.normal.array
+  normal.fill(0)
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3
+    const cx=position[c]-position[b],cy=position[c+1]-position[b+1],cz=position[c+2]-position[b+2]
+    const ax=position[a]-position[b],ay=position[a+1]-position[b+1],az=position[a+2]-position[b+2]
+    const x=cy*az-cz*ay,y=cz*ax-cx*az,z=cx*ay-cy*ax
+    for(let j=i;j<i+3;j++){
+      const offset=indices[j]*3
+      normal[offset]+=x
+      normal[offset+1]+=y
+      normal[offset+2]+=z
+    }
+  }
+  for(let i=0;i<normal.length;i+=3){
+    const x=normal[i],y=normal[i+1],z=normal[i+2]
+    const scale=1/(Math.sqrt(x*x+y*y+z*z)||1)
+    normal[i]=x*scale
+    normal[i+1]=y*scale
+    normal[i+2]=z*scale
+  }
+}
 function finishGrid(geometry) {
-  geometry.computeVertexNormals()
+  gridNormals(geometry)
   geometry.computeBoundingSphere()
   for (const attr of Object.values(geometry.attributes)) attr.needsUpdate = true
 }
@@ -321,7 +348,7 @@ export async function buildGround(parent,settings,prepare=false) {
 
   // Reuse the full-precision center lattice for stone placement.
   const lattice=new Float64Array((cols+1)*(rows+1))
-  function buildStrip(tile,origin) {
+  function buildStrip(tile,origin,previous) {
     function sampleGrid(x,z){
       const k=(x+center)/step,j=(z-origin)/step
       if(k<0||k>cols||j<0||j>rows)return field(x,z,settings)
@@ -345,8 +372,13 @@ export async function buildGround(parent,settings,prepare=false) {
     }
     finishGrid(geometry)
     // Use the same world-space derivative on both sides of each join.
+    const sharedEdge=previous && previous.origin+span===origin
+    if(sharedEdge){
+      const edge=previous.ground.geometry.attributes.normal.array
+      normal.array.set(edge.subarray(rows*(columns+1)*3))
+    }
     const n=new T.Vector3()
-    for(const j of [0,rows])for(let k=0;k<=columns;k++){
+    for(const j of sharedEdge?[rows]:[0,rows])for(let k=0;k<=columns;k++){
       const x=gridX[k],z=origin+j*step
       n.set(terrainY(x-step,z)-terrainY(x+step,z),2*step,
         terrainY(x,z-step)-terrainY(x,z+step)).normalize()
@@ -368,11 +400,13 @@ export async function buildGround(parent,settings,prepare=false) {
       buildSkyline()
     }
     oldSettings=key
+    let previous
     for(let i=base-stripCount/2;i<base+stripCount/2;i++){
       const origin=i*span
       const tile=tiles[(i%stripCount+stripCount)%stripCount]
       tile.group.position.z=origin-travel
-      if(changed||tile.origin!==origin)buildStrip(tile,origin)
+      if(changed||tile.origin!==origin)buildStrip(tile,origin,previous)
+      previous=tile
       // The directional shadow frustum covers only the near strips.
       const near=Math.abs(origin+span/2-travel)<14
       tile.ground.castShadow=near

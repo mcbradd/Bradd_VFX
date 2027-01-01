@@ -20,14 +20,14 @@ await p.waitForSelector('#studio.ready')
 const {hints,loaded}=await p.evaluate(()=>({
  hints:[...document.querySelectorAll('link[rel=modulepreload]')].map(link=>link.href),
  loaded:performance.getEntriesByType('resource').map(r=>r.name)
-   .filter(url=>(url.includes('.js?')||/\/realtime\/vendor\/three\.(?:module|core)\.js$/.test(url))&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
+   .filter(url=>(url.includes('.js?')||/\/realtime\/vendor\/(?:compact\/)?three\.(?:module|core)\.js$/.test(url))&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
 }))
 if(name==='ashfall'){
  // The laboratory worker has its own module cache. It shares the
  // fabrication module with the main thread and imports its indexer.
  // Follow the version in the actual worker imports. The worker and
  // the indexer have independent cache keys.
- for(const [module,source] of [['mesh-worker','mesh-jobs'],['corners','mesh-worker'],['habitat','mesh-worker']]){
+ for(const [module,source] of [['mesh-worker','mesh-jobs'],['ground','mesh-worker'],['corners','mesh-worker'],['habitat','mesh-worker']]){
    const code=readFileSync(path.join(__dirname,'../ashfall',source+'.js'),'utf8')
    const target=code.split("'").find(name=>name.startsWith('./'+module+'.js?v='))
    assert.ok(target,'Missing worker import '+module)

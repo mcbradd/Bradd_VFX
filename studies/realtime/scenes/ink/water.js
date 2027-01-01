@@ -174,6 +174,11 @@ export function crests(T,groups,shot) {
   // buffer only when the sample changes.
   const b=new Carving(),samples=[]
   const z0=shot===0?.96235:shot===1?1.002:1, tx=[15.16,-1.07,0][shot], ty=[11.07,-.43,0][shot]
+  const ring=Array.from({length:8},(_,k)=>{
+    const a=k*Math.PI/4
+    return [Math.cos(a),Math.sin(a)]
+  })
+  const slope=Math.tan(.23)
   for(const group of groups){
     const start=b.xyz.length/3
     const section=group.cross.map(([x,y,width])=>{
@@ -184,9 +189,9 @@ export function crests(T,groups,shot) {
     let prev
     for(const [x,y,d,r] of section){
       const row=[]
-      for(let k=0;k<8;k++){
-        const a=k*Math.PI/4, yy=y+r*Math.cos(a)
-        row.push(b.point([x,yy,lakeDepth(yy)+1.9+1.05*Math.sin(a)],c,5))
+      for(const [cos,sin] of ring){
+        const yy=y+r*cos
+        row.push(b.point([x,yy,lakeDepth(yy)+1.9+1.05*sin],c,5))
       }
       if(prev)for(let j=0;j<8;j++)b.quad(prev[j],row[j],row[(j+1)%8],prev[(j+1)%8])
       prev=row
@@ -210,8 +215,9 @@ export function crests(T,groups,shot) {
       const [dx,dy]=at(keys,frame)
       if(dx===sample.dx&&dy===sample.dy)continue
       sample.dx=dx;sample.dy=dy;changed=true
+      const x=dx/z0,y=dy/z0,z=y/slope
       for(let i=start;i<end;i++) {
-        vertices.setXYZ(i,baseline[3*i]+dx/z0,baseline[3*i+1]-dy/z0,baseline[3*i+2]+dy/z0/Math.tan(.23))
+        vertices.setXYZ(i,baseline[3*i]+x,baseline[3*i+1]-y,baseline[3*i+2]+z)
       }
     }
     if(changed)vertices.needsUpdate=true

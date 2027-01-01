@@ -40,17 +40,30 @@ const poses=[
 // same vertices as the shafts. Preserve the cage indices for Mesh view.
 function refine(points,faces){
   const next=[],sum=points.map(()=>[]),edges=new Map(),out=points.slice()
-  const mean=ids=>ids.map(i=>points[i]).reduce((v,p)=>v.map((x,j)=>x+p[j])).map(x=>x/ids.length)
+  // Preserve the original summation order through both subdivision levels.
+  const mean=ids=>{
+    const values=points[ids[0]].slice()
+    for(let i=1;i<ids.length;i++){
+      const point=points[ids[i]]
+      for(let j=0;j<values.length;j++)values[j]+=point[j]
+    }
+    for(let j=0;j<values.length;j++)values[j]/=ids.length
+    return values
+  }
   const add=p=>out.push(p)-1
   for(const face of faces){
     const mid=add(mean(face))
     const border=face.map((a,i)=>{
       const b=face[(i+1)%face.length],k=Math.min(a,b)*points.length+Math.max(a,b)
       sum[a].push(b,mid)
-      if(!edges.has(k))edges.set(k,add(points[a].map((x,j)=>(x+points[b][j]+out[mid][j])*.25)))
-      else {
-        const e=edges.get(k)
-        out[e]=out[e].map((x,j)=>x+out[mid][j]*.25)
+      const edge=edges.get(k)
+      if(edge===undefined){
+        const values=points[a].slice()
+        for(let j=0;j<values.length;j++)values[j]=(values[j]+points[b][j]+out[mid][j])*.25
+        edges.set(k,add(values))
+      }else{
+        const values=out[edge]
+        for(let j=0;j<values.length;j++)values[j]+=out[mid][j]*.25
       }
       return edges.get(k)
     })
@@ -58,7 +71,14 @@ function refine(points,faces){
   }
   sum.forEach((row,i)=>{
     const n=row.length/2
-    if(n)out[i]=points[i].map((x,j)=>(x*(n-2)+row.reduce((v,k)=>v+(points[k]??out[k])[j],0)/n)/n)
+    if(!n)return
+    const values=new Array(points[i].length).fill(0)
+    for(const k of row){
+      const point=points[k]??out[k]
+      for(let j=0;j<values.length;j++)values[j]+=point[j]
+    }
+    for(let j=0;j<values.length;j++)values[j]=(points[i][j]*(n-2)+values[j]/n)/n
+    out[i]=values
   })
   return [out,next]
 }
@@ -323,7 +343,16 @@ function transfer(T,spec,bytes,atlas){
   atlas.image=canvas;atlas.needsUpdate=true
 }
 
-const xyz=vertices=>new Float32Array(vertices.flatMap(p=>p.slice(0,3)))
+function xyz(vertices){
+  const buffer=new Float32Array(vertices.length*3)
+  for(let i=0;i<vertices.length;i++){
+    const point=vertices[i]
+    buffer[3*i]=point[0]
+    buffer[3*i+1]=point[1]
+    buffer[3*i+2]=point[2]
+  }
+  return buffer
+}
 
 function poseSamples(T){
   const samples=[poses[0]]

@@ -1,5 +1,5 @@
 import {T,mesh,mat,tau} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure10n'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure2027'
 const {PI,cos,sin}=Math
 
 function printedFace(map,warning,angle,exposure,station){

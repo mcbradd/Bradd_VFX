@@ -12,7 +12,7 @@ with sync_playwright() as pw:
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
         # Hold scene preparation so even a warm load exercises preview controls.
         pending = []
-        page.route('**/common.js', lambda route: pending.append(route))
+        page.route('**/common.js*', lambda route: pending.append(route))
         page.goto(url, wait_until='domcontentloaded')
         page.wait_for_function("document.querySelector('video').currentTime > .1")
         assert abs(page.locator('video').evaluate('v=>v.duration') - 361/24) < .01

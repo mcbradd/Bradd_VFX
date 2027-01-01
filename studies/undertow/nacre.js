@@ -57,7 +57,7 @@ function registerIris(mesh,sign) {
   mesh.geometry.setAttribute('nacreIris',data)
 }
 
-export async function mapCreature(actor) {
+export async function mapCreature(actor,loaded) {
   const parts=new Map()
   for(const sign of [1,-1]){
     const mesh=actor.root.getObjectByName('C2.eyeballs.'+(sign>0?'R':'L'))
@@ -65,7 +65,7 @@ export async function mapCreature(actor) {
     registerIris(mesh,sign)
     parts.set(mesh,{key:'C2.eyeballs',defines:{NACRE_IRIS:1},side:T.FrontSide})
   }
-  const pending=loadNacre()
+  const pending=loaded??loadNacre()
   mapHead(actor.root,parts)
   mapPosterior(actor.root,parts)
   mapFins(actor.root,parts)

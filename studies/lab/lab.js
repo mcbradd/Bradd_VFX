@@ -86,11 +86,11 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=crane46'):boiler?import('./boiler.js?v=shadow34'):id==='water'?import('./water.js?v=idle39'):id==='fire'?import('./plume.js?v=3'):import('./machines.js?v=studio1')
+const load=walker?import('./surveyor.js?v=startup27'):boiler?import('./boiler.js?v=pressure2027'):id==='water'?import('./water.js?v=startup27'):id==='fire'?import('./plume.js?v=startup27'):import('./machines.js?v=startup27')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
-const preparation=id==='water'&&warming
+const preparation=(id==='water'&&warming)||boiler
  ?load.then(module=>module.prepare()).then(assets=>({assets}),error=>({error}))
  :null
 const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure10n')).soundtrack(
@@ -224,9 +224,13 @@ async function run(){
  renderer.toneMapping=T.ACESFilmicToneMapping
  const camera=new T.PerspectiveCamera(43,1,.05,120)
  progress.value=2
- const prepared=preparation&&await preparation
- if(prepared&&'error' in prepared)throw prepared.error
- const demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id,prepared?.assets)
+ const early=id==='water'?module.prewarm(renderer):null
+ let demo
+ try{
+  const prepared=preparation&&await preparation
+  if(prepared&&'error' in prepared)throw prepared.error
+  demo=await module.build(walker?terrain:id==='fire'?true:boiler||id==='water'?renderer:id,prepared?.assets,early)
+ }finally{early?.dispose()}
  progress.value=3
  let yaw,pitch,zoom
  function reset(){yaw=demo.angle;pitch=demo.elev;zoom=1;invalidate()}

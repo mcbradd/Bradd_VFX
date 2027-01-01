@@ -36,11 +36,11 @@ const rigOnly = new Map([
 
 async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
   const path = name => assetURL(`data/${slug}/${key}/${name}`)
+  const hidden = slug==='forest-delivery' ? rigOnly.get(key) : null
   // Decode all albedos while the large mesh is in flight. Allocate the
   // object/material IDs in manifest order, independent of network order.
   const loader = new T.TextureLoader()
   const textures = fetchData(path('shot.json'), 'json', signal).then(async spec => {
-    const hidden = slug==='forest-delivery' ? rigOnly.get(key) : null
     const files = spec.objects.map(part => hidden?.has(part.name) ? null : part.albedo)
     if (spec.dressing) files.push('woods.webp')
     const maps = await Promise.allSettled(files.map(async file => {
@@ -206,7 +206,8 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
       }
       geometry.setIndex(new T.BufferAttribute(compact,1))
     }
-    geometry.computeVertexNormals()
+    // Hidden attachment sources only supply skinned positions.
+    if(!hidden?.has(part.name))geometry.computeVertexNormals()
     mesh.castShadow=part.kind==="registered"
     mesh.receiveShadow=part.name==="moss-covered-log"
     mesh.name = part.name
@@ -233,7 +234,7 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
     await yieldBuild(signal)
     if (slug==='forest-delivery') cast = forestCast(T,root,spec,resources)
     for (const {mesh} of objects) {
-      if (rigOnly.get(key)?.has(mesh.name) && slug==='forest-delivery' && mesh.visible)
+      if (hidden?.has(mesh.name) && mesh.visible)
         throw Error('Expected a hidden rig source: '+mesh.name)
     }
   } catch (error) {
@@ -709,25 +710,34 @@ function bindSmile(T,{part,find},root,tracked) {
     rows.push(anchor)
   }
   for(let i=0;i<rows.length;i++)if(!rows[i])rows[i]=rows[i-1]||rows.find(x=>x)
+  const meanY=new Float64Array(rows.length),meanZ=new Float64Array(rows.length)
+  const samples=Array.from({length:position.count},(_,i)=>{
+    const t=uv.getX(i),v=uv.getY(i)*2-1,k=Math.round(t*48)
+    const curve=Math.sin(Math.PI*t)
+    return {t,v,k,curve,span:Math.pow(curve,.65)}
+  })
   return ()=>{
     const open=vault.morphTargetInfluences[0]
     for(const {ia,ib,ic,weights:w,point} of rows) {
       face.getVertexPosition(ia,a);face.getVertexPosition(ib,b);face.getVertexPosition(ic,c)
       point.copy(a).multiplyScalar(w.x).addScaledVector(b,w.y).addScaledVector(c,w.z)
     }
-    for(let i=0;i<position.count;i++){
-      const t=uv.getX(i),v=uv.getY(i)*2-1,k=Math.round(t*48)
-      const q=rows[k].point
+    for(let k=0;k<rows.length;k++){
       let y=0,z=0
       for(let j=-5;j<=5;j++){
         const p=rows[Math.max(0,Math.min(48,k+j))].point
         y+=p.y/11;z+=p.z/11
       }
-      const line=rows[0].point.y*(1-t)+rows[48].point.y*t-.034*Math.sin(Math.PI*t)
-      const span=Math.pow(Math.sin(t*Math.PI),.65)
+      meanY[k]=y
+      meanZ[k]=z
+    }
+    for(let i=0;i<position.count;i++){
+      const {t,v,k,curve,span}=samples[i]
+      const q=rows[k].point
+      const line=rows[0].point.y*(1-t)+rows[48].point.y*t-.034*curve
       const h=span*(.004+.049*open)
       const depth=.006+span*.032*open-(i>=position.count/2 ? .041 : 0)
-      position.setXYZ(i,q.x,T.MathUtils.lerp(y,line,open)-v*h,Math.max(q.z,z)+depth)
+      position.setXYZ(i,q.x,T.MathUtils.lerp(meanY[k],line,open)-v*h,Math.max(q.z,meanZ[k])+depth)
     }
     position.needsUpdate=true
     geometry.computeVertexNormals()
@@ -1082,6 +1092,13 @@ function snailRig(T,cast,root) {
   const head=new T.Object3D()
   const neck=cast.part(root,'Snail neck',new T.SphereGeometry(1,28,36),peach)
   const stem=neck.geometry.attributes.position
+  const uv=neck.geometry.attributes.uv
+  const samples=Array.from({length:stem.count},(_,i)=>{
+    const u=uv.getX(i)*Math.PI*2,v=(1-uv.getY(i))*12
+    const k=Math.min(11,Math.floor(v))
+    return {k,r:v-k,cos:Math.cos(u),sin:Math.sin(u)}
+  })
+  const section=new Float64Array(6)
   neck.frustumCulled=false
   const foot=new T.Object3D()
   const eyes=[-1,1].map(side=>({
@@ -1120,12 +1137,11 @@ function snailRig(T,cast,root) {
       for(let n=0;n<6;n++)rings[j][n]=.22*rings[j-1][n]+.56*rings[j][n]+.22*rings[j+1][n]
     }
     for(let i=0;i<stem.count;i++){
-      const uv=neck.geometry.attributes.uv
-      const u=uv.getX(i)*Math.PI*2,v=(1-uv.getY(i))*12
-      const k=Math.min(11,Math.floor(v)),r=v-k
-      const [x,y,z,w,d,theta]=rings[k].map((value,j)=>T.MathUtils.lerp(value,rings[k+1][j],r))
-      const dx=Math.cos(u)*w
-      stem.setXYZ(i,x-dx*Math.cos(theta),y-dx*Math.sin(theta),z+d*Math.sin(u))
+      const {k,r,cos,sin}=samples[i]
+      for(let j=0;j<section.length;j++)section[j]=T.MathUtils.lerp(rings[k][j],rings[k+1][j],r)
+      const [x,y,z,w,d,theta]=section
+      const dx=cos*w
+      stem.setXYZ(i,x-dx*Math.cos(theta),y-dx*Math.sin(theta),z+d*sin)
     }
     stem.needsUpdate=true
     neck.geometry.computeVertexNormals()
@@ -1170,7 +1186,6 @@ function separateHand(T,geometry) {
       skinWeight.setXYZW(i,.35,.36,.24*collar,.29-.24*collar)
     }
   }
-  geometry.computeVertexNormals()
 }
 
 function handoff(T,cast,root,fruit) {

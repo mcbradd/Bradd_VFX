@@ -52,9 +52,8 @@ function wheelShape(n,spokes){
  return shape
 }
 
-function relief(shape,depth,edge,finish,parent,z){
- const geometry=new T.ExtrudeGeometry(shape,{depth,bevelSize:edge,bevelThickness:edge,bevelSegments:2,curveSegments:12})
- return mesh(geometry,finish,0,0,z,parent)
+function relief(shape,depth,edge){
+ return new T.ExtrudeGeometry(shape,{depth,bevelSize:edge,bevelThickness:edge,bevelSegments:2,curveSegments:12})
 }
 
 export function escapement(){
@@ -74,10 +73,22 @@ export function escapement(){
  for(const [radius,z,width,finish] of [[1.72,-.28,.025,brass],[1.72,-.16,.036,gold],[1.68,-.14,.018,brass],[1.5,-.14,.013,gold],[1.475,-.14,.008,ink]]){
   ring(radius,width,finish,0,0,z,dial)
  }
+ const minutes=new T.InstancedMesh(new T.BoxGeometry(.01,.055,.016),silver,48)
+ const hours=new T.InstancedMesh(new T.BoxGeometry(.035,.119,.016),gold,12)
+ const mark=new T.Object3D()
+ let minuteIndex=0
  circle(60,(a,i)=>{
-  const mark=box(i%5?.01:.035,i%5?.055:.119,.016,i%5?silver:gold,1.59*sin(a),1.59*cos(a),-.135,dial)
+  mark.position.set(1.59*sin(a),1.59*cos(a),-.135)
   mark.rotation.z=-a
+  mark.updateMatrix()
+  if(i%5)minutes.setMatrixAt(minuteIndex++,mark.matrix)
+  else hours.setMatrixAt(i/5,mark.matrix)
  })
+ for(const batch of [minutes,hours]){
+  batch.castShadow=batch.receiveShadow=true
+  batch.computeBoundingSphere()
+  dial.add(batch)
+ }
  function screw(parent,x,y,z,r,a){
   round(r,.028,silver,x,y,z,parent)
   const slot=box(1.7*r,.38*r,.004,ink,x,y,z+.015,parent)
@@ -93,11 +104,14 @@ export function escapement(){
  }
  // The narrow counterbores read through the open spokes when the train turns.
  const train=[]
+ const gears=new Map()
  function wheel(x,y,n,spokes,finish,phase,ratio){
   const pitch=n*moduleSize/2
   const assembly=group(fx,x,y+1.8,0)
   const rotor=group(assembly,0,0,0)
-  relief(wheelShape(n,spokes),.091,.0018,finish,rotor,-.0455)
+  const profile=n+':'+spokes
+  if(!gears.has(profile))gears.set(profile,relief(wheelShape(n,spokes),.091,.0018))
+  mesh(gears.get(profile),finish,0,0,-.0455,rotor)
   ring(pitch-.064,.008,finish,0,0,.046,rotor)
   ring(pitch-.081,.003,ink,0,0,.046,rotor)
   round(.11,.134,finish,0,0,0,rotor)
@@ -123,7 +137,7 @@ export function escapement(){
   arm.absarc(length,0,.074,-pi/2,pi/2,false)
   arm.bezierCurveTo(length*.74,.039,length*.35,.055,0,.092)
   arm.absarc(0,0,.092,pi/2,pi*1.5,false)
-  relief(arm,.055,.008,blue,bridge,-.0275)
+  mesh(relief(arm,.055,.008),blue,0,0,-.0275,bridge)
   round(.076,.288,frame,length,0,-.174,bridge)
   round(.092,.026,brass,length,0,-.298,bridge)
   round(.089,.038,brass,length,0,-.062,bridge)

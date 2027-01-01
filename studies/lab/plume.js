@@ -1,4 +1,4 @@
-import {T,V,rand,scene,world,fx,put,mesh,mat,box,cyl,ring,rod,key,model,prop,environment,surface,shader,finish} from './common.js'
+import {T,V,rand,scene,world,fx,put,mesh,mat,box,cyl,ring,rod,key,model,prop,environment,prepareSurface,shader,finish} from './common.js'
 
 // A tiled 3D lattice keeps all octaves continuous as the camera orbits.
 function lattice(){
@@ -43,10 +43,14 @@ float field(vec3 p){
  float coal=kind==3.?1.:0.;
  float rise=1.+.13*sin(phase*19.)+.082*sin(phase*31.);
  float y=h/(rise*sqrt(gain));
+ // Even the brightest possible noise cannot lift the tip above these bounds.
+ if(gain>=.3 && gain<=1.7 && y>(jet>.5 || coal>.5 ? 1.3 : 1.9))return 0.;
  float wind=kind==2.?1.:0.;
  vec2 axis=vec2(.09*sin(phase*14.-y*4.)+wind*(.78+.12*sin(phase*9.-y*3.)),.08*cos(phase*11.-y*3.));
  vec2 x=p.xz-axis*h;
  float r=length(x);
+ // Bound all three edge functions after applying the wind displacement.
+ if(gain>=.3 && gain<=1.7 && r>1.2)return 0.;
  vec3 q=vec3(x*vec2(5.7,6.3),h*3.9);
  q.z-=t*(jet>.5?256./18.:128./18.);
  float curl=fireNoise(q*.5+vec3(2.,4.,0.))-.5;
@@ -154,16 +158,18 @@ void main(){
 
 export async function build(fire){
  const {sin,cos}=Math
- const [,floor,steel,barrel,pipes]=await Promise.all([
+ const concrete=prepareSurface('damaged_concrete_floor',6)
+ const metal=prepareSurface('rusty_metal_02',1)
+ const floor=concrete.material,steel=metal.material
+ const assets=Promise.all([
   environment(fire?'burnt_warehouse':'industrial_workshop_foundry',fire?.084:.55,fire?.001:.29,fire?3.9:.88),
-  surface('damaged_concrete_floor',6),surface('rusty_metal_02',1),model(fire?'barrel_03':'Barrel_02'),fire?null:model('modular_industrial_pipes_01')])
- key(fire?0x91bbff:0xffdfac,fire?1.35:2.5,fire?[-4,5,-3]:[-5,6,-5])
+  concrete.ready,metal.ready,model(fire?'barrel_03':'Barrel_02'),fire?null:model('modular_industrial_pipes_01')])
+ const sun=key(fire?0x91bbff:0xffdfac,fire?1.35:2.5,fire?[-4,5,-3]:[-5,6,-5])
  scene.backgroundBlurriness=.045
  scene.fog=new T.FogExp2(fire?0x151922:0x706558,fire?.085:.082)
  box(22,.1,22,floor,0,-.05,0)
  const iron=mat(0x242525,.82,.36),silver=mat(0x9e9484,.77,.32)
  if(fire){
-  scene.background=new T.Color(0x10141c)
   // Keep the camera orbit inside the bay. Leave the hearth and wind path clear.
   const wall=mat(0x343944,.18,.85)
   const glass=mat(0x364961,.2,.54,{emissive:0x254264,emissiveIntensity:.48})
@@ -188,6 +194,8 @@ export async function build(fire){
     for(let j=0;j<3;j++)bay.add(box(3.95,.09,.19,beam,x,4+j,-10.32))
    }
   }
+  const [,,,barrel]=await assets
+  scene.background=new T.Color(0x10141c)
   for(const [x,z] of [[-3.25,-3.4],[-3.8,-2.5],[3.9,-3.3],[4.55,-2.99],[-4.4,2.9],[4.6,2.8]]){
    prop(barrel,1.1,x,0,z,rand()*6)
   }
@@ -202,6 +210,7 @@ export async function build(fire){
   }
   put(new T.DirectionalLight(0x84aaff,.93),3,5,2,scene)
  }else{
+ const [,,,barrel,pipes]=await assets
  for(let i=0;i<11;i++){
   const side=i%2?1:-1
   prop(barrel,.96+rand()*.17,side*(1.55+rand()*2),0,1-i*.55,rand()*6)
@@ -293,7 +302,25 @@ export async function build(fire){
  const plume=mesh(new T.BoxGeometry(3.5,3.55,3.5),m,0,2.665,0,fx)
  plume.castShadow=false;plume.receiveShadow=false
  let previous=-1
+ let cachedMap,target,filter,layers
  return {target:V(0,fire?1.13:1.58,0),distance:fire?4.56:4.65,angle:fire?.085:-.42,elev:fire?.26:.12,
+ render(renderer,camera,mode){
+  const shadow=sun.shadow,map=renderer.shadowMap
+  const full=fire && mode===0 && map.enabled && !renderer.getScissorTest()
+  // Three replaces the shadow manager when the WebGL context is restored.
+  const reuse=full && cachedMap===map && target===shadow.map &&
+   target.width===shadow.mapSize.x && target.height===shadow.mapSize.y &&
+   filter===map.type && layers===camera.layers.mask && !map.needsUpdate
+  cachedMap=null
+  shadow.autoUpdate=!reuse
+  renderer.render(scene,camera)
+  if(full && shadow.map && !shadow.needsUpdate && !renderer.getContext().isContextLost()){
+   cachedMap=map
+   target=shadow.map
+   filter=map.type
+   layers=camera.layers.mask
+  }
+ },
  update(t,g,k){
  m.uniforms.clock.value=t;m.uniforms.gain.value=g;m.uniforms.kind.value=k
  if(fire){
@@ -314,6 +341,7 @@ export async function build(fire){
     coals[i].emissiveIntensity=k===1?0:g*pulse*(.015+.04*i)*(.6+.4*sin(cycle*(i+4)+i))*(k===3?3.4:1)
    }
    sparks.visible=k!==1
+   if(!sparks.visible)return
    for(let i=0;i<sparkCount;i++){
     const u=(t*(7+i%7)/18+i*.618034)%1
     const phase=i*2.4+u*.72

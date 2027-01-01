@@ -97,14 +97,25 @@ export function prop(group,size,x,y,z,angle=0,parent=world){
  obj.position.sub(center)
  return pivot
 }
-export async function surface(name,n,color=0xffffff){
- const rust=name==='rusty_metal_02'
- const [map,normalMap,roughnessMap]=await Promise.all(['diff','nor_gl',rust?'rough':'arm'].map(async channel=>{
- const tex=await textures.loadAsync('assets/textures/'+name+'_'+channel+'_1k.jpg')
- tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(n,n);tex.anisotropy=4;return tex
- }))
- map.colorSpace=T.SRGBColorSpace
- return mat(color,rust?.57:0,1,{map,normalMap,roughnessMap})
+// Construction can use the final texture objects while their images decode.
+// Consumers await ready before the first draw, including any failed request.
+export function prepareSurface(name,n,color=0xffffff){
+ const rust=name==='rusty_metal_02',maps=[]
+ const ready=Promise.all(['diff','nor_gl',rust?'rough':'arm'].map(channel=>new Promise((resolve,reject)=>{
+  const tex=textures.load('assets/textures/'+name+'_'+channel+'_1k.jpg',resolve,undefined,reject)
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.repeat.set(n,n)
+  tex.anisotropy=4
+  if(channel==='diff')tex.colorSpace=T.SRGBColorSpace
+  maps.push(tex)
+ })))
+ const [map,normalMap,roughnessMap]=maps
+ return {material:mat(color,rust?.57:0,1,{map,normalMap,roughnessMap}),ready}
+}
+export async function surface(...args){
+ const {material,ready}=prepareSurface(...args)
+ await ready
+ return material
 }
 export function shader(vertexShader,fragmentShader,uniforms,opts={}){
  return new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:Object.fromEntries(Object.entries(uniforms).map(([k,value])=>[k,{value}])),...opts})

@@ -4,14 +4,15 @@ export function workshop(T, parent) {
   const v = p => new T.Vector3(...p)
   function append(g, material, matrix) {
     if(matrix) g.applyMatrix4(matrix)
-    const src = g.index ? g.toNonIndexed() : g
-    const dst = bins.get(material) || {p:[],n:[]}
+    // All workshop primitives supply tightly packed Float32 xyz triples.
+    // Keep the author's splits and winding. Do not weld across fittings.
+    const {position,normal}=g.attributes
+    const index=g.index?.array
+    const dst=bins.get(material)||{parts:[],vertices:0,corners:0}
     bins.set(material,dst)
-    for (const [field, attribute] of [['p','position'],['n','normal']]) {
-      const a = src.getAttribute(attribute)
-      for (let i=0;i<a.count;i++) dst[field].push(a.getX(i),a.getY(i),a.getZ(i))
-    }
-    if(src!==g)src.dispose()
+    dst.parts.push({position:position.array,normal:normal.array,index})
+    dst.vertices+=position.count
+    dst.corners+=index?.length??position.count
     g.dispose()
   }
   function face(points, material, indices) {
@@ -98,10 +99,22 @@ export function workshop(T, parent) {
   }
 
   function finish(){
-    for(const [mat,chunk] of bins){
+    for(const [mat,{parts,vertices,corners}] of bins){
       const g=new T.BufferGeometry()
-      g.setAttribute('position',new T.Float32BufferAttribute(chunk.p,3))
-      g.setAttribute('normal',new T.Float32BufferAttribute(chunk.n,3))
+      const positions=new Float32Array(3*vertices),normals=new Float32Array(3*vertices)
+      const indices=vertices<=65535?new Uint16Array(corners):new Uint32Array(corners)
+      let base=0,offset=0
+      for(const {position,normal,index} of parts){
+        positions.set(position,3*base)
+        normals.set(normal,3*base)
+        const count=position.length/3
+        if(index)for(let i=0;i<index.length;i++)indices[offset++]=base+index[i]
+        else for(let i=0;i<count;i++)indices[offset++]=base+i
+        base+=count
+      }
+      g.setAttribute('position',new T.BufferAttribute(positions,3))
+      g.setAttribute('normal',new T.BufferAttribute(normals,3))
+      g.setIndex(new T.BufferAttribute(indices,1))
       const mesh=new T.Mesh(g,mat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.name=mat.name;parent.add(mesh)
     }
     bins.clear()

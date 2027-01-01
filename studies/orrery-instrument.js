@@ -13,14 +13,31 @@ const bezel = 0, meridian = 1, ecliptic = 2, rail = 3, carriage = 4, solar = 5, 
 const brass = 0, gold = 1, bronze = 2, enamel = 3, ruby = 4, dial = 5, scale = 6, steel = 7
 
 function makeInstrument(){
-  const data = [],indices=[]
+  // Reserve the current instrument's size, with room to grow for new profiles.
+  let data = new Float32Array(201858*8)
+  let indices = new Uint32Array(558240)
+  let vertexCount=0,indexCount=0
+  function reserveVertices(count){
+    const needed=(vertexCount+count)*8
+    if(needed<=data.length)return
+    const larger=new Float32Array(Math.max(needed,data.length*2))
+    larger.set(data)
+    data=larger
+  }
   function pointIndex(v){
-    const index=data.length/8
-    data.push(...v)
-    return index
+    reserveVertices(1)
+    data.set(v,vertexCount*8)
+    return vertexCount++
   }
   function triangle(a,b,c){
-    indices.push(a,b,c)
+    if(indexCount+3>indices.length){
+      const larger=new Uint32Array(indices.length*2)
+      larger.set(indices)
+      indices=larger
+    }
+    indices[indexCount++]=a
+    indices[indexCount++]=b
+    indices[indexCount++]=c
   }
   function turnProfile(part,material,profile,steps=192,center=origin,axis=zAxis,start=0,sweep=tau,closed=true){
     const u = unit(cross(Math.abs(axis[1])>.9?zAxis:[0,1,0],axis))
@@ -33,9 +50,16 @@ function makeInstrument(){
       const [r,h] = profile[j]
       const [s,k] = profile[(j+1)%profile.length]
       const normal = unit([k-h,r-s])
+      reserveVertices(2*(steps+1))
       function point(dir,radius,height){
-        const p = add(add(center,axis,height),dir,radius)
-        return pointIndex([...p,...add(dir.map(x=>x*normal[0]),axis,normal[1]),part,material])
+        const base=vertexCount*8
+        for(let axisIndex=0;axisIndex<3;axisIndex++){
+          data[base+axisIndex]=center[axisIndex]+axis[axisIndex]*height+dir[axisIndex]*radius
+          data[base+3+axisIndex]=dir[axisIndex]*normal[0]+axis[axisIndex]*normal[1]
+        }
+        data[base+6]=part
+        data[base+7]=material
+        return vertexCount++
       }
       // Share only within a smooth strip. Each bevel and the final seam
       // keep their own normals, material, joint and endpoint coordinates.
@@ -161,7 +185,7 @@ function makeInstrument(){
     const profile = Array.from({length:97},(_,i)=>[r*Math.sin(i*Math.PI/96),-r*Math.cos(i*Math.PI/96)])
     turnProfile(part,enamel,profile,144,origin,zAxis,0,tau,false)
   }
-  return {vertices:new Float32Array(data),indices:new Uint32Array(indices)}
+  return {vertices:data.subarray(0,vertexCount*8),indices:indices.subarray(0,indexCount)}
 }
 const vertex = optics + `
 layout(location=0) in vec3 localPoint;

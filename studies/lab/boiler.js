@@ -1,11 +1,11 @@
 import {T,put,scene,environment} from './common.js'
-import {prepareAtmosphere} from './boiler-fx.js?v=roof28'
+import {prepareAtmosphere} from './boiler-fx.js?v=pressure2027'
 import {optics} from './boiler-post.js?v=pressure10n'
 import {direction} from './boiler-camera.js?v=pressure10n'
-import {metals,ease} from './boiler-metal.js?v=pressure10n'
-import {instruments} from './boiler-dials.js?v=shadow34'
-import {foundry} from './boiler-room.js?v=shadow34'
-import {vessel} from './boiler-vessel.js?v=pressure10n'
+import {metals,ease} from './boiler-metal.js?v=pressure2027'
+import {instruments} from './boiler-dials.js?v=pressure2027'
+import {foundry} from './boiler-room.js?v=pressure2027'
+import {vessel} from './boiler-vessel.js?v=pressure2027'
 import {score} from './boiler-cues.js?v=8'
 
 // Three submits the links synchronously, then polls completion. Restore
@@ -42,17 +42,26 @@ function limitLighting(){
  })
 }
 
-export async function build(renderer){
+export function prepare(){
  const {mist,ready}=prepareAtmosphere()
- const assets=Promise.all([metals(),score(),ready,
+ const m=metals()
+ const assets=Promise.all([score(),m.ready,ready,
   environment('industrial_workshop_foundry',.212,.08,1.47)])
+ // The preview may outlive a failed renderer before build can await these.
+ assets.catch(()=>{})
+ return {m,mist,assets}
+}
+
+export async function build(renderer,{m,mist,assets}=prepare()){
  const post=optics(mist)
  const programs=linear(renderer,()=>Promise.all([mist.warm(renderer),post.warmOptics(renderer)]))
  // Observe rejection immediately while the room is still loading.
  programs.catch(()=>{})
- const [m,cue]=await assets
- const lens=direction(mist,post)
+ // Geometry uses configured texture handles while their images decode.
  const dials=instruments({...m,cool:m.bankIron}),hall=foundry(m),boiler=vessel(m)
+ const [cue]=await assets
+ // Direction sets the background after environment() installs the HDR.
+ const lens=direction(mist,post)
  const lamp=(x,y,z,color,power,range)=>put(new T.PointLight(color,power,range),x,y,z,scene)
  const left=lamp(-2.068,3.135,1.398,0xffd29b,3.4,3.7)
  lamp(1.051,4.92,-3.50,0xffd299,1.3,4.55)

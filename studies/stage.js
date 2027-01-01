@@ -1,17 +1,20 @@
 export {warmDriver} from './driver.js?v=1'
 // All studies share one context. Only compile a scene on its first visit.
 const scenes=[
-  async()=> (await import('./ashfall.js?v=64572')).createAshfall,
-  async()=> (await import('./undertow.js?v=4391753383564294')).createUndertow,
-  async()=> (await import('./flux.js?v=23')).createFlux,
-  async()=> (await import('./redline.js?v=728353952')).createRedline,
-  async()=> (await import('./monolith.js?v=22')).createMonolith,
-  async()=> (await import('./eclipse.js?v=22')).createEclipse,
-  async()=> (await import('./bloom.js?v=24')).createBloom,
-  async()=> (await import('./orrery.js?v=2')).createOrrery
+  async()=> (await import('./ashfall.js?v=64573')).createAshfall,
+  async()=> (await import('./undertow.js?v=4391753383564701')).createUndertow,
+  async()=> (await import('./flux.js?v=24')).createFlux,
+  async()=> (await import('./redline.js?v=728353953')).createRedline,
+  async()=> (await import('./monolith.js?v=23')).createMonolith,
+  async()=> (await import('./eclipse.js?v=23')).createEclipse,
+  async()=> (await import('./bloom.js?v=25')).createBloom,
+  async()=> (await import('./orrery.js?v=3')).createOrrery
 ]
 
-export function loadScene(index){
+export function loadScene(index,hasContext=false){
+  // This is the same memoized request awaited by createRedline. A failed
+  // early fetch clears its promise so the renderer can retry normally.
+  if(index===3&&hasContext)import('./redline-car.js?v=413552').then(m=>m.prepareCar()).catch(()=>{})
   return scenes[index]()
 }
 
@@ -40,7 +43,7 @@ export function createStage(canvas){
     if(!studies[index]){
       // A return visit can share a compile without reviving its old selection.
       if(!pending[index]){
-        const create=await loadScene(index)
+        const create=await loadScene(index,true)
         if(ticket!==request)return false
         // Flux has no 3D noise sampler. Pay for the seeded field once,
         // only after a consumer wins selection in this context.

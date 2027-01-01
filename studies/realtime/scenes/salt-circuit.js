@@ -6,8 +6,8 @@ import {createShot as station} from './salt/station.js?v=6'
 import {createShot as pilot} from './salt/pilot.js?v=10'
 import {createShot as studio} from './salt/studio.js?v=3'
 import {createShot as burst} from './salt/burst.js?v=2'
-import {createShot as rover} from './salt/rover.js?v=9'
-import {createShot as pursuit} from './salt/pursuit.js?v=9'
+import {createShot as rover} from './salt/rover.js?v=10'
+import {createShot as pursuit} from './salt/pursuit.js?v=10'
 
 export async function createFilm(context) {
   const {renderer,THREE} = context
@@ -29,8 +29,10 @@ export async function createFilm(context) {
     camera.quaternion.premultiply(lift)
     camera.updateMatrixWorld()
   }
+  // Both vehicle shots share only immutable geometry during this film.
+  const rally={disposed:new WeakSet()}
   const results = await Promise.allSettled([station,pilot,studio,burst,rover,pursuit].map(async create => {
-    const shot = await create(context)
+    const shot = await create({...context,rally})
     try {
       await shot.ready
       return shot
@@ -39,6 +41,7 @@ export async function createFilm(context) {
       throw error
     }
   }))
+  delete rally.template
   const shots = results.filter(row => row.status === 'fulfilled').map(row => row.value)
   const failed = results.find(row => row.status === 'rejected')
   if (failed) {

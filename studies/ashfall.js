@@ -1,10 +1,10 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
 import {prepareAir} from './ashfall/air.js?v=64572'
-import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
+import {beginMeshes} from './ashfall/mesh-jobs.js?v=64572'
 import {stageSpace} from './ashfall/stage-space.js?v=64567'
 import {runtime} from './ashfall/runtime.js?v=64521'
 import {createPerformer} from './ashfall/performer.js?v=64567'
-import {createValley} from './ashfall/valley.js?v=64557'
+import {createValley} from './ashfall/valley.js?v=64572'
 import {createHatch} from './ashfall/hatch.js?v=64566'
 import {createVent} from './ashfall/vent.js?v=64535'
 import {createMeteor} from './ashfall/meteor.js?v=64566'
@@ -19,7 +19,7 @@ export async function createAshfall(gl,field){
  // Submit the final composite early, in parallel with the set and suit.
  const resolve=createResolve(api,field,coarse)
  const [valley,vent,performer,hatch,meteor,air]=await Promise.all([
-   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api,meshes),createMeteor(api),prepareAir(api,field,coarse)
+   createValley(api,field,meshes.ground),createVent(api),createPerformer(api,tracking),createHatch(api,meshes),createMeteor(api),prepareAir(api,field,coarse)
  ]).finally(meshes.stop)
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')

@@ -7,7 +7,8 @@ const b=await chromium.launch({channel:'chrome',args:['--mute-audio']})
 try{
 
  const page=await b.newPage()
- await page.route('**/common.js',()=>{})
+ let held=false
+ await page.route('**/common.js*',()=>{held=true})
  await page.goto(root.replace(/\/$/,'')+'/studies/lab/?study=smoke',{waitUntil:'domcontentloaded'})
  await page.waitForFunction(()=>document.querySelector('video').currentTime>.1)
 
@@ -22,6 +23,7 @@ try{
    }
    return out
  })
+ assert(held&&await page.locator('canvas.live').count()===0,'3D loaded during preview test')
  assert(new Set(samples.map(row=>row[1])).size>40,'Preview did not advance between pauses')
  const bad=samples.filter(([paused,clock,slider])=>!paused||clock!==slider)
  console.log(root,'pauses',samples.length,'mismatches',bad.length, bad.slice(0,6))

@@ -103,9 +103,16 @@ export function flowField(chips=stones(),blocks=pressureRidges()){
  ]
  for(const [x,z,w,l,a,h] of flows){
    const s=Math.sin(a),c=Math.cos(a)
-   patch(x,z,l*1.25,l*1.25,(i,dx,dz)=>{
+   // The two lateral waves can shift u by at most .225. Outside
+   // these padded bounds the original r > 1.22 test always rejects.
+   const lateral=1.45*w, longitudinal=1.23*l
+   const rx=Math.abs(c)*lateral+Math.abs(s)*longitudinal
+   const rz=Math.abs(s)*lateral+Math.abs(c)*longitudinal
+   patch(x,z,Math.min(l*1.25,rx),Math.min(l*1.25,rz),(i,dx,dz)=>{
      const v=(s*dx+c*dz)/l
-     const u=(c*dx-s*dz)/w+.16*Math.sin(v*3+x)+.065*Math.sin(v*8+z)
+     const offset=(c*dx-s*dz)/w
+     if(Math.abs(v)>1.22||Math.abs(offset)>1.45)return
+     const u=offset+.16*Math.sin(v*3+x)+.065*Math.sin(v*8+z)
      const r=Math.sqrt(u*u+v*v)
      if(r>1.22)return
      const edge=(1-r)*w+.047*Math.sin(9*dx+3*dz)+.023*Math.sin(21*dz-6*dx)
@@ -1157,22 +1164,36 @@ function seatPoints(instances){
 }
 
 function makeGroundMesh() {
- const positions=[], indices=[];
+ const center=(rings+1)*sectors
+ const positions=new Float32Array(3*(center+1))
+ const indices=new Uint32Array(sectors*(6*rings+3))
+ const directions=Array.from({length:sectors},(_,i)=>{
+   const a=bearing(i)
+   return [Math.cos(a),Math.sin(a)]
+ })
+ let cursor=0
  for(let j=0;j<=rings;j++){
    const radius=.005+22*(radialIndex(j)/169)**1.74;
    for(let i=0;i<sectors;i++){
-     const a=bearing(i);
-     positions.push(radius*Math.cos(a),0,radius*Math.sin(a));
+     const k=j*sectors+i
+     positions[k*3]=radius*directions[i][0]
+     positions[k*3+2]=radius*directions[i][1]
      if(j<rings){
-       const k=j*sectors+i;
        const l=j*sectors+(i+1)%sectors;
-       indices.push(k,l,k+sectors,l,l+sectors,k+sectors);
+       indices[cursor++]=k
+       indices[cursor++]=l
+       indices[cursor++]=k+sectors
+       indices[cursor++]=l
+       indices[cursor++]=l+sectors
+       indices[cursor++]=k+sectors
      }
    }
  }
- const center=positions.length/3;
- positions.push(0,0,0);
- for(let i=0;i<sectors;i++)indices.push(center,i,(i+1)%sectors);
+ for(let i=0;i<sectors;i++){
+   indices[cursor++]=center
+   indices[cursor++]=i
+   indices[cursor++]=(i+1)%sectors
+ }
  return {positions,indices};
 }
 
@@ -1335,22 +1356,36 @@ function spatter(){
  return new Float32Array(a);
 }
 
-export function createGround(api,noise){
+export function groundData(){
+ const chips=stones(),blocks=pressureRidges()
+ const geometry=[makeGroundMesh(),clinkerMesh(),footings(),crustBlock(),
+   {positions:[1,0,0,-.5,0,.87,-.5,0,-.87,0,-1,0,0,1,0],
+     indices:[0,3,1,1,3,2,2,3,0,0,1,4,1,2,4,2,0,4]}]
+ const instances=[null,chips,null,blocks,spatter()]
+ const meshes=geometry.map(({positions,indices},i)=>({
+   positions:positions instanceof Float32Array?positions:new Float32Array(positions),
+   indices:indices instanceof Uint32Array?indices:new Uint32Array(indices),
+   instances:instances[i],seats:i===1||i===3?seatPoints(instances[i]):null
+ }))
+ return {meshes,geology:flowField(chips,blocks)}
+}
+
+export async function createGround(api,noise,ready){
  const {gl,program,bind}=api;
  const shader=program(vertex,fragment);
  let uniforms
  api.afterLinks(()=>{
    uniforms=Object.fromEntries(['part','field','beds','geology'].map(k=>[k,gl.getUniformLocation(shader,k)]));
  })
- function mesh(data,instances,seat=false){
+ function mesh({positions,indices,instances,seats}){
    const vao=gl.createVertexArray();
    gl.bindVertexArray(vao);
    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data.positions),gl.STATIC_DRAW);
+   gl.bufferData(gl.ARRAY_BUFFER,positions,gl.STATIC_DRAW);
    gl.enableVertexAttribArray(0);
    gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
-   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(data.indices),gl.STATIC_DRAW);
+   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
    if(instances){
      gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
      gl.bufferData(gl.ARRAY_BUFFER,instances,gl.STATIC_DRAW);
@@ -1359,9 +1394,9 @@ export function createGround(api,noise){
        gl.vertexAttribPointer(j,4,gl.FLOAT,false,32,(j-1)*16);
        gl.vertexAttribDivisor(j,1);
      }
-     if(seat){
+     if(seats){
        gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-       gl.bufferData(gl.ARRAY_BUFFER,seatPoints(instances),gl.STATIC_DRAW)
+       gl.bufferData(gl.ARRAY_BUFFER,seats,gl.STATIC_DRAW)
        for(let j=3;j<=4;j++){
          gl.enableVertexAttribArray(j)
          gl.vertexAttribPointer(j,4,gl.FLOAT,false,32,(j-3)*16)
@@ -1370,24 +1405,24 @@ export function createGround(api,noise){
      }
    }
    gl.bindVertexArray(null);
-   return {vao,count:data.indices.length,instances:instances?instances.length/8:1};
+   return {vao,count:indices.length,instances:instances?instances.length/8:1};
  }
+ const data=await ready
+ if(gl.isContextLost()||!gl.isTexture(noise))throw Error('Ashfall context changed')
+ const terrain=data||groundData()
  const beds=gl.createTexture();
  gl.bindTexture(gl.TEXTURE_2D,beds);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,width,1,0,gl.RGBA,gl.FLOAT,bedData);
  for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.NEAREST);
  gl.bindTexture(gl.TEXTURE_2D,null);
- const chips=stones(),blocks=pressureRidges()
  const geology=gl.createTexture()
  gl.bindTexture(gl.TEXTURE_2D,geology)
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,side,side,0,gl.RGBA,gl.UNSIGNED_BYTE,flowField(chips,blocks))
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,side,side,0,gl.RGBA,gl.UNSIGNED_BYTE,terrain.geology)
  gl.generateMipmap(gl.TEXTURE_2D)
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
  for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)
  gl.bindTexture(gl.TEXTURE_2D,null)
- const meshes=[mesh(makeGroundMesh()),mesh(clinkerMesh(),chips,true),mesh(footings()),mesh(crustBlock(),blocks,true),
-   mesh({positions:[1,0,0,-.5,0,.87,-.5,0,-.87,0,-1,0,0,1,0],
-     indices:[0,3,1,1,3,2,2,3,0,0,1,4,1,2,4,2,0,4]},spatter())];
+ const meshes=terrain.meshes.map(mesh)
  return s=>{
    bind(shader,s);
    gl.activeTexture(gl.TEXTURE1);

@@ -148,9 +148,22 @@ void main(){
  // of the last pose that happened to write the shadow map.
  float lit=(before()||pass==4)?1.:directLight(world,N,L);
  float diffuse=sat(dot(N,L));
- float scatter=pow(sat(dot(-N,L)),2.);
+ if(pass==4){
+   vec3 e=smoothstep(vec3(0.),fwidth(bary)*.91,bary);
+   vec3 mesh=mix(vec3(.15,.8,.76),vec3(.02,.047,.048)*(.38+diffuse),min(e.x,min(e.y,e.z)));
+   pixel=vec4(film(mesh),1.);
+   return;
+ }
  float fresnel=pow(1.-sat(dot(N,V)),2.3);
  float spec=pow(sat(dot(N,normalize(L+V))),38.)*lit;
+ if(before()){
+   pixel=vec4(film(vec3(.54,.53,.49)*(.13+diffuse*.81)+.07*spec),1.);
+   return;
+ }
+ if(pass==2){
+   pixel=vec4(film(vec3(.006,.008,.012)+lit*fresnel*vec3(.33,.123,.065)+spec*vec3(.74,.8,1.)),1.);
+   return;
+ }
  vec3 c;
  if(material==0||material==4){
    float u=param.x,v=param.y*2.-1.;
@@ -163,6 +176,7 @@ void main(){
    base=mix(base,vec3(.89,.113,.31),.5*pow(u,2.)*(1.-layer));
    if(material==4)base=mix(vec3(.002,.024,.025),vec3(.036,.155,.08),u);
    float occlusion=.052+.948*pow(u,1.43);
+   float scatter=pow(sat(dot(-N,L)),2.);
    float transmitted=lit*(.31+scatter*.88+edge*.49);
    c=base*occlusion*(vec3(.163,.116,.206)+lit*diffuse*vec3(.89,.93,.78)+transmitted*vec3(1.,.56,.31));
    c*=.8+.21*grain+.31*veins;
@@ -201,12 +215,6 @@ void main(){
    c+=gold*fresnel*energy*(.29+lit*.71);
  }
  c*=.54+energy*1.04;
- if(before())c=vec3(.54,.53,.49)*(.13+diffuse*.81)+.07*spec;
- if(pass==2)c=vec3(.006,.008,.012)+lit*fresnel*vec3(.33,.123,.065)+spec*vec3(.74,.8,1.);
- if(pass==4){
-   vec3 e=smoothstep(vec3(0.),fwidth(bary)*.91,bary);
-   c=mix(vec3(.15,.8,.76),vec3(.02,.047,.048)*(.38+diffuse),min(e.x,min(e.y,e.z)));
- }
  pixel=vec4(film(c),1.);
 }`
 const pollen=camera+filament+`
@@ -259,10 +267,11 @@ export async function createBloom(gl,field){
  gl.bindTexture(gl.TEXTURE_2D,null)
  gl.activeTexture(gl.TEXTURE0)
  let firstPollen=0
+ let lastShadow,pose
  const render=await createStudy(gl,field,[
   {fragment:garden},
   {vertex:'#define SHADOW_PASS\n'+vertex,fragment:'void main(){}',draw(gl,small,pass,u){
-    if(pass===1||pass===4)return
+    if(pass===1||pass===4||lastShadow?.every((value,i)=>value===pose[i]))return
     gl.bindFramebuffer(gl.FRAMEBUFFER,shadow)
     gl.viewport(0,0,1024,1024)
     gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -271,6 +280,7 @@ export async function createBloom(gl,field){
     flower(u,pass,parts)
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
+    lastShadow=pose
   }},
   {vertex,fragment,draw(gl,small,pass,u){
     gl.enable(gl.DEPTH_TEST)
@@ -294,6 +304,9 @@ export async function createBloom(gl,field){
    // Burst IDs expire by 2.42 s plus at most .15 s of delay. Keep a
    // rounding margin and preserve the ambient particles' gl_VertexID.
    const tap=controls.tap
+   // Only the inputs to surface(), view() and lightView() affect the depth map.
+   const {yaw=0,pitch=0,amount=.65,steering=.5}=controls
+   pose=[time,x,y,yaw,pitch,amount,steering,tap?time-tap.time:10]
    firstPollen=!tap||time-tap.time>2.58?164:0
    render(time,x,y,pass,energy,controls)
  }

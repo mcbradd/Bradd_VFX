@@ -187,27 +187,31 @@ vec3 haven(vec3 ro,vec3 rd){
  float mist=exp(-sq((p.z+4.6)*.92));
  if(!hit)c=mix(vec3(.165,.326,.28),c,smoothstep(.018,.143,rd.y));
  if(hit){
-   vec2 e=vec2(.054,0.);
-   vec3 N=normalize(vec3(hills(p.xz-e)-hills(p.xz+e),.108,hills(p.xz-e.yx)-hills(p.xz+e.yx)));
-   float sun=sat(dot(N,normalize(vec3(-.51,.73,.29))));
    float grass=cloud(p*17.1);
    float leaves=cloud(p*55.);
-   float grove=cloud(p*3.3);
-   vec3 green=mix(vec3(.006,.036,.016),vec3(.192,.383,.038),smoothstep(.33,.81,grass+.25*leaves));
-   vec3 stone=vec3(.081,.103,.095)*(.17+grass);
-   c=mix(stone,green,smoothstep(.26,.86,N.y+.42*grove));
    float shade=smoothstep(-.22,.17,p.y+.53-hills(p.xz+vec2(-.41,.25)));
-   c*=.21+1.64*sun*shade;
-   if(p.y<1.091){
-     float ripple=cloud(vec3(p.x*4.,p.z*13.+time*1.32,time*.36));
-     c=mix(vec3(.006,.096,.094),vec3(.116,.469,.472),ripple);
-     c+=vec3(.81,.87,.76)*smoothstep(.73,.91,ripple);
+   // Tree hits replace the ground color before mist and light shafts.
+   if(tree){
+     c=mix(vec3(.004,.022,.018),vec3(.13,.273,.036),sat(.67*leaves+.92*grass-.31))*(.24+.91*shade);
+   }else{
+     vec2 e=vec2(.054,0.);
+     vec3 N=normalize(vec3(hills(p.xz-e)-hills(p.xz+e),.108,hills(p.xz-e.yx)-hills(p.xz+e.yx)));
+     float sun=sat(dot(N,normalize(vec3(-.51,.73,.29))));
+     float grove=cloud(p*3.3);
+     vec3 green=mix(vec3(.006,.036,.016),vec3(.192,.383,.038),smoothstep(.33,.81,grass+.25*leaves));
+     vec3 stone=vec3(.081,.103,.095)*(.17+grass);
+     c=mix(stone,green,smoothstep(.26,.86,N.y+.42*grove));
+     c*=.21+1.64*sun*shade;
+     if(p.y<1.091){
+       float ripple=cloud(vec3(p.x*4.,p.z*13.+time*1.32,time*.36));
+       c=mix(vec3(.006,.096,.094),vec3(.116,.469,.472),ripple);
+       c+=vec3(.81,.87,.76)*smoothstep(.73,.91,ripple);
+     }
+     // Water follows steep faces. Streaks advect vertically into mist.
+     float curtain=exp(-sq((p.z+4.51)*1.87))*smoothstep(.18,.43,N.z)*(1.-smoothstep(.8,1.53,abs(p.x)));
+     float streak=cloud(vec3(23.*p.x,1.7*p.y+2.49*time,8.));
+     c=mix(c,vec3(.58,1.,1.13)*(.15+streak*streak*1.48),curtain*smoothstep(.28,.59,streak));
    }
-   // Water follows steep faces. Streaks advect vertically into mist.
-   float curtain=exp(-sq((p.z+4.51)*1.87))*smoothstep(.18,.43,N.z)*(1.-smoothstep(.8,1.53,abs(p.x)));
-   float streak=cloud(vec3(23.*p.x,1.7*p.y+2.49*time,8.));
-   c=mix(c,vec3(.58,1.,1.13)*(.15+streak*streak*1.48),curtain*smoothstep(.28,.59,streak));
-   if(tree)c=mix(vec3(.004,.022,.018),vec3(.13,.273,.036),sat(.67*leaves+.92*grass-.31))*(.24+.91*shade);
    c+=mist*river*.24;
    float depth=1.-exp(-.061*max(0.,d-2.2));
    c=mix(c,vec3(.289,.492,.526),depth);
@@ -440,13 +444,14 @@ const shower=world+`
 out vec2 uv;
 out vec3 tint;
 void main(){
- int i=gl_VertexID/6,k=gl_VertexID%6;
+ int i=gl_InstanceID;
  vec2 cell=vec2(i%41,i/41)-20.;
  vec3 hit=rainHit(cell);
  vec2 landing=(cell+hit.xy)/1.92;
  float h=(1.-hit.z)*7.2;
  float seed=hash(float(i));
- uv=vec2(k==1||k==2||k==4?1.:-1.,k==2||k==4||k==5?1.:0.);
+ // Start at the right edge to retain the original diagonal and winding.
+ uv=vec2(gl_VertexID<2?1.:-1.,float(gl_VertexID%2));
  float y=h+uv.y*(.076+.158*seed);
  vec3 p=vec3(landing.x-y*wind()*.23,y,landing.y);
  float dist=length(camera()-p);
@@ -479,7 +484,7 @@ export function createMonolith(gl,field){
     gl.depthMask(false)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
-    gl.drawArrays(gl.TRIANGLES,0,6*41*41)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,41*41)
   }}
  ])
 }

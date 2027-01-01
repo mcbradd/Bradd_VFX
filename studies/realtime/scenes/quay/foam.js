@@ -19,6 +19,11 @@ export function buildFoam(A, parent, keys, night) {
   A.resources.add(mat)
   const obj=A.mesh(parent,geo,mat,'foam')
   obj.userData.animated=true;obj.frustumCulled=false;obj.castShadow=false
+  const ring=Array.from({length:S},(_,k)=>{
+    const q=k/S*2*Math.PI,s=Math.sin(q),c=Math.cos(q)
+    return {s,c,nl:Math.hypot(c*.49,s)||1}
+  })
+  const xs=new Float64Array(N),zs=new Float64Array(N)
   return (frame,intensity)=>{
     let b=keys.findIndex(([f])=>f>=frame)
     if(b<0)b=keys.length-1
@@ -37,15 +42,18 @@ export function buildFoam(A, parent, keys, night) {
         return .5*((2*v1)+(-v0+v2)*t+(2*v0-5*v1+4*v2-v3)*t2+(-v0+3*v1-3*v2+v3)*t2*t)
       }
       for(let j=0;j<N;j++){
-        const x=at(j,0),z=at(j,1),width=at(j,2)*strength*intensity
+        xs[j]=at(j,0)
+        zs[j]=at(j,1)
+      }
+      for(let j=0;j<N;j++){
+        const x=xs[j],z=zs[j],width=at(j,2)*strength*intensity
         const j0=Math.max(0,j-1),j1=Math.min(N-1,j+1)
-        const dx=at(j1,0)-at(j0,0),dz=at(j1,1)-at(j0,1),l=Math.hypot(dx,dz)||1
+        const dx=xs[j1]-xs[j0],dz=zs[j1]-zs[j0],l=Math.hypot(dx,dz)||1
         const nx=-dz/l,nz=dx/l
         const height=Math.min(.016,width*.19)
         for(let k=0;k<S;k++){
-          const q=k/S*2*Math.PI,s=Math.sin(q),c=Math.cos(q),n=((count*N+j)*S+k)*3
+          const {s,c,nl}=ring[k],n=((count*N+j)*S+k)*3
           positions[n]=x+nx*c*width;positions[n+1]=.019+height*s;positions[n+2]=z+nz*c*width
-          const nl=Math.hypot(c*.49,s)||1
           normals[n]=nx*c*.49/nl;normals[n+1]=s/nl;normals[n+2]=nz*c*.49/nl
         }
       }

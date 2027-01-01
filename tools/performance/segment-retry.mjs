@@ -33,7 +33,7 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/stage.js*',()=>{})
-  await page.route('**/common.js',()=>{})
+  await page.route('**/common.js*',()=>{})
   if(name.endsWith('Timeout'))await page.addInitScript(()=>{
    const timer=window.setTimeout
    window.setTimeout=(fn,ms,...args)=>timer(fn,ms===12000?1000:ms,...args)

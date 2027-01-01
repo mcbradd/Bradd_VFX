@@ -138,27 +138,36 @@ export function atelier(T) {
     })
     for(const {objects,material:source} of groups.values()){
       if(objects.length<2)continue
-      const pos=[],norm=[],col=[],idx=[]
+      let vertices=0,indices=0
+      for(const {geometry} of objects){
+        vertices+=geometry.attributes.position.count
+        indices+=geometry.index?.count??geometry.attributes.position.count
+      }
+      const pos=new Float32Array(vertices*3),norm=new Float32Array(pos.length),col=new Float32Array(pos.length)
+      const idx=vertices>65535?new Uint32Array(indices):new Uint16Array(indices)
+      let start=0,index=0
       for(const o of objects){
         const M=inverse.clone().multiply(o.matrixWorld)
         const N=new T.Matrix3().getNormalMatrix(M)
-        const geom=o.geometry, P=geom.attributes.position, normal=geom.attributes.normal, start=pos.length/3
+        const geom=o.geometry, P=geom.attributes.position, normal=geom.attributes.normal
         const v=vec(0,0,0), c=o.material.color
         for(let j=0;j<P.count;j++){
-          v.fromBufferAttribute(P,j).applyMatrix4(M);pos.push(v.x,v.y,v.z)
-          v.fromBufferAttribute(normal,j).applyMatrix3(N).normalize();norm.push(v.x,v.y,v.z)
-          col.push(c.r,c.g,c.b)
+          const offset=3*(start+j)
+          v.fromBufferAttribute(P,j).applyMatrix4(M).toArray(pos,offset)
+          v.fromBufferAttribute(normal,j).applyMatrix3(N).normalize().toArray(norm,offset)
+          c.toArray(col,offset)
         }
-        if(geom.index){for(const n of geom.index.array)idx.push(n+start)}
-        else for(let j=0;j<P.count;j++)idx.push(start+j)
+        if(geom.index){for(const n of geom.index.array)idx[index++]=n+start}
+        else for(let j=0;j<P.count;j++)idx[index++]=start+j
+        start+=P.count
         o.removeFromParent()
         if(resources.delete(geom))geom.dispose()
       }
       const g=new T.BufferGeometry()
-      g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-      g.setAttribute('normal',new T.Float32BufferAttribute(norm,3))
-      g.setAttribute('color',new T.Float32BufferAttribute(col,3))
-      g.setIndex(idx)
+      g.setAttribute('position',new T.BufferAttribute(pos,3))
+      g.setAttribute('normal',new T.BufferAttribute(norm,3))
+      g.setAttribute('color',new T.BufferAttribute(col,3))
+      g.setIndex(new T.BufferAttribute(idx,1))
       const m=source.clone()
       m.color.set(0xffffff);m.vertexColors=true;resources.add(m)
       finishSurface(m,objects[0].userData.kind)

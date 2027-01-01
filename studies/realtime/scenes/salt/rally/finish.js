@@ -1,4 +1,4 @@
-import {noiseGLSL} from './desert.js?v=6'
+import {noiseGLSL} from './desert.js?v=8'
 
 /** Separate factory finishes share the same measured world-space occlusion volumes. */
 export function coat(T,m,u,far){
@@ -8,21 +8,28 @@ export function coat(T,m,u,far){
    const paint=['enamel','fold','edge','rim'].includes(name)
    const glass=['glass','windshield'].includes(name)
    const trim=['bead','chrome','hub','steel'].includes(name)
-   mat.customProgramCacheKey=()=>[name,far].join('-')
+   const cavity=['arch','underside','hub','frame','vent'].includes(name)&&!far
+   // Only distinct injected GLSL needs a separate program. The atlas row is
+   // per material and Three still keys physical settings such as clearcoat.
+   const family=paint?'paint':glass?'glass':rubber&&name!=='tread'?'rubber':
+     ['bead','lamp','tread'].includes(name)?name:trim?'trim':'plain'
+   mat.customProgramCacheKey=()=>['salt',family,cavity,(paint||name==='bead')&&far].join('-')
    mat.onBeforeCompile=shader=>{
      Object.assign(shader.uniforms,u)
+     shader.uniforms.pigmentRow={value:fieldIndex}
      shader.vertexShader='varying vec3 vRallyWorld,vRallyLocal,vLocalNormal; varying mat3 vPartBasis;\n'+shader.vertexShader
      shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
      vRallyWorld=(modelMatrix*vec4(transformed,1.)).xyz;vRallyLocal=position;
      vLocalNormal=normal; vPartBasis=mat3(modelViewMatrix);`)
      shader.fragmentShader=`varying vec3 vRallyWorld,vRallyLocal,vLocalNormal; varying mat3 vPartBasis;
        uniform mat4 shadowMatrix,toRig;
+       uniform float pigmentRow;
        uniform sampler2D tireShadow,coatCorrection,surfaceGrain,lacquer;
        vec3 pigmentAt(vec3 P){
          vec3 q=clamp((P-vec3(-1.68,-.12,-2.9))/vec3(3.36,2.64,5.82),0.,1.);
          q.x=abs(q.x-.5)*2.;q*=vec3(20.,16.,29.);
          float iz=floor(q.z);
-         vec2 st=(vec2(iz*21.+q.x,${fieldIndex}.0*17.+q.y)+.5)/vec2(630.,357.);
+         vec2 st=(vec2(iz*21.+q.x,pigmentRow*17.+q.y)+.5)/vec2(630.,357.);
          vec3 a=texture2D(coatCorrection,st).rgb;
          vec3 b=texture2D(coatCorrection,st+vec2(iz<29.?21./630.:0.,0.)).rgb;
          return exp2(mix(a,b,fract(q.z))*5.-2.5);
@@ -172,7 +179,7 @@ export function coat(T,m,u,far){
          outgoingLight=mix(outgoingLight,min(outgoingLight,vec3(.94,.29,.11)),glare*.66);
        `}
        #include <opaque_fragment>`)
-     if(['arch','underside','hub','frame','vent'].includes(name)&&!far)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+     if(cavity)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
        float cavity=smoothstep(.32,.75,abs(surface.x))*smoothstep(.85,1.05,surface.z)*(1.-smoothstep(1.51,1.73,surface.y));
        outgoingLight*=1.-.72*cavity;
        #include <opaque_fragment>`)

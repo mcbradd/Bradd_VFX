@@ -1,6 +1,6 @@
-import {buildFoam} from './quay/foam.js?v=2'
+import {buildFoam} from './quay/foam.js?v=3'
 import {finish} from './quay/finish.js'
-import {atelier} from './quay/model.js'
+import {atelier} from './quay/model.js?v=2'
 import {buildBoat} from './quay/boat.js'
 import {buildWater,buildWeather} from './quay/weather.js'
 import {makeCat,poseCats} from './quay/cats.js'
@@ -52,7 +52,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   const wire=new T.MeshBasicMaterial({color:0xbad5e7,wireframe:true})
   const depth=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide})
   const ids=new Map(Object.entries(displayIds).map(([k,c])=>[k,new T.MeshBasicMaterial({color:c,side:T.DoubleSide})]))
-  for(let shot=0;shot<3;shot++){
+  function buildStage(shot){
     const root=A.group(scene,['Closing time','Call','Counter'][shot])
     buildBoat(A,root,shot)
     const water=buildWater(A,root,shot,tiles[shot])
@@ -136,6 +136,8 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   let current=-1, currentPass='final'
   function update({frame:index,presentationFrame:frame=index,shot=Math.floor(frame/80),light=0,pass='final',intensity=1}) {
     current=shot;currentPass=pass
+    // The boat builder shares a seeded random stream across cuts.
+    while(stages.length<=shot)buildStage(stages.length)
     const stage=stages[shot], night=shot===1,close=shot===2,local=frame-shot*80
     stages.forEach((s,i)=>{s.root.visible=i===shot})
     const base=Math.floor(frame)

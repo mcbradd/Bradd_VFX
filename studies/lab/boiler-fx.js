@@ -370,12 +370,15 @@ Layer stack(){
   float roof=6.25-p.y;
   if(dot(axis,axis)>sq(spread+.65))continue;
   float height=p.y-3.3;
-  float travel=height*(.039+.017*height);
-  float fast=1.-smoothstep(7.42,7.856,t-travel);
-  vec2 center=mix(reliefAxis(height),vec2(-.105,.83),fast);
-  vec4 wake=impact(p.xz-center,roof,fast+.89*reliefFlow(height),8.7*(t-travel))
-           +impact(p.xz-rearAxis,roof,.72*smoothstep(4.25,6.13,t),6.3*t);
-  wake*=.76*steam;
+  vec4 wake=vec4(0.);
+  if(steam>0.){
+   float travel=height*(.039+.017*height);
+   float fast=1.-smoothstep(7.42,7.856,t-travel);
+   vec2 center=mix(reliefAxis(height),vec2(-.105,.83),fast);
+   wake=impact(p.xz-center,roof,fast+.89*reliefFlow(height),8.7*(t-travel))
+       +impact(p.xz-rearAxis,roof,.72*smoothstep(4.25,6.13,t),6.3*t);
+   wake*=.76*steam;
+  }
   // The rupture sends a wider pulse up to the roof after the valve jets die.
   float shock=smoothstep(.08,.3,age)*(1.-smoothstep(.34,.95,age));
   wake+=impact((p.xz-vec2(1.42,.8))*.62,roof,shock*sat(controls.z),age*14.);

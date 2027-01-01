@@ -1,0 +1,39 @@
+# Borrowing time
+
+## Baseline and target
+
+Live Lighthouse simulations at 330b3d5. Times in ms from navigation. Each report transferred about 5.30 MB. The score is Lighthouse performance. Paint metrics can reflect text and do not establish the first usable canvas or motion cadence.
+
+| Profile | FCP | LCP | Speed Index | Blocking | Score |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 1039 | 1339 | 2978 | 202 | 96 |
+| Tablet | 487 | 2647 | 1236 | 176 | 93 |
+| Laptop | 259 | 1325 | 709 | 95 | 95 |
+| Desktop | 171 | 587 | 418 | 0 | 100 |
+| Workstation | 220 | 224 | 447 | 0 | 100 |
+
+Target under 500 ms to a real frame with both canvases, matching score and working controls. Measure sustained distinct poses at 24 fps minimum, aiming for 60. The current 32 frames take exactly two seconds at 16 fps. Repeated draws do not increase the source rate.
+
+## Startup experiment
+
+The original loader waits for pilot.json and all 1,296,226 bytes of the first eight-frame WebP. A lossless 832 × 352 slice of frame 12 measured 158,754 bytes with Pillow method 6. Preload this slice and the measurements, then fetch the seven remaining rows and other atlases after the first draw. Keep the original first atlas for fallback. Expect faster first draw and less initial decode work. Measure whether the extra request delays the full loop. Mobile simulation at 1,638.4 kbit/s allows only 102,400 bytes in 500 ms even before latency. The complete slice alone needs about 775 ms at that rate. Faster profiles need measurement. [WebP encoding](https://developers.google.com/speed/webp/docs/cwebp) · [Image decode](https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/decode)
+
+## Motion investigation
+
+A local Farnebäck estimate on the clean 544 × 352 references with three pyramid levels and a 15 px window gave median and p95 flow magnitudes of 0.58 and 3.10 px across adjacent pairs. The loop boundary reached 2.02 and 4.95 px with mean absolute channel difference 7.68. These estimates do not establish correspondence on the repaired metal. [OpenCV optical flow](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html)
+
+A future experiment could use bidirectional flow and consistency checks for each complete composite, deriving the detail from the same warped region. Test 32 fps with one midpoint per interval before trying 64 fps on a 60 Hz display. Label synthetic playback explicitly, hide scores between source frames and snap pause, seek and mode changes to exact originals. Compare held-out middle frames against their measured pixels and inspect screw positions, reflections, mask edges, split alignment and the wrap. Reject ghosting, invented features or unreliable motion. Preserve the original 16 fps path until validated. [Display scheduling](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)
+
+## Verification and rollback
+
+Compare decoded RGB for every row and browser canvas pixels for all five modes at split 0, 50 and 100. Verify F 012–043, exact scores, table, reduced motion, visibility, pause, keyboard, touch and missing-plate behavior with tools/check-field.py. Test failed slice requests separately. Measure cold navigation to first usable paint, time to full range, actual distinct frames, loop durations and median and p95 intervals across ten settled loops. Repeat across five profiles with matched cache, network, viewport and hardware. Revert the field HTML, script and generated slices together if fidelity, failure recovery or full-range latency regresses. Keep the original atlases.
+
+## Implemented locally
+
+The versioned field script now loads pilot-opening.webp with the score data, then pilot-rest.webp and the three other plates. The original first atlas handles either slice failing. The first range exposes frame 12 until the rest arrives. Run python tools/performance/pack-pilot.py after regenerating the source atlas. Pillow checked each tile byte for byte and OpenCV confirmed the stacked RGB pixels match all 832 × 2816 pixels. The two files total 1,258,748 bytes, saving 37,478 bytes on the normal path. Node syntax passed. Rendering, timing and failure tests remain pending. The original 16 fps path remains available when optional interpolation cannot load.
+
+## Motion playback candidate
+
+When all plates have decoded, the player can load a 213,376-byte grid of bidirectional displacements. The Direct donor uses its own motion near the repaired region. The display alternates source frames and estimated half-frames over the original two seconds. Only source frames show scores. Pause, seek and reduced motion retain original pixels. A missing or corrupt grid falls back to source cadence. Regenerate with `python tools/performance/pack-pilot-motion.py studies/field studies/field/pilot-motion.bin` and verify the reported checksum matches motion.js.
+
+Over 30 held-out clean frames, mean absolute error against the middle original dropped from 4.666 with nearest sampling to 3.360 with the motion estimate. For Direct, crop error dropped from 3.078 to 2.097. The estimated blink and wrap are slightly softer than the source exposures. Judge the moving result separately and retain the untouched original for every measurement. Browser timing determines whether the playback target is met.

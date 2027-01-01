@@ -1,5 +1,5 @@
 import {T,V,pi,tau,world,fx,mesh,mat,box,ring,rod,put} from './common.js'
-import {nickel,brass,steel,black,group,round,bolts,circle} from './workshop.js'
+import {nickel,brass,steel,black,group,round,circle} from './workshop.js'
 const {sin,cos}=Math
 const titanium=mat(0xc8d9e6,.94,.18,{vertexColors:true})
 const graphite=mat(0x607085,.73,.31,{vertexColors:true})
@@ -56,10 +56,19 @@ function blade(front){
  return geo
 }
 
-function rotor(parent,i,z){
+function bolts(parent,r,z,count,size,m=nickel){
+ const geometry=new T.CylinderGeometry(size,size,.035,6)
+ const batch=put(new T.InstancedMesh(geometry,m,count),0,0,0,parent)
+ batch.castShadow=batch.receiveShadow=true
+ const transform=new T.Matrix4().makeRotationX(pi/2)
+ circle(count,(a,i)=>batch.setMatrixAt(i,transform.setPosition(r*sin(a),r*cos(a),z)))
+}
+
+function rotor(parent,i,z,geo){
  const stage=group(parent,0,0,z)
- const count=[22,28,32,26][i],geo=blade(i===0)
- const vanes=put(new T.InstancedMesh(geo,[titanium,i%2?titanium:graphite],count),0,0,0,stage)
+ const count=[22,28,32,26][i]
+ // Mirrored stages use titanium across the entire section, including the tip.
+ const vanes=put(new T.InstancedMesh(geo,i%2?titanium:[titanium,graphite],count),0,0,0,stage)
  const roots=put(new T.InstancedMesh(new T.BoxGeometry(.082,.064,.17),steel,count),0,0,0,stage)
  vanes.castShadow=vanes.receiveShadow=roots.castShadow=roots.receiveShadow=true
  const transform=new T.Matrix4()
@@ -117,7 +126,8 @@ export function engine(){
  ring(1.55,.015,steel,0,0,.901,lip)
  ring(1.405,.018,black,0,0,.83,lip)
  bolts(lip,1.493,1.025,48,.018,steel)
- const stages=Array.from({length:4},(_,i)=>rotor(spin,i,.64-i*.48))
+ const front=blade(true),inner=blade(false)
+ const stages=Array.from({length:4},(_,i)=>rotor(spin,i,.64-i*.48,i===0?front:inner))
  const nose=group(stages[0],0,0,.12)
  turn(nose,[[.25,0],[.302,.02],[.33,.055],[.33,.11],[.305,.135],[.258,.135]],steel)
  bolts(nose,.292,.14,16,.017)

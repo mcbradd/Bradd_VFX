@@ -1,7 +1,7 @@
-import {workshop} from './workshop.js?v=3'
-import {wheel} from './wheel.js?v=5'
-import {linkWheel,movingLinks,chassisHardware} from './mechanics.js?v=2'
-import {buildBody} from './body.js?v=3'
+import {workshop} from './workshop.js?v=4'
+import {wheel} from './wheel.js?v=6'
+import {linkWheel,movingLinks,chassisHardware} from './mechanics.js?v=3'
+import {buildBody} from './body.js?v=4'
 
 function differential(T,w,m,z,radius){
   // Formed carrier, flange, bolted inspection cover and CV boot.
@@ -50,11 +50,11 @@ function suspension(T,m,root,top,bottom){
   return {bottom,top,shock,length}
 }
 
-export function vehicle(T,m,p) {
+function assemble(T,m,p) {
   const root=new T.Group(),body=new T.Group()
   body.name='Salt Circuit rover'
   root.add(body)
-  const wheels=[],links=[],joints=[]
+  const wheels=[],links=[],joints=[],tires=new Map()
   const work=workshop(T,body)
   const doors=buildBody(T,m,body,work)
   const L=p[6],W=p[7]-.164
@@ -70,7 +70,9 @@ export function vehicle(T,m,p) {
     work.housing([0,.847,axle],[.802,.106,.139],.028,m.hub)
     for(const xSide of [-1,1]){
       const steer=new T.Group()
-      const tire=wheel(T,m,xSide)
+      // The radius changes at the axle via the scale below.
+      const tire=tires.get(xSide)?.clone()??wheel(T,m,xSide)
+      tires.set(xSide,tire)
       steer.name=(zSide>0?'Front':'Rear')+(xSide>0?' right':' left')+' wheel'
       steer.position.set(xSide*W,centerY,axle)
       tire.scale.set(1.04,radius/.65,radius/.65)
@@ -93,6 +95,32 @@ export function vehicle(T,m,p) {
     }
   }
   work.finish()
+  return {root,body,wheels,links,joints,doors,W,L,materials:m}
+}
+
+// Rebind each cut to independent transforms, finishes and moving buffers.
+// The assembly itself is never animated and is dropped after both cuts load.
+function instantiate(source,m){
+  const nodes=new Map(),materials=new Map()
+  for(const [key,mat] of Object.entries(source.materials))materials.set(mat,m[key])
+  function copy(node){
+    const next=node.clone(false)
+    nodes.set(node,next)
+    if(node.isMesh)next.material=materials.get(node.material)
+    for(const child of node.children)next.add(copy(child))
+    return next
+  }
+  const root=copy(source.root)
+  return {root,W:source.W,L:source.L,body:nodes.get(source.body),
+    doors:source.doors.map(door=>nodes.get(door)),
+    wheels:source.wheels.map(w=>({...w,steer:nodes.get(w.steer),tire:nodes.get(w.tire)})),
+    links:source.links.map(link=>({...link,shock:nodes.get(link.shock)})),
+    joints:source.joints.map(j=>({...j,group:copy(j.group),upright:nodes.get(j.upright)}))}
+}
+
+export function vehicle(T,m,p,rally) {
+  const rig=rally?instantiate(rally.template??=assemble(T,m,p),m):assemble(T,m,p)
+  const {root,body,wheels,links,joints,doors,W,L}=rig
   const updateJoints=movingLinks(T,root,joints)
   const up=new T.Vector3(0,1,0)
   const delta=new T.Vector3()
