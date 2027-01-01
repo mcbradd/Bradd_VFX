@@ -1,32 +1,33 @@
 // Run from the Pages checkout. Supply a served root with its trailing slash.
 import assert from 'node:assert/strict'
-import {execFileSync} from 'node:child_process'
 import {chromium} from 'playwright'
-import {stageSpace} from '../../studies/ashfall/stage-space.js'
+import {stageSpace,blocking} from '../../studies/ashfall/stage-space.js'
 const [site]=process.argv.slice(2)
 assert(site?.endsWith('/'))
-const source=execFileSync('git',['show','a180a17:studies/ashfall/stage-space.js'])
-const {stageSpace:previous}=await import('data:text/javascript;base64,'+source.toString('base64'))
-function camera(frame,lens=frame,yaw=0,pitch=0){
- const t=Math.min(1,Math.max(0,(lens-36)/86))
- return {frame,pivot:1.59+2.32*t*t*(3-2*t),yaw,pitch}
+function camera(frame,phase=0,yaw=0,pitch=0){
+ return stageSpace({frame,cameraFrame:frame+phase,yaw,pitch})
 }
+function eye(s){
+ const c=Math.cos(s.pitch)
+ const ray=[-Math.sin(s.yaw)*c,Math.sin(s.pitch),Math.cos(s.yaw)*c]
+ return s.focus.map((v,i)=>v-s.anchor[i]-s.distance*ray[i])
+}
+const fixed=camera(0)
+const cues=[[111,11],[181,9],[193,5],[331,8]]
 for(let f=0;f<=360;f++){
- for(const [yaw,pitch] of [[0,0],[1.7,.8],[-1.8,-.4]]){
-   const reference=previous(camera(f,f,yaw,pitch))
-   assert.deepEqual(stageSpace(camera(f,f,yaw,pitch)),reference)
-   for(const phase of [0,.25,.5,.75]){
-     const time=Math.min(360,f+phase)
-     const state=stageSpace({...camera(f,time,yaw,pitch),cameraFrame:time})
-     assert.deepEqual(state.anchor,previous(camera(time,time,yaw,pitch)).anchor)
-     assert.deepEqual(state.boots,reference.boots)
-     assert.equal(state.frame,f)
-     if(!phase)assert.deepEqual(state,{...reference,cameraFrame:f})
-   }
+ const {l,r}=blocking(f)
+ for(const phase of [0,.25,.5,.75]){
+   const state=camera(f,phase)
+   assert.equal(state.distance,fixed.distance)
+   assert.deepEqual(state.boots,[l[0],l[2],r[0],r[2]])
+   assert(eye(state).every((x,i)=>Math.abs(x-eye(fixed)[i])<1e-9))
+   const delta=Math.hypot(state.yaw-fixed.yaw,state.pitch-fixed.pitch)
+   if(!cues.some(([t,n])=>f>=t&&f<t+n))assert.equal(delta,0)
+   if(cues.some(([t])=>f===t)&&!phase)assert(delta>.001&&delta<.01)
  }
+ for(const yaw of [1.7,-1.8])assert.equal(camera(f,0,yaw,.2).yaw,yaw)
 }
-console.log('361 ticks at three angles and four camera phases matched the spline and held foot contacts')
-
+console.log('361 ticks, fixed eye and distance, four impact cues, orbit available')
 async function test(browser,shot,slow){
  const page=await browser.newPage({viewport:{width:960,height:640},reducedMotion:'no-preference'})
  const errors=[]
@@ -37,7 +38,7 @@ async function test(browser,shot,slow){
    const lookup=proto.getUniformLocation,vec=proto.uniform3fv,num=proto.uniform1f
    const locations=new WeakMap()
    const log=window.ashProbe={rows:[],delay:false}
-   let origin,pending=false,frame
+   let origin,pending=false,frame,distance,focus,yaw,pitch
    proto.getUniformLocation=function(program,name){
      const location=lookup.apply(this,arguments)
      if(location&&this.canvas.id==='film')locations.set(location,name)
@@ -45,16 +46,20 @@ async function test(browser,shot,slow){
    }
    proto.uniform1f=function(location,value){
      if(locations.get(location)==='frame')frame=value
+     if(locations.get(location)==='distanceToTarget')distance=value
+     if(locations.get(location)==='yaw')yaw=value
+     if(locations.get(location)==='pitch')pitch=value
      return num.apply(this,arguments)
    }
    proto.uniform3fv=function(location,value){
+     if(locations.get(location)==='focus')focus=Array.from(value)
      if(locations.get(location)==='anchor'){
        origin=Array.from(value)
        if(!pending){
          pending=true
          queueMicrotask(()=>{
            pending=false
-           if(document.querySelector('#studio.ready'))log.rows.push({frame,origin})
+           if(document.querySelector('#studio.ready'))log.rows.push({frame,origin,distance,focus,yaw,pitch})
          })
        }
      }
@@ -79,17 +84,16 @@ async function test(browser,shot,slow){
    }
    await page.waitForFunction(()=>ashProbe.rows.length>=48,null,{timeout:15000})
    const rows=await page.evaluate(()=>ashProbe.rows)
-   let moves=0,intermediate=0
-   for(const [i,{frame,origin}] of rows.entries()){
-     assert(Number.isInteger(frame)&&frame>=0&&frame<=360)
-     const exact=previous(camera(frame)).anchor
-     if(origin.some((v,k)=>Math.abs(v-exact[k])>1e-9))intermediate++
-     if(rows[i-1]?.frame===frame&&origin.some((v,k)=>v!==rows[i-1].origin[k]))moves++
+   function check(row){
+     assert(Number.isInteger(row.frame)&&row.frame>=0&&row.frame<=360)
+     assert.deepEqual(row.origin,fixed.anchor)
+     assert.equal(row.distance,fixed.distance)
+     assert(eye({...row,anchor:row.origin}).every((v,i)=>Math.abs(v-eye(fixed)[i])<1e-6))
    }
-   if(slow)assert.equal(intermediate,0,'pressure fallback failed')
-   else assert(moves>4&&intermediate>10,'No continuous camera motion between ticks')
+   rows.forEach(check)
+   assert(new Set(rows.map(r=>r.frame)).size>10)
    if(shot){
-     for(const frame of [0,77,181,232,360,111]){
+     for(const frame of [0,68,110,111,158,181,193,213,254,305,331,360]){
        const result=await page.evaluate(async frame=>{
          const seek=document.querySelector('#seek')
          ashProbe.rows=[]
@@ -99,11 +103,12 @@ async function test(browser,shot,slow){
          return ashProbe.rows.at(-1)
        },frame)
        assert.equal(result?.frame,frame)
-       assert.deepEqual(result.origin,previous(camera(frame)).anchor)
+       check(result)
+       assert.equal(result.yaw,camera(frame).yaw)
      }
    }
    assert.deepEqual(errors,[])
-   console.log({shot,slow,count:rows.length,intermediate,moves})
+   console.log({shot,slow,count:rows.length,distance:fixed.distance})
  }finally{await page.close()}
 }
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']})

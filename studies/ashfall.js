@@ -1,7 +1,7 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
 import {prepareAir} from './ashfall/air.js?v=2701011417'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010211'
-import {stageSpace} from './ashfall/stage-space.js?v=27010211'
+import {stageSpace} from './ashfall/stage-space.js?v=27010301'
 import {runtime} from './ashfall/runtime.js?v=27010161'
 import {createPerformer} from './ashfall/performer.js?v=2701011417'
 import {createValley} from './ashfall/valley.js?v=2701011417'
@@ -31,17 +31,14 @@ export async function createAshfall(gl,field,options){
  await api.finishLinks()
  return function render(t,x,y,pass,energy,controls){
    const {shot=-1,pitch=0,yaw=0,amount=.65,steering=.5,split=.5,tap}=controls
-   // A free-view launch retimes the entire take. The cone can be outside
-   // the opening close-up. Let the recoil and final bow finish in sync.
+   // A free-view launch retimes the whole take, including recoil and bow.
    const manual=shot<0&&tap&&tap.time<=t
    const tick=manual?Math.floor((t-tap.time)*24+1e-6):0
    const frame=shot>=0?Math.min(360,Math.floor(shot*24+1e-6)):
      manual?(111+tick)%361:Math.floor(t*24+1e-6)%361
    const tapAge=manual&&tick<103?tick/24:100
    const cameraFrame=controls.cameraFrame??frame
-   const dolly=Math.max(0,Math.min(1,(cameraFrame-36)/86))
-   const pivot=1.59+2.32*dolly*dolly*(3-2*dolly)
-   const s={frame,cameraFrame,pass,energy,tapAge,flow:amount,wind:steering,split,pivot,
+   const s={frame,cameraFrame,pass,energy,tapAge,flow:amount,wind:steering,split,
      yaw,pitch:Math.min(1.12,Math.max(-.86,pitch))}
    if(shot>=0&&tap?.scour){
      s.stroke=tap

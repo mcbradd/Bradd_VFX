@@ -49,65 +49,14 @@ export function blocking(f){
   ])
   return {l,r,root}
 }
-// One continuous camera path. Control points are 10 frames apart at
-// 24 Hz. Coordinates are in millimetres and milliradians. The camera
-// holds the latch, retreats with the worker, arcs over the vent, then
-// rests on the damage. No per-frame actor landmarks drive this lens.
-const camera=[
-  [1120,1430,2810,328,-12], [1120,1430,2810,328,-12],
-  [1120,1440,2810,368,-10], [1120,1490,2830,434,6],
-  [1150,1570,2810,507,23], [1170,1560,2750,551,29],
-  [1140,1490,2690,584,27], [1100,1470,2610,552,20],
-  [1030,1500,2390,494,10], [933,1580,2180,375,0],
-  [773,1620,2200,251,-5], [440,1560,2620,118,-10],
-  [230,1542,3668,-1,-17], [132,1660,3883,-3,-30],
-  [63,1811,4024,-13,-71], [45,2009,4202,-17,-135],
-  [79,2224,4288,-9,-189], [151,2315,4286,-2,-193],
-  [245,2205,4069,0,-165], [302,2074,3878,0,-131],
-  [326,1949,3813,0,-109], [323,1835,3802,0,-102],
-  [312,1777,3813,0,-100], [297,1776,3816,0,-100],
-  [283,1826,3817,-1,-100], [274,1908,3817,-2,-100],
-  [269,1973,3818,-3,-100], [266,1975,3818,-3,-100],
-  [263,1977,3818,-3,-100], [260,1979,3818,-3,-100],
-  [257,1981,3818,-3,-100], [254,1982,3819,-3,-100],
-  [252,1982,3819,-3,-100], [250,1980,3818,-3,-100],
-  [250,1977,3818,-3,-100], [250,1975,3818,-3,-100],
-  [251,1974,3818,-3,-100], [252,1974,3818,-3,-100],
-  [252,1974,3818,-3,-100], [252,1974,3818,-3,-100]
-]
-// Uniform cubic B-spline. Velocity and acceleration are continuous,
-// even on seeks. A wider support window eases the turn through zenith.
-function lens(frame){
-  const time=Math.min(36,Math.max(0,frame*.1)), i=Math.floor(time)
-  const u=time-i,v=1-u
-  const a=v*v*v,b=4-6*u*u+3*u*u*u,c=4-6*v*v+3*v*v*v,d=u*u*u
-  return camera[i].map((x,k)=>(a*x+b*camera[i+1][k]+c*camera[i+2][k]+d*camera[i+3][k])/6000)
-}
+// The portfolio holds the lab, vent and complete flight in one frame.
+// Only a viewer gesture may change the camera distance.
 export function stageSpace(s){
-  // The camera is an independent spline. Keep foot contacts and the
-  // skinned pose on the authored tick, even between lens samples.
-  const cameraFrame=s.cameraFrame??s.frame
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
-  let [x0,y0,z0,pan,elevation]=lens(cameraFrame)
-  // Ease down to the struck sleeve. Carry the last part of the dolly
-  // through the palm turn, then widen as he gives in to the weight.
-  // Both ends of each move join with zero speed and acceleration.
-  function ease(start,end){
-    const u=Math.max(0,Math.min(1,(cameraFrame-start)/(end-start)))
-    return u**3*(10+u*(-15+6*u))
-  }
-  const push=.925*ease(207,254)+.09*ease(230,284)
-  const close=push*(1-ease(275,337))
-  const cuff=ease(198,225)*(1-ease(225,258))
-  x0+=.439*close
-  y0-=.30*close+.095*cuff
-  z0-=1.303*close
-  elevation+=.051*close
-  // Bring the torn glazing back to eye level as the camera settles.
-  // The tilt control keeps the same orbit target for inspecting the floor.
-  const settle=smooth(169,233,cameraFrame)
-  s.anchor=[x0+.006*settle,y0-.116*settle-.215*ease(287,339),z0]
+  const pan=-.067,elevation=-.202
+  s.anchor=[.48,2.01,5.08]
+  s.pivot=s.anchor[2]
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))
@@ -136,11 +85,30 @@ export function stageSpace(s){
   const bank=smooth(1.28,1.98,Math.abs(yaw))
   s.pitch=Math.max(mix(-.207,-.015,bank),pitch+elevation*(1-k))
   s.yaw+=pan*(1-k)
-  // Follow the second toe down to the boots, then recover the original
-  // framing for the bow. The inspection camera retains its own dolly.
-  const surge=ease(263,303)*(1-ease(307,351))*(1-k)
-  focus[1]+=.57*surge
   s.focus=focus
-  s.distance=distance+1.22*surge
+  s.distance=distance
+  const {yaw:baseYaw,pitch:basePitch}=s
+  // Ring the tripod head about its optical centre. Amplitudes are
+  // expressed as offsets in the 1280 x 704 reference frame. No random
+  // state, no residual drift, and an exact return to the original plate.
+  let joltX=0,joltY=0
+  function kick(frame,length,h,v,rate){
+    const t=(s.cameraFrame??s.frame)-frame
+    if(t<0||t>=length)return
+    const decay=(1-t/length)**2
+    joltX+=h*decay*Math.cos(rate*t)
+    joltY+=v*decay*Math.cos(rate*1.21*t)
+  }
+  kick(111,11,1.6,4.2,1.04)   // vent
+  kick(181,9,-7.6,6.3,1.52)   // glass
+  kick(193,5,1.9,-1.3,1.67)   // cuff
+  kick(331,8,1.0,2.5,1.04)    // distant repeat
+  s.yaw=baseYaw+(1-k)*joltX/1152
+  s.pitch=basePitch+(1-k)*joltY/1152
+  if(joltX||joltY){
+    const axis=(a,b)=>[-Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)]
+    const before=axis(baseYaw,basePitch),after=axis(s.yaw,s.pitch)
+    s.focus=s.focus.map((v,i)=>v+distance*(after[i]-before[i]))
+  }
   return s
 }

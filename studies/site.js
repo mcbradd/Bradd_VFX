@@ -184,7 +184,7 @@ function showLoadingFilm(){
   v.playsInline=v.muted=v.defaultMuted=true
   v.onerror=()=>{if(v===loadingFilm)removeLoadingFilm()}
   canvas.before(v)
-  v.src='./ashfall/mobile.mp4?v=2701011417'
+  v.src='./ashfall/mobile.mp4?v=27010301'
   v.play().catch(()=>{if(v===loadingFilm&&playing)removeLoadingFilm()})
 }
 function removeLoadingFilm(){
@@ -221,7 +221,7 @@ function paint(){
 const undertowFrame=()=>Math.floor(time*fps+1e-5)
 function drawStage(){
   if(loadingScene)return
-  // Follow the continuous dolly without retiming the simulation, taps,
+  // Sample the impact shake without retiming the simulation, taps,
   // soundtrack or frame counter. Seeking to a tick still lands exactly
   // on the authored camera. Hold the last frame up to the loop seam.
   let cameraFrame
@@ -231,7 +231,9 @@ function drawStage(){
     const whole=Math.floor(cursor+1e-6)
     const phase=smoothAshCamera?Math.max(0,cursor-whole):0
     const frame=cinema?Math.min(360,whole):whole%361
-    cameraFrame=Math.min(360,frame+phase)
+    const shake=frame>=111&&frame<122||frame>=181&&frame<190||
+      frame>=193&&frame<198||frame>=331&&frame<339
+    cameraFrame=shake?frame+phase:frame
   }
   if((index===0||index===1&&cinema)&&playing){
     const tick=!cinema&&tap&&tap.time<=time?Math.floor((time-tap.time)*fps+1e-6):-1
@@ -302,7 +304,7 @@ function loop(now){
     if(redlineMs>=15000)upgradeDue=true
   }
   const windowStats=elapsed>0&&pacer.sample(elapsed)
-  // Spend spare display slots on the dolly only while there is headroom.
+  // Spend spare display slots on impact shake only while there is headroom.
   // Under pressure, restore the original tick schedule before considering
   // a smaller buffer. On handheld shots the buffer must never change.
   if(windowStats?.slow&&index===0&&smoothAshCamera){
@@ -507,7 +509,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     link.textContent='Inspect the suit in 3D'
     link.style.textDecoration='underline'
     const film=document.createElement('a')
-    film.href='./ashfall/ashfall.mp4?v=2701011417'
+    film.href='./ashfall/ashfall.mp4?v=27010301'
     film.download='Ashfall.mp4'
     film.textContent='Download film'
     film.style.textDecoration='underline'
@@ -542,7 +544,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=27010211')
+    const {createStage,warmDriver}=await import('./stage.js?v=27010301')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
