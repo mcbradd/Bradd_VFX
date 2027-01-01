@@ -129,17 +129,26 @@ buttons.forEach((button,i) => button.onclick = () => {
 })
 
 async function decode(name) {
-  // Keep the original opening image on the native high-priority path.
-  // Decode the larger atlases to bitmaps that the worker can also use.
-  if (name !== 'opening' && typeof createImageBitmap === 'function') {
-    const response = await fetch('pilot-' + name + '.webp')
-    if (!response.ok) throw Error('Missing atlas')
-    try { return await createImageBitmap(await response.blob()) } catch { /* Native decoder below. */ }
-  }
+  const url = 'pilot-' + name + '.webp'
   const image = new Image()
-  image.src = 'pilot-' + name + '.webp'
-  await image.decode()
-  return image
+  // The head starts the continuation. Reuse the same bytes even if
+  // the bitmap decoder fails and a native image must decode the atlas.
+  let objectURL
+  if (typeof createImageBitmap === 'function') {
+    const blob = name === 'rest' ? await pilotStart.rest :
+      await fetch(url).then(r => r.ok ? r.blob() : null)
+    if (!blob) throw Error('Missing atlas')
+    try { return await createImageBitmap(blob) } catch {
+      objectURL = URL.createObjectURL(blob)
+    }
+  }
+  try {
+    image.src = objectURL || url
+    await image.decode()
+    return image
+  } finally {
+    if (objectURL) URL.revokeObjectURL(objectURL)
+  }
 }
 
 async function load(i) {
@@ -148,15 +157,14 @@ async function load(i) {
 }
 
 async function loadOpening() {
-  try {
-    opening = await decode('opening')
-  } catch {
-    await load(0)
-  }
+  opening = await pilotStart.first
+  pilotStart.first = null
+  if (!opening) await load(0)
 }
 
 async function loadRest() {
   const image = await decode('rest').catch(() => null)
+  pilotStart.rest = null
   if (image) plates[0] = image
   else await load(0)
 }

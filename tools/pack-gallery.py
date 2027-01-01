@@ -114,3 +114,22 @@ if original != result:
     if args.check:
         raise SystemExit('Refresh homepage preview with tools/pack-gallery.py')
     landing.write_bytes(result)
+
+# The field viewer needs all four sheets before the visitor can inspect
+# an exposure. Keep their cascade order and resolve studio's font URLs
+# relative to studies/field/ instead of the portfolio root.
+field = gallery / 'field'
+field_page = field / 'index.html'
+original = field_page.read_bytes()
+field_css = [
+    source(field / 'field.css'),
+    source(root / 'studio.css').replace('url(studies/', 'url(../'),
+    source(gallery / 'breakdown/launch.css'),
+    source(root / 'scene-ui.css'),
+]
+html = refresh(original.decode('utf8'), '<style id="field-styles">', '\n'.join(field_css))
+result = html.encode('utf8')
+if result != original:
+    if args.check:
+        raise SystemExit('Refresh studies/field/index.html with tools/pack-gallery.py')
+    field_page.write_bytes(result)
