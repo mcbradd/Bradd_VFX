@@ -8,7 +8,7 @@ const plates = []
 let opening
 let mode = 2, rows, playing = false, start, request, available = 0
 
-let interpolate, midpoint = false
+let interpolate, midpoint = false, moving = false
 
 function draw() {
   midpoint = false
@@ -41,8 +41,15 @@ function tick(now) {
   const next = elapsed % available
   // Keep the loop clock local so newly decoded frames extend the current lap.
   start += (elapsed - next) * 62.5
-  interpolate?.prime?.(next,mode)
-  const middle = interpolate && (now-start) >= (next+.5)*62.5
+  interpolate?.prime?.(next,mode,available)
+  // Start on a prepared pair. An incomplete last plate has no right
+  // neighbor and cannot yet use the full-loop wrap field.
+  const adjacent = next+1 < available || available === rows.length
+  if (interpolate && !moving && adjacent && (!interpolate.ready || interpolate.ready(next,mode))) {
+    moving = true
+    if (available === rows.length) get('rate').textContent = '32 FPS'
+  }
+  const middle = moving && adjacent && (now-start) >= (next+.5)*62.5
   if (next !== Number(seek.value) || Boolean(middle) !== midpoint) {
     seek.value = next
     if (middle) {
@@ -54,6 +61,7 @@ function tick(now) {
       } catch {
         interpolate.stop?.()
         interpolate = null
+        moving = false
         get('rate').textContent = '16 FPS'
         draw()
       }
@@ -113,6 +121,13 @@ buttons.forEach((button,i) => button.onclick = () => {
 })
 
 async function decode(name) {
+  // Keep the original opening image on the native high-priority path.
+  // Decode the larger atlases to bitmaps that the worker can also use.
+  if (name !== 'opening' && typeof createImageBitmap === 'function') {
+    const response = await fetch('pilot-' + name + '.webp')
+    if (!response.ok) throw Error('Missing atlas')
+    try { return await createImageBitmap(await response.blob()) } catch { /* Native decoder below. */ }
+  }
   const image = new Image()
   image.src = 'pilot-' + name + '.webp'
   await image.decode()
@@ -144,26 +159,28 @@ function extend() {
   while (available < rows.length && plates[available >> 3]) available += 8
   if (!available && opening) available = 1
   seek.max = available - 1
-  get('rate').textContent = available === rows.length ? '16 FPS' : available + '/' + rows.length
+  get('rate').textContent = available === rows.length ? (moving ? '32 FPS' : '16 FPS') : available + '/' + rows.length
 }
 
 async function boot() {
-  const [data] = await Promise.all([fetch('pilot.json').then(r=>r.json()),loadOpening()])
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const first = Promise.all([fetch('pilot.json').then(r=>r.json()),loadOpening()])
+  // Start independent requests without delaying the opening or waiting for
+  // the final atlas. No motion data is needed for reduced-motion inspection.
+  if (!reduced.matches) import('./motion.js?v=3')
+    .then(m => m.prepare(source, scene, detail))
+    .then(render => { interpolate = render }).catch(() => {})
+  const pending = [1,2,3].map(i => load(i))
+  // Observe errors even if the opening fails before we can attach extend().
+  for (const task of pending) task.catch(() => {})
+  const [data] = await first
   rows = data
   extend()
   draw()
   play.disabled = seek.disabled = false
-  if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) playback(true)
-  // Decode in parallel, exposing only the contiguous range even on a slow link.
-  const pending = [1,2,3].map(i => load(i).then(extend))
-  if (opening) pending.unshift(loadRest().then(extend))
-  const results = await Promise.allSettled(pending)
-  if (available === rows.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    import('./motion.js?v=2').then(m => m.prepare(source, scene, detail)).then(render => {
-      interpolate = render
-      get('rate').textContent = '32 FPS'
-    }).catch(() => {})
-  }
+  if (!document.hidden && !reduced.matches) playback(true)
+  if (opening) pending.unshift(loadRest())
+  const results = await Promise.allSettled(pending.map(task => task.then(extend)))
   if (results.some(r => r.status === 'rejected')) {
     get('rate').textContent = available + '/' + rows.length
     const notice = document.createElement('p')

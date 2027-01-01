@@ -55,7 +55,7 @@ export async function prepare(source, scene, detail) {
   const flow = new Int8Array(await response.arrayBuffer())
   if (flow.length !== 32 * stride) throw new Error('Invalid motion data')
   let checksum = 2166136261
-  for (const byte of flow) checksum = Math.imul(checksum ^ (byte & 255), 16777619)
+  for (let i=0;i<flow.length;i++) checksum = Math.imul(checksum ^ (flow[i] & 255), 16777619)
   if ((checksum >>> 0) !== 3706413355) throw new Error('Invalid motion data')
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -78,6 +78,7 @@ export async function prepare(source, scene, detail) {
       detail.putImageData(frame?.fault || fault,-320,-83,320,83,reveal,144)
     }
   }
+  render.ready = queue?.ready
   render.prime = queue?.prime
   render.stop = queue?.stop
   return render
@@ -104,10 +105,8 @@ function reader(source,canvas) {
 function upcoming(source,flow) {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' ||
       typeof createImageBitmap === 'undefined' || (navigator.deviceMemory ?? 4) < 4) return
-  const frames = Array.from({length:32},(_,n)=>source(n))
-  const images = [...new Set(frames.map(frame=>frame.image))]
-  const pending = new Set(), cache = new Map()
-  let worker, initialized = false, disabled = false, at = -1, selected = -1, timer
+  const pending = new Set(), cache = new Map(), sent = new Set()
+  let worker, loaded = 0, available = 0, disabled = false, at = -1, selected = -1, timer, began
   const index = (n,mode)=>mode*32+n
   const wanted = key => (key>>5)===selected && ((key-at)&31)<4
   function stop() {
@@ -116,7 +115,8 @@ function upcoming(source,flow) {
     worker = null
     pending.clear()
     cache.clear()
-    initialized = false
+    sent.clear()
+    loaded = available = 0
     at = selected = -1
   }
   function fail() {
@@ -124,17 +124,36 @@ function upcoming(source,flow) {
     disabled = true
   }
   function fill() {
-    if (!initialized || at < 0) return
+    if (!worker || at < 0) return
     for (let i=0;i<4 && pending.size+cache.size<4;i++) {
-      const key = index((at+i)&31,selected)
+      const n = (at+i)&31
+      if (!sent.has(n) || !sent.has((n+1)&31)) continue
+      const key = index(n,selected)
       if (cache.has(key) || pending.has(key)) continue
       pending.add(key)
       try { worker.postMessage({key}) }
       catch { fail(); return }
     }
   }
-  async function open() {
-    const bitmaps = []
+  async function send(active, image, slices) {
+    try {
+      const bitmap = await createImageBitmap(image)
+      if (worker!==active) { bitmap.close(); return }
+      active.postMessage({slices,bitmap},[bitmap])
+      for (const {n} of slices) sent.add(n)
+      fill()
+    } catch { if (worker===active) fail() }
+  }
+  function extend() {
+    const groups = new Map()
+    while (loaded < available) {
+      const n = loaded++, {image,y,crops} = source(n)
+      if (!groups.has(image)) groups.set(image,[])
+      groups.get(image).push({n,y,crops})
+    }
+    for (const [image,slices] of groups) send(worker,image,slices)
+  }
+  function open() {
     let active
     try {
       active = worker = new Worker(import.meta.url,{type:'module'})
@@ -146,28 +165,26 @@ function upcoming(source,flow) {
         if (wanted(key)) cache.set(key,{main,fault})
         fill()
       }
-      for (const image of images) {
-        bitmaps.push(await createImageBitmap(image))
-        if (worker!==active) return
-      }
-      const slices = frames.map(({image,y,crops})=>({id:images.indexOf(image),y,crops}))
-      active.postMessage({slices,bitmaps,flow},bitmaps)
-      initialized = true
-      fill()
-    } catch {
-      if (!active || active===worker) fail()
-    } finally {
-      if (!initialized || active!==worker) for (const bitmap of bitmaps) bitmap.close()
-    }
+      active.postMessage({flow})
+      began = performance.now()
+    } catch { fail() }
   }
   return {
-    prime(n,mode) {
-      if (disabled || (at===n && selected===mode)) return
+    // Give the first worker jobs a head start. A stalled worker cannot
+    // prevent the existing synchronous fallback from taking over.
+    ready(n,mode) {
+      return disabled || cache.has(index(n,mode)) || performance.now()-began>400
+    },
+    prime(n,mode,count=32) {
+      if (disabled || (at===n && selected===mode && available===count)) return
+      available = count
       at = n
       selected = mode
       clearTimeout(timer)
       timer = setTimeout(stop,2500)
       if (!worker) open()
+      if (!worker) return
+      extend()
       for (const key of cache.keys()) if (!wanted(key)) cache.delete(key)
       fill()
     },
@@ -177,12 +194,16 @@ function upcoming(source,flow) {
 }
 
 if (typeof WorkerGlobalScope!=='undefined' && self instanceof WorkerGlobalScope) {
+  const frames = []
   let read, flow
   self.onmessage = ({data}) => {
-    if (data.slices) {
-      const frames = data.slices.map(({id,y,crops})=>({image:data.bitmaps[id],y,crops}))
+    if (data.flow) {
       read = reader(n=>frames[n],new OffscreenCanvas(width,height))
       flow = data.flow
+      return
+    }
+    if (data.slices) {
+      for (const {n,y,crops} of data.slices) frames[n] = {image:data.bitmap,y,crops}
       return
     }
     const {key} = data, n = key&31, next = (n+1)&31, mode = key>>5
