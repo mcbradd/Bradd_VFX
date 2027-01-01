@@ -3,7 +3,7 @@ import {notes} from './notes.js?v=2701011417'
 const media=file=>{
   const url=new URL('./media/'+file,import.meta.url)
   if(file.startsWith('ashfall-'))url.searchParams.set('v','2701011417')
-  if(file.startsWith('orrery-'))url.searchParams.set('v','27010206')
+  if(file.startsWith('orrery-'))url.searchParams.set('v','27010207')
   return url.href
 }
 const icon=(path)=>`<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="${path}"/></svg>`

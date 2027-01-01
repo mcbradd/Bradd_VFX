@@ -5,8 +5,8 @@
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=27010101" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=27010206">
-<link rel="modulepreload" href="studies/stage.js?v=27010206">
+<link rel="modulepreload" href="home.js?v=27010207">
+<link rel="modulepreload" href="studies/stage.js?v=27010207">
 <link rel="modulepreload" href="studies/redline.js?v=27010101">
 <link rel="stylesheet" href="folio.css?v=52">
 <link rel="stylesheet" href="sound.css">
@@ -215,7 +215,7 @@
 <a href="studies/#monolith"><img data-loop="5" loading="lazy" src="studies/monolith-sm.webp?v=27010101" alt=""><div>Monolith</div></a>
 <a href="studies/#eclipse"><img data-loop="6" loading="lazy" src="studies/eclipse-sm.webp?v=27010101" alt=""><div>Eclipse</div></a>
 <a href="studies/#bloom"><img data-loop="7" loading="lazy" src="studies/bloom-sm.webp?v=27010101" alt=""><div>Bloom</div></a>
-<a href="studies/#orrery"><img data-loop="8" loading="lazy" src="studies/orrery-sm.webp?v=27010206" alt=""><div>Orrery</div></a>
+<a href="studies/#orrery"><img data-loop="8" loading="lazy" src="studies/orrery-sm.webp?v=27010207" alt=""><div>Orrery</div></a>
 <a href="studies/field/"><img data-loop="9" loading="lazy" src="studies/lab/pilot.webp" alt=""><div>Borrowing time</div></a>
 <a href="studies/lab/?study=fire"><img data-loop="11" loading="lazy" src="studies/lab/fire.webp?v=surface1" alt=""><div>Flash point</div></a>
 <a href="studies/lab/?study=engine"><img data-loop="12" loading="lazy" src="studies/lab/engine.webp?v=surface1" alt=""><div>Spool up</div></a>
@@ -330,7 +330,7 @@ function syncOrrery(){
     stopOrrery()
     return
   }
-  if(!orreryPreview.src)orreryPreview.src='studies/orrery-loop.mp4?v=27010206'
+  if(!orreryPreview.src)orreryPreview.src='studies/orrery-loop.mp4?v=27010207'
   orreryPreview.play().catch(stopOrrery)
 }
 new IntersectionObserver(([entry])=>{
@@ -426,4 +426,4 @@ addEventListener('hashchange',showCollection)
 showCollection()
 </script>
 <script type="module" src="studies/collection.js?v=1"></script>
-<script type="module" src="home.js?v=27010206"></script></body></html>
+<script type="module" src="home.js?v=27010207"></script></body></html>

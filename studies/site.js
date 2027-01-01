@@ -527,7 +527,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=27010206')
+    const {createStage,warmDriver}=await import('./stage.js?v=27010207')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -1051,6 +1051,18 @@ studio.addEventListener('wheel',e=>{
   if(e.cancelable&&!e.ctrlKey&&!e.metaKey&&!e.target.closest('.expanded #lab,.expanded .processing'))e.preventDefault()
 },{passive:false})
 studio.addEventListener('dragstart',e=>e.preventDefault())
+function tiltOrrery(delta){
+  // Mirror camera() in orrery.js. Both stops move during the shot, so
+  // start each input at the visible tilt and discard travel past a stop.
+  const phase=time*Math.PI*2/15
+  const push=Math.sin(phase/2)**2
+  const radius=cinema?4.5-2.95*push:4.6-.55*push
+  const elevation=.026487*push+.23*Math.sin(phase)
+  const lower=Math.asin(-1.25/radius)-elevation
+  const upper=1.18-elevation
+  const clamp=value=>Math.max(lower,Math.min(upper,value))
+  pitch=clamp(clamp(pitch)+delta)
+}
 function move(e){
   if(!e.isPrimary||e.target.closest('button,a,input,dialog,.processing,.labLinks,.scene-bar,.expanded #lab')||$('dialog[open]'))return
   if(!drag&&(!playing||cinema))return
@@ -1061,7 +1073,10 @@ function move(e){
     if(Math.hypot(point.x-drag.x,point.y-drag.y)<5&&!yaw&&!pitch&&index===0)return
     pendingSize=true
     yaw=drag.yaw+(point.x-drag.x)*Math.PI*2/rect.width
-    pitch=drag.pitch+(point.y-drag.y)*Math.PI/rect.height
+    if(index===7){
+      tiltOrrery((point.y-(drag.lastY??drag.y))*Math.PI/rect.height)
+      drag.lastY=point.y
+    }else pitch=drag.pitch+(point.y-drag.y)*Math.PI/rect.height
   }else{
     toX=(point.x-rect.left)/rect.width*2-1
     toY=(point.y-rect.top)/rect.height*2-1
@@ -1114,8 +1129,8 @@ function orbitKey(e){
   switch(e.key){
     case 'a': yaw-=.12;break
     case 'd': yaw+=.12;break
-    case 'w': pitch-=.1;break
-    case 's': pitch+=.1;break
+    case 'w': tiltOrrery(-.1);break
+    case 's': tiltOrrery(.1);break
     case 'f':
       if(cinema||e.repeat)return
       burst(.5,.5)

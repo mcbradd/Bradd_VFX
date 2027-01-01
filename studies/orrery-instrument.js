@@ -461,6 +461,21 @@ vec3 sunSurface(vec3 N,vec3 V){
   return plasma*(.59+.76*energy+.31*flare);
 }
 
+// The three raised parallels and the paired rose cusps cast short shadows
+// on the enamel. Fold the point into a single sector of the actual leaf path.
+float cageShadow(vec2 xy){
+  float r=length(xy);
+  float d=min(abs(r-.022),min(abs(r-.044),abs(r-.060)));
+  d=min(d,min(abs(xy.x),abs(xy.y)));
+  d=min(d,abs(.64414*abs(xy.x)-.76491*abs(xy.y)));
+  float angle=mod(atan(xy.y,xy.x)+TAU,TAU/8.)-TAU/16.;
+  vec2 q=r*vec2(cos(angle),abs(sin(angle)));
+  float t=clamp((q.x-.018)/.037,0.,1.);
+  float petal=length(q-vec2(.018+.037*t,.036*t*(1.-t)));
+  float penumbra=.0022+min(.002,length(fwidth(xy)));
+  return exp(-sq(min(d,petal)/penumbra));
+}
+
 vec3 moonSurface(vec3 N,vec3 V){
   // A dark mineral core under clear enamel. Keep the inclusions fixed
   // relative to the filigree and displace them by refraction at the edge.
@@ -482,6 +497,7 @@ vec3 moonSurface(vec3 N,vec3 V){
   float window=sat(dot(R,normalize(vec3(-.64,.81,.46))));
   stone+=vec3(.46,.78,1.)*(.39*pow(window,116.)+.08*pow(window,15.));
   stone+=vec3(.04,.17,.33)*rim;
+  stone*=1.-.66*cageShadow(local.xy+vec2(-.0011,.0014))*smoothstep(0.,.3,mu);
   // Sunlight passing through the bevel emerges amber on the silhouette.
   float glint=pow(1.-mu,8.)*smoothstep(-.57,.04,lit);
   return stone+vec3(1.,.38,.105)*(.24*sq(sat(lit))*(.41+depth)+1.7*glint)*(.67+.65*energy);
@@ -722,6 +738,10 @@ vec3 metalSurface(vec3 N,vec3 V){
     vec3 vermeil=vec3(1.,.53,.135);
     float crown=sat(dot(G,normalize(vec3(-.51,.69,.49))));
     result=.54*result*vec3(1.,.77,.41)/(1.+.85*result)+vermeil*(.083+.19*crown);
+    // The narrow reflection of the high lancet runs across the round wire.
+    float strip=exp(-sq((R.x+.46)/.115))*smoothstep(-.18,.62,R.y);
+    float glint=pow(sat(dot(R,normalize(vec3(-.46,.68,.58)))),26.);
+    result+=vec3(1.,.83,.55)*(.56*strip+1.04*glint);
     // Travel is monotone through contact. The light cools in place.
     float contact=sceneTime()-7.5;
     float wave=smoothstep(-.73,.09,contact);

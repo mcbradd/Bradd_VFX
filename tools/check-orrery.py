@@ -3,6 +3,27 @@ import argparse
 from playwright.sync_api import sync_playwright
 
 
+def check_pitch_limits(page):
+    # Paused at frame zero. Drive well past each stop, then reverse slightly
+    # without lifting the pointer. Extra travel must never have to be unwound.
+    for start, stop, step, outward, inward in [(700,200,12,'w','s'), (200,700,-12,'s','w')]:
+        page.mouse.move(720, start)
+        page.mouse.down()
+        page.mouse.move(720, stop)
+        assert page.evaluate('async()=>initial!==(window.limit=await snap())')
+        page.mouse.move(720, stop+step)
+        assert page.evaluate('async()=>limit!==await snap()'), f'Drag reversal stuck at {stop}'
+        page.mouse.up()
+        page.locator('#restore').focus()
+        for _ in range(3):
+            page.keyboard.press(outward)
+        assert page.evaluate('async()=>limit===await snap()')
+        page.keyboard.press(inward)
+        assert page.evaluate('async()=>limit!==await snap()'), f'Key reversal stuck at {stop}'
+        page.click('#restore')
+        assert page.evaluate('async()=>initial===await snap()')
+
+
 def check(browser, base, touch):
     errors = []
     requests = []
@@ -59,6 +80,8 @@ def check(browser, base, touch):
     assert page.evaluate('async()=>initial!==await snap()')
     page.click('#restore')
     assert page.evaluate('async()=>initial===await snap()')
+    if not touch:
+        check_pitch_limits(page)
     if touch:
         page.touchscreen.tap(192,250)
     else:
