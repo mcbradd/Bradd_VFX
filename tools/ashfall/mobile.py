@@ -13,7 +13,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PROBE = """
-window.probe={points:0,picks:0,frames:[],first:0,preview:0,contexts:0}
+window.probe={ticks:0,cycleEnd:0,points:0,picks:0,frames:[],first:0,preview:0,contexts:0}
 const get=HTMLCanvasElement.prototype.getContext
 HTMLCanvasElement.prototype.getContext=function(type,...opts){
   if(this.id==='film'&&type==='webgl2')probe.contexts++
@@ -37,7 +37,14 @@ document.addEventListener('playing',e=>{
 },true)
 function record(){
   if(probe.points){
-    probe.frames.push([+document.querySelector('#seek').value,probe.points,probe.picks])
+    const frame=+document.querySelector('#seek').value
+    // The dolly can move several times within one authored exposure.
+    // Count source ticks from handoff, including any skipped ones.
+    if(!probe.cycleEnd&&probe.frames.length){
+      probe.ticks+=(frame-probe.frames.at(-1)[0]+361)%361
+      if(probe.ticks>=361)probe.cycleEnd=probe.frames.length
+    }
+    probe.frames.push([frame,probe.points,probe.picks])
     probe.points=0
   }
   requestAnimationFrame(record)
@@ -70,8 +77,9 @@ def run(browser, device, site, folder):
     # No gesture, playback request or timer should be necessary for the handoff.
     page.goto(url, wait_until="domcontentloaded")
     ready()
-    page.wait_for_function("probe.frames.length>=361")
+    page.wait_for_function("probe.cycleEnd>0")
     cold = page.evaluate("probe")
+    cold["frames"] = cold["frames"][:cold["cycleEnd"]]
     cold_requests = sum("/ashfall/mobile.mp4" in u for u in requests)
     assert len(set(row[0] for row in cold["frames"])) >= 330
     assert all(0 < row[1] < 54000 for row in cold["frames"])
@@ -80,7 +88,8 @@ def run(browser, device, site, folder):
     for asset in ("erosion.vol", "front.js", "cinders.js", "scour.js"):
         assert any("/ashfall/" + asset in u for u in requests), asset
     print("Time to first WebGL points (ms)", cold["first"], "preview", cold["preview"],
-          "live frames", len(cold["frames"]), "late points", min(late), max(late), flush=True)
+          "live draws", len(cold["frames"]), "source frames", len({r[0] for r in cold["frames"]}),
+          "late points", min(late), max(late), flush=True)
     if page.locator("#sound").get_attribute("aria-pressed") != "true":
         page.tap("#sound")
     page.wait_for_function("document.querySelector('#sound').ariaPressed==='true'")

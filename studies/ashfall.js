@@ -1,11 +1,11 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
 import {prepareAir} from './ashfall/air.js?v=2701011417'
-import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010161'
-import {stageSpace} from './ashfall/stage-space.js?v=64578'
+import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010211'
+import {stageSpace} from './ashfall/stage-space.js?v=27010211'
 import {runtime} from './ashfall/runtime.js?v=27010161'
 import {createPerformer} from './ashfall/performer.js?v=2701011417'
 import {createValley} from './ashfall/valley.js?v=2701011417'
-import {createHatch} from './ashfall/hatch.js?v=2701011417'
+import {createHatch} from './ashfall/hatch.js?v=27010211'
 import {createVent} from './ashfall/vent.js?v=27010139'
 import {createMeteor} from './ashfall/meteor.js?v=27010161'
 
@@ -38,9 +38,10 @@ export async function createAshfall(gl,field,options){
    const frame=shot>=0?Math.min(360,Math.floor(shot*24+1e-6)):
      manual?(111+tick)%361:Math.floor(t*24+1e-6)%361
    const tapAge=manual&&tick<103?tick/24:100
-   const dolly=Math.max(0,Math.min(1,(frame-36)/86))
+   const cameraFrame=controls.cameraFrame??frame
+   const dolly=Math.max(0,Math.min(1,(cameraFrame-36)/86))
    const pivot=1.59+2.32*dolly*dolly*(3-2*dolly)
-   const s={frame,pass,energy,tapAge,flow:amount,wind:steering,split,pivot,
+   const s={frame,cameraFrame,pass,energy,tapAge,flow:amount,wind:steering,split,pivot,
      yaw,pitch:Math.min(1.12,Math.max(-.86,pitch))}
    if(shot>=0&&tap?.scour){
      s.stroke=tap

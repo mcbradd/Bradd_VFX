@@ -1,4 +1,4 @@
-// node tools/performance/ashfall-plumes.mjs BEFORE AFTER [--short] [--cycle] [--serial] [--coarse] [--reverse]
+// node tools/performance/ashfall-plumes.mjs BEFORE AFTER [--short] [--cycle] [--serial] [--coarse] [--reverse] [--layers] [--unpacked] [--shuffle]
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -9,7 +9,7 @@ import {resolve,sep} from 'node:path'
 const [before,after,...flags]=process.argv.slice(2)
 assert(before&&after,'Provide the complete before and after checkouts')
 const root=resolve(before)+sep
-assert(flags.every(x=>['--short','--cycle','--serial','--reverse','--odd','--portrait','--software','--coarse'].includes(x)))
+assert(flags.every(x=>['--short','--cycle','--serial','--reverse','--odd','--portrait','--software','--coarse','--layers','--unpacked','--shuffle'].includes(x)))
 const poses=[]
 const short=flags.includes('--short')
 const sourceFrames=short?[0,110,111,122,123,124,125,126,163,181,331,348,354,360]:
@@ -48,6 +48,17 @@ if(flags.includes('--cycle')){
  for(let frame=0;frame<=360;frame++)add(frame)
  add(0)
 }
+if(flags.includes('--shuffle')){
+ let seed=12091
+ for(let i=poses.length-1;i>0;i--){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0
+   const j=seed%(i+1),temp=poses[j]
+   poses[j]=poses[i]
+   poses[i]=temp
+ }
+}
+const layers=['plumes','final']
+if(flags.includes('--layers'))layers.push('surface','mist','intervals','fines','chips','depth')
 const width=flags.includes('--portrait')?1080:flags.includes('--odd')?1919:1920
 const height=flags.includes('--portrait')?1920:flags.includes('--odd')?1079:1080
 const variants=['stock','repeat','candidate']
@@ -62,6 +73,10 @@ try{
    const browser=await chromium.launch({channel:'chrome',args:flags.includes('--software')?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]})
    try{
      const page=await browser.newPage({viewport:{width,height},hasTouch:flags.includes('--coarse')})
+     if(flags.includes('--layers'))await page.addInitScript(installLayerProbe)
+     if(flags.includes('--unpacked'))await page.addInitScript(()=>{
+       window.Worker=class {constructor(){throw Error('Test without mesh worker')}}
+     })
      const responses=new Map(),errors=[]
      page.on('pageerror',e=>errors.push(e.message))
      page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
@@ -87,6 +102,7 @@ try{
        canvas.height=height
        const stage=createStage(canvas)
        const gl=canvas.getContext('webgl2')
+       const readLayers=window.observeAshLayers?.(gl)
        const extension=gl.getExtension.bind(gl)
        if(serial)gl.getExtension=name=>name==='KHR_parallel_shader_compile'?null:extension(name)
        const get=gl.getUniformLocation.bind(gl),use=gl.useProgram.bind(gl)
@@ -162,8 +178,8 @@ try{
        if(gl.getError()||gl.isContextLost())throw Error('Invalid startup state')
        const parallel=gl.getExtension('KHR_parallel_shader_compile')
        if(!parallel&&submissions.length)throw Error('Unsupported parallel startup')
-       if(location.pathname.startsWith('/candidate/')&&parallel&&submissions.sort().join(',')!=='1,1,2')
-         throw Error('Expected two mesh programs and a two-target volume program')
+       if(location.pathname.startsWith('/candidate/')&&parallel&&submissions.sort().join(',')!=='1,1,1,2')
+         throw Error('Expected three mesh programs and a two-target volume program')
        const coarse=matchMedia('(pointer: coarse)').matches
        if(steps!==(coarse?24:42))throw Error('Unexpected sample budget')
        const info=gl.getExtension('WEBGL_debug_renderer_info')
@@ -184,7 +200,9 @@ try{
              throw Error('Unexpected plume coverage '+JSON.stringify({draws,expected,frameUniform,p}))
            if(gl.isContextLost()||gl.getError())throw Error('Failed draw')
            const raw=read()
-           hashes.push([checkpoint?await hash(checkpoint):null,await hash(raw)])
+           const buffers=[checkpoint,raw]
+           if(readLayers)buffers.push(...(active?readLayers():Array(6).fill(null)))
+           hashes.push(await Promise.all(buffers.map(b=>b?hash(b):null)))
          }
          return hashes
        }
@@ -192,7 +210,7 @@ try{
      },{width,height,serial:flags.includes('--serial')})
      const sources=['stage','ashfall','ashfall/valley','ashfall/plumes','ashfall/runtime',
        'ashfall/hatch','ashfall/fittings','ashfall/air','ashfall/contact','ashfall/meteor']
-     if(name==='candidate')sources.push('ashfall/turbulence')
+     if(name==='candidate')sources.push('ashfall/turbulence','ashfall/mesh-jobs','ashfall/stage-space')
      for(const module of sources){
        const key='studies/'+module+'.js'
        assert.ok(responses.has(key),key)
@@ -207,16 +225,108 @@ try{
      for(let i=0;i<poses.length;i+=8)hashes.push(...await page.evaluate(poses=>window.capture(poses),poses.slice(i,i+8)))
      assert.deepEqual(errors,[])
      assert.equal(hashes.length,poses.length)
+     for(const [j,layer] of layers.entries()){
+       const values=new Set(hashes.map(row=>row[j]).filter(Boolean))
+       assert(values.size>1,'No variation in '+layer)
+     }
      results[name]={hashes,renderer}
      console.log(name,renderer,hashes.length)
    }finally{await browser.close()}
  }
  for(const [base,test] of variants.slice(1).map(x=>['stock',x])){
    assert.deepEqual(results[test].renderer,results[base].renderer)
-   for(const [j,checkpoint] of ['plumes','final'].entries()){
+   for(const [j,checkpoint] of layers.entries()){
      const misses=poses.filter((_,i)=>results[test].hashes[i][j]!==results[base].hashes[i][j])
      console.log(base,test,checkpoint,misses.length,misses.slice(0,6))
      if(misses.length)process.exitCode=1
    }
  }
 }finally{server.close()}
+
+// Test-only readbacks happen after rendering. The resolve consumes five
+// 2D textures and the atmosphere writes a second parallel interval target.
+function installLayerProbe(){
+ window.observeAshLayers=gl=>{
+   const width=gl.drawingBufferWidth,height=gl.drawingBufferHeight
+   const program=gl.createProgram()
+   for(const [stage,body] of [
+     [gl.VERTEX_SHADER,'void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(2.*p-1.,0.,1.);}'],
+     [gl.FRAGMENT_SHADER,'uniform highp sampler2D z;out vec4 bytes;void main(){uint v=floatBitsToUint(texelFetch(z,ivec2(gl_FragCoord.xy),0).x);bytes=vec4(uvec4(v,v>>8,v>>16,v>>24)&255u)/255.;}']
+   ]){
+     const shader=gl.createShader(stage)
+     gl.shaderSource(shader,'#version 300 es\nprecision highp float;\nprecision highp int;\n'+body)
+     gl.compileShader(shader)
+     gl.attachShader(program,shader)
+     gl.deleteShader(shader)
+   }
+   gl.linkProgram(program)
+   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+   const readback=gl.createFramebuffer(),color=gl.createTexture()
+   gl.bindTexture(gl.TEXTURE_2D,color)
+   gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,width,height)
+   gl.bindTexture(gl.TEXTURE_2D,null)
+   const dims=new WeakMap([[color,[width,height]]]),intervals=new WeakMap()
+   const image=gl.texImage2D.bind(gl),attach=gl.framebufferTexture2D.bind(gl)
+   gl.texImage2D=(...args)=>{
+     image(...args)
+     if(args.length===9&&args[0]===gl.TEXTURE_2D&&args[1]===0){
+       dims.set(gl.getParameter(gl.TEXTURE_BINDING_2D),[args[3],args[4]])
+     }
+   }
+   gl.framebufferTexture2D=(...args)=>{
+     attach(...args)
+     if(args[1]===gl.COLOR_ATTACHMENT1&&args[3]){
+       const first=gl.getFramebufferAttachmentParameter(args[0],gl.COLOR_ATTACHMENT0,gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME)
+       if(first)intervals.set(first,args[3])
+     }
+   }
+   const draw=gl.drawArrays.bind(gl)
+   let inputs
+   gl.drawArrays=(...args)=>{
+     draw(...args)
+     if(args[0]!==gl.TRIANGLES||args[2]!==3||gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING))return
+     const active=gl.getParameter(gl.ACTIVE_TEXTURE)
+     inputs=[0,1,6,5,3].map(unit=>{
+       gl.activeTexture(gl.TEXTURE0+unit)
+       return gl.getParameter(gl.TEXTURE_BINDING_2D)
+     })
+     gl.activeTexture(active)
+   }
+   return ()=>{
+     if(!inputs)throw Error('Missing resolve inputs')
+     const [surface,mist,fines,chips,depth]=inputs
+     inputs=null
+     const old=gl.getParameter(gl.CURRENT_PROGRAM),active=gl.getParameter(gl.ACTIVE_TEXTURE)
+     const dither=gl.isEnabled(gl.DITHER)
+     gl.activeTexture(gl.TEXTURE0)
+     const texture=gl.getParameter(gl.TEXTURE_BINDING_2D)
+     if(gl.getParameter(gl.FRAMEBUFFER_BINDING)||gl.isEnabled(gl.BLEND)||gl.isEnabled(gl.DEPTH_TEST))
+       throw Error('Unexpected resolve state')
+     gl.bindFramebuffer(gl.FRAMEBUFFER,readback)
+     function target(map){
+       attach(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,map,0)
+       if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Unreadable attachment')
+     }
+     function pixels(map){
+       const [w,h]=dims.get(map)
+       target(map)
+       const rgba=new Uint8Array(4*w*h)
+       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+       return rgba
+     }
+     target(color)
+     gl.disable(gl.DITHER)
+     gl.useProgram(program)
+     gl.bindTexture(gl.TEXTURE_2D,depth)
+     draw(gl.TRIANGLES,0,3)
+     const layers=[surface,mist,intervals.get(mist),fines,chips,color].map(pixels)
+     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+     gl.useProgram(old)
+     if(dither)gl.enable(gl.DITHER)
+     gl.bindTexture(gl.TEXTURE_2D,texture)
+     gl.activeTexture(active)
+     if(gl.getError()||gl.isContextLost())throw Error('Layer readback failed')
+     return layers
+   }
+ }
+}

@@ -371,9 +371,9 @@ void main(){
  }
  vec3 rgb;
  float fracture=0.;
- if(part==1||part==2){
+ if(panePass&&(part==1||part==2)){
    rgb=glazing(r,grazing,stain,grit);
-   if(part==1){
+   if(panePass&&part==1){
      // Trace the eye through the 23 and 47 mm setbacks to the two
      // buried seals. Refraction compresses the apparent separation.
      vec3 along=vec3(.31,0.,.951);
@@ -458,7 +458,7 @@ void main(){
        rgb+=vec3(.32,.081,.017)*nearFace*(.85*occlusion+.31*rim)*(1.-mirror);
      }
    }
-   if(part==2){
+   if(panePass&&part==2){
      fracture=cracks(offset,radius,max(.28,footprint*.47));
      // Distance to the broken edge in the glass, measured on the pane.
      float distanceToLip=24.*texture(fractureMap,(uv-vec2(114.,290.))/vec2(128.,256.)).r;
@@ -589,7 +589,7 @@ void main(){
      rgb=vec3(.36,.237,.171)*(.62+.31*stain);
      rgb+=vec3(.46,.37,.31)*(.49*fracture+.31*stain+.32*pits);
    }
- }else if(part==4){
+ }else if(!panePass&&part==4){
    // Twin channels in the inner access cover and its recessed fasteners.
    float x=uv.x-209.;
    float groove=min(abs(x+4.),abs(x-1.));
@@ -605,7 +605,7 @@ void main(){
    // The backstop is in the shadow of the upper torn lip.
    rgb*=.94+.06*smoothstep(347.,418.,uv.y);
    rgb+=vec3(.009,.002,.001)*smoothstep(-9.,6.,x)*smoothstep(33.,80.,since);
- }else if(part==5){
+ }else if(panePass&&part==5){
    // Three exposed cross-sections, with dark interlayers and bright
    // crushed facets at the front edge of each lamination.
    float depth=.038-dot(world-anchor+vec3(1.28,0.,.94),vec3(.951,0.,-.31));
@@ -632,7 +632,7 @@ void main(){
    float glisten=(.44+.56*chip)*(.55+.45*facet);
    rgb+=vec3(.115,.081,.053)*glisten*settled;
    rgb+=vec3(.051,.039,.028)*(.58+.42*facet)*(1.-smoothstep(321.,369.,uv.y))*settled;
- }else if(part>=14){
+ }else if(!panePass&&part>=14){
    float direct=max(0.,dot(n,normalize(vec3(.83,-.54,-.18))));
    float glint=pow(max(0.,dot(r,normalize(vec3(.65,-.35,-.67)))),9.);
    float rough=.84+.24*stain+.19*grit;
@@ -672,7 +672,7 @@ void main(){
    }
  }else{
    vec3 base=vec3(.123,.128,.149);
-   if(part==0){
+   if(!panePass&&part==0){
      base=vec3(.39,.365,.34);
      if(recess>68.)base=vec3(.135,.156,.198);
    }
@@ -686,7 +686,7 @@ void main(){
    vec3 light=vec3(.38,.32,.32)+vec3(.73,.49,.31)*sun+vec3(.21,.25,.34)*sky;
    light+=vec3(.34,.113,.036)*(.41+.78*energy)*max(0.,n.x+.75*n.y);
    rgb=base*light+vec3(.82,.568,.36)*(.56*shine+.18*grazing);
-   if(part==0){
+   if(!panePass&&part==0){
      // Machined highlights and a recessed copper retaining strip.
      float x=uv.x;
      float y=uv.y;
@@ -891,7 +891,7 @@ void main(){
    }
    // The reveal and the back of the far slide are unpainted steel.
    // On the lower surface settled powder softens the contact shadow.
-   if(part==3){
+   if(!panePass&&part==3){
      float x=uv.x,y=uv.y;
      float depth=.038-dot(world-anchor+vec3(1.28,0.,.94),vec3(.951,0.,-.31));
      float head=y-202.-.636*(x-136.);
@@ -938,7 +938,7 @@ void main(){
  }
  // The rolled metal at the head and sill sits proud of the
  // shoulder. Crevices hold soot between the polished edges.
- if(part==0){
+ if(!panePass&&part==0){
    if(recess==0.)rgb*=.58;
    if(recess==4.||recess==92.)rgb*=.85;
    if(recess==24.){
@@ -962,11 +962,11 @@ void main(){
      rgb*=1.-.19*exp(-abs(foot-8.)*.31);
    }
  }
- if(part==3){
+ if(!panePass&&part==3){
    if(recess==56.||recess==0.||recess==42.)rgb*=.61;
    if(recess==2.||recess==4.)rgb+=vec3(.067,.043,.031)*(.44+.63*pits);
  }
- if(part==1){
+ if(panePass&&part==1){
    vec2 room=vec2((uv.x-184.)*.00385,(uv.y-411.)*.00243);
    float tube=abs(room.y+.264-.21*room.x+.046*v.y);
    float shade=1.-smoothstep(.097,.137,abs(room.x+.039*v.x));
@@ -991,7 +991,7 @@ void main(){
  if(part==4)rgb*=.84;
  // Look along the burnished rails. Their front faces fall into shadow
  // while the return on each socket picks up the low light.
- if(part==0){
+ if(!panePass&&part==0){
    if(recess==2.){
      // A slim burnished ridge separates the two blue rails.
      float groove=exp(-abs(uv.x-84.2)*1.21);
@@ -1055,7 +1055,7 @@ void main(){
    shelter+=.24*wedge*bottom;
    float ledge=smoothstep(.21,.83,-n.y);
    float load=0.;
-   if(part==1||part==2){
+   if(panePass&&(part==1||part==2)){
      float seat=1.-smoothstep(39.,46.,recess);
      load=seat*max(lip,max(shelter,edgeDust));
      // Impact clears the exposed sheet. A thin toe survives behind
@@ -1095,7 +1095,7 @@ void main(){
  }
  // Thin bright return from the inner edge of the laminate. The rough
  // outer bead sees a wider band of sky than the recessed glass.
- if((part==1||part==2)&&recess<45.){
+ if(panePass&&(part==1||part==2)&&recess<45.){
    float facing=dot(v,vec3(.951,0.,-.31));
    float roll=smoothstep(.623,.687,facing);
    float lift=smoothstep(225.,311.,uv.y)*(1.-smoothstep(339.,579.,uv.y));
@@ -1105,7 +1105,7 @@ void main(){
    float sky=(.68+.32*roll)*(1.-smoothstep(199.,553.,uv.y))+.17*lift;
    vec3 glint=vec3(1.,.634,.294)*(.49+.72*energy)*(.97+.076*stain+.067*grit);
    float stripe=land*.57+.23*lip;
-   if(part==1){
+   if(panePass&&part==1){
      rgb+=glint*sky*stripe*.41;
    }else{
      // The broken face scatters light back into the clamp. The inner
@@ -1122,13 +1122,13 @@ void main(){
  if(since>=0.&&part!=4&&part!=5)rgb=strikeHeat(rgb,n,r);
  // The ejecta briefly shade the outer glazing. The sky remains
  // visible in the fresh cuts even as the bronze face darkens.
- if(part==2){
+ if(panePass&&part==2){
    float cover=smoothstep(0.,3.,since)*(1.-smoothstep(9.,22.,since));
    rgb*=1.-.39*cover*(1.-.54*min(1.,fracture));
    float crown=1.-smoothstep(310.,393.,uv.y);
    rgb*=1.-.16*crown*(1.-.68*min(1.,fracture));
  }
- if(part==1){
+ if(panePass&&part==1){
    // Ash catches on the underside of the inner pressure bar. The warm
    // horizon is reflected between that shadow and the raised gasket.
    float shelf=1.-smoothstep(391.,522.,uv.y);
@@ -1140,7 +1140,7 @@ void main(){
    float edgeReturn=exp(-abs(uv.x-136.2)*.54);
    rgb+=vec3(.061,.026,.01)*shelf*edgeReturn*(.84+.35*glancing);
  }
- if(part==2){
+ if(panePass&&part==2){
    // Transmitted light is lost at the frosted shoulder. Keep the
    // high-frequency white fractures over the darker surviving sheet.
    float stainEdge=smoothstep(210.,236.,uv.x);
@@ -1151,7 +1151,7 @@ void main(){
    vec3 interior=cabin(world-anchor,v);
    float through=1.-smoothstep(116.,175.,frame);
    if(part==4)rgb=mix(rgb,interior,through);
-   if(part==1){
+   if(panePass&&part==1){
      float seated=smoothstep(16.,36.,frame);
      vec3 enamel=vec3(.126,.157,.153)+.31*rgb;
      vec3 clear=interior*vec3(.68,.72,.69)+.34*rgb+vec3(.044,.077,.073);
@@ -1171,11 +1171,11 @@ void main(){
      for(int j=0;j<10;j+=2){
        vec3 pad=handContact[base+j],joint=handContact[base+j+1];
        pressure=max(pressure,cover(point,pad,joint,.032));
-       if(part==1)mirror=max(mirror,reflectedPad(point,r,pad,joint,.017));
+       if(panePass&&part==1)mirror=max(mirror,reflectedPad(point,r,pad,joint,.017));
      }
      vec3 knuckles=.5*(handContact[base+3]+handContact[base+5]);
      pressure=max(pressure,.88*cover(point,palm,knuckles,.062));
-     if(part==1)mirror=max(mirror,reflectedPad(point,r,knuckles,palm,.048));
+     if(panePass&&part==1)mirror=max(mirror,reflectedPad(point,r,knuckles,palm,.048));
    }
    rgb*=1.-max(.96*pressure,.81*mirror)*(1.-smoothstep(64.,70.,frame));
  }
@@ -1323,9 +1323,27 @@ function fractureDistances(buffer){
  return pixels
 }
 
+// The pane, its intact and broken edges, and the ejected laminate
+// form one continuous section between two solid sections. Keep each
+// triangle in file order, including the packed corner indices.
+function hatchRuns(buffer){
+ const vertices=new Int16Array(buffer),runs=[]
+ for(let i=0;i<vertices.length;i+=12){
+   const part=vertices[i+3]
+   if(vertices[i+7]!==part||vertices[i+11]!==part)throw Error('Mixed materials on one hatch triangle')
+   const material=part===1||part===2||part===5||part===6?1:0
+   if(runs.at(-1)?.material!==material)runs.push({material,start:i/4,count:0})
+   runs.at(-1).count+=3
+ }
+ return runs
+}
+
 export async function createHatch(api,meshes){
  const {gl,program,bind}=api
- const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
+ // Both programs use the original vertex shader. Constant conditions
+ // remove the unused machining or glazing work at compile time.
+ const casings=[false,true].map(pane=>program(vertex,'const bool panePass='+pane+';\n'+fragment))
+ const debris=program(chipVertex,chipFragment)
  const habitatReady=createHabitat(api,meshes)
  const fittingsReady=loadFittings(api)
  const hatchReady=fetch(new URL('./hatch.bin?v=3',import.meta.url)).then(r=>{
@@ -1361,12 +1379,15 @@ export async function createHatch(api,meshes){
  gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0)
  gl.bindVertexArray(array)
  gl.bindBuffer(gl.ARRAY_BUFFER,previous)
- api.firstUse(casing,vao)
- let pads,casingAge,debrisAge,approach
+ const runs=hatchRuns(geometry.buffer)
+ for(const p of casings)api.firstUse(p,vao)
+ let uniforms,debrisAge
  api.afterLinks(()=>{
-   approach=gl.getUniformLocation(casing,'clast')
-   pads=gl.getUniformLocation(casing,'handContact[0]')
-   casingAge=gl.getUniformLocation(casing,'since')
+   uniforms=casings.map(p=>({
+     approach:gl.getUniformLocation(p,'clast'),
+     pads:gl.getUniformLocation(p,'handContact[0]'),
+     age:gl.getUniformLocation(p,'since')
+   }))
    debrisAge=gl.getUniformLocation(debris,'since')
  })
  // Each anchor is the midpoint of the corresponding skinned link.
@@ -1383,17 +1404,20 @@ export async function createHatch(api,meshes){
        contacts.set(operator.point(s.frame,contactKeys[i]),3*i)
    }
    fittings(s,contacts)
-   bind(casing,s)
-   gl.uniform1f(casingAge,age)
    const flight=age+181
-   if(flight>=168&&flight<181){
-     gl.uniform4f(approach,...flightPoint([0,0,0],flight),clastRadius)
-   }
-   if(s.frame<70&&operator)gl.uniform3fv(pads,contacts)
    const previousMap=gl.getParameter(gl.TEXTURE_BINDING_2D)
    gl.bindTexture(gl.TEXTURE_2D,fractureMap)
    gl.bindVertexArray(vao)
-   drawMesh()
+   for(const {material,start,count} of runs){
+     const u=uniforms[material]
+     bind(casings[material],s)
+     gl.uniform1f(u.age,age)
+     if(flight>=168&&flight<181)gl.uniform4f(u.approach,...flightPoint([0,0,0],flight),clastRadius)
+     if(s.frame<70&&operator)gl.uniform3fv(u.pads,contacts)
+     drawMesh(start,count)
+   }
+   // The two drift grids use the solid shader. Its uniforms are still current.
+   if(runs.at(-1).material!==0)gl.useProgram(casings[0])
    gl.bindVertexArray(drifts)
    gl.drawArrays(gl.TRIANGLES,0,points.length/4)
    gl.bindTexture(gl.TEXTURE_2D,previousMap)

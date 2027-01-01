@@ -13,7 +13,8 @@ try{
    page.on('console',m=>{if(/INVALID_|Shader Error/.test(m.text()))errors.push(m.text().slice(0,150))})
    page.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
    await page.addInitScript(mode=>{
-     const trace=window.trace={warm:0,lost:0,restored:0,uploads:0,denied:0}
+     const trace=window.trace={warm:0,layouts:[],lost:0,restored:0,uploads:0,denied:0}
+     const warmed=new WeakSet()
      const Native=Worker
      window.Worker=class extends Native{
        constructor(url,opts){
@@ -36,6 +37,13 @@ try{
           this.getParameter(this.VIEWPORT).join(',')!=='1,1,1,1')return
        trace.warm++
        if(!this.getParameter(this.DRAW_FRAMEBUFFER_BINDING))throw Error('Visible warmup')
+       const program=this.getParameter(this.CURRENT_PROGRAM)
+       if(!program||warmed.has(program))throw Error('Invalid or repeated warmup')
+       warmed.add(program)
+       const pane=this.getAttachedShaders(program).map(s=>this.getShaderSource(s))
+         .join('\n').match(/const bool panePass=(true|false);/)
+       const volume=this.getParameter(this.DRAW_BUFFER1)===this.COLOR_ATTACHMENT1
+       trace.layouts.push(volume?'air':pane?pane[1]==='true'?'pane':'casing':'fittings')
        if(trace.warm!==1)return
        if(mode==='switch')location.hash='flux'
        if(mode==='lose'){
@@ -61,7 +69,11 @@ try{
    console.log(mode,trace)
    assert.equal(trace.denied,mode==='worker'?1:0)
    assert.equal(trace.lost,mode==='lose'?1:0)
-   assert.equal(trace.warm,mode==='lose'?4:3)
+   // Context loss interrupts the first warmup. The rebuilt stage must
+   // prepare the full set again, even when the mesh worker is blocked.
+   assert.equal(trace.restored,trace.lost)
+   assert.equal(trace.warm,4+trace.lost)
+   assert.deepEqual(trace.layouts.slice(trace.lost).sort(),['air','casing','fittings','pane'])
    assert.equal(trace.uploads,mode==='lose'?2:1)
    assert.deepEqual(errors,[])
    await page.close()

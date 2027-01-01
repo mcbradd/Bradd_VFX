@@ -23,6 +23,13 @@ const {hints,loaded}=await p.evaluate(()=>({
    .filter(url=>![...document.querySelectorAll('script[src]:not([type=module])')].some(s=>s.src===url))
   .filter(url=>(url.includes('.js?')||/\/realtime\/vendor\/(?:compact\/)?three\.(?:module|core)\.js$/.test(url))&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
 }))
+// The breakdown launcher is a separate module. Validate its exact URL
+// and request count before comparing the selected scene with its hints.
+const launcher=new URL('breakdown/launch.js',base)
+const script=await p.locator('script[type=module][src*="breakdown/launch.js"]').evaluate(s=>s.src)
+assert.equal(script.split('?')[0],launcher.href)
+assert.deepEqual(loaded.filter(url=>url.split('?')[0]===launcher.href),[script])
+loaded.splice(loaded.indexOf(script),1)
 if(name==='ashfall'){
  // The laboratory worker has its own module cache. It shares the
  // fabrication module with the main thread and imports its indexer.
@@ -35,7 +42,7 @@ if(name==='ashfall'){
    const url=new URL(target,new URL('ashfall/',base)).href
    const i=loaded.indexOf(url)
    assert.ok(i>=0,'Missing mesh worker module '+module)
-   if(module==='ground'||module==='turbulence')
+   if(module==='ground'||module==='turbulence'||module==='habitat')
      assert(hints.includes(url),'Worker and gallery must use the same '+module+' source')
    loaded.splice(i,1)
  }

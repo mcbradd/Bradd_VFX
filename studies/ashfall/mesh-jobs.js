@@ -20,7 +20,7 @@ export function beginMeshes(gl,field){
    })
  }
  try{
-   worker=new Worker(new URL('./mesh-worker.js?v=27010161',import.meta.url),{type:'module'})
+   worker=new Worker(new URL('./mesh-worker.js?v=27010211',import.meta.url),{type:'module'})
    gl.canvas.addEventListener('webglcontextlost',stop)
    timer=setTimeout(stop,5000)
    worker.onmessage=({data})=>{
@@ -43,13 +43,13 @@ export function beginMeshes(gl,field){
      const vertices=original()
      const count=vertices.byteLength/(stride*4)
      gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW)
-     return ()=>gl.drawArrays(gl.TRIANGLES,0,count)
+     return (offset=0,size=count)=>gl.drawArrays(gl.TRIANGLES,offset,size)
    }
    const count=mesh.elements.length
    gl.bufferData(gl.ARRAY_BUFFER,mesh.records,gl.STATIC_DRAW)
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.elements,gl.STATIC_DRAW)
-   return ()=>gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0)
+   return (offset=0,size=count)=>gl.drawElements(gl.TRIANGLES,size,gl.UNSIGNED_SHORT,2*offset)
  }
  return {habitat,ground,request,upload,stop}
 }

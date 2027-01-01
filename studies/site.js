@@ -122,6 +122,7 @@ function createPacer(){
 }
 const pacer=createPacer(), safeAreas=new Map()
 let profile='', areaLimit=1, slowWindows=0
+let smoothAshCamera=true
 let orbitPressure=0,orbitTimeouts=0
 function resetTiming(){
   orbitPressure=orbitTimeouts=0
@@ -220,14 +221,21 @@ function paint(){
 const undertowFrame=()=>Math.floor(time*fps+1e-5)
 function drawStage(){
   if(loadingScene)return
-  // No redraw of an unchanged Ashfall or directed Undertow exposure. Keep transport
-  // polling at display cadence and invalidate for all inspection controls.
+  // Follow the continuous dolly without retiming the simulation, taps,
+  // soundtrack or frame counter. Seeking to a tick still lands exactly
+  // on the authored camera. Hold the last frame up to the loop seam.
+  let cameraFrame
+  if(index===0){
+    const launch=!cinema&&tap&&tap.time<=time
+    const cursor=launch?111+(time-tap.time)*fps:time*fps
+    const whole=Math.floor(cursor+1e-6)
+    const phase=smoothAshCamera?Math.max(0,cursor-whole):0
+    const frame=cinema?Math.min(360,whole):whole%361
+    cameraFrame=Math.min(360,frame+phase)
+  }
   if((index===0||index===1&&cinema)&&playing){
-    // Free Ashfall also samples integer exposures. A tap starts at frame
-    // 111 and keeps its own impact age, even across a camera change.
-    const manual=!cinema&&tap&&tap.time<=time
-    const tick=manual?Math.floor((time-tap.time)*fps+1e-6):-1
-    const exposure=index===1?undertowFrame()%360:manual?111+tick:Math.floor(time*fps+1e-6)
+    const tick=!cinema&&tap&&tap.time<=time?Math.floor((time-tap.time)*fps+1e-6):-1
+    const exposure=index===1?undertowFrame()%360:cameraFrame
     const stamp=[index,cinema,exposure,tick,tap?.scour?tap.tick:-1,pass,intensity.value,yaw,pitch,
       amount.value,steering.value,comparison.value,canvas.width,canvas.height].join('/')
     if(lastExposure===stamp&&studio.classList.contains('ready'))return
@@ -236,7 +244,7 @@ function drawStage(){
   stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
     inspect:index===7&&inspecting(),
-    streamPoses:playing&&(cinema||orbitPressure>=3),quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
+    cameraFrame,streamPoses:playing&&(cinema||orbitPressure>=3),quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
   })
   if(!studio.classList.contains('ready')){
     studio.classList.add('ready')
@@ -293,8 +301,14 @@ function loop(now){
     redlineMs+=Math.min(elapsed,100)
     if(redlineMs>=15000)upgradeDue=true
   }
-  const windowStats=elapsed>0&&!fixedAshCamera()&&pacer.sample(elapsed)
-  if(windowStats){
+  const windowStats=elapsed>0&&pacer.sample(elapsed)
+  // Spend spare display slots on the dolly only while there is headroom.
+  // Under pressure, restore the original tick schedule before considering
+  // a smaller buffer. On handheld shots the buffer must never change.
+  if(windowStats?.slow&&index===0&&smoothAshCamera){
+    smoothAshCamera=false
+    slowWindows=0
+  }else if(windowStats&&!fixedAshCamera()){
     if(index===3&&windowStats.upgrade)upgradeDue=true
     const floor=yaw||pitch?Math.max(.32,areaLimit*.56):.32
     // A transient stall during the take can trigger several backing
@@ -477,6 +491,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   ready=false
   resetControls()
   profile=''
+  smoothAshCamera=true
   budget=index===0&&galleryEntry.handheld?380000:matchMedia('(pointer:coarse)').matches?1370000:2620000
   resetTiming()
   studio.classList.remove('ready')
@@ -527,7 +542,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=27010207')
+    const {createStage,warmDriver}=await import('./stage.js?v=27010211')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

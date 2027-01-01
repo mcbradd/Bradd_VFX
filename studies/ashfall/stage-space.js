@@ -84,14 +84,17 @@ function lens(frame){
   return camera[i].map((x,k)=>(a*x+b*camera[i+1][k]+c*camera[i+2][k]+d*camera[i+3][k])/6000)
 }
 export function stageSpace(s){
+  // The camera is an independent spline. Keep foot contacts and the
+  // skinned pose on the authored tick, even between lens samples.
+  const cameraFrame=s.cameraFrame??s.frame
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
-  let [x0,y0,z0,pan,elevation]=lens(s.frame)
+  let [x0,y0,z0,pan,elevation]=lens(cameraFrame)
   // Ease down to the struck sleeve. Carry the last part of the dolly
   // through the palm turn, then widen as he gives in to the weight.
   // Both ends of each move join with zero speed and acceleration.
   function ease(start,end){
-    const u=Math.max(0,Math.min(1,(s.frame-start)/(end-start)))
+    const u=Math.max(0,Math.min(1,(cameraFrame-start)/(end-start)))
     return u**3*(10+u*(-15+6*u))
   }
   const push=.925*ease(207,254)+.09*ease(230,284)
@@ -103,7 +106,7 @@ export function stageSpace(s){
   elevation+=.051*close
   // Bring the torn glazing back to eye level as the camera settles.
   // The tilt control keeps the same orbit target for inspecting the floor.
-  const settle=smooth(169,233,s.frame)
+  const settle=smooth(169,233,cameraFrame)
   s.anchor=[x0+.006*settle,y0-.116*settle-.215*ease(287,339),z0]
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
