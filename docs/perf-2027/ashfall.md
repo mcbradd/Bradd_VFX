@@ -3,31 +3,31 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 2d3fc65](https://github.com/mcbradd/Bradd_VFX/commit/2d3fc65bba0ae343e4ac595e01bef32c94ae7193) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 310e6df](https://github.com/mcbradd/Bradd_VFX/commit/310e6df1e30b8de47e15c2377261c933038565ea) · [Build 9d61301](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec) · [Method and limitations](README.md#test-setup)
 
 ### Directed camera
 
-0 of 5 profiles showed the scene in under 500 ms. 0 of 5 submitted at least 24 frames in every measured second.
+0 of 5 profiles showed the scene in under 500 ms. 4 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 4,786 → 4,328 | 23.00 → 22.33 | 23.50 | 14 | 13,958 |
-| Tablet | 4,510 → 5,117 | 23.00 → 22.50 | 23.50 | 15 | 5,169 |
-| Laptop | 4,138 → 4,491 | 23.00 → 22.33 | 23.50 | 14 | 2,913 |
-| Desktop | 3,770 → 4,392 | 23.00 → 22.00 | 23.40 | 12 | 1,833 |
-| Workstation | 3,910 → 3,746 | 23.17 → 22.33 | 23.50 | 13 | 403 |
+| Mobile | 4,786 → 6,334 | 23.00 → 23.83 | 23.80 | 21 | 32,690 |
+| Tablet | 4,510 → 6,580 | 23.00 → 24.00 | 24.00 | 24 | 10,276 |
+| Laptop | 4,138 → 5,236 | 23.00 → 24.00 | 24.00 | 24 | 1,040 |
+| Desktop | 3,770 → 5,355 | 23.00 → 24.00 | 24.00 | 24 | 329 |
+| Workstation | 3,910 → 5,370 | 23.17 → 24.00 | 24.00 | 24 | 213 |
 
 ### Free camera
 
-0 of 5 profiles showed the scene in under 500 ms. 2 of 5 submitted at least 24 frames in every measured second.
+0 of 5 profiles showed the scene in under 500 ms. 1 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 4,897 → 4,817 | 54.17 → 24.00 | 23.95 | 23 | 23,736 |
-| Tablet | 4,470 → 5,709 | 54.17 → 24.00 | 24.00 | 24 | 14,654 |
-| Laptop | 4,198 → 5,478 | 54.00 → 24.00 | 24.00 | 24 | 294 |
-| Desktop | 3,804 → 4,549 | 53.17 → 24.00 | 24.05 | 23 | 203 |
-| Workstation | 3,606 → 4,572 | 53.00 → 24.00 | 24.00 | 23 | 80 |
+| Mobile | 4,897 → 5,962 | 54.17 → 24.00 | 24.00 | 23 | 39,932 |
+| Tablet | 4,470 → 9,003 | 54.17 → 24.00 | 23.90 | 22 | 13,878 |
+| Laptop | 4,198 → 8,412 | 54.00 → 24.00 | 24.00 | 23 | 1,028 |
+| Desktop | 3,804 → 7,178 | 53.17 → 24.00 | 23.95 | 23 | 198 |
+| Workstation | 3,606 → 5,385 | 53.00 → 24.00 | 24.00 | 24 | 80 |
 
 Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
 <!-- /release-data -->
@@ -100,6 +100,45 @@ The [terrain contacts](../ashfall-contact.md) and the later lighting pass change
 
 On the b2a426a reference served locally, a Desktop launch had a 614 ms gap between animation callbacks at 3.49 seconds. A muted run had a 593 ms gap, and the Mobile profile had a 616 ms gap as the clock advanced. Muting alone did not clear the interruption.
 
-In separate diagnostic runs, forcing a synchronous readback around changes of program stalled for about 435 ms near the hatch casing, 83 ms near the habitat and 105 ms near the fittings. These waits can include queued work. They cannot assign the cost to a single shader. The parallel program completion test had already passed. Timing the full loop without any readbacks remains necessary.
+**Correction to the trace.** The earlier serial probe took a synchronous readback after the first draw of each new program and assigned the wait to its predecessor. The earlier 435 ms attribution to the casing was wrong. A follow-up on the local 00e79f1 renderer synchronized before and after each draw with a readable target. The largest observed waits were 496 ms at the dual-output atmosphere pass, 108 ms at the casing and 89 ms at the fittings. Depth-only passes had no color readback. These are serialized diagnostic waits and include driver work. They do not measure shader execution in isolation. The three earlier weathering rewrites were discarded.
 
-Three weathering variants computed the same lattice in loops over planes, rows or corners. In individual cold Desktop trials the wait around the casing stayed between 429 and 443 ms. The final fence arrived at 5.13, 5.08 and 5.66 seconds, against 4.40 seconds for the control. None shipped. Next, separate backend pipeline creation from geometry and texture transfers using a GPU trace. Reject a change that shifts the interruption into scene startup. Compare all 361 exposures, contact, audio sync and the free camera before publication.
+### Implementation
+
+1. Submit the casing and atmosphere links early. Start the volume requests before checking contact framebuffers. Keep their original completeness checks at the link barrier.
+2. As each of the three programs becomes available, submit one triangle with the real vertex layout to a one-texel framebuffer. Use two color outputs for the atmosphere. The viewport misses the target. The draw cannot contribute a frame, advance time or change the scene. Restore GL state and delete scratch resources immediately. Yield on a fence before the next synchronous query. An unresponsive fence has a 1.5 s deadline. Without parallel shader compilation skip preparation entirely.
+3. Generate the meteor turbulence field in the existing mesh worker. Dispatch the column link immediately. In the original Mobile trace 1,454 ms elapsed between the meteor and column links, including CPU work. With the worker, the same gap in a new Mobile trace was 22 ms. That is an interval between two link calls. It excludes the worker's concurrent work. Reuse each lattice cell's eight corners and directly sample the last octave. Keep the original random stream, interpolation order and float32 rounding. Transfer the result, or run the identical generator locally if the worker is missing, fails or returns the wrong shape.
+
+The complete 64³ RGBA8 texture matched the previous generator in all six alternating Node pairs. Both produced 1,048,576 bytes with SHA-256 `bfc998ef424015c23984ffcafec88c25e14c993b0d41729d977d83b8acbc1731`. One run gave medians of 525 and 148 ms for generation alone. A separate earlier run gave 288 and 100 ms. CPU load varied. These figures exclude worker dispatch, rendering and downloads.
+
+### Alternating cold launches
+
+Each entry is a median in four pairs of fresh Chrome processes, alternating launch order, on local compressed HTTP with the matrix CPU and viewport settings. The control used the [3341a46 scene](https://github.com/mcbradd/Bradd_VFX/commit/3341a4639a71890341cbaa4e8b5ca35a45ed34b1). Both versions used the same portfolio navigation. The 24th submission is included to reveal a delay moved ahead of playback. The longest interval includes the first draw through the end of the three-second probe. Blocking sums time beyond 50 ms per long task before the first visible draw. It differs from the Lighthouse metric. Opening count uses the first one-second window beginning 250 ms after that draw.
+
+| Profile | First draw, ms | 24th submission, ms | Longest gap, ms | Blocking, ms | Opening count |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 10,848 → 9,166.5 | 13,123 → 10,152 | 1,280 → 91 | 3,624.5 → 1,541.5 | 0.5 → 24 |
+| Desktop | 7,934 → 8,710 | 10,043 → 9,792 | 1,204 → 162 | 1,208 → 1,422 | 2 → 24 |
+
+On Mobile the first and 24th draws both arrived earlier in three of four pairs. The longest interval shrank in all four. The candidate minima in frames per second were 24, 24, 23, 24.
+
+On Desktop the first and 24th draws both arrived earlier in two of four pairs. The longest interval shrank in all four. The candidate minima in frames per second were 24, 24, 24, 24.
+
+Desktop’s median first draw took 776 ms longer in these local pairs. The median time to 24 submissions fell 251 ms. Neither camera opened faster in the median live retest. The clearest improvement was the elimination of the long interruption in the opening second of the directed take. These short trials diagnose the opening on a shared host. Use the public table above for the full 20-second samples. Neither set certifies a phone GPU or physical display cadence.
+
+### Verification
+
+Compared with the previous renderer, 451 fine positions matched at 1920 × 1080, including all 361 directed exposures, the loop seam and the extra orbit, tap, pass and wind tests. The portrait coarse profile and the odd-sized run with parallel compilation disabled each matched at another 89 positions. The checks compare every composite and each applicable plume checkpoint. The stock renderer also matched its repeat. The test checks for unexpected visible startup draws, framebuffer layouts and GL errors. Reading back these images is separate from the timing runs.
+
+The handheld probe saw all 361 exposures. Touch stirring and settling, early seek, rotation, preview failure, reduced motion, terrain and suit contacts, camera clearance, the suit inspector, audio comparison and transport passed. The lifecycle probe lost and restored the context during startup, selected Flux during preparation and returned to Ashfall, and blocked the mesh worker. All three paths produced a usable scene.
+
+Run the following from the candidate checkout with a separate checkout of 3341a46 at `../before`. Supply a served Pages root for the recovery probe.
+
+```powershell
+node tools/performance/ashfall-turbulence.mjs
+node tools/performance/ashfall-plumes.mjs ../before . --short --cycle --reverse
+node tools/performance/ashfall-plumes.mjs ../before . --short --coarse --portrait
+node tools/performance/ashfall-plumes.mjs ../before . --short --serial --odd
+node tools/performance/ashfall-recovery.mjs $site
+```
+
+If recovery changes or any comparison diverges on a second GPU, disable the three first-use registrations independently of the meteor worker. The generator and worker are reversible together with their import versions. Repack the gallery and rerun the same comparisons after either change.

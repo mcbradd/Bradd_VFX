@@ -3,17 +3,17 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 9d61301](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec) · [Method and limitations](README.md#test-setup)
 
 0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 1,407 → 817 | 55.17 → 56.67 | 56.40 | 55 | 1,711 |
-| Tablet | 1,308 → 706 | 54.67 → 56.33 | 56.45 | 56 | 918 |
-| Laptop | 1,257 → 655 | 54.83 → 56.50 | 56.45 | 56 | 293 |
-| Desktop | 1,107 → 748 | 55.00 → 56.67 | 56.55 | 56 | 234 |
-| Workstation | 1,188 → 832 | 54.83 → 56.50 | 56.30 | 56 | 270 |
+| Mobile | 1,407 → 1,097 | 55.17 → 55.50 | 55.85 | 55 | 1,673 |
+| Tablet | 1,308 → 946 | 54.67 → 56.33 | 56.30 | 55 | 1,000 |
+| Laptop | 1,257 → 1,006 | 54.83 → 55.83 | 56.05 | 55 | 414 |
+| Desktop | 1,107 → 793 | 55.00 → 56.17 | 56.15 | 55 | 437 |
+| Workstation | 1,188 → 1,004 | 54.83 → 55.33 | 55.70 | 55 | 75 |
 
 Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
 <!-- /release-data -->
@@ -45,3 +45,22 @@ Run the local numeric checks and repeat the live profile matrix with a fresh bro
 Implemented lazy glow allocation and the conditional shadow loop. A mocked WebGL call trace verifies both formats, isolated views, odd and small sizes, split endpoints and switching back to the full resolve. The contact test covers 4,001 coverage values and four radial weights.
 
 The loader and further profiling experiments remain proposals. `node --check studies/flux.js` and `node --test tools/performance/flux-monolith.test.mjs` passed. See the [portfolio test results](README.md) for browser coverage.
+
+## Color format query
+
+An early request for EXT_color_buffer_float waited 402–415 ms in two Desktop startup traces. All three shader sources are independent of the chosen texture format. The renderer now submits and finishes those links before enabling the extension and allocating the first texture. Float and byte formats, filtering, shading, resolution and pass selection are unchanged.
+
+The following medians use four alternating pairs per profile on compressed localhost with fresh Chrome processes, the same matrix CPU and viewport settings and a shared GPU. Blocking sums time beyond 50 ms in each long task up to the first visible scene draw. The last column counts submissions in the first one-second window beginning 250 ms after that draw.
+
+| Profile | First draw, ms | Blocking, ms | Opening count |
+| --- | ---: | ---: | ---: |
+| Mobile | 956 → 866 | 370.5 → 272 | 56 → 55 |
+| Desktop | 771 → 790.5 | 457 → 124.5 | 55 → 56 |
+
+The new order reduced pre-draw blocking in all eight pairs. First-frame results were mixed, with a slower median on Desktop. Retain this for input responsiveness and track the public first draw independently. Reject an extra context or driver worker on this route. Those trials delayed startup. The format test now verifies that the query follows program completion, checks both supported formats and exercises resize and pass changes. Seven matched-pose renders were identical. Revert the query order independently if subsequent hardware measurements show a persistent latency penalty.
+
+### Matched query order
+
+The live release recorded slower first draws than the prior release on all five profiles, while the median Lighthouse blocking time fell from 309 to 141 ms. To isolate the query change, serve the same 9d61301 gallery on two loopback ports with identical compression. Move only the float query back to the start of createFlux on the control port. Alternate the order of four pairs per profile for 40 fresh Chrome processes.
+
+The delayed query had lower pre-draw blocking in 16 of 20 pairs and an earlier first draw in 11. The median paired difference in blocking was -321.0 ms. For first draw it was -17.5 ms. Negative values favor the delayed query. Use this change to reduce blocking. The 500 ms launch target remains open.

@@ -3,19 +3,19 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 9d61301](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec) · [Method and limitations](README.md#test-setup)
 
 ### Directed camera
 
-0 of 5 profiles showed the scene in under 500 ms. 4 of 5 submitted at least 24 frames in every measured second.
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 2,041 → 1,337 | 54.33 → 55.33 | 55.95 | 55 | 1,747 |
-| Tablet | 1,904 → 1,073 | 55.00 → 54.17 | 41.05 | 7 | 815 |
-| Laptop | 1,789 → 1,155 | 55.33 → 55.00 | 54.95 | 54 | 637 |
-| Desktop | 1,421 → 1,542 | 55.17 → 55.00 | 55.00 | 54 | 329 |
-| Workstation | 1,405 → 1,450 | 55.33 → 55.17 | 53.80 | 48 | 164 |
+| Mobile | 2,041 → 1,910 | 54.33 → 55.33 | 55.25 | 55 | 2,349 |
+| Tablet | 1,904 → 1,546 | 55.00 → 55.33 | 55.30 | 55 | 776 |
+| Laptop | 1,789 → 1,240 | 55.33 → 55.67 | 55.90 | 55 | 539 |
+| Desktop | 1,421 → 1,167 | 55.17 → 56.00 | 55.65 | 55 | 356 |
+| Workstation | 1,405 → 1,264 | 55.33 → 55.17 | 55.40 | 55 | 229 |
 
 ### Free camera
 
@@ -23,11 +23,11 @@
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 2,294 → 1,436 | 55.50 → 55.33 | 55.35 | 55 | 1,861 |
-| Tablet | 1,918 → 1,555 | 55.00 → 55.83 | 55.85 | 55 | 952 |
-| Laptop | 1,620 → 1,366 | 54.83 → 56.00 | 56.05 | 55 | 596 |
-| Desktop | 1,381 → 1,076 | 55.00 → 56.00 | 55.75 | 55 | 181 |
-| Workstation | 1,402 → 1,331 | 55.33 → 55.83 | 55.75 | 55 | 238 |
+| Mobile | 2,294 → 1,566 | 55.50 → 55.67 | 55.75 | 55 | 2,602 |
+| Tablet | 1,918 → 1,575 | 55.00 → 55.67 | 55.60 | 53 | 1,437 |
+| Laptop | 1,620 → 1,999 | 54.83 → 56.00 | 56.30 | 56 | 761 |
+| Desktop | 1,381 → 1,117 | 55.00 → 56.67 | 56.75 | 56 | 192 |
+| Workstation | 1,402 → 1,218 | 55.33 → 56.83 | 56.50 | 55 | 81 |
 
 Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
 <!-- /release-data -->
@@ -64,3 +64,11 @@ Require identical mesh bytes and matched pixels on the same backend. Inspect eng
 ## Implementation and local checks
 
 Implemented steps 1 and 2. Six calls to the same isolated builder took 27.4, 18.8, 12.0, 10.7, 9.8 and 9.5 ms. Median fell from 141.7 to 11.4 ms in this small Node sample. This excludes browser compilation, upload and presentation. Run `node tools/performance/orrery-mesh.mjs` to check both baseline SHA-256 hashes, every expanded wire corner, cache reuse and simulated context loss. The test and syntax checks passed. Steps 3 and 4 remain proposals. See the [portfolio test results](README.md) for browser coverage.
+
+## Stained glass revision
+
+The previous mesh measurements apply to the earlier artwork. The concurrent [9d61301 rebuild](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec) changed the instrument, window lighting and solar transit. It also implements the compile overlap in step 3. It starts the batch, prepares geometry and stained glass and allocates the depth map before awaiting the links. The room and light-space visibility are reused across subframes of one exposure. The moving mechanism, plasma and particles are still sampled at their own shutter positions. The shadow map is 768 pixels per side on mobile and 1,536 elsewhere. Small, unreduced desktop views use a 2 × 2 spatial resolve to preserve fine inlay.
+
+The revised geometry has 202,682 vertices and 209,912 triangles. Recheck buffer hashes, all wire corners, unit normals, part IDs, finish IDs and context recreation with `node tools/performance/orrery-mesh.mjs`. Use `python tools/check-orrery.py $site` on the deployed build for the homepage preview, both input layouts, transit, comparison passes, seeking and playback. Both cameras appear in the table above. The measurements include the art changes and cannot isolate the effect of the compile overlap.
+
+For the next experiment, capture the wall time in the float-format extension query separately from glass creation, mesh generation, upload and program readiness. The three post shaders depend on the chosen encoding. Issue the format-independent room, shadow and instrument links first. Test both texture formats against this revision at fixed shutter positions, including split edges, the transit and the 590,000-pixel sampling threshold. Reject any change that loses the colored shadow, shifts the transit or softens the engraved rings. Keep the paired timing test separate from readbacks.

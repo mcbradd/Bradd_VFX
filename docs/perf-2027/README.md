@@ -10,22 +10,22 @@ The 23 plans cover 27 routes. Redline, Ashfall, Undertow and Orrery have directe
 
 The table combines samples taken while other changes were being published. Each route ran on five profiles. We checked the Pages build around each batch and repeated the route if its code could have changed. Last Orders finished at 18:27:56 UTC on 9ac9bee. The next deployment at 18:28:41 changed tests only. The effect galleries, controls and navigation changed during measurement. Some results predate those changes. Other applications and browser jobs shared the host, so changing machine load is another source of variation.
 
-The measurements cover 55 cases on [2d3fc65](https://github.com/mcbradd/Bradd_VFX/commit/2d3fc65bba0ae343e4ac595e01bef32c94ae7193), 10 cases on [7bd132c](https://github.com/mcbradd/Bradd_VFX/commit/7bd132cc810eea821f97796d01dde42566d3a0f3), 5 cases on [9ac9bee](https://github.com/mcbradd/Bradd_VFX/commit/9ac9bee28dad440b097bfb4b69621c36af3c5c18), 20 cases on [224e220](https://github.com/mcbradd/Bradd_VFX/commit/224e220f19040ccb1f331bf8d63c3a766079c86f), 40 cases on [6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b), 5 cases on [c8f0422](https://github.com/mcbradd/Bradd_VFX/commit/c8f0422a85e918ca9d9d0f95e8b868aa01ac816a).
+The measurements cover 20 cases on [9d61301](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec), 20 cases on [224e220](https://github.com/mcbradd/Bradd_VFX/commit/224e220f19040ccb1f331bf8d63c3a766079c86f), 45 cases on [2d3fc65](https://github.com/mcbradd/Bradd_VFX/commit/2d3fc65bba0ae343e4ac595e01bef32c94ae7193), 5 cases on [310e6df](https://github.com/mcbradd/Bradd_VFX/commit/310e6df1e30b8de47e15c2377261c933038565ea), 25 cases on [6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b), 5 cases on [c8f0422](https://github.com/mcbradd/Bradd_VFX/commit/c8f0422a85e918ca9d9d0f95e8b868aa01ac816a), 10 cases on [7bd132c](https://github.com/mcbradd/Bradd_VFX/commit/7bd132cc810eea821f97796d01dde42566d3a0f3), 5 cases on [9ac9bee](https://github.com/mcbradd/Bradd_VFX/commit/9ac9bee28dad440b097bfb4b69621c36af3c5c18). The newest samples replace both cameras in Ashfall and Orrery, plus Flux. The other 110 pairs retain their recorded versions.
 
 Each entry pairs a Lighthouse 13.9.1 navigation with a separate cold playback run on the same published revision. The CSV lists both timestamps and the requested entry modules. A simulated Lighthouse paint can be a poster. The table uses visible canvas draws on the host network. It cannot certify physical device performance or display scanout.
 
 | Profile | Median first draw, baseline → release | Under 500 ms | Mean ≥24 fps | Every second ≥24 | Both targets |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 3,295 → 2,225 ms | 0/27 | 24/27 | 21/27 | 0/27 |
-| Tablet | 2,645 → 2,057 ms | 0/27 | 26/27 | 24/27 | 0/27 |
-| Laptop | 2,251 → 1,929 ms | 0/27 | 25/27 | 25/27 | 0/27 |
-| Desktop | 1,831 → 1,561 ms | 0/27 | 26/27 | 25/27 | 0/27 |
-| Workstation | 1,874 → 1,435 ms | 1/27 | 26/27 | 25/27 | 1/27 |
-| **All** | **2,407 → 1,783 ms** | **1/135** | **127/135** | **120/135** | **1/135** |
+| Mobile | 3,295 → 2,225 ms | 0/27 | 25/27 | 21/27 | 0/27 |
+| Tablet | 2,645 → 2,057 ms | 0/27 | 26/27 | 25/27 | 0/27 |
+| Laptop | 2,251 → 1,938 ms | 0/27 | 26/27 | 25/27 | 0/27 |
+| Desktop | 1,831 → 1,561 ms | 0/27 | 26/27 | 26/27 | 0/27 |
+| Workstation | 1,874 → 1,418 ms | 1/27 | 27/27 | 27/27 | 1/27 |
+| **All** | **2,407 → 1,794 ms** | **1/135** | **130/135** | **124/135** | **1/135** |
 
-Median time to the first scene draw fell 25.9%. First draw improved in 95 cases. On equal six-second windows, the number averaging at least 24 fps went from 117 to 127. The count reaching 24 in every one of those seconds went from 111 to 123. The highest 20-second average was 56.80 fps. None averaged 60. Some scenes use 24 Hz source timing. Refresh, background load, adaptive resolution and changes to the shots can affect comparisons.
+Median time to the first scene draw fell 25.5%. First draw improved in 93 cases. On equal six-second windows, the number averaging at least 24 fps went from 117 to 131. The count reaching 24 in every one of those seconds went from 111 to 128. The highest 20-second average was 56.80 fps. None averaged 60. Some scenes use 24 Hz source timing. Refresh, background load, adaptive resolution and changes to the shots can affect comparisons.
 
-The median Lighthouse score went from 74 to 78. Median total blocking time went from 954 to 666 ms and decreased in 106 cases. Largest contentful paint went from a median 628 to 596 ms. Of the 59 cases below 500 ms for this paint, none used the Mobile or Tablet profile.
+The median Lighthouse score went from 74 to 77. Median total blocking time went from 954 to 737 ms and decreased in 96 cases. Largest contentful paint went from a median 628 to 592 ms. None of the 59 cases below 500 ms for this paint used the Mobile or Tablet profile.
 
 The earlier [b6de036 report](https://github.com/mcbradd/Bradd_VFX/blob/b2a426a7087fa7b692ab183404fa4130558c0810/docs/perf-2027/README.md) had a faster median start of 1,406 ms and a higher median Lighthouse score of 83. It met the one-second floor in 118 cases and both targets in two. This update compares each new run with the original baseline and retains misses from the new sample. Timing variation and concurrent changes limit attribution.
 
@@ -37,13 +37,29 @@ The earlier [b6de036 report](https://github.com/mcbradd/Bradd_VFX/blob/b2a426a70
 
 In a [separate test with the network throttled during playback](pilot.md#slower-connections), prioritizing the opening eight exposures changed Mobile's second submission from 23.79 to 8.14 seconds and its average from 1.40 to 21.55 fps. The slowest second had no new frames. This bandwidth constraint remains open.
 
+### Latest live retest
+
+These 25 paired Lighthouse and playback samples replace the corresponding results in [the previous release](https://github.com/mcbradd/Bradd_VFX/blob/2095efa/docs/perf-2027/README.md). Medians cover five profiles. Each pair used separate fresh browsers. The first-draw column uses host networking.
+
+| Scene and camera | First draw, ms | Lighthouse blocking, ms | Profiles meeting the 24 fps floor |
+| --- | ---: | ---: | ---: |
+| [Ashfall directed](ashfall.md#first-frame-stall) | 4,392 → 5,370 | 1,400 → 1,222 | 0 → 4 |
+| Ashfall free | 4,817 → 7,178 | 1,415 → 2,150 | 2 → 1 |
+| [Flux](flux.md#color-format-query) | 748 → 1,004 | 309 → 141 | 5 → 5 |
+| [Orrery directed](orrery.md#stained-glass-revision) | 1,337 → 1,264 | 410 → 285 | 4 → 5 |
+| Orrery free | 1,366 → 1,566 | 213 → 638 | 5 → 5 |
+
+The concurrent [Orrery redesign](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec) changes the art and lighting. Its comparisons include that change. The directed Ashfall probes finished on 310e6df at 20:10:42 UTC. They all used stage.js version 27010161. The new gallery went live at 20:11:08 UTC. The other four routes used version 27010181.
+
+Every sampled Ashfall plume checkpoint and composite matched the previous renderer, including an uninterrupted take and the return to frame zero. The test also covered touch layouts and a context without parallel shader compilation. All seven sampled Flux views matched. The Ashfall and Flux changes leave the shader math, format selection, exposure timing and scene resolution intact. The [40-launch Flux experiment](flux.md#matched-query-order) isolates the change in query order. Single launches on a shared host cannot isolate small differences.
+
 ### Where the remaining time goes
 
-- [Ashfall](ashfall.md#first-frame-stall) submitted 12–15 frames in the first measured second on the directed camera and averaged 23.40–23.50 fps over 20 seconds. The first stall also occurred in muted local trials. Three alternative weathering shaders failed to improve it. In free play, Mobile, Desktop and Workstation each had a 23-frame second.
+- [Ashfall](ashfall.md#first-frame-stall) now prepares the atmosphere and hatch programs while other links finish. Every profile submitted 24 frames in the first measured second on both cameras. Four of five profiles sustained the floor in directed playback, up from zero. In free play only Workstation held the floor. All ten launches still took over 500 ms.
 - [Undertow](undertow.md) averaged 23.10 and 23.75 fps in directed Mobile and Laptop playback. The free Mobile run averaged 31.25 but had a 21-frame first second. Log worker readiness, driver work and pose deadlines together on each camera.
-- [Redline](redline.md) on Mobile submitted two frames in the first measured second and averaged 37 fps. The free Tablet run opened at 21. [Last Orders](last-orders.md) on Mobile reached a minimum of 18 in second seven and [Orrery](orrery.md) on directed Tablet reached seven in second eleven. Compare the same cuts on repeated launches before changing sampling or shading.
+- [Redline](redline.md) on Mobile submitted two frames in the first measured second and averaged 37 fps. The free Tablet run opened at 21. [Last Orders](last-orders.md) on Mobile reached a minimum of 18 in second seven. Compare the same cuts on repeated launches before changing sampling or shading.
 
-The 40 slower starts occurred in Undertow (9), Redline (8), Ashfall (7), Forest Delivery (5), Last Orders (3), Orrery (2), Bloom (2), Contour (2), Surveyor (1), Long Grass (1). The largest increase was Redline directed Mobile, from 4,209 to 7,022 ms. A single run cannot establish causation. [Ash contacts](../ashfall-contact.md), [a diver animation change](https://github.com/mcbradd/Bradd_VFX/commit/32cfff28dd19412c00d609e286419a7505d62c6f) and [the portfolio lighting pass](https://github.com/mcbradd/Bradd_VFX/commit/6d95173532d7869d657a7b3f2f72169b42355c5a) landed between the baseline and the measured release. All are included. These are end-to-end differences across releases. No orders-of-magnitude improvement was measured.
+The 42 slower starts occurred in Ashfall (10), Undertow (9), Redline (8), Forest Delivery (5), Last Orders (3), Bloom (2), Contour (2), Surveyor (1), Orrery (1), Long Grass (1). The largest increase was Ashfall free Tablet, from 4,470 to 9,003 ms. A single run cannot establish causation. [Ash contacts](../ashfall-contact.md), [a diver animation change](https://github.com/mcbradd/Bradd_VFX/commit/32cfff28dd19412c00d609e286419a7505d62c6f) and [the portfolio lighting pass](https://github.com/mcbradd/Bradd_VFX/commit/6d95173532d7869d657a7b3f2f72169b42355c5a) landed between the baseline and the measured release. All are included. These are end-to-end differences across releases. No orders-of-magnitude improvement was measured.
 
 ### Repeat launches
 
@@ -61,6 +77,8 @@ Borrowing Time met both thresholds on Tablet, Desktop and Workstation in the ear
 The [alternating lab comparison](shared.md#alternating-lab-launches) used 48 fresh Chrome launches. Flash Point on Mobile was faster in four of six pairs. Deadbeat on Tablet was slower in all six, by a median 85 ms per pair. Spool Up on Workstation was slower in five of six, by a median 24 ms per pair. The playback improvements do not resolve these startup regressions.
 
 ### Validation and limits
+
+- All 18 changed site files on [310e6df](https://github.com/mcbradd/Bradd_VFX/commit/310e6df1e30b8de47e15c2377261c933038565ea) matched their published bytes. The camera workflow, all eight gallery input paths, the Redline handoff, Ashfall context recovery and the blocked-worker fallback passed. Each of seven matched views in Ashfall and Flux was identical between the local and public build. All 40 site files updated in the concurrent Orrery release also matched production. Its geometry, preview, desktop and emulated touch checks passed. The [revised attribution](ashfall.md#first-frame-stall) corrects which draw incurred the largest serialized wait.
 
 - The gallery and film packs and camera controls passed. On b6de036 the live file comparison matched 266 changed site and spec files to the measured commit. Live checks covered the Redline homepage preview, direct shot and context recovery, reduced motion, all eight gallery studies, five film players, 64 Pressure pauses, Tide Pools startup and fallback, and Ashfall handoff, touch, contact and preview failure.
 - On b6de036, the Undertow renderer matched its synchronous reference at 60 sampled views with pose workers enabled and again with workers blocked. The switch test also withheld all replies. The Borrowing Time worker matched 480 frame and crop comparisons. The original plate and both opening fallbacks passed 720 source comparisons in total.
@@ -82,10 +100,10 @@ The [shared plan](shared.md) covers the renderer, request order, measurement and
 | [Redline](redline.md) | Start mesh decoding with a viable context, consolidate beacon evaluation and trim transparent tyre trail rows. |
 | [Tide Pools](water.md) | Start the sunlight program while assets arrive and share interpolation offsets and repeated simulation states. |
 | [Pressure](smoke.md) | Build the room while maps decode and omit dormant impact work. |
-| [Ashfall](ashfall.md) | Generate terrain in the mesh worker, bound lava generation and skip identical exposures in free play. |
+| [Ashfall](ashfall.md) | Generate terrain and meteor turbulence in the mesh worker. Overlap first-use driver work for the atmosphere and hatch with shader linking. |
 | [Surveyor](walker.md) | Accumulate indexed terrain normals directly and reuse the common edge of adjoining strips. |
 | [Undertow](undertow.md) | Overlap seven inputs, streamline rig, vegetation and wake calculations, and prepare upcoming directed poses and parallelize slow free-camera poses. |
-| [Flux](flux.md) | Allocate glow buffers on demand and avoid zero-contribution shadow taps. |
+| [Flux](flux.md) | Link before querying float support, allocate glow buffers on demand and avoid zero-contribution shadow taps. |
 | [Monolith](monolith.md) | Preserve the rain diagonal with a strip and isolate tree shading. |
 | [Eclipse](eclipse.md) | Reuse ray and gas calculations and eliminate zero star contributions. |
 | [Bloom](bloom.md) | Skip unused comparison shading and retain a valid shadow pose. |
