@@ -1,6 +1,6 @@
 """Bake Ashfall posters and a silent 4 s home tile from capture.py output.
 
-Use capture.py FOLDER --views --frames 130 181 plus the 96 frame indices
+Use capture.py FOLDER --views --frames 0 130 181 plus the 96 frame indices
 printed by preview.py --frames, or use a full render with --views.
 """
 import argparse
@@ -63,6 +63,10 @@ def mobile(folder):
 
 
 def bake(folder):
+    opening = read(folder, "000")
+    poster(opening, "-opening", 1800, 89)
+    poster(opening, "-opening-450", 450, 88)
+    poster(opening, "-opening-576", 576, 88)
     cover = read(folder, "130")
     impact = read(folder, "181")
     clay = read(folder, "pass-181-1")
@@ -96,7 +100,7 @@ if __name__ == "__main__":
     parser.add_argument("--mobile", action="store_true", help="make the phone loading preview from a complete --double capture")
     args = parser.parse_args()
     if args.frames:
-        print(*sorted(set(LOOP + [130, 181])))
+        print(*sorted(set(LOOP + [0, 130, 181])))
     elif args.folder and args.mobile:
         mobile(args.folder)
     elif args.folder and args.grip:

@@ -1,7 +1,7 @@
 // Run from the Pages checkout. Supply a served root with its trailing slash.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
-import {stageSpace,blocking} from '../../studies/ashfall/stage-space.js'
+import {stageSpace,blocking,smooth} from '../../studies/ashfall/stage-space.js'
 const [site]=process.argv.slice(2)
 assert(site?.endsWith('/'))
 function camera(frame,phase=0,yaw=0,pitch=0){
@@ -12,22 +12,31 @@ function eye(s){
  const ray=[-Math.sin(s.yaw)*c,Math.sin(s.pitch),Math.cos(s.yaw)*c]
  return s.focus.map((v,i)=>v-s.anchor[i]-s.distance*ray[i])
 }
-const fixed=camera(0)
+const start=camera(0),wide=camera(159)
+assert(start.distance<3&&wide.distance>6)
+let last=start.distance
 const cues=[[111,11],[181,9],[193,5],[331,8]]
 for(let f=0;f<=360;f++){
  const {l,r}=blocking(f)
  for(const phase of [0,.25,.5,.75]){
    const state=camera(f,phase)
-   assert.equal(state.distance,fixed.distance)
+   assert(state.distance>=last&&state.distance-last<.011)
+   if(f+phase<=14)assert.equal(state.distance,start.distance)
+   else if(f+phase<=159)assert(state.distance>last)
+   else assert.equal(state.distance,wide.distance)
+   last=state.distance
    assert.deepEqual(state.boots,[l[0],l[2],r[0],r[2]])
-   assert(eye(state).every((x,i)=>Math.abs(x-eye(fixed)[i])<1e-9))
-   const delta=Math.hypot(state.yaw-fixed.yaw,state.pitch-fixed.pitch)
-   if(!cues.some(([t,n])=>f>=t&&f<t+n))assert.equal(delta,0)
+   const unshaken={...state,focus:[0,0,state.distance],
+     yaw:.36-.386*smooth(14,144,f+phase),
+     pitch:.012-.172*smooth(54,150,f+phase)}
+   assert(eye(state).every((x,i)=>Math.abs(x-eye(unshaken)[i])<1e-9))
+   const delta=Math.hypot(state.yaw-unshaken.yaw,state.pitch-unshaken.pitch)
+   if(!cues.some(([t,n])=>f>=t&&f<t+n))assert(delta<1e-9)
    if(cues.some(([t])=>f===t)&&!phase)assert(delta>.001&&delta<.01)
  }
  for(const yaw of [1.7,-1.8])assert.equal(camera(f,0,yaw,.2).yaw,yaw)
 }
-console.log('361 ticks, fixed eye and distance, four impact cues, orbit available')
+console.log('361 ticks, one continuous pullback and a wide hold, four impact cues, orbit available')
 async function test(browser,shot,slow){
  const page=await browser.newPage({viewport:{width:960,height:640},reducedMotion:'no-preference'})
  const errors=[]
@@ -86,9 +95,13 @@ async function test(browser,shot,slow){
    const rows=await page.evaluate(()=>ashProbe.rows)
    function check(row){
      assert(Number.isInteger(row.frame)&&row.frame>=0&&row.frame<=360)
-     assert.deepEqual(row.origin,fixed.anchor)
-     assert.equal(row.distance,fixed.distance)
-     assert(eye({...row,anchor:row.origin}).every((v,i)=>Math.abs(v-eye(fixed)[i])<1e-6))
+     const lo=camera(row.frame),hi=camera(row.frame,1)
+     assert(row.distance>=lo.distance-1e-8&&row.distance<=hi.distance+1e-8)
+     assert.equal(row.origin[2],row.distance)
+     if(row.frame>=159){
+       assert.deepEqual(row.origin,wide.anchor)
+       assert(eye({...row,anchor:row.origin}).every((v,i)=>Math.abs(v-eye(wide)[i])<1e-6))
+     }
    }
    rows.forEach(check)
    assert(new Set(rows.map(r=>r.frame)).size>10)
@@ -104,11 +117,12 @@ async function test(browser,shot,slow){
        },frame)
        assert.equal(result?.frame,frame)
        check(result)
-       assert.equal(result.yaw,camera(frame).yaw)
+       assert(Math.abs(result.yaw-camera(frame).yaw)<1e-8)
+       assert(Math.abs(result.distance-camera(frame).distance)<1e-8)
      }
    }
    assert.deepEqual(errors,[])
-   console.log({shot,slow,count:rows.length,distance:fixed.distance})
+   console.log({shot,slow,count:rows.length,wide:wide.distance})
  }finally{await page.close()}
 }
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']})

@@ -49,13 +49,16 @@ export function blocking(f){
   ])
   return {l,r,root}
 }
-// The portfolio holds the lab, vent and complete flight in one frame.
-// Only a viewer gesture may change the camera distance.
+// Hold for the lift, then ease away as the operator seats the window.
+// Leave headroom for the crossing and settle before the glass breaks.
 export function stageSpace(s){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
-  const pan=-.067,elevation=-.202
-  s.anchor=[.48,2.01,5.08]
+  const time=s.cameraFrame??s.frame
+  const travel=smooth(14,159,time)
+  const sky=smooth(54,150,time)
+  const pan=mix(.36,-.026,smooth(14,144,time)),elevation=mix(.012,-.16,sky)
+  s.anchor=[mix(1.11,.08,travel),mix(1.42,1.80,sky),mix(2.81,6.37,travel)]
   s.pivot=s.anchor[2]
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
