@@ -26,10 +26,15 @@ SETUP = """async version => {
   const stage = createStage(canvas)
   const gl = canvas.getContext('webgl2')
   if (!await stage.select(0)) throw Error('Ashfall selection failed')
-  window.expose = ({frame, mode=0, yaw=0, pitch=0, width=1280, launch=false, amount=.65, wind=.5, energy=.65, read=true}) => {
+  window.expose = ({frame, mode=0, yaw=0, pitch=0, width=1280, launch=false, stir=null, amount=.65, wind=.5, energy=.65, read=true}) => {
     if (canvas.width !== width) canvas.width = width
     const time = frame/24
     const controls = {shot:time, yaw, pitch, amount, steering:wind, split:.5}
+    if (stir) {
+      if (stir.start) window.movingAir = {scour:true, x:stir.x, y:stir.y, began:stir.start}
+      controls.tap = window.movingAir
+      controls.tap.age = stir.age
+    }
     if (launch) {
       controls.shot = -1
       controls.tap = {time:time-70/24, x:.5, y:.5}
@@ -54,14 +59,14 @@ def control_air(route, control):
     points = r"gl\.drawArrays\(gl\.POINTS,0,[^;\n]+\)"
     source, count = re.subn(points, "gl.drawArrays(gl.POINTS,0,0)", source)
     if count != 3:
-        raise RuntimeError("Check air.js: expected stream, drift and fallout draws")
+        raise RuntimeError("Check air.js: expected drift, fallout and crest draws")
     if control == "clear":
         # Include the geometry of the intracloud leaders in the control.
         if source.count("   lightning(s)")!=1:
             raise RuntimeError("Check the storm leader pass")
         source=source.replace("   lightning(s)", "")
-        integral = r"pixel\s*=\s*vec4\(\s*1\.0?\s*-\s*tr\s*,\s*light\s*,\s*(z\s*/\s*\(\s*z\s*\+\s*4\.0?\s*\))\s*,\s*ion\s*\)"
-        source, count = re.subn(integral, r"pixel=vec4(0.,0.,\1,0.)", source)
+        integral = r"pixel=vec4\(1\.-tr,light,z/\(z\+4\.\),ion\);"
+        source, count = re.subn(integral, "pixel=vec4(0.,0.,z/(z+4.),0.);", source)
         if count != 1:
             raise RuntimeError("Check air.js: expected one optical integral output")
     route.fulfill(response=response, body=source)
@@ -128,7 +133,7 @@ def run(browser, site, folder, touch=False):
     for f in JUMPS:
         repeat(f"jump-{f:03d}", forward[f], f)
     if touch:
-        # Exercise whole-gust visibility queries over consecutive exposures. Rewind,
+        # Exercise successive volume samples across both arrivals. Rewind,
         # change wind and vary the prefix of seeds selected by intensity.
         for frame in (81, 126, 287, 352):
             page.evaluate("""f => {
@@ -199,7 +204,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="Private output directory")
     parser.add_argument("--site", default="http://127.0.0.1:8273/Bradd_VFX/")
-    parser.add_argument("--touch", action="store_true", help="Check handheld gust retirement and rewind")
+    parser.add_argument("--touch", action="store_true", help="Check handheld ash and rewind")
     args = parser.parse_args()
     args.folder.mkdir(exist_ok=True, parents=True)
     with sync_playwright() as playwright:

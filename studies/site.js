@@ -84,6 +84,7 @@ function hideGesture(){
 function hintOrbit(){
   hideGesture()
   if(!ready||inspecting())return
+  gesture.lastChild.textContent=index===0&&cinema?'Tap to stir ash · Drag to orbit':'Drag to orbit'
   gesture.hidden=false
   hintTimer=setTimeout(hideGesture,1800)
 }
@@ -179,7 +180,7 @@ function showLoadingFilm(){
   v.playsInline=v.muted=v.defaultMuted=true
   v.onerror=()=>{if(v===loadingFilm)removeLoadingFilm()}
   canvas.before(v)
-  v.src='./ashfall/mobile.mp4?v=2'
+  v.src='./ashfall/mobile.mp4?v=3'
   v.play().catch(()=>{if(v===loadingFilm&&playing)removeLoadingFilm()})
 }
 function removeLoadingFilm(){
@@ -224,7 +225,7 @@ function drawStage(){
     const manual=!cinema&&tap&&tap.time<=time
     const tick=manual?Math.floor((time-tap.time)*fps+1e-6):-1
     const exposure=index===1?undertowFrame()%360:manual?111+tick:Math.floor(time*fps+1e-6)
-    const stamp=[index,cinema,exposure,tick,pass,intensity.value,yaw,pitch,
+    const stamp=[index,cinema,exposure,tick,tap?.scour?tap.tick:-1,pass,intensity.value,yaw,pitch,
       amount.value,steering.value,comparison.value,canvas.width,canvas.height].join('/')
     if(lastExposure===stamp&&studio.classList.contains('ready'))return
     lastExposure=stamp
@@ -237,6 +238,7 @@ function drawStage(){
     studio.classList.add('ready')
     removeLoadingFilm()
     delete $('#stage').dataset.loadingPass
+    if(index===0&&cinema)hintOrbit()
   }
 }
 function loop(now){
@@ -246,9 +248,21 @@ function loop(now){
     pendingSize=false
     sizeStage()
   }
+  // A viewer can stir ash on a paused exposure. The transport, sound
+  // and all scene animation stay frozen. Retire with one unmodified draw.
+  if(tap?.scour){
+    const tick=Math.max(0,Math.floor((now-tap.began)*.024))
+    if(tick!==tap.tick){
+      tap.tick=tick
+      tap.age=tick/24
+      if(tick>=36)tap=null
+      pendingDraw=true
+    }
+  }
   if(!playing){
     resetTiming()
     if(pendingDraw)paint()
+    if(ready&&tap?.scour)raf=requestAnimationFrame(loop)
     return
   }
   if(loadingScene){
@@ -437,7 +451,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     link.textContent='Inspect the suit in 3D'
     link.style.textDecoration='underline'
     const film=document.createElement('a')
-    film.href='./ashfall/ashfall.mp4?v=64571'
+    film.href='./ashfall/ashfall.mp4?v=64573'
     film.download='Ashfall.mp4'
     film.textContent='Download film'
     film.style.textDecoration='underline'
@@ -472,7 +486,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564802')
+    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564901')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -621,6 +635,7 @@ function advanceShot(){
     // seek. Recover just this boundary, once, while the take is active.
     if(playing&&!document.hidden&&elapsed>shotDuration()-.16&&media.currentTime<.08){
       const ticket=audioTicket
+      tap=null
       elapsed=time=0
       media.play().catch(()=>{if(ticket===audioTicket)retrySound()})
       return
@@ -636,6 +651,7 @@ function advanceShot(){
     origin+=Math.floor(elapsed/duration)*duration
     elapsed%=duration
   }
+  if(index===0&&elapsed<time-.05)tap=null
   time=Math.min(elapsed,shots[index].frames/fps)
 }
 function pauseShot(){
@@ -960,8 +976,10 @@ $('#next').onclick=()=>show(adjacent(1))
 window.addEventListener('hashchange',()=>show(galleryEntry.resolve().id,false))
 document.addEventListener('visibilitychange',()=>{
   resetTiming()
-  if(document.hidden){if(cinema)pauseShot()}
-  else wake()
+  if(document.hidden){
+    if(tap?.scour){tap=null;pendingDraw=true;lastExposure=-1}
+    if(cinema)pauseShot()
+  }else wake()
 })
 window.addEventListener('pagehide',()=>{if(cinema)pauseShot()})
 window.addEventListener('pageshow',event=>{
@@ -1036,6 +1054,14 @@ function endStroke(e){
   if(e.type==='pointerup'&&Math.hypot(dx,dy)<7){
     const r=$('#stage').getBoundingClientRect()
     if(!cinema)burst((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height)
+    else if(index===0&&(pass===0||pass===2)&&studio.classList.contains('ready')){
+      const rect=canvas.getBoundingClientRect()
+      const u=(e.clientX-rect.left)/rect.width,v=(rect.bottom-e.clientY)/rect.height
+      if(u>=0&&v>=0&&u<=1&&v<=1){
+        tap={x:u,y:v,began:performance.now(),age:0,scour:true}
+        lastExposure=-1
+      }
+    }
   }
   drag=null
   if(!playing)render()

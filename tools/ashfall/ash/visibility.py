@@ -14,7 +14,7 @@ from seek import capture, page_for, sync_playwright
 def probe(route):
     response = route.fetch()
     src = response.text()
-    marker = 'integral.xy*=1.-gas*smoothstep(3.,13.,z);'
+    marker = 'integral*=1.-.23*gas*smoothstep(3.,13.,z);'
     if src.count(marker) != 1 or src.count('air.flakes(s)') != 1:
         raise ValueError('Check the Ashfall resolve pass before measuring extinction')
     src = src.replace(marker, marker + """
@@ -25,7 +25,7 @@ def probe(route):
     if src.count(target) != 1:
         raise ValueError('Check the solid-grain resolve')
     src = src.replace(target, """
- return vec3(mix(extinction,vec2(1.),1.-(1.-hits.a)*(1.-motes.y)),round(z*4.)/255.);""")
+ return vec3(mix(extinction,vec2(1.),motes.y),round(z*4.)/255.);""")
     route.fulfill(response=response, body=src)
 
 
