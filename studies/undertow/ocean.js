@@ -1,13 +1,13 @@
 // Reusable optical stage. One externally owned WebGL2 context, one camera
 // and one pose for both sides of the gallery comparison.
 import * as T from '../realtime/vendor/three.module.js'
-import { vegetationLens } from './clear-water.js?v=4391753383564291'
-import { createWaterFields } from './water-fields.js?v=4391753383564291'
-import { createLights } from './lights.js?v=4391753383564291'
-import { createOptics } from './optics.js?v=4391753383564291'
-import { surfaceMaterial, attachMaterials } from './reflection.js?v=4391753383564291'
-import { travel, periodFrame } from './track.js?v=4391753383564291'
-import { stagePose, anchors, frameCamera } from './direction.js?v=4391753383564291'
+import { vegetationLens } from './clear-water.js?v=4391753383564294'
+import { createWaterFields } from './water-fields.js?v=4391753383564294'
+import { createLights } from './lights.js?v=4391753383564294'
+import { createOptics } from './optics.js?v=4391753383564294'
+import { surfaceMaterial, attachMaterials } from './reflection.js?v=4391753383564294'
+import { travel, periodFrame } from './track.js?v=4391753383564294'
+import { stagePose, anchors, frameCamera } from './direction.js?v=4391753383564294'
 
 const val=value=>({value})
 const v3=()=>val(new T.Vector3())
@@ -59,7 +59,9 @@ export async function createOcean(gl,cast,bundles,rig={}){
     const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
     if(!w||!h)return
     // The transport seeks in exact exposures, including the repeated endpoint.
-    const f=controls.shot>=0?Math.floor(t*24+1e-5)%360:periodFrame(t)
+    const time=controls.shot>=0?Math.floor(t*24+1e-5)%360:periodFrame(t)
+    // A centered shutter may straddle the loop in the offline film capture.
+    const f=controls.shutter?(360+time+controls.shutter)%360:time
     const {split=.5,steering=.5,tap}=controls
     const study=mode===1||mode===3||mode===4,plain=mode===1||mode===4
     renderer.resetState()

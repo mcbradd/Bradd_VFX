@@ -1,17 +1,18 @@
 import * as T from '../realtime/vendor/three.module.js'
-import { keys } from './blocking.js?v=4391753383564291'
-import { track, travel, diverDepth } from './track.js?v=4391753383564291'
+import { keys } from './blocking.js?v=4391753383564294'
+import { glide, travel, diverDepth, balanceX, balanceY, dolly } from './track.js?v=4391753383564294'
 
-const channels=keys[0].slice(1).map((_,i)=>track(keys.map(row=>[row[0],row[i+1]])))
-const [yaw,pitch,roll,distance,x,y,hx,hy]=channels
+const channels=keys[0].slice(1).map((_,i)=>glide(keys.map(row=>[row[0],row[i+1]])))
+const [yaw,pitch,roll,offset,x,y]=channels
+const distance=f=>offset(f)+dolly(f)
 const rad=Math.PI/180
 export const focal=1180
 export const fov=2*Math.atan(360/focal)/rad
 export function project(x,y,z,target=new T.Vector3()){
   return target.set((x-640)*z/focal,(360-y)*z/focal,-z)
 }
-export function head(f,target){
-  return project(hx(f),hy(f),diverDepth(f),target)
+export function balance(f,target=new T.Vector3()){
+  return target.set(balanceX(f),balanceY(f),-diverDepth(f))
 }
 export function placeCreature(root,f){
   root.position.set(x(f),y(f),-distance(f))
@@ -19,8 +20,8 @@ export function placeCreature(root,f){
   root.updateMatrix()
 }
 export function placeDiver(diver,f){
-  head(f,diver.root.position)
-  diver.root.position.sub(diver.anchors.head)
+  balance(f,diver.root.position)
+  diver.root.position.sub(diver.anchors.balance)
   diver.root.updateMatrix()
 }
 export function stagePose(cast,f,lampX=0,lampY=0){
@@ -33,7 +34,11 @@ export function stagePose(cast,f,lampX=0,lampY=0){
     diver.pose(f,lampX,lampY)
     placeDiver(diver,f)
   }
-  if(habitat)habitat.pose(f,travel(f))
+  if(habitat){
+    habitat.pose(f,travel(f))
+    habitat.root.position.z=-dolly(f)
+    for(const p of Object.values(habitat.anchors))if(p.isVector3)p.z+=habitat.root.position.z
+  }
 }
 export function anchors(cast,out={}){
   for(const actor of [cast.creature,cast.diver]){

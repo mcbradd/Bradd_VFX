@@ -1,7 +1,7 @@
 // Undertow • M. Metric fields and CPU sampling for calibration. No look shader.
 // Y up. Scene positions have had travel subtracted. +Z is toward the lens.
 import * as T from '../realtime/vendor/three.module.js'
-import { track,travel } from './track.js?v=4391753383564291'
+import { track,travel,dolly } from './track.js?v=4391753383564294'
 const TAU=2*Math.PI, ceilingY=34
 const windowX=track([[0,15.4],[32,16.7],[72,16.4],[105,15],[130,9.75],[194,0],[220,-8.35],[253,-11.6],[268,-10.95],[288,1.82],[313,12.6],[337,15.65],[360,15.4]])
 const lean=track([[0,.365],[72,.33],[130,.18],[194,.057],[220,.02],[268,-.094],[313,.24],[337,.34],[360,.365]])
@@ -68,7 +68,7 @@ export function waterFill(up,visibility,thin,backlight,target){
   return target.set((.08+.18*saturate(.5+.5*up))*visible*(1-.32*t),.68*t*saturate(backlight)*visible,1-visible)
 }
 export async function createWaterFields(){
-  const result=await fetch(new URL('./water-flux.bin?v=4391753383564291',import.meta.url))
+  const result=await fetch(new URL('./water-flux.bin?v=4391753383564294',import.meta.url))
   if(!result.ok)throw new Error('Undertow field load failed '+result.status)
   const bytes=await result.arrayBuffer()
   if(bytes.byteLength!==1355776)throw new Error('Invalid water field size')
@@ -99,7 +99,8 @@ export async function createWaterFields(){
     const t=TAU*f/360,c=Math.cos(steer),s=Math.sin(steer),u=windowX(f),a=lean(f)
     opening.set(c*u-s*sunDepth,ceilingY,-s*u-c*sunDepth)
     sun.set(c*a-s*.58,1,-s*a-c*.58).normalize()
-    state.set(x,Math.cos(t),Math.sin(t),f/360)
+    // XY is the XZ camera travel shared with all underwater receivers.
+    state.set(x,dolly(f),Math.sin(t),f/360)
     // Integer windings ensure spatial closure. Fractional phase is used only on the torus.
     drift.set(.072*Math.sin(t),.075*Math.cos(2*t),f/360,.041*Math.cos(3*t))
     if(f!==lastF||x!==lastTravel){
@@ -107,7 +108,7 @@ export async function createWaterFields(){
       // Evaluate trigonometric terms only once per period. Upload the same
       // normals across shared boundaries, independent of camera travel.
       for(let z=0;z<16;z++)for(let j=0;j<16;j++){
-        const X=((j-56)*4+x)*k,Z=(z-56)*4*k
+        const X=((j-56)*4+x)*k,Z=((z-56)*4+state.y)*k
         const a=X+2*Z-t,b=3*X-Z-2*t,c=2*X-3*Z+3*t
         const da=.39*k*Math.cos(a),db=.18*k*Math.cos(b),dc=.096*k*Math.cos(c)
         const dx=da+3*db+2*dc,dz=2*da-db-3*dc,s=1/Math.sqrt(1+dx*dx+dz*dz)
@@ -125,14 +126,14 @@ export async function createWaterFields(){
     lastF=f;lastTravel=x;lastSteer=steer
   }
   function density(x,y,z){
-    return read3(field,(x+state.x)/64+drift.x,y/36+drift.w,z/32+drift.y)
+    return read3(field,(x+state.x)/64+drift.x,y/36+drift.w,(z+state.y)/32+drift.y)
   }
   function aperture(x,z){
     const dx=(x-opening.x)/10.4,dz=(z-opening.z)/24
     return Math.exp(-.5*(dx*dx+dz*dz))
   }
   function wave(x,z,out){
-    const u=(x+state.x)/32+drift.x,v=z/32+drift.y
+    const u=(x+state.x)/32+drift.x,v=(z+state.y)/32+drift.y
     const r=u+drift.z,s=v+drift.w
     return out.set((read2(light,512,4,0,u,v)-.5)*.76+(read2(fine,256,3,0,r,s)-.5)*.30,
                    (read2(light,512,4,1,u,v)-.5)*.76+(read2(fine,256,3,1,r,s)-.5)*.30,
@@ -141,7 +142,7 @@ export async function createWaterFields(){
   function caustic(x,y,z,visibility=1){
     const d=Math.max(0,ceilingY-y)
     const u=(x+state.x+d*sun.x/sun.y)/32+drift.x
-    const v=(z+d*sun.z/sun.y)/32+drift.y
+    const v=(z+state.y+d*sun.z/sun.y)/32+drift.y
     // Curl across one tile via a periodic secondary wave. No motion in receiver UV.
     const r=u+.042*(read2(fine,256,3,2,2*v+drift.w,-u+drift.z)-.5)
     const s=v+.035*(read2(fine,256,3,2,u-drift.z,2*v+drift.w)-.5)
@@ -154,7 +155,7 @@ export async function createWaterFields(){
     const sx=x+d*sun.x/sun.y,sz=z+d*sun.z/sun.y
     const u=(sx-opening.x)/(1+.019*d),v=(sz-opening.z)/(1+.014*d)
     const warp=density(x,y,z)-.5
-    const r=(u+opening.x+state.x)/32+drift.x+.014*warp,s=(v+opening.z)/128+drift.y
+    const r=(u+opening.x+state.x)/32+drift.x+.014*warp,s=(v+opening.z+state.y)/128+drift.y
     const slope=read2(light,512,4,0,r,s)-.5
     const shadow=read2(light,512,4,1,r,s)-.5
     const pattern=Math.exp(-123*(slope+.29*shadow)**2)

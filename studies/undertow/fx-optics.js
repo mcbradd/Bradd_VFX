@@ -57,7 +57,7 @@ void main(){
   #ifdef EXHALE
     float scale=clamp(1./length(toCell[0]),.02,.47);
   #endif
-  vec3 q=beamCenter+vec3(uSeaState.x,0.,0.);
+  vec3 q=beamCenter+vec3(uSeaState.x,0.,uSeaState.y);
   vec3 bias=q*.024;
   #ifdef EXHALE
     // Wrapped advection closes at the 15 s seam.
@@ -268,6 +268,10 @@ void main(){
     #elif defined(CHIP)
       col=vec3(.012,.026,.029)*(.67+lit+1.41*facet);
       alpha=.87;
+    #elif defined(SHEAR)
+      // Turning sediment scatters obliquely. No air interface or rim.
+      col=vec3(.44,.69,.66)*(.61+.71*lit+1.18*facet);
+      alpha=(.21+.24*lit)*(1.-smoothstep(.21,.95,length(local.xy)));
     #elif defined(DRIFT)
       col=vec3(.56,.72,.72)*(.54+.82*lit+1.64*facet);
       alpha=(.29+.24*lit)*(1.-smoothstep(.32,1.,length(local.xy)));

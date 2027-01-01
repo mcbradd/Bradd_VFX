@@ -13,7 +13,7 @@ vec3 seaTransmission(float path){
   return exp(-d*ext-vec3(.008,.004,.003)*max(0.,d-72.));
 }
 float seaDensity(vec3 p){
-  vec3 coord=vec3(p.x+uSeaState.x,p.y,p.z)/vec3(64.,36.,32.);
+  vec3 coord=vec3(p.x+uSeaState.x,p.y,p.z+uSeaState.y)/vec3(64.,36.,32.);
   return textureLod(uSeaFlow,coord+uSeaDrift.xwy,0.).r;
 }
 // The open part of the corridor lies between two darker water masses.
@@ -24,7 +24,7 @@ float seaClearing(vec3 p){
 }
 float seaCaustic(vec3 worldPosition){
   float d=max(0.,uSeaAperture.y-worldPosition.y);
-  vec2 uv=(worldPosition.xz+d*uSeaSun.xz/uSeaSun.y+vec2(uSeaState.x,0.))*(1./32.)+uSeaDrift.xy;
+  vec2 uv=(worldPosition.xz+d*uSeaSun.xz/uSeaSun.y+uSeaState.xy)*(1./32.)+uSeaDrift.xy;
   vec2 q=vec2(texture(uSeaChop,vec2(2.*uv.y,-uv.x)+uSeaDrift.wz).b,
               texture(uSeaChop,vec2(uv.x,2.*uv.y)+vec2(-uSeaDrift.z,uSeaDrift.w)).b);
   vec2 s=uv+(q-.5)*vec2(.042,.035);
@@ -41,11 +41,11 @@ float seaShaft(vec3 p,vec2 axis){
   vec2 q=vec2(dot(offset,axis),dot(offset,vec2(-axis.y,axis.x)));
   q/=1.+vec2(.013,.008)*d;
   float r=seaDensity(p)-.5;
-  vec2 uv=(q+vec2(uSeaAperture.x+uSeaState.x,uSeaAperture.z))/vec2(32.,128.)
+  vec2 uv=(q+vec2(uSeaAperture.x+uSeaState.x,uSeaAperture.z+uSeaState.y))/vec2(32.,128.)
       +uSeaDrift.xy+vec2(.032,-.022)*r;
   vec2 slope=textureLod(uSeaFlux,uv,1.08+.021*d).rg-.5;
   float line=slope.x+.29*slope.y;
-  float split=textureLod(uSeaChop,uv*.66+.32*uSeaDrift.xy,2.).g;
+  float split=textureLod(uSeaChop,uv*vec2(.5,.66)+.32*uSeaDrift.xy,2.).g;
   float lane=exp(-(37.+268.*split)*line*line)*(.18+1.21*smoothstep(.22,.72,split+.22*r));
   vec2 envelope=q/vec2(21.,26.);
   return (.038+.962*lane)*exp(-.5*dot(envelope,envelope)-.074*d)*(1.+r*.69);
@@ -107,7 +107,7 @@ vec3 seaScatter(vec3 origin,vec3 unitRay,float path){
 // A broken overcast reflection and the refracted window share slope data.
 // Radiance is emitted here; path attenuation and scattering happen in post.
 vec3 seaSky(vec3 point,vec3 viewDirectionFromCamera,vec3 surfaceNormal){
-  vec2 p=point.xz+vec2(uSeaState.x,0.);
+  vec2 p=point.xz+uSeaState.xy;
   vec2 uv=p/32.+uSeaDrift.xy;
   float field=seaDensity(point)-.5;
   vec2 slope=texture(uSeaFlux,uv+field*vec2(.086,-.093)).rg-.5;

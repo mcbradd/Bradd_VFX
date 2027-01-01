@@ -1,53 +1,43 @@
-import {gesture} from './diver-pose.js?v=4391753383564291'
+import {gesture} from './diver-pose.js?v=4391753383564294'
 import * as T from '../realtime/vendor/three.module.js'
-import {V,X,Y,Z,rad,group,kit} from './diver-shape.js?v=4391753383564291'
-import {dressHead,dressBody} from './diver-kit.js?v=4391753383564291'
-import {track} from './track.js?v=4391753383564291'
+import {V,X,Y,Z,rad,group,kit} from './diver-shape.js?v=4391753383564294'
+import {dressHead,dressBody} from './diver-kit.js?v=4391753383564294'
+import {track} from './track.js?v=4391753383564294'
 
-const bodyKeys=[ // frame, heading, pitch, bank, face yaw, nod, torch yaw/pitch, reach, drop
- [0,126,42,-3,117,-8,112,-5,.326,.218],
- [18,131,26,-3,121,-14,124,-21,.34,.207],
- [28,139,10,1,142,-17,148,-20,.335,.227],
- [32,139,8,1,145,-13,163,-8,.334,.227],
- [42,137,3,0,149,-6,173,-3,.321,.208],
- [48,129,4,0,149,-3,176,2,.32,.194],
- [55,122,14,5,146,1,174,3,.303,.192],
- [58,123,23,5,142,3,170,4,.298,.201],
- [64,119,39,8,137,4,145,5,.253,.242],
- [72,125,49,7,138,13,141,9,.207,.32],
- [78,142,57,5,153,19,159,18,.175,.356],
- [86,159,62,4,173,21,176,17,.159,.365],
- [92,184,63,2,194,26,199,15,.155,.372],
- [98,209,61,-1,220,24,218,15,.152,.365],
- [106,236,55,-2,224,16,242,18,.149,.352],
- [119,256,49,-3,213,12,251,21,.137,.34],
- [130,257,48,-2,214,15,254,22,.089,.344],
- [142,255,48,-2,211,14,252,22,.112,.356],
- [154,248,51,-3,212,14,252,19,.191,.346],
- [162,231,56,-2,214,22,226,18,.152,.349],
- [168,211,58,0,199,26,207,15,.158,.36],
- [176,177,65,3,164,29,169,2.2,.166,.36],
- [180,158,65,7,143,27,157,5.8,.17,.354],
- [194,132,54,7,119,24,134,17,.174,.36],
- [204,127,53,5,114,20,116,14,.174,.318],
- [220,122,51,3,113,18,115,13,.18,.315],
- [238,122,52,2,115,18,117,13,.184,.312],
- [252,125,54,3,120,18,121,12,.18,.306],
- [268,145,58,4,135,21,136,12,.187,.307],
- [288,158,60,2,145,21,144,13,.203,.318],
- [313,163,58,2,152,20,145,12,.239,.306],
- [337,155,50,0,141,12,132,7,.29,.28],
- [360,126,42,-3,117,-8,112,-5,.326,.218]
-]
-// Phase unwrapped through alternating downward strokes
-const phase=track([[0,0],[27,1],[48,1.62],[61,2.13],[74,2.75],[87,3.18],[101,3.66],[114,4.12],[124,4.64],[136,5],[143,5.28],[154,5.59],[167,6.03],[177,6.4],[183,6.71],[197,7],[210,7.25],[218,7.54],[231,8],[244,8.28],[255,8.6],[270,9],[281,9.54],[294,10],[311,10.6],[327,11],[345,11.58],[360,12]],360,12)
-const strength=track([[0,.5],[28,.28],[48,.39],[66,.88],[82,.84],[110,.96],[151,1],[170,.93],[198,1.05],[248,.96],[290,.75],[325,.68],[360,.5]])
-const recovery=track([[0,0],[75,0],[84,3],[90,8],[93,6],[102,0],[360,0]])
-const curves=gesture[0].slice(1).map((_,i)=>track(gesture.map(row=>[row[0],row[i+1]])))
-const eyeYaw=track([[0,115],[28,154],[48,173],[72,152],[96,177],[106,183],[120,178.16],[130,175.37],[136,173.66],[142,172.67],[148,171.68],[156,183],[176,148],[194,128],[220,116],[268,149],[313,153],[360,115]])
-const eyePitch=track([[0,-11],[28,-16],[48,0],[72,5],[98,8],[120,-2.57],[130,-2.17],[136,-2.05],[142,-2.09],[148,-2.01],[168,11],[194,11],[220,9],[268,10],[313,9],[360,-11]])
-const handLag=track([[0,0],[18,0],[28,-26],[32,-39],[42,-47],[48,-52],[55,-51],[58,-45],[64,-8],[72,0],[360,0]])
-const axes=bodyKeys[0].slice(1).map((_,i)=>track(bodyKeys.map(row=>[row[0],row[i+1]])))
+// The response curves are filtered once, then reconstructed as periodic cubic
+// splines. This retains continuous acceleration at keys and during reverse scrubs.
+function inertial(fn,width){
+ const table=new Float64Array(360)
+ for(let i=0;i<360;i++){
+   let total=0,value=0
+   for(let j=-Math.ceil(3*width);j<=3*width;j++){
+     const w=Math.exp(-.5*(j/width)**2)
+     value+=w*fn(i+j);total+=w
+   }
+   table[i]=value/total
+ }
+ return f=>{
+   const i=Math.floor(f),u=f-i,v=1-u,a=((i%360)+360)%360
+   return (table[(a+359)%360]*v*v*v+table[a]*(4.-6*u*u+3*u*u*u)+
+     table[(a+1)%360]*(4.-6*v*v+3*v*v*v)+table[(a+2)%360]*u*u*u)/6
+ }
+}
+const channels=(rows,w)=>rows[0].slice(1).map((_,i)=>inertial(track(rows.map(row=>[row[0],row[i+1]])),w))
+const [bearing,trim,bank]=channels(gesture.trim,2.55)
+const [faceYaw,nod,eyeYaw,eyePitch]=channels(gesture.look,1.65)
+const [aimYaw,aimPitch,extension,lower,reachYaw]=channels(gesture.grasp,1.7)
+const limbs=[gesture.right,gesture.left].map(rows=>{
+ const [hip,flex,flaring]=channels(rows,1.48)
+ // The hip starts down, the heel hangs back, then the knee extends. Ankle
+ // follows the shin with a soft stop instead of a metronomic hinge.
+ const knee=inertial(f=>flex(f)+Math.max(0,hip(f-3.65)-hip(f))*1.58,1.46)
+ const shin=f=>hip(f)+knee(f)
+ const sole=inertial(f=>.61*shin(f-1.8)+.39*hip(f-3.1)-11-.28*flex(f),1.68)
+ const drag=inertial(f=>Math.tanh((.62*(hip(f)-hip(f-4.15))+.42*(sole(f)-sole(f-3.4)))*.068),1.20)
+ return {hip,knee,flaring,sole,drag}
+})
+const twist=f=>limbs[0].hip(f)-limbs[1].hip(f)
+const pulse=f=>Math.sin(2*Math.PI*f/120)
 function extremity(k,body,side){
  const label=side<0?'R':'L', o=group(body,'A2.ankle'+label)
  const {section:S,tube:P,oval:O}=k
@@ -73,27 +63,43 @@ function extremity(k,body,side){
  blade.obj.geometry.setIndex(idx)
  const hip=V(side*.094,-.496,-.017),knee=V(),ankle=o.position
  const base=V(),shin=V()
- function pose(f,w,p){
-   const t=phase(f)*Math.PI*2+(side<0?0:Math.PI),a=Math.cos(t)*w,b=Math.sin(t)*w
-   const index=side<0?3:9
-   const u=rad*(curves[index](f)+recovery(f)*1.24),v=u+rad*curves[index+1](f),sa=side*rad*curves[index+3](f),sb=side*rad*curves[index+4](f)
-   const sc=side*rad*curves[index+5](f)
+ const {hip:swing,knee:fold,flaring,sole,drag}=limbs[side<0?0:1]
+ function pose(f){
+   // Pelvic rotation is opposite to the working shoulder. The inseam remains
+   // attached to the signed trunk rings, with the travel absorbed in the roots.
+   const wind=twist(f),brake=flaring(f-2.3)
+   const torsion=rad*(.34*wind+.25*(bearing(f-3)-bearing(f)))
+   hip.set(side*.094*Math.cos(torsion),-.496+side*.00031*wind,-.017-side*.094*Math.sin(torsion))
+   const u=rad*swing(f),v=u+rad*fold(f)
+   const sa=rad*side*flaring(f),sb=rad*(side*(brake*.81-1.6)+.23*(bearing(f-4)-bearing(f)))
    base.set(Math.tan(sa),-Math.cos(u),-Math.sin(u)).setLength(.432)
    shin.set(Math.tan(sb),-Math.cos(v),-Math.sin(v)).setLength(.406)
    knee.copy(hip).add(base);ankle.copy(knee).add(shin)
    leg(hip,knee,ankle,X)
-   const ang=v-rad*curves[index+2](f)
-   o.rotation.set(ang,-side*.08+.19*b,sc,'XZY')
+   const load=drag(f),wash=drag(f-3.75)
+   const feather=rad*(-side*(5+brake*.46)+load*13+.42*(bearing(f-6)-bearing(f)))
+   o.rotation.set(sole(f)*rad,feather,rad*side*(brake*.72-1.1),'XZY')
+   // Integrate unit tangents along the blade, so the tip can trail a reversal
+   // while the proximal blade has already caught water. No length pumping.
+   let spineY=-.151,spineZ=-.004,lastTilt=0
    for(let i=0;i<22;i++){
      const u=i<19?i/18:1,tip=Math.max(0,i-18)/3
      const width=.038+.067*Math.sin(u*1.68)**1.1-.017*Math.pow(u,18)-.004*tip
-     const curl=Math.cos(t-u*1.2-.75)*w*.065*u*u*(1.45-u)
+     const flow=drag(f-.34-3.48*u)
+     const tilt=.77*flow*u*u*(2-u)+.043*u
+     if(i>0&&i<=18){
+       const mid=.5*(tilt+lastTilt)
+       spineY-=.373/18*Math.cos(mid);spineZ+=.373/18*Math.sin(mid)
+     }
+     lastTilt=tilt
+     const y=spineY-.004*Math.sin(tip*1.37)*Math.cos(tilt),z=spineZ+.004*Math.sin(tip*1.37)*Math.sin(tilt)
+     const roll=side*(.132*wash+.082*(load-flow))*u*u
      for(let j=0;j<=24;j++){
        const angle=j*Math.PI/12,c=Math.cos(angle),s=(j===0||j===12||j===24)?0:Math.sin(angle),edge=Math.abs(c)
-       const x=width*c,y=-.151-.373*u-.004*Math.sin(tip*1.37)
-       const mid=-.004*(1-u)+curl+(.009*edge*edge+.0045*Math.cos(5*c))*(1-u**7)*u
-       const z=mid+Math.sign(s)*Math.sqrt(Math.abs(s))*(.0015+.0035*(1-u)**2+.016*edge**7*(1-u**10)+.0015*u*(1-u))*Math.cos(tip*1.37)+.018*b*u*c
-       blade.pos.setXYZ(i*25+j,x,y,z)
+       const x=width*c
+       const arch=(.009*edge*edge+.0045*Math.cos(5*c))*(1-u**7)*u
+       const dz=arch+Math.sign(s)*Math.sqrt(Math.abs(s))*(.0015+.0035*(1-u)**2+.016*edge**7*(1-u**10)+.0015*u*(1-u))*Math.cos(tip*1.37)+roll*x
+       blade.pos.setXYZ(i*25+j,x,y+dz*Math.sin(tilt),z+dz*Math.cos(tilt))
      }
    }
    blade.finish()
@@ -207,7 +213,7 @@ export function createDiver(){
  dressHead(head,k);dressBody(body,k)
  const grip=handKit(k,root),feet=[extremity(k,body,-1),extremity(k,body,1)]
  const anchors={}
- for(const name of ['head','mask','hips','tankTop','tankBase','finA','finB','regulator','torch','aim','gaze','grip','wrist','torchRim','emitter'])anchors[name]=V()
+ for(const name of ['head','mask','balance','hips','tankTop','tankBase','finA','finB','regulator','torch','aim','gaze','grip','wrist','torchRim','emitter'])anchors[name]=V()
  const arms=[-1,1].map(s=>{
    const id=s<0?'R':'L'
    const sleeve=limb(k,root,'D1.suit.arm'+id,[[-.15,.036,.042],[-.09,.055,.059],[0,.074,.075],[.08,.079,.081],[.22,.076,.077],[.38,.069,.07],[.61,.06,.059],[.8,.052,.057],[.89,.049,.052],[.94,.047,.049],[.97,.047,.047],[1,.047,.047],[1.06,.047,.047],[1.11,.049,.05],[1.17,.051,.052],[1.24,.052,.052],[1.45,.046,.046],[1.79,.035,.034],[1.94,.034,.033],[2.06,.03,.031]])
@@ -229,16 +235,20 @@ export function createDiver(){
    }
  })
  const line=k.tube(root,'D3.hoses.primary',2,[[0,0,0],[-.1,0,0],[-.2,0,0],[-.3,0,0],[-.4,0,0],[-.5,0,0],[-.6,0,0]],.009,9,4,true)
+ // Live air deflection shares these local, in-place hose control points.
+ for(let i=0;i<line.pp.length;i++)anchors['hose'+i]=line.pp[i]
  const neck=k.tube(root,'D1.body.neck',0,[[0,0,0],[0,.1,0],[0,.2,0]],[.095,.081,.08],16,4,true)
  const eyeAxis=V(),inverseHead=new T.Quaternion(),eyeObjects=['R','L'].map(side=>head.getObjectByName('D2.face.eye'+side))
- const reference=V(),heading=V(),values=new Float64Array(9)
+ const reference=V(),heading=V()
  let lastFrame,lastX,lastY
  function pose(f,lampX=0,lampY=0){
   if(f===lastFrame&&lastX===lampX&&lastY===lampY)return
   lastFrame=f;lastX=lampX;lastY=lampY
-  for(let i=0;i<axes.length;i++)values[i]=axes[i](f)
-  const yaw=curves[0](f),pitch=curves[1](f)-recovery(f),roll=curves[2](f)
-  const [,,,hy,hp,ay,ap,reach,drop]=values
+  const counter=twist(f-2.75),breath=pulse(f)
+  const yaw=bearing(f)+.038*counter,pitch=trim(f)+.89*breath,roll=bank(f)-.166*counter
+  const hy=faceYaw(f),hp=nod(f)+.57*breath
+  const ay=aimYaw(f)+.84*pulse(f-8),ap=aimPitch(f)+.73*breath
+  const reach=extension(f)+.003*breath,drop=lower(f)+.0035*pulse(f-14)
   body.rotation.set(pitch*rad,yaw*rad,roll*rad,'YXZ')
   head.rotation.set(hp*rad,hy*rad,roll*.21*rad,'YXZ')
   head.position.set(0,0,-.136).applyQuaternion(head.quaternion)
@@ -252,21 +262,27 @@ export function createDiver(){
   inHead(neck.pp[2],0,-.047,-.012)
   neck.draw()
   inBody(line.pp[0],-.061,.074,-.269)
-  inBody(line.pp[1],-.211,.129,-.186)
-  inBody(line.pp[2],-.307,.15,-.013)
-  inBody(line.pp[3],-.246,.194,.161)
-  inHead(line.pp[4],-.177,.013,.149)
+  const slip=.041*Math.tanh((bearing(f-6.3)-bearing(f))*.06)
+  const heave=.036*Math.tanh((trim(f-5.8)-trim(f))*.079)
+  inBody(line.pp[1],-.211+slip*.24,.129+heave*.21,-.186)
+  inBody(line.pp[2],-.307+slip*.58,.15+heave*.64,-.013+breath*.008)
+  inBody(line.pp[3],-.246+slip,.194+heave,.161-slip*.51)
+  inHead(line.pp[4],-.177+slip*.38,.013+heave*.49,.149)
   inHead(line.pp[5],-.111,-.069,.164)
   inHead(line.pp[6],-.05,-.077,.137)
   line.draw()
-  grip.rotation.set((ap+6*T.MathUtils.clamp(lampY,-1,1))*rad,(ay+4*T.MathUtils.clamp(lampX,-1,1))*rad,-.1,'YXZ')
-  const handYaw=ay+handLag(f)
+  grip.rotation.set((ap+6*T.MathUtils.clamp(lampY,-1,1))*rad,(ay+4*T.MathUtils.clamp(lampX,-1,1))*rad,-.1+.23*slip-.0031*roll,'YXZ')
+  const handYaw=reachYaw(f)+.48*pulse(f-6)
   heading.set(Math.sin(handYaw*rad),0,Math.cos(handYaw*rad))
   grip.position.copy(head.position).addScaledVector(heading,reach)
   grip.position.y-=drop
+  // Tuck the light towards the dominant hand when swimming prone. The grip
+  // stays clear of the regulator and the elbow passes outside the console.
+  const prone=T.MathUtils.smoothstep(pitch,67,90)
+  grip.position.addScaledVector(heading.copy(X).applyQuaternion(body.quaternion),-.071*prone)
   for(const fn of arms)fn()
-  const w=strength(f)
-  feet[0].pose(f,w,pitch);feet[1].pose(f,w,pitch)
+  feet[0].pose(f);feet[1].pose(f)
+  inBody(anchors.balance,0,-.224,-.058)
   inBody(anchors.hips,0,-.51,-.015)
   inBody(anchors.tankTop,0,.016,-.269)
   inBody(anchors.tankBase,0,-.58,-.269)

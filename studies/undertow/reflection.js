@@ -1,8 +1,8 @@
 // The angular response is evaluated in world space in linear radiance.
 // A separate artist-supplied map bundle contributes properties in rest space.
 import * as T from '../realtime/vendor/three.module.js'
-import { waterGLSL } from './water-light.js?v=4391753383564291'
-import { vertexBase, position, shadows } from './lights.js?v=4391753383564291'
+import { waterGLSL } from './water-light.js?v=4391753383564294'
+import { vertexBase, position, shadows } from './lights.js?v=4391753383564294'
 export function surfaceMaterial(fields){
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms:fields,
     vertexShader:vertexBase+'void main(){'+position+'}',
@@ -50,7 +50,7 @@ vec3 environment(vec3 p,vec3 R,float r,vec3 L){
   float top=smoothstep(-.17,.87,R.y);
   float angular=1.-dot(R,normalize(mix(L,vec3(.2,1.,.24),.56)));
   float soft=exp(-angular/(.38*r*r+.034));
-  vec2 pos=(p.xz+vec2(uSeaState.x,0.)+R.xz*(34.-p.y)/max(.27,R.y))/32.;
+  vec2 pos=(p.xz+uSeaState.xy+R.xz*(34.-p.y)/max(.27,R.y))/32.;
   vec2 wave=textureLod(uSeaFlux,pos+uSeaDrift.xy,1.+r*6.).xy-.5;
   float strip=exp(-abs(R.y-.57+wave.x*.25)/(.028+r*.23));
   float sky=pow(max(0.,R.y),4.);
@@ -91,7 +91,7 @@ export function attachMaterials(actor,bundle,shared,lights,list){
       float limbus=smoothstep(.22,.78,NV);
       vec3 trans=vec3(.58,.98,.86)*albedo*limbus;
       diffuse+=trans*(.54+.58*elev);
-      vec2 windowUV=(p.xz+vec2(uSeaState.x,0.)+R.xz*6.)/32.+uSeaDrift.xy;
+      vec2 windowUV=(p.xz+uSeaState.xy+R.xz*6.)/32.+uSeaDrift.xy;
       vec4 ripple=textureLod(uSeaFlux,windowUV,1.5);
       vec3 halfLight=normalize(vec3(L.x*.84,.62,.82));
       float blinkAngle=dot(R,halfLight);

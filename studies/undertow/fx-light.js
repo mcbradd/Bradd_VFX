@@ -1,7 +1,7 @@
-import {pressureVertex,pressureFragment,detailVertex,detailFragment} from './fx-optics.js?v=4391753383564291'
+import {pressureVertex,pressureFragment,detailVertex,detailFragment} from './fx-optics.js?v=4391753383564294'
 import * as T from '../realtime/vendor/three.module.js'
-import {waterGLSL} from './water-light.js?v=4391753383564291'
-import {shadows} from './lights.js?v=4391753383564291'
+import {waterGLSL} from './water-light.js?v=4391753383564294'
+import {shadows} from './lights.js?v=4391753383564294'
 
 const context=waterGLSL+shadows+`
 uniform sampler2D uDepth,uOpaque;
@@ -101,8 +101,8 @@ export function lightEffects(fx,shared,{only:filter='all'}={}){
   const lamp=beam(fx.root,uniforms),bound=new Map(),mats=new Map()
   const roles={spray:'PRESSURE',wake:'RETURN_EDDY',aeration:'FOAM',fragments:'CHIP',
     charcoal:'SHARD',pale:'SHARD',amber:'SHARD',caps:'BELL',rafts:'BELL',pear:'BELL',buds:'BELL',beads:'DROP',
-    drift:'DRIFT',snow:'SNOW'}
-  const sequence=['RETURN_EDDY','PRESSURE','FOAM','DRIFT','CHIP','SHARD','SNOW','BELL','DROP']
+    drift:'DRIFT',snow:'SNOW',shear:'SHEAR'}
+  const sequence=['RETURN_EDDY','PRESSURE','FOAM','DRIFT','CHIP','SHARD','SNOW','SHEAR','BELL','DROP']
   for(const [key,role] of Object.entries(roles)){
     const {mesh}=fx.fields[key]
     const volume=role==='PRESSURE'||role==='RETURN_EDDY'

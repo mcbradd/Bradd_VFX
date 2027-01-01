@@ -20,19 +20,55 @@ export function track(points,period=360,advance=0){
   }
 }
 
-// A traveling shot along a 64 m repeat of the kelp corridor.
-// Rebase actor coordinates to the eye. Distant stems remain rooted.
-export const travel=track([
-  [0,-54],[40,-43.5],[92,-31],[132,-23.3],[154,-19.1],[194,-14.0],
-  [220,-10.25],[252,-5.62],[268,-3.51],[288,-.81],[312,2.43],
-  [326,4.21],[337,5.38],[341,5.75],[346,6.26],[354,8.27],[360,10]
-],360,64)
-export const diverDepth=track([
-  [0,44.5],[10,39],[24,31],[36,25],[48,21],[60,16.1],[69,12.1],
-  [75,10.6],[84,10],[93,9.5],[99,8.2],[108,6.75],[119,5.9],
-  [133,5.72],[144,5.85],[156,5.9],[166,6.25],[176,6.53],[186,6.27],
-  [204,6.16],[228,6.32],[247,6.54],[268,7],[278,8.1],[288,9.4],
-  [295,10],[301,10.7],[306,11.3],[313,12.8],[326,21],[337,28.6],
-  [346,36],[355,42.9],[360,44.5]
-])
+// C2 periodic curves. Interpolate in metres in the moving water frame.
+// The 15-second take crosses one 64 m repeat of the corridor.
+export function glide(points,advance=0){
+  const n=points.length-1
+  const slopes=points.slice(0,n).map(([f,v],i)=>(points[i+1][1]-v)/(points[i+1][0]-f))
+  const speed=slopes.map((v,i)=>{
+    const h=(i+n-1)%n,w=slopes[h]
+    return v*w>0?2*w*v/(w+v):0
+  })
+  const polys=slopes.map((m,i)=>{
+    const a=speed[i],b=speed[(i+1)%n],h=points[i+1][0]-points[i][0]
+    const curvature=(j)=>{
+      const k=(j+n-1)%n,u=slopes[k],v=slopes[j]
+      return (v-u)*2/(points[k+1][0]-points[k][0]+points[j+1][0]-points[j][0])
+    }
+    const c=curvature(i)*h*.5,d=curvature((i+1)%n)*h*.5
+    return [1/h,a,c,10*m-6*a-4*b-3*c+d,-15*m+8*a+7*b+3*c-2*d,6*m-3*a-3*b-c+d]
+  })
+  return frame=>{
+    const cycles=Math.floor(frame/360),f=frame-cycles*360
+    let i=0,j=n
+    while(i+1<j){const k=(i+j)>>1;if(f<points[k][0])j=k;else i=k}
+    const [r,a,b,c,d,e]=polys[i],t=f-points[i][0],u=t*r
+    return cycles*advance+points[i][1]+t*(a+u*(b+u*(c+u*(d+u*e))))
+  }
+}
+export const drift=track([[0,0],[42,8.6],[55,11.5],[90,20.2],[119,26.81],[155,34.06],
+  [172,36.46],[195,38.71],[265,45.26],[308,47.76],[337,50.76],[360,55.16]],360,55.16)
+// Actual dolly move. Air, particulates, animals and kelp all see the same move.
+export const dolly=glide([[0,10.7],[22,9.16],[45,5.77],[68,3.19],[92,1.85],
+ [126,.12],[159,0],[201,.21],[242,.65],[267,1.36],[290,3.21],[316,6.32],[342,9.96],[360,10.7]])
+const rail=glide([[0,.48],[34,1.12],[67,1.50],[91,1.08],[115,.72],[139,.59],
+  [158,.71],[181,.86],[204,1.73],[235,3.46],[265,5.03],[287,6.52],
+  [314,8.04],[339,8.77],[360,9.32]],8.84)
+export const travel=f=>drift(f)+rail(f)-54
+// Stroke impulses carry the torso into longer, slowing glides. Net X progress
+// through the water is 8.84 m. Tide carries the remaining 55.16 m.
+const sweep=glide([[0,0],[19,.76],[37,1.03],[50,1.09],[60,1.11],[70,1.28],
+ [79,1.78],[92,2.66],[100,2.79],[114,2.5],[124,2.18],[136,1.94],
+ [145,1.45],[159,.26],[171,-.41],[184,-.62],[195,-.45],[208,.22],[217,.95],
+ [230,2.04],[239,2.66],[251,3.13],[262,3.63],[279,4.69],[297,5.44],
+ [312,5.82],[325,6.45],[341,7.47],[360,8.84]],8.84)
+export const balanceX=f=>sweep(f)-rail(f)
+export const balanceY=glide([[0,-2.77],[23,-2.66],[42,-2.37],[53,-2.11],[60,-1.93],[72,-1.075],[85,-.566],
+ [97,-.355],[112,-.073],[128,.08],[139,.061],[154,.127],[172,.195],[185,.104],
+ [198,-.049],[212,-.224],[226,-.32],[243,-.531],[257,-.791],[272,-1.18],
+ [290,-1.72],[310,-2.32],[324,-2.65],[342,-2.84],[360,-2.77]])
+export const immersion=glide([[0,10.27],[26,10.49],[48,10.68],[58,10.53],[67,9.39],[77,7.83],[88,6.79],[103,6.34],
+ [124,6.51],[142,6.64],[163,6.80],[179,7.07],[197,6.88],[214,6.38],[229,6.49],[244,6.71],
+ [254,6.94],[267,7.44],[284,8.21],[303,9.02],[323,9.75],[340,10.08],[360,10.27]])
+export const diverDepth=f=>immersion(f)+dolly(f)
 export const periodFrame=t=>((24*t%360)+360)%360

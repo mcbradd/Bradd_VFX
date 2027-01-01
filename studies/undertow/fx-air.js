@@ -1,11 +1,16 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {track,travel} from './track.js?v=4391753383564291'
-import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564291'
+import {drift,travel,dolly,track} from './track.js?v=4391753383564294'
+import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564294'
 
 // Current is integrated in the fixed corridor, not attached to the present diver.
 // The pressure front entrains the early exhalation. Later air shears off the bank.
-const current=track([[0,0],[42,8.6],[55,11.5],[90,20.2],[119,26.81],[155,34.06],
-  [172,36.46],[195,38.71],[265,45.26],[308,47.76],[337,50.76],[360,55.16]],360,55.16)
+export const current=drift
+// Exhaled volume, distinct from the rise of the bubbles already released.
+// Deep breaths taper off around the glance and in the longer coasting beats.
+const exhaust=track([[0,.48],[13,.07],[29,.04],[42,.24],[53,.89],[62,1],[75,.83],
+  [86,.49],[99,.12],[110,.04],[124,.11],[134,.33],[146,.72],[158,.82],[170,.35],
+  [182,.06],[189,.10],[201,.68],[217,.76],[231,.18],[242,.04],[253,.13],
+  [264,.69],[280,.94],[295,.61],[312,.16],[324,.04],[335,.08],[350,.61],[360,.48]])
 export function air(root,fields){
   const rnd=seed(73521)
   const packets=[],beads=[]
@@ -20,7 +25,7 @@ export function air(root,fields){
     107,110,115,119,123,129,134,138,142,147,152,157,162,166,170,174,178,183,188,193,
     201,205,211,215,219,224,230,233,240,244,249,254,258,262,266,270,276,281,285,291,
     297,302,307,311,318,323,328,334,339,346,351,356]){
-    const r=t===52?.276:t===166?.211:(.056+.10*rnd())*(t>330||t<42?.61:1)
+    const r=t===52?.142:t===166?.109:.044+.073*rnd()
     add(t,r)
   }
   for(let i=0;i<360;i++){
@@ -34,6 +39,37 @@ export function air(root,fields){
   const buds=fields.buds=field(root,'F2.exhalation.lobes',new T.SphereGeometry(1,10,7),384)
   const mist=fields.beads=field(root,'F2.exhalation.beads',new T.SphereGeometry(1,6,4),beads.length+packets.length)
   const p=new V(),offset=new V(),tip=new V(),jet=new V()
+  const hose=Array.from({length:7},()=>new V())
+  const curve=new T.CatmullRomCurve3(hose,false,'catmullrom',.45)
+  const path=Array.from({length:25},()=>new V())
+  const axis=new V(),wheel=new V(),stage=new V(),side=new V(),diff=new V(),closest=new V()
+  const top=new V(),back=new V(),lateral=new V(),slip=new V()
+  let prone=0
+  let guard=false
+  function obstacles(live){
+    guard=!!(live.hose6&&live.tankBase)
+    if(!guard)return
+    for(let i=0;i<7;i++)hose[i].copy(live['hose'+i])
+    for(let i=0;i<25;i++)curve.getPoint(i/24,path[i])
+    axis.subVectors(live.tankTop,live.tankBase).normalize()
+    wheel.copy(live.tankTop).addScaledVector(axis,.093)
+    stage.copy(live.tankTop).addScaledVector(axis,.058)
+    side.subVectors(hose[0],stage)
+    top.copy(live.tankTop)
+    lateral.copy(side).normalize()
+    back.crossVectors(lateral,axis)
+    prone=ease(.46,.87,back.y)
+    // Preserve vertical velocity. Change only horizontal travel around
+    // the gear, even as the body pitches from prone to upright.
+    slip.set(axis.x,0,axis.z).multiplyScalar(1/Math.max(.45,1-axis.y*axis.y))
+  }
+  function route(center,clearance){
+    diff.subVectors(p,center)
+    const d=diff.lengthSq()
+    if(d>=(clearance+.026)**2)return
+    const t=Math.max(0,Math.sqrt(d)-clearance+.026)
+    p.copy(center).addScaledVector(diff.normalize(),clearance+t*t/.104)
+  }
   // Reconstruct the head-local exhaust fork from the signed D2 anchors.
   // The supplied attachment sits inside the fork, 13.75 mm before its end.
   const x=new V(),y=new V(),z=new V(),q=new V()
@@ -54,13 +90,22 @@ export function air(root,fields){
       a.p.copy(tip)
       a.head=h.head.clone()
       a.x=travel(a.t)-current(a.t)
-      const stress=ease(39,52,a.t)*ease(89,57,a.t)
-      a.v=.061+Math.min(1,a.r*4)*.019+.081*stress+.006*Math.sin(a.w)
-      a.life=(24+19*ease(.018,.13,a.r)+6*Math.cos(a.w))*(.62+.38*ease(341,313,a.t)*ease(7,35,a.t))
-      if(a.t===52)a.life=45
-      if(a.t>=307&&a.t<=337)a.life*=.48+.52*ease(334,307,a.t)
-      // Carry the near surge cap forward in the jet before its ascent decouples.
-      a.forward=stress*(a.t===52?7.9:Math.min(6.6,-a.p.z*.32))
+      a.z=dolly(a.t)
+      const stress=ease(43,58,a.t)*ease(91,64,a.t)
+      a.volume=Math.pow(exhaust(a.t),.64)
+      a.v=.037+Math.min(1,a.r*5)*.022+.066*stress+.005*Math.sin(a.w)
+      a.life=29+24*ease(.018,.13,a.r)+6*Math.cos(a.w)
+      a.forward=stress*(1.03+.27*Math.sin(a.w))
+      a.jet=jet.clone()
+      // The fork leaves a tangential component in the passing water.
+      // Resolve it before drag, with both camera translations removed.
+      port(sample(a.t-1))
+      a.velocity=tip.clone().negate()
+      port(sample(a.t+1))
+      a.velocity.add(tip)
+      a.velocity.x+=travel(a.t+1)-travel(a.t-1)-current(a.t+1)+current(a.t-1)
+      a.velocity.z+=dolly(a.t+1)-dolly(a.t-1)
+      a.velocity.multiplyScalar(.5).clampLength(0,.105)
       a.cx=a.p.x-a.head.x
       a.cz=a.p.z-a.head.z
       const len=Math.hypot(a.cx,a.cz)||1
@@ -73,17 +118,55 @@ export function air(root,fields){
   function bypass(head,radius){
     if(!head)return
     const d2=p.distanceToSquared(head)
+    if(d2>2.25)return
+    if(guard){
+      // Sample the same live primary-hose curve as the kit mesh. Follow
+      // the nearest segment and peel past the wheel and first stage.
+      const gap=radius*1.32
+      // When the tank is overhead, rising air slips round the crown of
+      // the bottle. Start turning upstream of the shoulder and let go
+      // beyond the valve so detached air continues to rise freely.
+      if(prone>0){
+        diff.subVectors(p,top)
+        const h=diff.dot(axis),w=Math.abs(diff.dot(lateral)),s=diff.dot(back)
+        const margin=.166+gap
+        if(h<margin+.072&&s>-.40-gap&&s<.78+gap&&w<.50+gap){
+          const gain=prone*ease(-.40-gap,-.15-gap,s)*ease(.78+gap,.16+gap,s)
+            *ease(.50+gap,.28+gap,w)*ease(-.58,-.23,h)
+          const t=Math.max(0,h-margin+.072)
+          p.addScaledVector(slip,gain*(margin+t*t/.288-h)*ease(2.25,.72,d2))
+        }
+      }
+      if(d2>1)return
+      route(wheel,.043+gap)
+      diff.subVectors(p,stage)
+      closest.copy(stage).addScaledVector(side,T.MathUtils.clamp(diff.dot(side)/side.lengthSq(),-1.06,1.06))
+      route(closest,.024+gap)
+      let best=(.044+gap)**2,hit=false
+      for(let i=1;i<25;i++){
+        const a=path[i-1]
+        diff.subVectors(p,a)
+        offset.subVectors(path[i],a)
+        const t=T.MathUtils.clamp(diff.dot(offset)/offset.lengthSq(),0,1)
+        diff.addScaledVector(offset,-t)
+        const d=diff.lengthSq()
+        if(d<best){best=d;closest.copy(a).addScaledVector(offset,t);hit=true}
+      }
+      if(hit)route(closest,.014+gap)
+    }
     const boundary=.14+1.2*radius
-    if(d2<(boundary+.018)**2){
-      const d=Math.sqrt(d2)
+    const dist=p.distanceToSquared(head)
+    if(dist<(boundary+.018)**2){
+      const d=Math.sqrt(dist)
       offset.subVectors(p,head)
       if(d<.0001)offset.set(0,1,0)
       const t=Math.max(0,d-boundary+.018)
       p.copy(head).addScaledVector(offset.normalize(),boundary+t*t/.072)
     }
   }
-  function pose(f,live){
-    const dx=current(f)-travel(f)
+  function pose(f,live,water){
+    const dx=current(f)-travel(f),dz=dolly(f),flowGain=Math.sqrt(exhaust(f))
+    obstacles(live)
     port(live)
     // The first centimetres of air emerge in small strings before coalescing.
     // The turnover frequencies and the opening bursts close on a full loop.
@@ -91,7 +174,7 @@ export function air(root,fields){
       const age=(i/13+f*.25)%1,phase=tau*(f/12+i*.381966)
       const flow=.36+.64*ease(-.7,.62,Math.sin(f*tau/12)+.34*Math.cos(f*tau/9))
       const d=.004+.12*age
-      const r=(.0028+.00185*(1+Math.cos(phase*3)))*ease(0,.16,age)*ease(1,.71,age)*flow
+      const r=(.0028+.00185*(1+Math.cos(phase*3)))*ease(0,.16,age)*ease(1,.71,age)*flow*flowGain
       p.copy(tip).addScaledVector(jet,d).addScaledVector(y,-.015*ease(.006,.049,d)+.007*age*Math.sin(phase))
         .addScaledVector(z,.009*age*Math.cos(phase))
       p.y+=.035*age*age
@@ -102,25 +185,30 @@ export function air(root,fields){
       a.size=0
       if(age<=0||age>=a.life)continue
       const detach=ease(0,4.5,age),wobble=Math.sin(age*.21+a.w)
-      const bow=.126*ease(0,1.7,age)*ease(8,3,age)
+      const bow=.045*ease(0,3,age)*ease(14,4,age)
       const growth=a.r>.036?.042+.958*ease(.75,12,age):.32+.68*ease(.8,5,age)
-      const r=a.r*growth*(1+.012*age)*ease(a.life,a.life-9,age)*ease(0,.65,age)
-      offset.set(bow*a.cx+detach*(.062*wobble-.0028*age),
-        age*a.v+.091*ease(0,3.8,age),bow*a.cz+a.forward*(1-Math.exp(-age*.051))+.061*detach*Math.cos(age*.18+a.w))
-      p.copy(a.p).add(offset)
+      const r=a.r*growth*(1+.005*age)*ease(a.life,a.life-9,age)*ease(0,.65,age)*a.volume
+      const rise=age*a.v+.056*ease(0,4,age)
+      const shear=rise*(.061*Math.sin(a.w+.092*age)-.052)
+      const drag=3.6+Math.min(1,a.r*7)*1.3
+      offset.set(bow*a.cx+detach*(.057*wobble+shear),
+        rise,bow*a.cz+a.z-dz+a.forward*(1-Math.exp(-age*.079))+.054*detach*Math.cos(age*.18+a.w))
+      p.copy(a.p).add(offset).addScaledVector(a.velocity,drag*(1-Math.exp(-age/drag)))
+        .addScaledVector(a.jet,.282*(1-Math.exp(-age*.43)))
       // For births in the preceding cycle rebase both integrated displacements.
-      p.x+=a.x+dx+(a.t>f?55.16-64:0)-(a.t===52?.22*ease(0,28,age):0)
+      p.x+=a.x+dx+(a.t>f?current(360)-64:0)
       // Air follows the exhaust bore first. The lateral jet turns upward on
       // the outside of the primary hose. Corrugated bubbles fully detach
       // into the integrated current beyond the local flow around the head.
-      if(age<13){
-
+      if(age<9){
         const turn=1-Math.exp(-age*.53)
-        offset.copy(tip).addScaledVector(jet,.45*turn)
+        offset.copy(tip).addScaledVector(jet,.36*turn)
         offset.addScaledVector(y,-.013*ease(0,.22,age)*ease(1,.38,age))
         offset.y+=a.v*age*ease(0,3,age)+.113*ease(11,6,age)*ease(0,1.7,age)
-        p.lerp(offset,1-ease(3,13,age))
+        p.lerp(offset,1-ease(2.3,9,age))
       }
+      water.bend(p,.65*ease(3,14,age))
+      water.pressure(p,.27*ease(8,20,age)*ease(.38,.93,p.distanceTo(live.head)))
       bypass(live.head,r)
       a.center.copy(p);a.size=r
       if(a.r>.035){
@@ -156,5 +244,5 @@ export function air(root,fields){
       mist.set(j,p,b.r*r,b.r*r*.82,b.r*r)
     }
   }
-  return {pose,bake,packets}
+  return {pose,bake,packets,current}
 }

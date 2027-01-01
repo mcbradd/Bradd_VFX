@@ -1,10 +1,24 @@
 import * as T from '../realtime/vendor/three.module.js'
-import { travel as cameraX, track } from './track.js?v=4391753383564291'
+import { travel as cameraX, track, drift } from './track.js?v=4391753383564294'
 
 const TAU = Math.PI * 2
 const { sin, cos, pow } = Math
 const clamp = t => Math.max(0, Math.min(1, t))
 const smooth = t => clamp(t) ** 2 * (3 - 2 * clamp(t))
+
+// A packet passes ahead of the shoulder and leaves a weaker return flow.
+// Time is periodic; propagation is measured in the rooted corridor.
+function wave(f, center, width) {
+  const d = ((f - center + 540) % 360 - 180) / width
+  return Math.exp(-d * d)
+}
+function pressure(f, delay) {
+  const t = f - delay
+  return -.33 * wave(t, 49, 18) + .85 * wave(t, 82, 21)
+    - .28 * wave(t, 118, 26) + .66 * wave(t, 182, 22)
+    - .39 * wave(t, 216, 18) + 1.05 * wave(t, 256, 24)
+    - .44 * wave(t, 295, 22) + .21 * wave(t, 329, 20)
+}
 
 function group(parent, name) {
   const child = new T.Group()
@@ -84,7 +98,7 @@ function strips(parent, name, material, count, rows, sides) {
     }
     if (geometry.boundingBox) geometry.computeBoundingBox()
   }
-  return { position, finish }
+  return { position, uv, finish }
 }
 
 function plant(root, material, name, x, depth, height, seed, full) {
@@ -130,15 +144,37 @@ function plant(root, material, name, x, depth, height, seed, full) {
   const tip = new T.Vector3()
   const ringC = Float64Array.from({length:ribs+1},(_,i)=>cos(TAU*i/ribs))
   const ringS = Float64Array.from({length:ribs+1},(_,i)=>sin(TAU*i/ribs))
+  // The stem follows the flow after the thin blade edges. Lag increases
+  // toward the anchored base, and the next rank feels a later, weaker crest.
+  const delay = x * 1.05 + (depth - 13.8) * .26
+  const exposure = 1 / (1 + .018 * (depth - 13.8))
+  const swell = .078 * x + .028 * depth
   function spine(s, time) {
     const u = s / length
     const bend = (1 - u) * (.13 * sin(seed + 5 * u) + .065 * cos(13 * u + seed))
-    const drift = (1 - u) ** 2 * .053 * sin(time * 2 + seed * .33 - u * 1.5)
-    center.set(bend + drift, -s, (1 - u) * .12 * cos(7 * u + seed) + drift * .45)
+    const f = time * 360 / TAU
+    const reach = (1 - u) ** 2
+    const lag = delay + 11 + 13 * u
+    const push = pressure(f, lag)
+    const tide = sin(time * 3 - swell - 1.9 * u)
+    const drift = reach * exposure * (.185 * push + .085 * tide)
+    const lift = reach * exposure * (.064 * sin(time * 2 - swell - u * 1.4)
+      + .072 * pressure(f, lag - 7))
+    center.set(bend + drift, -s - .6 * (drift * drift + lift * lift) / length,
+      (1 - u) * .12 * cos(7 * u + seed) + lift)
     return .009 + radius * pow(smooth(u * 1.2), .45)
   }
+  // A few closely packed pairs shelter one another on the lee side.
+  // Give those attachments the original shorter response to cross-flow.
+  const shelter = {
+    1: [15,21,43,44,65,68,111,113,96,98,59,61,29,36,18,20],
+    4: [98,105], 27: [14,16,80,84,77,79], 28: [32,34]
+  }
+  const opening = {1:{15:.11,29:-.08,65:-.08},27:{14:.11}}
   for (const leaf of leaves) {
     const {size,kind,phase}=leaf
+    leaf.baseAngle += opening[seed]?.[leaves.indexOf(leaf)] || 0
+    leaf.yield = shelter[seed]?.includes(leaves.indexOf(leaf)) ? 0 : 1
     const lift = kind === 0 ? 1.26 : kind === 1 ? 1.09 : 1.06
     const curl = kind === 0 ? .18 : kind === 1 ? .86 : 1.81
     const extent = kind === 0 ? .51 : kind === 1 ? .96 : .97
@@ -190,16 +226,20 @@ function plant(root, material, name, x, depth, height, seed, full) {
       const r = spine(distance, time)
       // Tight upper meristems turn toward the lens on the second pass.
       const wind = sin(2 * time + 3.2)
+      const lag = delay + distance * 1.65
+      const current = pressure(time * 360 / TAU, lag)
       const angle = baseAngle + (upper && seed === 1 ? .39 * wind : .16 * wind)
+        + .09 * exposure * pressure(time * 360 / TAU, delay + 5) + .02 * sin(3 * time - swell)
       const turn = upper && seed === 1 ? .28 * smooth(wind) * (1-smooth((distance-2.4)/1.6)) : 0
       const ca = cos(angle), sa = sin(angle)
       for (const row of leaf.rows) {
         const {u,lateral,cup,side,dx}=row
-        const flick = sin(time*2+row.flick)
-        const roll = row.roll+u*.27*flick
-        const height = row.height + size*.06*flick*u*u
-        const radial = r*.3+row.radial
-        const slope = row.slope+.12*flick*u
+        const slip = sin(time * 5 - swell - distance * .44 - 1.2 * u + .25 * phase)
+        const flick = sin(time * 2 + row.flick) + leaf.yield * (.11 * slip + .21 * current)
+        const roll = row.roll + u * (.27 * flick + .032 * slip * leaf.yield)
+        const height = row.height + size * .06 * flick * u * u
+        const radial = r*.3 + row.radial
+        const slope = row.slope + .12 * flick * u
         const norm = 1/Math.sqrt(dx*dx+slope*slope)
         const rollC = cos(roll), rollS = sin(roll)
         for (let j=0;j<=ribs;j++) {
@@ -277,6 +317,7 @@ function fish(root, materials, name, length, phase, warm, route) {
   }
   // Fin webs swept out of a recessed root. Lengthwise sections form
   // a lenticular crescent, narrowing along the trailing edge.
+  const fins = []
   function fin(name, sign, paired) {
     const steps = length > 2 ? 16 : 7
     const sides = length > 2 ? 10 : 6
@@ -299,6 +340,7 @@ function fish(root, materials, name, length, phase, warm, route) {
       }
     }
     web.finish()
+    if (paired) fins.push({web, sign, rest:web.position.array.slice()})
   }
   fin('H2.fins.dorsal',1,false)
   fin('H2.fins.anal',-1,false)
@@ -324,14 +366,67 @@ function fish(root, materials, name, length, phase, warm, route) {
   }
   const bodyRest = hull.position.array.slice()
   const tailRest = fork.position.array.slice()
-  const cycles = 24 + phase % 11
+  const cycles = 20 + (phase * 7) % 13
+  const before = new T.Object3D(), after = new T.Object3D()
+  const forward = new T.Vector3(), next = new T.Vector3()
+  const lean = new T.Quaternion(), balance = new T.Euler()
   function pose(f, time) {
     route(f, base)
-    const beat = time * cycles + phase * 1.88
+    // Sample the route on both sides of the exposure. The head turns into
+    // the next stroke, while the tail and fins trail its change of course.
+    route((f + 356) % 360, before)
+    route((f + 4) % 360, after)
+    if (f < 4) before.position.x -= 64
+    if (f >= 356) after.position.x += 64
+    forward.subVectors(after.position,before.position)
+    const current = drift(f + 4) - drift(f - 4)
+    forward.x -= Math.min(current, forward.length() * .8)
+    const speed = forward.length() / 8
+    forward.normalize()
+    next.subVectors(after.position,base.position)
+    next.x -= Math.min(drift(f + 4) - drift(f), next.length() * .8)
+    next.normalize()
+    const u = base.position.x
+    const depth = -base.position.z
+    const flow = pressure(f, u * .6 + depth * .32)
+    const warning = wave(f, name === 'H2.leader' ? 294 : 258 + phase * 2, 16)
+    const effort = .36 + .46 * smooth(speed / .32) + .32 * warning
+    const beat = time * cycles + phase * 1.88 + .95 * sin(time * 3 - phase)
+      + .68 * sin(time * 5 + phase * .9) + .34 * sin(time * 7 - phase * .2)
+    // Small schools a little farther out bank earlier. The lower pair
+    // slips down and away as the diver approaches the stipe.
+    const avoidance = name === 'H2.leader' ? wave(f, 309, 19)
+      : name === 'H2.companion' ? wave(f, 289, 21) : 0
+    const sideways = name === 'H2.leader' ? 1.12 : .58
+    base.position.x += avoidance * sideways
+    base.position.y += .09 * sin(2 * time + phase * .8) + .11 * flow - .19 * avoidance
+    base.position.z -= .08 * flow + .31 * avoidance
+    const yaw = Math.atan2(forward.x,forward.z)
+    const pitch = -Math.atan2(forward.y,Math.hypot(forward.x,forward.z))
+    const bank = clamp(.5 + (forward.x * next.z - forward.z * next.x) * .34) - .5
+    balance.set(pitch, yaw, bank + .09 * sin(beat - .71) * effort, 'YXZ')
+    lean.setFromEuler(balance)
+    base.quaternion.copy(lean)
+    base.rotateY(.041 * effort * sin(beat + .64))
+    base.rotateZ(.045 * sin(time * 3 - phase) + .08 * flow)
+    for (const fin of fins) {
+      const attr = fin.web.position
+      const uv = fin.web.uv
+      const trim = .2 * sin(beat - 1.34 + fin.sign * .31) + .15 * flow
+      for (let i=0;i<attr.count;i++) {
+        const t = uv.getX(i)
+        const j = i * 3
+        const amount = t * t * trim
+        attr.array[j+1] = fin.rest[j+1] - .09 * amount
+        attr.array[j+2] = fin.rest[j+2] + .08 * fin.sign * amount
+      }
+      fin.web.finish()
+    }
     // A common bending field keeps the body, web and lobe roots together.
     function deflect(t) {
-      const amplitude = .052 * smooth((.55 - t) / .43) + .064 * clamp((.137 - t) / .137) ** 1.6
-      return amplitude * sin(beat - 3 * (.18 - t) - 1.6 * Math.max(0,.137 - t))
+      const amplitude = .055 * smooth((.55 - t) / .43) + .073 * clamp((.137 - t) / .137) ** 1.6
+      const wavePhase = beat - 4.9 * (.29 - t) - 2.2 * Math.max(0,.137 - t)
+      return amplitude * (effort * sin(wavePhase) + .14 * sin(2 * wavePhase - .55))
     }
     for (let i=0;i<bodyRest.length;i+=3) {
       const t=bodyRest[i]+.5
@@ -366,11 +461,10 @@ function path(keys) {
 const leader = path([
   [0,1540,1100,13,.09,-.08],[112,-470,1130,19,.05,.12],
   [235,-130,1050,19,.07,-.05],[268,120,820,18,.15,-.08],
-  [288,510,690,17.2,.16,-.12],[295,565,669,16.8,.18,-.12],
-  [297,580,661,16.7,.15,-.12],[299,603,652,16.6,.14,-.12],
-  [301,625,648,16.4,.13,-.12],[306,682,635,16.1,.08,-.12],
-  [313,758,626,15.5,.055,-.12],[320,863,622,14,.04,-.17],
-  [326,985,620,12.4,.03,-.22],[332,1165,625,11,.02,-.25],
+  [288,505,685,17.8,.16,-.12],[295,559,646,17.6,.18,-.12],
+  [301,605,632,17.4,.13,-.12],[306,664,621,17.1,.08,-.12],
+  [313,757,604,16.5,.055,-.12],[320,859,594,14.9,.04,-.17],
+  [326,1005,602,13.5,.03,-.22],[332,1175,618,11.8,.02,-.25],
   [341,1470,655,10,.02,-.24],[360,1540,1100,13,.09,-.08]
 ])
 const companion = path([
@@ -484,8 +578,8 @@ export function createHabitat() {
     plant(bed,clay,'H1.B.far',-4.45,40,-1.15,7,false)
   ]
   const stand = [
-    [-21,46,-5.7],[-16,50,-3.2],[-12,48,-6.4],[-8.5,45,-3.8],
-    [1.6,35,-4.1],[5.2,40,-4.9],[9.6,36,-4.3],[13,31,-4.9],
+    [-18,39,-8.5],[-13,38,-7.1],[-10,39,-9.5],[-7.5,38,-7.6],
+    [1.6,35,-4.1],[5.2,37,-6.8],[9.6,36,-4.3],[13,31,-4.9],
     [-31,133,-20],[-24,137,-24],[-16,135,-22],
     [-8,139,-27],[.8,135,-22],[7,131,-22],[14,139,-21],
     [22,140,-24],[30,134,-26],
@@ -512,7 +606,7 @@ export function createHabitat() {
   ]
   const groups = [
     [28,1.27,[[190,58,264],[220,1180,56],[226,1360,5]],'up'],
-    [35,1.15,[[193,32,170],[220,854,76],[252,760,52],[261,870,-15]],'up'],
+    [35,1.15,[[193,32,170],[220,854,76],[252,915,52],[261,1020,-15]],'up'],
     [31,.93,[[196,28,232],[220,902,140],[252,1062,2],[260,1200,-54]],'up'],
     [24,1.58,[[230,830,553],[235,720,555],[242,615,583],[252,446,594],[260,231,605],[268,-27,646]],'left'],
     [26,1.59,[[230,924,616],[235,808,625],[242,680,642],[252,483,650],[260,208,653],[268,-75,648]],'left'],
@@ -534,10 +628,11 @@ export function createHabitat() {
   }
   let lastFrame = NaN
   function pose(f, travel = cameraX(f)) {
-    root.position.x = -travel + 64 * Math.floor(f / 360)
+    const offset = -travel + 64 * Math.floor(f / 360)
+    root.position.x = Math.round(offset * 1e10) / 1e10
     bed.position.y = -rise(f)
     if (f !== lastFrame) {
-      const time = f * TAU / 360
+      const time = (f % 360) * TAU / 360
       for (const stem of stems) stem.pose(time)
       for (const swimmer of fishList) swimmer.pose(f % 360, time)
       lastFrame = f
@@ -552,7 +647,7 @@ export function createHabitat() {
   const worldBounds = new T.Box3()
   const forest = bed.children
   for (const stem of forest) {
-    const radius = stem.position.z > -20 ? .95 : 1.7
+    const radius = stem.position.z > -20 ? 1.28 : 2.1
     stem.userData.bounds = new T.Box3(
       new T.Vector3(stem.position.x-radius,-245.1,stem.position.z-radius),
       new T.Vector3(stem.position.x+radius,stem.position.y+1.3,stem.position.z+radius)

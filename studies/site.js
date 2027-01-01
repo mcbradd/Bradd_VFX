@@ -448,7 +448,7 @@ async function show(i,update=true,launch=false,initialPass=0){
 }
 
 async function loadStage(ticket){
-  const {createStage,warmDriver}=await import('./stage.js?v=4391753383564293')
+  const {createStage,warmDriver}=await import('./stage.js?v=4391753383564294')
   if(ticket!==token)return
   if(!stage){
     const worker=index===3?await warmDriver():null

@@ -1,5 +1,5 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {registerTissue} from './nacre-head.js?v=4391753383564291'
+import {registerTissue} from './nacre-head.js?v=4391753383564294'
 const {sin,cos,abs,exp,PI}=Math,tau=2*PI
 function ramp(a,b,x){const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 function g(x){return exp(-x*x)}

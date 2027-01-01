@@ -1,15 +1,31 @@
-import {buildAppendages} from './creature-appendages.js?v=4391753383564291'
+import {buildAppendages} from './creature-appendages.js?v=4391753383564294'
 import * as T from '../realtime/vendor/three.module.js'
-import {track} from './track.js?v=4391753383564291'
+import {track} from './track.js?v=4391753383564294'
 
 const {sin,cos,exp,pow,sqrt,abs,max,min,PI}=Math, tau=2*PI
 const mix=(a,b,t)=>a+(b-a)*t, sq=x=>x*x, bell=x=>exp(-x*x)
 const sat=t=>max(0,min(1,t))
 function smooth(a,b,t){const u=sat((t-a)/(b-a));return u*u*(3-2*u)}
-const gape=track([[0,0],[28,0],[32,.045],[36,.155],[42,.33],[48,.55],[54,.84],[60,1],[68,1],[72,.947],[78,.802],[81,.648],[86,.415],[94,.112],[98,.025],[100,0],[360,0]])
+// Opening is driven by the hinges. Pressure in the floor builds later,
+// then backs off while the rim is still extended around the intake.
+const gape=track([[0,0],[28,0],[33,.043],[38,.196],[47,.518],[55,.868],[62,1],[67,.986],[73,.912],[79,.756],[85,.493],[91,.207],[96,.049],[100,0],[360,0]])
 // Pressure rolls the floor back while the soft nose stays registered.
-const release=track([[0,0],[30,0],[36,.08],[42,.24],[48,.556],[53,.716],[60,.827],[66,.71],[72,.308],[76,.082],[78,0],[360,0]])
-const blink=track([[0,0],[26,0],[32,.22],[36,.46],[42,.85],[46,.97],[49,1],[61,1],[66,.97],[72,.83],[78,.36],[82,.04],[86,0],[360,0]])
+const release=track([[0,0],[32,0],[39,.126],[46,.391],[52,.645],[60,.859],[64,.828],[69,.579],[74,.214],[80,0],[360,0]])
+// A protective squeeze, a soft check after the turn, then a long open
+// hold on the passing swimmer. The next tack presents a smaller load.
+const blink=track([[0,0],[23,0],[30,.101],[36,.384],[43,.845],[49,1],[61,1],[67,.963],[72,.858],[78,.417],[83,.102],[89,0],[96,.084],[104,.124],[117,0],[146,0],[155,.073],[164,.113],[176,0],[217,0],[231,.086],[240,.236],[248,.204],[256,.078],[262,0],[360,0]])
+// Eyelines in degrees, measured from the lateral meridian toward the nose.
+// The far eye anticipates the next pass. The near eye stays on its bearing
+// through the mask crossing and relinquishes it after the tank has passed.
+const rightFocus=track([[0,44],[14,39],[31,34],[48,36],[67,49],[79,60],[90,54],[111,32],[146,28],[190,29],[230,34],[265,52],[282,55],[308,40],[339,38],[360,44]])
+const leftFocus=track([[0,32],[34,26],[57,38],[79,61],[90,62],[100,59.2],[107,58.3],[111,57.5],[114,55.71],[120,47.54],[126,39.69],[132,32.73],[138,26.65],[144,20.46],[150,14.9],[156,10.39],[164,6.8],[174,8.3],[195,14.5],[217,24],[236,35],[256,48],[275,46],[305,30],[338,27],[360,32]])
+const elevation=track([[0,.72],[18,1.6],[39,2.1],[56,-1.3],[74,-4.7],[84,-3.8],[101,.32],[113,2.45],[125,3.49],[132,3.79],[138,3.79],[147,3.86],[155,3.8],[160,3.55],[169,1.96],[197,1.3],[230,3.2],[257,5.1],[277,2.6],[313,2],[334,1.15],[351,.3],[360,.72]])
+// Opercular loading at the leading fold. Negative values draw the sheet
+// inward. The release and the smaller recoil travel aft at finite speed.
+const pressure=track([[0,.13],[15,-.12],[26,-.24],[36,.06],[49,.42],[59,.18],[68,-.31],[79,.73],[86,1],[95,-.28],[102,.49],[110,.035],[120,.21],[134,.085],[151,-.13],[171,-.26],[188,-.03],[207,.28],[224,.16],[236,-.27],[249,.64],[260,.24],[269,.42],[285,-.17],[300,-.25],[318,.016],[339,.33],[360,.13]])
+// The wall of the throat changes volume on a slower cycle. A second, much
+// smaller stroke is ventilatory and never parts the lips.
+const breath=track([[0,.11],[26,-.39],[36,-.22],[56,.96],[66,.85],[80,-.47],[93,.42],[109,.16],[133,-.23],[154,-.27],[182,.31],[203,.42],[229,-.45],[247,.23],[262,.54],[274,.21],[295,-.24],[318,-.13],[343,.38],[360,.11]])
 const Vec=T.Vector3
 const eyeSize=3.34
 
@@ -21,6 +37,7 @@ export function createCreature(){
   const named=(name,...args)=>(anchors[name]=new Vec(...args))
   named('eyeR',10,0,0);named('eyeL',-10,0,0);named('nose',0,-6.15,13)
   named('chin');named('floor');named('mouth');named('lipR',10.6,-2.65,-2.1);named('lipL',-10.6,-2.65,-2.1)
+  named('gillL');named('gillR')
   named('crest',0,10.3,-18)
   function attach(name,geo,material){
     const mesh=new T.Mesh(geo,material)
@@ -142,11 +159,20 @@ export function createCreature(){
           }
         }
       }
-      const phase=new Float32Array(count),amp=new Float32Array(count),lag=new Float32Array(count)
+      // Cache space only. An exact sub-frame delay is obtained by shifting
+      // all the sample times and interpolating over the spatial coordinates.
+      const flow=wave?new Float32Array(count*5):null
+      const pulse=wave?new Float64Array(36):null
       if(wave)for(let i=0;i<count;i++){
-        const t=uv.getX(i),v=uv.getY(i)
-        const d=wave*sq(sin(v*PI))*sq(sin(t*PI));phase[i]=d*sin(16*t+3*v);amp[i]=d*cos(16*t+3*v)
-        lag[i]=smooth(.03,.28,v)*smooth(.85,.57,v)*bell((abs(t-.5)-.234)/.129)*(.64+.38*cos(143*t-4.5*v))
+        const u=uv.getX(i),v=uv.getY(i),s=2*u-1,d=abs(s),o=5*i
+        const throat=smooth(.032,.26,v)*smooth(.94,.57,v)*smooth(.89,.59,d)
+        const folds=smooth(.023,.146,v)*smooth(.82,.48,v)*smooth(.047,.29,d)*smooth(.853,.657,d)
+        const crest=.5+.5*cos(tau*(20.6*d+.244*sin(18*d)+.31*sin(7*d)-1.52*v+.23*sin(v*9+.83*d)+.073*sin(PI*s)+.26*sin(PI*v*1.6+d*3)+.076*sin(38*d+v*4)))
+        flow[o]=d*20+v*9+1.4*(1+s)
+        flow[o+1]=throat*(.43+.57*bell((d-.34)/.25))
+        flow[o+2]=folds*(.66+.34*crest)
+        flow[o+3]=sin(s*PI)
+        flow[o+4]=smooth(.03,.28,v)*smooth(.85,.57,v)*bell((abs(u-.5)-.234)/.129)*(.64+.38*cos(143*u-4.5*v))
       }
       let old=-1,shift=-1
       systems.push((f,k)=>{
@@ -157,8 +183,16 @@ export function createCreature(){
         for(let i=0;i<pos.array.length;i++)pos.array[i]=a[i]+k*(z[i]-a[i])
         if(e)for(let i=0;i<pos.array.length;i++)pos.array[i]+=e*surge[i]
         if(wave){
-          const x=cos(tau*f/90),y=sin(tau*f/90),flex=.88*(k-gape(f-9))
-          for(let i=0;i<count;i++)pos.array[3*i+1]+=phase[i]*x-amp[i]*y+flex*lag[i]
+          const volume=breath(f-4),flex=.88*(k-gape(f-9)),P=pos.array
+          for(let i=0;i<pulse.length;i++)pulse[i]=pressure(f-i)
+          for(let i=0;i<count;i++){
+            const o=i*5,s=flow[o],j=s|0,r=flow[o+3]
+            const roll=mix(pulse[j],pulse[j+1],s-j)*flow[o+2]
+            const fill=volume*flow[o+1]
+            P[3*i]+=r*(.22*fill+.365*roll)
+            P[3*i+1]+=flex*flow[o+4]-.45*fill-.46*roll
+            P[3*i+2]-=.14*fill+.27*roll
+          }
           // Match the coarse ring's straight edges at every in-between point.
           for(let i=3;i<nu*3;i+=6)for(let d=0;d<3;d++)pos.array[i+d]=(pos.array[i+d-3]+pos.array[i+d+3])*.5
         }
@@ -262,7 +296,7 @@ export function createCreature(){
     p.z-=1.101*pull
   }
 
-  const lower=patch('C3.jaw_C4.pleats.lobes',288,44,throat,gray,true).jaw(.21,true)
+  const lower=patch('C3.jaw_C4.pleats.lobes',288,44,throat,gray,true).jaw(true,true)
   lower.userData.ids=['C3.jaw','C4.pleats','C4.lobes']
   // Broad tangent across the contact line when closed. Recover independent
   // normals on the separate rolled edges as the mouth parts.
@@ -335,8 +369,11 @@ export function createCreature(){
     const a=new Vec(),b=new Vec(),rootGuide=new Float32Array((samples+1)*(strips+1)*3)
     let flow=0,drift=0
     function guide(f,k){
+      const phase=f-base*20-1.4*(1+sign*base)
+      const charge=pressure(phase-3.8),wake=pressure(phase-9.3)
+      const release=pressure(phase-13.4)
       flow=stream(f-1.2*i+sign*.41)
-      drift=sin(tau*f/90+1.2*i+sign)*.3
+      drift=.21*(wake-charge)+.19*release-.12*breath(phase-7)
       for(let j=0;j<=strips;j++){
         const t=sin(PI*.5*pow(j/strips,1.42)),u=.5+sign*(base+.032*t+.011*sin(5*t+i))*.5,v=.091+.339*t
         const pt=center[j]
@@ -344,9 +381,15 @@ export function createCreature(){
         jawSample(a,u-.009,v)
         jawSample(b,u+.009,v)
         pt.multiplyScalar(.34).addScaledVector(a,.33).addScaledVector(b,.33)
+        // Root follows the pleat. The unsupported tip rolls outward a few
+        // exposures later and continues aft as the fold starts to retract.
         const lower=smooth(.22,1,t),curl=lower*(hook+.38*drift)
+        const slip=lower*mix(charge,wake,smooth(.19,.95,t))*(.65+.14*hang)
+        const drag=slip+.42*lower*(release-charge)
         pt.x+=sign*(-.94+smooth(.025,.48,t)*(.88+.2*flow)+lower*(lateral+drift-.58*(1-flow)))
-        pt.y+=.39*(1-t)-lower*(hang*flow+.72*k+.93*flow)
+        pt.x+=sign*.36*slip
+        pt.z-=.71*drag
+        pt.y+=.39*(1-t)-.39*slip-lower*(hang*flow+.72*k+.93*flow)
         pt.z+=(-.53-.089*i)*t+curl*1.73+flow*smooth(.665,1,t)*sin(2.16*i+1)*.76
       }
     }
@@ -406,6 +449,7 @@ export function createCreature(){
     const blendNormals=Array.from({length:strips+1},(_,j)=>1-smooth(.39,.91,sin(PI*.5*pow(j/strips,1.42))))
     shell.animate()
     systems.push(()=>{
+      if(i===4)anchors[sign>0?'gillR':'gillL'].fromBufferAttribute(shell.mesh.geometry.attributes.position,19*17+4)
       const N=shell.mesh.geometry.attributes.normal
       for(let j=1;j<strips*.8;j++)for(let h=0;h<=samples;h++){
         const v=j*(samples+1)+h
@@ -468,6 +512,32 @@ export function createCreature(){
     const ball=attach('C2.eyeballs.'+side,new T.SphereGeometry(eyeSize,64,42),eyeMat)
     ball.position.copy(anchors['eye'+side])
     ball.scale.set(.717,.676,1)
+    // Turn the inner sphere first, then apply the stationary corneal scale.
+    // This steers every pigment landmark together with no change to the
+    // ellipsoid against which the lids were fitted.
+    const axis=(sign>0?new Vec(.808,-.029,.588):new Vec(-.885,-.018,.465)).normalize()
+    // A simple value change on the neutral sphere exposes the direction of
+    // attention in clay reviews. The mapped surface uses its own iris chart.
+    eyeMat.vertexColors=true
+    eyeMat.color.setHex(0x758490)
+    const gp=ball.geometry.attributes.position,marker=new T.BufferAttribute(new Float32Array(3*gp.count),3)
+    const point=new Vec()
+    for(let i=0;i<gp.count;i++){
+      const alignment=point.fromBufferAttribute(gp,i).normalize().dot(axis)
+      const value=.112+.46*smooth(.58,.79,alignment)+.39*bell((alignment-.82)/.092)-.55*smooth(.902,.957,alignment)
+      marker.setXYZ(i,value,value,value)
+    }
+    ball.geometry.setAttribute('color',marker)
+    const look=new Vec(),rotation=new T.Quaternion(),turn=new T.Matrix4()
+    ball.matrixAutoUpdate=false
+    systems.push(f=>{
+      const az=(sign>0?rightFocus:leftFocus)(f)*PI/180
+      const tilt=elevation(f+(sign>0?.63:-.73))*PI/180
+      look.set(sign*cos(az)*cos(tilt),sin(tilt),sin(az)*cos(tilt))
+      rotation.setFromUnitVectors(axis,look)
+      ball.updateMatrix()
+      ball.matrix.multiply(turn.makeRotationFromQuaternion(rotation))
+    })
     const cs=.912,sn=sqrt(1-cs*cs)
     const skin=new Vec(),rest=new Vec()
     const zone=Array.from({length:113},(_,i)=>{
