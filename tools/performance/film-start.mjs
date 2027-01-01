@@ -9,6 +9,37 @@ assert(site?.endsWith('/'))
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']})
 const hashes=new Map()
 const key=data=>createHash('sha256').update(data).digest('hex')
+async function checkClock(page,capture,reference) {
+  // The browser is muted, but the player runs its own decoded audio clock.
+  await page.setViewportSize({width:1180,height:820})
+  assert.equal(await capture(),reference,'resize changed the film buffer')
+  await page.evaluate(()=>{
+    const start=AudioBufferSourceNode.prototype.start
+    window.mixStarts=[]
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.buffer)mixStarts.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length,this.loop])
+      return start.apply(this,args)
+    }
+    atelierPlayer.seek(230)
+  })
+  await page.locator('[data-action="sound"]').click()
+  await page.waitForFunction(()=>{
+    const s=atelierPlayer.state
+    return s.ready&&s.playing&&s.sound&&s.frame<40
+  },null,{timeout:20000})
+  const result=await page.evaluate(()=>{
+    const a=atelierPlayer
+    a.pause()
+    return [mixStarts.slice(),a.state.presentationFrame]
+  })
+  assert.deepEqual(result[0],[[48000,2,720000,true]],'expected one continuously looping mix')
+  await page.waitForTimeout(120)
+  assert.equal(await page.evaluate(()=>atelierPlayer.state.presentationFrame),result[1])
+  await page.locator('[data-action="sound"]').click()
+  assert.equal(await page.evaluate(()=>atelierPlayer.state.sound),false)
+  await page.setViewportSize({width:820,height:1180})
+  assert.equal(await capture(),reference,'return to portrait changed the film buffer')
+}
 async function test(slug,mode) {
   const page=await browser.newPage({reducedMotion:'reduce',viewport:{width:820,height:1180},
     isMobile:true,hasTouch:true,deviceScaleFactor:2})
@@ -100,6 +131,7 @@ async function test(slug,mode) {
     await page.locator('[data-action="retry"]').click()
     await ready()
     assert.equal(await capture(),hash,'context recovery mismatch')
+    await checkClock(page,capture,hash)
   }
   assert.deepEqual(errors,[])
   console.log(slug,mode,state.size.join('x'),hash.slice(0,12))

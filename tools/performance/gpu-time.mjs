@@ -2,9 +2,12 @@ import {chromium} from 'playwright'
 import fs from 'node:fs'
 const [dir,root,...only]=process.argv.slice(2)
 fs.mkdirSync(dir,{recursive:true})
-for(const [name,path] of Object.entries({home:'',redline:'studies/?shot=redline',water:'studies/lab/?study=water',smoke:'studies/lab/?study=smoke',ashfall:'studies/?shot=ashfall',ashfallFree:'studies/#ashfall',walker:'studies/lab/?study=walker'})){
+const targets={home:'',redline:'studies/?shot=redline',water:'studies/lab/?study=water',smoke:'studies/lab/?study=smoke',ashfall:'studies/?shot=ashfall',ashfallFree:'studies/#ashfall',walker:'studies/lab/?study=walker'}
+const films=['still-water','last-orders']
+for(const name of films)if(only.includes(name))targets[name]='studies/'+name+'/'
+for(const [name,path] of Object.entries(targets)){
  if(only.length&&!only.includes(name))continue
- const b=await chromium.launch({channel:'chrome',args:['--mute-audio']})
+ const b=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']})
  try{
  const page=await b.newPage({viewport:{width:1920,height:1080}})
  page.on('pageerror',e=>console.error(name,e.message))
@@ -47,7 +50,7 @@ for(const [name,path] of Object.entries({home:'',redline:'studies/?shot=redline'
  for(const key of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){
   const original=WebGL2RenderingContext.prototype[key]
   WebGL2RenderingContext.prototype[key]=function(...a){
-   if(inside&&this.canvas instanceof HTMLCanvasElement&&this.canvas.matches('canvas.live,#surface,#film')){
+   if(inside&&this.canvas instanceof HTMLCanvasElement&&this.canvas.matches('canvas.live,#surface,#film,[data-film] canvas')){
     if(!current){
      const ext=this.getExtension('EXT_disjoint_timer_query_webgl2')
      if(!ext)throw Error('Timing extension missing')
@@ -69,7 +72,8 @@ for(const [name,path] of Object.entries({home:'',redline:'studies/?shot=redline'
  }
  })
  await page.goto(root+path,{waitUntil:'domcontentloaded'})
- await page.waitForSelector('#studio.ready,#surface.active,canvas.live',{timeout:45000})
+ if(films.includes(name))await page.waitForFunction(()=>window.atelierPlayer?.state.ready,undefined,{timeout:45000})
+ else await page.waitForSelector('#studio.ready,#surface.active,canvas.live',{timeout:45000})
  await page.waitForTimeout(600)
  const data=await page.evaluate(duration=>window.sampleGPU(duration),Number(process.env.SAMPLE_MS||19500))
  fs.writeFileSync(dir+'/'+name+'.json',JSON.stringify(data))
