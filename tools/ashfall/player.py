@@ -150,7 +150,9 @@ def play(page, touch, directory, result):
         require(device_info(page)["canvas"] == result["before_rotation"]["canvas"],
                 "Phone rotation reallocated the WebGL surface")
     result["device"] = device_info(page)
-    require(page.locator("#gesture").is_hidden(), "Orbit prompt blocks the shot")
+    # The first live WebGL draw starts a 1.8 s tap and orbit hint.
+    # Require it to clear before the first gust reaches the suit.
+    page.locator("#gesture").wait_for(state="hidden", timeout=2400)
     shot("cinema")
     click("#roll")
     require(page.get_attribute("#roll", "aria-label") == "Play shot", "Pause failed")
@@ -203,7 +205,13 @@ def play(page, touch, directory, result):
     click("#exit")
     page.wait_for_selector("#studio.ready.ashfall:not(.cinema)")
     click("#inspect")
-    page.wait_for_selector("#lab:not([hidden])")
+    page.wait_for_selector("#vfx-gallery video")
+    click("#vfx-gallery #close")
+    page.locator("#vfx-gallery").wait_for(state="detached")
+    click("#explore")
+    page.wait_for_selector("#lab.live")
+    click("#switchMode")
+    page.wait_for_selector("#lab:not(.live) .passes")
     shot("inspect")
     click("#switchMode")
     page.wait_for_selector("#lab.live")
