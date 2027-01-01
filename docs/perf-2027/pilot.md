@@ -3,17 +3,17 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build c8f0422](https://github.com/mcbradd/Bradd_VFX/commit/c8f0422a85e918ca9d9d0f95e8b868aa01ac816a) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 1d1e10c](https://github.com/mcbradd/Bradd_VFX/commit/1d1e10cc2c6b9e2d462d25c85b9615036ca15db6) · [Method and limitations](README.md#test-setup)
 
-1 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+3 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 1,076 → 824 | 15.17 → 31.83 | 31.95 | 31 | 2,684 |
-| Tablet | 902 → 590 | 15.50 → 31.33 | 31.80 | 28 | 2,981 |
-| Laptop | 694 → 557 | 16.00 → 32.00 | 32.00 | 32 | 590 |
-| Desktop | 584 → 574 | 16.00 → 32.00 | 31.95 | 31 | 304 |
-| Workstation | 664 → 332 | 16.00 → 31.50 | 31.80 | 29 | 295 |
+| Mobile | 1,076 → 675 | 15.17 → 31.33 | 31.80 | 28 | 7,973 |
+| Tablet | 902 → 444 | 15.50 → 32.00 | 31.95 | 31 | 1,065 |
+| Laptop | 694 → 626 | 16.00 → 32.00 | 32.00 | 31 | 289 |
+| Desktop | 584 → 260 | 16.00 → 31.83 | 31.95 | 31 | 283 |
+| Workstation | 664 → 440 | 16.00 → 31.83 | 31.95 | 31 | 184 |
 
 Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
 <!-- /release-data -->
@@ -76,6 +76,42 @@ On local HTTP all five profiles produced 32 frames in each of six measured secon
 
 The intermediate build 12438e6 could request a late image a second time when the preloaded response was unavailable to the bitmap decoder. The second request saw a cached body, but this failed the single-request check. Build d858fd7 starts the remaining atlas fetches as soon as the module runs and decodes their responses directly. The opening plate still takes priority. On local HTTP across the five profiles, first draws took 184–314 ms and second submissions took 361–407 ms. All six sampled seconds on each profile had 32 submissions. The production test passed with a held image, a disabled worker, a stalled worker and reduced motion.
 
+## Early image decode
+
+[Build 1d1e10c](https://github.com/mcbradd/Bradd_VFX/commit/1d1e10cc2c6b9e2d462d25c85b9615036ca15db6) starts decoding the first exposure while the browser parses the document. After a successful decode it can fetch the next seven exposures even while the player module is still in transit. The player waits for the measured scores and the real plate before enabling inspection. Reduced motion skips the motion code and data. The four viewer stylesheets now travel with the document in their original order. The gallery packer reads the editable sheets, adjusts the studio font paths and checks the inline copy.
+
+The full first atlas still recovers a missing opening or continuation. Without bitmap support the browser uses native images. If bitmap decoding rejects a downloaded blob, native image decoding reuses its bytes through a temporary URL. The loader revokes the URL after decoding and releases the startup promises after handoff. No plate, crop, score, timing or motion-field data changed.
+
+### Alternating launches
+
+Four pairs per profile on compressed local HTTP compared the previous field viewer with the new one. Each trial used fresh Chrome, alternating order, the matrix CPU and display profiles, 85 ms of simulated network latency and 102.4 Mbit/s downstream. Each time is a median. The last column counts launches with first draw under 500 ms and at least 24 submissions in each of two seconds starting 250 ms after the draw.
+
+| Profile | First draw, ms | Second submission, ms | 24th submission, ms | Qualifying launches out of four |
+| --- | ---: | ---: | ---: | ---: |
+| Mobile | 554 → 510 | 804 → 719 | 1,535 → 1,472 | 0 → 2 |
+| Tablet | 552 → 495 | 799 → 667 | 1,511 → 1,375 | 1 → 2 |
+| Laptop | 506 → 482 | 730 → 607 | 1,414 → 1,293 | 2 → 3 |
+| Desktop | 492 → 290 | 623 → 506 | 1,302 → 1,232 | 3 → 3 |
+| Workstation | 473 → 299 | 606 → 496 | 1,293 → 1,200 | 2 → 4 |
+
+A separate Mobile trace showed about 190 ms in layout. Deferring the article below the viewer spread work across two passes without improving first draw. The released page keeps the article, fonts, original canvas sizes and browser-selected rendering path.
+
+### Live follow-up
+
+On the host connection the five-profile median first draw went from 574 to 444 ms. Median second submission went from 816 to 726 ms. Laptop and Workstation were slower on both measures. Only Tablet submitted a second frame in under 500 ms. These single launches on a shared connection include network variation. On Laptop the document's first byte took 94 ms on the previous build and 230 ms in this run.
+
+| Profile | First draw, ms | Second submission, ms | Lowest 1 s, fps |
+| --- | ---: | ---: | ---: |
+| Mobile | 824 → 675 | 1,151 → 1,058 | 31 → 28 |
+| Tablet | 590 → 444 | 966 → 498 | 28 → 31 |
+| Laptop | 557 → 626 | 639 → 819 | 32 → 31 |
+| Desktop | 574 → 260 | 816 → 580 | 31 → 31 |
+| Workstation | 332 → 440 | 707 → 726 | 29 → 31 |
+
+The independent Mobile Lighthouse simulation regressed from 2,684 to 7,973 ms for largest contentful paint. Both runs selected the introductory paragraph. First contentful paint improved from 1,034 to 978 ms. In the playback trial the opening image finished downloading at 592 ms, already past the deadline. The first visible canvas followed 83 ms later.
+
+For local and live validation, run the pilot-frames, pilot-worker and pilot-progress scripts in tools/performance against the served site root. They covered 720 source and fallback cases, 480 worker comparisons, a withheld module, a held later atlas, blocked and stalled workers, reduced motion and rejected bitmap decoding. Seven fixed views matched between the previous and new local viewer, and between the new local viewer and production. To revert, restore studies/field/index.html, studies/field/pilot.js, tools/pack-gallery.py and the matching progress tests from the parent of 1d1e10c. Preserve later unrelated edits when reverting.
+
 ## Slower connections
 
 The live Mobile bandwidth trial on [6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b) showed the opening after 4.47 seconds. Motion waited another 19 seconds for the first seven additional exposures. The later atlases competed for bandwidth even though they could not yet be used. This was a separate test with Chrome network throttling applied directly to playback.
@@ -93,3 +129,17 @@ The live Mobile bandwidth trial on [6f2408b](https://github.com/mcbradd/Bradd_VF
 Arrows show the two production runs in order. Each used a new browser, a 20-second window and the CPU, latency and bandwidth settings from the [protocol](README.md#test-setup). These ten trials are separate from the 135 host-network playback cases and from the simulated Lighthouse results. A zero means an entire measured second passed without a new submission. Only originally measured frames carry a score. A repeat of the same opening frame does not count as more content.
 
 Run the standard playback runner with SHAPE=1 and the pilot filter. Clear SHAPE for the matrix. The pilot-progress test checks request order and the single request for each atlas. Roll back pilot.js and the two links in field/index.html together if the change prevents recovery or delays the full sequence.
+
+### Throttled retest
+
+These are separate 20-second live trials on c8f0422 and 1d1e10c, in that order. The playback browser applies the network settings directly. Keep these results separate from the host-network table.
+
+| Profile | First draw, ms | Second submission, ms | Mean fps | Lowest 1 s, fps |
+| --- | ---: | ---: | ---: | ---: |
+| Mobile | 2,266 → 2,222 | 8,145 → 8,083 | 21.55 → 21.25 | 0 → 0 |
+| Tablet | 833 → 858 | 2,715 → 2,733 | 28.85 → 28.30 | 0 → 0 |
+| Laptop | 679 → 982 | 1,795 → 1,864 | 30.35 → 30.75 | 5 → 13 |
+| Desktop | 279 → 382 | 724 → 862 | 31.60 → 31.45 | 25 → 22 |
+| Workstation | 601 → 884 | 854 → 951 | 32.00 → 31.90 | 32 → 30 |
+
+The original opening WebP alone is 158,754 bytes. At 1,638.4 kbit/s it takes at least 775 ms to transfer even before latency, page bytes or decoding. The next seven exposures add 1,099,994 bytes. Together those two files need at least 6.15 seconds on that link. An earlier request alone cannot meet the Mobile deadline. A future packing change should test the first adjacent pair separately, measure both first and second submissions, and reject any change to the original pixels, inspection crop or scores. A short loop cannot establish sustained full-sequence delivery.
