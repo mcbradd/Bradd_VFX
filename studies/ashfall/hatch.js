@@ -1,4 +1,4 @@
-import {loadFittings,seating} from './fittings.js?v=8'
+import {loadFittings,seating} from './fittings.js?v=27010161'
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
 import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=64514'
 
@@ -1288,9 +1288,9 @@ function fractureDistances(buffer){
 
 export async function createHatch(api,meshes){
  const {gl,program,bind}=api
+ const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
  const habitatReady=createHabitat(api,meshes)
  const fittingsReady=loadFittings(api)
- const casing=program(vertex,fragment), debris=program(chipVertex,chipFragment)
  const hatchReady=fetch(new URL('./hatch.bin?v=3',import.meta.url)).then(r=>{
      if(!r.ok)throw Error('Ashfall hatch mesh failed to load')
      return r.arrayBuffer()
@@ -1314,6 +1314,7 @@ export async function createHatch(api,meshes){
  gl.vertexAttribPointer(0,4,gl.SHORT,false,0,0)
  gl.bindVertexArray(array)
  gl.bindBuffer(gl.ARRAY_BUFFER,previous)
+ api.firstUse(casing,vao)
  let pads,casingAge,debrisAge,approach
  api.afterLinks(()=>{
    approach=gl.getUniformLocation(casing,'clast')

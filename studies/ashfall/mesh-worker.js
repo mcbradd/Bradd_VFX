@@ -1,3 +1,4 @@
+import {noiseVolume} from './turbulence.js?v=27010161'
 import {pack} from './corners.js?v=2901'
 import {fabrication} from './habitat.js?v=64414'
 import {groundData} from './ground.js?v=27010139'
@@ -12,6 +13,11 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  self.onmessage=({data})=>{
    const {name,source}=data
    try{
+     if(name==='turbulence'){
+       const mesh=noiseVolume()
+       self.postMessage({name,mesh},[mesh.buffer])
+       return
+     }
      if(name==='ground'){
        const mesh=groundData()
        const buffers=[mesh.geology.buffer]

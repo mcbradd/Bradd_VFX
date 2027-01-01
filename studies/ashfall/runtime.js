@@ -95,10 +95,98 @@ export function runtime(gl,field,inspector=false){
    programs.delete(p)
  }
  function discard(p){
+   firstUses.delete(p)
    programs.delete(p)
    gl.deleteProgram(p)
  }
  function afterLinks(resolve){pending.push(resolve)}
+ // Programs can finish linking well before the last one does. Some
+ // backends also specialize the pixel outputs and vertex layout on
+ // first use. Trigger that work while the other links are in flight.
+ const firstUses=new Map()
+ function firstUse(p,vao=null,volume=false){
+   if(parallel&&!inspector)firstUses.set(p,{vao,volume})
+ }
+ function prepare(p,{vao,volume}){
+   const previous=gl.getParameter(gl.CURRENT_PROGRAM)
+   const array=gl.getParameter(gl.VERTEX_ARRAY_BINDING)
+   const viewport=gl.getParameter(gl.VIEWPORT)
+   const target=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)
+   const active=gl.getParameter(gl.ACTIVE_TEXTURE)
+   gl.activeTexture(gl.TEXTURE0)
+   const tex=gl.getParameter(gl.TEXTURE_BINDING_2D)
+   gl.activeTexture(gl.TEXTURE1)
+   const lut=gl.getParameter(gl.TEXTURE_BINDING_3D)
+   const buffer=gl.createFramebuffer()
+   const textures=[]
+   try{
+     if(!buffer)return
+     gl.bindTexture(gl.TEXTURE_3D,field)
+     gl.activeTexture(gl.TEXTURE0)
+     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,buffer)
+     const slots=volume?[gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]:[gl.COLOR_ATTACHMENT0]
+     // The last texture supplies the default sampler2D on unit 0. It
+     // cannot be attached to the draw target (a feedback loop).
+     for(const slot of [...slots,null]){
+       const texture=gl.createTexture()
+       if(!texture)return
+       textures.push(texture)
+       gl.bindTexture(gl.TEXTURE_2D,texture)
+       gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,1,1)
+       if(slot!==null)gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,slot,gl.TEXTURE_2D,texture,0)
+     }
+     gl.drawBuffers(slots)
+     if(gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return
+     gl.useProgram(p)
+     gl.bindVertexArray(vao)
+     gl.uniform2f(gl.getUniformLocation(p,'resolution'),1,1)
+     gl.uniform1f(gl.getUniformLocation(p,'distanceToTarget'),4)
+     if(volume)for(const name of ['field','localAir','valleyAir','erosion']){
+       gl.uniform1i(gl.getUniformLocation(p,name),1)
+     }
+     // The viewport lies outside the single texel, so no fragments run.
+     gl.viewport(1,1,1,1)
+     gl.drawArrays(gl.TRIANGLES,0,3)
+   }finally{
+     gl.useProgram(previous)
+     gl.bindVertexArray(array)
+     gl.viewport(...viewport)
+     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,target)
+     gl.activeTexture(gl.TEXTURE0)
+     gl.bindTexture(gl.TEXTURE_2D,tex)
+     gl.activeTexture(gl.TEXTURE1)
+     gl.bindTexture(gl.TEXTURE_3D,lut)
+     gl.activeTexture(active)
+     gl.deleteFramebuffer(buffer)
+     for(const texture of textures)gl.deleteTexture(texture)
+   }
+ }
+ async function prepareReady(){
+   for(const [p,layout] of firstUses){
+     if(!gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR))continue
+     firstUses.delete(p)
+     if(!gl.isTexture(field))throw Error('Context changed during Ashfall startup')
+     verify(p)
+     prepare(p,layout)
+     // Even an isTexture check can wait for an earlier draw in the
+     // command stream. Yield until that work has passed the driver.
+     const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+     if(!fence)continue
+     try{
+       gl.flush()
+       // A driver that never signals this optional fence must not
+       // strand the shot. Normal rendering still orders the commands.
+       const deadline=performance.now()+1500
+       do{
+         await new Promise(requestAnimationFrame)
+         if(gl.isContextLost())throw Error('Lost Ashfall context')
+       }while(performance.now()<deadline&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)
+     }finally{
+       gl.deleteSync(fence)
+     }
+   }
+ }
+
  async function finishLinks(){
    // LINK_STATUS blocks the main thread on several mobile drivers. Poll
    // completion without blocking playback or input while the GPU links.
@@ -106,10 +194,14 @@ export function runtime(gl,field,inspector=false){
      gl.flush()
      for(const p of programs){
        while(!gl.isContextLost()&&!gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR)){
+         if(firstUses.size)await prepareReady()
          await new Promise(requestAnimationFrame)
        }
      }
    }
+   if(gl.isContextLost())throw Error('Lost Ashfall context')
+   if(firstUses.size)await prepareReady()
+   firstUses.clear()
    for(const p of programs)verify(p)
    for(const resolve of pending)resolve()
    pending.length=0
@@ -193,5 +285,5 @@ export function runtime(gl,field,inspector=false){
    gl.clearDepth(1)
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  }
- return {gl,program,bind,texture,begin,afterLinks,finishLinks,discard}
+ return {gl,program,bind,texture,begin,afterLinks,finishLinks,firstUse,discard}
 }

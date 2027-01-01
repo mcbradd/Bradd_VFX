@@ -354,6 +354,7 @@ export async function loadFittings(api){
    return {vao,start:count,count:dst.length/8,albedo,material,moving:name==='bezel'}
  }
  const set=await Promise.all(['bezel','module'].map(load))
+ api.firstUse(shader,set[0].vao)
  return (s,contacts)=>{
    bind(shader,s)
    if(s.frame<70)gl.uniform3fv(pads,contacts,0,30)

@@ -1,4 +1,4 @@
-// node tools/performance/ashfall-plumes.mjs BEFORE AFTER [--short] [--coarse] [--reverse]
+// node tools/performance/ashfall-plumes.mjs BEFORE AFTER [--short] [--cycle] [--serial] [--coarse] [--reverse]
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -9,7 +9,7 @@ import {resolve,sep} from 'node:path'
 const [before,after,...flags]=process.argv.slice(2)
 assert(before&&after,'Provide the complete before and after checkouts')
 const root=resolve(before)+sep
-assert(flags.every(x=>['--short','--reverse','--odd','--portrait','--software','--coarse'].includes(x)))
+assert(flags.every(x=>['--short','--cycle','--serial','--reverse','--odd','--portrait','--software','--coarse'].includes(x)))
 const poses=[]
 const short=flags.includes('--short')
 const sourceFrames=short?[0,110,111,122,123,124,125,126,163,181,331,348,354,360]:
@@ -43,6 +43,11 @@ for(const tick of [11,12,13])for(const shift of [-2e-6,2e-6])
  add(111+tick+(shift<0?-1:0),{mode:'tap',tick,shift,yaw:.17,pitch:-.13,wind:1,energy:.85})
 // A future tap must not activate the launch until its timestamp.
 add(122,{mode:'future',x:-1,y:1})
+// Preserve the boundary and diagnostic poses, then run a continuous take.
+if(flags.includes('--cycle')){
+ for(let frame=0;frame<=360;frame++)add(frame)
+ add(0)
+}
 const width=flags.includes('--portrait')?1080:flags.includes('--odd')?1919:1920
 const height=flags.includes('--portrait')?1920:flags.includes('--odd')?1079:1080
 const variants=['stock','repeat','candidate']
@@ -63,10 +68,17 @@ try{
      page.on('response',r=>{
        const {pathname}=new URL(r.url())
        if(r.status()>=400)errors.push(pathname)
-       if(pathname.endsWith('.js'))responses.set(pathname.slice(name.length+2),r)
+       // A module shared with the worker can have two responses. Collect
+       // the body immediately, before a finished worker drops its handle.
+       if(pathname.endsWith('.js')){
+         const key=pathname.slice(name.length+2)
+         if(!responses.has(key))responses.set(key,[])
+         responses.get(key).push(r.body().then(body=>createHash('sha256').update(body).digest('hex'),
+           error=>({error:error.message})))
+       }
      })
      await page.goto('http://127.0.0.1:'+server.address().port+'/'+name+'/studies/site.css')
-     const renderer=await page.evaluate(async ({width,height})=>{
+     const renderer=await page.evaluate(async ({width,height,serial})=>{
        const html=await (await fetch('./')).text()
        const tag=html.match(/stage\.js\?v=\d+/)[0]
        const {createStage}=await import('./'+tag)
@@ -75,6 +87,8 @@ try{
        canvas.height=height
        const stage=createStage(canvas)
        const gl=canvas.getContext('webgl2')
+       const extension=gl.getExtension.bind(gl)
+       if(serial)gl.getExtension=name=>name==='KHR_parallel_shader_compile'?null:extension(name)
        const get=gl.getUniformLocation.bind(gl),use=gl.useProgram.bind(gl)
        const uniform=gl.uniform3f.bind(gl),set=gl.uniform1f.bind(gl)
        const draw=gl.drawArrays.bind(gl),disable=gl.disable.bind(gl)
@@ -131,7 +145,25 @@ try{
          disable(cap)
          if(cap===gl.BLEND&&programs.has(current)&&draws.length)checkpoint=read()
        }
+       // Startup may warm programs. It must never draw on the visible canvas.
+       const submissions=[]
+       const duringLoad=gl.drawArrays
+       gl.drawArrays=(...args)=>{
+         if(!gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING))throw Error('Startup drew on screen')
+         const viewport=gl.getParameter(gl.VIEWPORT)
+         if(viewport.join(',')==='1,1,1,1'){
+           if(args.join(',')!==[gl.TRIANGLES,0,3].join(','))throw Error('Invalid startup triangle')
+           submissions.push(gl.getParameter(gl.DRAW_BUFFER1)===gl.COLOR_ATTACHMENT1?2:1)
+         }
+         duringLoad(...args)
+       }
        await stage.select(0)
+       gl.drawArrays=duringLoad
+       if(gl.getError()||gl.isContextLost())throw Error('Invalid startup state')
+       const parallel=gl.getExtension('KHR_parallel_shader_compile')
+       if(!parallel&&submissions.length)throw Error('Unsupported parallel startup')
+       if(location.pathname.startsWith('/candidate/')&&parallel&&submissions.sort().join(',')!=='1,1,2')
+         throw Error('Expected two mesh programs and a two-target volume program')
        const coarse=matchMedia('(pointer: coarse)').matches
        if(steps!==(coarse?24:42))throw Error('Unexpected sample budget')
        const info=gl.getExtension('WEBGL_debug_renderer_info')
@@ -157,13 +189,18 @@ try{
          return hashes
        }
        return [steps,coarse,gl.getParameter(gl.DEPTH_BITS),info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'unknown']
-     },{width,height})
-     for(const key of ['studies/stage.js','studies/ashfall.js','studies/ashfall/valley.js','studies/ashfall/plumes.js']){
-       const response=responses.get(key)
-       assert.ok(response,key)
-       const actual=createHash('sha256').update(await response.body()).digest('hex')
+     },{width,height,serial:flags.includes('--serial')})
+     const sources=['stage','ashfall','ashfall/valley','ashfall/plumes','ashfall/runtime',
+       'ashfall/hatch','ashfall/fittings','ashfall/air','ashfall/contact','ashfall/meteor']
+     if(name==='candidate')sources.push('ashfall/turbulence')
+     for(const module of sources){
+       const key='studies/'+module+'.js'
+       assert.ok(responses.has(key),key)
+       const copies=await Promise.all(responses.get(key))
+       const digests=copies.filter(value=>typeof value==='string')
+       assert.ok(digests.length,key+' '+JSON.stringify(copies))
        const expected=createHash('sha256').update(readFileSync(checkout(name)+key)).digest('hex')
-       assert.equal(actual,expected,key)
+       for(const digest of digests)assert.equal(digest,expected,key)
      }
      assert.equal(renderer[1],flags.includes('--coarse'),'Pointer profile mismatch')
      const hashes=[]

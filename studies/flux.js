@@ -263,10 +263,12 @@ void main() {
 
 export async function createFlux(gl) {
     const resources = [];
-    const hdr = !!gl.getExtension('EXT_color_buffer_float');
     const batch=createProgramBatch(gl);
     const programs=[batch.add(curve,shade),batch.add(screen,blur),batch.add(screen,resolve)];
     await batch.finish();
+    // This extension can wait on the driver. No shader depends on it,
+    // so enable it after linking, before choosing the target formats.
+    const hdr = !!gl.getExtension('EXT_color_buffer_float');
     const [knot,down,finish]=programs.map(({p,u})=>{
         resources.push(()=>gl.deleteProgram(p));
         return {use:()=>gl.useProgram(p),...u};

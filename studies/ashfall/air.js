@@ -1,4 +1,4 @@
-import {boundaries,contactFields} from './contact.js?v=1'
+import {boundaries,contactFields} from './contact.js?v=27010161'
 import {impulse,picker,stirring} from './scour.js?v=1'
 import {spray,streakPixel} from './cinders.js?v=2'
 import {march,weather,basis} from './front.js?v=2'
@@ -628,6 +628,8 @@ function leaders(api){
 export async function prepareAir(api,field,coarse){
  const {gl,program,bind,afterLinks}=api
 
+ const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'18':'32'))
+ api.firstUse(fog,null,true)
  const contacts=contactFields(api,texture2D,fullscreen,basis,coarse)
  const lightning=leaders(api)
  const ordinary=coarse?5100:52000
@@ -638,7 +640,6 @@ export async function prepareAir(api,field,coarse){
  const breeze=program(carrier+drift,grainPixel)
 
  const sprayProgram=program(carrier+impulse+weather.replace("uniform highp sampler2D sources;","")+stirring+spray,streakPixel)
- const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'18':'32'))
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91),
    fetch(new URL('./erosion.vol?v=1',import.meta.url)).then(async r=>{
      const data=await r.arrayBuffer()

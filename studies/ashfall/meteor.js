@@ -1,3 +1,4 @@
+import {noiseVolume, randomSequence} from './turbulence.js?v=27010161';
 import {createColumn} from './column.js?v=64554';
 import {rind,clastVertex,clastSurface} from './clast.js?v=64516';
 import { flightPoint, impactPoint, panePoint, radius as rockRadius, gravity } from './flight-world.js?v=64508';
@@ -422,68 +423,6 @@ function sphereMesh(divisions) {
   return new Float32Array(points);
 }
 
-function randomSequence(seed) {
-  return () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
-
-// Periodic, trilinear noise. The three channels carry independent scales.
-function noiseVolume() {
-  const random = randomSequence(73);
-  const data = new Uint8Array(64**3*4);
-  for (let channel=0; channel<3; channel++) {
-    const volume = new Float32Array(64**3);
-    for (let n=4; n<=64; n*=2) {
-      const lattice = Float32Array.from({length:n**3},random);
-      const weight = (.57**Math.log2(n/4)) * .46;
-      const sample = (x,y,z) => lattice[(x%n)+n*((y%n)+n*(z%n))];
-      const step = 64/n;
-      const mix = (a,b,t) => a+(b-a)*t;
-      for (let z=0; z<64; z++) for (let y=0; y<64; y++) for (let x=0; x<64; x++) {
-        const u = Math.floor(x/step), v = Math.floor(y/step), w = Math.floor(z/step);
-        const a = x%step/step, b = y%step/step, c = z%step/step;
-        const plane = k => mix(mix(sample(u,v,k),sample(u+1,v,k),a),
-          mix(sample(u,v+1,k),sample(u+1,v+1,k),a),b);
-        volume[x+64*(y+64*z)] += weight*mix(plane(w),plane(w+1),c);
-      }
-    }
-    for (let i=0; i<volume.length; i++) data[4*i+channel] = Math.round(255*volume[i]);
-  }
-  // Periodic Voronoi cells. Update only the voxels in reach of each
-  // seed and store the gap between the two closest squared distances.
-  const closest=new Float32Array(64**3).fill(256);
-  const second=new Float32Array(64**3).fill(256);
-  const cells=6;
-  const step=64/cells;
-  for(let z=0;z<cells;z++) for(let y=0;y<cells;y++) for(let x=0;x<cells;x++) {
-    const cx=(x+.14+.72*random())*step-.5;
-    const cy=(y+.14+.72*random())*step-.5;
-    const cz=(z+.14+.72*random())*step-.5;
-    for(let k=Math.ceil(cz-16);k<=cz+16;k++) {
-      const dz=(k-cz)**2;
-      for(let j=Math.ceil(cy-16);j<=cy+16;j++) {
-        const dy=dz+(j-cy)**2;
-        if(dy>256)continue;
-        for(let i=Math.ceil(cx-16);i<=cx+16;i++) {
-          const d=dy+(i-cx)**2;
-          if(d>256)continue;
-          const index=(i&63)+64*((j&63)+64*(k&63));
-          if(d<closest[index]){
-            second[index]=closest[index];
-            closest[index]=d;
-          } else if(d<second[index])second[index]=d;
-        }
-      }
-    }
-  }
-  for(let i=0;i<closest.length;i++) {
-    data[4*i+3]=Math.round(255*Math.min(1,(second[i]-closest[i])/(step*step)));
-  }
-  return data;
-}
-
 function mantleRadius(f) {
   if (f<127) return .232;
   if (f<147) return .232-.032*(f-127)/20;
@@ -878,7 +817,7 @@ function fillInstances(f, s) {
   return {geometry,volumes,camera};
 }
 
-export async function createMeteor(api) {
+export async function createMeteor(api,sceneField,prepared) {
   const { gl, program, bind } = api;
   const shader = program(vertex,fragment);
   let clock,direction,sampler,clast,shutterStep
@@ -914,14 +853,19 @@ export async function createMeteor(api) {
   gl.bindVertexArray(originalVAO);
   gl.bindBuffer(gl.ARRAY_BUFFER,originalBuffer);
 
-  const previousTexture = gl.getParameter(gl.TEXTURE_BINDING_3D);
+  // Link the column before waiting for the worker. Its first draw
+  // cannot run until the texture is populated and the scene is ready.
   const field = gl.createTexture();
+  const column=createColumn(api,field);
+  const data=await prepared;
+  if(gl.isContextLost()||!gl.isTexture(sceneField))throw Error('Ashfall context changed');
+  const voxels=data instanceof Uint8Array&&data.length===64**3*4?data:noiseVolume();
+  const previousTexture = gl.getParameter(gl.TEXTURE_BINDING_3D);
   gl.bindTexture(gl.TEXTURE_3D,field);
-  gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,64,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,noiseVolume());
+  gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,64,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,voxels);
   gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.bindTexture(gl.TEXTURE_3D,previousTexture);
 
-  const column=createColumn(api,field);
   function drawBatch(rows, shape) {
     if (!rows.length) return;
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(rows.flat()),gl.DYNAMIC_DRAW);

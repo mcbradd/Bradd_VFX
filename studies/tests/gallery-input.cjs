@@ -28,14 +28,15 @@ if(name==='ashfall'){
  // fabrication module with the main thread and imports its indexer.
  // Follow the version in the actual worker imports. The worker and
  // the indexer have independent cache keys.
- for(const [module,source] of [['mesh-worker','mesh-jobs'],['ground','mesh-worker'],['corners','mesh-worker'],['habitat','mesh-worker']]){
+ for(const [module,source] of [['mesh-worker','mesh-jobs'],['ground','mesh-worker'],['turbulence','mesh-worker'],['corners','mesh-worker'],['habitat','mesh-worker']]){
    const code=readFileSync(path.join(__dirname,'../ashfall',source+'.js'),'utf8')
    const target=code.split("'").find(name=>name.startsWith('./'+module+'.js?v='))
    assert.ok(target,'Missing worker import '+module)
    const url=new URL(target,new URL('ashfall/',base)).href
    const i=loaded.indexOf(url)
    assert.ok(i>=0,'Missing mesh worker module '+module)
-   if(module==='ground')assert(hints.includes(url),'Worker and gallery must use the same terrain source')
+   if(module==='ground'||module==='turbulence')
+     assert(hints.includes(url),'Worker and gallery must use the same '+module+' source')
    loaded.splice(i,1)
  }
  // Normal startup must use the packed suit and animation directly.

@@ -1,13 +1,13 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=27010139'
-import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010139'
+import {prepareAir} from './ashfall/air.js?v=27010161'
+import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010161'
 import {stageSpace} from './ashfall/stage-space.js?v=64578'
-import {runtime} from './ashfall/runtime.js?v=64521'
+import {runtime} from './ashfall/runtime.js?v=27010161'
 import {createPerformer} from './ashfall/performer.js?v=27010101'
 import {createValley} from './ashfall/valley.js?v=27010139'
-import {createHatch} from './ashfall/hatch.js?v=27010101'
+import {createHatch} from './ashfall/hatch.js?v=27010161'
 import {createVent} from './ashfall/vent.js?v=27010139'
-import {createMeteor} from './ashfall/meteor.js?v=64566'
+import {createMeteor} from './ashfall/meteor.js?v=27010161'
 
 export async function createAshfall(gl,field){
  const api=runtime(gl,field)
@@ -16,10 +16,11 @@ export async function createAshfall(gl,field){
  const meshes=beginMeshes(gl,field)
  const coarse=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent)||
    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
- // Submit the final composite early, in parallel with the set and suit.
- const resolve=createResolve(api,field,coarse)
- const [valley,vent,performer,hatch,meteor,air]=await Promise.all([
-   createValley(api,field,meshes.ground),createVent(api),createPerformer(api,tracking),createHatch(api,meshes),createMeteor(api),prepareAir(api,field,coarse)
+ // Issue the longest links first so driver work can overlap the rest
+ // of the shot, including decoding the meshes and volume textures.
+ const [hatch,air,resolve,valley,vent,performer,meteor]=await Promise.all([
+   createHatch(api,meshes),prepareAir(api,field,coarse),createResolve(api,field,coarse),
+   createValley(api,field,meshes.ground),createVent(api),createPerformer(api,tracking),createMeteor(api,field,meshes.request('turbulence'))
  ]).finally(meshes.stop)
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')

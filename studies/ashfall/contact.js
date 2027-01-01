@@ -178,10 +178,14 @@ export function contactFields(api,texture2D,fullscreen,basis,compact){
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
    return {map,fb,w,h}
  }
- const heights=target(size,size,true),ground=target(size,size),profile=target(256,144)
- const paths=target(steps,steps)
- let u,v,bed
+ // Checking a framebuffer too early blocks the remaining shader links
+ // and the start of the volume downloads on cold contexts.
+ let heights,ground,profile,paths,u,v,bed
  api.afterLinks(()=>{
+   heights=target(size,size,true)
+   ground=target(size,size)
+   profile=target(256,144)
+   paths=target(steps,steps)
    bed=gl.getUniformLocation(advect,'transport')
    u=gl.getUniformLocation(terrain,'relief')
    v=gl.getUniformLocation(body,'sources')

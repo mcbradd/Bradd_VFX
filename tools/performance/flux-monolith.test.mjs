@@ -19,14 +19,19 @@ test('Flux skips shadows only where the diagonal contact multiplier is zero',()=
 
 test('Flux allocates glow levels only when needed and resizes on return',async()=>{
     const source=scene('flux').replace(/^import .+$/m,`
-        const createProgramBatch=()=>({add:()=>({p:{},u:{}}),finish:async()=>{}})
+        const createProgramBatch=gl=>({add:()=>({p:{},u:{}}),finish:async()=>{gl.linked=true}})
     `)
     const {createFlux}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))
     for(const hdr of [false,true]){
         const sizes=[]
         const gl=new Proxy({
             drawingBufferWidth:801,drawingBufferHeight:451,
-            getExtension:()=>hdr,
+            linked:false,
+            getExtension(name){
+                assert.equal(name,'EXT_color_buffer_float')
+                assert.equal(this.linked,true)
+                return hdr
+            },
             texImage2D(target,level,format,width,height){
                 assert.equal(format,hdr?'RGBA16F':'RGBA8')
                 sizes.push([width,height])
