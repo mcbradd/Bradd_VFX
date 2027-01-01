@@ -20,8 +20,8 @@ encode('-framerate', '24', '-i', frames / '%03d.png', '-i', dest / 'ashfall.mp4'
        '-vf', 'scale=1920:1056:flags=lanczos:out_color_matrix=bt709,format=yuv420p',
        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
        '-c:v', 'libx264', '-crf', '16', '-preset', 'medium',
-       '-force_key_frames', 'expr:eq(n,191)+eq(n,225)+eq(n,277)',
+       '-force_key_frames', 'expr:eq(n,68)+eq(n,213)',
        '-movflags', '+faststart', '-c:a', 'copy', dest / 'treatment.mp4')
-for i, f in enumerate((34, 194, 243, 354), 1):
+for i, f in enumerate((34, 146, 181, 354), 1):
     encode('-i', frames / f'{f:03}.png', '-vf', 'scale=1200:660:flags=lanczos',
            '-quality', '88', dest / f'dp-{i}.webp')
