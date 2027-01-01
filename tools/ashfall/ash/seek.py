@@ -49,19 +49,16 @@ def control_air(route, control):
     # point draw and, for the clear control, the optical integrals.
     response = route.fetch()
     source = response.text()
-    points = r"gl\.drawArrays\s*\(\s*gl\.POINTS\s*,\s*0\s*,\s*[^)]*\)"
+    # Remove complete statements, including nested count expressions.
+    points = r"gl\.drawArrays\(gl\.POINTS,0,[^;\n]+\)"
     source, count = re.subn(points, "gl.drawArrays(gl.POINTS,0,0)", source)
-    if count != 1:
-        raise RuntimeError("Check air.js: expected one particle draw")
+    if count != 2:
+        raise RuntimeError("Check air.js: expected stream and fallout draws")
     if control == "clear":
         # Include the geometry of the intracloud leaders in the control.
         if source.count("   lightning(s)")!=1:
             raise RuntimeError("Check the storm leader pass")
         source=source.replace("   lightning(s)", "")
-        gust = "powder=ashStreams(eye,dir,stop);"
-        if source.count(gust) != 1:
-            raise RuntimeError("Check the short-range ash integral")
-        source = source.replace(gust, "powder=vec4(0.);")
         integral = r"pixel\s*=\s*vec4\(\s*1\.0?\s*-\s*tr\s*,\s*light\s*,\s*(z\s*/\s*\(\s*z\s*\+\s*4\.0?\s*\))\s*,\s*ion\s*\)"
         source, count = re.subn(integral, r"pixel=vec4(0.,0.,\1,0.)", source)
         if count != 1:

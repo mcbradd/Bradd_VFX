@@ -1,5 +1,5 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=64568'
+import {prepareAir} from './ashfall/air.js?v=64569'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64567'
 import {runtime} from './ashfall/runtime.js?v=64520'
@@ -49,8 +49,8 @@ export async function createAshfall(gl,field){
    gl.bindVertexArray(null)
    gl.activeTexture(gl.TEXTURE0)
    gl.disable(gl.DEPTH_TEST)
-   resolve(s,air)
    air.flakes(s)
+   resolve(s,air)
  }
 }
 
@@ -63,7 +63,7 @@ void main(){
  vec2 a=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(a*2.-1.,0.,1.);
 }`,`
-uniform highp sampler2D image,mist,powder;
+uniform highp sampler2D image,mist,powder,chips;
 uniform highp sampler2D depth;
 // Measure hot material along the rising column in screen space. The
 // depth buffer rejects the near set and lets a nearer ridge occlude
@@ -95,7 +95,6 @@ vec3 veil(vec2 uv,vec3 color){
  vec2 dims=vec2(textureSize(mist,0));
  vec2 t=uv*dims-.5, f=fract(t);
  vec3 total=vec3(0.);
- vec4 gust=vec4(0.);
  float weight=0.;
  for(int i=0;i<4;i++){
    vec2 side=vec2(i&1,i>>1);
@@ -105,7 +104,6 @@ vec3 veil(vec2 uv,vec3 color){
    float gap=guide-c.b;
    float w=(k.x*k.y+.002)/(1.+2048.*gap*gap);
    total+=c.rga*w;
-   gust+=texelFetch(powder,tap,0)*w;
    weight+=w;
  }
  vec3 integral=total/max(.08,weight);
@@ -166,10 +164,31 @@ vec3 veil(vec2 uv,vec3 color){
    bed+=vec3(.19,.14,.095)*shoulderLight*(1.-bed);
 
  }
- // The close stream screens over-range lava as well as reflected light.
- // Both integrals stop at the same depth. Preserve the foreground edge.
- gust/=max(.08,weight);
- return bed*(1.-gust.a)+gust.rgb;
+ // Resolve the camera footprint over opaque hits and empty samples.
+ // RGB is the sum of visible grain colours, A is the fraction covered.
+ vec3 drift=turnCamera(vec3(-1.,.023,-.36));
+ vec2 span=vec2(drift.x,-drift.y)*vec2(19./1280.,19./704.);
+ float lod=max(0.,log2(float(textureSize(powder,0).y)/704.)+.4);
+ vec4 hits=vec4(0.);
+ for(int i=0;i<10;i++){
+   vec2 offset=(float(i)-4.5)*.10*span;
+   hits+=textureLod(powder,uv+offset,lod)*.1;
+ }
+ // Smaller mean free paths in the core block the warm light from
+ // above and to the right. Only the shading changes here.
+ vec2 sun=vec2(.009,.022);
+ float shelter=textureLod(powder,uv+sun,lod+3.4).a;
+ float rim=textureLod(powder,uv-sun,lod+3.4).a;
+ hits.rgb*=1.-.53*shelter;
+ hits.rgb+=vec3(.32,.156,.051)*hits.a*max(0.,rim-shelter);
+ bed=bed*(1.-hits.a)+hits.rgb;
+ vec2 pixelStep=1./vec2(textureSize(chips,0));
+ vec4 flakes=texture(chips,uv)*.28;
+ for(int i=0;i<4;i++){
+   vec2 offset=vec2(float(i)*1.39-2.085,float(i%2)*2.-1.)*pixelStep;
+   flakes+=texture(chips,uv+offset)*.18;
+ }
+ return bed*(1.-flakes.a)+flakes.rgb;
 }
 uniform sampler3D air;
 out vec4 pixel;
@@ -265,11 +284,12 @@ void main(){
 }`)
  // The atmosphere shares the scene's color and real perspective
  // depth. Reuse both attachments instead of copying the canvas.
- let noise,scatter,distance,streams
+ let noise,scatter,distance,streams,grains
  api.afterLinks(()=>{
    noise=gl.getUniformLocation(p,'air')
    scatter=gl.getUniformLocation(p,'mist')
    streams=gl.getUniformLocation(p,'powder')
+   grains=gl.getUniformLocation(p,'chips')
    distance=gl.getUniformLocation(p,'depth')
  })
  return (s,air)=>{
@@ -284,13 +304,16 @@ void main(){
    gl.activeTexture(gl.TEXTURE4)
    gl.bindTexture(gl.TEXTURE_2D,air.powder)
    gl.uniform1i(streams,4)
+   gl.activeTexture(gl.TEXTURE5)
+   gl.bindTexture(gl.TEXTURE_2D,air.chips)
+   gl.uniform1i(grains,5)
    gl.activeTexture(gl.TEXTURE3)
    gl.bindTexture(gl.TEXTURE_2D,air.depth)
    gl.uniform1i(distance,3)
    gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,air.color)
    gl.drawArrays(gl.TRIANGLES,0,3)
-   for(const unit of [gl.TEXTURE4,gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
+   for(const unit of [gl.TEXTURE5,gl.TEXTURE4,gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
      gl.activeTexture(unit)
      gl.bindTexture(gl.TEXTURE_2D,null)
    }

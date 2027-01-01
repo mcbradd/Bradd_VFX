@@ -1,4 +1,4 @@
-import {gustTracks,squalls,blownGrains} from './squalls.js?v=1'
+import {transport,inlets} from './squalls.js?v=2'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
 import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
@@ -44,13 +44,14 @@ float localWeight(vec3 p){
 }
 `
 
-// A seed identifies a sequence of finite-lived particles. Only sample the
-// interval from birth to the requested exposure. No previous frame state.
-const grains=velocity+`
+// Every seed has a single release and a continuous path through the
+// carrier. Replay from that origin on seeks. A grain only leaves at a
+// solid or an outflow boundary, never from a lifetime or opacity curve.
+const grainBase=velocity+`
 uniform highp sampler2D sources;
 uniform vec3 bomb;
-uniform float budget;
-out vec4 pigment;
+uniform float rasterScale;
+out vec3 pigment;
 out vec4 shape;
 out vec3 facet;
 uint mixBits(uint v){
@@ -80,46 +81,51 @@ bool insideLab(vec3 p){
  vec2 lab=vec2(dot(q,vec2(.31,.951)),dot(q,vec2(.951,-.31)));
  return abs(lab.x+1.116)<1.793&&abs(lab.y+1.107)<1.181&&p.y> -2.536;
 }
-${blownGrains}
+// Every covered sample is solid. A fixed grain radius projects to a
+// different number of samples as the camera moves. No opacity attribute.
+void chip(vec3 p,float radius,float angle,vec3 flake,vec3 ash){
+ vec4 clip=project(anchored(p));
+ float z=clip.w;
+ if(z<.16||max(abs(clip.x),abs(clip.y))>1.08*z)return;
+ gl_Position=clip;
+ float aspect=resolution.x/resolution.y;
+ float lens=1152./704.*resolution.y*min(1.,.55*aspect)
+           *mix(1.,1.48,1.-smoothstep(.54,1.16,aspect));
+ float diameter=min(46.,2.*radius*lens*rasterScale/z);
+ gl_PointSize=max(1.,diameter);
+ shape=vec4(cos(angle),sin(angle),1./flake.y,max(1.,1./diameter));
+ facet=flake;
+ pigment=ash;
+}
+`
+const grains=grainBase+`
 void main(){
  gl_Position=vec4(3.,3.,3.,1.);
  gl_PointSize=1.;
- if(gl_VertexID>=BLOWN){scud(gl_VertexID-BLOWN);return;}
  state=mixBits(uint(gl_VertexID)+11939u);
  float roll=rnd();
  float big=rnd();
  bool nearSet=roll<.52;
  bool spout=roll>.79;
- float life=nearSet?mix(22.,48.,rnd()):mix(42.,73.,rnd());
- float offset=rnd()*life;
- float cycle=floor((frame+offset)/life);
- float birth=cycle*life-offset;
- if(!spout&&roll>=.024)state=mixBits(state^uint(int(cycle)+37));
+ float birth=mix(-38.,360.,rnd());
+ float supply=rnd();
  vec3 seed=noise3();
  vec3 p,impulse=vec3(0.);
- float opacity=1.,thermal=0.;
- bool puff=false;
+ float thermal=0.;
  // Correlated emissions make streamlines legible. Each little filament
  // shares a release region and pulse but straddles multiple wind cells.
  // Vary the drag within the packet so fines peel away from the clinker.
  bool filament=gl_VertexID>=ORDINARY;
- float entrain=0.;
  if(filament){
    uint chip=state;
    state=mixBits(uint(gl_VertexID-ORDINARY)/36u+6217u);
    float band=rnd();
-   float period=mix(32.,51.,rnd());
-   float skew=period*rnd();
-   float onset=frame+skew-13.*seed.z;
-   float packet=floor(onset/period);
-   birth=packet*period-skew+13.*seed.z;
-   state=mixBits(state^uint(int(packet)+135));
+   birth=mix(-39.,360.,rnd())+13.*seed.z;
    vec3 src=noise3();
    float gust=rnd();
    int k=int(clamp(birth,0.,359.));
    nearSet=true;
    spout=true;
-   life=period;
    float lane=seed.z-.5;
    if(band<.48){
      // Trace the shear layer at the upstream glove, elbow, shoulder,
@@ -128,14 +134,12 @@ void main(){
               band<.39?12+int(src.x*2.):band<.45?9:6;
      vec3 a=emission(k,part),b=emission(k+1,part);
      vec3 velocity=(b-a)*24.;
-     entrain=smoothstep(.09,1.14,length(velocity));
      float radius=part==9?.211:part==6?.19:.124;
      float theta=(src.z-.5)*4.7+lane*.8;
      vec3 normal=normalize(vec3(cos(theta),src.y*1.6-.86,sin(theta)));
      p=mix(a,b,clamp(birth-float(k),0.,1.))+normal*radius;
      vec3 shear=cross(normal,velocity-vec3(-.81,.07,-.32));
      impulse=velocity*.65+shear*(.53+.42*gust)+normal*.21;
-     opacity=.36+.88*entrain;
    }else if(band<.72){
      // Wind hits the pressure wall and turns along the reveal, then
      // curls round its upper and side edges in the pressure solve.
@@ -143,7 +147,6 @@ void main(){
      float edge=mix(-1.67,.65,src.x);
      p=vec3(-1.28,-.27-2.19*src.y,-.94)+along*edge+n*(.16+.23*src.z);
      impulse=along*(-.47-.64*gust)+vec3(0.,-.37-.32*src.x,0.);
-     opacity=.47+.45*gust;
    }else{
      // A ribbon of airborne dust upstream. Shear stretches it around
      // the worker even when he is standing still.
@@ -151,53 +154,37 @@ void main(){
      p=torso+vec3(.36+src.x*.91,.97-1.66*src.y,.35+(src.z-.5)*1.85);
      p.y=min(p.y,-.096);
      impulse=vec3(-.85-.45*gust,-.17+.31*src.z,-.29);
-     opacity=.65+.45*gust;
    }
    state=chip;
    p+=vec3(.15,.082,.142)*(noise3()-.5)+vec3(.012,.052,.09)*lane;
-   puff=rnd()<.17;
  }else if(spout){
    // Emission follows the pose, the incoming meteor and the hard
    // fragment. Flecks leave the lee side of the shock.
    float event=rnd();
    vec3 radial=normalize(noise3()-.5+vec3(.0001));
    float extent=rnd();
-   puff=rnd()<.32;
    if(event<.49){
      birth=112.+68.9*seed.x;
-     if(frame<birth||frame>birth+56.)return;
-     life=mix(19.,56.,seed.y);
      int f=int(birth);
      vec3 a=emission(f,0),b=emission(f+1,0);
      vec3 tangent=normalize(b-a);
      vec3 radius=normalize(radial-dot(radial,tangent)*tangent);
      p=mix(a,b,fract(birth))+radius*(.17+extent*.19)-tangent*.065;
      impulse=14.*(b-a)+cross(radius,tangent)*(.44+1.26*seed.z)+radius*.39;
-     // The gas leaving the shell is optically thin at first. As it
-     // slows, soot and larger fragments collect in the wake.
-     float entrained=smoothstep(7.,23.,frame-birth);
-     opacity=mix(puff?0.02:.28,1.,entrained);
      thermal=.72;
      nearSet=birth>172.;
    }else if(event<.72){
      bool windowHit=seed.x<.49;
      birth=(windowHit?181.:203.)+seed.y*(windowHit?4.:3.);
-     life=26.+seed.z*39.;
      vec3 n=vec3(.951,0.,-.31);
      p=windowHit?emission(181,3)+n*.08:emission(203,0)+vec3(0.,.055,0.);
      p+=radial*(.03+.142*extent);
      impulse=radial*(.38+1.98*rnd());
      if(windowHit)impulse+=n*(1.41-dot(impulse,n)*.68);
      else{
-       // The chip ploughs the powder outward before the gust picks it
-       // up. Spread a fixed mass over the growing projected area.
+       // The chip ploughs loose grains outwards.
        impulse.xz*=vec2(1.49,1.33);
        impulse.y=-abs(impulse.y)*.87-.19;
-       if(puff){
-         float radius=.028+.054*seed.x;
-         float scale=radius/(radius+.124*max(0.,frame-birth)/life);
-         opacity*=0.72*scale*scale;
-       }
      }
      nearSet=true;
      thermal=windowHit?.2:0.;
@@ -208,9 +195,7 @@ void main(){
      p=emission(f,1+(stride%2))+radial*.115;
      p.y=clamp(p.y,-.129,-.054);
      impulse=vec3(radial.x,-.53*abs(radial.y)-.14,radial.z)*(.57+extent);
-     life=20.+seed.z*24.;
      nearSet=true;
-     opacity=.84;
    }else{
      // Fine powder carried on the moving gauntlets and backpack.
      // A mixture of steady fallout and short, correlated packets
@@ -222,9 +207,7 @@ void main(){
      p=mix(a,b,fract(birth))+radial*(part==6?.25:.122);
      impulse=18.*(b-a)+radial*.29;
      if(part!=6 && seed.z<.64)impulse.y-=.18;
-     opacity=.49+.51*min(1.,length(impulse));
      nearSet=true;
-     life=15.+31.*extent;
    }
  }else if(nearSet){
    if(roll<.024){
@@ -232,16 +215,12 @@ void main(){
      // strikes. Stagger the shedding along the edge of the casting.
      float edge=mix(-.47,.22,seed.x);
      birth=181.+4.6*abs(edge+.16)+4.7*seed.y;
-     if(frame<birth||frame>birth+32.)return;
      float reach=.087+.024*seed.z;
      p=vec3(-1.28+.31*edge+.951*reach,-.981-.09*edge,-.94+.951*edge-.31*reach);
      p+=.026*(noise3()-.5);
      spout=true;
-     puff=big<.35;
-     opacity=puff?.52:.84;
      impulse=vec3(.62+2.12*rnd(),-.24-.92*seed.z,-.29+1.6*rnd());
      impulse.x+=1.49;
-     life=14.+18.*seed.z;
    }else if(roll<.112){
      // Narrow ribbons lift from the apron. Vary the release point
      // along each crest, then let the same flow carry every grain.
@@ -251,29 +230,32 @@ void main(){
      float z=(stripe-2.)*.87+.47*cos(phase*.81)+.31*(seed.x*5.-stripe);
      p=vec3(x,-.052-.17*seed.y,z)+.214*(noise3()-.5);
      float scour=smoothstep(-.6,.85,sin(phase)+.47*cos(phase*1.6));
-     opacity=.26+.69*scour;
-     puff=big<.34;
      impulse=vec3(-.53-.44*scour,-.23-.42*scour,-.23)*(1.+seed.y);
    }else{
+     // Pre-roll existing suspended ash. Feed the rest through the
+     // upstream and upper faces, never respawn it in the camera frustum.
      p=localMin.xyz+seed*localSize*localMin.w;
-     if(big>.77 && rnd()<.31)p.y=-.36*seed.y-.07;
+     if(supply<.30)birth=-38.*supply;
+     else if(supply<.79)p.x=2.24;
+     else p.y=-3.36;
      if(rnd()<.27)p.z-=2.2;
    }
  }else{
+   birth=-38.*supply;
    p=mix(vec3(-9.,-7.9,-8.),vec3(10.4,-.06,15.5),seed);
  }
  float age=frame-birth;
- if(age<0.||age>=life||insideLab(p))return;
+ if(age<0.||insideLab(p))return;
  // Exact exponential drag with piecewise constant carrier speed. Accumulate
  // displacement analytically inside each fixed interval. Coarser particles
  // retain more inertia, settle faster, and turn more slowly in the curls.
  float mass=big*big;
  float drag=filament?mix(14.,7.,mass):mix(11.,3.5,mass);
- float settling=puff?.026:mix(.043,.245,mass);
+ float settling=mix(.043,.245,mass);
  float stride=filament?2.4:nearSet?3.:5.;
  vec3 v=impulse;
  float omega=0.,spinAngle=0.;
- for(int i=0;i<22;i++){
+ for(int i=0;i<168;i++){
    float t=float(i)*stride;
    if(t>=age)break;
    float h=min(stride,age-t);
@@ -297,8 +279,8 @@ void main(){
    }
    float dt=h/24.,loss=1.-exp(-drag*dt);
    p+=w*dt+(v-w)*(loss/drag);
-   // Deposited particles stop moving for the rest of this lifetime.
-   if(p.y>=0.)return;
+   // Remove deposits and particles that have crossed the outflow.
+   if(p.y>=0.||p.x< -10.||p.z< -9.)return;
    if(insideLab(p)){
      if(!filament)return;
      // Catch sub-cell crossings of the pressure wall. Remove the
@@ -336,84 +318,17 @@ void main(){
    omega=max(omega*.82,u.w);
    spinAngle+=h*u.w;
  }
- float floorFade=smoothstep(.0,.041,-p.y);
- if(floorFade<=0.)return;
- if(insideLab(p))return;
- vec3 world=anchored(p);
- vec4 clip=project(world);
- float z=clip.w;
- if(z<.19||max(abs(clip.x),abs(clip.y))>1.15*z)return;
- gl_Position=clip;
- float phase=age/life;
- float appear=smoothstep(0.,spout?.075:.17,phase)*(1.-smoothstep(.68,1.,phase));
- // Fog belongs to the grain's own distance. A flake crossing the
- // skyline stays just as close as it was in front of the helmet.
- float depthFade=smoothstep(.34,.97,z)*exp(-.026*z-.006*z*z)*(1.-smoothstep(10.,21.,z));
- // Tumbling irregular ash, with a rare softly defocused nearby fragment.
- float size=mix(.00138,.00648,pow(big,5.3))*(nearSet?1.:2.04);
- if(!spout&&big>.991)size*=1.21;
- if(spout)size*=1.33;
- if(filament)size=.00134+.00262*big*big;
- float aspect=resolution.x/resolution.y;
- float lens=(1152./704.)*resolution.y*min(1.,.55*aspect)*mix(1.,1.48,1.-smoothstep(.54,1.16,aspect));
- float radius=size*lens/z;
+ if(p.y>=0.||insideLab(p))return;
+ float radius=(.00112+.00239*pow(big,4.3))*(nearSet?1.:1.32);
+ if(filament)radius=.00086+.00161*mass;
  float angle=6.283185*seed.y+age*(.032+seed.z*.17)+spinAngle*.24;
  float edge=abs(sin(angle));
- vec3 cv=turnCamera(v);
- vec2 screenMotion=cv.xy-cv.z*cameraPoint(world).xy/z;
- float exposure=length(screenMotion)*lens*(.0063+.004*big)/z;
- if(filament)exposure=clamp(length(screenMotion)*lens*(.014+.012*seed.x)/z,0.,14.*resolution.y/704.);
- float blur=.55+resolution.y/704.*1.83*max(0.,1.4/z-.64);
- float major=radius+.5*exposure+blur;
- float minor=radius*(.24+.69*edge)+blur;
- if(puff){
-   major=(.028+.054*seed.x+.124*phase)*lens/z;
-   minor=major*(.38+.52*big);
- }
- if(filament&&puff){
-   major=(.023+.041*seed.x+.045*phase)*lens/z+.75*exposure;
-   minor=major*(.23+.38*big);
- }
- float a=atan(screenMotion.y,screenMotion.x+.00001)-angle;
- float heading=angle+(mod(a+1.570796,3.141593)-1.570796)*smoothstep(.3,1.75,exposure);
- if(filament&&puff)heading=angle+a+.32*(seed.y-.5);
- float diameter=clamp(2.*major,1.,puff?108.:30.);
- gl_PointSize=diameter;
- shape=vec4(cos(heading),sin(heading),major/max(.01,minor),puff?1.:0.);
- facet=vec3(seed.y,edge,seed.z);
- float cover=clamp(radius*radius/(major*minor),.0,1.);
- float sun=pow(max(0.,dot(normalize(turnCamera(vec3(.46,-.26,.85))),normalize(cameraPoint(world)))),4.);
  float rim=smoothstep(.54,.997,edge)*(.27+.73*rnd());
- float heat=thermal*exp(-age*.09)+(.1+.91*energy)*smoothstep(110.,120.,frame)*shardHeat(p,bomb);
- float light=clamp(.12+.42*sun+.53*rim+.68*heat,0.,1.);
- bool dark=rnd()<.42;
- vec3 ash=dark?vec3(.062,.052,.052):mix(vec3(.294,.249,.227),vec3(.96,.76,.57),light);
- ash+=vec3(.89,.31,.064)*heat*(.39+.61*rim);
- float alpha=opacity*floorFade*appear*depthFade*budget;
- alpha*=puff?.258*(.56+omega):min(.96,(.41+rim*.47+.24*omega)*sqrt(cover)*1.39);
- if(puff){
-   // Fine powder catches the incandescent wake in transmission.
-   float inner=smoothstep(.24,.87,heat);
-   ash=mix(vec3(.172,.159,.157),vec3(.77,.42,.21),.08+.30*sun+.51*heat);
-   ash=mix(ash,vec3(1.12,0.5,.067),inner);
-   alpha*=1.-0.77*inner;
- }
- // Accumulated soot veils pale flakes away from direct furnace
- // light. Leave lofted powder and hot debris lit from within.
- if(!dark && !puff){
-   float soot=smoothstep(60.,136.,frame)*(1.-smoothstep(222.,287.,frame));
-   float shadow=soot*(1.-smoothstep(.075,.58,heat));
-   ash*=1.-shadow*vec3(.31,.33,.34);
- }
- if(filament){
-   float churn=smoothstep(.054,.51,omega);
-   float streak=smoothstep(.18,1.1,length(v));
-   vec3 powder=mix(vec3(.42,.375,.33),vec3(.92,.783,.615),.24+.29*sun+.26*rim+.17*churn);
-   ash=mix(powder,vec3(.077,.062,.055),dark?.87:.04);
-   ash+=vec3(.47,.162,.028)*heat;
-   float film=puff?.079+.072*churn:.37+.24*edge;
-   alpha=film*opacity*floorFade*appear*depthFade*budget*(.49+.54*streak+.42*churn);
- }
+ float heat=thermal*exp(-age*.09)+(.1+.91*energy)*shardHeat(p,bomb);
+ float light=.13+.36*rim+.23*omega+.58*heat;
+ bool dark=rnd()<.48;
+ vec3 ash=dark?vec3(.062,.052,.052):mix(vec3(.34,.285,.239),vec3(.87,.73,.61),light);
+ ash+=vec3(.69,.26,.064)*heat;
  // The suit shadows airborne powder. Keep the scattering brighter
  // at the edges of a gust and let hot grains emit their own light.
  if(pass!=2 && p.y<-.12 && p.y> -2.4){
@@ -430,35 +345,27 @@ void main(){
    ash*=1.-vec3(.64,.67,.69)*shade;
  }
  if(pass==2)ash=ash*1.18+vec3(.14,.122,.099);
- pigment=vec4(ash,alpha);
+ chip(p,radius,angle,vec3(seed.y,.34+.65*edge,seed.z),ash);
 }`
 const grainPixel=`
 uniform highp sampler2D sceneDepth;
-in vec4 pigment;
+uniform float rasterScale;
+in vec3 pigment;
 in vec4 shape;
 in vec3 facet;
 out vec4 pixel;
 void main(){
- if(view()==1)discard;
- float d=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r;
+ ivec2 tap=ivec2(gl_FragCoord.xy/rasterScale);
+ float d=texelFetch(sceneDepth,tap,0).r;
  if(gl_FragCoord.z>=d)discard;
- vec2 q=gl_PointCoord*2.-1.;
+ vec2 q=(gl_PointCoord*2.-1.)*shape.w;
  q=mat2(shape.x,-shape.y,shape.y,shape.x)*q;
  q.y*=shape.z;
- float r=dot(q,q);
- if(r>1.)discard;
- float a;
- if(shape.w>.5){
-   float gap=.03/max(.0002,1.0002-d)-.03/max(.0002,1.0002-gl_FragCoord.z);
-   float fold=sin(q.x*8.+4.*facet.x+q.y*3.)*cos(q.y*5.-facet.z*11.+q.x*2.);
-   a=(1.-r)*(1.-r)*(.86+.29*fold)*smoothstep(0.,.088,gap);
- }else{
-   q.x+=.19*q.y*(facet.x-.5);
-   float chip=max(q.y*.93-.49*q.x,abs(q.x+.23*q.y)+.61*abs(q.y-facet.x*.12));
-   float edge=mix(chip,max(abs(q.x),abs(q.y+.48*q.x)),facet.z);
-   a=1.-smoothstep(.24,1.,mix(r,edge,.54));
- }
- pixel=vec4(pigment.rgb,pigment.a*a);
+ q.x+=.19*q.y*(facet.x-.5);
+ float chip=max(q.y*.93-.49*q.x,abs(q.x+.23*q.y)+.61*abs(q.y-facet.x*.12));
+ float edge=mix(chip,max(abs(q.x),abs(q.y+.48*q.x)),facet.z);
+ if(mix(dot(q,q),edge,.54)>1.)discard;
+ pixel=vec4(pigment,1.);
 }`
 
 // Composite transmittance in a small buffer. March in metres along the
@@ -474,12 +381,11 @@ uniform highp sampler2D sceneDepth;
 uniform sampler3D field;
 uniform vec2 fogSize;
 uniform vec3 bomb;
-layout(location=0) out vec4 pixel;
+out vec4 pixel;
 vec3 inverseTurn(vec3 v){
  return vec3(dot(v,turnCamera(vec3(1,0,0))),dot(v,turnCamera(vec3(0,1,0))),dot(v,turnCamera(vec3(0,0,1))));
 }
 float noiseAt(vec3 p){return textureLod(field,p/64.,0.).r;}
-${squalls}
 void main(){
  vec2 uv=gl_FragCoord.xy/fogSize;
  float aspect=resolution.x/resolution.y;
@@ -514,7 +420,6 @@ void main(){
    crustShade=travel*shell*step(0.,dot(dir,center));
    stop=mix(stop,min(stop,length(bomb-eye)-front),crustShade);
  }
- powder=ashStreams(eye,dir,stop);
  float t=frame/24.;
  float phase=pow(max(0.,dot(dir,normalize(vec3(.52,-.20,.83)))),5.);
  float pulse=exp(-abs(frame-127.)*.056)+exp(-abs(frame-346.)*.065);
@@ -538,14 +443,13 @@ void main(){
  // Midpoint samples avoid stippling across the fast, hot wake.
  float span=stop/float(STEPS);
  for(int i=0;i<STEPS;i++){
-   // Allocate more intervals to the close cloud of entrained fines.
+   // Resolve the gradient between the sill and the valley.
    float x=(float(i)+.5)/float(STEPS);
    float dt=span*(.45+1.1*x);
    vec3 p=eye+dir*(stop*x*(.45+.55*x));
    float local=localWeight(p);
    vec4 u=local>=1.?localFlow(p,frame):valleyFlow(p,frame);
    if(local>0. && local<1.)u=mix(u,localFlow(p,frame),local);
-   float spin=smoothstep(.03,.54,u.w);
    // Windrows shear off the bank. The weather volume carries material
    // across the valley while the finer grid pulls it around the suit.
    vec3 advect=p-vec3(-.56+.26*(wind-.5),.038,-.245)*t;
@@ -555,10 +459,6 @@ void main(){
    float dust=smoothstep(.36,.77,.68*n+.32*m);
    float ground=exp(-abs(p.y+.19+.09*max(0.,p.z)) * 2.96);
    float lifted=smoothstep(.095,.92,-u.y)*(.19+.81*dust);
-   float gust=spin*(.16+1.3*dust)+lifted;
-   float bank=sin(1.85*advect.z+.93*advect.x+1.47*n);
-   float sheet=exp(-abs(p.y+.24+.15*bank+.21*u.y+.12*spin)*6.4);
-   float strata=smoothstep(.29,.69,n*.53+m*.47)*sheet;
    // Dense, self-shadowed lobes with a ragged underside roll across
    // the old cone. Keep the larger eddies in lab space during orbits.
    vec3 high=advect*vec3(.255,.431,.229)+vec3(5.78,10.16,2.46);
@@ -568,21 +468,8 @@ void main(){
    float ceiling=smoothstep(1.46,4.78,-p.y+2.92*cloud-1.3);
    float basin=smoothstep(2.9,10.8,length(p.xz));
    float layer=max(basin,.92*ceiling);
-   float fine=.007+.018*dust+.041*ground*dust;
-   // Powder peels away in intermittent coherent gusts. Erosion
-   // exposes dark basalt under the leading edge of each veil.
-   float wall=smoothstep(.31,.71,swell*.52+tuft*.48+.18*(m-.5));
-   // Low powder rolls from the right bank into the lee of the sill.
-   // Crossing a sheet with a boot or sleeve reveals the grid curl.
-   float front=sin(2.17*advect.z-1.51*advect.x+.83*swell);
-   float peeled=exp(-4.9*abs(p.y+.38+.19*front+.34*u.y));
-   float sheetLoad=.36*peeled*smoothstep(.42,.77,.49*n+.31*tuft+.20*m);
-   float eddy=.092*gust+.42*strata+.059*ground*wall+.28*wall*layer*cloud+sheetLoad;
-   // The denser edge of a rolling gust only shows where the wind
-   // grid measures rotation. Keep this separate from distance haze.
-   float curlDust=local*smoothstep(.056,.46,u.w)*smoothstep(.33,.69,.52*n+.48*m);
-   eddy+=.52*curlDust;
-   float air=fine+eddy+layer*(.064+.197*cloud)+.093*ceiling*cloud;
+   // Base air and the remote storm bank. Close ash uses solid geometry.
+   float air=.046+.112*ground+layer*(.064+.197*cloud+.28*cloud*cloud)+.093*ceiling*cloud;
    // Fines caught between the saddle and the bottom of the storm.
    float slopeZ=max(0.,p.z);
    float west=smoothstep(3.,9.,p.z)*(1.-smoothstep(.4,3.4,p.x))*
@@ -622,7 +509,6 @@ void main(){
    float trough=west*exp(-1.13*abs(slot-.47-.23*(m-.5)));
    bounce+=.172*shaft*(.12+opening)*(.39+1.31*clear);
    bounce+=.48*trough*(.32+opening)*(.6+.75*clear);
-   bounce+=.48*curlDust;
    light+=lost*min(1.,bounce)*(1.-0.82*shadow);
    heat+=lost*crater*(.39+2.97*pulse)*(1.-0.87*shadow);
    if(arc>.016){
@@ -834,23 +720,22 @@ export async function prepareAir(api,field){
  const coarse=matchMedia('(pointer:coarse)').matches
  const lightning=leaders(api)
  const ordinary=coarse?36500:69400
- const blown=ordinary+(coarse?8028:15840)
- const total=blown+(coarse?4200:8400)
- const fleck=program(grains.replaceAll('ORDINARY',String(ordinary)).replaceAll('BLOWN',String(blown)),grainPixel)
- const gusts=gustTracks()
- const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'11':'19')
-      .replaceAll('PUFF_SAMPLES',coarse?'10':'16'))
+ const total=ordinary+(coarse?8028:15840)
+ const fleck=program(grains.replaceAll('ORDINARY',String(ordinary)),grainPixel)
+ const stream=program(grainBase+transport,grainPixel)
+ const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'11':'19'))
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91)])
  if(!gl.isTexture(field))throw Error('Context changed while preparing ash')
  const smoke=smokeTracks(jobs[0])
  const local=upload(gl,jobs[0],6,6),valley=upload(gl,jobs[1],5,4)
  const surface=gl.createFramebuffer(),layer=gl.createFramebuffer()
- const powder=texture2D(gl,gl.LINEAR)
+ const bed=gl.createFramebuffer(),occlusion=gl.createRenderbuffer()
+ const powder=texture2D(gl,gl.LINEAR),chips=texture2D(gl,gl.LINEAR)
  const color=texture2D(gl,gl.LINEAR),depth=texture2D(gl,gl.NEAREST),mist=texture2D(gl,gl.LINEAR)
  gl.bindTexture(gl.TEXTURE_2D,null)
- const uniforms=p=>Object.fromEntries(['bomb','sources','budget','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field','gustTrack[0]','gustMotion'].map(k=>[k,gl.getUniformLocation(p,k)]))
- let particles,volume,sources,w,h,sw,sh
- afterLinks(()=>{particles=uniforms(fleck);volume=uniforms(fog)})
+ const uniforms=p=>Object.fromEntries(['bomb','sources','rasterScale','inlet','inletSpeed','jet','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
+ let particles,streamParticles,volume,sources,w,h,sw,sh,rw,rh
+ afterLinks(()=>{particles=uniforms(fleck);streamParticles=uniforms(stream);volume=uniforms(fog)})
  function attachment(map,slot,width,height){
    gl.bindTexture(gl.TEXTURE_2D,map)
    if(slot===gl.DEPTH_ATTACHMENT)gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,width,height,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
@@ -877,8 +762,17 @@ export async function prepareAir(api,field){
      check()
      gl.bindFramebuffer(gl.FRAMEBUFFER,layer)
      attachment(mist,gl.COLOR_ATTACHMENT0,sw,sh)
-     attachment(powder,gl.COLOR_ATTACHMENT1,sw,sh)
-     gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])
+     check()
+     // Independent supersampled particle depth, including inter-grain occlusion.
+     const ratio=Math.min(2,(coarse?1920:3584)/Math.max(w,h))
+     rw=Math.round(w*ratio);rh=Math.round(h*ratio)
+     gl.bindFramebuffer(gl.FRAMEBUFFER,bed)
+     attachment(chips,gl.COLOR_ATTACHMENT0,rw,rh)
+     attachment(powder,gl.COLOR_ATTACHMENT0,rw,rh)
+     gl.bindRenderbuffer(gl.RENDERBUFFER,occlusion)
+     gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,rw,rh)
+     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,occlusion)
+     gl.bindRenderbuffer(gl.RENDERBUFFER,null)
      check()
      gl.bindTexture(gl.TEXTURE_2D,null)
    }
@@ -903,19 +797,39 @@ export async function prepareAir(api,field){
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sources)
    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,depth)
    gl.activeTexture(gl.TEXTURE0)
-   gl.depthMask(false)
-   gl.enable(gl.BLEND)
-   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
-   setup(s,fleck,particles)
-   gl.uniform4fv(particles['gustTrack[0]'],s.gusts.data)
-   gl.uniform4fv(particles.gustMotion,s.gusts.motion)
-   gl.uniform1i(particles.sceneDepth,3)
-   gl.uniform1i(particles.sources,0)
-   gl.uniform1f(particles.budget,(coarse?1.28:1.)*(.47+.83*s.energy))
-   gl.drawArrays(gl.POINTS,0,total)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,bed)
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,powder,0)
+   gl.viewport(0,0,rw,rh)
    gl.disable(gl.BLEND)
-   gl.blendFunc(gl.ONE,gl.ZERO)
+   gl.enable(gl.DEPTH_TEST)
    gl.depthMask(true)
+   gl.clearColor(0,0,0,0)
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+   const use=(program,u)=>{
+     setup(s,program,u)
+     gl.uniform1i(u.sceneDepth,3)
+     gl.uniform1i(u.sources,0)
+     gl.uniform1f(u.rasterScale,rw/w)
+   }
+   use(stream,streamParticles)
+   for(const [id,[release,height,z,span,radius,speed,count]] of inlets.entries()){
+     if(s.frame<release-span)continue
+     gl.uniform4f(streamParticles.inlet,release,height,z,span)
+     gl.uniform2f(streamParticles.jet,radius,id+1)
+     gl.uniform1f(streamParticles.inletSpeed,speed)
+     gl.drawArrays(gl.POINTS,0,Math.round(count*(.16+1.3*s.energy)))
+   }
+   // The slower fallout shares the stream depth but has a shorter shutter trail.
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,chips,0)
+   gl.clear(gl.COLOR_BUFFER_BIT)
+   use(fleck,particles)
+   gl.drawArrays(gl.POINTS,0,total)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   gl.bindTexture(gl.TEXTURE_2D,powder)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+   gl.generateMipmap(gl.TEXTURE_2D)
+   gl.viewport(0,0,w,h)
+   gl.disable(gl.DEPTH_TEST)
    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null)
    gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,null)
@@ -937,8 +851,6 @@ export async function prepareAir(api,field){
    gl.uniform1i(volume.sceneDepth,0)
    gl.uniform1i(volume.field,2)
    gl.uniform2f(volume.fogSize,sw,sh)
-   s.gusts=gusts(s)
-   gl.uniform4fv(volume['gustTrack[0]'],s.gusts.data)
    gl.drawArrays(gl.TRIANGLES,0,3)
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
    gl.viewport(0,0,w,h)
@@ -946,5 +858,5 @@ export async function prepareAir(api,field){
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)
  }
- return {begin,draw,flakes,color,depth,mist,powder}
+ return {begin,draw,flakes,color,depth,mist,powder,chips}
 }

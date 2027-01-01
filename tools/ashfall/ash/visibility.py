@@ -17,12 +17,15 @@ def probe(route):
     marker = 'integral.xy*=1.-gas*smoothstep(3.,13.,z);'
     if src.count(marker) != 1 or src.count('air.flakes(s)') != 1:
         raise ValueError('Check the Ashfall resolve pass before measuring extinction')
-    src = src.replace('air.flakes(s)', '').replace(marker, marker + """
+    src = src.replace(marker, marker + """
  // R stores the foreground extinction before the gas correction.
  // G stores the applied value. B is camera depth in quarter metres.
- float cover=gust.a/max(.08,weight);
- vec2 extinction=vec2(total.x/max(.08,weight),integral.x);
- return vec3(mix(extinction,vec2(1.),cover),round(z*4.)/255.);""")
+ vec2 extinction=vec2(total.x/max(.08,weight),integral.x);""")
+    target = 'return bed*(1.-flakes.a)+flakes.rgb;'
+    if src.count(target) != 1:
+        raise ValueError('Check the solid-grain resolve')
+    src = src.replace(target, """
+ return vec3(mix(extinction,vec2(1.),hits.a),round(z*4.)/255.);""")
     route.fulfill(response=response, body=src)
 
 
