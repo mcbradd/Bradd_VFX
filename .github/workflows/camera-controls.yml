@@ -15,6 +15,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             tools
+            studies/realtime/vendor/compact
             studies/lab
             studies/*.js
             studies/*.woff2
