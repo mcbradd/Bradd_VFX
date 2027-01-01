@@ -18,7 +18,8 @@ in vec2 uv;
 out vec4 color;
 `
 
-// Resolve the display curve in linear light, then diffuse only the highlights.
+// The float path carries scene radiance all the way through lens diffusion.
+// Keep the shared gallery film curve only for normalized eight-bit targets.
 const accumulate = `
 void main(){
   // The entire free camera volume is inside the hall. Everything in the
@@ -31,7 +32,7 @@ void main(){
     vec2 off=aperture*blur/vec2(textureSize(background,0));
     sampleColor+=textureLod(background,uv+off,log2(max(1.,blur))).rgb;
   }
-  color=vec4(encode(sampleColor*sampleColor)*weight,1.);
+  color=vec4(encode(incident(sampleColor))*weight,1.);
 }`
 const bloom = `
 void main(){
@@ -40,17 +41,34 @@ void main(){
   vec3 sum=vec3(0.);
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
     vec3 s=decode(texture(image,uv+stepUV*vec2(x,y)).rgb);
-    sum+=max(s-weight,0.);
+    // A single soft knee retains the hue of a coloured emitter.
+    float peak=max(max(s.r,s.g),s.b);
+    sum+=s*smoothstep(weight*.45,weight*1.8+.0001,peak);
   }
   color=vec4(encode(sum/9.),1.);
 }`
 const finish = `
 void main(){
   vec3 base=decode(texture(image,uv).rgb);
-  vec3 haze=.105*decode(texture(nearGlow,uv).rgb)+.19*decode(texture(farGlow,uv).rgb);
+  vec3 tight=decode(texture(nearGlow,uv).rgb);
+  vec3 wide=decode(texture(farGlow,uv).rgb);
+#ifdef RADIANCE
+  vec3 scatter=.045*tight+.055*wide*vec3(1.,.81,.63);
+  vec3 light=.95*base+scatter;
+  // Slight cyan skylight in the toe, neutral specular whites. Compress
+  // chroma as the negative approaches saturation rather than clipping red.
+  float y=dot(light,vec3(.2126,.7152,.0722));
+  light*=mix(vec3(.94,1.015,1.09),vec3(1.04,.995,.956),smoothstep(.01,.32,y));
+  light=mix(light,vec3(y),.055+.085*smoothstep(.5,3.,y));
+  vec3 mapped=(light*(2.51*light+.03))/(light*(2.43*light+.59)+.14);
+  vec3 value=pow(min(mapped,vec3(1.)),vec3(.476));
+  value=max(vec3(0.),value*1.02-vec3(.021,.018,.012));
+#else
+  vec3 haze=.105*tight+.19*wide;
   vec3 value=sqrt(base+haze*vec3(1.,.86,.73)*(1.-base));
   // A cool toe against a honey-coloured shoulder.
   value=max(vec3(0.),value*vec3(1.055,1.038,1.025)-vec3(.032,.022,.012));
+#endif
   vec2 point=uv-.5;
   value*=1.-.54*dot(point,point);
   vec2 seed=gl_FragCoord.xy+frame*vec2(2.,7.);
@@ -90,13 +108,13 @@ export async function createOrrery(gl,field){
   function target(divisor,format){
     return {divisor,format,texture:gl.createTexture(),fbo:gl.createFramebuffer()}
   }
-  const sample=target(1,gl.RGBA8)
   const format=float?gl.RGBA16F:gl.RGBA8
+  const sample=target(1,format)
   const exposure=target(1,format)
   const near=target(2,format),middle=target(4,format),far=target(8,format)
   // Cache the static room and light-space visibility at shutter open.
   // Only the mechanism, plasma and airborne particles need subframes.
-  const hall=target(1,gl.RGBA8)
+  const hall=target(1,format)
 
   const map=target(1,gl.DEPTH_COMPONENT24)
   const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
@@ -155,12 +173,22 @@ export async function createOrrery(gl,field){
       layer.draw(gl,small,pass,u)
     }
   }))]
+  if(float){
+    // Override the common display transform inside this scene only.
+    for(const layer of layers)layer.fragment=`
+      vec3 radiance(vec3 c){return max(c,vec3(0.));}
+      #define film radiance
+    `+layer.fragment
+  }
   const render=createSpace(gl,field,layers,batch)
   // Eight-bit targets need display-space storage to preserve dark tones.
   const storage=float?`
+    #define RADIANCE
+    vec3 incident(vec3 c){return min(c,vec3(16.));}
     vec3 encode(vec3 linear){return linear;}
     vec3 decode(vec3 linear){return linear;}
   `:`
+    vec3 incident(vec3 c){return c*c;}
     vec3 encode(vec3 linear){return sqrt(linear);}
     vec3 decode(vec3 display){return display*display;}
   `
