@@ -1,6 +1,6 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {travel,dolly,drift as current} from './track.js?v=4391753383564294'
-import {V,field,grain,seed,sliver,ease,tau} from './fx-form.js?v=4391753383564294'
+import {travel,dolly,drift as current} from './track.js?v=4391753383564296'
+import {V,field,grain,seed,sliver,ease,tau} from './fx-form.js?v=4391753383564296'
 
 export function surge(root,fields){
   const rnd=seed(4382),signed=()=>2*rnd()-1
@@ -209,14 +209,14 @@ export function surge(root,fields){
         y=-4.17-.77*w+sa*(.66+1.21*outer)+outer*(.34+2.68*w)
       }
       const id=400+i
-      const radius=gain*b.radius*(.65+.62*ease(43,56,f))
+      const radius=gain*b.radius*(.63+.53*ease(43,56,f))*(.84+.16*b.w)
       cell.copy(O).addScaledVector(X,x).addScaledVector(Y,y+2.65).addScaledVector(Z,z+2.1)
       spray.set(id,cell,1.22*radius,.94*radius,radius,.56*sa,angle,.8*ca)
       for(let j=0;j<5;j++){
         const phi=angle+j*2.396
         const free=b.lane===2?ease(11.8,15.9,x):ease(2.8,6.9,z)
-        const d=radius*(.44+.115*j+free*(.31+.465*j))
-        const r=radius*(.068+.123*w)
+        const d=radius*(.48+.13*j+free*(.41+.58*j))
+        const r=radius*(.072+.168*w)
         target.copy(cell).addScaledVector(X,d*Math.sin(phi)).addScaledVector(Y,d*Math.cos(phi))
           .addScaledVector(Z,.52*d*Math.sin(phi+sa))
         beads.set(3400+i*5+j,target,r*1.5,r,r*.85,sa,phi,ca)
@@ -241,7 +241,11 @@ export function surge(root,fields){
       // impulse redirects laterally once the slug is in front of the hook.
       const lateral=impulse*(.09+.91*exit)*drive
       const outer=b.trailing?1.07:1
-      const r=b.rad*(.23+1.46*ease(0,22,a))*ease(0,.76,a)*ease(1,.5,age)
+      // Thin out the oldest water first. Leave torn, denser banks among
+      // smaller tongues instead of an unbroken roll across the aperture.
+      const tear=.84+.16*Math.cos(2*turn+.43*i)
+      const clarity=b.trailing?.79+.18*b.u:.91+.13*b.v
+      const r=b.rad*(.23+1.46*ease(0,22,a))*ease(0,.76,a)*ease(1,.49,age)*tear*clarity
       const hold=b.trailing?Math.min(1.2,age*1.9):0
       b.center.set(b.p.x-cam+tide-b.flow+lateral*b.vx*outer+b.side*swirl,
         b.p.y+b.vy*lateral+.73*Math.cos(turn)*exit+.046*a*hold,
@@ -262,10 +266,11 @@ export function surge(root,fields){
       const b=foam[i],l=lobes[b.l]
       if(l.size<=0)continue
       const a=f-l.t
-      const shift=(.2+.12*a)*l.strength*ease(1,10,a)
-      p.set(l.center.x+shift*b.x,l.center.y+shift*b.y+.026*a,l.center.z+shift*b.z)
+      const front=ease(2,9,a)*ease(31,12,a)
+      const shift=(.2+.12*a)*l.strength*ease(1,10,a)*(1+.22*front)
+      p.set(l.center.x+shift*b.x,l.center.y+shift*b.y+.026*a,l.center.z+shift*(b.z+.28*front))
       channel(p,l,a)
-      const r=b.r*ease(0,2,a)*ease(l.life,l.life-9,a)*l.strength
+      const r=b.r*ease(0,2,a)*ease(l.life,l.life-9,a)*l.strength*(1+front*(.29+.39*b.z))
       beads.set(i,p,r*1.8,r,r,.2*b.z,b.a+l.side*.015*a,l.side*l.vy+.6*b.y)
     }
     for(let i=0;i<returners.length;i++){

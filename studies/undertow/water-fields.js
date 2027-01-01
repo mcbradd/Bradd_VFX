@@ -1,7 +1,7 @@
 // Undertow • M. Metric fields and CPU sampling for calibration. No look shader.
 // Y up. Scene positions have had travel subtracted. +Z is toward the lens.
 import * as T from '../realtime/vendor/three.module.js'
-import { track,travel,dolly } from './track.js?v=4391753383564294'
+import { track,travel,dolly } from './track.js?v=4391753383564296'
 const TAU=2*Math.PI, ceilingY=34
 const windowX=track([[0,15.4],[32,16.7],[72,16.4],[105,15],[130,9.75],[194,0],[220,-8.35],[253,-11.6],[268,-10.95],[288,1.82],[313,12.6],[337,15.65],[360,15.4]])
 const lean=track([[0,.365],[72,.33],[130,.18],[194,.057],[220,.02],[268,-.094],[313,.24],[337,.34],[360,.365]])
@@ -68,7 +68,7 @@ export function waterFill(up,visibility,thin,backlight,target){
   return target.set((.08+.18*saturate(.5+.5*up))*visible*(1-.32*t),.68*t*saturate(backlight)*visible,1-visible)
 }
 export async function createWaterFields(){
-  const result=await fetch(new URL('./water-flux.bin?v=4391753383564294',import.meta.url))
+  const result=await fetch(new URL('./water-flux.bin?v=4391753383564296',import.meta.url))
   if(!result.ok)throw new Error('Undertow field load failed '+result.status)
   const bytes=await result.arrayBuffer()
   if(bytes.byteLength!==1355776)throw new Error('Invalid water field size')

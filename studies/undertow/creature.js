@@ -1,6 +1,6 @@
-import {buildAppendages} from './creature-appendages.js?v=4391753383564294'
+import {buildAppendages} from './creature-appendages.js?v=4391753383564296'
 import * as T from '../realtime/vendor/three.module.js'
-import {track} from './track.js?v=4391753383564294'
+import {track} from './track.js?v=4391753383564296'
 
 const {sin,cos,exp,pow,sqrt,abs,max,min,PI}=Math, tau=2*PI
 const mix=(a,b,t)=>a+(b-a)*t, sq=x=>x*x, bell=x=>exp(-x*x)

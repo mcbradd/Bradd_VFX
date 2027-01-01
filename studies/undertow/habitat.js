@@ -1,5 +1,5 @@
 import * as T from '../realtime/vendor/three.module.js'
-import { travel as cameraX, track, drift } from './track.js?v=4391753383564294'
+import { travel as cameraX, track, drift } from './track.js?v=4391753383564296'
 
 const TAU = Math.PI * 2
 const { sin, cos, pow } = Math
@@ -103,7 +103,9 @@ function strips(parent, name, material, count, rows, sides) {
 
 function plant(root, material, name, x, depth, height, seed, full) {
   const base = group(root, name)
-  base.position.set(x, height, -depth)
+  // End the near crown below the swimmer's return sightline.
+  // Keep blade spacing and the buried endpoint of the shaft.
+  base.position.set(x, name === 'H1.A.near' ? -4.15 : height, -depth)
   const reach = full ? .553 : depth < 20 ? .56 : depth < 60 ? .94 : 1.15
   const length = Math.max(2, height + depth * .32 + 1)
   const radius = full ? .099 : depth < 20 ? .095 : .18
@@ -212,7 +214,7 @@ function plant(root, material, name, x, depth, height, seed, full) {
     // Cross-sections keep their azimuth so they cannot twist along the shaft.
     for (let k=1;k<=3;k++) {
       const u=rootRows[k]
-      const y=-length+u*(length-height-245)
+      const y=-length+u*(length-base.position.y-245)
       for (let j=0;j<=sides;j++) {
         const theta=TAU*j/sides
         const w=(radius+.009)*(1+.065*cos(3*(theta+.16*sin(rows*.28+seed))))*(1-.38*u)

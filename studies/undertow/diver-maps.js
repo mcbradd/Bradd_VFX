@@ -352,7 +352,7 @@ const fragmentBody=`
 
 export async function mapDiver(actor){
  const size=384
- const response=await fetch(new URL('./diver-grain.bin?v=4391753383564294',import.meta.url))
+ const response=await fetch(new URL('./diver-grain.bin?v=4391753383564296',import.meta.url))
  if(!response.ok)throw new Error('Diver surface data HTTP '+response.status)
  const pixels=new Uint8Array(await response.arrayBuffer())
  if(pixels.length!==size*size*4)throw new Error('Unexpected diver grain field size')

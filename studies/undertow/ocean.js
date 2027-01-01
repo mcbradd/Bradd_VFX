@@ -1,13 +1,13 @@
 // Reusable optical stage. One externally owned WebGL2 context, one camera
 // and one pose for both sides of the gallery comparison.
 import * as T from '../realtime/vendor/three.module.js'
-import { vegetationLens } from './clear-water.js?v=4391753383564294'
-import { createWaterFields } from './water-fields.js?v=4391753383564294'
-import { createLights } from './lights.js?v=4391753383564294'
-import { createOptics } from './optics.js?v=4391753383564294'
-import { surfaceMaterial, attachMaterials } from './reflection.js?v=4391753383564294'
-import { travel, periodFrame } from './track.js?v=4391753383564294'
-import { stagePose, anchors, frameCamera } from './direction.js?v=4391753383564294'
+import { vegetationLens } from './clear-water.js?v=4391753383564296'
+import { createWaterFields } from './water-fields.js?v=4391753383564296'
+import { createLights } from './lights.js?v=4391753383564296'
+import { createOptics } from './optics.js?v=4391753383564296'
+import { surfaceMaterial, attachMaterials } from './reflection.js?v=4391753383564296'
+import { travel, periodFrame } from './track.js?v=4391753383564296'
+import { stagePose, anchors, frameCamera } from './direction.js?v=4391753383564296'
 
 const val=value=>({value})
 const v3=()=>val(new T.Vector3())

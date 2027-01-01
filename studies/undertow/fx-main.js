@@ -1,8 +1,8 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {travel,dolly,drift} from './track.js?v=4391753383564294'
-import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=4391753383564294'
-import {air} from './fx-air.js?v=4391753383564294'
-import {surge} from './fx-surge.js?v=4391753383564294'
+import {travel,dolly,drift} from './track.js?v=4391753383564296'
+import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=4391753383564296'
+import {air} from './fx-air.js?v=4391753383564296'
+import {surge} from './fx-surge.js?v=4391753383564296'
 
 function snow(root,fields,water){
   const rnd=seed(46501)
@@ -36,7 +36,7 @@ function vectors(){return Object.fromEntries(names.map(k=>[k,new V()]))}
 // The shot's fixed camera-relative birth transforms at integer frames.
 // A live driver still supplies the exact lens, aim and head at fractional poses.
 export async function loadEffectsHistory(){
-  const res=await fetch(new URL('./fx-history.bin?v=4391753383564294',import.meta.url))
+  const res=await fetch(new URL('./fx-history.bin?v=4391753383564296',import.meta.url))
   if(!res.ok)throw Error('Cannot load effects anchor history '+res.status)
   const data=new Float32Array(await res.arrayBuffer())
   const width=data.length/(360*3)
@@ -102,6 +102,8 @@ export function createEffects(){
 // Each tracer exists before the blade arrives and coasts on after it passes.
 function displacement(root,fields,breath){
   const suspended=fields.shear=field(root,'F5.shear.displacement',grain(),960,0x607779)
+  const edge=fields.front=field(root,'F5.front.silt',grain(),32,0x9baa9e)
+  const suspendedFront=waterFront(edge)
   const rnd=seed(18296),sheets=[],kernels=[]
   const axis=new V(),p=new V(),q=new V(),v=new V(),tangent=new V()
   const keys=['finA','finB','wingL','wingR','gillL','gillR']
@@ -176,6 +178,7 @@ function displacement(root,fields,breath){
   function bake(H,driven){
     history=H;enabled=driven
     if(!enabled)return
+    suspendedFront.bake(H)
     // Resolve the pressure crest once in the frame of the moving current.
     // It leaves the intake at 52. The diver first feels the edge at 58–59
     // and the denser shoulder at 63–65, followed by a slower decay.
@@ -206,6 +209,7 @@ function displacement(root,fields,breath){
   function pose(f,cam){
     if(!enabled)return
     const dx=breath.current(f)-cam,dz=dolly(f)
+    suspendedFront.pose(f,dx,dz)
     clock=f
     suction=ease(27,46,f)*ease(56,48,f)
     const floor=Math.floor(f)
@@ -283,5 +287,62 @@ function displacement(root,fields,breath){
     x.addScaledVector(direction,.72*reach)
     x.addScaledVector(delta,.064*reach)
   }
-  return {pose,bend,pressure,bake,sheets}
+  return {pose,bend,pressure,bake,sheets,impulse}
+}
+
+// Integral of a finite pulse. The flow builds over four exposures, holds
+// briefly, then loses velocity. Parcels keep their displacement on release.
+function impulse(f){
+  const ramp=(t,d)=>t<=0?0:t>=d?t-.5*d:t*(t/d)**2*(1-.5*t/d)
+  return ramp(f-55.4,4.6)-ramp(f-64,12)
+}
+
+function waterFront(field){
+  // A thin ribbon of silt already in the approaching water, separated in
+  // depth before the impact. Offsets are in metres about the shoulder pass.
+  // Station, height, depth, grain radius and fractional entrainment.
+  const data=[
+    [.095,.19,.95,.018,1.08],[-.42,-.11,.61,.011,.91],[-.31,.23,.24,.014,1.03],
+    [-.39,-.37,-.27,.022,1.06],[-.53,-.24,-.31,.012,.97],[-1.05,-.09,-.31,.015,.87],
+    [.26,.23,.92,.017,1.05],[.92,.31,-.41,.013,.93],[-.04,.83,.18,.015,1.14],
+    [-.63,.49,-.93,.019,1.02],[-1.27,-.02,-1.37,.014,1.08],[-1.52,-.49,-1.13,.012,.84]
+  ]
+  const rnd=seed(82327)
+  for(let i=0;i<13;i++){
+    const angle=i*2.39996,r=.92+.92*rnd()
+    data.push([r*Math.cos(angle),r*Math.sin(angle),2.1-4.7*rnd(),.008+.012*rnd(),.75+.42*rnd()])
+  }
+  const stations=data.map(([x,y,z,size,load],id)=>{
+    const flow=new V(.19+.085*rnd(),.131+.068*rnd(),.46+.13*rnd()).multiplyScalar(load)
+    const spin=tau*rnd(),p=new V(x,y,z)
+    // The lower edge of the stream passes on the outside of the kick.
+    if(id===16)p.x-=.56
+    if(id===19)p.z+=1.45
+    return {id,p,flow,size,spin,delay:-.64*p.z,drag:.0018+.004*rnd()}
+  })
+  const origin=new V(),p=new V(),v=new V()
+  function bake(H){
+    const h=H[60]
+    origin.lerpVectors(h.head,h.hips,.42).add(new V(-.245,-.03,.35))
+    origin.x+=travel(60)-drift(60);origin.z+=dolly(60)
+  }
+  function pose(f,dx,dz){
+    if(f<=42||f>=102)return
+    for(const b of stations){
+      const t=f-b.delay,age=f-60
+      const s=impulse(t)-impulse(60-b.delay)
+      const speed=impulse(t+.5)-impulse(t-.5)
+      const w=b.spin+.16*age
+      p.copy(origin).add(b.p).addScaledVector(b.flow,s)
+      p.x+=dx+.061*Math.sin(w)
+      p.y+=.062*Math.cos(w*.69)-b.drag*age
+      p.z+=.053*Math.sin(w*.51)-dz
+      const fade=ease(42,54,f)*ease(102,76,f)*ease(-.45,-3,p.z)
+      if(fade<=0)continue
+      v.copy(b.flow).normalize()
+      const r=b.size*fade
+      field.set(b.id,p,r*(1.42+3.35*speed),r*.92,r*.81,0,-Math.atan2(v.z,v.x),Math.asin(v.y))
+    }
+  }
+  return {pose,bake}
 }

@@ -56,8 +56,11 @@ float spotAt(vec3 p){
   if(reach<.025||reach>68.)return 0.;
   float eccentricity=length(d-uAxis*reach)/(.016+.128*reach);
   if(eccentricity>1.25)return 0.;
-  float beam=.64*exp(-3.4*eccentricity*eccentricity)+.36*exp(-19.*eccentricity*eccentricity);
-  return beam*lampVisibility(p)*uLampGain*exp(-reach*.034)*153./(6.+reach*reach);
+  // Concentrate the lamp in a tighter spot. The broader penumbra still
+  // breaks on ridges and shadowed folds, while the beam attenuates in water.
+  float r2=eccentricity*eccentricity;
+  float beam=.54*exp(-2.95*r2)+1.86*exp(-23.*r2);
+  return beam*lampVisibility(p)*uLampGain*exp(-reach*.034)*151./(6.+reach*reach);
 }`
 function target(n){
   const t=new T.WebGLRenderTarget(n,n,{format:T.RedFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
