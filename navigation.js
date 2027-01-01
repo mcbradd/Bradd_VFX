@@ -7,6 +7,7 @@
   const dialogs = [...document.querySelectorAll('dialog')]
   let expanded = null
   function placeHome() {
+    if (home.closest('[data-viewer].expanded')) return
     const layer = document.fullscreenElement || expanded || dialogs.findLast(dialog => dialog.open)
     if (layer) {
       if (home.parentNode !== layer && !(layer instanceof HTMLVideoElement)) layer.append(home)

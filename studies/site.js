@@ -1,5 +1,6 @@
 import {isMuted, rememberMute, muteBadge} from '../sound.js'
 import {loadWave} from './wave.js'
+import {scenePoint,sceneRect,trackRange} from '../scene-ui.js?v=1'
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 const studio=$('#studio'), canvas=$('#film')
@@ -342,6 +343,7 @@ function wake(){
   if(!raf&&ready){resetTiming();raf=requestAnimationFrame(loop)}
 }
 function syncPlay(){
+  for(const button of $$('[data-camera]'))button.disabled=!ready||loadingScene
   if(ready&&(yaw||pitch)){pendingSize=true;render()}
   $('#prompt').textContent=fallback?'Compare the available stills or retry 3D for live controls.'
     :playing?details[index].action:'Motion paused. Compare the passes or open Explore scene to edit this frame.'
@@ -377,7 +379,7 @@ function leaveOpening(){
   if(!opening)return
   opening=false
   studio.classList.remove('cinema','immersive')
-  $('#exit').hidden=true
+  $('#exit').hidden=$('#player').hidden=true
   sizeStage()
 }
 let retryTimer
@@ -449,6 +451,13 @@ async function show(i,update=true,launch=false,initialPass=0){
   $('#sequence').disabled=true
   opening=launch&&!!shot.frames&&!fallback
   if(opening){
+    // Leave fullscreen usable while the renderer downloads and compiles.
+    $('#player').hidden=false
+    sound.hidden=!soundtrack()
+    if(!sound.hidden){muted=isMuted();setSound(!muted);badge.hidden=true}
+    seek.value=0
+    counter.value='0.00 s'
+    for(const item of [seek,roll,sound,$('#again')])item.disabled=true
     studio.classList.add('cinema','immersive')
     $('#exit').hidden=false
   }else if(studio.classList.contains('cinema')){
@@ -562,10 +571,20 @@ function updateNotes(){
     ?'3D Scene Loading'
     :directing()?directions[index][0]:index===0||index===1?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
 }
-function resetControls(){
-  time=yaw=pitch=x=y=toX=toY=0
-  tap=null
+function resetCamera(){
+  yaw=pitch=x=y=toX=toY=0
   drag=null
+  pendingSize=true
+  lastExposure=-1
+}
+for(const button of $$('[data-camera]'))button.onclick=()=>{
+  resetCamera()
+  render()
+}
+function resetControls(){
+  resetCamera()
+  time=0
+  tap=null
   amount.value=intensity.value=65
   rate.value=100
   steering.value=comparison.value=50
@@ -597,33 +616,16 @@ function inspect(open,live=false){
   const focus=open?$('#back'):fallback?$('#inspect'):previousFocus
   focus.focus({preventScroll:true})
 }
-function immersive(on,request=true,focus=true){
+function immersive(on,focus=true){
   if(!on&&opening){leaveOpening();return}
   if(!on&&cinema){endShot();return}
   studio.classList.toggle('immersive',on)
   $('#exit').hidden=!on
   if(focus)$(on?'#exit':'#full').focus({preventScroll:true})
-  if(!request)return
-  if(on)studio.requestFullscreen?.().catch(()=>{})
-  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
 }
-// Browser fullscreen is independent of camera playback. Leaving it must
-// preserve the frame, orbit, selected pass and transport.
-const shotFull=$('#shotFull')
-shotFull.hidden=!document.fullscreenEnabled
-shotFull.onclick=async()=>{
-  try{
-    if(document.fullscreenElement===studio)await document.exitFullscreen()
-    else await studio.requestFullscreen()
-  }catch{
-    shotFull.setAttribute('aria-label',shotFull.title='Retry fullscreen')
-  }
-}
-document.addEventListener('fullscreenchange',()=>{
-  const full=document.fullscreenElement===studio
-  shotFull.setAttribute('aria-label',shotFull.title=full?'Exit fullscreen':'Fullscreen')
-  shotFull.querySelector('use').setAttribute('href',full?'#collapse':'#expand')
-  if(!document.fullscreenElement&&!cinema&&!opening&&studio.classList.contains('immersive'))immersive(false,false)
+studio.addEventListener('viewerchange',()=>{
+  if(studio.classList.contains('expanded')||cinema)$('#stage').append($('#divider'))
+  else $('.labBody').before($('#divider'))
 })
 function updateShot(){
   if(loadingFilm)syncPreview()
@@ -697,6 +699,7 @@ function setSound(on){
   sound.setAttribute('aria-pressed',on)
   sound.removeAttribute('aria-busy')
   sound.textContent=on?'Sound on':muted?'Sound off':'Play sound'
+  sound.setAttribute('aria-label',on?'Mute sound':'Unmute')
   sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
 }
 let mixController
@@ -740,6 +743,7 @@ function retrySound(){
   stopSource()
   media=null
   setSound(false)
+  sound.setAttribute('aria-label','Retry sound')
   sound.textContent='Retry sound'
   sound.title='Sound unavailable. Try again.'
 }
@@ -858,8 +862,9 @@ function startShot(play,automatic=false){
   stopSource()
   cinema=true
   studio.classList.add('cinema')
-  immersive(true,false,!automatic)
+  immersive(true,!automatic)
   $('#player').hidden=false
+  for(const item of [seek,roll,sound,$('#again')])item.disabled=false
   $('#transport').setAttribute('aria-label',shots[index].name+' camera playback')
   seek.max=shots[index].frames
   sound.hidden=!soundtrack()
@@ -885,7 +890,7 @@ function endShot(){
   cinema=false
   hideGesture()
   $('.labBody').prepend($('.processing'))
-  $('.labBody').before($('#divider'))
+  if(!studio.classList.contains('expanded'))$('.labBody').before($('#divider'))
   selectPass(0)
   studio.classList.remove('cinema','immersive')
   $('#exit').hidden=$('#player').hidden=true
@@ -916,36 +921,9 @@ seek.oninput=()=>{
   syncPlay()
   render()
 }
-$('#full').onclick=()=>immersive(true)
-// Chrome can suppress the click from a quick tap just after a touch orbit.
-// Only consume a single, stationary tap released over the same control.
 const exitButton=$('#exit')
-function guardOrbitTap(button){
-  let start
-  const enabled=()=>index===1||(button===exitButton&&cinema&&index===0)
-  function stationary(t){
-    return start&&t.identifier===start.identifier&&
-      Math.hypot(t.clientX-start.clientX,t.clientY-start.clientY)<10
-  }
-  button.addEventListener('touchstart',e=>{
-    start=enabled()&&e.touches.length===1?e.touches[0]:null
-  },{passive:true})
-  button.addEventListener('touchmove',e=>{
-    if(e.touches.length!==1||!stationary(e.touches[0]))start=null
-  },{passive:true})
-  button.addEventListener('touchcancel',()=>{start=null})
-  button.addEventListener('touchend',e=>{
-    const t=e.changedTouches[0],tap=stationary(t)
-    start=null
-    if(!tap||!enabled()||e.touches.length||!e.cancelable||e.defaultPrevented)return
-    if(!button.contains(document.elementFromPoint(t.clientX,t.clientY)))return
-    e.preventDefault()
-    button.click()
-  },{passive:false})
-}
-for(const button of [exitButton,...passButtons,$('#restore'),roll])guardOrbitTap(button)
 exitButton.onclick=()=>{
-  if((cinema||opening)&&document.fullscreenElement===studio)document.exitFullscreen().catch(()=>{})
+  if(studio.classList.contains('expanded'))$('#shotFull').click()
   immersive(false)
 }
 $('#toggle').onclick=()=>{playing=!playing;syncPlay()}
@@ -989,33 +967,11 @@ $('#back').onclick=()=>inspect(false)
 for(const button of passButtons)button.onclick=()=>selectPass(Number(button.dataset.pass))
 for(const control of [intensity,steering,amount,rate,comparison,seek]){
   if(control!==seek)control.oninput=()=>{updateReadouts();render()}
-  // Native mobile ranges can abandon a diagonal stroke. Capture the pointer
-  // until release, including above/below the track. Keep native keyboard input.
-  let active
-  function slide(e){
-    if(e.pointerId!==active||control.disabled)return
-    const rect=control.getBoundingClientRect()
-    const inset=control===comparison?0:8
-    const fraction=Math.max(0,Math.min(1,(e.clientX-rect.left-inset)/(rect.width-2*inset)))
-    const before=control.value
-    control.valueAsNumber=Number(control.min)+fraction*(control.max-control.min)
-    if(control.value!==before)control.dispatchEvent(new Event('input',{bubbles:true}))
-  }
-  control.addEventListener('touchstart',e=>{
-    if(e.cancelable&&e.touches.length===1)e.preventDefault()
-  },{passive:false})
-  control.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0||control.disabled)return
-    e.preventDefault()
-    active=e.pointerId
-    control.setPointerCapture(active)
-    control.focus({preventScroll:true})
-    if(control===seek&&playing)pauseShot()
-    slide(e)
-  }
-  control.onpointermove=slide
-  control.onpointerup=slide
-  control.onlostpointercapture=e=>{if(e.pointerId===active)active=undefined}
+  trackRange(control,{
+    always:true,
+    inset:control===comparison?0:8,
+    start(){if(control===seek&&playing)pauseShot()}
+  })
 }
 thumbs.forEach((button,i)=>button.onclick=()=>show(order[i]))
 $('#prev').onclick=()=>show(adjacent(-1))
@@ -1059,22 +1015,23 @@ new ResizeObserver(()=>{
 // Keep trackpad gestures on the artwork, even inside a scrolling embed.
 // Leave browser zoom and native scrolling in the sibling dialogs untouched.
 studio.addEventListener('wheel',e=>{
-  if(e.cancelable&&!e.ctrlKey&&!e.metaKey)e.preventDefault()
+  if(e.cancelable&&!e.ctrlKey&&!e.metaKey&&!e.target.closest('.expanded #lab,.expanded .processing'))e.preventDefault()
 },{passive:false})
 studio.addEventListener('dragstart',e=>e.preventDefault())
 function move(e){
-  if(!e.isPrimary||e.target.closest('button,a,input,dialog,.processing,.labLinks')||$('dialog[open]'))return
+  if(!e.isPrimary||e.target.closest('button,a,input,dialog,.processing,.labLinks,.scene-bar,.expanded #lab')||$('dialog[open]'))return
   if(!drag&&(!playing||cinema))return
   if(inspecting()&&!drag&&index!==0&&index!==1&&index!==3)return
-  const rect=$('#stage').getBoundingClientRect()
+  const rect=sceneRect($('#stage'))
+  const point=scenePoint(e)
   if(drag){
-    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&!yaw&&!pitch&&index===0)return
+    if(Math.hypot(point.x-drag.x,point.y-drag.y)<5&&!yaw&&!pitch&&index===0)return
     pendingSize=true
-    yaw=drag.yaw+(e.clientX-drag.x)*Math.PI*2/rect.width
-    pitch=drag.pitch+(e.clientY-drag.y)*Math.PI/rect.height
+    yaw=drag.yaw+(point.x-drag.x)*Math.PI*2/rect.width
+    pitch=drag.pitch+(point.y-drag.y)*Math.PI/rect.height
   }else{
-    toX=(e.clientX-rect.left)/rect.width*2-1
-    toY=(e.clientY-rect.top)/rect.height*2-1
+    toX=(point.x-rect.left)/rect.width*2-1
+    toY=(point.y-rect.top)/rect.height*2-1
   }
   // A deliberate stroke must also work with reduced motion and on a paused frame.
   if(drag&&!playing){
@@ -1084,9 +1041,9 @@ function move(e){
 studio.addEventListener('pointermove',move)
 studio.addEventListener('pointerdown',e=>{
   hideGesture()
-  if(!e.isPrimary||e.button!==0||e.target.closest('a,button,input,.processing,.labLinks'))return
+  if(!e.isPrimary||e.button!==0||e.target.closest('a,button,input,.processing,.labLinks,.scene-bar,.expanded #lab'))return
   if(pass===3)return
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch}
+  drag={id:e.pointerId,...scenePoint(e),yaw,pitch}
   studio.setPointerCapture(e.pointerId)
   move(e)
 })
@@ -1096,14 +1053,15 @@ function burst(x,y){
 }
 function endStroke(e){
   if(!drag||e.pointerId!==drag.id)return
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  const point=scenePoint(e)
+  const dx=point.x-drag.x,dy=point.y-drag.y
   if(e.type==='pointerup')move(e)
   if(e.type==='pointerup'&&Math.hypot(dx,dy)<7){
-    const r=$('#stage').getBoundingClientRect()
-    if(!cinema)burst((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height)
+    const r=sceneRect($('#stage'))
+    if(!cinema)burst((point.x-r.left)/r.width,1-(point.y-r.top)/r.height)
     else if(index===0&&(pass===0||pass===2)&&studio.classList.contains('ready')){
-      const rect=canvas.getBoundingClientRect()
-      const u=(e.clientX-rect.left)/rect.width,v=(rect.bottom-e.clientY)/rect.height
+      const rect=sceneRect(canvas)
+      const u=(point.x-rect.left)/rect.width,v=(rect.bottom-point.y)/rect.height
       if(u>=0&&v>=0&&u<=1&&v<=1){
         tap={x:u,y:v,began:performance.now(),age:0,scour:true}
         lastExposure=-1
@@ -1142,7 +1100,7 @@ document.addEventListener('keydown',e=>{
     if(inspecting())inspect(false)
     else if(!$('#exit').hidden&&!document.fullscreenElement)immersive(false)
   }
-  if(e.target===comparison||e.target===intensity)return
+  if(e.target.matches('input')&&e.target!==seek)return
   if(cinema&&e.key.startsWith('Arrow')){
     e.preventDefault()
     seek.value=seek.valueAsNumber+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1)

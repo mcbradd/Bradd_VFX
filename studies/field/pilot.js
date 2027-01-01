@@ -1,3 +1,4 @@
+import {scenePoint,sceneRect} from '../../scene-ui.js?v=1'
 const get = id => document.getElementById(id)
 const scene = get('scene').getContext('2d')
 const detail = get('detail').getContext('2d')
@@ -72,7 +73,7 @@ function tick(now) {
 function playback(state) {
   playing = state
   cancelAnimationFrame(request)
-  play.textContent = state ? 'Pause' : 'Play'
+  play.setAttribute('aria-label',state ? 'Pause' : 'Play')
   if (!state && midpoint) draw()
   if (state) {
     start = performance.now() - seek.value * 62.5
@@ -95,8 +96,8 @@ function track(surface, input) {
   let active = null
   function move(event) {
     if (event.pointerId !== active) return
-    const box = surface.getBoundingClientRect()
-    input.value = (event.clientX - box.left) / box.width * Number(input.max || 100)
+    const box = sceneRect(surface)
+    input.value = (scenePoint(event).x - box.left) / box.width * Number(input.max || 100)
     input.dispatchEvent(new Event('input', {bubbles:true}))
   }
   surface.onpointerdown = event => {

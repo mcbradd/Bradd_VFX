@@ -1,3 +1,4 @@
+import {scenePoint} from '../../scene-ui.js?v=1'
 import * as T from '../realtime/vendor/three.module.js'
 import {GLTFLoader} from '../lab/vendor/GLTFLoader.js'
 import {HDRLoader} from '../lab/vendor/HDRLoader.js'
@@ -174,7 +175,7 @@ function seek(t){
  render()
 }
 function stop(){
- running=false;$('#play').textContent='▶';$('#play').setAttribute('aria-label','Play');$('#play').title='Play'
+ running=false;$('#play').setAttribute('aria-label','Play');$('#play').title='Play'
 }
 function tick(now){
  if(!running)return
@@ -185,7 +186,7 @@ function tick(now){
 function toggle(){
  if(running)return stop()
  running=true;start=performance.now()-frame*1000/24
- $('#play').textContent='Ⅱ';$('#play').setAttribute('aria-label','Pause');$('#play').title='Pause';requestAnimationFrame(tick)
+ $('#play').setAttribute('aria-label','Pause');$('#play').title='Pause';requestAnimationFrame(tick)
 }
 function viewpoint(){
  yaw=$('#view').value==='back'?Math.PI+.1:.08;pitch=.12
@@ -194,6 +195,7 @@ function viewpoint(){
 }
 $('#play').onclick=toggle
 $('#timeline').oninput=e=>{stop();seek(e.target.value)}
+$('[data-camera]').onclick=()=>{$('#view').value='whole';viewpoint()}
 $('#reset').onclick=()=>{
  stop();mode='final';$('#layer').value='full';$('#view').value='whole';$('#light').value=0
  viewpoint();setMaterial();seek(0)
@@ -218,7 +220,8 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.po
 canvas.onpointermove=e=>{
  const p=pointers.get(e.pointerId)
  if(!p)return
- const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY
+ const a=scenePoint(p),b=scenePoint(e)
+ const dx=b.x-a.x,dy=b.y-a.y
  pointers.set(e.pointerId,e)
  if(pointers.size===2){
    const other=[...pointers.values()].find(x=>x!==e)
@@ -273,6 +276,7 @@ try{
    seek(41)
  }
  $('#status').hidden=true
+ $('#play').disabled=$('[data-camera]').disabled=false
  new HDRLoader().load('../../terrain/assets/studio/softbox.hdr',map=>{
    const pmrem=new T.PMREMGenerator(renderer)
    scene.environment=pmrem.fromEquirectangular(map).texture

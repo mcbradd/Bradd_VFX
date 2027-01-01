@@ -66,8 +66,12 @@ select{min-height:34px;font-size:12px}small,#meta,header .micro{display:none}
 h1{font-size:25px;margin:0 0 5px}#angles{font-size:15px;bottom:2%}
 }
 </style>
+<link rel="stylesheet" href="../../studio.css?v=35">
+<link rel="stylesheet" href="../../scene-ui.css?v=1">
+<script type="module" src="../../scene-ui.js?v=1"></script>
 </head>
-<body>
+<body data-viewer="arm">
+<a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a href="suit.html"><strong>←</strong> Pressure suit</a><div class="row"><span class="micro">Ashfall &nbsp; / &nbsp; Rig study</span><a href="arm.blend?v=64420" download>Blender <span>↓</span></a><a href="arm.glb?v=64420" download>GLB <span>↓</span></a></div></header>
 <main>
 <canvas tabindex="0" aria-label="Three-dimensional arm study. Drag or use arrow keys to orbit. Pinch or scroll to zoom."></canvas>
@@ -83,13 +87,14 @@ h1{font-size:25px;margin:0 0 5px}#angles{font-size:15px;bottom:2%}
 <input id="light" type="range" min="-180" max="180" value="0">
 <label class="micro" for="zoom">Zoom <output id="ratio">100%</output></label>
 <input id="zoom" type="range" min="55" max="360" value="100">
+<button id="bend">120° bend</button><button id="reset">Reset all</button>
 </aside>
 <div id="angles"></div><div id="meta" class="micro"></div>
 </main>
-<footer><button title="Play" id="play" aria-label="Play">▶</button><output id="read">000 / 200</output>
+<footer class="scene-bar"><button title="Play" id="play" disabled data-play aria-label="Play"></button><output id="read">000 / 200</output>
 <input id="timeline" type="range" aria-label="Test frame" min="0" max="200" value="0">
-<button id="bend">120°</button><button id="reset">Reset</button>
+<button type="button" data-camera disabled>Reset camera</button><button type="button" data-expand aria-label="Fullscreen"></button>
 </footer>
-<script type="module" src="./arm.js?v=64420"></script>
+<script type="module" src="./arm.js?v=27010140"></script>
 </body>
 </html>

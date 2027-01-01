@@ -433,7 +433,7 @@ dialog p + p {margin-top:14px}
 }
 [data-retry] svg {color:#ff9267}
 #sequence svg {width:13px;height:13px;color:var(--fire);fill:currentColor}
-#sequence:hover,#transport button:not(#sound):hover {color:var(--fire)}
+#sequence:hover {color:var(--fire)}
 #sequence:disabled {color:#ffb493;cursor:wait}
 #sequence:disabled svg {display:none}
 .sceneWait,#loadingShot span {display:inline-block;color:#ffb493;font:700 12px Manrope,sans-serif}
@@ -444,7 +444,7 @@ dialog p + p {margin-top:14px}
   --margin:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));
   --top:calc(74px + env(safe-area-inset-top));
   --foot:max(10px,env(safe-area-inset-bottom));
-  --dock:calc(118px + var(--foot));
+  --dock:calc(126px + var(--foot));
   --ratio:25 / 11
 }
 #studio.cinema:is(.orrery,.undertow) {--ratio:16 / 9}
@@ -493,18 +493,13 @@ dialog p + p {margin-top:14px}
   position:absolute;bottom:var(--foot);left:50%;transform:translateX(-50%);
   width:min(760px,calc(100% - 2 * var(--margin)));display:grid;grid-template-columns:minmax(0,1fr);gap:8px
 }
-#transport {display:flex;align-items:center;gap:10px;padding:0 14px 0 4px;background:#171719;border:1px solid #ffffff38;border-radius:30px}
-#transport button {height:44px;font-size:13px}
-#transport #roll {width:42px}
-#seek {flex:1;width:0;min-width:36px;height:44px;margin:0;accent-color:var(--fire)}
-#transport output {font:13px monospace;width:7ch;text-align:right}
 #player .processing {display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:center;width:100%}
 #player .passes button {font-size:13px}
 #player .dials {display:none}
 #player .energy {gap:10px;margin:0 6px;font-size:13px;font-variant-numeric:tabular-nums}
 #player .energy input {width:0}
 @media(max-width:679px) {
-  #studio.cinema {--dock:calc(158px + var(--foot))}
+  #studio.cinema {--dock:calc(172px + var(--foot))}
   #player .processing {grid-template-columns:1fr;gap:0}
   #player .passes button {font-size:12px}
   #player .energy {margin-inline:12px}
@@ -523,8 +518,6 @@ dialog p + p {margin-top:14px}
 @media(max-height:450px){
   .tag:has(#sequence:not([hidden])) {height:18px}
   #sequence {min-height:26px;font-size:11px}
-  #transport {bottom:5px}
-  #transport button {height:34px}
 }
 @media(max-height:440px) and (orientation:landscape) {
   #hero .tag:has(#sequence:not([hidden])) {display:flex}
@@ -533,15 +526,7 @@ dialog p + p {margin-top:14px}
   #hero .tag:has(#sequence:not([hidden])) {position:absolute;left:0;bottom:100%;font-size:0;gap:0}
   #hero .tag:has(#sequence:not([hidden]))::before {display:none}
 }
-#transport :focus-visible {outline-offset:0;border-radius:24px}
-#sound {flex:0 0 82px;white-space:nowrap}
-#sound[aria-pressed=true] {color:var(--fire)}
 #studio #hero .tag:has(#sequence:not([hidden])) {display:flex}
-@media(max-width:420px) {
-  #studio #transport {gap:6px;padding-right:10px}
-  #studio #transport #roll {width:34px}
-  #studio #transport button {font-size:12px}
-}
 #studio.orrery #lab.live :is(.dial,.energy) {grid-template-columns:8em minmax(40px,1fr) 3em}
 @media(max-width:560px), (max-height:560px) and (orientation:landscape) {
   #studio.orrery .labLinks {gap:12px}
@@ -585,9 +570,7 @@ dialog p + p {margin-top:14px}
 #shotHeader button {justify-self:end;margin-right:calc(max(16px,env(safe-area-inset-right)) + 54px)}
 #shotHeader h2 {font:400 clamp(26px,3.8dvh,44px)/1 Poster,sans-serif;letter-spacing:.01em}
 #shotHeader :is(a,button):hover {color:#ff8379}
-#studio #transport [aria-pressed=true],#studio #sequence:hover {color:#ff8178}
-#studio #transport output {font:650 13px Manrope,sans-serif;font-variant-numeric:tabular-nums}
-#studio #transport :is(#sound,#again) {min-width:44px}
+#studio #sequence:hover {color:#ff8178}
 @media (max-width:990px) and (min-width:771px) {
   .bar nav {gap:14px}
   .bar nav :is(a,button) {font-size:13px}
@@ -631,39 +614,6 @@ dialog p + p {margin-top:14px}
   #shotHeader button {background:#090a0bd9;border-radius:50%}
 }
 
-/* Leave the whole 16:9 image visible, even when sound is blocked. */
-#studio.cinema.undertow #stage .muteBadge {
-  position:fixed;bottom:auto;top:calc(var(--bm-y) + 3px);
-  right:calc(max(16px,env(safe-area-inset-right)) + 108px)
-}
-@media (max-width:558px) and (orientation:portrait) {
-  #studio.cinema.undertow #stage .muteBadge {
-    right:var(--margin);top:calc(var(--bm-y) + 54px + var(--inset))
-  }
-}
-@media (orientation:landscape) and (max-height:560px) {
-  #studio.cinema.undertow {--top:var(--headroom)}
-}
-/* On wide phones use the side bars for controls instead of shortening the shot. */
-@media (orientation:landscape) and (max-height:560px) and (min-aspect-ratio:5/3) {
-  #studio.cinema.undertow {--top:env(safe-area-inset-top)}
-  #studio.cinema.undertow #stage {max-width:calc(100% - 2 * (var(--margin) + 86px))}
-  #studio.cinema.undertow #shotFull {
-    position:fixed;top:calc(var(--bm-y) + 50px);right:max(16px,env(safe-area-inset-right));margin:0
-  }
-  #studio.cinema.undertow #stage .muteBadge {top:calc(var(--bm-y) + 104px);right:var(--margin)}
-}
-@media (max-width:540px) and (orientation:portrait) {
-  #studio.cinema.undertow {--dock:calc(202px + var(--foot))}
-  #studio.undertow #transport {
-    display:grid;grid-template-columns:44px 1fr 92px 60px;
-    gap:0 6px;padding-inline:10px;border-radius:24px
-  }
-  #studio.undertow #transport #roll {width:44px}
-  #studio.undertow #seek {grid-area:1 / 1 / 2 / -1;width:100%}
-  #studio.undertow #counter {width:auto;text-align:center}
-}
-
 /* Keep the diver and torch clear of Explore controls in short landscape windows.
    #stage is observed by the renderer, so the camera and drag bounds resize together. */
 @media (orientation:landscape) and (max-height:560px) {
@@ -675,13 +625,13 @@ dialog p + p {margin-top:14px}
     --bottom:max(8px,env(safe-area-inset-bottom));
     --space:calc(var(--right) + var(--rail) + var(--gutter));
   }
-  #studio.undertow.inspecting:has(#lab.live) #stage {
+  #studio.undertow.inspecting:has(#lab.live):not(.expanded) #stage {
     inset:var(--headroom) var(--space) var(--bottom) var(--left);
     width:min(100% - var(--space) - var(--left),(100dvh - var(--headroom) - var(--bottom)) * 16 / 9);
     height:auto;aspect-ratio:16 / 9;margin:auto
   }
   #studio.undertow.inspecting:has(#lab.live) #shade {display:none}
-  #studio.undertow.inspecting #lab.live .labBody {
+  #studio.undertow.inspecting:not(.expanded) #lab.live .labBody {
     position:absolute;right:var(--right);top:var(--headroom);bottom:var(--bottom);
     width:var(--rail);flex-direction:column;justify-content:center;align-items:stretch;gap:5px
   }

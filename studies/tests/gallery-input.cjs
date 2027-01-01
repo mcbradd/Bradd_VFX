@@ -20,7 +20,8 @@ await p.waitForSelector('#studio.ready')
 const {hints,loaded}=await p.evaluate(()=>({
  hints:[...document.querySelectorAll('link[rel=modulepreload]')].map(link=>link.href),
  loaded:performance.getEntriesByType('resource').map(r=>r.name)
-   .filter(url=>(url.includes('.js?')||/\/realtime\/vendor\/(?:compact\/)?three\.(?:module|core)\.js$/.test(url))&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
+   .filter(url=>![...document.querySelectorAll('script[src]:not([type=module])')].some(s=>s.src===url))
+  .filter(url=>(url.includes('.js?')||/\/realtime\/vendor\/(?:compact\/)?three\.(?:module|core)\.js$/.test(url))&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
 }))
 if(name==='ashfall'){
  // The laboratory worker has its own module cache. It shares the

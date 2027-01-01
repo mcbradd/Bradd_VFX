@@ -1,28 +1,30 @@
 <!doctype html>
 <html data-suite="studies" lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Donor frames · VFX field guide · Bradd McBrearty</title>
 <link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="field.css?v=5">
 <link rel="preload" as="image" href="pilot-opening.webp" fetchpriority="high">
 <link rel="preload" as="fetch" href="pilot.json" crossorigin>
-<link rel="modulepreload" href="pilot.js?v=10">
+<link rel="modulepreload" href="pilot.js?v=11">
 <link rel="preload" as="fetch" href="pilot-motion.bin" crossorigin media="(prefers-reduced-motion: no-preference)">
-<script type="module" src="pilot.js?v=10"></script><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"><link rel="stylesheet" href="../breakdown/launch.css"><script type="module" src="../breakdown/launch.js"></script></head>
+<script type="module" src="pilot.js?v=11"></script><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"><link rel="stylesheet" href="../breakdown/launch.css"><script type="module" src="../breakdown/launch.js"></script>
+<link rel="stylesheet" href="../../scene-ui.css?v=1">
+<script type="module" src="../../scene-ui.js?v=1"></script></head>
 <body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a class="word" href="../../"><em></em>Bradd McBrearty</a><span>Technical Art Direction</span><a href="../lab/">Effects lab</a><a href="../lab/guide.html">Guide ↗</a></header>
 <main>
 <div class="intro"><div><small>01 &nbsp; / &nbsp; TEMPORAL REPAIR</small><h1>Borrowing time</h1><button class="vfx-open" type="button" data-breakdown aria-haspopup="dialog">VFX Breakdown</button></div>
 <p>Can an earlier frame rescue a melting prop? Watch the screws on the pilot’s helmet as you switch between repairs.</p></div>
-<section aria-label="Donor patch comparison">
+<section data-viewer="field" aria-label="Donor patch comparison">
 <div class="monitor">
 <div class="shot"><canvas id="scene" width="544" height="352" aria-label="Pilot from Salt Circuit with selected helmet patch"></canvas><b id="label">Loading plates…</b><i></i></div>
 <div class="detail"><canvas id="detail" width="144" height="144" aria-label="Helmet detail, damage on left, selected result on right"></canvas>
 <div id="rule"></div><b>Fault</b><b id="result">Aligned</b>
 <input id="split" aria-label="Reveal damaged region" type="range" value="50"></div>
 </div>
-<div class="transport"><button id="play" disabled>Play</button><output id="frame">F 012</output>
-<div class="timeline"><input type="range" min="0" max="31" value="0" id="seek" aria-label="Frame" disabled></div><span id="rate">Loading</span></div>
+<div class="transport scene-bar"><button id="play" disabled data-play aria-label="Play"></button>
+<div class="timeline"><input type="range" min="0" max="31" value="0" id="seek" aria-label="Frame" disabled></div><output id="frame">F 012</output><span id="rate">Loading</span><button type="button" data-expand aria-label="Fullscreen"></button></div>
 <div class="toolbar"><div id="modes" role="group" aria-label="Repair method">
 <button data-mode="0">Fault</button><button data-mode="1">Direct</button><button data-mode="2" aria-pressed="true">Aligned</button><button data-mode="3">LaMa</button><button data-mode="4">Original</button></div>
 <div>Frame error &nbsp;<strong id="score">—</strong> / 255</div></div>

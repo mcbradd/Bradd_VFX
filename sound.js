@@ -14,8 +14,8 @@ export function muteBadge(parent, enable) {
   badge.type = 'button'
   badge.hidden = true
   badge.className = 'muteBadge'
-  badge.setAttribute('aria-label', 'Muted. Enable sound')
-  badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></svg>Muted'
+  badge.setAttribute('aria-label', 'Unmute')
+  badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></svg>Unmute'
   badge.onclick = enable
   parent.append(badge)
   return badge

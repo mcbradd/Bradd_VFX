@@ -1,3 +1,4 @@
+import {scenePoint} from './scene-ui.js?v=1'
 import {warmDriver} from './studies/driver.js?v=1'
 const canvas=document.querySelector('#surface'),video=document.querySelector('video')
 const play=document.querySelector('#play'),mode=document.querySelector('#mode')
@@ -67,6 +68,7 @@ function sceneTime(){
  return (resumeTime+(resumeStart===null?0:(performance.now()-resumeStart)/1000))%15
 }
 function sync(){
+ document.querySelector('[data-camera]').disabled=!live
  if(live&&(yaw||pitch))dirty=true
  if(resumeTime!==null){
   resumeTime=sceneTime()
@@ -241,14 +243,15 @@ canvas.addEventListener('webglcontextrestored',()=>{failed=false;dirty=true;boot
 canvas.onpointerdown=e=>{
  if(!live||!e.isPrimary||e.button!==0)return
  canvas.setPointerCapture(e.pointerId)
- drag={x:e.clientX,y:e.clientY,yaw,pitch,id:e.pointerId}
+ drag={...scenePoint(e),yaw,pitch,id:e.pointerId}
 }
 canvas.onpointermove=e=>{
  if(!live||drag?.id!==e.pointerId)return
+ const {x,y}=scenePoint(e)
  // Orbit inspection benefits from the lower draw count even while paused.
- if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)upgrade=true
- const nextYaw=drag.yaw+(e.clientX-drag.x)*.006
- const nextPitch=Math.max(-.6,Math.min(.6,drag.pitch+(e.clientY-drag.y)*.004))
+ if(Math.hypot(x-drag.x,y-drag.y)>6)upgrade=true
+ const nextYaw=drag.yaw+(x-drag.x)*.006
+ const nextPitch=Math.max(-.6,Math.min(.6,drag.pitch+(y-drag.y)*.004))
  if(nextYaw===yaw&&nextPitch===pitch)return
  yaw=nextYaw;pitch=nextPitch
  requestPose()
@@ -261,6 +264,6 @@ canvas.onpointerup=e=>{
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{
  if(drag?.id===e.pointerId)drag=null
 }
-canvas.ondblclick=()=>{yaw=pitch=0;if(live)requestPose()}
+document.querySelector('[data-camera]').onclick=canvas.ondblclick=()=>{yaw=pitch=0;if(live)requestPose()}
 sync()
 boot()

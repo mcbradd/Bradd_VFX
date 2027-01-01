@@ -41,6 +41,8 @@ def check(page, scene, width, state):
     assert label.inner_text() == "Reset camera" and label.is_visible(), context
     assert page.get_by_role("button", name="Reset camera", exact=True).count() == 1, context
     assert page.is_visible("#reset svg path"), context
+    assert page.get_by_role("button", name="Fullscreen", exact=True).is_enabled(), context
+    assert page.is_visible(".scene-bar #time"), context
     assert page.locator("#reset svg path").get_attribute("d").startswith("M3 6h3l2-3h8"), (*context, "camera silhouette changed")
     assert page.is_visible("#play .resume") and not page.is_visible("#play .pause"), context
     assert page.locator("#play .pause").get_attribute("d").count("M") == 2, context
@@ -57,7 +59,7 @@ def check(page, scene, width, state):
         const box = el.getBoundingClientRect()
         if (box.left < 0 || box.right > innerWidth || box.width < 36 || box.height < 36)
           return 'control outside viewport or too small'
-        for (const other of document.querySelectorAll('.caption h2, .caption #status, .controls button')) {
+        for (const other of document.querySelectorAll('.caption h2, .caption #status, .controls button, .controls input')) {
           if (el === other) continue
           const b = other.getBoundingClientRect()
           if (box.left < b.right && b.left < box.right && box.top < b.bottom && b.top < box.bottom)

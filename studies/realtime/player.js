@@ -1,3 +1,4 @@
+import {scenePoint,sceneRect} from '../../scene-ui.js?v=1'
 import {isMuted, rememberMute, muteBadge} from '../../sound.js'
 import * as THREE from 'three'
 import {presentationAt, films, poseAt, sampleRate, stepFrame} from './clock.mjs'
@@ -90,7 +91,7 @@ function refresh() {
     state.sound ? 'Sound on' : isMuted() ? 'Sound off' : 'Play sound'
   const soundTitle = loadingSound ? 'Cancel sound loading' : soundError ? 'Retry sound' :
     state.sound ? 'Mute sound' : 'Enable sound'
-  label('sound', soundLabel, state.sound, soundTitle, loadingSound ? soundTitle : soundLabel)
+  label('sound', soundLabel, state.sound, soundTitle, loadingSound || soundError ? soundTitle : state.sound ? 'Mute sound' : 'Unmute')
   const hideBadge = !state.ready || state.sound || loadingSound || root.hasAttribute('data-capture')
   if (badge.hidden !== hideBadge) badge.hidden = hideBadge
   attribute(button('sound'), 'aria-busy', loadingSound)
@@ -571,7 +572,7 @@ function bindDrag(node, move) {
   node.onpointerdown = event => {
     if (!state.ready || !event.isPrimary || event.button !== 0) return
     node.setPointerCapture(event.pointerId)
-    drag = {id: event.pointerId, x: event.clientX, y: event.clientY, yaw: state.yaw, pitch: state.pitch}
+    drag = {id: event.pointerId, ...scenePoint(event), yaw: state.yaw, pitch: state.pitch}
   }
   node.onpointermove = event => {
     if (!state.ready || drag?.id !== event.pointerId) return
@@ -592,11 +593,12 @@ function bindDrag(node, move) {
 
 function bindCanvas() {
   bindDrag(canvas, (drag, event) => {
+    const {x,y} = scenePoint(event)
     const scale = Math.PI / canvas.clientWidth
     root.dataset.inspected = 'true'
     inspect({
-      yaw: drag.yaw + (event.clientX - drag.x) * scale,
-      pitch: drag.pitch + (drag.y - event.clientY) * scale
+      yaw: drag.yaw + (x - drag.x) * scale,
+      pitch: drag.pitch + (drag.y - y) * scale
     }, true)
   })
   canvas.addEventListener('webglcontextlost', event => {
@@ -607,8 +609,8 @@ function bindCanvas() {
 
 bindCanvas()
 bindDrag(find('[data-divider]'), (drag, event) => {
-  const bounds = canvas.getBoundingClientRect()
-  inspect({split: (event.clientX - bounds.left) / bounds.width}, true)
+  const bounds = sceneRect(canvas)
+  inspect({split: (scenePoint(event).x - bounds.left) / bounds.width}, true)
 })
 
 function startPlayback() {
@@ -626,6 +628,7 @@ button('play').onclick = toggle
 button('previous').onclick = () => step(-1)
 button('next').onclick = () => step(1)
 button('reset').onclick = reset
+find('[data-camera]').onclick = () => inspect({yaw:0, pitch:0})
 button('sound').onclick = () => sound()
 button('retry').onclick = async () => {
   if (pending) return location.reload()

@@ -22,10 +22,14 @@ def check_home(page):
     page.wait_for_function("""() => {
         const link = document.querySelector('.bm-home')
         if (!link || !link.querySelector('img')?.naturalWidth) return false
-        const {left, top, width, height} = link.getBoundingClientRect()
+        const rect = link.getBoundingClientRect()
+        // Check the top left in the viewer's landscape coordinates. Hit
+        // testing still uses the physical screen, including the rotated mark.
+        const {left, top, width, height} = link.closest('.turned') ?
+          {left:rect.top, top:innerWidth-rect.right, width:rect.height, height:rect.width} : rect
         return left >= 0 && left < 80 && top >= 0 && top < 60 && width >= 44 && width <= 70 && height >= 44 && height <= 52 &&
           getComputedStyle(link).position === 'fixed' && link.getAttribute('aria-label') &&
-          [0.15,0.5,0.85].every(i => link.contains(document.elementFromPoint(left + width*i, top + height*i)))
+          [0.15,0.5,0.85].every(i => link.contains(document.elementFromPoint(rect.left + rect.width*i, rect.top + rect.height*i)))
     }""", timeout=8000)
     assert page.locator('.bm-home').count() == 1
     assert page.locator('.bm-home').evaluate('a => a.href') == base

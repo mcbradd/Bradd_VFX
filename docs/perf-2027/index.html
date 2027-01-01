@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Scene performance · Bradd McBrearty</title>
 <link rel="icon" href="../../studies/favicon.svg">
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
 <style>
 @font-face{font-family:Studio;src:url(../../studies/manrope.woff2);font-weight:200 800;font-display:swap}
 @font-face{font-family:Poster;src:url(../../studies/barlow.woff2);font-display:swap}
@@ -16,7 +17,8 @@ main,nav{width:min(1360px,92%);margin:auto}
 header{border-bottom:1px solid var(--rule)}
 nav,nav a,section,.legend,form{display:flex;align-items:center;gap:22px}
 nav{min-height:74px}
-nav a:first-child{margin-right:auto}
+nav{padding-left:calc(var(--after-bm) - 4vw)}
+nav .credit{margin-right:auto}
 a{color:inherit;text-underline-offset:.25em}
 button,select{font:inherit;color:inherit;cursor:pointer}
 button{background:none;border:0;padding:0}
@@ -57,7 +59,7 @@ summary{cursor:pointer;padding-bottom:14px;min-height:40px}
 #notes p{max-width:95ch}
 @media(max-width:920px){
  nav{min-height:58px;gap:14px;font-size:13px}nav a{gap:9px}
- nav .credit{display:none}
+ nav .credit{display:none}nav{justify-content:flex-end}
  section{display:block;margin:28px 0 20px}
  #count{font-size:34px;margin-right:8px}
  #verdict{display:inline}
@@ -78,8 +80,9 @@ summary{cursor:pointer;padding-bottom:14px;min-height:40px}
 </style>
 </head>
 <body>
+<a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="../../bm.svg" width="40" height="22" alt="BM"></a>
 <header><nav aria-label="Report links">
-<a href="../../"><img src="../../bm.svg" width="42" height="24" alt="Bradd McBrearty"><span class="credit">Technical art direction</span></a>
+<span class="credit">Technical art direction</span>
 <a href="https://github.com/mcbradd/Bradd_VFX/tree/main/docs/perf-2027">Scene specs ↗</a>
 <a download href="measurements.csv">Download CSV ↓</a>
 </nav></header>

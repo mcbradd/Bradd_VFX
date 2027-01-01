@@ -29,11 +29,14 @@
   <link rel="preload" href="../realtime/data/forest-delivery/20/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
   <link rel="preload" href="../realtime/data/forest-delivery/90/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
   <link rel="preload" href="../realtime/data/forest-delivery/180/mesh.bfx" as="fetch" crossorigin fetchpriority="low">
-  <link rel="modulepreload" href="../realtime/player.js?v=27010102">
+  <link rel="modulepreload" href="../realtime/player.js?v=27010140">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
+<link rel="stylesheet" href="../../scene-ui.css?v=1">
+<script type="module" src="../../scene-ui.js?v=1"></script>
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/capture/film.js?v=27010101">
   <link rel="modulepreload" href="../realtime/capture/woodland-weather.js">
+  <link rel="modulepreload" href="../../scene-ui.js?v=1">
   <link rel="modulepreload" href="../../sound.js">
   <link rel="modulepreload" href="../realtime/clock.mjs">
   <link rel="modulepreload" href="../realtime/inspection.mjs">
@@ -53,12 +56,11 @@
     <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M15 20h5v-5"/></symbol>
     <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/></symbol>
   </svg>
-  <main data-film="forest-delivery" data-pass="final" data-playing="false">
+  <main data-viewer="film" data-film="forest-delivery" data-pass="final" data-playing="false">
     <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
     <header>
       <a href="../films/#forest-delivery" class="return"><svg aria-hidden="true"><use href="#arrow"/></svg><span>Styles</span></a>
       <h1>Forest Delivery</h1>
-        <button type="button" data-action="full" aria-label="Fullscreen"><svg aria-hidden="true"><use href="#expand"/></svg><span class="sr" data-label>Fullscreen</span></button>
     </header>
     <div class="screen">
       <div id="stage">
@@ -85,16 +87,19 @@
     </div>
     <fieldset disabled>
       <legend class="sr">Film controls</legend>
-      <div class="transport">
+      <div class="transport scene-bar">
         <button type="button" data-action="play" aria-label="Play"><svg aria-hidden="true"><use href="#start"/></svg><svg aria-hidden="true"><use href="#pause"/></svg><span class="sr" data-label>Play</span></button>
         <label class="timeline">
           <span class="sr">Frame</span>
           <input type="range" data-control="frame" min="0" max="239" value="0">
         </label>
         <output class="counter" data-value="frame">0.00 s</output>
-        <button type="button" data-action="sound">Sound on</button>
-        <button type="button" data-action="replay">Replay</button>
+        <button type="button" data-audio data-action="sound">Sound on</button>
+        <button type="button" data-camera>Reset camera</button>
+        <button type="button" data-action="replay" data-replay>Replay</button>
+        <button type="button" data-expand data-action="full" aria-label="Fullscreen"></button>
       </div>
+      <div class="film-tools">
       <div class="processing">
         <div class="passes" role="group" aria-label="Render passes">
           <button type="button" data-pass="clay" aria-pressed="false">Clay</button>
@@ -137,6 +142,7 @@
         </div>
       </div>
       </details>
+      </div>
     </fieldset>
   </main>
   <script>
@@ -145,31 +151,9 @@
       const retry = loading.querySelector('button')
       const label = loading.querySelector('[data-status]')
       const root = document.querySelector('[data-film]')
-      // Visitors can expand the film before the renderer has downloaded.
-      const full = root.querySelector('[data-action=full]')
-      full.hidden = !document.fullscreenEnabled
-      function updateFullscreen(retry = false) {
-        const active = document.fullscreenElement === root
-        const text = retry ? 'Retry fullscreen' : active ? 'Exit fullscreen' : 'Fullscreen'
-        full.setAttribute('aria-label', text)
-        full.setAttribute('aria-pressed', active)
-        full.title = text
-        full.querySelector('[data-label]').textContent = text
-        full.querySelector('use').setAttribute('href', active ? '#collapse' : '#expand')
-      }
-      full.onclick = async () => {
-        try {
-          if (document.fullscreenElement === root) await document.exitFullscreen()
-          else await root.requestFullscreen()
-        } catch {
-          updateFullscreen(true)
-        }
-      }
-      document.addEventListener('fullscreenchange', () => updateFullscreen())
-      updateFullscreen()
       const controls = root.querySelector('fieldset')
       const play = controls.querySelector('[data-action=play]')
-      const deferred = controls.querySelectorAll('input,button:not([data-action=play],[data-pass])')
+      const deferred = controls.querySelectorAll('input,button:not([data-action=play],[data-pass],[data-expand])')
       const motion = matchMedia('(prefers-reduced-motion: reduce)')
       function playback(enabled) {
         loading.autoplay = enabled
@@ -179,7 +163,7 @@
       }
       function queue(event) {
         const choice = event.target.closest('button')
-        if (!choice) return
+        if (!choice || choice.hasAttribute('data-expand')) return
         event.stopImmediatePropagation()
         if (choice === play) playback(!loading.autoplay)
         if (choice.dataset.pass) {
@@ -211,7 +195,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=27010102').catch(() => {
+      import('../realtime/player.js?v=27010140').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

@@ -93,6 +93,11 @@ input[type=range]{touch-action:none}
  aside input{height:24px}
 }
 </style>
+<link rel="stylesheet" href="../../studio.css?v=35">
+<link rel="stylesheet" href="../../scene-ui.css?v=1">
+<script type="module" src="../../scene-ui.js?v=1"></script>
+<body data-viewer="suit">
+<a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a href="../?shot=ashfall"><strong>←</strong> Ashfall</a><a href="ashfall.mp4?v=27010139" download>Film <strong>↓</strong></a><a href="operator.blend?v=64567" download>Blender <strong>↓</strong></a><a href="astronaut.glb?v=64567" download>GLB <strong>↓</strong></a></header>
 <main>
 <div><small>Ashfall</small><h1>Pressure suit</h1>
@@ -105,10 +110,12 @@ input[type=range]{touch-action:none}
 <input id="light" type="range" min="-180" max="180" value="0">
 <label for="zoom">Zoom <output id="scale"></output></label>
 <input id="zoom" type="range" min="50" max="360" value="100">
+<button id="reset">Reset all</button>
 </aside>
 </main>
-<footer><button id="play" aria-label="Play">▶</button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button id="reset">Reset</button></footer>
+<footer class="scene-bar"><button id="play" disabled data-play aria-label="Play"></button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button type="button" data-camera disabled>Reset camera</button><button type="button" data-expand aria-label="Fullscreen"></button></footer>
 <script type="module">
+import {scenePoint} from '../../scene-ui.js?v=1'
 import {runtime} from './runtime.js?v=64520'
 import {createPerformer} from './performer.js?v=27010101'
 import {smooth} from './stage-space.js?v=64543'
@@ -203,7 +210,6 @@ function render(now){
 }
 function toggle(on){
  playing=on
- play.textContent=on?'Ⅱ':'▶'
  play.setAttribute('aria-label',on?'Pause':'Play')
  origin=performance.now()-timeline.value*1000/24
  refresh()
@@ -211,6 +217,7 @@ function toggle(on){
 play.onclick=()=>toggle(!playing)
 timeline.oninput=()=>toggle(false)
 zoom.oninput=light.oninput=refresh
+find('[data-camera]').onclick=()=>camera('full')
 find('#reset').onclick=()=>{
  toggle(false)
  timeline.value=103
@@ -266,7 +273,8 @@ stage.onpointermove=e=>{
    refresh()
  }else{
    const speed=Math.PI/Math.min(660,Math.max(280,stage.clientWidth))
-   orbit((e.clientX-prev.clientX)*speed,(e.clientY-prev.clientY)*speed)
+   const a=scenePoint(prev),b=scenePoint(e)
+   orbit((b.x-a.x)*speed,(b.y-a.y)*speed)
  }
 }
 function release(e){
@@ -307,7 +315,7 @@ try{
  frames=await fetch('./pose.json?v=1').then(r=>r.json())
  draw=await createPerformer(api,frames,true)
  status.hidden=true
- play.disabled=false
+ play.disabled=find('[data-camera]').disabled=false
  refresh()
 }catch(error){
  status.textContent='Unable to load the suit. Reload to try again.'

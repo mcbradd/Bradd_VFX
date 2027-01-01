@@ -1,3 +1,4 @@
+import {scenePoint,trackRange} from '../../scene-ui.js?v=1'
 import {streamPreview} from './preview.js?v=3'
 import {warmDriver} from '../driver.js?v=1'
 import {entries} from './studies.js?v=studio1'
@@ -26,9 +27,6 @@ const walker=id==='walker'
 const terrain={relief:.45,rocks:.68,roughness:.5,craters:.62,elevation:1,frequency:1,mass:840,grip:.65,bias:0,seed:42}
 if(walker){
  document.body.classList.add('surveyor')
- const caption=document.querySelector('.caption')
- caption.querySelector('h2').after(get('status'))
- get('screen').after(caption)
  get('power').firstChild.data='Aperture'
  const controls=document.createElement('div')
  controls.className='landscape'
@@ -50,6 +48,7 @@ if(walker){
    slider.setAttribute('aria-valuetext',value.textContent)
    invalidate()
   }
+  trackRange(slider)
   slider.oninput()
   label.append(name,value,slider);controls.append(label)
  }
@@ -68,9 +67,6 @@ if(walker){
 const capture=boiler&&params.has('capture')
 if(boiler){
  document.body.classList.add('pressure')
- const caption=document.querySelector('.caption')
- caption.querySelector('h2').after(get('status'))
- get('screen').after(caption)
  if(capture){
   document.body.classList.add('capture')
   get('time').step='any'
@@ -93,20 +89,13 @@ const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),er
 const preparation=(id==='water'&&warming)||boiler
  ?load.then(module=>module.prepare()).then(assets=>({assets}),error=>({error}))
  :null
-const track=boiler&&!capture?(await import('./boiler-player.js?v=27010101')).soundtrack(
- preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
-const readout=document.createElement('span')
-if(boiler){
- readout.className='counter'
- readout.setAttribute('aria-hidden','true')
- get('time').before(readout)
-}
+const track=boiler&&!capture?(await import('./boiler-player.js?v=27010140')).soundtrack(
+ preview,()=>time,()=>active,()=>launched,()=>play(false)):null
+const readout=document.querySelector('.counter')
 function showTime(){
  get('time').value=Math.round(time*100)
- if(boiler){
-  readout.textContent=time.toFixed(2)+'s'
-  get('time').setAttribute('aria-valuetext',time.toFixed(2)+' seconds')
- }
+ readout.textContent=time.toFixed(2)+' s'
+ get('time').setAttribute('aria-valuetext',time.toFixed(2)+' seconds')
 }
 let previewRequest=0,pendingSeek=null
 // A short teaser may not contain the selected frame. Preserve the 3D
@@ -198,7 +187,7 @@ get('play').onclick=()=>{
 previewPlayback()
 get('time').oninput=e=>{
  play(false);if(id==='clock')laps=0
- time=e.target.value/100;invalidate()
+ time=e.target.value/100;invalidate();showTime()
  if(track){
   track.play();track.seek(time);showTime()
  }else if(!launched){
@@ -283,10 +272,14 @@ async function run(){
   yaw-=dx*.006;pitch=clamp(pitch+dy*.005,boiler?-.95:.035,1.34);invalidate()
  }
  function scale(f){zoom=clamp(zoom*f,.64,1.7);invalidate()}
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,new T.Vector2(e.clientX,e.clientY))}
+ function pointer(e){
+  const {x,y}=scenePoint(e)
+  return new T.Vector2(x,y)
+ }
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,pointer(e))}
  canvas.onpointermove=e=>{
  const p=fingers.get(e.pointerId);if(!p)return
- const q=new T.Vector2(e.clientX,e.clientY)
+ const q=pointer(e)
  if(fingers.size===1)orbit(q.x-p.x,q.y-p.y)
  else{const other=[...fingers.values()].find(a=>a!==p);scale(p.distanceTo(other)/Math.max(1,q.distanceTo(other)))}
  p.copy(q)
@@ -315,7 +308,7 @@ async function run(){
  const detail=boiler&&!inspecting?Math.min(3.5,Math.max(1172/w,666/h)):0
  const requested=Math.max(Math.min(ratio,1.7),detail)
  renderer.setDrawingBufferSize(w,h,capture?1:(inspecting&&!active?1:scaleFactor)*Math.min(requested,Math.sqrt(limit/(w*h))))
- camera.aspect=boiler?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
+ camera.aspect=boiler&&!canvas.closest('.expanded')?118/67:w/h;camera.fov=clamp(43/Math.pow(camera.aspect/1.32,.46),39,67);camera.updateProjectionMatrix()
  invalidate()
  }
  new ResizeObserver(resize).observe(canvas)

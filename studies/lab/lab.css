@@ -19,18 +19,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,31vw,680px);he
 canvas,#screen:after{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 #screen:after{content:'';background:linear-gradient(0deg,#050608dc,transparent 31%);pointer-events:none}
-.caption,#status{position:absolute;z-index:1;left:var(--pad);pointer-events:none}
-.caption{bottom:clamp(14px,3svh,50px);right:var(--pad);justify-content:space-between;align-items:end}
-.controls{gap:10px;pointer-events:auto}
 h2{font:700 clamp(55px,min(7vw,10vh),155px)/.85 Barlow,Impact,sans-serif;letter-spacing:-.025em;text-transform:uppercase}
-#status{top:clamp(14px,3svh,42px);background:#101012c9;border:1px solid #fff4;padding:8px 13px;border-radius:24px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+
 #status:has(progress):before{display:none}
 #status:before{content:'';display:inline-block;background:var(--red);width:7px;height:7px;border-radius:50%;margin-right:8px}
-.controls button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;background:#37393e;color:#faf9f6;box-shadow:0 3px 10px #0005}
-#play{background:#faf9f6;color:#090a0b}
-#play:not(.paused) .resume,#play.paused .pause{display:none}
-.controls button:focus-visible{outline-offset:3px}
-@media(hover:hover){.controls #reset:enabled:hover,.controls #play:hover{background:#ff493d;color:#090a0b}}
 #desk{padding:20px var(--pad);display:grid;gap:12px}
 .line{justify-content:space-between;font-size:17px;letter-spacing:-.035em}
 .line a,.line span,.project span{font-size:12px;color:#aaa;letter-spacing:0}
@@ -57,7 +49,6 @@ aside{border-left:var(--rule);padding:0 2vw;display:grid;grid-template-rows:60px
  header{font-size:13px;gap:8px}
  #screen{height:clamp(340px,54svh,720px)}
  h2{font-size:clamp(38px,10vw,70px)}
- .controls{gap:6px}.controls button{width:42px;height:42px}
  #desk{padding:16px var(--pad);gap:10px}
  #variants,#passes{justify-content:space-between;gap:1px}
  #variants button,#passes button{font-size:clamp(11px,3.1vw,14px);padding:11px 1.8vw}
@@ -73,21 +64,12 @@ aside{border-left:var(--rule);padding:0 2vw;display:grid;grid-template-rows:60px
 #wipe{position:absolute;z-index:3;bottom:2px;left:5%;width:90%;margin:0;cursor:ew-resize}
 #screen.split:before{position:absolute;z-index:1;content:"";top:0;bottom:0;left:var(--wipe,50%);width:1px;background:#fff9;pointer-events:none}
 @media(min-width:901px) and (max-width:1080px){#variants button{padding:9px 10px}}
-@media(max-width:380px){.caption h2{font-size:33px}.controls button{width:38px;height:38px}}
 
 #preview{position:absolute;width:100%;height:100%;object-fit:cover}
 /* Keep wide previews in the compositor through handoff. This identity
    filter preserves opacity and avoids several seconds of slow WebGL
    presentation after a large video layer disappears in Chrome. */
 @media(min-width:1280px){#preview{filter:opacity(1)}}
-#reset{display:flex;width:auto;border-radius:32px;padding:0 17px 0 14px;gap:8px;font:750 13px/1.1 Manrope,sans-serif;white-space:nowrap}
-.controls{flex-shrink:0}
-@media(max-width:480px){
- #reset{padding:0 12px;gap:6px;font-size:12px}
- #reset svg{width:21px}
- #reset span{white-space:normal;width:4em;text-align:left}
-}
-#reset:disabled{background:#27282c;color:#bcbcc2;cursor:default}
 canvas:not(.live){opacity:0;pointer-events:none}
 #variants,#passes{min-height:42px}
 .project{min-width:0}
@@ -104,50 +86,15 @@ canvas:not(.live){opacity:0;pointer-events:none}
 }
 .pressure #screen:after{display:none}
 .pressure #preview{object-fit:contain}
-.pressure .caption{
- position:static;flex-direction:row;align-items:center;justify-content:flex-start;
- gap:20px;padding:14px var(--pad);border-bottom:var(--rule)
-}
-.pressure .caption h2{font-size:clamp(32px,3vw,50px)}
-.pressure #status{position:static;border:0;padding:0;letter-spacing:.065em;color:#c8c8ca;background:none}
-.pressure .controls{margin-left:auto}
-.pressure .controls button{height:42px;width:42px}
 .pressure #desk{padding-block:12px}
 .pressure #desk .line{margin-bottom:-3px}
 .pressure.capture #screen{width:1888px;height:1072px}
 .pressure.capture main{display:block}
 @media(max-width:900px){
  .pressure #screen{width:100%}
- .pressure .caption{padding-block:12px}
-}
-@media(max-width:590px),(min-width:901px) and (max-width:975px){
- .pressure .caption{display:grid;grid-template-columns:1fr auto;gap:4px 6px}
- .pressure .caption h2{font-size:30px}
- .pressure .controls{grid-area:1 / 2 / 3 / 3}
- .pressure #status{font-size:9px;letter-spacing:0}
- .pressure #status:before{width:5px;height:5px;margin-right:5px}
 }
 @media(orientation:landscape) and (max-height:520px){
  .pressure #screen{width:min(100%,calc((100svh - var(--bar) - 66px) * 118/67))}
-}
-
-.pressure #sound[aria-pressed=true] .silent,.pressure #sound[aria-pressed=false] .audible{display:none}
-.pressure #sound[aria-pressed=true]{background:#37393e;color:#faf9f6}
-.pressure #sound[aria-pressed=false]{color:#ff887c;background:#3e2525}
-.pressure #sound:hover{background:#ff493d;color:#090a0b}
-.pressure .counter{font:600 12px/1.2 ui-monospace,monospace;width:6ch;color:#f8f5f2}
-.pressure .sliders input{min-width:0}
-@media(max-width:590px){
- .pressure .sliders{display:grid;grid-template-columns:1fr;gap:4px}
- .pressure .sliders label{min-height:32px}
- .pressure .caption{padding-inline:14px}
-}
-/* Keep the camera action readable beside Pressure's extra audio control. */
-@media(max-width:369px){
- .pressure .caption{grid-template-columns:1fr auto;row-gap:8px}
- .pressure .controls{grid-area:2 / 1 / 3 / 3;margin:0;justify-content:flex-end}
- .pressure #reset{margin-right:auto}
- .pressure #reset span{width:auto;white-space:nowrap}
 }
 
 /* Clear the image gate so a planted foot stays visible at the frame edge. */
@@ -155,9 +102,6 @@ canvas:not(.live){opacity:0;pointer-events:none}
 .surveyor .show{grid-template-rows:auto auto auto;align-content:start}
 .surveyor #screen{height:auto;aspect-ratio:1440/697;width:100%}
 .surveyor #screen:after{display:none}
-.surveyor .caption{position:static;align-items:center;gap:20px;padding:12px var(--pad);border-bottom:var(--rule)}
-.surveyor h2{font-size:clamp(32px,3vw,50px)}
-.surveyor #status{position:static;margin-right:auto;background:none;border:none;padding:0;color:#bbb}
 .surveyor #desk{padding-block:12px;gap:9px}
 .landscape label{display:grid;grid-template-columns:1fr auto;gap:0}
 .landscape label span,#loads{font-variant-numeric:tabular-nums;color:#eee}
@@ -167,11 +111,8 @@ canvas:not(.live){opacity:0;pointer-events:none}
 .landscape button{justify-self:end;font-size:12px;padding:8px 12px;border:var(--rule);border-radius:18px}
 .landscape button:hover,#route[aria-pressed=true]{background:#faf9f7;color:#121212}
 @media(max-width:640px){
- .landscape,.surveyor .sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+ .landscape{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
  .landscape button{justify-self:end}
- .surveyor .caption{display:grid;grid-template-columns:1fr auto;gap:6px}
- .surveyor .controls{grid-area:1/2/3/3}
- .surveyor #status{font-size:9px}
  .surveyor #screen{aspect-ratio:1.42}
  .surveyor #preview{object-fit:contain}
 }

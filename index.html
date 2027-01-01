@@ -5,24 +5,26 @@
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=27010101" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=27010139">
+<link rel="modulepreload" href="home.js?v=27010140">
 <link rel="modulepreload" href="studies/stage.js?v=27010139">
 <link rel="modulepreload" href="studies/redline.js?v=27010101">
 <link rel="stylesheet" href="folio.css?v=49">
 <link rel="stylesheet" href="sound.css">
-<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35"><script defer src="/Bradd_VFX/navigation.js"></script></head><body>
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35"><script defer src="/Bradd_VFX/navigation.js?v=2"></script><link rel="stylesheet" href="scene-ui.css?v=1">
+<script type="module" src="scene-ui.js?v=1"></script></head><body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a class="word" href="./">Bradd McBrearty</a><h1>Technical Art Direction</h1>
 <nav aria-label="About Bradd"><a href="portfolio/work/">Credits</a><a href="portfolio/about/">About</a><a class="contact" href="portfolio/contact/">Contact <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a></nav></header>
 <main>
 <section class="show" aria-label="Featured 3D scene">
-<div class="screen">
+<div class="screen" data-viewer="home">
 <video muted playsinline loop poster="start.webp?v=27010101" preload="none" aria-hidden="true"></video>
 <canvas id="surface" aria-label="Redline, a moving 3D race car. Drag to orbit."></canvas>
 
 <div class="caption"><h2>Redline</h2><div class="status"><b></b><span id="mode" role="status">3D Scene Loading<progress max="4" class="sceneBar" aria-label="3D Scene Loading"></progress></span><span class="orbit">Drag to orbit</span></div>
-<div class="controls">
+<div class="controls scene-bar">
 <button id="play" aria-label="Pause animation" hidden><svg aria-hidden="true" viewBox="0 0 20 20" width="26" height="26" fill="currentColor"><path d="M4 3h4v14H4zm8 0h4v14h-4z"/></svg></button>
+<button type="button" data-camera disabled>Reset camera</button><button type="button" data-expand aria-label="Fullscreen"></button>
 <a class="open" href="studies/?shot=redline">Open scene <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></span></a>
 </div></div>
 </div>
@@ -391,4 +393,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=27010139"></script></body></html>
+<script type="module" src="home.js?v=27010140"></script></body></html>

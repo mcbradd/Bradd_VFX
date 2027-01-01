@@ -7,9 +7,20 @@ stylesheet URL whenever changing the lab CSS.
 
 Keep the camera silhouette, readable Reset camera text, solid button faces and
 SVG playback controls. Reset remains visible but disabled until the renderer
-takes over. Pressure includes a third button for sound. Wrap controls instead
-of clipping the label. Check the real renderer separately with
-`python tools/check-lab.py <served-portfolio-root>`.
+takes over. Keep playback, seek, sound, camera reset, replay and fullscreen
+in that order when applicable. Put scene settings after the shared controls.
+Use `scene-ui.css` and `scene-ui.js` for shared styling, fullscreen and rotated
+input coordinates. Wrap controls instead of clipping the label.
+
+Run the renderer checks against a served portfolio root with Chrome, Playwright
+and Pillow installed. Use both fullscreen paths and verify the published URLs
+after release.
+
+```sh
+python tools/check-lab.py URL --software
+python tools/check-scene-ui.py URL
+python tools/check-scene-ui.py URL --tablet --fallback
+```
 
 Run these commands at the Pages repository root to enable the local guard in a
 fresh clone with no existing pre-push hook. If a hook exists, integrate the

@@ -23,6 +23,8 @@ jobs:
             studies/*.woff2
             /studio.css
             /sound.js
+            /scene-ui.js
+            /scene-ui.css
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:

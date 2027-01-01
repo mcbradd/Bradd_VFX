@@ -1,20 +1,23 @@
 import {pressureMedia} from './boiler-media.js?v=27010101'
-import {isMuted,rememberMute} from '../../sound.js'
+import {isMuted,rememberMute,muteBadge} from '../../sound.js'
 
 // Keep the very same media element across the handoff. Its audio never needs
 // to be restarted or lined up with another decoder. Muted 3D can shed video.
-export function soundtrack(video,playButton,position,playing,live,pause){
+export function soundtrack(video,position,playing,live,pause){
  const button=document.createElement('button')
  button.type='button'
  button.id='sound'
- button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="currentColor"><path d="M2 9v6h4l6 5V4L6 9z"/><path class="silent" d="m16 8 2.5 2.5L21 8l1.5 1.5L20 12l2.5 2.5L21 16l-2.5-2.5L16 16l-1.5-1.5L17 12l-2.5-2.5Z"/><path class="audible" d="M15 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>'
- playButton.before(button)
+ button.dataset.audio=''
+ document.getElementById('reset').before(button)
+ const badge=muteBadge(video.parentElement,()=>button.click())
  let request=0,media
  function mute(value){
   video.muted=value
+  badge.hidden=!value
+  button.textContent=value?'Sound off':'Sound on'
   button.setAttribute('aria-pressed',String(!value))
   button.title=value?'Enable original soundtrack':'Mute original soundtrack'
-  button.setAttribute('aria-label',button.title)
+  button.setAttribute('aria-label',value?'Unmute':'Mute sound')
  }
  mute(isMuted())
  function play(resuming=false){
@@ -39,6 +42,7 @@ export function soundtrack(video,playButton,position,playing,live,pause){
    }else if(video.error){
     mute(true)
     button.disabled=true
+    badge.hidden=true
     button.title='Soundtrack unavailable'
     button.setAttribute('aria-label',button.title)
    }else pause()
