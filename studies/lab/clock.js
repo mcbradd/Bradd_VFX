@@ -1,5 +1,5 @@
 import {T,V,tau,pi,world,fx,put,mat,mesh,box,ring,scene} from './common.js'
-import {group,round,circle,bead} from './workshop.js'
+import {group,round,circle,bead} from './workshop.js?v=27010101'
 const {cos,sin,sqrt,atan,tan}=Math
 const moduleSize=.03
 const pressure=pi/9
@@ -58,12 +58,12 @@ function relief(shape,depth,edge){
 
 export function escapement(){
  const dial=group(world,0,1.8,0)
- const frame=mat(0x233242,.76,.42),enamel=new T.MeshPhysicalMaterial({color:0x203450,roughness:.87,specularIntensity:.1,envMapIntensity:.25})
- const brass=mat(0xe4a653,.87,.29),gold=mat(0xffd184,.86,.21)
- const silver=mat(0xc4d2dc,.89,.29),blue=mat(0x375575,.87,.25)
- const jewel=mat(0x9a0a21,.42,.14),ink=mat(0x10151d,.65,.42)
- const copper=mat(0xd88659,.82,.3)
- const light=put(new T.DirectionalLight(0xc8e4ff,1.68),-4,4,2,scene)
+ const frame=mat(0x394454,.92,.37),enamel=new T.MeshPhysicalMaterial({color:0x112844,roughness:.46,specularIntensity:.64,envMapIntensity:.42})
+ const brass=mat(0xe9b15c,1,.31),gold=mat(0xffdb88,1,.225)
+ const silver=mat(0xcbd2d9,1,.27),blue=mat(0x435978,1,.27)
+ const jewel=new T.MeshPhysicalMaterial({color:0x820c24,ior:1.76,roughness:.13}),ink=mat(0x10151d,0,.55)
+ const copper=mat(0xf3a67f,1,.31)
+ const light=put(new T.DirectionalLight(0xc8e4ff,1.42),-4,4,2,scene)
  light.target=put(new T.Object3D(),0,1.8,0,scene)
  put(new T.DirectionalLight(0xffdbaf,.85),2,1,-3,scene)
 

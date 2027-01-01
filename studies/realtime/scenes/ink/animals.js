@@ -1,4 +1,4 @@
-import {at,Carving,clamp,ink,lakeDepth,lerp,paper,spline} from './carving.js?v=3'
+import {at,Carving,clamp,ink,lakeDepth,lerp,paper,spline} from './carving.js?v=27010101'
 
 function plume(b,a,m,c,width,color,kind=1,thickness=2) {
   b.tube([[...a,.15,.1],[...m,width,thickness],[...c,.06,.05]],color,kind,8,4)

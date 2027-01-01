@@ -177,13 +177,19 @@ void main(){
    if(material==4)base=mix(vec3(.002,.024,.025),vec3(.036,.155,.08),u);
    float occlusion=.052+.948*pow(u,1.43);
    float scatter=pow(sat(dot(-N,L)),2.);
-   float transmitted=lit*(.31+scatter*.88+edge*.49);
+   // Thicker ribs and the green sepals transmit less of the key.
+   float thickness=(.91-.54*u+.31*veins+.11*grain)*(material==4?1.75:1.);
+   float transmitted=lit*(.19+scatter*1.34+edge*.48)*exp(-thickness);
    c=base*occlusion*(vec3(.163,.116,.206)+lit*diffuse*vec3(.89,.93,.78)+transmitted*vec3(1.,.56,.31));
    c*=.8+.21*grain+.31*veins;
    c+=base*(.05+.28*lit)*(edge+.53*exp(-abs(v)*54.));
    vec3 rim=material==4?vec3(.25,.51,.21):mix(vec3(.74,.136,.05),vec3(1.,.72,.35),u);
    c+=rim*(lit+.26)*(.16*pow(abs(v),29.)+.185*pow(u,9.)+.039*veins*u);
-   c+=vec3(.92,.76,.65)*(spec*.145+fresnel*(.027+.135*lit))*(.31+u);
+   // White cuticle reflection replaces pigment at grazing incidence.
+   float cuticle=.032+.968*pow(1.-sat(dot(N,V)),5.);
+   vec3 skyLight=mix(vec3(.043,.026,.061),vec3(.47,.62,.73),sat(reflect(-V,N).y));
+   c=mix(c,skyLight*(.19+.81*lit),cuticle*(material==4?.74:.43));
+   c+=vec3(.97,.91,.8)*spec*(material==4?.32:.12)*(.47+u)*(1.-.31*veins);
    if(material==0)c+=vec3(1.,.133,.012)*layer*layer*.065*energy;
    // A sparse layer of dew. Reconstruct each cap in the tangent plane,
    // with a reflected key light and a small caustic on the far edge.
@@ -197,7 +203,7 @@ void main(){
    if(wet>.81&&d<1.&&u>.25){
      vec3 T=normalize(tangent),B=normalize(cross(normal,T));
      vec3 cap=normalize(N*sqrt(1.-d*d)+T*unit.x+B*unit.y);
-     float gleam=pow(sat(dot(cap,normalize(V+L))),39.);
+     float gleam=pow(sat(dot(cap,normalize(V+L))),78.);
      float caustic=exp(-sq(length(unit+vec2(dot(L,T),dot(L,B))*.71)*3.6));
      // Looking through a water cap displaces the underlying petal ribs.
      vec3 ray=refract(-V,cap,.75019);
@@ -206,12 +212,12 @@ void main(){
      float waterF=.0204+.9796*pow(1.-sat(dot(cap,V)),5.);
      vec3 sky=mix(vec3(.03,.012,.024),vec3(.67,.79,.93),sat(reflect(-V,cap).y));
      c=mix(c*(.53+.38*d)*(1.+.28*(focused-veins)),sky,waterF)
-       +vec3(.99,.95,.91)*(gleam*2.8+1.24*caustic+.13*pow(d,7.))*(.19+.81*lit);
+       +vec3(.99,.95,.91)*(gleam*4.6+1.24*caustic+.13*pow(d,7.))*(.19+.81*lit);
    }
  }else{
    vec3 gold=material==1?vec3(.86,.11,.017):vec3(1.,.49,.046);
    if(material==5)gold=mix(gold,vec3(.019,.11,.053),smoothstep(.26,.54,param.x));
-   c=gold*(.09+diffuse*(.12+lit*.63)+seed*.22)+spec*vec3(1.,.99,.65);
+   c=gold*(.09+diffuse*(.12+lit*.63)+seed*.22)+spec*vec3(.14,.10,.055);
    c+=gold*fresnel*energy*(.29+lit*.71);
  }
  c*=.54+energy*1.04;

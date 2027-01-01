@@ -326,11 +326,13 @@ vec3 moonSurface(vec3 N,vec3 V){
   rock+=vec3(.13,.26,.52)*cirrus;
   float key=sat(dot(N,normalize(vec3(-.55,.73,.4))));
   float night=smoothstep(-.92,.05,lit);
-  vec3 blue=rock*(.014+.13*key+.76*night*key)+vec3(.014,.09,.4)*night*key;
+  vec3 blue=rock*(.072+.24*key+.76*night*key)+vec3(.014,.09,.4)*night*key;
   blue+=vec3(.025,.35,1.3)*rim;
   vec3 flame=vec3(.94,.28,.07)*(.45+.78*cirrus+.61*land);
   float edge=smoothstep(.65,.95,rim);
-  return blue+flame*(smoothstep(.02,.95,lit)+.89*edge)*(.65+energy*.57);
+  // Only the sunward hemisphere receives direct amber light.
+  return blue+flame*(rock*2.1+vec3(.18,.08,.03))*sat(lit)*(.65+energy*.57)
+             +flame*.79*edge*night;
 }
 
 vec3 metalSurface(vec3 N,vec3 V){
@@ -387,8 +389,15 @@ vec3 metalSurface(vec3 N,vec3 V){
   highlight+=vec3(1.,.9,.7)*(baseLight*2.8+bounce*1.65);
   highlight*=1.-.55*oxidation;
   highlight+=warm*(2.4*pow(sat(dot(reflected,sun)),shine*.24)+.29*pow(1.-sat(dot(V,N)),4.));
-  vec3 result=albedo*(diffuse+highlight)+highlight*.17*albedo.r;
-  if(material==3 || material==4)result+=highlight*.46;
+  // The engraved metal reflects colored radiance. Oxides, enamel
+  // and the ruby pivot instead have a neutral surface reflection.
+  bool dielectric=material==3||material==4;
+  float metal=dielectric?0.:1.-oxidation;
+  vec3 f0=mix(vec3(material==4?.075:.04),albedo,metal);
+  vec3 F=f0+(1.-f0)*pow(1.-sat(dot(N,V)),5.);
+  vec3 indirect=ambient+window*.32*sat(.5+.5*reflected.y)+warm*.75*sat(dot(reflected,sun));
+  vec3 result=albedo*diffuse*(1.-F)*(1.-metal)+F*(highlight+indirect*metal);
+  if(material==4)result+=albedo*warm*sat(-dot(N,sun));
   return result*occlusion*(1.-.88*cuts);
 }
 

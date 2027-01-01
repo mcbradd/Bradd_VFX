@@ -144,7 +144,7 @@ vec3 disk(vec3 center, float radius, float power, vec3 tint, vec3 N, vec3 V,
   float highlight = 1.-smoothstep(width-penumbra,width+penumbra,edge);
   specular = mix(specular,highlight/(width*width+penumbra*penumbra),.6);
   vec3 fresnel = f0 + (1.-f0)*pow(1.-max(0.,dot(V,H)),5.);
-  return visibility*tint*power*facing/(39.4784*dist*dist) * (diffuse*soft + fresnel*specular*1.69);
+  return visibility*tint*power*facing/(39.4784*dist*dist) * (diffuse*(1.-fresnel)*soft + fresnel*specular*1.69);
 }
 
 void main(){
@@ -168,7 +168,7 @@ void main(){
   if(stage==1) visible.xyz*=smoothstep(.0,.24,visible.w);
   if(intensity!=1.) visible=clamp(1.-(1.-visible)*intensity,0.,1.);
   mat3 r = mat3(cos(turn),0.,-sin(turn), 0.,1.,0., sin(turn),0.,cos(turn));
-  vec3 sky = vec3(.32,.34,.37);
+  vec3 sky = vec3(.285,.315,.37);
   vec3 direct = disk(r*vec3(-1.6,2.8,1.2),1.,175.,vec3(1,.87,.72),N,V,diffuse,f0,rm.x,visible.x);
   direct += disk(r*vec3(1.1,1.65,-.8),.625,180.,vec3(.6,.82,1),N,V,diffuse,f0,rm.x,visible.y);
   direct += disk(r*vec3(.6,.4,1.6),.6,27.,vec3(1,.67,.46),N,V,diffuse,f0,rm.x,visible.z);
@@ -188,8 +188,9 @@ void main(){
     vec3 mirror = reflect(-V,N);
     float ground = 1.-smoothstep(-.55,.08,mirror.y);
     float grazing = pow(1.-max(0.,dot(N,V)),1.5);
-    vec3 indirect = (diffuse*(.82+.30*down)+f0*.24)*bounce;
-    indirect += f0*ground*vec3(.9,1.02,1.16);
+    vec3 F=f0+(1.-f0)*pow(1.-clamp(dot(N,V),0.,1.),5.);
+    vec3 indirect = (diffuse*(1.-F)*(.82+.30*down)+F*.24)*bounce;
+    indirect += F*ground*vec3(.9,1.02,1.16)*(1.-.48*rm.x);
     indirect += f0*bounce*(1.-ground)*visible.w*rm.y*1.47;
     indirect += vec3(.22,.224,.229)*ground*grazing*(1.-.8*rm.x);
     light = direct*3.28 + indirect*visible.w;

@@ -5,7 +5,7 @@ const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='walker'?'?v=crane46':key==='smoke'?'?v=pressure10n':key==='water'?'?v=stone1':key==='pilot'?'?v=foam1':'?v=studio1'
+const mediaVersion=key=>key==='pilot'?'?v=foam1':'?v=surface1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -86,14 +86,14 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=startup27'):boiler?import('./boiler.js?v=pressure2027'):id==='water'?import('./water.js?v=startup27'):id==='fire'?import('./plume.js?v=startup27'):import('./machines.js?v=startup27')
+const load=walker?import('./surveyor.js?v=27010101'):boiler?import('./boiler.js?v=27010101'):id==='water'?import('./water.js?v=27010101'):id==='fire'?import('./plume.js?v=27010101'):import('./machines.js?v=27010101')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
 const preparation=(id==='water'&&warming)||boiler
  ?load.then(module=>module.prepare()).then(assets=>({assets}),error=>({error}))
  :null
-const track=boiler&&!capture?(await import('./boiler-player.js?v=pressure10n')).soundtrack(
+const track=boiler&&!capture?(await import('./boiler-player.js?v=27010101')).soundtrack(
  preview,get('play'),()=>time,()=>active,()=>launched,()=>play(false)):null
 const readout=document.createElement('span')
 if(boiler){
@@ -129,7 +129,7 @@ function previewPlayback(){
    if(!preview.hasAttribute('src')){
     const small=id==='water'&&matchMedia('(max-width: 640px)').matches
     const master=(small?'water-small':id)+'.mp4'+mediaVersion(id)
-    if(id==='water'&&!small&&pendingSeek===null)streamPreview(preview,master,'../../assets/water-525223b3',18,'1f',25,18,previewPlayback)
+    if(id==='water'&&!small&&pendingSeek===null)streamPreview(preview,master,'../../assets/water-53d764bb',18,'1f',25,18,previewPlayback)
     else preview.src=master
    }
    if(pendingSeek!==null&&!preview.readyState)preview.currentTime=pendingSeek

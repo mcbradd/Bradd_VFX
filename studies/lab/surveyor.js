@@ -1,7 +1,7 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,gaitClock} from './surveyor-legs.js?v=rig10'
+import {buildLegs,gaitClock} from './surveyor-legs.js?v=27010101'
 import {buildRigView} from './surveyor-rig.js?v=rig10'
-import {buildBody} from './surveyor-body.js?v=finish45'
+import {buildBody} from './surveyor-body.js?v=27010101'
 import {lunarSurface} from './surveyor-dust.js?v=lunar1'
 import {buildGround} from './surveyor-ground.js?v=terrain27'
 
@@ -192,10 +192,10 @@ export async function build(settings){
  })
  const skeleton=buildRigView(walk,body)
  const debris=lunarSurface(rig,floor,ground.height,walk,settings)
- const sun=key(0xfff2e2,5.0,[-8,6.4,-1.2],6)
+ const sun=key(0xfff2e2,4.58,[-8,6.4,-1.2],6)
  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches?1536:3072)
  sun.shadow.bias=-.000045;sun.shadow.normalBias=.003;sun.shadow.radius=1.35
- scene.add(new T.HemisphereLight(0xffd4b1,0xffcc9d,.325))
+ scene.add(new T.HemisphereLight(0xc3d7ff,0xffcc9d,.38))
  const sky=skyDome(),target=V(0,.96,0),lens=cameraPass([rig,floor,sky]),optic=V()
  let distanceAlong=0,crane=0
  const clock=gaitClock()

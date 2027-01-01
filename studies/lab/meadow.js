@@ -1,5 +1,5 @@
 import {T,V,pi,tau,rand,scene,fx,mesh,mat,box,rod,key,environment,prop,model,shader,finish} from './common.js'
-import {steel} from './workshop.js'
+import {steel} from './workshop.js?v=27010101'
 const {sin,cos}=Math
 
 // Repeatable, mipmapped ground cover and weathered timber.
@@ -51,7 +51,7 @@ export async function meadow(){
  `+finish,{}, {side:T.BackSide,depthWrite:false}))
  sky.castShadow=false
  scene.background=null
- key(0xffe2a3,3.6,[-5,4,-6],12)
+ key(0xffe2a3,3.95,[-5,4,-6],12)
  scene.fog=new T.FogExp2(0x9dabad,.026)
  const h=(x,z)=>{
   const r=Math.hypot(x,z)
@@ -145,9 +145,13 @@ export async function meadow(){
   `)
   s.fragmentShader='varying float leaf,vLeafX; varying vec3 lightRay;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 viewDir=normalize(vViewPosition);
-   float transmission=pow(max(0.,dot(viewDir,-lightRay)),4.);
+   // The far side admits more light through the thin edges and tips.
+   float incidence=clamp(-dot(normal,lightRay),0.,1.);
+   float forward=pow(max(0.,dot(viewDir,-lightRay)),4.);
+   float thin=.33+.46*leaf+.4*abs(vLeafX);
+   float transmission=thin*incidence*(.44+1.42*forward);
    float edge=pow(1.-abs(dot(normal,viewDir)),3.);
-   outgoingLight+=diffuseColor.rgb*(.22+transmission*1.15+edge*.19);
+   outgoingLight+=diffuseColor.rgb*vec3(1.,.91,.55)*(.12+transmission)+vec3(.055,.061,.034)*edge*thin;
    float rib=1.-smoothstep(.01,.12,abs(vLeafX));
    outgoingLight*=mix(.11,1.03,smoothstep(.0,1.,leaf))*(1.+.14*rib);
    #include <opaque_fragment>
@@ -224,7 +228,7 @@ export async function meadow(){
   }
  }
  fx.add(blades)
- const wood=mat(0xd5b995,0,.86,{map:grain(true)})
+ const wood=mat(0xe6c7a4,0,.88,{map:grain(true)})
  wood.map.repeat.set(1,.3)
  for(let i=0;i<13;i++){
   const x=(i-6)*1.43,z=-3.95+.37*x,y=h(x,z)

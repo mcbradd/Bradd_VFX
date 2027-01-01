@@ -1,4 +1,4 @@
-import {interpolate} from './base/stage.js?v=2'
+import {interpolate} from './base/stage.js?v=27010101'
 
 // Rigid landmarks on the brow flange, regulator and ear cover.
 // Frame, tracking displacement (px), magnification, optical roll (rad).

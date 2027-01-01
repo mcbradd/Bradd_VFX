@@ -75,7 +75,8 @@ vec3 marble(vec3 p,vec3 ray){
   float seam=edge(abs(mod(p.x+.6,1.2)-.6)-.014,.018);
   vec3 floorColor=vec3(.016,.022,.024)*(.52+shade)*(1.-.56*seam);
   floorColor+=vec3(.018,.021,.018)*edge(abs(vein-.52)-.008,.031);
-  floorColor+=reflection*(.22+.33*shade);
+  float polish=.045+.955*pow(1.-sat(-ray.y),5.);
+  floorColor=mix(floorColor,reflection,polish*(.62+.38*shade)*(1.-.72*seam));
   floorColor+=vec3(.07,.1,.11)*exp(-sq((p.z+2.3)/.89))*(.23+.56*shade);
   return floorColor*(.21+.79*smoothstep(.625,.93,length(p.xz)));
 }

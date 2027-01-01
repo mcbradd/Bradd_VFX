@@ -1,4 +1,4 @@
-import {pressureMedia} from './boiler-media.js?v=pressure10n'
+import {pressureMedia} from './boiler-media.js?v=27010101'
 import {isMuted,rememberMute} from '../../sound.js'
 
 // Keep the very same media element across the handoff. Its audio never needs

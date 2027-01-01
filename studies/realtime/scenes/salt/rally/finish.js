@@ -101,7 +101,7 @@ export function coat(T,m,u,far){
          float wear=(1.-smoothstep(.85,1.45,surface.y))*.56+.18;
          float chip=smoothstep(.12,.88,finish.a)*wear;
          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.155,.143),chip);
-         metalnessFactor=mix(metalnessFactor,.76,chip);
+         metalnessFactor=mix(metalnessFactor,.96,chip);
          roughnessFactor=clamp(roughnessFactor*.58+finish.b*.32,.18,.78);
          roughnessFactor*=.96+grain*.10;
          diffuseColor.rgb*=.975+.045*grain;
@@ -113,6 +113,10 @@ export function coat(T,m,u,far){
          diffuseColor.rgb*=.93+.14*brushed;
        ` : ''}
      `)
+     if(paint)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',`
+       #include <lights_physical_fragment>
+       material.clearcoat*=1.-chip;
+       material.clearcoatRoughness=clamp(material.clearcoatRoughness+.16*wear+.26*chip,.18,.86);`)
      shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
        reflectedLight.directDiffuse*=1.-.88*sunBlock;
        reflectedLight.directSpecular*=1.-.98*sunBlock;

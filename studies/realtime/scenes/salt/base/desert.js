@@ -39,9 +39,11 @@ export function pilotDesert(stage) {
     const mesh=stage.groups.head.getObjectByName(name)
     if(!mesh)continue
     const m=mesh.material
-    m.metalness=name.includes('shell')?.065:.33;m.roughness=name.includes('shell')?.38:.49
-    m.specularIntensity=.23;m.clearcoat=name.includes('shell')?.12:.06;m.clearcoatRoughness=.32
-    m.envMapIntensity=.14;m.needsUpdate=true
+    const shell=name.includes('shell')
+    m.metalness=shell?0:name.includes('connector')?.91:.72
+    m.roughness=shell?.39:.43
+    m.specularIntensity=.62;m.clearcoat=shell?.34:.025;m.clearcoatRoughness=.27
+    m.envMapIntensity=shell?.24:.38;m.needsUpdate=true
   }
   return pose=>{
     scene.environmentRotation.y=pose.light

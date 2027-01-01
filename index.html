@@ -4,10 +4,10 @@
 <title>Bradd McBrearty — Technical Art Direction</title>
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
-<link rel="preload" href="start.webp?v=22" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=4391753383564911">
-<link rel="modulepreload" href="studies/stage.js?v=4391753383564911">
-<link rel="modulepreload" href="studies/redline.js?v=728353953">
+<link rel="preload" href="start.webp?v=27010101" as="image" fetchpriority="high">
+<link rel="modulepreload" href="home.js?v=27010101">
+<link rel="modulepreload" href="studies/stage.js?v=27010101">
+<link rel="modulepreload" href="studies/redline.js?v=27010101">
 <link rel="stylesheet" href="folio.css?v=49">
 <link rel="stylesheet" href="sound.css">
 <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35"><script defer src="/Bradd_VFX/navigation.js"></script></head><body>
@@ -17,7 +17,7 @@
 <main>
 <section class="show" aria-label="Featured 3D scene">
 <div class="screen">
-<video muted playsinline loop poster="start.webp?v=22" preload="none" aria-hidden="true"></video>
+<video muted playsinline loop poster="start.webp?v=27010101" preload="none" aria-hidden="true"></video>
 <canvas id="surface" aria-label="Redline, a moving 3D race car. Drag to orbit."></canvas>
 
 <div class="caption"><h2>Redline</h2><div class="status"><b></b><span id="mode" role="status">3D Scene Loading<progress max="4" class="sceneBar" aria-label="3D Scene Loading"></progress></span><span class="orbit">Drag to orbit</span></div>
@@ -35,12 +35,12 @@
  const link=navigator.connection
  const constrained=link?.saveData||(link?.effectiveType&&link.effectiveType!=='4g')||(link?.downlink??10)<5
  const large=matchMedia('(min-width: 960px) and (pointer: fine)').matches
- video.dataset.preview=large&&!constrained?'start-hd.mp4?v=23':'start.mp4?v=23'
+ video.dataset.preview=large&&!constrained?'start-hd.mp4?v=27010101':'start.mp4?v=27010101'
  // Keep a continuous timeline but fetch only the keyframe groups we play.
  // tools/pack-preview.py verifies the decoded frames against the native files.
  function attachPreview(){
    const hd=video.dataset.preview.startsWith('start-hd')
-   const [folder,count,level]=hd?['start-hd-6daffe9d',18,'1f']:['start-ce50cbb9',16,'1e']
+   const [folder,count,level]=hd?['start-hd-9e835fee',17,'1f']:['start-6547259a',16,'1e']
    streamPreview(video,video.dataset.preview,'assets/'+folder,count,level,24,15,resume=>{
      if(video.retryPreview)video.retryPreview()
      else if(resume)preview(true)
@@ -195,7 +195,7 @@
 </script>
 </section>
 <nav id="projects" aria-label="Project collections">
-<a href="#scenes"><img src="studies/ashfall-sm.webp?v=116" alt=""><div><h2>VFX scenes</h2><small>18 scenes &amp; studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="#scenes"><img src="studies/ashfall-sm.webp?v=27010101" alt=""><div><h2>VFX scenes</h2><small>18 scenes &amp; studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="studies/films/"><img src="p1.webp" alt=""><div><h2>Style Exploration</h2><small>5 rendering experiments</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="#interactive"><img src="eskate/circuit.webp" alt=""><div><h2>Games & 3D</h2><small>Games, products & environments</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="#direction"><span class="portraits"><img src="portfolio/media/evidence/portrait-alba-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-2-thumb.webp" alt=""></span><div><h2>Art direction</h2><small>Production art & case studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
@@ -203,24 +203,24 @@
 </nav></main>
 <dialog id="scenes" aria-labelledby="scenes-title"><div class="top"><h2 id="scenes-title">VFX scenes</h2><button id="loopToggle" hidden aria-label="Pause previews"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path class="pause" d="M4 3h6v18H4zM14 3h6v18h-6z"/><path class="resume" d="M5 2 22 12 5 22Z"/></svg></button><button aria-label="Close VFX scenes" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
-<a href="studies/?shot=redline"><img data-loop="0" loading="lazy" src="studies/redline-sm.webp?v=52" alt=""><div>Redline</div></a>
-<a href="studies/lab/?study=water"><img data-loop="1" loading="lazy" src="studies/lab/water.webp?v=stone1" alt=""><div>Tide pools</div></a>
-<a href="studies/lab/?study=smoke"><img data-loop="10" loading="lazy" src="studies/lab/smoke.webp?v=pressure10n" alt=""><div>Pressure</div></a>
-<a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=116" alt=""><div>Ashfall</div></a>
-<a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=crane46" alt=""><div>Surveyor</div></a>
-<a href="studies/?shot=undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp?v=4391753383564911" alt=""><div>Undertow</div></a>
-<a href="studies/#flux"><img data-loop="4" loading="lazy" src="studies/flux-sm.webp?v=24" alt=""><div>Flux</div></a>
-<a href="studies/#monolith"><img data-loop="5" loading="lazy" src="studies/monolith-sm.webp" alt=""><div>Monolith</div></a>
-<a href="studies/#eclipse"><img data-loop="6" loading="lazy" src="studies/eclipse-sm.webp" alt=""><div>Eclipse</div></a>
-<a href="studies/#bloom"><img data-loop="7" loading="lazy" src="studies/bloom-sm.webp" alt=""><div>Bloom</div></a>
-<a href="studies/#orrery"><img data-loop="8" loading="lazy" src="studies/orrery-sm.webp" alt=""><div>Orrery</div></a>
+<a href="studies/?shot=redline"><img data-loop="0" loading="lazy" src="studies/redline-sm.webp?v=27010101" alt=""><div>Redline</div></a>
+<a href="studies/lab/?study=water"><img data-loop="1" loading="lazy" src="studies/lab/water.webp?v=surface1" alt=""><div>Tide pools</div></a>
+<a href="studies/lab/?study=smoke"><img data-loop="10" loading="lazy" src="studies/lab/smoke.webp?v=surface1" alt=""><div>Pressure</div></a>
+<a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=27010101" alt=""><div>Ashfall</div></a>
+<a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=surface1" alt=""><div>Surveyor</div></a>
+<a href="studies/?shot=undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp?v=27010101" alt=""><div>Undertow</div></a>
+<a href="studies/#flux"><img data-loop="4" loading="lazy" src="studies/flux-sm.webp?v=27010101" alt=""><div>Flux</div></a>
+<a href="studies/#monolith"><img data-loop="5" loading="lazy" src="studies/monolith-sm.webp?v=27010101" alt=""><div>Monolith</div></a>
+<a href="studies/#eclipse"><img data-loop="6" loading="lazy" src="studies/eclipse-sm.webp?v=27010101" alt=""><div>Eclipse</div></a>
+<a href="studies/#bloom"><img data-loop="7" loading="lazy" src="studies/bloom-sm.webp?v=27010101" alt=""><div>Bloom</div></a>
+<a href="studies/#orrery"><img data-loop="8" loading="lazy" src="studies/orrery-sm.webp?v=27010101" alt=""><div>Orrery</div></a>
 <a href="studies/field/"><img data-loop="9" loading="lazy" src="studies/lab/pilot.webp" alt=""><div>Borrowing time</div></a>
-<a href="studies/lab/?study=fire"><img data-loop="11" loading="lazy" src="studies/lab/fire.webp?v=studio1" alt=""><div>Flash point</div></a>
-<a href="studies/lab/?study=engine"><img data-loop="12" loading="lazy" src="studies/lab/engine.webp?v=studio1" alt=""><div>Spool up</div></a>
-<a href="studies/lab/?study=silk"><img data-loop="13" loading="lazy" src="studies/lab/silk.webp?v=studio1" alt=""><div>Mantle</div></a>
-<a href="studies/lab/?study=meadow"><img data-loop="15" loading="lazy" src="studies/lab/meadow.webp?v=studio1" alt=""><div>Long grass</div></a>
-<a href="studies/lab/?study=clock"><img data-loop="16" loading="lazy" src="studies/lab/clock.webp?v=studio1" alt=""><div>Deadbeat</div></a>
-<a href="studies/lab/?study=arc"><img data-loop="17" loading="lazy" src="studies/lab/arc.webp?v=studio1" alt=""><div>Breakdown</div></a>
+<a href="studies/lab/?study=fire"><img data-loop="11" loading="lazy" src="studies/lab/fire.webp?v=surface1" alt=""><div>Flash point</div></a>
+<a href="studies/lab/?study=engine"><img data-loop="12" loading="lazy" src="studies/lab/engine.webp?v=surface1" alt=""><div>Spool up</div></a>
+<a href="studies/lab/?study=silk"><img data-loop="13" loading="lazy" src="studies/lab/silk.webp?v=surface1" alt=""><div>Mantle</div></a>
+<a href="studies/lab/?study=meadow"><img data-loop="15" loading="lazy" src="studies/lab/meadow.webp?v=surface1" alt=""><div>Long grass</div></a>
+<a href="studies/lab/?study=clock"><img data-loop="16" loading="lazy" src="studies/lab/clock.webp?v=surface1" alt=""><div>Deadbeat</div></a>
+<a href="studies/lab/?study=arc"><img data-loop="17" loading="lazy" src="studies/lab/arc.webp?v=surface1" alt=""><div>Breakdown</div></a>
 </div><div class="extra"><a href="studies/lab/">Effects lab <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a><button type="button" id="watchReel" aria-haspopup="dialog">Original reel <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3 21 12 6 21Z"/></svg></button></div></dialog>
 <dialog id="interactive" aria-labelledby="interactive-title"><div class="top"><h2 id="interactive-title">Games & 3D</h2><button aria-label="Close Games & 3D" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
@@ -239,13 +239,13 @@
 <dialog id="tools" aria-labelledby="tools-title"><div class="top"><h2 id="tools-title">Tools & pipelines</h2><button aria-label="Close Tools & pipelines" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
 <a href="atelier/"><img loading="lazy" src="p6.webp" alt=""><div>Local Atelier<small>ComfyUI workflows</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-<a href="studies/lab/"><img loading="lazy" src="studies/lab/water.webp?v=stone1" alt=""><div>Effects lab<small>Interactive VFX & field guide</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="studies/lab/"><img loading="lazy" src="studies/lab/water.webp?v=surface1" alt=""><div>Effects lab<small>Interactive VFX & field guide</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="studies/field/"><img loading="lazy" src="studies/lab/pilot.webp" alt=""><div>Donor frames<small>Video repair breakdown</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="terrain/"><img loading="lazy" src="p3.webp" alt=""><div>Terrain workbench<small>Maps & 3D asset library</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 </div></dialog>
 <dialog id="originalReel" aria-labelledby="reel-title">
   <div class="top"><h2 id="reel-title">Original reel</h2><button aria-label="Close original reel" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
-  <div class="reelMedia"><video controls playsinline preload="none" data-poster="studies/ashfall.webp?v=116" src="studies/reel.mp4" aria-label="Bradd McBrearty VFX reel"></video></div>
+  <div class="reelMedia"><video controls playsinline preload="none" data-poster="studies/ashfall.webp?v=27010101" src="studies/reel.mp4" aria-label="Bradd McBrearty VFX reel"></video></div>
 </dialog>
 <script type="module">
 import {bindVideo} from './sound.js'
@@ -347,9 +347,9 @@ function syncScenes(){
     scenes.classList.remove('animated')
     return
   }
-  if(!sheet.src) sheet.src='scene-loops.mp4?v=studio1'
-  if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=87'
-  if(!undertowPreview.src)undertowPreview.src='studies/undertow-loop.mp4?v=4391753383564911'
+  if(!sheet.src) sheet.src='scene-loops.mp4?v=surface1'
+  if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=27010101'
+  if(!undertowPreview.src)undertowPreview.src='studies/undertow-loop.mp4?v=27010101'
   undertowPreview.play().catch(stopUndertow)
   ashPreview.play().catch(()=>{})
   sheet.play().catch(()=>{stopAshfall();stopUndertow();scenes.classList.remove('animated')})
@@ -391,4 +391,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=4391753383564911"></script></body></html>
+<script type="module" src="home.js?v=27010101"></script></body></html>

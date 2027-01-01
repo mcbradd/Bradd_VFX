@@ -64,7 +64,7 @@ function finishes(){
    alloy[offset+3]=255
    weather[offset]=255
    weather[offset+1]=Math.round(119+grain*45+fine*26-chip*70)
-   weather[offset+2]=Math.round(16+chip*210)
+   weather[offset+2]=Math.round(chip*235)
    weather[offset+3]=255
   }
   if(y>=2)normalRow(y-1)
@@ -85,14 +85,14 @@ function finishes(){
  const roughnessMap=tile(weather),normalMap=tile(normal),map=tile(alloy,true)
  const metal=(color,roughness,metalness)=>mat(color,metalness,roughness,{map,normalMap,roughnessMap})
  const anodized=new T.MeshPhysicalMaterial({
-  color:0x353a3d,roughness:.78,metalness:.76,clearcoat:.24,clearcoatRoughness:.31,
+  color:0x282d31,roughness:1,metalness:0,clearcoat:.16,clearcoatRoughness:.31,
   map,normalMap,roughnessMap
  })
  return {
   yellow:mat(0xffffff,1,.9,{map:tile(paint,true),normalMap,roughnessMap,metalnessMap:roughnessMap}),
   iron:anodized,dark:metal(0x202328,.95,.64),
   steel:metal(0xaaa9a4,.66,.91),trim:metal(0x727473,.76,.85),
-  rubber:mat(0x101216,.09,.65),gold:metal(0xad8652,.72,.75)
+  rubber:mat(0x101216,0,.74),gold:metal(0xad8652,.72,.75)
  }
 }
 
@@ -157,8 +157,8 @@ function optics(scan){
   }
  })
  const glass=new T.MeshPhysicalMaterial({
-  map,roughness:.18,metalness:.32,clearcoat:1,clearcoatRoughness:.045,ior:1.52,
-  emissiveMap:map,emissive:0x689bef,emissiveIntensity:.31
+  map,roughness:.28,metalness:0,clearcoat:1,clearcoatRoughness:.045,ior:1.52,
+  emissiveMap:map,emissive:0x689bef,emissiveIntensity:.19
  })
  // A reflected grazing strip on the front element follows the camera.
  // The inner aperture and its baffles stay fixed to the optical axis.

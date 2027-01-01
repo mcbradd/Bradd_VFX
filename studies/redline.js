@@ -3,7 +3,7 @@ import {createTireSweep,mudLayer,runoffGLSL} from './redline-mud.js?v=3'
 import {rainSurface} from './redline-rain.js?v=4'
 import {createSpace,createProgramBatch} from './space.js?v=15'
 import {redlinePlayback, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=17'
-import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=413552'
+import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=27010101'
 import {fxLayers} from './redline-fx.js?v=26'
 import {createExposure} from './redline-post.js?v=1239'
 
@@ -743,6 +743,10 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float rippling=clamp(.81+4.15*spreadBand+.42*pebble+1.48*wetSpot,.001,2.53);
  liquid*=mix(1.,rippling,streaked*.09);
  liquid*=mix(1.,.43+2.67*filmGrain,rough*forward*.24);
+ // At shallow angles the film reflects more of the overhead tubes.
+ // Leave the broad, broken return from bare aggregate underneath.
+ float waterF=.02037+.97963*pow(1.-sat(abs(dir.y)),5.);
+ liquid*=mix(1.,.66+.68*waterF,sat(.28+pool));
  c+=wetNeon(eyePos,dir,roughness,wetSpot)*liquid*transmission;
  // Rough facets collect the broad reflection of the painted sill.
  // Intersect a ray with its plane, then fade at the wheel openings.

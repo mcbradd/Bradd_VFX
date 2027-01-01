@@ -60,7 +60,10 @@ vec3 disk(vec3 p,vec3 ray,float r,float order,out float opacity){
  float hot=smoothstep(.56,.74,turbulence);
  float inner=1.85;
  float density=smoothstep(inner,inner+.18,r)*(1.-smoothstep(2.93,7.8,r));
- opacity=sat(density*(.54+.46*gas));
+ // Finite thickness caps the path near edge-on. Use optical depth
+ // so a second crossing sees only light that escaped the first.
+ float column=density*(.62+1.12*gas)*inversesqrt(.15+ray.y*ray.y);
+ opacity=1.-exp(-column);
  // The approaching limb brightens and shifts toward blue. The asymmetry
  // weakens toward a face-on view as orbital motion becomes transverse.
  float approach=dot(normalize(p.xz),vec2(ray.z,-ray.x));
@@ -129,10 +132,14 @@ void main(){
      body*=1.-smoothstep(.015,.105,abs(cam.y));
      vec2 flow=rotation*mid.xz;
      float billow=n(vec3(flow*3.,mid.y*13.+time*.32));
-     float path=light*stepSize*smoothstep(1.85,2.28,rad)*(.35+1.3*billow);
+     float path=stepSize*smoothstep(1.85,2.28,rad)*(.35+1.3*billow);
      path*=(1.-smoothstep(5.5,7.8,rad))*(1.-smoothstep(.73,1.35,z));
      vec3 tint=mix(vec3(1.,.21,.054),vec3(.41,.45,1.),smoothstep(.25,1.,dot(mid.xz/rad,vec2(ray.z,-ray.x))));
-     c+=tint*path*(.17+energy)*(.15*veil+1.48*body);
+     // Front-to-back integration through the diffuse halo.
+     float tau=path*(.15*veil+1.48*body);
+     float transmittance=exp(-.36*tau);
+     c+=tint*light*(.17+energy)*((1.-transmittance)/.36);
+     light*=transmittance;
    }
    if(old.y*p.y<0.){
      vec3 contact=mix(old,p,old.y/(old.y-p.y));

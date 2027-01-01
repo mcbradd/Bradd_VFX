@@ -25,7 +25,7 @@ export function makeRoom(ctx,root,textures){
       else uv.setXY(i,(x-left)/(r-left),v)
     }
     geo.computeVertexNormals()
-    const mat=new T.MeshPhysicalMaterial({map:textures[key],roughness:.89,specularIntensity:.002,side:T.DoubleSide})
+    const mat=new T.MeshPhysicalMaterial({map:textures[key],roughness:key==='glass'?.32:key==='plaster'?.93:.58,specularIntensity:key==='glass'?.71:.26,side:T.DoubleSide})
     add(root,name,geo,mat)
   }
 }

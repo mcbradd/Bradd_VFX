@@ -5,6 +5,10 @@ import {buildBoat} from './quay/boat.js'
 import {buildWater,buildWeather} from './quay/weather.js'
 import {makeCat,poseCats} from './quay/cats.js'
 
+// Surface finishes for the miniature, independent of the shot palette.
+const finishRoughness={hull:.38,deck:.72,dock:.82,crate:.85,timber:.76,counter:.39,
+  stool:.54,roof:.62,door:.51,ridge:.55,awning:.92,cup:.22,plants:.44,window:.19,
+  lantern:.87,food:.36,fish:.27,ginger:.83,blue:.85}
 const effectKinds = new Set(['water','foam','rain','steam'])
 const displayIds = {
   'hull':0x2f8fb7,'deck':0x946722,'door':0xfe9837,'cup':0xaf419a,'plants':0x428434,
@@ -79,7 +83,8 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
           const lantern=kind==='lantern'&&base.emissiveIntensity>.8
           const wet=shot===1&&['dock','deck','roof'].includes(kind)
           const shoulder=shot===2?(kind==='food'?.87:kind==='counter'?.67:0):0
-          if(wet)m.roughness=.31
+          if(base.roughness>.3)m.roughness=finishRoughness[kind]??base.roughness
+          if(wet)m.roughness=kind==='roof'?.31:.39
           m.onBeforeCompile=shader=>{
             upstream(shader)
             if(lantern){
@@ -98,9 +103,12 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
                 vec3 V=normalize(cameraPosition-wetPlace);
                 vec3 L=normalize(vec3(-.94,1.66,.49)-wetPlace);
                 vec3 H=normalize(V+L);
-                float lampSpec=pow(max(0.,H.y),71.);
-                float skylight=pow(max(0.,1.-abs(V.y)),2.);
-                outgoingLight+=wet*(lampSpec*vec3(.93,.41,.10)+skylight*vec3(.075,.092,.13));
+                vec3 N=inverseTransformDirection(normal,viewMatrix);
+                float lampSpec=pow(max(0.,dot(H,N)),71.)*max(0.,dot(L,N));
+                float F=.0204+.9796*pow(1.-clamp(dot(V,N),0.,1.),5.);
+                wet*=smoothstep(.12,.74,N.y);
+                vec3 sky=vec3(.19,.27,.52)*(.5+.5*N.y);
+                outgoingLight=mix(outgoingLight,mix(outgoingLight*.75,sky,F)+lampSpec*vec3(1.23,.49,.12),wet);
                 #include <opaque_fragment>
               `)
             }
@@ -169,12 +177,12 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     key.position.set(Math.sin(a)*6.20,7.60,Math.cos(a)*6.20)
     key.color.set(night?0xffd8bd:close?0xffe4ba:0xffefdc)
     key.intensity=night?2.07:close?3.11:2.70
-    hemi.intensity=night?1.04:close?.97:1.23
+    hemi.intensity=night?.89:close?.89:1.12
     hemi.color.set(night?0xd2d9ff:close?0xffefe1:0xfff8e9)
     hemi.groundColor.set(night?0x6c709a:close?0x8c97b2:0xc8c3be)
     fill.color.set(night?0x83b1ff:close?0xa9cbff:0xffefdf)
-    fill.intensity=night?.55:close?.58:.64
-    lamps.forEach((l,i)=>l.intensity=(night?.63:close?.52:.17)*(i===2?(shot?2.05:1.35):1))
+    fill.intensity=night?.61:close?.69:.57
+    lamps.forEach((l,i)=>l.intensity=(night?.82:close?.65:.19)*(i===2?(shot?2.05:1.35):1))
     shadowFloor.material.color.set(night?0x080d29:0x966963)
     shadowFloor.visible=pass==='final'&&!close
     const effects=pass==='effects'

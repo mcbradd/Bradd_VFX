@@ -1,7 +1,7 @@
 import {surf} from './surf.js?v=stone1'
 import {shower} from './shower.js?v=idle39'
 import {shoreline,wetness} from './wetness.js?v=restore9'
-import {stoneMaterial,stonePalette} from './stone.js?v=1'
+import {stoneMaterial,stonePalette} from './stone.js?v=27010101'
 import {sunlight} from './sunlight.js?v=prewarm1'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
 import {entry} from './entry.js?v=6'
@@ -821,8 +821,9 @@ export async function build(renderer,prepared,early){
    float beads=texture2D(spume,b*.96+chop*.04+vec2(.07,-.19)*age).g;
    water=mix(water,vec3(.43,.69,.66),clamp(plume*(.52+beads),0.,.78));
   }
-  vec3 color=mix(water,env,fres);
-  color*=openSky*mix(.58,1.,shadow);
+  // The mirror already includes shadowed rocks. Only the transmitted
+  // component loses direct sunlight under the lip of a rock.
+  vec3 color=mix(water*mix(.58,1.,shadow),env,fres)*openSky;
 
  vec3 halfDir=normalize(v+lightDir);
  float nl=max(0.,dot(n,lightDir)),nv=max(.012,dot(v,n)),nh=clamp(dot(n,halfDir),0.,1.);
@@ -849,7 +850,9 @@ export async function build(renderer,prepared,early){
   float film=smoothstep(.12,.78,cover*(.52+1.26*threads)+.24*detail.g);
   float froth=film*(.28+.84*detail.g+.23*threads)+detail.b*min(1.,cover*2.);
   float milk=smoothstep(.025,.59,cover)*(.08+.21*threads);
-  vec3 lit=vec3(.79,.86,.85)*openSky*mix(.41,1.,shadow);
+  // Microbubbles scatter a broad sky term and the directional sun.
+  // Optically thick foam replaces the sharp water return.
+  vec3 lit=openSky*(vec3(.29,.37,.415)+vec3(.66,.635,.56)*shadow*(.24+.76*nl));
   color=mix(color,lit*vec3(.58,.84,.85),milk);
   color=mix(color,lit,clamp(froth,0.,1.));
   gl_FragColor=vec4(mix(color,vec3(.53,.65,.72),smoothstep(10.,24.,clip.w)),1.);

@@ -17,12 +17,12 @@
   </script>
   <link rel="modulepreload" href="../realtime/vendor/compact/three.core.js">
   <link rel="modulepreload" href="../realtime/vendor/compact/three.module.js">
-  <link rel="modulepreload" href="../realtime/scenes/last-orders.js?v=5">
+  <link rel="modulepreload" href="../realtime/scenes/last-orders.js?v=27010101">
   <link rel="preload" href="../realtime/data/last-orders/stage.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/palette.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/foam.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/tile.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=3601">
+  <link rel="modulepreload" href="../realtime/player.js?v=27010101">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/scenes/quay/foam.js?v=3">
@@ -70,7 +70,7 @@
       Drag to orbit
     </div>
         <div class="loading">
-          <img class="cover" src="../films/last-orders.webp" fetchpriority="high" alt="">
+          <img class="cover" src="../films/last-orders.webp?v=27010101" fetchpriority="high" alt="">
           <p data-status role="status">Loading 3D film…</p>
           <button type="button" data-action="retry" hidden>Retry</button>
         </div>
@@ -205,7 +205,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=3601').catch(() => {
+      import('../realtime/player.js?v=27010101').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

@@ -1,13 +1,13 @@
 import {expression} from './expression.js?v=1'
-import {dress} from './garment.js?v=3'
-import {pilotAir} from './pilot-air.js?v=2'
-import {bindPortrait} from './performance.js?v=3'
+import {dress} from './garment.js?v=27010101'
+import {pilotAir} from './pilot-air.js?v=27010101'
+import {bindPortrait} from './performance.js?v=27010101'
 import {fitHead} from './head-fit.js?v=2'
-import {makeHead} from './head.js?v=4'
-import {helmet} from './helmet.js?v=5'
-import {atmosphere,interpolate} from './base/stage.js?v=2'
-import {pilotDesert} from './base/desert.js?v=3'
-import {portraitStage} from './portrait.js?v=4'
+import {makeHead} from './head.js?v=27010101'
+import {helmet} from './helmet.js?v=27010101'
+import {atmosphere,interpolate} from './base/stage.js?v=27010101'
+import {pilotDesert} from './base/desert.js?v=27010101'
+import {portraitStage} from './portrait.js?v=27010101'
 
 // Loose hairs curve from the liner across the cheek. Sample the fitted
 // surface once so that the tips follow the cheekbone in profile and orbit.
@@ -68,7 +68,7 @@ function wisps(stage,skull,points){
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
   g.setIndex(index);g.computeVertexNormals()
-  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.61,
+  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.48,
     transparent:true,opacity:.37,depthWrite:false})
   m.forceSinglePass=true
   const strands=new T.Mesh(g,m)

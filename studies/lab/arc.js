@@ -1,5 +1,5 @@
 import {T,V,pi,scene,fx,put,mesh,mat,cyl,ring,rod} from './common.js'
-import {nickel,brass,steel,bead} from './workshop.js'
+import {nickel,brass,bead} from './workshop.js?v=27010101'
 
 // A screen-facing capsule per segment keeps the fine filaments legible in orbit.
 // Overlap the soft edges at each joint and draw the white core in the same pass.
@@ -118,17 +118,18 @@ function channel(seed,extra){
 }
 
 export function arc(){
- scene.environmentIntensity=.21
+ scene.environmentIntensity=.31
  scene.traverse(o=>{if(o.isLight)o.intensity*=.18})
- const ceramic=mat(0x184044,.13,.25)
+ const ceramic=new T.MeshPhysicalMaterial({color:0x285167,roughness:.48,clearcoat:.92,clearcoatRoughness:.155})
+ const copper=mat(0xfaa684,1,.235),foot=mat(0x161922,0,.58)
  for(const side of [-1,1]){
   const x=side*1.43
-  cyl(.54,.21,steel,x,.11,0)
+  cyl(.54,.21,foot,x,.11,0)
   cyl(.225,1.8,brass,x,1,0)
   for(let j=0;j<13;j++)cyl(.41-j*.008,.072,ceramic,x,.3+j*.106,0)
-  for(let j=0;j<7;j++)ring(.31,.028,brass,x,1.66+j*.058,0).rotation.x=pi/2
+  for(let j=0;j<7;j++)ring(.31,.028,copper,x,1.66+j*.058,0).rotation.x=pi/2
   bead(.31,nickel,x,2.05,0)
-  rod(V(x,2.05,0),V(side*.87,2.05,0),.078,brass)
+  rod(V(x,2.05,0),V(side*.87,2.05,0),.078,copper)
   bead(.105,nickel,side*.87,2.05,0)
  }
  const lights=[-.63,0,.63].map(x=>put(new T.PointLight(0x6042ff,9,4),x,2,.13,fx))
@@ -163,7 +164,7 @@ export function arc(){
   lights[1].position.z+=.2
   for(const light of lights){
    light.color.setHex(color)
-   light.intensity=power*(light===lights[1]?22:9)
+   light.intensity=power*(light===lights[1]?19:10.5)
   }
   for(const contact of contacts){
    contact.material.color.setHex(color)

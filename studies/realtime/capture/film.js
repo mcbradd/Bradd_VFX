@@ -34,6 +34,44 @@ const rigOnly = new Map([
   [180, new Set(['near-berry', 'near-berry-calyx', 'ground-berry', 'ground-berry-calyx', 'snail'])]
 ])
 
+// Regions are authored on the closed courier mesh. Give each one its
+// own response without splitting triangles or repainting the source atlas.
+function woodlandSurface(material,name,rain){
+  const skin=/^(head|lower-jaw|courier)$|leg$|eye-lid$/.test(name)
+  const foliage=/fern|calyx|shelter/.test(name)
+  if(name==='sweater'){
+    material.roughness=.91
+    material.sheen=.34
+    material.sheenColor.setHex(0x29446b)
+    material.sheenRoughness=.78
+    material.specularIntensity=.16
+  }else if(name==='pack'){
+    material.roughness=rain?.45:.62
+    material.specularIntensity=.27
+  }else if(skin||foliage||/berry$|cap$|eye$/.test(name)){
+    const eye=name.endsWith('eye')
+    material.roughness=eye?.18:skin?.46:foliage?.56:.39
+    material.specularIntensity=eye?.74:skin?.33:.21
+    material.clearcoat=eye?.72:rain?.235:skin?.13:.068
+    material.clearcoatRoughness=eye?.105:rain?.19:.28
+  }else if(/trunk|log|terrain/.test(name)){
+    material.roughness=rain?.71:.94
+    material.specularIntensity=rain?.11:.09
+  }else return
+  material.metalness=0
+  // Painted shade includes contact and deep understory. Keep the separate
+  // reflection out of occluded folds and the dark edge of the canopy.
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',`
+      #include <lights_physical_fragment>
+      float exposed=smoothstep(.002,.122,dot(diffuseColor.rgb,vec3(.21,.72,.07)));
+      material.specularColor*=.19+.81*exposed;
+      material.specularColorBlended*=.19+.81*exposed;
+      #ifdef USE_CLEARCOAT
+        material.clearcoat*=.13+.87*exposed;
+      #endif`)
+  }
+}
 async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
   const path = name => assetURL(`data/${slug}/${key}/${name}`)
   const hidden = slug==='forest-delivery' ? rigOnly.get(key) : null
@@ -94,12 +132,14 @@ async function loadShot({ THREE: T, assetURL, signal }, slug, key, shared) {
       effects: new T.MeshBasicMaterial({ color: 0 })
     }
     Object.values(materials).forEach(material => resources.add(material))
+    if(slug==='forest-delivery'&&!part.groups)woodlandSurface(materials.final,part.name,key===90)
     if (part.groups) {
       const finishes = [], regions = []
       part.groups.forEach((group, i) => {
         geometry.addGroup(group.start,group.count,i)
         const finish=materials.final.clone()
         finish.name=group.name
+        if(slug==='forest-delivery')woodlandSurface(finish,group.name,key===90)
         const id=materials.ids.clone()
         id.name=group.name
         id.color.setHSL(((index+i*.127)*.61803)%1,.72,.49)
@@ -304,6 +344,13 @@ export async function createCapturedFilm(context, slug, keys) {
     orbitTarget.copy(current.target)
     keyLight.position.set(-.33,.59,.74).applyAxisAngle(lightAxis, light)
     keyLight.target.position.set(0,0,0)
+    if(current.woodland){
+      // Open sky through the fern in rain, warm directional sun at delivery.
+      ambient.color.setHex(shot===1?0xddebff:0xf0f5ff)
+      keyLight.color.setHex(shot===1?0xc5e7ff:shot===2?0xffebc8:0xfff2d7)
+      ambient.intensity=Math.PI*(shot===1?.73:.63)
+      keyLight.intensity=Math.PI*(shot===1?.51:.62)
+    }
   }
   update({frame:0,shot:0})
   function render() {
@@ -519,6 +566,9 @@ function forestCast(T,root,spec,resources) {
   ;[unit,clay,wire,black].forEach(x=>resources.add(x))
   function part(parent,name,geometry,color,opts={}){
     const final=new T.MeshStandardMaterial({color,roughness:.63,...opts})
+    if(/shell/i.test(name))final.roughness=.33
+    else if(/snail|berry|courier|digit/i.test(name))final.roughness=.46
+    else if(/fern|leaf/i.test(name))final.roughness=.59
     // Give the new organic surfaces the same deep falloff as the miniature.
     final.onBeforeCompile=shader=>{
       shader.uniforms.sun=light;shader.uniforms.specularGain=specular
@@ -526,7 +576,7 @@ function forestCast(T,root,spec,resources) {
         vec3 n=inverseTransformDirection(normal,viewMatrix);
         float bounce=smoothstep(-.75,.85,dot(n,sun));
         float gloss=pow(max(0.,dot(n,normalize(sun+inverseTransformDirection(normalize(vViewPosition),viewMatrix)*.54))),22.);
-        outgoingLight=outgoingLight*(.13+1.15*bounce)+vec3(1.,.84,.69)*gloss*specularGain;
+        outgoingLight=outgoingLight*(.13+1.15*bounce)+vec3(1.,.84,.69)*gloss*specularGain*(1.-roughnessFactor);
         #include <opaque_fragment>`)
     }
     if(name.startsWith('Courier ')||name==='Grasp digit'){

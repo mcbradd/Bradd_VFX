@@ -1,7 +1,7 @@
-import {movingCast} from './ink/animals.js?v=3'
-import {finish,lakeDepth,pitch} from './ink/carving.js?v=3'
-import {landscape} from './ink/landscape.js?v=3'
-import {crests,lake,margin,mist} from './ink/water.js?v=4'
+import {movingCast} from './ink/animals.js?v=27010101'
+import {finish,lakeDepth,pitch} from './ink/carving.js?v=27010101'
+import {landscape} from './ink/landscape.js?v=27010101'
+import {crests,lake,margin,mist} from './ink/water.js?v=27010101'
 
 export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   const response=await fetch(assetURL('data/still-water/measurements.json'),{signal})

@@ -39,7 +39,7 @@ function finish(painted){
   albedo[p+3]=255
   orm[p]=255
   orm[p+1]=clamp((chip?.46:painted?.53:.42)+(n-.5)*.32,0,1)*255
-  orm[p+2]=chip?220:painted?14:180
+  orm[p+2]=chip?232:painted?0:238
   orm[p+3]=255
  }
  for(let i=0;i<160;i++){
@@ -65,8 +65,19 @@ function finish(painted){
  }
  const map=texture(albedo), packed=texture(orm)
  map.colorSpace=T.SRGBColorSpace
- return mat(0xffffff,1,1,{map,metalnessMap:packed,roughnessMap:packed,
+ const finish=mat(0xffffff,1,1,{map,metalnessMap:packed,roughnessMap:packed,
    bumpMap:map,bumpScale:.00055,vertexColors:true})
+ // The merged leg uses constant per-part vertex tints. Decode the black
+ // boot/seal and nickel rod here without splitting the six draw batches.
+ if(!painted)finish.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <metalnessmap_fragment>',`
+   #include <metalnessmap_fragment>
+   float seal=1.-step(.05,vColor.r);
+   float polish=step(.59,vColor.r);
+   metalnessFactor*=1.-seal;
+   roughnessFactor=mix(roughnessFactor*(1.-.46*polish),.69,seal);`)
+ }
+ return finish
 }
 
 // Each rigid part uses two shared materials. The bevels, fasteners and

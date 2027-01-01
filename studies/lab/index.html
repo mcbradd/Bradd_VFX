@@ -6,7 +6,7 @@
 <script type="importmap">{"imports":{"../realtime/vendor/three.core.js":"../realtime/vendor/compact/three.core.js","../realtime/vendor/three.module.js":"../realtime/vendor/compact/three.module.js","./common.js":"./common.js?v=startup27"}}</script>
 <script>
 const study=new URLSearchParams(location.search).get('study')||'water'
-const stage={water:'stone1',smoke:'pressure10n',walker:'crane46'}[study]
+const stage={water:'surface1',smoke:'surface1',walker:'surface1'}[study]
 if(stage){
  const poster=document.createElement('link')
  poster.rel='preload';poster.as='image';poster.fetchPriority='high'
@@ -46,7 +46,7 @@ if(study==='water'){
   first.as='fetch'
   first.crossOrigin='anonymous'
   first.fetchPriority='high'
-  first.href='../../assets/water-525223b3/0.m4s'
+  first.href='../../assets/water-53d764bb/0.m4s'
   document.head.append(first)
  }
 }
@@ -60,11 +60,11 @@ function hint(href,as){
  document.head.append(link)
 }
 const machines=['meadow','engine','silk','arc','clock']
-const entry=machines.includes(study)?'machines.js?v=startup27':
- ({fire:'plume.js?v=startup27',smoke:'boiler.js?v=pressure2027',walker:'surveyor.js?v=startup27'})[study]
+const entry=machines.includes(study)?'machines.js?v=27010101':
+ ({fire:'plume.js?v=27010101',smoke:'boiler.js?v=27010101',walker:'surveyor.js?v=27010101'})[study]
 for(const url of ['../realtime/vendor/compact/three.core.js','../realtime/vendor/compact/three.module.js',
- 'common.js?v=startup27','vendor/HDRLoader.js',entry||'water.js?v=startup27'])hint(url)
-if(machines.includes(study))hint(study+'.js?v=startup27')
+ 'common.js?v=startup27','vendor/HDRLoader.js',entry||'water.js?v=27010101'])hint(url)
+if(machines.includes(study))hint(study+'.js?v=27010101')
 if(['water','fire','meadow'].includes(study))hint('vendor/GLTFLoader.js')
 if(['water','fire','meadow','walker'].includes(study))hint('vendor/BufferGeometryUtils.js')
 if(study==='water'&&window.createImageBitmap){
@@ -73,7 +73,7 @@ if(study==='water'&&window.createImageBitmap){
 if(study==='walker'){
  for(const name of ['diff','normal'])hint('assets/surveyor-'+name+'.webp','image')
 }
-if(study==='smoke')hint('boiler-player.js?v=pressure10n')
+if(study==='smoke')hint('boiler-player.js?v=27010101')
 if(study==='fire'||study==='clock'||study==='meadow'){
  hint('assets/'+(study==='meadow'?'autumn_field':'burnt_warehouse')+'.hdr','fetch')
 }
@@ -81,7 +81,7 @@ if(study==='fire'||study==='clock'||study==='meadow'){
 <link rel="modulepreload" href="preview.js?v=3">
 <link rel="modulepreload" href="../driver.js?v=1">
 <link rel="modulepreload" href="studies.js?v=studio1">
-<link rel="modulepreload" href="lab.js?v=startup27">
+<link rel="modulepreload" href="lab.js?v=27010101">
 <link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="lab.css?v=rig1"><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35"></head><body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><a class="word" href="../../"><i></i>Bradd McBrearty</a><h1>Technical Art Direction</h1><nav><a href="../../#scenes">VFX scenes</a><a href="guide.html">Field guide ↗</a></nav></header>
@@ -96,4 +96,4 @@ if(study==='fire'||study==='clock'||study==='meadow'){
 <aside><div class="line"><h3>Effect studies</h3><span>01 — 10</span></div><nav id="list"></nav></aside></main>
 <article id="notes"><div><small id="number"></small><h2 id="title"></h2><p id="lede"></p><a href="#screen">Back to scene ↑</a></div>
 <div><h3>Try it</h3><p id="try"></p><h3>Production notes</h3><p id="guide"></p><h3>Sources</h3><p id="sources"></p></div></article>
-<script type="module" src="lab.js?v=startup27"></script></body></html>
+<script type="module" src="lab.js?v=27010101"></script></body></html>

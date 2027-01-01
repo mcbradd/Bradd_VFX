@@ -17,7 +17,10 @@ export function brine(stage) {
         reflected*=1.+ripple*.09;
         float sheen=fb(p.xz*vec2(.55,4.1)+clock*vec2(.12,.25));
         reflected+=vec3(.035,.039,.041)*smoothstep(.68,.81,sheen);
-        vec3 c=mix(vec3(.30,.416,.37),reflected,min(1.,.74*intensity));
+        vec3 V=normalize(cameraPosition-p);
+        vec3 N=normalize(vec3(.015*wave,1.,.029*ripple));
+        float F=.023+.977*pow(1.-clamp(abs(dot(N,V)),0.,1.),5.);
+        vec3 c=mix(vec3(.30,.416,.37),reflected,min(1.,F*intensity));
         if(mode==1.)c=vec3(.42); if(mode==2.)c=vec3(.11,.16,.19);
         if(mode==3.)c=vec3(.015,.28,.52); if(mode==4.)c=reflected*intensity;
         gl_FragColor=vec4(c,1.);

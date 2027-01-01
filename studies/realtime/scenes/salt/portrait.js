@@ -1,4 +1,4 @@
-import {fetchData,interpolate} from './base/stage.js?v=2'
+import {fetchData,interpolate} from './base/stage.js?v=27010101'
 
 // A Pixal export has a single indexed primitive. Read its explicit offsets
 // so the same decoder works with both PNG and lossless WebP payloads.
@@ -65,10 +65,10 @@ export async function portraitStage({THREE:T,renderer,assetURL,signal}) {
   const groups={head:new T.Group(),suit:new T.Group()}
   const resources=new Set()
   const retain=(...items)=>items.forEach(item=>resources.add(item))
-  const sunlight=new T.DirectionalLight(0xfff3e1,Math.PI*.63)
-  const fill=new T.HemisphereLight(0xd8e8ff,0xffe2c1,Math.PI*.328)
+  const sunlight=new T.DirectionalLight(0xffefd7,Math.PI*.72)
+  const fill=new T.HemisphereLight(0xd0e5ff,0xffdab3,Math.PI*.306)
   const axis=new T.Vector3(0,1,0)
-  const bounce=new T.DirectionalLight(0xb9dfff,Math.PI*.267)
+  const bounce=new T.DirectionalLight(0xb9dfff,Math.PI*.30)
   scene.add(...Object.values(groups),sunlight,fill,bounce)
   const entries=[]
   function register(mesh,final,group='head',effect=false){

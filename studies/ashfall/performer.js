@@ -157,6 +157,11 @@ void main(){
    // Tighten the specular lobe on hard surfaces and filter glints from
    // partially resolved bevels as the operator moves away from the hatch.
    float spread=dot(dFdx(n),dFdx(n))+dot(dFdy(n),dFdy(n));
+   // Eliminate the metallic response of intact paint and the pressure
+   // liner. A cut through paint exposes the underlying frame.
+   float exposed=max(chip*coating,finish.b*(1.-coating)*(1.-textile));
+   metal=mix(.94*exposed,metal,visor);
+   rough=mix(rough,max(.68,rough),textile*(1.-metal));
    float hard=max(coating,metal);
    rough=mix(rough,max(.26,rough*.73),hard);
    rough=min(.96,sqrt(rough*rough+min(.18,.16*spread)));
@@ -250,10 +255,10 @@ void main(){
    // the helmet. The head cuts off that light as the operator bows.
    float up=.5-.5*n.y;
    float overhead=cover(head,vec3(0.,-1.,0.),.198)*(1.-shell);
-   vec3 sky=vec3(.035,.017,.011)+vec3(.39,.36,.34)*up*up*up;
+   vec3 sky=vec3(.035,.017,.011)+vec3(.38,.43,.52)*up*up*up;
    sky*=1.-.85*overhead;
    sky+=vec3(.064,.015,.003)*bounce;
-   vec3 h=brdf(n,eye,normalize(fill),diffuse,f0,rough)*vec3(.48,.417,.392);
+   vec3 h=brdf(n,eye,normalize(fill),diffuse,f0,rough)*vec3(.47,.47,.53);
    float high=smoothstep(1.26,1.62,-p.y);
    float armor=coating*smoothstep(1.18,1.39,-rest.y);
    lit=(diffuse*sky+h)*visibility;
@@ -265,7 +270,9 @@ void main(){
                              vec3(.17,.037,.008)*fire*(.41+.59*shade));
    // Broad grazing return from the hot horizon. Dull seams absorb
    // most of it, while enamel and exposed steel catch the setting sun.
-   float cloth=textile*(1.-metal);
+   float cloth=textile*(1.-metal)*(1.-coat);
+   // Fold-facing fiber sheen follows sky visibility. Dust occludes the yarn.
+   lit+=vec3(.047,.052,.064)*cloth*visibility*up*pow(1.-facing,2.);
    vec3 direct=brdf(n,eye,normalize(key),diffuse,f0,rough)*vec3(2.79,1.14,.39);
    direct+=brdf(n,eye,normalize(rim),diffuse,f0,rough)*vec3(.86,.34,.09);
    lit+=direct*(.055+.945*shade)*(.095+.905*visibility)*(1.-.68*cloth);
@@ -277,8 +284,8 @@ void main(){
    lit+=vec3(.55,.157,.039)*welt*(.23+.77*shade)*visibility*(1.-.84*cloth);
    // Low amber light grazes the dome and shoulder.
    float sun=pow(max(0.,dot(n,normalize(key))),2.);
-   float clearcoat=pow(max(0.,dot(n,normalize(normalize(key)+eye))),22.);
-   lit+=vec3(.43,.22,.075)*clearcoat*visibility*(.14+.86*shade)*armor*(1.-.81*shell);
+   float clearcoat=pow(max(0.,dot(n,normalize(normalize(key)+eye))),38.)*(1.-coat)*(1.-metal);
+   lit+=vec3(.48,.28,.125)*clearcoat*visibility*(.14+.86*shade)*armor*(1.-.81*shell);
    lit+=sun*vec3(.63,.282,.094)*visibility*(.28+.72*shade)*high*(.07+.93*coating);
    lit+=vec3(1.,.315,.067)*flash*max(0.,-n.x)*(.029+diffuse)*visibility;
    // Directional warmth sweeps from the helmet to the boots, and

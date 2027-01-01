@@ -267,8 +267,10 @@ function glow(THREE,renderer) {
     }
     vec2 halo=vec2(0.);
     if(mode==0||mode==4)halo=texture2D(narrow,st).rg*2.+texture2D(broad,st).rg*8.;
-    vec2 energy=sum+halo;
-    vec3 rgb=energy.x*vec3(1.,.27,.038)+energy.y*vec3(.05,.54,.9);
+    // Scatter the edge of each channel into the halo. Preserve
+    // the hot inner column against the much cooler blue discharge.
+    vec2 energy=sum+halo*vec2(.84,.78);
+    vec3 rgb=energy.x*vec3(1.,.27,.038)+energy.y*vec3(.069,.53,1.09);
     vec3 color=sqrt(1.-exp(-rgb));
     // Match the dark toe of the two encoded passes. Keep isolated spark cores visible.
     color=max(vec3(0.),color-vec3(.0155)*(1.-smoothstep(.75,1.,color)));

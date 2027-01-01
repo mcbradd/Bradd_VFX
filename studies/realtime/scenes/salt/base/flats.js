@@ -1,4 +1,4 @@
-export {walker} from './surveyor.js?v=4'
+export {walker} from './surveyor.js?v=27010101'
 
 export function dust(stage) {
   const {T,scene,retain}=stage

@@ -240,7 +240,7 @@ vec3 lake(vec3 p,vec3 ray,vec2 st){
  vec3 sampleValue=texture(reflection,uv).rgb;
  vec3 reflected=sampleValue*sampleValue;
  reflected/=max(vec3(.012),1.-reflected);
- float fresnel=.084+.916*pow(1.-sat(dot(-ray,normal)),5.);
+ float fresnel=.0204+.9796*pow(1.-sat(dot(-ray,normal)),5.);
  vec3 surface=mix(vec3(.006,.023,.032),reflected,fresnel);
  vec3 toward=pivot()-p;
  float pool=exp(-.49*length(p.xz))*(.57+energy+.82*pulse());
@@ -390,7 +390,10 @@ void main(){
    float r=length(raw.xy);
    float rim=exp(-sq((r-1.295)*10.));
    float inner=sat(dot(normalize(pivot()-pos),N));
-   float glaze=pow(sat(dot(reflect(-V,N),sunlight())),21.);
+   // The splash line develops a smoother, darker film than dry stone.
+   float wet=1.-smoothstep(.025,.31,pos.y+.09*(grain-.5));
+   float glaze=pow(sat(dot(reflect(-V,N),sunlight())),mix(13.,75.,wet));
+   base*=1.-.43*wet;
    c=base*(.54+light*1.03+flash()*.95)+vec3(.081,.163,.226)*(edgeLight*light+glaze*(.47+flash()));
    if(part==10){
      if(pos.y<0.)discard;
@@ -408,6 +411,10 @@ void main(){
        float cut=min(abs(y-.111),abs(y+.21*x-.067));
        float inlay=1.-smoothstep(.001,.014,cut);
        c*=1.-.79*(1.-smoothstep(.006,.022,cut));
+       vec3 R=reflect(-V,N);
+       float sky=.15+.62*sat(.5+.5*R.y)+glaze*(1.+flash());
+       vec3 conductor=mix(vec3(.97,.68,.24),vec3(1.),pow(1.-sat(dot(N,V)),5.));
+       c=mix(c,conductor*sky*(.42+.58*grain),inlay);
        key+=inlay*charge(angle)*(.114+.69*oxide)*smoothstep(.117,.226,abs(raw.z));
      }
      if(part==1)key+=rim*.29;
@@ -431,7 +438,11 @@ void main(){
    if(part==4||part==5||part==7)robe=vec3(.047,.016,.006);
    float back=sat(dot(N,normalize(pivot()-pos)));
    if(part==6&&abs(uv.y-.5)>.406)robe=vec3(1.27,.59,.024);
-   c=robe*(.103+.86*back+light*.43+.11*grain)+vec3(.78,.313,.059)*edgeLight*(.42+light+flash());
+   float falloff=1./(1.+.25*dot(pivot()-pos,pivot()-pos));
+   vec3 spill=vec3(1.,.69,.31)*falloff*(.6+energy+pulse());
+   vec3 fill=vec3(.24,.39,.62)*(.47+light+flash());
+   c=robe*(fill+spill*(.18+1.32*back))*(.89+.22*grain);
+   if(part==3||part==6)c+=edgeLight*(fill*.27+spill*.79)*vec3(1.,.55,.25);
    if(part==3&&abs(uv.x-.949)<.009)c+=vec3(.417,.142,.012);
    if(part==4)c*=.64+.41*cos(247.*uv.y);
  }

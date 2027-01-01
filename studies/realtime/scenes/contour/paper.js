@@ -30,7 +30,10 @@ export function makePaper(ctx,root,wood,print) {
     for(let j=0;j<cols;j++){join(j,j+1);join(n-1-j,n-2-j)}
     for(let i=0;i<rows;i++){join(i*(cols+1),(i+1)*(cols+1));join((i+1)*(cols+1)+cols,i*(cols+1)+cols)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
-    const finish=material(0xffffff);finish.map=tex
+    const walnut=name==='walnut tabletop'
+    const finish=material(0xffffff,walnut?.39:.57)
+    finish.specularIntensity=walnut?.64:.31
+    finish.map=tex
     const obj=add(root,name,g,finish);obj.castShadow=true;obj.receiveShadow=true
     // Reverse and rim have their own unprinted paper or dark wood fiber.
     g.addGroup(0,frontCount,0);g.addGroup(frontCount,idx.length-frontCount,1)

@@ -1,4 +1,4 @@
-import {workshop} from './workshop.js?v=4'
+import {workshop} from './workshop.js?v=27010101'
 
 // A pivot's two coordinates are in chassis space and in the upright frame.
 // Keep the lower end fixed to the upright as steering and heave change.

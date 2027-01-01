@@ -1,20 +1,20 @@
 export {warmDriver} from './driver.js?v=1'
 // All studies share one context. Only compile a scene on its first visit.
 const scenes=[
-  async()=> (await import('./ashfall.js?v=64578')).createAshfall,
-  async()=> (await import('./undertow.js?v=4391753383564911')).createUndertow,
-  async()=> (await import('./flux.js?v=24')).createFlux,
-  async()=> (await import('./redline.js?v=728353953')).createRedline,
-  async()=> (await import('./monolith.js?v=23')).createMonolith,
-  async()=> (await import('./eclipse.js?v=23')).createEclipse,
-  async()=> (await import('./bloom.js?v=25')).createBloom,
-  async()=> (await import('./orrery.js?v=3')).createOrrery
+  async()=> (await import('./ashfall.js?v=27010101')).createAshfall,
+  async()=> (await import('./undertow.js?v=27010101')).createUndertow,
+  async()=> (await import('./flux.js?v=27010101')).createFlux,
+  async()=> (await import('./redline.js?v=27010101')).createRedline,
+  async()=> (await import('./monolith.js?v=27010101')).createMonolith,
+  async()=> (await import('./eclipse.js?v=27010101')).createEclipse,
+  async()=> (await import('./bloom.js?v=27010101')).createBloom,
+  async()=> (await import('./orrery.js?v=27010101')).createOrrery
 ]
 
 export function loadScene(index,hasContext=false){
   // This is the same memoized request awaited by createRedline. A failed
   // early fetch clears its promise so the renderer can retry normally.
-  if(index===3&&hasContext)import('./redline-car.js?v=413552').then(m=>m.prepareCar()).catch(()=>{})
+  if(index===3&&hasContext)import('./redline-car.js?v=27010101').then(m=>m.prepareCar()).catch(()=>{})
   return scenes[index]()
 }
 

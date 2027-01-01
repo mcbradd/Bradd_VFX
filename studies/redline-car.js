@@ -778,20 +778,23 @@ void main(){
    float weave=sin(580.*autoRaw.z+410.*autoRaw.y)*sin(556.*autoRaw.x-410.*autoRaw.y);
    base=vec3(.034,.039,.049)*(1.+.24*weave*resolved);
    if(m==2)base*=.27;
-   f0=vec3(.048,.054,.062);
-   rough=.28+.12*dirt;
+   f0=vec3(.043);
+   rough=.315+.14*dirt-.043*weave*resolved;
    fill=max(fill,.65);
  }else if(m==1){
    // Deep transparent red over metallic ground. At grazing incidence
    // the longer path through the tint absorbs more of the substrate.
    float face=sat(dot(enamel,V));
-   base=vec3(.245,.0007,.0021)*(.32+.68*face);
-   rough=.105+.035*dirt+.19*spray;
+   // Snell path in the tinted binder, including the return trip.
+   float path=inversesqrt(.556+.444*face*face);
+   base=vec3(.24,.0012,.0026)*exp(-vec3(1.42,2.14,1.97)*(path-1.));
+   rough=.129+.041*dirt+.185*spray;
  }else if(glass||lensCover){
    // The recessed LED sits behind a polished dielectric cover.
    base=m==5?vec3(.24,.28,.32):m==8?vec3(.07,.001,.003):vec3(.002,.004,.007);
-   f0=lensCover?vec3(.047):vec3(.048,.057,.069);
-   rough=.105;
+   f0=vec3(lensCover?.047:.042);
+   rough=lensCover?.104:.079;
+   if(glass)base*=vec3(.64,.83,1.);
  }else if(powder||yellow){
    // Dielectric thermoset and clear enamel. Filter sub-pixel orange peel.
    float grain=(n(autoRaw*286.)-.5)*(1.-smoothstep(.001,.005,footprint));
@@ -806,8 +809,11 @@ void main(){
    base=vec3(.078,.075,.07)*(1.+.48*matrix+.13*score);
    rough=.68-.28*sweep+.16*matrix+.06*score;
  }else if(rubber){
-   base=vec3(.014,.015,.019);
-   rough=.73;
+   base=vec3(.017,.018,.021);
+   // Mold release wears away along the shoulder. Water and dust
+   // are applied later, including over the outer contact patch.
+   float shoulder=smoothstep(.316,.372,r);
+   rough=.63+.17*shoulder+.053*dirt;
  }else if(pad){
    base=vec3(.051,.042,.039);
    rough=.69;
@@ -858,7 +864,7 @@ void main(){
  vec3 keyDir=normalize(vec3(.45,.79,.41));
  vec3 edgeDir=normalize(vec3(-.63,.53,.56));
  c+=vec3(1.48,1.37,1.29)*serviceLight(base,f0,rough,N,V,keyDir);
- c+=vec3(.82,1.02,1.32)*serviceLight(base,f0,rough,N,V,edgeDir);
+ c+=vec3(.79,1.075,1.49)*serviceLight(base,f0,rough,N,V,edgeDir);
  c+=vec3(.68,.78,.94)*serviceLight(base,f0,rough,N,V,normalize(vec3(.21,.72,-.66)));
  if(m==1){
    // Broad, tinted flake lobe below the neutral dielectric reflection.
@@ -866,7 +872,7 @@ void main(){
    vec3 metal=vec3(.32,.004,.002)*(1.+.38*resolved*(flakes-.5));
    vec3 reflected=reflect(-V,enamel);
    float visibility=sq(1.-spec.r)*(1.-.7*spray);
-   vec3 ground=metal*(.25*skyRadiance(reflected,.36)+.075*strips);
+   vec3 ground=metal*(.32*skyRadiance(reflected,.34)+.085*strips);
    ground+=serviceLight(vec3(0.),metal,.37,enamel,V,keyDir);
    ground+=.72*serviceLight(vec3(0.),metal,.41,enamel,V,edgeDir);
    ground+=.57*serviceLight(vec3(0.),metal,.41,enamel,V,normalize(vec3(.21,.72,-.66)));
@@ -992,7 +998,7 @@ void main(){
      if(rough>.15)surface=skyRadiance(R,.12)+panels(autoWorld,R)+strips;
    }
    vec3 wetSpec=serviceLight(vec3(0.),vec3(.02037),.11,N,V,normalize(vec3(-.45,.74,.5)));
-   vec3 coat=fw*surface+vec3(.76,.88,1.)*wetSpec*1.8;
+   vec3 coat=fw*surface+vec3(.74,.88,1.)*wetSpec*1.56;
    c=mix(c,through+coat*fill*access,water);
  }
  c*=jointShade;

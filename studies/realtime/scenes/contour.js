@@ -1,8 +1,8 @@
 import {packedBuffer} from '../packed.js'
-import {makeSignet} from './contour/signet.js?v=2'
-import {createPalm,preparePalm} from './contour/palm.js?v=3'
-import {makePaper} from './contour/paper.js'
-import {makeRoom} from './contour/room.js'
+import {makeSignet} from './contour/signet.js?v=27010101'
+import {createPalm,preparePalm} from './contour/palm.js?v=27010101'
+import {makePaper} from './contour/paper.js?v=27010101'
+import {makeRoom} from './contour/room.js?v=27010101'
 
 const focal=1450
 function sample(keys,t){
@@ -132,7 +132,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
   pores.magFilter=T.LinearFilter
   pores.generateMipmaps=true;pores.needsUpdate=true
   pores.colorSpace=T.SRGBColorSpace
-  const lavaMat=new T.MeshPhysicalMaterial({map:pores,specularIntensity:.007,roughness:.86,side:T.DoubleSide})
+  const lavaMat=new T.MeshPhysicalMaterial({map:pores,specularIntensity:.31,roughness:.9,side:T.DoubleSide})
   const lava=add(roots[0],'vesicular basalt',g,lavaMat);lava.receiveShadow=true
   const probe=basaltProbe(T,lava)
   const wallUniforms={base:{value:0},origin:{value:[new T.Vector2(),new T.Vector2()]},axis:{value:[new T.Vector2(),new T.Vector2()]},beam:{value:[new T.Vector3(),new T.Vector3()]},lamp,level,isolated}
@@ -338,7 +338,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
     orbitTarget.copy(ring.body.position)
     const angle=light+(shot===0?-.63+(frame/79)*.69:-.7)
     sun.position.set(1000*Math.sin(angle),780,660*Math.cos(angle));sun.updateMatrixWorld()
-    sun.intensity=shot===1?1.05:.80
+    sun.intensity=shot===1?1.44:1.17
     if(shot===0){
       sun.intensity=1.4+3.6*T.MathUtils.smoothstep(frame,45,79)
       amb.intensity=2.62
@@ -348,7 +348,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
     if(study){
       amb.intensity=.37;sun.intensity=2.85
       sun.position.set(-500,700,700)
-    }else amb.intensity=shot===0?.97:2.62
+    }else amb.intensity=shot===0?.97:2.33
     scene.background=pass==='effects'?lightsOff:new T.Color(study?0x161b1e:[0x17120f,0x180f09,0x2b180d][shot])
     if(prevPass!==pass){
       for(const m of objects){

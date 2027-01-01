@@ -1,8 +1,8 @@
 import {packedBuffer} from '../../../packed.js'
-import {finishes} from './workshop.js?v=4'
+import {finishes} from './workshop.js?v=27010101'
 import {surfaceGrain} from './grain.js?v=1'
-import {coat} from './finish.js?v=7'
-import {vehicle} from './vehicle.js?v=6'
+import {coat} from './finish.js?v=27010101'
+import {vehicle} from './vehicle.js?v=27010101'
 import {terrain,sky} from './desert.js?v=8'
 import {dust} from './dust.js?v=8'
 import {sprayCrust} from './crust.js?v=4'
@@ -148,10 +148,10 @@ export async function createRally({THREE:T,renderer,assetURL,signal,rally},far){
   }
   return diagnostic.get(mat)
  }
- const light=new T.DirectionalLight(0xfff4e5,far?2.65:2.43)
- const fill=new T.HemisphereLight(far?0xd1d5ea:0xdcf2ff,far?0xa8978d:0xd9b7a4,far?1.83:1.36)
+ const light=new T.DirectionalLight(0xfff4e5,far?2.86:2.72)
+ const fill=new T.HemisphereLight(far?0xd1d5ea:0xdcf2ff,far?0xa8978d:0xd9b7a4,far?1.68:1.19)
  scene.add(light,light.target,fill)
- scene.environment=envMap(T,far);scene.environmentIntensity=far?.64:.70
+ scene.environment=envMap(T,far);scene.environmentIntensity=far?.72:.77
  terrain(T,scene,far,data,uniforms,new Uint8Array(strata));sky(T,scene,uniforms)
  // The reference ground moves about 1.5 times as far in the centre
  // foreground over three frames. Keep the lens move relative to the rig.

@@ -45,7 +45,7 @@ float stencil(vec2 p,float aa){
 
 export function enamel(T){
   const material=new T.MeshPhysicalMaterial({
-    color:0xc35108,roughness:.38,metalness:.08,clearcoat:.41,
+    color:0xc35108,roughness:.38,metalness:0,clearcoat:.41,
     clearcoatRoughness:.31,envMapIntensity:.33,side:T.DoubleSide
   })
   material.name='Aged signal-orange enamel'
@@ -113,7 +113,7 @@ export function enamel(T){
     `)
     shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
       #include <metalnessmap_fragment>
-      metalnessFactor=mix(metalnessFactor,.68,abrasion);
+      metalnessFactor=mix(metalnessFactor,.91,abrasion);
     `)
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
@@ -213,9 +213,9 @@ export function visorMaterial(T){
         float dirt=smoothstep(.67,.90,mist+.18*freckle)*.14;
         // Warm the grazing return from the salt crust.
         reflectedColor=mix(reflectedColor,vec3(.24,.193,.141),.42*(1.-horizon));
-        float coverage=clamp(.069+.072*horizon+reflectance*1.84+.27*halo+.68*peak+dirt,.025,.89);
+        float coverage=clamp(.046+.059*horizon+reflectance*1.74+.27*halo+.68*peak+dirt,.025,.89);
         vec3 highlight=vec3(1.,.91,.67);
-        vec3 radiance=reflectedColor*(.069+.072*horizon+reflectance*1.84)+highlight*(.27*halo+.68*peak);
+        vec3 radiance=reflectedColor*(.046+.059*horizon+reflectance*1.74)+highlight*(.27*halo+.68*peak);
         radiance+=vec3(.28,.30,.28)*dirt;
         gl_FragColor=vec4(radiance/max(.001,coverage),coverage);
         #include <colorspace_fragment>

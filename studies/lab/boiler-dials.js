@@ -1,11 +1,11 @@
 import {T,mesh,mat,tau} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=pressure2027'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,wheel,batch,ease} from './boiler-metal.js?v=27010101'
 const {PI,cos,sin}=Math
 
 function printedFace(map,warning,angle,exposure,station){
  // The enamel is slightly eccentric in the case. Reference both the shadow
  // and the swept alarm sector to the same local pivot as the hand.
- const paint=mat([0xcde0ed,0xd4e0f2,0xd1e0f5][station],.038,.74,{map})
+ const paint=mat([0xcde0ed,0xd4e0f2,0xd1e0f5][station],0,.54,{map})
  paint.color.multiplyScalar(exposure)
  paint.onBeforeCompile=s=>{
   s.uniforms.warning=warning;s.uniforms.directionOfHand=angle
@@ -300,8 +300,8 @@ export function instruments(m){
  }
  const brass=m.bronze.clone()
  brass.color.setHex(0xb6965b)
- brass.metalness=.58
- brass.roughness=.69
+ brass.metalness=.88
+ brass.roughness=.51
  brass.normalScale.setScalar(.31)
  brass.flatShading=true
  brass.onBeforeCompile=s=>{
@@ -326,9 +326,9 @@ export function instruments(m){
    vec3 v=normalize(vViewPosition);
    vec3 reflected=inverseTransformDirection(reflect(-v,normal),viewMatrix);
    float glint=smoothstep(.025,.064,reflected.y)*(1.-smoothstep(.075,.133,reflected.y));
-   float edge=pow(1.-max(dot(normal,v),0.),3.);
+   float edge=.043+.957*pow(1.-clamp(dot(normal,v),0.,1.),5.);
    outgoingLight+=vec3(.108,.138,.17)*(glint*.45+edge);
-   diffuseColor.a+=.174*edge;
+   diffuseColor.a+=.47*edge+.062*glint;
    #include <opaque_fragment>`)
  }
  const rolled=m.rim.clone()
@@ -344,7 +344,7 @@ export function instruments(m){
    #include <opaque_fragment>`)
  }
  const bezel=m.rim.clone()
- bezel.roughness=.63
+ bezel.roughness=.47
  bezel.onBeforeCompile=s=>{
   m.bankIron.onBeforeCompile(s)
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`

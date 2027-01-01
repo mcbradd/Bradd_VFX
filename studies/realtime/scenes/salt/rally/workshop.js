@@ -124,20 +124,20 @@ export function workshop(T, parent) {
 
 export function finishes(T) {
   const palette={
-    enamel:[0xf36b1c,.36,.11],fold:[0xe36123,.44,.10],edge:[0xf98131,.38,.08],
-    underside:[0x3b1e14,.75,.04],arch:[0x171312,.85,.01],rubber:[0x303132,.89,.01],
-    tread:[0x3a3938,.80,.01],sidewall:[0x383d40,.64,.02],bead:[0xe4e1d8,.34,.45],
-    rim:[0xee641a,.41,.18],steel:[0x828688,.47,.60],hub:[0x393839,.47,.52],
+    enamel:[0xf36b1c,.34,0],fold:[0xe36123,.41,0],edge:[0xf98131,.35,0],
+    underside:[0x3b1e14,.75,.04],arch:[0x171312,.85,.01],rubber:[0x303132,.83,0],
+    tread:[0x363534,.83,0],sidewall:[0x303537,.61,0],bead:[0xe4e1d8,.29,.97],
+    rim:[0xee641a,.41,0],steel:[0x9a9da1,.42,.95],hub:[0x393839,.47,.52],
     frame:[0x222323,.48,.32],vent:[0x1c1c1b,.69,.12],cabin:[0x181d1d,.89,.02],
-    glass:[0x354149,.15,.25],windshield:[0x29333a,.21,.19],lamp:[0xb6c6c9,.17,.32],
-    chrome:[0xd3d6d3,.26,.71],spring:[0xb25c30,.38,.45],seat:[0x35383a,.88,.01]
+    glass:[0x354149,.12,0],windshield:[0x29333a,.115,0],lamp:[0xb6c6c9,.13,0],
+    chrome:[0xd3d6d3,.21,1],spring:[0xb25c30,.38,.45],seat:[0x35383a,.88,.01]
   }
   const mats={}
   for(const [name,[color,roughness,metalness]] of Object.entries(palette)){
     const paint=['enamel','fold','edge','rim'].includes(name)
     const glas=['glass','windshield'].includes(name)
     const m=new T.MeshPhysicalMaterial({color,roughness,metalness,side:T.DoubleSide,
-      clearcoat:paint?.14:glas?.70:0,clearcoatRoughness:paint?.34:.19,
+      clearcoat:paint?.64:0,clearcoatRoughness:.225,
       transparent:glas,opacity:glas?(name==='glass'?.64:.49):1,depthWrite:!glas})
     if(glas)m.forceSinglePass=true
     m.name=name;mats[name]=m

@@ -2,7 +2,7 @@ import {warmDriver} from './studies/driver.js?v=1'
 const canvas=document.querySelector('#surface'),video=document.querySelector('video')
 const play=document.querySelector('#play'),mode=document.querySelector('#mode')
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
-const previewURL=video.dataset.preview||'start.mp4?v=23'
+const previewURL=video.dataset.preview||'start.mp4?v=27010101'
 play.releasePreview?.()
 let blocked=play.dataset.motion==='blocked'
 let playing=play.dataset.motion?play.dataset.motion==='on':!reduce.matches
@@ -162,7 +162,7 @@ async function boot(){
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
-  const {createStage,loadScene}=await import('./studies/stage.js?v=4391753383564911')
+  const {createStage,loadScene}=await import('./studies/stage.js?v=27010101')
   if(ticket!==attempt)return
   // Overlap module discovery with driver startup. Let Redline request
   // the mesh only after the scene and a working WebGL context exist.

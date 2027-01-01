@@ -1,11 +1,11 @@
 import {T,put,scene,environment} from './common.js'
 import {prepareAtmosphere} from './boiler-fx.js?v=pressure2027'
 import {optics} from './boiler-post.js?v=pressure10n'
-import {direction} from './boiler-camera.js?v=pressure10n'
-import {metals,ease} from './boiler-metal.js?v=pressure2027'
-import {instruments} from './boiler-dials.js?v=pressure2027'
-import {foundry} from './boiler-room.js?v=pressure2027'
-import {vessel} from './boiler-vessel.js?v=pressure2027'
+import {direction} from './boiler-camera.js?v=27010101'
+import {metals,ease} from './boiler-metal.js?v=27010101'
+import {instruments} from './boiler-dials.js?v=27010101'
+import {foundry} from './boiler-room.js?v=27010101'
+import {vessel} from './boiler-vessel.js?v=27010101'
 import {score} from './boiler-cues.js?v=8'
 
 // Three submits the links synchronously, then polls completion. Restore

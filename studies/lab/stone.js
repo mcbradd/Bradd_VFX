@@ -126,7 +126,7 @@ const stone=`
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.855,.83),sudsMask);
      roughnessFactor=mix(roughnessFactor,.54,sudsMask);
     }
-    totalEmissiveRadiance+=vec3(.047,.076,.078)*sudsMask;
+    // Residue scatters the incident light and obscures the water film.
 `
 
 // The base is an opaque dielectric with EON rough diffuse and GGX specular.
@@ -136,11 +136,11 @@ const layers=`
  #include <lights_physical_fragment>
  float cover=coat*(1.-sudsMask);
  float filled=max(max(cover,submerged),wet*.68)*(1.-sudsMask);
- material.diffuseRoughness=mix(.37,.92,pore)*(1.-.34*wet);
+ material.diffuseRoughness=mix(mix(.37,.92,pore)*(1.-.34*wet),.79,sudsMask);
  material.specularColor=material.specularColorBlended=mix(vec3(.036),vec3(.004),filled);
  material.clearcoat=cover;
  material.clearcoatF0=vec3(.0204);
- material.clearcoatRoughness=clamp(.104+.093*pore+.044*grade-.14*pool+.105*(1.-coat)+geometryRoughness,.095,.55);
+ material.clearcoatRoughness=clamp(.09+.139*pore+.067*grade-.18*pool+.134*(1.-coat)+geometryRoughness,.095,.55);
 `
 
 export function stoneMaterial(source,field,lace,uniforms){

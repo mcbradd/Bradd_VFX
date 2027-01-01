@@ -1,5 +1,5 @@
 import {sections,ribs,pitch} from './tread.js'
-import {workshop} from './workshop.js?v=4'
+import {workshop} from './workshop.js?v=27010101'
 
 /* Revolved carcass, modeled sidewall bands, raised split shoulder lugs and a perforated rim. */
 export function wheel(T,m,external=1) {

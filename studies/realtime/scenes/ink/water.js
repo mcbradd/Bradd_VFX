@@ -1,5 +1,5 @@
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {Carving, at, clamp, lakeDepth, paper, random} from './carving.js?v=3'
+import {Carving, at, clamp, lakeDepth, paper, random} from './carving.js?v=27010101'
 
 export function lake(T) {
   const water=new Reflector(new T.PlaneGeometry(6100,5400),{textureWidth:960,textureHeight:544,multisample:0,
@@ -75,7 +75,15 @@ export function lake(T) {
           }
           else c=mix(c,black,mask*smoothstep(.64,.88,ripple)*.82);
         }
-        c*=1.+.065*sin(light)*(wave*.5+.5);
+        // Orthographic sight line in world space. Resolve the specular
+        // return into the same carved lanes as the reflected silhouettes.
+        vec3 view=normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z));
+        vec3 slope=normalize(vec3(.038*wave,1.,.068*sin(band+phase)));
+        float facing=clamp(abs(dot(slope,view)),0.,1.);
+        float fresnel=.0204+.9796*pow(1.-facing,5.);
+        float glint=smoothstep(.48,.87,wave+.14*sin(light))*(1.-hero);
+        c=mix(c,white,glint*fresnel*.49);
+        c*=.958+.042*fresnel+.049*sin(light)*(wave*.5+.5);
         if(pass==1.) c=vec3(.55,.59,.57);
         if(pass==2.) c=mix(vec3(.30),vec3(.7),step(.95,fract(x/20.))+step(.95,fract(world.z/20.)));
         if(pass==3.) c=vec3(.06,.36,.77);

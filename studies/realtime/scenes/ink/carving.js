@@ -151,8 +151,15 @@ export function finish(T) {
         if(role==8.) col=mix(vec3(.94,.91,.85),col,smoothstep(.39,.60,edgeTone));
         float grit=hash(floor(pos*1.35));
         col+=(grit-.5)*.021;
-        col*=1.+(key-home)*.32;
-        col+=max(0.,key-home)*.055;
+        // Print the form as coverage of warm paper by dark pigment.
+        // The broad key modulates the feather cuts and leaves solid blacks.
+        float incidence=max(0.,key);
+        float tooth=smoothstep(.31,.78,grit+.18*incidence);
+        float lightStep=.82+.18*incidence+.12*(key-home);
+        float paperMask=smoothstep(.08,.89,col.g);
+        float fiber=(tooth-.5)*.039*(1.-incidence);
+        col=mix(col,col*(lightStep+fiber),paperMask*.71);
+        col+=vec3(.044,.041,.037)*max(0.,key-home)*paperMask;
         if(pass==1.) col=vec3(.64,.60,.55)*(.52+.48*abs(key));
         if(pass==2.) col=vec3(.66,.61,.54);
         if(pass==3.) col=.18+.72*fract(sin(vec3(11.7,27.8,39.3)*(role+dot(tone,vec3(3.,5.,8.))))*123.4);

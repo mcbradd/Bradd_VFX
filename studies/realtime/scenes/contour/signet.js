@@ -22,7 +22,11 @@ export function makeSignet(ctx, parent, variant) {
         float scratches=.91+.09*sin(391.*st.x+4.*sin(19.*st.y)+3.*sin(81.*st.x))*sin(1700.*st.y+.5*sin(st.x*34.));
         float recess=mix(1.,mix(.23,1.8,smoothstep(.08,.91,reliefSample.r)),engraved*reliefSample.b);
         vec3 base=vec3(.053,.022,.006)*(1.-isolated);
-        vec3 color=(studio(d)*vec3(1.,.635,.231)*level+base)*(.91+.09*max(0.,n.y))*scratches*recess;
+        // Gold loses saturation at grazing angles. Average the tooling
+        // marks when the pixel footprint crosses several scratches.
+        scratches=mix(scratches,.91,smoothstep(.6,3.,fwidth(st.y)*1700.));
+        vec3 f=mix(vec3(.98,.68,.255),vec3(1.),pow(1.-clamp(abs(dot(n,v)),0.,1.),5.));
+        vec3 color=(studio(d)*f*level+base)*(.91+.09*max(0.,n.y))*scratches*recess;
         gl_FragColor=vec4(max(vec3(0),color*dim),1.);
         #include <colorspace_fragment>
       }`

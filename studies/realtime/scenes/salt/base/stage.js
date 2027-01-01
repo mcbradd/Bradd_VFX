@@ -55,8 +55,8 @@ export async function loadStage({THREE:T,renderer,assetURL,signal},shot,loadExtr
   const groups={head:new T.Group(),suit:new T.Group(),set:new T.Group()};scene.add(...Object.values(groups))
   const camera=new T.PerspectiveCamera(2*Math.atan(360/surface.focal)*180/Math.PI,16/9,.01,2200)
   camera.setViewOffset(1280,720,0,360-surface.cy,1280,720)
-  const sunlight=new T.DirectionalLight(0xffffff,Math.PI*.46)
-  const axis=new T.Vector3(0,1,0);scene.add(new T.AmbientLight(0xffffff,Math.PI*.79),sunlight,sunlight.target)
+  const sunlight=new T.DirectionalLight(0xffedd2,Math.PI*.64)
+  const axis=new T.Vector3(0,1,0);scene.add(new T.HemisphereLight(0xdeeeff,0xffdfb8,Math.PI*.68),sunlight,sunlight.target)
   function retain(...items){items.forEach(item=>resources.add(item))}
   function register(mesh,final,group='set',effect=false) {
     const i=[...mesh.name].reduce((sum,c)=>(sum*33+c.charCodeAt(0))%8191,17)
@@ -90,6 +90,16 @@ export async function loadStage({THREE:T,renderer,assetURL,signal},shot,loadExtr
     geometry.computeVertexNormals()
     const material=new T.MeshPhysicalMaterial({map,color:map?0xffffff:new T.Color(...part.color.map(v=>v/255)).convertSRGBToLinear(),
       envMapIntensity:.025,roughness:part.name.includes('shell')?.54:.9,metalness:0,specularIntensity:.015,side:T.DoubleSide})
+    // A pale painted reflector, bare support metal and chalky towers
+    // must remain distinct under a rotated desert sun.
+    if(shot==='flats'){
+      const reflector=part.name.endsWith('-reflector')
+      const alloy=/-(ribs|receiver|yoke)$/.test(part.name)
+      material.metalness=alloy?.91:0
+      material.roughness=alloy?.39:reflector?.43:.94
+      material.specularIntensity=reflector?.76:.34
+      material.envMapIntensity=alloy?.56:.095
+    }
     const mesh=new T.Mesh(geometry,material);mesh.name=part.name;register(mesh,material,part.group)
   }
   const orbitTarget=shot==='pilot'?new T.Vector3(.236,1.617,-.925):new T.Vector3(-4.90,.73,-24)

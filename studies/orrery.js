@@ -1,6 +1,6 @@
 import {createSpace,createProgramBatch} from './space.js?v=12'
-import {instrument} from './orrery-instrument.js?v=3'
-import {room,corona} from './orrery-observatory.js?v=2'
+import {instrument} from './orrery-instrument.js?v=27010101'
+import {room,corona} from './orrery-observatory.js?v=27010101'
 
 const vertex = `#version 300 es
 out vec2 uv;

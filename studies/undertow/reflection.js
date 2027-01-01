@@ -42,8 +42,12 @@ vec3 sunlight(vec3 N,vec3 V,vec3 L,vec3 color,vec3 F0,float r,float metal,float 
   float diffuse=sat(wrapped);
   float back=thin*sat(-cosine)*(.6+.4*pow5(sat(dot(L,-V))));
   vec3 white=specularLobe(N,V,L,r,F0);
-  if(coat>.01)white+=coat*specularLobe(N,V,L,.21,vec3(.012));
-  return color*(1.-metal)*(diffuse*(1.-F0)+scatter*back)+white;
+  vec3 base=color*(1.-metal)*(diffuse*(1.-F0)+scatter*back)+white;
+  if(coat<=.01)return base;
+  // Lose energy to the outer film on both the incident and exit paths.
+  float fin=.005+.995*pow5(1.-abs(cosine));
+  float fout=.005+.995*pow5(1.-sat(dot(N,V)));
+  return base*(1.-coat*fin)*(1.-coat*fout)+coat*specularLobe(N,V,L,.19,vec3(.005));
 }
 vec3 environment(vec3 p,vec3 R,float r,vec3 L){
   // Broad skylight reflected in the silver and corneal interfaces.
@@ -78,11 +82,12 @@ export function attachMaterials(actor,bundle,shared,lights,list){
     vec3 F0=mix(specColor,albedo,metal);
     float occlusion=shadowSun(p,N);
     float dusk=seaClearing(p);
-    vec3 skylight=mix(vec3(.026,.076,.081),vec3(.274,.37,.381),elev*elev);
+    vec3 skylight=mix(vec3(.026,.076,.081),vec3(.238,.359,.406),elev*elev);
     float exposure=.79+.10*dusk;
     vec3 diffuse=skylight*(1.-metal)*albedo*ao*(.67+.33*occlusion);
     vec3 R=reflect(-V,N);
     vec3 spec=F0+(max(vec3(1.-roughness),F0)-F0)*pow5(1.-NV);
+    diffuse*=1.-spec;
     vec3 refl=environment(p,R,roughness,L)*spec*(1.-.55*roughness)*ao;
     #ifdef NACRE_IRIS
       // Light returned from the stroma through the clear cornea. Fresnel

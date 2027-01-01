@@ -1,5 +1,5 @@
 import {skin,bubble,point,collar,section,centerX,rimY,baseY,neckZ,cut,up,aperture} from './helmet-shell.js?v=5'
-import {enamel,metal,visorMaterial} from './helmet-finish.js?v=5'
+import {enamel,metal,visorMaterial} from './helmet-finish.js?v=27010101'
 
 const {sin,cos,PI}=Math
 const loop=(n,fn)=>Array.from({length:n},(_,i)=>fn(i*2*PI/n,i))

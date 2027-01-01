@@ -392,7 +392,11 @@ void main(){
      // Oblique paths through the smoked laminate absorb more of
      // the sky. Warm returns from the ridgeline remain visible.
      float path=1.-clamp(dot(v,vec3(.951,0.,-.31)),0.,1.);
-     rgb*=vec3(.98,.973,.956)-path*vec3(.16,.14,.12);
+     // Refraction bounds the optical path even at grazing incidence.
+     float internal=inversesqrt(1.-.433*path*(2.-path));
+     rgb*=exp(-vec3(.048,.063,.073)*internal);
+     float filmF=.043+.957*pow(path,5.);
+     rgb=mix(rgb,rgb*vec3(.89,.96,1.09)+vec3(.04,.051,.073),filmF);
      // Amber light scattered by the outer dust film remains visible
      // in the gasket reflection even where the rear glass is dark.
      rgb+=vec3(0.046,.014,.004)*(.68+.54*stain);
@@ -604,7 +608,7 @@ void main(){
    float direct=max(0.,dot(n,normalize(vec3(.83,-.54,-.18))));
    float glint=pow(max(0.,dot(r,normalize(vec3(.65,-.35,-.67)))),9.);
    float rough=.84+.24*stain+.19*grit;
-   vec3 metal=vec3(.43,.28,.19)*(.43+.57*direct);
+   vec3 metal=vec3(.38,.28,.21)*(.36+.64*direct)+vec3(.12,.138,.154)*glint;
    vec3 amber=vec3(1.,.62,.32)*(.74+.42*energy);
    if(part==14){
      // The side returns are occluded by the frame, while the

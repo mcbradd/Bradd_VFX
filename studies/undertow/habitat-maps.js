@@ -130,9 +130,10 @@ if(uPart==1) {
   albedo*=.97+.045*ripple+.02*shell+.075*cheek-.12*gill+.034*scales;
   ao=1.-.18*gill;
   roughness=.34-.092*lateral-.04*cheek+.028*ripple-.021*scales;
-  metal=.23+.23*lateral+.095*shoulder;
-  coat=.22+.19*cheek;
-  specColor=vec3(.038,.058,.057);
+  // Layered scale reflections are directional, unlike a solid metal.
+  metal=0.;
+  coat=.26+.32*lateral+.13*shoulder+.19*cheek;
+  specColor=vec3(.022,.041,.039);
   heightField=.000049*shell-.00024*gill+.000061*scales;
 } else if(uPart==4) {
   float rib=hWave(7.*a+6.*u);

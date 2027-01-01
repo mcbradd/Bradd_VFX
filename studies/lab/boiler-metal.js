@@ -327,10 +327,10 @@ export function metals(){
    diffuseColor.rgb=diffuse*mix(vec3(.465),.54*pock+.46*diffuseColor.rgb/max(diffuse,vec3(.0001)),.58);`)
   .replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
-   roughnessFactor=.61+.41*(roughnessFactor-.53);`)
+   roughnessFactor=clamp(.55+.65*(roughnessFactor-.53),.34,.91);`)
   .replace('#include <metalnessmap_fragment>',`
    #include <metalnessmap_fragment>
-   metalnessFactor=mix(.7,metalnessFactor,.275);`)
+   metalnessFactor=mix(.8,metalnessFactor,.52);`)
   .replace('#include <opaque_fragment>',`
    vec3 q=platePoint-vec3(0.,1.13,2.126);
    float sheet=1.-smoothstep(.03,.15,abs(q.z));

@@ -1,5 +1,5 @@
-import {portraitGeometry} from './portrait.js?v=4'
-import {fetchData} from './base/stage.js?v=2'
+import {portraitGeometry} from './portrait.js?v=27010101'
+import {fetchData} from './base/stage.js?v=27010101'
 import {eyes} from './ocular.js?v=4'
 
 const noise=`
@@ -21,7 +21,7 @@ const noise=`
 
 export function skinMaterial(T,maps){
   const mat=new T.MeshPhysicalMaterial({map:maps[0],roughnessMap:maps[1],
-    roughness:1,metalness:0,ior:1.41,specularIntensity:.74,envMapIntensity:.16})
+    roughness:1,metalness:0,ior:1.41,specularIntensity:.83,envMapIntensity:.23})
   const diffusion={value:1}
   mat.name='Epidermis and dermal diffusion'
   mat.userData.diffusion=diffusion
@@ -100,8 +100,8 @@ export function skinMaterial(T,maps){
       diffuseColor.rgb*=1.-.22*(1.-smoothstep(-.148,-.092,p.y));
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=mix(roughnessFactor,clamp(.49-.11*nasal-.19*lip-.064*temple+
-                .04*orbit+.022*cheek+.16*pore+.36*blush,.28,.66),skin);`)
+      roughnessFactor=mix(roughnessFactor,clamp(.52-.13*nasal-.22*lip-.052*temple+
+                .065*orbit+.023*cheek+.14*pore+.31*blush,.28,.66),skin);`)
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       normal=normalize(normal+mat3(viewMatrix)*skinBasis*grain*relief*(.16-.07*lip)*skin);

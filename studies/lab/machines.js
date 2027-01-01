@@ -30,31 +30,33 @@ function sweep(material,tint){
  return backdrop
 }
 function studio(id){
- const [accent,tint]={
-  silk:[0xff9873,0x31232b],clock:[0xff8834,0x29232a],
-  arc:[0x755dff,0x171c32],engine:[0x83caff,0x203041]
+ // Direction, fill and lamp power are chosen for the subject's silhouette.
+ // The light count and the single shadow map stay fixed across studios.
+ const [accent,tint,fill,power,direction,rim]={
+  silk:[0xff9873,0x31232b,.78,2.85,[4,5,1.6],12],clock:[0xff8834,0x29232a,1.08,3.15,[5,6,2],16],
+  arc:[0x755dff,0x171c32,.31,4.2,[4,5,2],15],engine:[0x83caff,0x203041,1.12,3.7,[5,6,1],25]
  }[id]
  const env=id==='clock'?'burnt_warehouse':'industrial_workshop_foundry'
  // Build with the final map objects. Decode can run during procedural assembly.
  const floor=prepareSurface('damaged_concrete_floor',1,0x696a70)
- const maps=Promise.all([environment(env,1.3,.11,.3),floor.ready])
+ const maps=Promise.all([environment(env,fill,.11,id==='engine'?1.05:.3),floor.ready])
  const backdrop=sweep(floor.material,tint)
- key(0xffeccf,3.6,[4,7,3],4.7)
- put(new T.PointLight(accent,21,9),-2,2,-1,scene)
+ key(0xffefdb,power,direction,4.7).shadow.radius=2.6
+ put(new T.PointLight(accent,rim,9),-2,2,-1,scene)
  return maps.then(()=>{
   scene.background=new T.Color(tint)
   // Breakdown dims the environment in its factory. The HDR may finish last.
-  if(id==='arc')scene.environmentIntensity=.21
+  if(id==='arc')scene.environmentIntensity=fill
   return backdrop
  })
 }
 export async function build(id){
  const factory={
-  meadow:()=>import('./meadow.js?v=startup27').then(m=>m.meadow),
-  clock:()=>import('./clock.js?v=startup27').then(m=>m.escapement),
-  silk:()=>import('./silk.js?v=startup27').then(m=>m.silk),
-  engine:()=>import('./engine.js?v=startup27').then(m=>m.engine),
-  arc:()=>import('./arc.js?v=startup27').then(m=>m.arc)
+  meadow:()=>import('./meadow.js?v=27010101').then(m=>m.meadow),
+  clock:()=>import('./clock.js?v=27010101').then(m=>m.escapement),
+  silk:()=>import('./silk.js?v=27010101').then(m=>m.silk),
+  engine:()=>import('./engine.js?v=27010101').then(m=>m.engine),
+  arc:()=>import('./arc.js?v=27010101').then(m=>m.arc)
  }
  const studioReady=id==='meadow'?null:studio(id)
  const [demo,backdrop]=await Promise.all([factory[id]().then(create=>create()),studioReady])

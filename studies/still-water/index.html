@@ -17,15 +17,15 @@
   </script>
   <link rel="modulepreload" href="../realtime/vendor/compact/three.core.js">
   <link rel="modulepreload" href="../realtime/vendor/compact/three.module.js">
-  <link rel="modulepreload" href="../realtime/scenes/still-water.js?v=5">
+  <link rel="modulepreload" href="../realtime/scenes/still-water.js?v=27010101">
   <link rel="preload" href="../realtime/data/still-water/measurements.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=3601">
+  <link rel="modulepreload" href="../realtime/player.js?v=27010101">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
   <!-- Film dependencies -->
-  <link rel="modulepreload" href="../realtime/scenes/ink/animals.js?v=3">
-  <link rel="modulepreload" href="../realtime/scenes/ink/carving.js?v=3">
-  <link rel="modulepreload" href="../realtime/scenes/ink/landscape.js?v=3">
-  <link rel="modulepreload" href="../realtime/scenes/ink/water.js?v=4">
+  <link rel="modulepreload" href="../realtime/scenes/ink/animals.js?v=27010101">
+  <link rel="modulepreload" href="../realtime/scenes/ink/carving.js?v=27010101">
+  <link rel="modulepreload" href="../realtime/scenes/ink/landscape.js?v=27010101">
+  <link rel="modulepreload" href="../realtime/scenes/ink/water.js?v=27010101">
   <link rel="modulepreload" href="../../sound.js">
   <link rel="modulepreload" href="../realtime/clock.mjs">
   <link rel="modulepreload" href="../realtime/inspection.mjs">
@@ -66,7 +66,7 @@
       Drag to orbit
     </div>
         <div class="loading">
-          <img class="cover" src="../films/still-water.webp" fetchpriority="high" alt="">
+          <img class="cover" src="../films/still-water.webp?v=27010101" fetchpriority="high" alt="">
           <p data-status role="status">Loading 3D film…</p>
           <button type="button" data-action="retry" hidden>Retry</button>
         </div>
@@ -201,7 +201,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=3601').catch(() => {
+      import('../realtime/player.js?v=27010101').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

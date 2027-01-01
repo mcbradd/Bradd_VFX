@@ -1,11 +1,11 @@
 import {T,V,pi,tau,world,fx,mesh,mat,box,ring,rod,put} from './common.js'
-import {nickel,brass,steel,black,group,round,circle} from './workshop.js'
+import {nickel,brass,steel,black,group,round,circle} from './workshop.js?v=27010101'
 const {sin,cos}=Math
-const titanium=mat(0xc8d9e6,.94,.18,{vertexColors:true})
-const graphite=mat(0x607085,.73,.31,{vertexColors:true})
-const enamel=mat(0x23394c,.52,.36)
-const trim=mat(0xe1933e,.44,.34)
-const ivory=mat(0xf1ece1,.17,.37)
+const titanium=mat(0xc1c7cd,1,.215,{vertexColors:true})
+const graphite=mat(0x8996a1,1,.365,{vertexColors:true})
+const enamel=new T.MeshPhysicalMaterial({color:0x193249,roughness:.42,clearcoat:.7,clearcoatRoughness:.23})
+const trim=mat(0xd78a2a,0,.4)
+const ivory=mat(0xe3e0d5,0,.37)
 
 function turn(parent,profile,m,start=0,length=tau){
  const geo=new T.LatheGeometry(profile.map(([r,z])=>new T.Vector2(r,z)),96,start,length)

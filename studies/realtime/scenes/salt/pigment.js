@@ -1,4 +1,4 @@
-import {fetchData} from './base/stage.js?v=2'
+import {fetchData} from './base/stage.js?v=27010101'
 
 // Vertex-local absorbance and pigment under the production illuminant.
 // Preserve the high frequency normal, coat and moving wet reflections.

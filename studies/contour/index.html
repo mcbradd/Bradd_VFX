@@ -17,17 +17,17 @@
   </script>
   <link rel="modulepreload" href="../realtime/vendor/compact/three.core.js">
   <link rel="modulepreload" href="../realtime/vendor/compact/three.module.js">
-  <link rel="modulepreload" href="../realtime/scenes/contour.js?v=5">
+  <link rel="modulepreload" href="../realtime/scenes/contour.js?v=27010101">
   <link rel="preload" href="../realtime/data/contour/articulated-hand.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/contour/basalt.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=3601">
+  <link rel="modulepreload" href="../realtime/player.js?v=27010101">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
   <!-- Film dependencies -->
   <link rel="modulepreload" href="../realtime/packed.js">
-  <link rel="modulepreload" href="../realtime/scenes/contour/signet.js?v=2">
-  <link rel="modulepreload" href="../realtime/scenes/contour/palm.js?v=3">
-  <link rel="modulepreload" href="../realtime/scenes/contour/paper.js">
-  <link rel="modulepreload" href="../realtime/scenes/contour/room.js">
+  <link rel="modulepreload" href="../realtime/scenes/contour/signet.js?v=27010101">
+  <link rel="modulepreload" href="../realtime/scenes/contour/palm.js?v=27010101">
+  <link rel="modulepreload" href="../realtime/scenes/contour/paper.js?v=27010101">
+  <link rel="modulepreload" href="../realtime/scenes/contour/room.js?v=27010101">
   <link rel="modulepreload" href="../../sound.js">
   <link rel="modulepreload" href="../realtime/clock.mjs">
   <link rel="modulepreload" href="../realtime/inspection.mjs">
@@ -68,7 +68,7 @@
       Drag to orbit
     </div>
         <div class="loading">
-          <img class="cover" src="../films/contour.webp" fetchpriority="high" alt="">
+          <img class="cover" src="../films/contour.webp?v=27010101" fetchpriority="high" alt="">
           <p data-status role="status">Loading 3D film…</p>
           <button type="button" data-action="retry" hidden>Retry</button>
         </div>
@@ -203,7 +203,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=3601').catch(() => {
+      import('../realtime/player.js?v=27010101').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

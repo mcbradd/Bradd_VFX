@@ -106,16 +106,16 @@ export function direction(mist,prepared){
  scene.background=new T.Color(0x24262b)
  scene.fog=new T.FogExp2(0x505565,.027)
  // North clerestory. Bias in metres, small enough to retain threaded fittings.
- const sun=key(0xe2ebfb,1.48,[1,9,-5],5.35)
+ const sun=key(0xd4e7ff,1.78,[1,9,-5],5.35)
  sun.target.position.set(0,1,1.35);scene.add(sun.target)
  sun.shadow.mapSize.set(2048,2048)
  sun.shadow.normalBias=.003;sun.shadow.bias=-.000063;sun.shadow.radius=2
- scene.add(new T.HemisphereLight(0xc9dfef,0x876950,.17))
+ scene.add(new T.HemisphereLight(0xc9dfef,0x876950,.21))
  // Furnace reflected in the gauge glass and the lower service wall.
  const rake=new T.PointLight(0xff993f,0,2.66)
  const bounce=new T.PointLight(0xffab50,0,5.8)
  bounce.position.set(1.14,1.53,-3.03)
- const rim=new T.PointLight(0xfff6e7,20.58,5.7)
+ const rim=new T.PointLight(0xfff6e7,23.8,5.7)
  rim.position.set(1.71,4.84,1.412)
  // The burning gas hits the floor and wall beyond the front door.
  // Direct its spill away from the heavy plate to hold the silhouette.

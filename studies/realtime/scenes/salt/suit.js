@@ -17,9 +17,11 @@ export function tailor(stage,bust){
     return mat
   }
   const fabric=material('Pilot pressure suit',.92)
-  const silk=material('Scarf tail',.86)
-  const alloy=material('Brushed harness fittings',.38,.52)
-  const rubber=material('Pack and pressure circuit',.58,.13)
+  const silk=new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,roughness:.65,
+    sheen:.68,sheenRoughness:.54,sheenColor:0x9c4133})
+  silk.name='Scarf tail'
+  const alloy=material('Brushed harness fittings',.34,.92)
+  const rubber=material('Pack and pressure circuit',.66,0)
   // The twill follows the local threads. Fade subpixel yarn away on the
   // far shoulder and at grazing angles to avoid crawling on playback.
   const weather=woven=>s=>{

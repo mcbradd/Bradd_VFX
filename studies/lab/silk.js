@@ -1,5 +1,5 @@
 import {T,V,world,fx,mesh,cyl,tau,mat,scene,put} from './common.js'
-import {brass,steel,black,bead} from './workshop.js'
+import {brass,steel,black,bead} from './workshop.js?v=27010101'
 const {sin,cos}=Math
 
 // Keep the weave in the original square's coordinates as the folds move.
@@ -25,6 +25,7 @@ function weave(linen){
  ctx.setLineDash([7,4])
  ctx.strokeRect(12,12,1000,1000)
  const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace
  map.anisotropy=4
  return map
 }
@@ -83,18 +84,18 @@ export function silk(){
  const fabric=new T.MeshPhysicalMaterial({side:T.DoubleSide,sheen:1,map:maps[0],bumpMap:maps[0],anisotropy:.5})
  const cloth=mesh(geo,fabric,0,0,0,fx)
  cloth.frustumCulled=false
- put(new T.PointLight(0xffefcd,9,5),1.6,2.75,-1.2,scene)
+ put(new T.PointLight(0xffefcd,7,5),1.6,2.75,-1.2,scene)
  const orb=bead(.78,brass,0,1,0,world)
  const post=cyl(.085,1,steel,0,.5,0)
  cyl(1.02,.085,black,0,.0425,0)
  cyl(1.025,.016,brass,0,.09,0)
- cyl(.99,.04,mat(0x302b2a,.58,.4),0,.115,0)
+ cyl(.99,.04,mat(0x4a3933,.92,.39),0,.115,0)
  const collar=cyl(.22,.06,brass,0,.165,0)
  const socket=cyl(.15,.08,steel,0,.225,0)
  const looks=[
   [0x650515,0xdc493a,.37,.44],
   [0x0d4569,0x549aff,.49,.42],
-  [0xd7b993,0xfff4d2,.85,.78],
+  [0xc7ac88,0xf5e7d2,.88,.83],
   [0x59269c,0xb87aff,.43,.38]
  ]
  return {target:V(0,1.42,0),distance:6.3,angle:.55,elev:.29,update(t,g,k){
@@ -103,9 +104,11 @@ export function silk(){
   fabric.sheenColor.setHex(sheen)
   fabric.roughness=roughness
   fabric.specularIntensity=k===2?.24:.48
-  fabric.sheen=k===2?.35:.74
+  fabric.sheen=k===2?.27:k===1?.92:.8
   fabric.sheenRoughness=softness
-  fabric.anisotropy=k===2?0:.58
+  // Keep the anisotropic program compiled for all four weaves.
+  fabric.anisotropy=k===2?.08:k===1?.68:.54
+  fabric.anisotropyRotation=k===1?Math.PI/2:0
   fabric.map=fabric.bumpMap=maps[k===2?1:0]
   fabric.bumpScale=k===2?.015:.007
   const phase=t*tau/18,wind=g*(k===3?1.65:k===2?.56:1)

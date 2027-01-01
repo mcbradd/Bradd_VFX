@@ -1,6 +1,6 @@
 import {T,pi,tau,put,mesh,mat,cyl} from './common.js'
 const {sin,cos}=Math
-const nickel=mat(0xb5b6b3,.92,.28),brass=mat(0xda9442,.89,.26),steel=mat(0x34383f,.86,.34),black=mat(0x090b10,.48,.41)
+const nickel=mat(0xc9c7c2,1,.245),brass=mat(0xe7b969,1,.285),steel=mat(0x525861,.91,.38),black=mat(0x11151b,0,.54)
 function group(parent,...p){return put(new T.Group(),...p,parent)}
 function bead(r,m,x,y,z,parent){return mesh(new T.SphereGeometry(r,32,20),m,x,y,z,parent)}
 function round(r,h,m,x,y,z,parent){const o=cyl(r,h,m,x,y,z,parent);o.rotation.x=pi/2;return o}

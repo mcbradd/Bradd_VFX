@@ -1,4 +1,4 @@
-import {workshop} from './workshop.js?v=4'
+import {workshop} from './workshop.js?v=27010101'
 import {controls} from './cockpit.js?v=1'
 
 // Each row runs from the rear door jamb to its front hinge. Both the fixed

@@ -170,7 +170,13 @@ void main() {
         float grain=ribbon.x*23.+1.24*sin(u*4.-ribbon.y)+2.*sin(ribbon.x*3.+u);
         float line=pow(.5+.5*cos(grain),6.);
         float groove=mix(line,.225,smoothstep(.5,2.8,fwidth(grain)));
-        c=c*(.74+1.94*groove)+(vec3(.37,.68,.98)*key*.55+vec3(.84,.36,.94)*edge*.4)*(.45+1.45*groove);
+        // Glass/air interface. Only the transmitted fraction reveals the
+        // colored core. The source strips remain cool across a pink pulse.
+        float nv=clamp(abs(normalize(facing).z),0.,1.);
+        float F=.042+.958*pow(1.-nv,5.);
+        vec3 strips=vec3(.56,.81,1.)*key*5.4+vec3(.94,.63,1.)*edge*3.8;
+        vec3 inside=c*(.79+1.96*groove);
+        c=mix(inside,strips*(.39+groove)+vec3(.084,.12,.25),F);
     }
     if(layer==2){
         float x=abs(ribbon.x);

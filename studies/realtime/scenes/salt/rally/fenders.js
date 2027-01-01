@@ -1,4 +1,4 @@
-import {workshop} from './workshop.js?v=4'
+import {workshop} from './workshop.js?v=27010101'
 
 // The flare profiles are measured in vehicle space. Each station records
 // longitudinal position, body edge, flange height, outboard edge and drop.

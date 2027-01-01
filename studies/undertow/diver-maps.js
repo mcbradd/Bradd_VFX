@@ -5,9 +5,9 @@ import * as T from '../realtime/vendor/three.module.js'
 // then the surface used from the mill sample. vDP holds the signed local coordinates.
 const K=0,G=1,A=2,S=3
 const materials={
-  suit:    [1,0x161922,.51,0,.02,17,12,K],
-  arm:     [2,0x121621,.46,0,.04,7,11,K],
-  leg:     [3,0x141724,.49,0,.04,9,17,K],
+  suit:    [1,0x1b202b,.68,0,0,17,12,K],
+  arm:     [2,0x171c26,.62,0,0,7,11,K],
+  leg:     [3,0x191e28,.65,0,0,9,17,K],
   hood:    [4,0x131521,.55,0,0,12,6,K],
   mitten:  [5,0x151925,.51,0,.02,4,3,G],
   cuff:    [6,0x191e2b,.46,0,.04,5,1,K],
@@ -27,12 +27,12 @@ const materials={
   vest:    [12,0x111521,.58,0,0,15,9,K],
   pocket:  [13,0x181d2b,.55,0,0,10,4,K],
   piping:  [0,0x747985,.39,.08,.09,1,4,K],
-  web:     [14,0x0e0f18,.57,0,0,3,13,K],
+  web:     [14,0x0e0f18,.78,0,0,3,13,K],
   slider:  [15,0x343542,.33,.57,.11,2,1,A],
   strap:   [14,0x0e111a,.52,0,.03,3,11,K],
-  heel:    [16,0x131624,.45,.09,.03,13,2,G],
-  tank:    [17,0xbec7cd,.31,.72,.16,13,12,A],
-  valve:   [18,0x555e66,.31,.75,.06,3,2,A],
+  heel:    [16,0x131624,.48,0,.03,13,2,G],
+  tank:    [17,0xc5cace,.268,.94,.06,13,12,A],
+  valve:   [18,0x747c82,.25,.98,.06,3,2,A],
   valveRubber:[18,0x181b28,.45,.04,.05,3,1,G],
   hose:    [19,0x121522,.39,0,.09,2,14,G],
   bellows: [20,0x171927,.46,0,.08,2,14,G],
@@ -40,7 +40,7 @@ const materials={
   gauge:   [22,0x1b1f27,.26,.18,.28,4,2,A],
   boot:    [23,0x151925,.49,0,.03,7,4,G],
   cuffFoot:[6,0x0d1220,.51,0,.01,5,4,K],
-  fin:     [24,0x171926,.43,.0,.06,9,8,G],
+  fin:     [24,0x171926,.54,0,.015,9,8,G],
   barrel:  [25,0x161925,.32,.57,.07,3,6,A],
   emitter: [26,0xd4d9cf,.17,.88,.32,2,1,A],
   bezel:   [0,0x50545c,.28,.8,.11,2,1,A],
@@ -101,7 +101,10 @@ const fragmentBody=`
   roughness=uDBase.w;
   metal=uDSurface.x;
   coat=uDSurface.y;
-  specColor=vec3(.017,.019,.023);
+  // Water / polymer boundary. Wet woven panels scatter at a
+  // broader range of angles than the valve and lens surfaces.
+  specColor=vec3(.007);
+  if(dPart>=1&&dPart<=4)specColor=vec3(.004);
   float s=vUv.x, t=vUv.y, phi=6.2831853*s;
   vec2 metric=vec2(s,t)*uDSurface.zw;
   if(dPart==17||dPart==25||dPart==16||dPart==4||dPart==1||dPart==23) metric.y=-vDP.y/.048;
@@ -199,7 +202,7 @@ const fragmentBody=`
     }
     opacity=mix(.235,.075,lamp)+.45*grazing;
     if(dPart==9)opacity=mix(opacity,.83,smoothstep(.022,.034,abs(vDP.x))*(1.-smoothstep(.009,.027,abs(vDP.y))));
-    specColor=vec3(.037,.042,.052);
+    specColor=vec3(.005);
     hgt=0.;
     ao=1.;
   }else if(dPart==10){

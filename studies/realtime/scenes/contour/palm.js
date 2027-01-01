@@ -448,7 +448,7 @@ export function createPalm(T,add,root,spec,bytes,atlas,prepared){
   g.setAttribute('restSkin',new T.BufferAttribute(keys[0],3))
   g.computeVertexNormals()
   g.setAttribute('restFacing',g.attributes.normal.clone())
-  const mat=new T.MeshPhysicalMaterial({map:atlas,roughness:.74,specularIntensity:.13})
+  const mat=new T.MeshPhysicalMaterial({map:atlas,roughness:.59,ior:1.41,specularIntensity:.63})
   const shade={value:0}
   mat.onBeforeCompile=shader=>{
     shader.uniforms.curl=shade
@@ -474,7 +474,8 @@ export function createPalm(T,add,root,spec,bytes,atlas,prepared){
     `+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       vec3 N=normalize(vNormal);
-      vec3 L=normalize((viewMatrix*vec4(-.83,.62,.21,0.)).xyz);
+      // Match the moving portrait key, including during light inspection.
+      vec3 L=directionalLights[0].direction;
       float nail=smoothstep(.31,.49,detail.y);
       float tip=smoothstep(1.02,1.41,joint.x);
       float cuticle=smoothstep(.13,.35,detail.y)*(1.-nail);
@@ -503,7 +504,7 @@ export function createPalm(T,add,root,spec,bytes,atlas,prepared){
       vec3 nn=normalize(N-grad*.38);
       float light=clamp(dot(nn,L),0.,1.);
       float rim=pow(light,4.);
-      float gloss=pow(max(0.,dot(nn,normalize(L+normalize(vViewPosition)))),32.);
+      float thin=tip*(1.-nail)*max(0.,-dot(nn,L));
       vec3 pigment=mix(vec3(.42,.10,.06),vec3(.81,.32,.21),smoothstep(.32,1.1,detail.y));
       pigment=mix(pigment,vec3(.95,.68,.42),tip);
       vec3 hide=mix(vec3(.21,.061,.031),vec3(.415,.126,.054),palm);
@@ -524,8 +525,11 @@ export function createPalm(T,add,root,spec,bytes,atlas,prepared){
       float baked=weight*(1.-curl);
       float fill=mix(.24+.58*light+.61*rim,side,curl);
       diffuseColor.rgb=albedo*mix(fill,1.,baked);
-      diffuseColor.rgb+=vec3(1.,.67,.43)*gloss*(.09+.49*nail)*(1.-.42*occlusion);
-      diffuseColor.rgb+=vec3(1.,.5,.21)*rim*(.11+.31*nail)*(1.-.79*occlusion);
+      diffuseColor.rgb+=albedo*vec3(.53,.18,.089)*thin;
+      diffuseColor.rgb+=vec3(1.,.5,.21)*rim*.085*(1.-.79*occlusion);
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      roughnessFactor=mix(clamp(.55+.13*furrow+.12*wrinkles+.07*pore,.45,.79),.315,nail);
     `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       normal=normalize(normal-grad*.42);

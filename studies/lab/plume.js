@@ -162,17 +162,17 @@ export async function build(fire){
  const metal=prepareSurface('rusty_metal_02',1)
  const floor=concrete.material,steel=metal.material
  const assets=Promise.all([
-  environment(fire?'burnt_warehouse':'industrial_workshop_foundry',fire?.084:.55,fire?.001:.29,fire?3.9:.88),
+  environment(fire?'burnt_warehouse':'industrial_workshop_foundry',fire?.124:.55,fire?.001:.29,fire?3.9:.88),
   concrete.ready,metal.ready,model(fire?'barrel_03':'Barrel_02'),fire?null:model('modular_industrial_pipes_01')])
  const sun=key(fire?0x91bbff:0xffdfac,fire?1.35:2.5,fire?[-4,5,-3]:[-5,6,-5])
  scene.backgroundBlurriness=.045
  scene.fog=new T.FogExp2(fire?0x151922:0x706558,fire?.085:.082)
  box(22,.1,22,floor,0,-.05,0)
- const iron=mat(0x242525,.82,.36),silver=mat(0x9e9484,.77,.32)
+ const iron=mat(0x393a3c,.87,.48),silver=mat(0xc1b8a7,1,.29)
  if(fire){
   // Keep the camera orbit inside the bay. Leave the hearth and wind path clear.
-  const wall=mat(0x343944,.18,.85)
-  const glass=mat(0x364961,.2,.54,{emissive:0x254264,emissiveIntensity:.48})
+  const wall=mat(0x343944,0,.91)
+  const glass=mat(0x364961,0,.29,{emissive:0x254264,emissiveIntensity:.48})
   const beam=mat(0x292e34,.56,.57)
   for(let side=0;side<4;side++){
    const bay=put(new T.Group())
@@ -208,7 +208,7 @@ export async function build(fire){
     for(let i=0;i<4;i++)cyl(.16,.066,iron,a,.48+i*1.6,-6)
    }
   }
-  put(new T.DirectionalLight(0x84aaff,.93),3,5,2,scene)
+  put(new T.DirectionalLight(0x91b9ff,1.13),3,5,2,scene)
  }else{
  const [,,,barrel,pipes]=await assets
  for(let i=0;i<11;i++){
@@ -247,7 +247,7 @@ export async function build(fire){
  }
  const coals=[]
  if(fire){
-  ring(.505,.029,steel,0,.89,0).rotation.x=Math.PI/2
+  ring(.505,.029,silver,0,.89,0).rotation.x=Math.PI/2
   ring(.45,.022,iron,0,.878,0).rotation.x=Math.PI/2
   for(let i=0;i<7;i++)coals.push(mat(0x100805,.05,.89,{emissive:0xff3004}))
   const coal=new T.DodecahedronGeometry(1,0)
@@ -334,7 +334,7 @@ export async function build(fire){
    lamp.color.setHex(k===1?0x448fff:0xff9034)
    lamp.intensity=g*(k===3?1.8:k===1?12:24)*pulse
    bounce.color.setHex(k===1?0x3263ff:0xff7e31)
-   bounce.intensity=g*pulse*(k===3?.47:k===1?1.27:2.4)
+   bounce.intensity=g*pulse*(k===3?.56:k===1?1.55:3.05)
    bed.emissive.setHex(k===1?0x0034bf:0xff3705)
    bed.emissiveIntensity=g*pulse*(k===3?1.64:.34)
    for(let i=0;i<coals.length;i++){
