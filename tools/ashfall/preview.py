@@ -50,14 +50,14 @@ def grip(folder):
 
 
 def mobile(folder):
-    """Encode the directed take for inline playback, keeping its 24 fps and audio."""
+    """Small silent loading preview. The WebGL transport handles the soundtrack."""
     subprocess.run([
         "ffmpeg", "-v", "error", "-xerror", "-y", "-framerate", "24", "-i", str(folder / "%03d.png"),
-        "-i", str(STUDIES / "ashfall" / "ashfall.mp4"), "-map", "0:v", "-map", "1:a:0",
-        "-vf", "scale=1120:616:flags=lanczos:out_color_matrix=bt709,format=yuv420p",
-        "-c:v", "libx264", "-threads", "8", "-preset", "slow", "-crf", "19", "-profile:v", "high",
-        "-level", "3.1", "-g", "24", "-maxrate", "3100k", "-bufsize", "4200k", "-colorspace", "bt709",
-        "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "copy", "-movflags", "+faststart",
+        "-an",
+        "-vf", "scale=720:396:flags=lanczos:out_color_matrix=bt709,format=yuv420p",
+        "-c:v", "libx264", "-threads", "8", "-preset", "slow", "-crf", "22", "-profile:v", "high",
+        "-level", "3.1", "-g", "24", "-maxrate", "880k", "-bufsize", "1200k", "-colorspace", "bt709",
+        "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart",
         str(STUDIES / "ashfall" / "mobile.mp4"),
     ], check=True)
 
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     parser.add_argument("folder", nargs="?", type=Path)
     parser.add_argument("--frames", action="store_true", help="print capture.py frame arguments")
     parser.add_argument("--grip", action="store_true", help="make a silent 8 fps close-up from a --double capture")
-    parser.add_argument("--mobile", action="store_true", help="make the phone film from a complete --double capture")
+    parser.add_argument("--mobile", action="store_true", help="make the phone loading preview from a complete --double capture")
     args = parser.parse_args()
     if args.frames:
         print(*sorted(set(LOOP + [130, 181])))

@@ -130,7 +130,7 @@ function sizeStage(){
   const w=area.clientWidth,h=area.clientHeight
   if(!ready)galleryEntry.fit(index,opening,stillCamera)
   const orbiting=!!(yaw||pitch)
-  const pixels=orbiting&&!(index===0&&galleryEntry.mobileFilm)?Math.max(budget,Math.min(w*h,4200000)):budget
+  const pixels=orbiting&&!(index===0&&galleryEntry.handheld)?Math.max(budget,Math.min(w*h,4200000)):budget
   const scaleFor=q=>Math.min(devicePixelRatio||1,2,Math.sqrt(pixels*q/(w*h)),4096/w,4096/h)
   const fullScale=scaleFor(1)
   fullSize.width=Math.round(w*fullScale)
@@ -153,9 +153,37 @@ function sizeStage(){
 // Input handlers update the model immediately. One scheduled frame consumes
 // the latest pose, including the last change before a pause or release.
 let pendingDraw=false, pendingSize=false, lastExposure=-1
-let filmPlayer=null, filmTimeout, sceneLoaded=false, sceneLoading=false, filmFailed=false
+// The transport can run while the first 3D frame is compiling. The preview
+// is silent and disposable. Audio, camera and controls belong to the scene.
+let loadingFilm, loadingScene=false
+function showLoadingFilm(){
+  const v=loadingFilm=document.createElement('video')
+  v.id='loadingFilm'
+  v.setAttribute('aria-hidden','true')
+  v.playsInline=v.muted=v.defaultMuted=true
+  v.onerror=()=>{if(v===loadingFilm)removeLoadingFilm()}
+  canvas.before(v)
+  v.src='./ashfall/mobile.mp4?v=2'
+  v.play().catch(()=>{if(v===loadingFilm&&playing)removeLoadingFilm()})
+}
+function removeLoadingFilm(){
+  const v=loadingFilm
+  loadingFilm=null
+  if(!v)return
+  v.pause()
+  v.remove()
+  v.removeAttribute('src')
+  v.load()
+}
+function syncPreview(){
+  const v=loadingFilm
+  if(!v)return
+  if(!playing)v.pause()
+  if(v.readyState&&!v.seeking&&Math.abs(v.currentTime-time)>(playing?.2:.01))v.currentTime=time
+  if(playing&&v.paused&&!v.ended)v.play().catch(()=>{if(v===loadingFilm&&playing)removeLoadingFilm()})
+}
 function render(){
-  if(!ready||(!stage&&!filmPlayer))return
+  if(!ready||(!stage&&!loadingScene))return
   pendingDraw=true
   wake()
 }
@@ -170,21 +198,8 @@ function paint(){
 }
 // Match the directed exposure in undertow/ocean.js, including fractional clock error.
 const undertowFrame=()=>Math.floor(time*fps+1e-5)
-function directedFilm(){
-  return filmPlayer&&pass===0&&!yaw&&!pitch&&intensity.valueAsNumber===65
-}
 function drawStage(){
-  if(filmPlayer){
-    const directed=directedFilm()
-    if(directed||!sceneLoaded){
-      studio.classList.add('video-take')
-      if(!directed&&!sceneLoading)loadInspection()
-      lastExposure=-1
-      return
-    }
-    studio.classList.remove('video-take')
-  }
-  if(!sceneLoaded)return
+  if(loadingScene)return
   // No redraw of an unchanged directed Ashfall or Undertow exposure. Keep transport
   // polling at display cadence and invalidate for all inspection controls.
   if((index===0||index===1)&&cinema&&playing){
@@ -198,7 +213,11 @@ function drawStage(){
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
     quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
   })
-  if(!studio.classList.contains('ready'))studio.classList.add('ready')
+  if(!studio.classList.contains('ready')){
+    studio.classList.add('ready')
+    removeLoadingFilm()
+    delete $('#stage').dataset.loadingPass
+  }
 }
 function loop(now){
   raf=0
@@ -212,12 +231,8 @@ function loop(now){
     if(pendingDraw)paint()
     return
   }
-  if(directedFilm()){
-    // The video element owns both pictures and sound. Only refresh the
-    // counter at exposure changes. Never probe or draw WebGL on this path.
-    advanceShot()
-    if(seek.valueAsNumber!==Math.floor(time*fps+1e-8))updateShot()
-    if(pendingDraw)paint()
+  if(loadingScene){
+    if(cinema){advanceShot();updateShot()}
     raf=requestAnimationFrame(loop)
     return
   }
@@ -326,14 +341,20 @@ function previewChanged(){
 }
 document.addEventListener('previewchange',previewChanged)
 retryImage.onclick=()=>galleryEntry.select(index,pass<=2?pass:0,opening,stillCamera,true)
+function clearSceneLoad(){
+  loadingScene=false
+  removeLoadingFilm()
+  delete $('#stage').dataset.loadingPass
+}
 function handleFallback(){
+  clearSceneLoad()
   clearDelay()
   const focused=document.activeElement
   stillCamera=opening||cinema
   leaveOpening()
   hideGesture()
   ready=false
-  if(cinema)endShot(true)
+  if(cinema)endShot()
   $('#sequence').hidden=true
   fallback=true
   stage=null
@@ -348,13 +369,13 @@ function handleFallback(){
   if(focused!==document.body&&!focused.getClientRects().length)focusPreviewControl()
 }
 async function show(i,update=true,launch=false,initialPass=0){
+  clearSceneLoad()
   clearDelay()
   hideGesture()
   leaveOpening()
   stillCamera=false
   const ticket=++token
-  if(cinema)endShot(true)
-  sceneLoaded=sceneLoading=filmFailed=false
+  if(cinema)endShot()
   const previous=index
   index=(i+shots.length)%shots.length
   if(index!==previous){mixController?.abort();mix=null;media=null}
@@ -380,7 +401,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   ready=false
   resetControls()
   profile=''
-  budget=index===0&&galleryEntry.mobileFilm?380000:matchMedia('(pointer:coarse)').matches?1370000:2620000
+  budget=index===0&&galleryEntry.handheld?380000:matchMedia('(pointer:coarse)').matches?1370000:2620000
   resetTiming()
   studio.classList.remove('ready')
   studio.style.setProperty('--focus',shot.focus+'%')
@@ -415,22 +436,39 @@ async function show(i,update=true,launch=false,initialPass=0){
   }
   sizeStage()
   if(fallback)return
-  if(opening&&index===0&&galleryEntry.mobileFilm){
+  // Start WebGL on entry even if video decoding is blocked. Keep the
+  // same clock and any input received during compilation at the handoff.
+  if(opening&&index===0&&galleryEntry.handheld){
+    loadingScene=ready=true
     opening=false
-    ready=true
-    $('#sequence').disabled=false
-    $('#sequence').lastChild.textContent='Play shot'
+    $('#stage').dataset.loadingPass='Loading 3D…'
     startShot(!motion.matches,true)
-    return
+    if(playing)showLoadingFilm()
   }
   // Slow connections can still finish. Offer a restart without replacing
   // the current attempt or letting an old timer affect the next shot.
   retryTimer=setTimeout(()=>{
-    if(ticket===token&&!ready)studio.classList.add('delayed')
+    if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    if(!await loadStage(ticket))return
+    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564295')
+    if(ticket!==token)return
+    if(!stage){
+      const worker=index===3?await warmDriver():null
+      try{
+        if(ticket!==token)return
+        stage=createStage(canvas)
+      }finally{worker?.terminate()}
+      redlineMs=0
+      upgradeDue=false
+    }
+    // Don't leave expensive optional driver jobs queued behind a quick visit.
+    // A direct shot can also combine its two startup passes during playback.
+    const deferUpgrade=index===3&&!inspecting()
+    if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
     clearDelay()
+    loadingScene=false
+    lastExposure=-1
     ready=true
     previewChanged()
     $('#divider').hidden=pass!==3
@@ -439,7 +477,8 @@ async function show(i,update=true,launch=false,initialPass=0){
     $('#sequence').disabled=false
     $('#sequence').lastChild.textContent=soundtrack()||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
     if(opening){opening=false;startShot(!motion.matches,true)}
-    else hintOrbit()
+    else if(!cinema)hintOrbit()
+    if(cinema&&playing){advanceShot();updateShot()}
     render()
     wake()
   }catch(e){
@@ -447,48 +486,6 @@ async function show(i,update=true,launch=false,initialPass=0){
   }
 }
 
-async function loadStage(ticket){
-  const {createStage,warmDriver}=await import('./stage.js?v=4391753383564294')
-  if(ticket!==token)return
-  if(!stage){
-    const worker=index===3?await warmDriver():null
-    try{
-      if(ticket!==token)return
-      stage=createStage(canvas)
-    }finally{worker?.terminate()}
-    redlineMs=0
-    upgradeDue=false
-  }
-  // Don't leave expensive optional driver jobs queued behind a quick visit.
-  // A direct shot can also combine its two startup passes during playback.
-  const deferUpgrade=index===3&&!inspecting()
-  if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
-  sceneLoaded=true
-  return true
-}
-async function loadInspection(){
-  const ticket=token
-  sceneLoading=true
-  $('#stage').dataset.loadingPass='Loading 3D…'
-  try{
-    if(!await loadStage(ticket))return
-    pendingSize=true
-    render()
-  }catch(error){
-    if(ticket!==token)return
-    console.warn('3D inspection unavailable.',error)
-    if(!filmPlayer)return handleFallback()
-    yaw=pitch=0
-    intensity.value=65
-    updateReadouts()
-    selectPass(0)
-  }finally{
-    if(ticket===token){
-      sceneLoading=false
-      delete $('#stage').dataset.loadingPass
-    }
-  }
-}
 function updateNotes(){
   $('#amountName').textContent=amountNames[index]
   $('[for="intensity"]').textContent=index===7?'Flare strength':'Intensity'
@@ -565,6 +562,7 @@ document.addEventListener('fullscreenchange',()=>{
   if(!document.fullscreenElement&&!cinema&&!opening&&studio.classList.contains('immersive'))immersive(false,false)
 })
 function updateShot(){
+  if(loadingFilm)syncPreview()
   const frame=index===1?undertowFrame():Math.floor(time*fps+1e-8)
   if(seek.valueAsNumber!==frame)seek.value=frame
   const text=time.toFixed(2)+' s'
@@ -586,7 +584,6 @@ function stopSource(){
   audioTicket++
   holdFrame=false
   if(sound.hasAttribute('aria-busy'))setSound(audible)
-  if(filmPlayer)filmPlayer.pause()
   if(media)media.pause()
   if(source&&source!==media){
     source.stop()
@@ -596,11 +593,6 @@ function stopSource(){
   origin=clock()-elapsed
 }
 function advanceShot(){
-  if(filmPlayer){
-    elapsed=filmPlayer.currentTime
-    time=Math.min(elapsed,shots[index].frames/fps)
-    return
-  }
   if(holdFrame)return
   if(media&&source===media&&media.error)retrySound()
   if(media&&source===media&&media.paused&&!media.ended){
@@ -771,97 +763,7 @@ async function startSound(hold=false,automatic=false){
     clearTimeout(opening)
   }
 }
-// A short, seekable H.264 encode of the same 361 exposures. When a
-// different camera or pass is requested it stays underneath the canvas
-// as the clock and sole audio source. Returning to Final costs no reload.
-// A stalled decoder may never reject play(). Hand off to the lightweight
-// interactive renderer only if the film is still waiting for data.
-function watchFilm(v){
-  clearTimeout(filmTimeout)
-  filmTimeout=setTimeout(()=>{
-    if(v===filmPlayer&&playing&&v.readyState<3&&!document.hidden)v.onerror()
-  },12000)
-}
-function closeFilm(){
-  clearTimeout(filmTimeout)
-  const v=filmPlayer
-  filmPlayer=null
-  studio.classList.remove('video-take')
-  if(!v)return
-  v.pause()
-  v.remove()
-  v.removeAttribute('src')
-  v.load()
-}
-function openFilm(){
-  const v=filmPlayer=document.createElement('video')
-  v.id='cameraFilm'
-  v.setAttribute('aria-hidden','true')
-  v.playsInline=v.loop=true
-  v.preload='auto'
-  v.muted=muted
-  const started=()=>{
-    if(v!==filmPlayer)return
-    studio.classList.add('ready')
-    clearDelay()
-  }
-  v.onloadeddata=started
-  v.onwaiting=()=>{if(v===filmPlayer&&playing)watchFilm(v)}
-  v.onplaying=()=>{
-    if(v!==filmPlayer)return
-    clearTimeout(filmTimeout)
-    started()
-  }
-  v.onloadedmetadata=()=>{
-    if(v===filmPlayer&&elapsed)v.currentTime=elapsed
-  }
-  v.onpause=()=>{
-    if(v===filmPlayer&&v.paused&&playing&&!v.ended&&!v.error&&!v.seeking){
-      playing=false
-      syncPlay()
-    }
-  }
-  v.onerror=()=>{
-    if(v!==filmPlayer)return
-    filmFailed=true
-    closeFilm()
-    origin=clock()-elapsed
-    if(!sceneLoading&&!sceneLoaded)loadInspection()
-    if(playing&&audible)startSound(false,true)
-    render()
-  }
-  studio.classList.add('video-take')
-  canvas.before(v)
-  v.src='./ashfall/mobile.mp4?v=1'
-  v.load()
-}
-async function runFilm(){
-  const v=filmPlayer,ticket=++audioTicket
-  const current=()=>v===filmPlayer&&ticket===audioTicket&&playing
-  v.muted=!audible
-  if(v.readyState<3)watchFilm(v)
-  try{
-    await v.play()
-  }catch(error){
-    if(!current())return
-    if(!v.muted&&error.name==='NotAllowedError'){
-      v.muted=true
-      setSound(false)
-      try{await v.play();return}catch{}
-    }
-    // Low power mode may require a tap even for silent playback.
-    if(current()&&!v.error){playing=false;syncPlay()}
-  }
-}
 sound.onclick=()=>{
-  if(filmPlayer){
-    muted=audible
-    rememberMute(muted)
-    setSound(!muted)
-    filmPlayer.muted=muted
-    if(!muted){playing=true;runFilm();syncPlay()}
-    return
-  }
   if(playing)advanceShot()
   stopSource()
   muted=audible
@@ -904,20 +806,15 @@ function startShot(play,automatic=false){
   if(soundtrack()){
     muted=isMuted()
     setSound(!muted)
-    if(index===0&&galleryEntry.mobileFilm&&!filmFailed){
-      if(!filmPlayer)openFilm()
-      if(filmPlayer.readyState)filmPlayer.currentTime=0
-      if(play)runFilm()
-    }else if(play&&!muted)startSound(!automatic,automatic)
+    if(play&&!muted)startSound(!automatic,automatic)
   }
   sizeStage()
   syncPlay()
   render()
 }
-function endShot(leaving=false){
+function endShot(){
+  removeLoadingFilm()
   stopSource()
-  closeFilm()
-  delete $('#stage').dataset.loadingPass
   media=null
   cinema=false
   hideGesture()
@@ -931,10 +828,6 @@ function endShot(leaving=false){
   sizeStage()
   syncPlay()
   render()
-  if(!leaving&&!sceneLoaded&&ready){
-    show(index,false,false)
-    return
-  }
   $('#sequence').focus({preventScroll:true})
 }
 $('#sequence').onclick=$('#again').onclick=()=>startShot(true)
@@ -943,11 +836,6 @@ $('#roll').onclick=()=>{
   if(elapsed>=shotDuration())return startShot(true)
   origin=clock()-elapsed
   playing=true
-  if(filmPlayer){
-    runFilm()
-    syncPlay()
-    return
-  }
   if(soundtrack()&&!muted){
     setSound(true)
     startSound(true)
@@ -958,7 +846,6 @@ seek.oninput=()=>{
   playing=false
   elapsed=time=seek.valueAsNumber/fps
   stopSource()
-  if(filmPlayer&&filmPlayer.readyState)filmPlayer.currentTime=elapsed
   tap=null
   syncPlay()
   render()
@@ -1069,23 +956,8 @@ for(const link of $$('a[href="films/"]'))link.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
   try{history.replaceState({...history.state,fromFilms:true},'')}catch{}
 })
-canvas.addEventListener('webglcontextlost',e=>{
-  e.preventDefault()
-  token++
-  if(filmPlayer){
-    sceneLoaded=sceneLoading=false
-    stage=null
-    delete $('#stage').dataset.loadingPass
-    yaw=pitch=0
-    intensity.value=65
-    updateReadouts()
-    selectPass(0)
-    return
-  }
-  handleFallback()
-})
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();token++;handleFallback()})
 canvas.addEventListener('webglcontextrestored',()=>{
-  if(filmPlayer)return
   const retryFocused=document.activeElement.matches('[data-retry]')
   fallback=false
   studio.classList.remove('inactive')
@@ -1110,7 +982,7 @@ function move(e){
   if(inspecting()&&!drag&&index!==0&&index!==1&&index!==3)return
   const rect=$('#stage').getBoundingClientRect()
   if(drag){
-    if(filmPlayer&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&!yaw&&!pitch)return
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&!yaw&&!pitch&&index===0)return
     pendingSize=true
     yaw=drag.yaw+(e.clientX-drag.x)*Math.PI*2/rect.width
     pitch=drag.pitch+(e.clientY-drag.y)*Math.PI/rect.height

@@ -6,11 +6,11 @@ At frame 8 the airflow follows the suit and slides along the laboratory. Watch t
 
 ## Phone playback
 
-The [directed shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) plays the full-density render as an inline 1120 × 616 H.264 film on touch devices. Each of the 361 exposures comes from the double-resolution capture. The original stereo AAC track stays in the file. The media clock drives the frame counter, sound, seeks and loop.
+The [shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) starts loading the WebGL stage on entry. A silent 720 × 396 loading preview covers compilation on handhelds. The same scene clock, audio and controls continue through the switch. The first WebGL frame removes the video element and releases its source. Reduced motion opens on a paused 3D frame without the preview. Replay, Final, orbit and every comparison pass stay in WebGL.
 
-Changing the pass, orbit or intensity loads the 3D scene on demand. The film keeps time behind the interactive canvas. Returning to Final at the original camera and 65% intensity shows the film again. If video decoding fails, the gallery can use the lighter 3D renderer. The touch columns below measure this interactive renderer on the workstation GPU. They do not measure the phone decoder.
+The handheld renderer draws individual grains from the two wind fields. A [GPU visibility query](../studies/ashfall/particles.js) tests whole gusts after their last release. For this test alone, project every surviving grain to the centre with depth testing and colour writes disabled. This includes grains outside the camera and behind the astronaut. Check every seed at maximum intensity. Only a negative result retires the gust from that exposure onwards. Poll without blocking, restore earlier releases when scrubbing back and discard the result if the wind changes. No previous position or image feeds the next exposure.
 
-Use `python tools/ashfall/preview.py $master --mobile` with the complete double-resolution frames and the current film soundtrack. Run `python tools/ashfall/mobile.py $privateOutput --site $site` to check the cold entry, dropped frame count, controls and recovery from a failed video request in Chrome touch emulation.
+Run `python tools/ashfall/mobile.py $privateOutput --site $site` to check automatic handoff, live draws, early scrubbing, reduced motion and a failed preview. The phone and tablet profiles of player.py and cadence.py exercise WebGL in desktop Chrome touch emulation. They cannot measure an iPhone GPU.
 
 ## Continuous fine ash
 
@@ -78,7 +78,7 @@ The [valley field](../tools/ashfall/ash/weather.mjs) follows both eruptions, the
 
 - The first 32 bytes of each raw cache give little-endian uint32 X, Y, Z and time counts followed by float32 corner XYZ and spacing. X varies fastest. Encode velocity as three signed square-root channels about 128, with a fourth linear curl channel. Separate channel deltas over time and gzip them. [Decode](../studies/ashfall/wind-codec.js) once on load. Both compressed files total 2,869,180 bytes. The fallback raw files total 8,185,504 bytes.
 - Each snapshot occupies a brick in a WebGL2 volume. Clamp to cell centres within the brick, trilinearly sample adjacent snapshots and blend in time. Fourteen short emitter and collision tracks support subcell contacts.
-- The ten releases specify 3,374,000 grains across the complete shot before intensity scaling. Draw each release only after its first possible birth. Slow fallout has 85,240 candidate seeds on fine pointers and 7,850 in touch inspection. Touch inspection uses 7.5% of the gust seeds, 36,000 valley grains and 21,600 near-field tracers. It doubles the time step for the last two populations and integrates a wider camera footprint for the coarser gust samples. Each particle follows one path until it deposits or leaves the set. The loop bound of 168 steps covers the gust and fallout paths including pre-roll. The continuous local grains allow 224 steps.
+- The ten releases specify 3,374,000 grains across the complete shot before intensity scaling. Draw each release only after its first possible birth. Slow fallout has 85,240 candidate seeds on fine pointers and 7,850 on handhelds. The handheld renderer uses 7.5% of the gust seeds, 36,000 valley grains and 21,600 near-field tracers. It doubles the time step for the last two populations and integrates a wider camera footprint for the coarser gust samples. Each particle follows one path until it deposits or leaves the set. The loop bound of 168 steps covers the gust and fallout paths including pre-roll. The continuous local grains allow 224 steps.
 - Rasterize grains at up to twice the viewport dimensions, capped at 3584 pixels on the long side for fine pointers and at native buffer resolution up to 1024 pixels for touch inspection. The particle buffers share a depth attachment and compare against the scene depth.
 - The distant weather, ground haze and smoke remain separate. Integrate the atmosphere along the view ray up to opaque depth, with 19 samples on fine pointers and 11 on coarse pointers. Cap the optical buffer at 652 pixels wide and filter against depth during composition. The atmospheric model draws on [Wronski, Volumetric Fog, SIGGRAPH 2014](https://advances.realtimerendering.com/s2014/wronski/bwronski_volumetric_fog_siggraph2014.pdf).
 - These volumes cover the playable set. Distant haze extends the apparent scale. The suit, wall, vents and rock drive the air. Flakes exert no reaction force on the rock or astronaut. Boot and impact bursts are timed impulses. There is no global planetary solve, granular pile simulation or individually simulated wake for every shard. Orbit changes the view. Manual launch retimes the same sequence. Editing the motions or boundaries requires a new bake.
@@ -116,6 +116,7 @@ The lower camera changes the set of visible rays during the landing. Read these 
 Run these captures with the same site root as the gallery. Touch emulation still uses the workstation GPU.
 
 ~~~powershell
+python tools/ashfall/ash/seek.py $seekTouch --site $site --touch
 python tools/ashfall/ash/drift.py $drift --site $site --full
 python tools/ashfall/ash/drift.py $driftTouch --site $site --touch
 python tools/ashfall/ash/visibility.py $optical --site $site

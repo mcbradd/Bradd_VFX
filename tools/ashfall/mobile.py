@@ -1,7 +1,7 @@
-"""Verify the inline film, transport and transition to the interactive passes.
+"""Check automatic preview handoff and live Ashfall controls in touch emulation.
 
-Desktop Chrome with touch emulation. This checks the actual media path and
-decoder counters on the test machine, not performance on Apple hardware.
+Measure actual WebGL submissions using desktop Chrome with the iPhone user
+agent and viewport. Use cadence.py to measure a complete warm playback loop.
 """
 import argparse
 import json
@@ -9,135 +9,130 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+PROBE = """
+window.probe={points:0,tests:0,testing:false,frames:[],first:0,preview:0,contexts:0}
+const get=HTMLCanvasElement.prototype.getContext
+HTMLCanvasElement.prototype.getContext=function(type,...opts){
+  if(this.id==='film'&&type==='webgl2')probe.contexts++
+  return get.call(this,type,...opts)
+}
+const gl=WebGL2RenderingContext.prototype
+const draw=gl.drawArrays,begin=gl.beginQuery,end=gl.endQuery
+gl.drawArrays=function(mode,start,count){
+  if(this.canvas.id==='film'&&mode===this.POINTS&&!probe.testing){
+    if(!probe.first)probe.first=performance.now()
+    probe.points+=count
+  }
+  return draw.call(this,mode,start,count)
+}
+gl.beginQuery=function(mode,obj){
+  if(this.canvas.id==='film'&&mode===this.ANY_SAMPLES_PASSED_CONSERVATIVE){
+    probe.testing=true
+    probe.tests++
+  }
+  return begin.call(this,mode,obj)
+}
+gl.endQuery=function(mode){
+  probe.testing=false
+  return end.call(this,mode)
+}
+document.addEventListener('playing',e=>{
+  if(e.target.id==='loadingFilm')probe.preview=performance.now()
+},true)
+function record(){
+  if(probe.points){
+    probe.frames.push([+document.querySelector('#seek').value,probe.points,probe.tests])
+    probe.points=0
+  }
+  requestAnimationFrame(record)
+}
+requestAnimationFrame(record)
+"""
 
-def measure(page, url, loops):
-    requests, errors = [], []
-    page.on("request", lambda req: requests.append(req.url))
+
+def run(browser, device, site, folder):
+    errors, requests = [], []
+    page = browser.new_page(**device)
+    page.set_default_timeout(45000)
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.add_init_script("""{
-      const get = HTMLCanvasElement.prototype.getContext;
-      window.glStarts = 0;
-      HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
-        if (this.id==='film' && kind.includes('webgl')) glStarts++;
-        return get.call(this,kind,...args);
-      };
-    }""")
-    page.goto(url, wait_until="domcontentloaded")
-    page.wait_for_selector("#studio.cinema.video-take.ready")
-    page.wait_for_function("cameraFilm.currentTime > .12 && !cameraFilm.paused")
-    if page.evaluate("cameraFilm.muted"):
-        page.tap("#sound")
-    page.wait_for_function("!cameraFilm.muted && !cameraFilm.paused && cameraFilm.currentTime>.5")
-    result = page.evaluate("""async loops=>{
-      const v=cameraFilm, start=v.getVideoPlaybackQuality(), t=performance.now();
-      const waits=[], first=v.currentTime;
-      let wraps=0, prev=first, last=t, longest=0, boundary=0;
-      const count=()=>waits.push(v.currentTime);
-      v.addEventListener('waiting',count);
-      return await new Promise(resolve=>{
-        function step(now) {
-          if(prev-v.currentTime>v.duration*.5){
-            wraps++;
-            boundary=Math.max(boundary,now-last);
-          }else longest=Math.max(longest,now-last);
-          prev=v.currentTime;
-          last=now;
-          let dt=now-t;
-          if((wraps<loops||v.currentTime<first)&&dt<loops*16000+6000)
-            return v.requestVideoFrameCallback(step);
-          const end=v.getVideoPlaybackQuality();
-          v.removeEventListener('waiting',count);
-          resolve({seconds:dt/1000,wraps,waits,glStarts,inline:v.playsInline,loop:v.loop,
-            loopBoundaryMs:boundary,
-            decoded:end.totalVideoFrames-start.totalVideoFrames,
-            dropped:end.droppedVideoFrames-start.droppedVideoFrames,
-            width:v.videoWidth,height:v.videoHeight,longestCallbackMs:longest,
-            duration:v.duration,counterError:Math.abs(+seek.value-v.currentTime*24)});
-        }
-        v.requestVideoFrameCallback(step);
-        setTimeout(()=>resolve({timeout:true}),loops*16000+7000);
-      });
-    }""", loops)
-    result["unwanted"] = [u for u in requests if any(js in u for js in (
-        "/stage.js", "/ashfall.js", "/ashfall/air.js", "/ashfall/take.", "/ashfall/ashfall.mp4"))]
-    result["errors"] = errors
-    print(json.dumps(result, indent=2), flush=True)
-    assert not result.get("timeout") and result["wraps"] >= loops
-    assert result["duration"] > 15 and result["loop"] and result["inline"]
-    assert result["width"] == 1120 and result["height"] == 616
-    assert result["decoded"] >= 350*loops and result["dropped"] <= 4*loops
-    assert not (errors or result["glStarts"] or result["unwanted"])
-    assert result["counterError"] < 3
-    assert all(t < .05 or t > 15 for t in result["waits"]), result["waits"]
-    return result
+    page.on("request", lambda req: requests.append(req.url))
+    page.add_init_script(PROBE)
+    url = site.rstrip("/") + "/studies/?shot=ashfall"
 
-
-def controls(page, url, folder):
-    page.set_default_timeout(30000)
-    page.tap("#roll")
-    page.wait_for_function("cameraFilm.paused")
     def adjust(selector, value):
         page.eval_on_selector(selector, """(el,v)=>{
           el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))
         }""", value)
+
+    def ready():
+        page.wait_for_selector("#studio.ashfall.ready.cinema")
+        page.wait_for_function("probe.frames.length>0 && !document.querySelector('#loadingFilm')")
+        assert page.evaluate("""probe.contexts>0 && probe.frames[0][1]>0 &&
+          getComputedStyle(document.querySelector('#film')).opacity==='1' &&
+          !document.querySelector('#stage video')""")
+
+    # No gesture, playback request or timer should be necessary for the handoff.
+    page.goto(url, wait_until="domcontentloaded")
+    ready()
+    page.wait_for_function("probe.frames.length>=361")
+    cold = page.evaluate("probe")
+    cold_requests = sum("/ashfall/mobile.mp4" in u for u in requests)
+    assert len(set(row[0] for row in cold["frames"])) >= 330
+    assert all(0 < row[1] < 330000 for row in cold["frames"])
+    late = [row[1] for row in cold["frames"] if row[0] >= 330]
+    assert cold["tests"] and late and min(late) < 270000, late
+    assert any("/ashfall/particles.js" in u for u in requests)
+    print("Time to first WebGL points (ms)", cold["first"], "preview", cold["preview"],
+          "live frames", len(cold["frames"]), "late points", min(late), max(late), flush=True)
+    if page.locator("#sound").get_attribute("aria-pressed") != "true":
+        page.tap("#sound")
+    page.wait_for_function("document.querySelector('#sound').ariaPressed==='true'")
+    page.tap("#roll")
     adjust("#seek", 81)
-    page.wait_for_function("!cameraFilm.seeking && Math.abs(cameraFilm.currentTime-81/24)<.01")
-    page.wait_for_timeout(180)
-    assert page.evaluate("glStarts===0 && cameraFilm.paused")
-    page.screenshot(path=folder/"directed.jpg", scale="css")
+    page.wait_for_function("probe.frames.at(-1)[0]===81")
+    page.screenshot(path=folder/"portrait.jpg", scale="css")
     page.set_viewport_size({"width": 844, "height": 390})
     page.wait_for_timeout(280)
     page.screenshot(path=folder/"landscape.jpg", scale="css")
+    count = page.evaluate("probe.frames.length")
     page.tap('[data-pass="2"]')
-    page.wait_for_selector("#studio.cinema.ready:not(.video-take) #stage:not([data-loading-pass])")
-    assert page.evaluate("glStarts>0 && cameraFilm.paused && +seek.value===81")
-    page.wait_for_timeout(200)
+    page.wait_for_function(f"probe.frames.length>{count}")
     page.screenshot(path=folder/"effects.jpg", scale="css")
     page.tap('[data-pass="0"]')
-    page.wait_for_selector("#studio.video-take")
-    adjust("#intensity", 40)
-    page.wait_for_selector("#studio:not(.video-take)")
+    adjust("#intensity", 20)
+    page.wait_for_function("probe.frames.at(-1)[1]<110000")
     adjust("#intensity", 65)
-    page.wait_for_selector("#studio.video-take")
-    page.tap("#roll")
-    page.wait_for_function("cameraFilm.currentTime>3.6 && !cameraFilm.paused")
+    page.wait_for_function("probe.frames.at(-1)[1]>110000")
     page.tap("#again")
-    page.wait_for_function("cameraFilm.currentTime<1 && !cameraFilm.paused")
+    page.wait_for_function("probe.frames.at(-1)[0]<24")
     page.tap("#sound")
-    assert page.evaluate("cameraFilm.muted")
-    page.reload(wait_until="domcontentloaded")
-    page.wait_for_function("window.cameraFilm && cameraFilm.currentTime>.2 && cameraFilm.muted")
+    assert page.locator("#sound").get_attribute("aria-pressed") == "false"
+    assert sum("/ashfall/mobile.mp4" in u for u in requests) == cold_requests
     page.tap("#exit")
     page.wait_for_selector("#studio.ready:not(.cinema) #sequence:enabled", state="attached")
-    page.wait_for_function("glStarts>0 && !document.querySelector('#cameraFilm')")
+
+    # Force a missing preview. Pause and seek while the scene is still loading.
     page.route("**/ashfall/mobile.mp4*", lambda route: route.abort())
     page.goto(url, wait_until="domcontentloaded")
-    page.wait_for_selector("#studio.cinema.ready:not(.video-take)")
-    page.wait_for_function("glStarts>0 && +seek.value>3")
+    page.wait_for_selector("#stage[data-loading-pass]")
+    adjust("#seek", 125)
+    ready()
+    assert page.evaluate("""+seek.value===125 && probe.frames[0][0]===125 &&
+        document.querySelector('#sound').ariaPressed==='false' &&
+        document.querySelector('#roll').ariaLabel==='Play shot'""")
+    page.tap("#roll")
+    page.wait_for_function("probe.frames.at(-1)[0]>129")
     page.unroute("**/ashfall/mobile.mp4*")
     page.emulate_media(reduced_motion="reduce")
+    requests.clear()
     page.goto(url, wait_until="domcontentloaded")
-    page.wait_for_selector("#studio.ready.video-take")
-    assert page.evaluate("cameraFilm.paused && !glStarts")
-    page.tap("#roll")
-    page.wait_for_function("cameraFilm.currentTime>.2")
-    print("Play, seek, rotate, inspection, replay, mute state, exit and media fallback passed.")
-
-
-def run(folder, site, profile, loops, check_controls=False):
-    folder.mkdir(exist_ok=True, parents=True)
-    with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome")
-        device = "iPhone 13" if profile == "phone" else "iPad (gen 7)"
-        page = browser.new_page(**p.devices[device])
-        url = site.rstrip("/") + "/studies/?shot=ashfall"
-        result = measure(page, url, loops)
-        result.update(site=site, emulation=device, chrome=browser.version)
-        if check_controls:
-            controls(page, url, folder)
-            assert not result["errors"], result["errors"]
-        (folder/"cadence.json").write_text(json.dumps(result, indent=2))
-        browser.close()
+    ready()
+    assert not any("/ashfall/mobile.mp4" in u for u in requests)
+    assert page.evaluate("probe.frames[0][0]===0 && !probe.preview")
+    assert not errors, errors
+    (folder / "handoff.json").write_text(json.dumps(cold, indent=2))
+    page.close()
+    print("Live handoff, passes, intensity, replay, early seek, preview failure and reduced motion passed.")
 
 
 if __name__ == "__main__":
@@ -145,4 +140,8 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--site", default="http://127.0.0.1:8265/Bradd_VFX/")
     args = parser.parse_args()
-    run(args.folder, args.site, "phone", 1, check_controls=True)
+    args.folder.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as pw:
+        chrome = pw.chromium.launch(channel="chrome")
+        run(chrome, pw.devices["iPhone 13"], args.site, args.folder)
+        chrome.close()

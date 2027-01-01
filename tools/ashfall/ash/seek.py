@@ -26,17 +26,18 @@ SETUP = """async version => {
   const stage = createStage(canvas)
   const gl = canvas.getContext('webgl2')
   if (!await stage.select(0)) throw Error('Ashfall selection failed')
-  window.expose = ({frame, mode=0, yaw=0, pitch=0, width=1280, launch=false, amount=.65}) => {
+  window.expose = ({frame, mode=0, yaw=0, pitch=0, width=1280, launch=false, amount=.65, wind=.5, energy=.65, read=true}) => {
     if (canvas.width !== width) canvas.width = width
     const time = frame/24
-    const controls = {shot:time, yaw, pitch, amount, steering:.5, split:.5}
+    const controls = {shot:time, yaw, pitch, amount, steering:wind, split:.5}
     if (launch) {
       controls.shot = -1
       controls.tap = {time:time-70/24, x:.5, y:.5}
     }
-    stage.draw(time, 0, 0, mode, .65, controls)
+    stage.draw(time, 0, 0, mode, energy, controls)
     const error = gl.getError()
     if (error || gl.isContextLost()) throw Error('WebGL ' + error)
+    if (!read) return
     return canvas.toDataURL('image/png').split(',')[1]
   }
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
@@ -66,8 +67,8 @@ def control_air(route, control):
     route.fulfill(response=response, body=source)
 
 
-def page_for(browser, site, errors, control=None, *, hatch_control=None, fittings_control=None):
-    page = browser.new_page(viewport={"width": 1440, "height": 920}, reduced_motion="reduce")
+def page_for(browser, site, errors, control=None, *, hatch_control=None, fittings_control=None, touch=False):
+    page = browser.new_page(viewport={"width": 1440, "height": 920}, reduced_motion="reduce", has_touch=touch)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if not r.ok else None)
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -109,9 +110,9 @@ def compare(a, b):
     }, delta
 
 
-def run(browser, site, folder):
+def run(browser, site, folder, touch=False):
     errors = []
-    page, renderer = page_for(browser, site, errors)
+    page, renderer = page_for(browser, site, errors, touch=touch)
     report = {"renderer": renderer, "repeat": {}, "ash": {}, "errors": errors}
     print(renderer, flush=True)
     forward = {f: capture(page, folder / f"{f:03d}.png", f) for f in FRAMES}
@@ -126,6 +127,20 @@ def run(browser, site, folder):
 
     for f in JUMPS:
         repeat(f"jump-{f:03d}", forward[f], f)
+    if touch:
+        # Exercise whole-gust visibility queries over consecutive exposures. Rewind,
+        # change wind and vary the prefix of seeds selected by intensity.
+        for frame in (81, 126, 287, 352):
+            page.evaluate("""f => {
+              for (let i=f-19; i<f; ++i) expose({frame:i,read:false})
+            }""", frame)
+            repeat(f"stream-{frame}", forward[frame], frame)
+            page.evaluate("""f => {
+              expose({frame:f-3,wind:.2,read:false})
+              expose({frame:f-2,energy:.13,read:false})
+              expose({frame:f-1,energy:1,read:false})
+            }""", frame)
+            repeat(f"edited-{frame}", forward[frame], frame)
     orbit = capture(page, folder / "orbit.png", 181, yaw=1.38, pitch=0.28)
     if compare(orbit, forward[181])[0]["fraction"] < 0.05:
         errors.append("Orbit did not move the view")
@@ -143,7 +158,7 @@ def run(browser, site, folder):
     repeat("launch-return", forward[181], 181)
     repeat("launch-repeat", launch, 104, launch=True)
 
-    control, other = page_for(browser, site, errors, control="clear")
+    control, other = page_for(browser, site, errors, control="clear", touch=touch)
     if renderer != other:
         errors.append("Control uses another WebGL renderer")
     for f in FRAMES:
@@ -158,7 +173,7 @@ def run(browser, site, folder):
         )
     # A separate atmosphere-only page verifies that the moving points
     # actually reach the final image, even when the fog is prominent.
-    atmosphere, other = page_for(browser, site, errors, control="volume")
+    atmosphere, other = page_for(browser, site, errors, control="volume", touch=touch)
     if renderer != other:
         errors.append("Atmosphere control uses another WebGL renderer")
     for f in (8, 181, 213, 331):
@@ -184,11 +199,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="Private output directory")
     parser.add_argument("--site", default="http://127.0.0.1:8273/Bradd_VFX/")
+    parser.add_argument("--touch", action="store_true", help="Check handheld gust retirement and rewind")
     args = parser.parse_args()
     args.folder.mkdir(exist_ok=True, parents=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
-        report = run(browser, args.site, args.folder)
+        report = run(browser, args.site, args.folder, args.touch)
         browser.close()
     (args.folder / "seek.json").write_text(json.dumps(report, indent=2), encoding="utf8")
     if report["errors"]:

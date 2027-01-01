@@ -22,6 +22,7 @@ export const transport=`
 uniform vec4 inlet;
 uniform vec2 jet;
 uniform float inletSpeed;
+uniform float checkFrame;
 void main(){
  gl_Position=vec4(3.,3.,3.,1.);
  gl_PointSize=1.;
@@ -34,7 +35,8 @@ void main(){
  float wave=jet.y*2.46+lane*1.92;
  float phase=(a.z+b.z-1.)*.71+.19*sin(wave)+.10*(c.z*2.-1.);
  float birth=inlet.x+phase*inlet.w;
- float age=frame-birth;
+ bool checkAlive=checkFrame>0.;
+ float age=(checkAlive?checkFrame:frame)-birth;
  if(age<0.)return;
  float mass=rnd();
  float spin=jet.y*3.73+phase*4.87;
@@ -54,6 +56,9 @@ void main(){
    float t=float(i)*stepFrames;
    if(t>=age)break;
    float h=min(stepFrames,age-t),dt=h/24.;
+   // A partial step may hit the ground before its complete step does.
+   // Only completed integration steps can prove permanent deposition.
+   if(checkAlive&&h<stepFrames)break;
    float f=birth+t+.5*h;
    float local=localWeight(p);
    vec4 flow=local>=1.?localFlow(p,f):valleyFlow(p,f);
@@ -104,6 +109,8 @@ void main(){
      }
    }
  }
+ // Test survival before camera culling. Never retire an offscreen gust.
+ if(checkAlive){gl_Position=vec4(0.,0.,0.,1.);return;}
  if(insideLab(p))return;
  float axis=spin+age*(.12+.18*c.x);
  float flake=(compact?3.61:1.)*(.00130+.00077*mass*mass);

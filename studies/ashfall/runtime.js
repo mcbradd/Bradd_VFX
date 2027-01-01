@@ -83,6 +83,7 @@ int view(){return pass==3?(gl_FragCoord.x<split*resolution.x?1:0):pass;}
 `
 export function runtime(gl,field,inspector=false){
  const prefix=inspector?common.replace('#version 300 es','#version 300 es\n#define SUIT_INSPECTOR'):common
+ const parallel=gl.getExtension('KHR_parallel_shader_compile')
  const locations=new Map()
  // Queue locations until all shader links have been submitted. Asking
  // the driver for a uniform too early can serialize unrelated programs.
@@ -98,7 +99,17 @@ export function runtime(gl,field,inspector=false){
    gl.deleteProgram(p)
  }
  function afterLinks(resolve){pending.push(resolve)}
- function finishLinks(){
+ async function finishLinks(){
+   // LINK_STATUS blocks the main thread on several mobile drivers. Poll
+   // completion without blocking playback or input while the GPU links.
+   if(parallel){
+     gl.flush()
+     for(const p of programs){
+       while(!gl.isContextLost()&&!gl.getProgramParameter(p,parallel.COMPLETION_STATUS_KHR)){
+         await new Promise(requestAnimationFrame)
+       }
+     }
+   }
    for(const p of programs)verify(p)
    for(const resolve of pending)resolve()
    pending.length=0

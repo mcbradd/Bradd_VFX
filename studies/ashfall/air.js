@@ -1,5 +1,6 @@
+import {releaseVisibility} from './particles.js?v=1'
 import {drift} from './drift.js?v=2'
-import {transport,inlets} from './squalls.js?v=3'
+import {transport,inlets} from './squalls.js?v=4'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
 import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
@@ -352,12 +353,13 @@ void main(){
 const grainPixel=`
 uniform highp sampler2D sceneDepth;
 uniform float rasterScale;
-uniform float maxDiameter;
+uniform float checkFrame;
 in vec3 pigment;
 in vec4 shape;
 in vec3 facet;
 out vec4 pixel;
 void main(){
+ if(checkFrame>0.){pixel=vec4(1.);return;}
  ivec2 tap=ivec2(gl_FragCoord.xy/rasterScale);
  float d=texelFetch(sceneDepth,tap,0).r;
  if(gl_FragCoord.z>=d)discard;
@@ -718,16 +720,14 @@ function leaders(api){
  }
 }
 
-export async function prepareAir(api,field){
+export async function prepareAir(api,field,coarse){
  const {gl,program,bind,afterLinks}=api
- const coarse=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent)||
-   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const spent=coarse?releaseVisibility(gl,inlets.length):null
  const lightning=leaders(api)
  const ordinary=coarse?6500:69400
  const total=ordinary+(coarse?1350:15840)
  const fleck=program(grains.replaceAll('ORDINARY',String(ordinary)),grainPixel)
- // Keep the same wind and collisions for interactive handheld views,
- // with fewer, coarser samples. The directed mobile film uses the master.
+ // Keep the same wind and collisions with fewer samples on handhelds.
  const carrier=grainBase+'\nconst bool compact='+coarse+';\n'
  const breeze=program(carrier+drift,grainPixel)
  const stream=program(carrier+transport,grainPixel)
@@ -742,7 +742,7 @@ export async function prepareAir(api,field){
  const powder=texture2D(gl,gl.LINEAR),chips=texture2D(gl,gl.LINEAR)
  const color=texture2D(gl,gl.LINEAR),depth=texture2D(gl,gl.NEAREST),mist=texture2D(gl,gl.LINEAR)
  gl.bindTexture(gl.TEXTURE_2D,null)
- const uniforms=p=>Object.fromEntries(['bomb','sources','valleyCount','maxDiameter','rasterScale','inlet','inletSpeed','jet','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
+ const uniforms=p=>Object.fromEntries(['checkFrame','bomb','sources','valleyCount','maxDiameter','rasterScale','inlet','inletSpeed','jet','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
  let particles,streamParticles,current,volume,sources,w,h,sw,sh,rw,rh
  afterLinks(()=>{particles=uniforms(fleck);current=uniforms(breeze);streamParticles=uniforms(stream);volume=uniforms(fog)})
  function attachment(map,slot,width,height){
@@ -828,7 +828,9 @@ export async function prepareAir(api,field){
      gl.uniform4f(streamParticles.inlet,release,height,z,span)
      gl.uniform2f(streamParticles.jet,radius,id+1)
      gl.uniform1f(streamParticles.inletSpeed,speed)
-     gl.drawArrays(gl.POINTS,0,Math.round(count*(coarse?.075:1)*(.16+1.3*s.energy)))
+     const density=coarse?.075:1
+     if(spent?.(id,s,release+span,Math.ceil(count*density*1.46),streamParticles.checkFrame))continue
+     gl.drawArrays(gl.POINTS,0,Math.round(count*density*(.16+1.3*s.energy)))
    }
    // Continuous background and near-field tracers share the gust depth.
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fines,0)
@@ -878,5 +880,5 @@ export async function prepareAir(api,field){
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)
  }
- return {begin,draw,flakes,color,depth,mist,powder,fines,chips,coarse}
+ return {begin,draw,flakes,color,depth,mist,powder,fines,chips}
 }

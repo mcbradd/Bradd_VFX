@@ -1,8 +1,8 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=64571'
+import {prepareAir} from './ashfall/air.js?v=64572'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64567'
-import {runtime} from './ashfall/runtime.js?v=64520'
+import {runtime} from './ashfall/runtime.js?v=64521'
 import {createPerformer} from './ashfall/performer.js?v=64567'
 import {createValley} from './ashfall/valley.js?v=64557'
 import {createHatch} from './ashfall/hatch.js?v=64566'
@@ -14,14 +14,17 @@ export async function createAshfall(gl,field){
  // The loader observes context loss locally. Check the field once at the join.
  const tracking=fetch(new URL('./ashfall/pose.json?v=1',import.meta.url)).then(r=>r.json())
  const meshes=beginMeshes(gl,field)
+ const coarse=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent)||
+   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ // Submit the final composite early, in parallel with the set and suit.
+ const resolve=createResolve(api,field,coarse)
  const [valley,vent,performer,hatch,meteor,air]=await Promise.all([
-   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api,meshes),createMeteor(api),prepareAir(api,field)
+   createValley(api,field),createVent(api),createPerformer(api,tracking),createHatch(api,meshes),createMeteor(api),prepareAir(api,field,coarse)
  ]).finally(meshes.stop)
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
  const melt=createMelt(api,field)
- const resolve=createResolve(api,field,air.coarse)
- api.finishLinks()
+ await api.finishLinks()
  return function render(t,x,y,pass,energy,controls){
    const {shot=-1,pitch=0,yaw=0,amount=.65,steering=.5,split=.5,tap}=controls
    // A free-view launch retimes the entire take. The cone can be outside
