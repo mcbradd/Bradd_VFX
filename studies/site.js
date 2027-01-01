@@ -378,6 +378,7 @@ function selectPass(n){
 }
 function leaveOpening(){
   if(!opening)return
+  cancelPacket()
   opening=false
   studio.classList.remove('cinema','immersive')
   $('#exit').hidden=$('#player').hidden=true
@@ -408,6 +409,7 @@ function previewChanged(){
 document.addEventListener('previewchange',previewChanged)
 retryImage.onclick=()=>galleryEntry.select(index,pass<=2?pass:0,opening,stillCamera,true)
 function clearSceneLoad(){
+  cancelPacket()
   loadingScene=false
   removeLoadingFilm()
   delete $('#stage').dataset.loadingPass
@@ -525,7 +527,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=27010192')
+    const {createStage,warmDriver}=await import('./stage.js?v=27010193')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -539,7 +541,8 @@ async function show(i,update=true,launch=false,initialPass=0){
     // Don't leave expensive optional driver jobs queued behind a quick visit.
     // A direct shot can also combine its two startup passes during playback.
     const deferUpgrade=index===3&&!inspecting()
-    if(!await stage.select(index,{deferUpgrade})||ticket!==token)return
+    const onAssetsReady=()=>{if(ticket===token)preparePacket()}
+    if(!await stage.select(index,{deferUpgrade,onAssetsReady})||ticket!==token)return
     clearDelay()
     loadingScene=false
     lastExposure=-1
@@ -703,16 +706,42 @@ function setSound(on){
   sound.setAttribute('aria-label',on?'Mute sound':'Unmute')
   sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
 }
+// The directed desktop shot holds frame zero while the opening cue
+// starts. Use the shader link time for the verified packet, leaving
+// AudioContext creation, permission and playback at the real handoff.
+let openingPacket
+function cancelPacket(){
+  openingPacket?.controller.abort()
+  openingPacket=null
+}
+function preparePacket(){
+  if(index!==0||!opening||galleryEntry.handheld||muted||mix||media||appleMobile||
+    motion.matches||document.hidden||$('#vfx-gallery')||navigator.connection?.saveData||
+    !globalThis.crypto?.subtle||!globalThis.DecompressionStream||
+    !(window.AudioContext||window.webkitAudioContext))return
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),15000)
+  const packet=openingPacket={controller}
+  packet.bytes=loadWave(names[index],import.meta.url,controller.signal)
+    .catch(()=>{
+      // A failed speculative read leaves the normal play request available.
+      if(openingPacket===packet)openingPacket=null
+      return null
+    }).finally(()=>clearTimeout(timeout))
+}
 let mixController
 async function loadMix(){
   const ctx=audio, name=names[index], wav=soundtrack(), duration=shotDuration()
-  const controller=mixController=new AbortController()
+  const packet=openingPacket
+  openingPacket=null
+  const controller=mixController=packet?.controller??new AbortController()
   const {signal}=controller
   const deadline=setTimeout(()=>controller.abort(),15000)
   try{
     let bytes
     if(globalThis.crypto?.subtle&&globalThis.DecompressionStream){
-      bytes=await loadWave(name,import.meta.url,signal)
+      bytes=packet?await packet.bytes:await loadWave(name,import.meta.url,signal)
+      if(!bytes)throw Error('Opening audio unavailable')
     }else{
       const response=await fetch(wav,{signal})
       if(!response.ok)throw Error('Audio unavailable')
@@ -779,6 +808,7 @@ async function startSound(hold=false,automatic=false){
         if(ticket!==audioTicket)return
         if(!allowed||audio.state!=='running'){
           holdFrame=false
+          cancelPacket()
           return setSound(false)
         }
         // Keep the opening cue on a fast load, but let slow downloads catch up.
@@ -879,12 +909,14 @@ function startShot(play,automatic=false){
     muted=isMuted()
     setSound(!muted)
     if(play&&!muted)startSound(!automatic,automatic)
+    else cancelPacket()
   }
   sizeStage()
   syncPlay()
   render()
 }
 function endShot(){
+  cancelPacket()
   removeLoadingFilm()
   stopSource()
   media=null

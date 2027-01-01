@@ -9,7 +9,7 @@ import {createHatch} from './ashfall/hatch.js?v=27010161'
 import {createVent} from './ashfall/vent.js?v=27010139'
 import {createMeteor} from './ashfall/meteor.js?v=27010161'
 
-export async function createAshfall(gl,field){
+export async function createAshfall(gl,field,options){
  const api=runtime(gl,field)
  // The loader observes context loss locally. Check the field once at the join.
  const tracking=fetch(new URL('./ashfall/pose.json?v=1',import.meta.url)).then(r=>r.json())
@@ -25,6 +25,9 @@ export async function createAshfall(gl,field){
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
  const melt=createMelt(api,field)
+ // Give the opening cue the link interval only once the shot has all
+ // its visual assets. Rendering never waits for the packet.
+ options?.onAssetsReady?.()
  await api.finishLinks()
  return function render(t,x,y,pass,energy,controls){
    const {shot=-1,pitch=0,yaw=0,amount=.65,steering=.5,split=.5,tap}=controls
