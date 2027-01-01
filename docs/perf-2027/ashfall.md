@@ -3,19 +3,19 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 1d1e10c](https://github.com/mcbradd/Bradd_VFX/commit/1d1e10cc2c6b9e2d462d25c85b9615036ca15db6) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 1d1e10c](https://github.com/mcbradd/Bradd_VFX/commit/1d1e10cc2c6b9e2d462d25c85b9615036ca15db6) · [Build e778b40](https://github.com/mcbradd/Bradd_VFX/commit/e778b4025d939fc031c5f37e305a326eb1bac8be) · [Method and limitations](README.md#test-setup)
 
 ### Directed camera
 
-0 of 5 profiles showed the scene in under 500 ms. 1 of 5 submitted at least 24 frames in every measured second.
+0 of 5 profiles showed the scene in under 500 ms. 0 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 4,786 → 7,124 | 23.00 → 23.83 | 23.85 | 23 | 32,675 |
-| Tablet | 4,510 → 7,868 | 23.00 → 24.00 | 23.95 | 23 | 11,619 |
-| Laptop | 4,138 → 5,871 | 23.00 → 23.00 | 23.70 | 18 | 1,222 |
-| Desktop | 3,770 → 5,510 | 23.00 → 24.00 | 24.00 | 24 | 494 |
-| Workstation | 3,910 → 9,737 | 23.17 → 23.17 | 23.80 | 19 | 388 |
+| Mobile | 4,786 → 17,357 | 23.00 → 23.67 | 23.60 | 18 | 12,615 |
+| Tablet | 4,510 → 18,660 | 23.00 → 24.00 | 23.95 | 23 | 4,396 |
+| Laptop | 4,138 → 12,008 | 23.00 → 23.83 | 23.95 | 23 | 898 |
+| Desktop | 3,770 → 6,980 | 23.00 → 24.17 | 24.00 | 23 | 1,495 |
+| Workstation | 3,910 → 15,645 | 23.17 → 23.83 | 24.00 | 23 | 451 |
 
 ### Free camera
 
@@ -145,14 +145,14 @@ If recovery changes or any comparison diverges on a second GPU, disable the thre
 
 ## Gusts and contact
 
-The [art revision](https://github.com/mcbradd/Bradd_VFX/commit/7c0d3f0329971ed14dd8d29d84be1a03fa10f8e7) bends gusts around the suit and breaks them against the hatch. The live results above include this work. The earlier 451-position comparison used the earlier artwork. No equivalence claim spans the art change. The current context-loss, camera-switch and unavailable-worker checks exercise the same three first-use registrations. Recovery verified a second upload and reuse of the renderer after restoration.
+The [art revision](https://github.com/mcbradd/Bradd_VFX/commit/7c0d3f0329971ed14dd8d29d84be1a03fa10f8e7) bends gusts around the suit and breaks them against the hatch. The results on 1d1e10c included this work. That release provides the free-camera data above and the earlier directed comparison below. The earlier 451-position comparison used the earlier artwork. No equivalence claim spans the art change. The context-loss, camera-switch and unavailable-worker checks exercise the same three first-use registrations. Recovery verified a second upload and reuse of the renderer after restoration.
 
 | Camera | Median first draw, ms | Median second submission, ms | First second, frames | Profiles sustaining 24 fps |
 | --- | ---: | ---: | ---: | ---: |
 | Directed | 5,370 → 7,124 | 5,509 → 7,145 | 18–24 | 4 → 1 |
 | Free | 7,178 → 19,863 | 7,183 → 19,898 | 24–25 | 1 → 3 |
 
-Arrows compare the previous published matrix with this retest. The first-second column spans the five new profiles. The directed Mobile browser received the last suit map byte at 1,143 ms and submitted the first visible scene at 7,124 ms. Of the intervening 5,981 ms, 2,265 ms overlapped main-thread tasks longer than 50 ms. This includes the first 50 ms of each task and excludes time outside that interval. The trace does not attribute the remainder to any single component. Measure mesh and texture joins, GL program completion and first use separately before choosing another shader or transfer change. Keep the new contact, air and collision passes in the visual reference.
+Arrows compare the 00f16f9 matrix with the 1d1e10c retest. The first-second column spans the five new profiles. The directed Mobile browser received the last suit map byte at 1,143 ms and submitted the first visible scene at 7,124 ms. Of the intervening 5,981 ms, 2,265 ms overlapped main-thread tasks longer than 50 ms. This includes the first 50 ms of each task and excludes time outside that interval. The trace does not attribute the remainder to any single component. Measure mesh and texture joins, GL program completion and first use separately before choosing another shader or transfer change. Keep the new contact, air and collision passes in the visual reference.
 
 CPU utilization on the shared host reached 100% during the free-camera batch, with other Python and browser processes active. The free Tablet trial fetched the suit maps by 978 ms and took 24,823 ms to show the scene. Only 2,784 ms of the startup interval overlapped long main-thread tasks. The measured time includes the entire delay. Repeat this launch with exclusive use of the CPU and GPU to separate host contention from renderer changes.
 
@@ -160,10 +160,59 @@ In the directed take, 516 ms passed from the first visible frame to the next sub
 
 ### First two submissions
 
-On the directed Laptop launch the audio packet started at 5,834 ms and finished at 6,238 ms. The two visible submissions were at 5,871 and 6,387 ms. On Workstation the packet ran from 9,716 to 10,061 ms, with submissions at 9,737 and 10,204 ms. The player intentionally holds the opening while it waits up to 600 ms for the opening cue after automatic audio resume. On the two handheld profiles the same request started during setup.
+On the directed Laptop launch on 1d1e10c the audio packet started at 5,834 ms and finished at 6,238 ms. The two visible submissions were at 5,871 and 6,387 ms. On Workstation the packet ran from 9,716 to 10,061 ms, with submissions at 9,737 and 10,204 ms. The player intentionally holds the opening while it waits up to 600 ms for the opening cue after automatic audio resume. On the two handheld profiles the same request started during setup.
 
 Two additional local traces each on Laptop and Workstation recorded continuing animation callbacks with no new display draw. Laptop gaps were 164 and 167 ms. Workstation gaps were 125 and 169 ms. The local free Tablet first draw varied from 6,015 to 11,013 ms. Instrumentation, local transfer and machine load differ from production.
 
 Test preparing the same verified packet during setup on direct Ashfall entry. Keep playback, decoding, autoplay permission and the clock in the existing player. Do not start sound before the shot. Skip muted, reduced-motion, data-saving, free-camera, breakdown and handheld entries. A scene change, cancelled opening or failed renderer must release the pending work. Test a delayed, damaged and missing packet, blocked autoplay, cue alignment, retry, context loss and navigation. Use a fresh Chrome process for each side and keep the first, second and 24th submissions, the entire first second and cold start in the comparison. Revert if this delays the first frame, changes visuals or breaks sound.
 
-On the current build the 30 changed site files since 00f16f9 matched the public bytes. All seven fixed Ashfall poses and all seven Borrowing Time views matched the local output exactly. The handheld check reached 361 distinct Ashfall exposures and passed early seek, touch, preview failure, replay and reduced motion.
+On 1d1e10c the 30 changed site files since 00f16f9 matched the public bytes. All seven fixed Ashfall poses and all seven Borrowing Time views matched the local output exactly. The handheld check reached 361 distinct Ashfall exposures and passed early seek, touch, preview failure, replay and reduced motion.
+
+## Preparing the opening cue
+
+A desktop opening can still be waiting for the first sound after the opening frame is ready. Let the pressure suit, wind fields, meshes and other visual resources arrive first. Once Ashfall submits the remaining shader links, it tells the active player to prepare the verified audio bytes. The renderer continues without waiting. Only the player can resume the audio context, decode the final buffer or start the shot. The first cue, mute preference, original soundtrack, retry path, 600 ms hold limit and shot clock stay intact. No shader, camera, mesh, color, resolution or exposure changes.
+
+A stale selection cannot start this work. Closing the shot or losing the renderer cancels a pending packet. The player skips preparation for a free camera, a loading preview on a handheld, reduced motion, muted playback, data saving, the effect gallery and native Apple mobile audio. The cost on an eligible visit is an earlier request for a 1.12 MB file, even when the browser later blocks autoplay. If the visitor leaves before the first frame, some of those bytes can go unused.
+
+### Alternating request tests
+
+Each trial used a fresh Chrome process, the matrix viewport and CPU profile, and compressed local HTTP. The control was the [b8a032a player](https://github.com/mcbradd/Bradd_VFX/commit/b8a032a846908e3016088d517a0635290ff7375c). Tests alternated which version launched first. Time columns show medians. The last column counts launches with at least 24 submissions in both of the first two measured seconds. Those windows begin 250 ms after first draw. All 48 launches on the faster connection began audio at sample zero.
+
+In the first 12 pairs the player requested audio as soon as scene setup started. The gap to the next submission fell from 298 to 118 ms across profiles. But the first draw came later in three of four Laptop pairs. To avoid competing with the visuals, the second experiment started the request after the scene assets arrived. Both batches used 85 ms latency and 102.4 Mbit/s downstream.
+
+| Profile | First draw, ms | Gap to second submission, ms | Second submission, ms | 24th submission, ms | Sustaining 24 for two seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Laptop | 5,784 → 5,492 | 297 → 110 | 6,079 → 5,600 | 6,998 → 6,527 | 0 → 4 |
+| Desktop | 5,444 → 5,204 | 300 → 118 | 5,746 → 5,323 | 6,664 → 6,245 | 0 → 3 |
+| Workstation | 5,536 → 5,756 | 290 → 115 | 5,824 → 5,875 | 6,744 → 6,799 | 0 → 1 |
+| All 12 pairs | 5,591 → 5,449 | 297 → 116 | 5,884 → 5,564 | 6,803 → 6,488 | 0 → 8 |
+
+The gap was shorter in 12 of 12 pairs. First draw improved in 6 and the paired median change was +12 ms. The median within-pair change to the 24th submission was -168 ms. These data support a shorter opening hold. The change in cold start was inconsistent. The Workstation median first draw was slower.
+
+Two further Laptop pairs used 40 ms latency and 10.24 Mbit/s. Median first draw was 15,199 → 15,254 ms. The median gap to the next submission was 641 → 129 ms. The two control launches submitted 14 and 13 frames in the opening second. They joined the audio around 0.34 seconds into the shot. With the revised order those counts rose to 25 and 24. Both began audio from sample zero. The longer transfer still limits the start of the film. Do not extrapolate these samples to physical hardware.
+
+The [opening transport probe](../../tools/performance/ashfall-opening.mjs) holds a substitute stage at the asset boundary and tests the real player and decoder. It covers 13 cases including blocked autoplay, muted or reduced-motion entry, a stalled response, corrupt and missing packets, an interrupted request, free view, navigation, closing the shot and renderer failure. Real-scene checks use the separate [player](../../tools/ashfall/player.py), [handheld](../../tools/ashfall/mobile.py) and [recovery](../../tools/performance/ashfall-recovery.mjs) tests. To roll back the scheduling change remove the asset callback and early request together, restore the previous version links and repack the gallery. Keep the independent gust and contact work.
+
+### Published comparison
+
+[Earlier measurements](https://github.com/mcbradd/Bradd_VFX/blob/b8a032a/docs/perf-2027/ashfall.md) on 1d1e10c and new samples on [e778b40](https://github.com/mcbradd/Bradd_VFX/commit/e778b4025d939fc031c5f37e305a326eb1bac8be) used the same network method, CPU multipliers and display sizes. The last column gives the new packet request and response times relative to navigation. First draw through second submission measures the opening pause. A second submission can still show the same exposure.
+
+| Profile | First draw, ms | Gap to second submission, ms | First 1 s, frames | Lowest 1 s, frames | Packet start–end, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 7,124 → 17,357 | 21 → 37 | 23 → 24 | 23 → 18 | 607–768 |
+| Tablet | 7,868 → 18,660 | 38 → 34 | 24 → 24 | 23 → 23 | 1,058–1,410 |
+| Laptop | 5,871 → 12,008 | 516 → 124 | 18 → 23 | 18 → 23 | 2,621–2,772 |
+| Desktop | 5,510 → 6,980 | 187 → 109 | 24 → 25 | 24 → 23 | 1,929–1,964 |
+| Workstation | 9,737 → 15,645 | 467 → 150 | 19 → 23 | 19 → 23 | 2,166–2,216 |
+
+All three desktop profiles received the whole packet before first draw. The longest gap of those three openings fell from 516 to 150 ms. The first-second counts improved on Laptop and Workstation. The lowest second on those two profiles rose to 23. Desktop later reached 23 in seconds 8, 10, 12 and 20. Mobile fell to 18 in second 7. No directed run sustained the floor. All five starts were slower than the previous five. CPU utilization reached 100% on the shared host near the transition to Lighthouse. These observations include all startup work and scheduling delays.
+
+The handheld branch keeps its existing preview and sound handoff. Differences on Mobile and Tablet include ordinary run variation. The local controlled launches isolate the request ordering more closely. Real device performance and speaker output remain unverified.
+
+### Full loop and sound checks
+
+**Both standard live Laptop checks timed out.** The player test waited 15 seconds for the directed renderer to become ready. On the first timeout the screenshot still showed the loading plate and Retry 3D. A second launch with the original limit also failed. These failures remain open.
+
+Between those attempts, a diagnostic run allowed 60 seconds for the initial ready selector. It saw readiness at 12,918 ms. The full wrap-to-wrap sample contained all 361 exposure numbers in 15.049 seconds, or 23.988 unique exposures per second. The local run measured 24.000. Both started the 481,333-sample looping buffer at zero and resumed at 181/24 seconds after seeking. This checks Web Audio scheduling and the gallery slider. Speaker output and physical scanout were outside the test. These separate trials do not replace the 20-second performance samples or change the 500 ms requirement.
+
+The live handheld test observed all 361 exposures. It reached the loading preview at 15.33 seconds and the first WebGL points at 19.88 seconds. Touch, early seek, replay, reduced motion and recovery after a failed preview passed. All seven sampled desktop poses matched between the old and new local renderer and again between the local and published build. The context-loss, scene-switch, blocked-worker, homepage and direct Redline tests passed.

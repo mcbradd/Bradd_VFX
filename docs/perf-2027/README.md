@@ -10,7 +10,7 @@ The 23 plans cover 27 routes. Redline, Ashfall, Undertow and Orrery have directe
 
 The table combines samples taken while other changes were being published. Each route ran on five profiles. We checked the Pages build around each batch and repeated the route if its code could have changed. Last Orders finished at 18:27:56 UTC on 9ac9bee. The next deployment at 18:28:41 changed tests only. The effect galleries, controls and navigation changed during measurement. Some results predate those changes. Other applications and browser jobs shared the host, so changing machine load is another source of variation.
 
-The measurements cover 15 cases on [9d61301](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec), 20 cases on [224e220](https://github.com/mcbradd/Bradd_VFX/commit/224e220f19040ccb1f331bf8d63c3a766079c86f), 45 cases on [2d3fc65](https://github.com/mcbradd/Bradd_VFX/commit/2d3fc65bba0ae343e4ac595e01bef32c94ae7193), 15 cases on [1d1e10c](https://github.com/mcbradd/Bradd_VFX/commit/1d1e10cc2c6b9e2d462d25c85b9615036ca15db6), 25 cases on [6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b), 10 cases on [7bd132c](https://github.com/mcbradd/Bradd_VFX/commit/7bd132cc810eea821f97796d01dde42566d3a0f3), 5 cases on [9ac9bee](https://github.com/mcbradd/Bradd_VFX/commit/9ac9bee28dad440b097bfb4b69621c36af3c5c18). The newest samples replace Borrowing Time and both cameras in Ashfall. The other 120 pairs retain their recorded versions.
+The measurements cover 15 cases on [9d61301](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec), 20 cases on [224e220](https://github.com/mcbradd/Bradd_VFX/commit/224e220f19040ccb1f331bf8d63c3a766079c86f), 45 cases on [2d3fc65](https://github.com/mcbradd/Bradd_VFX/commit/2d3fc65bba0ae343e4ac595e01bef32c94ae7193), 5 cases on [e778b40](https://github.com/mcbradd/Bradd_VFX/commit/e778b4025d939fc031c5f37e305a326eb1bac8be), 25 cases on [6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b), 10 cases on [1d1e10c](https://github.com/mcbradd/Bradd_VFX/commit/1d1e10cc2c6b9e2d462d25c85b9615036ca15db6), 10 cases on [7bd132c](https://github.com/mcbradd/Bradd_VFX/commit/7bd132cc810eea821f97796d01dde42566d3a0f3), 5 cases on [9ac9bee](https://github.com/mcbradd/Bradd_VFX/commit/9ac9bee28dad440b097bfb4b69621c36af3c5c18). The newest samples cover directed Ashfall. The other 130 pairs retain their recorded versions.
 
 Each entry pairs a Lighthouse 13.9.1 navigation with a separate cold playback run on the same published revision. The CSV lists both timestamps and the requested entry modules. A simulated Lighthouse paint can be a poster. The table uses visible canvas draws on the host network. It cannot certify physical device performance or display scanout.
 
@@ -19,13 +19,13 @@ Each entry pairs a Lighthouse 13.9.1 navigation with a separate cold playback ru
 | Mobile | 3,295 → 2,225 ms | 0/27 | 24/27 | 21/27 | 0/27 |
 | Tablet | 2,645 → 2,057 ms | 1/27 | 26/27 | 25/27 | 1/27 |
 | Laptop | 2,251 → 1,938 ms | 0/27 | 25/27 | 25/27 | 0/27 |
-| Desktop | 1,831 → 1,561 ms | 1/27 | 27/27 | 26/27 | 1/27 |
-| Workstation | 1,874 → 1,418 ms | 1/27 | 26/27 | 26/27 | 1/27 |
-| **All** | **2,407 → 1,794 ms** | **3/135** | **128/135** | **123/135** | **3/135** |
+| Desktop | 1,831 → 1,561 ms | 1/27 | 27/27 | 25/27 | 1/27 |
+| Workstation | 1,874 → 1,418 ms | 1/27 | 27/27 | 26/27 | 1/27 |
+| **All** | **2,407 → 1,794 ms** | **3/135** | **129/135** | **122/135** | **3/135** |
 
-Median time to the first scene draw fell 25.5%. First draw improved in 93 cases. On equal six-second windows, the number averaging at least 24 fps went from 117 to 129. The count reaching 24 in every one of those seconds went from 111 to 126. The highest 20-second average was 56.80 fps. None averaged 60. Some scenes use 24 Hz source timing. Refresh, background load, adaptive resolution and changes to the shots can affect comparisons.
+Median time to the first scene draw fell 25.5%. First draw improved in 93 cases. On equal six-second windows, the number averaging at least 24 fps went from 117 to 129. The count reaching 24 in every one of those seconds went from 111 to 125. The highest 20-second average was 56.80 fps. None averaged 60. Some scenes use 24 Hz source timing. Refresh, background load, adaptive resolution and changes to the shots can affect comparisons.
 
-The median Lighthouse score went from 74 to 77. Median total blocking time went from 954 to 725 ms and decreased in 100 cases. Largest contentful paint went from a median 628 to 592 ms. All 60 cases below 500 ms for this paint used Laptop, Desktop or Workstation.
+The median Lighthouse score went from 74 to 77. Median total blocking time went from 954 to 725 ms and decreased in 99 cases. Largest contentful paint went from a median 628 to 625 ms. All 59 cases below 500 ms for this paint used Laptop, Desktop or Workstation.
 
 The earlier [b6de036 report](https://github.com/mcbradd/Bradd_VFX/blob/b2a426a7087fa7b692ab183404fa4130558c0810/docs/perf-2027/README.md) had a faster median start of 1,406 ms and a higher median Lighthouse score of 83. It met the one-second floor in 118 cases and both targets in two. This update compares each new run with the original baseline and retains misses from the new sample. Timing variation and concurrent changes limit attribution.
 
@@ -35,11 +35,24 @@ The earlier [b6de036 report](https://github.com/mcbradd/Bradd_VFX/blob/b2a426a70
 - The [lab handoff](shared.md#lab-preview-compositing) now fades the preview over the running canvas. 45 of 45 lab cases reached the floor in every second, up from 41. The nine Workstation cases had minima of 43–56 submissions. The preview and the first black frame of a film receive no credit.
 - [Borrowing Time](pilot.md#early-image-decode) now decodes the opening image while the page loads. First draws took 260–675 ms and second submissions took 498–1,058 ms. All five profiles reached the 20-second floor. Playback includes labeled estimates between 16 originals per second. Blinks and the loop seam can look softer. Pause, scores and inspection retain original exposures.
 
-In the [separate network-throttled playback tests](pilot.md#slower-connections), Mobile's second submission arrived at 23.79 seconds on 6f2408b, 8.14 seconds on c8f0422 and 8.08 seconds on 1d1e10c. It averaged 21.25 fps in the latest test with a minimum of 0 submissions in one second.
+In the [separate network-throttled playback tests](pilot.md#slower-connections), Mobile's second submission arrived at 23.79 seconds on 6f2408b, 8.14 seconds on c8f0422 and 8.08 seconds on 1d1e10c. It averaged 21.25 fps in the latest test. Five whole seconds passed with no new frame.
 
 ### Latest live retest
 
-These 15 pairs update [the previous report](https://github.com/mcbradd/Bradd_VFX/blob/00f16f9/docs/perf-2027/README.md). Times are medians of five profiles. The last column counts profiles with at least 24 submissions in every second of the 20-second sample.
+The directed Ashfall trials on [e778b40](https://github.com/mcbradd/Bradd_VFX/commit/e778b4025d939fc031c5f37e305a326eb1bac8be) used a new [audio request order](ashfall.md#preparing-the-opening-cue). The shot still starts at the original cue. These are five separate pairs of live Lighthouse and playback tests. The comparison uses the [previous measurements](https://github.com/mcbradd/Bradd_VFX/blob/b8a032a/docs/perf-2027/README.md).
+
+| Measure across five profiles | Previous → release |
+| --- | ---: |
+| Median first draw, ms | 7,124 → 15,645 |
+| Median second submission, ms | 7,145 → 15,794 |
+| Median Lighthouse blocking, ms | 1,301 → 1,984 |
+| Profiles sustaining at least 24 fps | 1 → 0 |
+
+All five cold starts took longer in this batch. CPU utilization on the shared host reached 100% around the end of playback testing. In [12 alternating local pairs](ashfall.md#alternating-request-tests) the median gap to the second submission fell from 297 to 116 ms. First draw improved in six pairs and took longer in six. The change addresses the opening pause. It does not establish a cold-start improvement.
+
+### Borrowing Time and Ashfall artwork
+
+These 15 pairs on 1d1e10c updated [the previous report](https://github.com/mcbradd/Bradd_VFX/blob/00f16f9/docs/perf-2027/README.md). Times are medians of five profiles. The last column counts profiles with at least 24 submissions in every second of the 20-second sample.
 
 | Scene and camera | First draw, ms | Second submission, ms | Lighthouse blocking, ms | Profiles meeting the 24 fps floor |
 | --- | ---: | ---: | ---: | ---: |
@@ -47,7 +60,7 @@ These 15 pairs update [the previous report](https://github.com/mcbradd/Bradd_VFX
 | [Ashfall directed](ashfall.md#gusts-and-contact) | 5,370 → 7,124 | 5,509 → 7,145 | 1,222 → 1,301 | 4 → 1 |
 | Ashfall free | 7,178 → 19,863 | 7,183 → 19,898 | 2,150 → 2,092 | 1 → 3 |
 
-In 40 alternating local launches, Borrowing Time opened in under 500 ms and sustained 24 fps for two seconds in 14 of 20 trials with the new loader, up from 8. The shorter experiment used a controlled link. Live timings also include changes in network and host load. Both Ashfall camera batches include the [gust and contact changes](https://github.com/mcbradd/Bradd_VFX/commit/7c0d3f0). The earlier frame comparisons used the previous art. CPU load reached 100% on the shared host during the free-camera batch. Those unusually slow results remain in the table. The effect of the art revision alone is unknown.
+In 40 alternating local launches, Borrowing Time opened in under 500 ms and sustained 24 fps for two seconds in 14 of 20 trials with the new loader, up from 8. The shorter experiment used a controlled link. Live timings also include changes in network and host load. Both Ashfall camera batches included the [gust and contact changes](https://github.com/mcbradd/Bradd_VFX/commit/7c0d3f0). The earlier frame comparisons used the previous art. CPU load reached 100% on the shared host during the free-camera batch. Those unusually slow results remain in the table. The effect of the art revision alone is unknown.
 
 ### Previous release comparison
 
@@ -61,13 +74,13 @@ On 310e6df and 9d61301 these 25 paired Lighthouse and playback samples replaced 
 | [Orrery directed](orrery.md#stained-glass-revision) | 1,337 → 1,264 | 410 → 285 | 4 → 5 |
 | Orrery free | 1,366 → 1,566 | 213 → 638 | 5 → 5 |
 
-The concurrent [Orrery redesign](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec) changes the art and lighting. Its comparisons include that change. The directed Ashfall probes finished on 310e6df at 20:10:42 UTC. They all used stage.js version 27010161. The new gallery went live at 20:11:08 UTC. The other four routes used version 27010181.
+The concurrent [Orrery redesign](https://github.com/mcbradd/Bradd_VFX/commit/9d61301a892f50bc344ffcfba61a44eb05d9b5ec) changes the art and lighting. Its comparisons include that change. The directed Ashfall probes finished on 310e6df at 20:10:42 UTC. They all used stage.js version 27010161. The new gallery went live at 20:11:08 UTC. The other four routes in that release used version 27010181.
 
 Every sampled Ashfall plume checkpoint and composite matched the previous renderer, including an uninterrupted take and the return to frame zero. The test also covered touch layouts and a context without parallel shader compilation. All seven sampled Flux views matched. The Ashfall and Flux changes leave the shader math, format selection, exposure timing and scene resolution intact. The [40-launch Flux experiment](flux.md#matched-query-order) isolates the change in query order. Single launches on a shared host cannot isolate small differences.
 
 ### Where the remaining time goes
 
-- [Ashfall](ashfall.md#first-frame-stall) now prepares the atmosphere and hatch programs while other links finish. The first measured second had 18–24 submissions in directed playback. Only Desktop sustained the floor over 20 seconds, down from four profiles. In free play, Tablet, Laptop and Workstation met the floor, up from one profile. All ten launches still took over 500 ms.
+- [Ashfall](ashfall.md#preparing-the-opening-cue) now prepares the opening sound after the visual assets arrive. Its gap between the first two submissions fell from 516 to 124 ms on Laptop, 187 to 109 ms on Desktop and 467 to 150 ms on Workstation. All five directed runs had a second below 24 fps. In free play, Tablet, Laptop and Workstation sustained the floor. All ten launches still took over 500 ms.
 - [Undertow](undertow.md) averaged 23.10 and 23.75 fps in directed Mobile and Laptop playback. The free Mobile run averaged 31.25 but had a 21-frame first second. Log worker readiness, driver work and pose deadlines together on each camera.
 - [Redline](redline.md) on Mobile submitted two frames in the first measured second and averaged 37 fps. The free Tablet run opened at 21. [Last Orders](last-orders.md) on Mobile reached a minimum of 18 in second seven. Compare the same cuts on repeated launches before changing sampling or shading.
 
@@ -90,6 +103,7 @@ The [alternating lab comparison](shared.md#alternating-lab-launches) used 48 fre
 
 ### Validation and limits
 
+- On [e778b40](https://github.com/mcbradd/Bradd_VFX/commit/e778b4025d939fc031c5f37e305a326eb1bac8be), six changed site files matched the published bytes. The new player passed 13 transport cases, context recovery, seven fixed views, mobile handoff and the Redline homepage and direct launch. **Both live Laptop player checks timed out at 15 seconds.** A separate [diagnostic run](ashfall.md#full-loop-and-sound-checks) reached the player and observed all 361 exposures at 23.988 unique fps.
 - Both changed site files on [1d1e10c](https://github.com/mcbradd/Bradd_VFX/commit/1d1e10cc2c6b9e2d462d25c85b9615036ca15db6) matched the published bytes. Seven fixed Borrowing Time views matched the local build. Live checks covered 720 original and fallback comparisons, 480 worker comparisons, blocked and stalled loading, native decoding, touch, reduced motion, Ashfall context restoration, the Redline preview and the direct shot.
 - All 18 changed site files on [310e6df](https://github.com/mcbradd/Bradd_VFX/commit/310e6df1e30b8de47e15c2377261c933038565ea) matched their published bytes. The camera workflow, all eight gallery input paths, the Redline handoff, Ashfall context recovery and the blocked-worker fallback passed. Each of seven matched views in Ashfall and Flux was identical between the local and public build. All 40 site files updated in the concurrent Orrery release also matched production. Its geometry, preview, desktop and emulated touch checks passed. The [revised attribution](ashfall.md#first-frame-stall) corrects which draw incurred the largest serialized wait.
 
