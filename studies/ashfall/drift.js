@@ -44,7 +44,7 @@ void main(){
      float loss=1.-exp(-drag*dt);
      p+=w*dt+(v-w)*(loss/drag);
      v=mix(v,w,loss);
-     if(p.y>=0.||insideLab(p))return;
+     if(p.y>=floorY(p.xz)||insideLab(p))return;
    }
  }else{
    // Neighbouring grains share a streamline origin, with a spread of
@@ -118,7 +118,7 @@ void main(){
      float loss=1.-exp(-drag*dt);
      p+=w*dt+(v-w)*(loss/drag);
      v=mix(v,w,loss);
-     if(p.y>=0.||p.x< -5.6||p.z< -5.)return;
+     if(p.y>=floorY(p.xz)||p.x< -5.6||p.z< -5.)return;
      if(insideLab(p)){
        float dist=dot(p-pane,normal);
        if(dist<-.023)return;
@@ -131,13 +131,17 @@ void main(){
        for(int j=0;j<2;j++){
          vec3 elbow=emission(k,10+j);
          slide(p,v,emission(k,12+j),elbow,.096);
-         slide(p,v,elbow,emission(k,4+j),.092);
+         slide(p,v,elbow,emission(k,4+j),.099);
+         vec3 ankle=emission(k,1+j),knee=emission(k,14+j);
+         slide(p,v,ankle,emission(k,18+j),.108);
+         slide(p,v,ankle,knee,.107);
+         slide(p,v,knee,emission(k,16+j),.129);
        }
      }
      spin+=dt*u.w*5.;
    }
  }
- if(insideLab(p))return;
+ if(insideLab(p)||p.y>=floorY(p.xz)||insideSuit(p,normalWind()))return;
  spin+=frame*(.136+.106*a.z);
  float fleck=.5+.5*sin(spin);
  float light=.15+.14*c.z+.12*fleck+.065*size;
@@ -151,6 +155,9 @@ void main(){
  vec4 x=project(anchored(p)),y=project(anchored(p+v/48.));
  vec2 delta=.5*(y.xy/max(.12,y.w)-x.xy/max(.12,x.w));
  vec2 motion=.5+delta*vec2(1280.,704.)/48.;
+ // Subpixel losses at the wider dolly are strongest on the sparse
+ // handheld population. Keep its count and its projected size cap.
+ if(compact)radius*=1.13;
  chip(p,radius,spin,vec3(a.y,.62+.34*fleck,b.z),vec3(motion,light));
 }
 `

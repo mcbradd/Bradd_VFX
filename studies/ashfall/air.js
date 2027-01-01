@@ -1,7 +1,8 @@
+import {boundaries,contactFields} from './contact.js?v=1'
 import {impulse,picker,stirring} from './scour.js?v=1'
-import {spray,streakPixel} from './cinders.js?v=1'
-import {march,weather,basis} from './front.js?v=1'
-import {drift} from './drift.js?v=2'
+import {spray,streakPixel} from './cinders.js?v=2'
+import {march,weather,basis} from './front.js?v=2'
+import {drift} from './drift.js?v=3'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
 import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
@@ -50,7 +51,7 @@ float localWeight(vec3 p){
 // Every seed has a single release and a continuous path through the
 // carrier. Replay from that origin on seeks. A grain only leaves at a
 // solid or an outflow boundary, never from a lifetime or opacity curve.
-const grainBase=velocity+`
+const grainBase=velocity+basis+boundaries+`
 uniform highp sampler2D sources;
 uniform vec3 bomb;
 uniform float rasterScale;
@@ -79,11 +80,6 @@ void slide(inout vec3 p,inout vec3 v,vec3 a,vec3 b,float radius){
    p+=radius*n-d;
    v-=min(0.,dot(v,n))*n;
  }
-}
-bool insideLab(vec3 p){
- vec2 q=p.xz+vec2(1.28,.94);
- vec2 lab=vec2(dot(q,vec2(.31,.951)),dot(q,vec2(.951,-.31)));
- return abs(lab.x+1.116)<1.793&&abs(lab.y+1.107)<1.181&&p.y> -2.536;
 }
 // Every covered sample is solid. A fixed grain radius projects to a
 // different number of samples as the camera moves. No opacity attribute.
@@ -284,7 +280,7 @@ void main(){
    float dt=h/24.,loss=1.-exp(-drag*dt);
    p+=w*dt+(v-w)*(loss/drag);
    // Remove deposits and particles that have crossed the outflow.
-   if(p.y>=0.||p.x< -10.||p.z< -9.)return;
+   if(p.y>=floorY(p.xz)||p.x< -10.||p.z< -9.)return;
    if(insideLab(p)){
      if(!filament)return;
      // Catch sub-cell crossings of the pressure wall. Remove the
@@ -315,14 +311,17 @@ void main(){
          slide(p,v,emission(k,12+side),elbow,.10);
          slide(p,v,elbow,emission(k,4+side),.088);
          vec3 boot=emission(k,side==0?1:2);
-         slide(p,v,boot,hips,.095);
+         vec3 knee=emission(k,14+side);
+         slide(p,v,boot,emission(k,18+side),.108);
+         slide(p,v,boot,knee,.107);
+         slide(p,v,knee,emission(k,16+side),.129);
        }
      }
    }
    omega=max(omega*.82,u.w);
    spinAngle+=h*u.w;
  }
- if(p.y>=0.||insideLab(p))return;
+ if(p.y>=floorY(p.xz)||insideLab(p)||insideSuit(p,normalWind()))return;
  float radius=(.00112+.00239*pow(big,4.3))*(nearSet?1.:1.32);
  if(filament)radius=.00086+.00161*mass;
  float angle=6.283185*seed.y+age*(.032+seed.z*.17)+spinAngle*.24;
@@ -380,7 +379,7 @@ void main(){
  vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(q*2.-1.,0.,1.);
 }`
-const suspension=velocity+basis+impulse+weather+stirring+`
+const suspension=velocity+basis+boundaries+impulse+weather+stirring+`
 uniform highp sampler2D sceneDepth;
 uniform sampler3D field;
 uniform vec2 fogSize;
@@ -515,19 +514,23 @@ function texture2D(gl,filter){
 // Emitter transforms share the baked skin and metre-space collision track.
 // Only these fourteen short tracks and the two vector volumes are persistent.
 function emitters(gl,operator){
- const data=new Float32Array(361*14*4)
+ const data=new Float32Array(361*20*4)
  for(let f=0;f<=360;f++){
    const points=[flightPoint([0,0,0],f),
      operator.point(f,'mixamorig:LeftFoot',.145,-.09,0),operator.point(f,'mixamorig:RightFoot',-.145,-.09,0),panePoint,
      operator.point(f,'Lhand'),operator.point(f,'Rhand'),operator.point(f,'chest',0,-1.44,-.183),
      operator.point(f,'chest',0,-1.385,0),operator.point(f,'hips',0,-1.02,0),
      operator.point(f,'head',0,-1.775,0),operator.point(f,'Lfore'),operator.point(f,'Rfore'),
-     operator.point(f,'Lupper'),operator.point(f,'Rupper')]
+     operator.point(f,'Lupper'),operator.point(f,'Rupper'),
+     ...['LeftLeg','RightLeg','LeftUpLeg','RightUpLeg','LeftFoot','RightFoot'].map((bone,i)=>{
+       const [x,y,z]=[[.135,-.557,.018],[.124,-.916,.005],[.145,-.071,.141]][i>>1]
+       return operator.point(f,'mixamorig:'+bone,i%2?-x:x,y,z)
+     })]
    for(let i=0;i<points.length;i++)data.set(points[i],4*(i*361+f))
    data[4*f+3]=flightRadius(f)
  }
  const map=texture2D(gl,gl.NEAREST)
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,361,14,0,gl.RGBA,gl.FLOAT,data)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,361,20,0,gl.RGBA,gl.FLOAT,data)
  return map
 }
 
@@ -619,6 +622,7 @@ function leaders(api){
 export async function prepareAir(api,field,coarse){
  const {gl,program,bind,afterLinks}=api
 
+ const contacts=contactFields(api,texture2D,fullscreen,basis,coarse)
  const lightning=leaders(api)
  const ordinary=coarse?5100:52000
  const total=ordinary+(coarse?1350:13500)
@@ -627,7 +631,7 @@ export async function prepareAir(api,field,coarse){
  const carrier=grainBase+'\nconst bool compact='+coarse+';\n'
  const breeze=program(carrier+drift,grainPixel)
 
- const sprayProgram=program(carrier+basis+impulse+weather.replace("uniform highp sampler2D sources;","")+stirring+spray,streakPixel)
+ const sprayProgram=program(carrier+impulse+weather.replace("uniform highp sampler2D sources;","")+stirring+spray,streakPixel)
  const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'18':'32'))
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91),
    fetch(new URL('./erosion.vol?v=1',import.meta.url)).then(async r=>{
@@ -650,7 +654,7 @@ export async function prepareAir(api,field,coarse){
  const chips=texture2D(gl,gl.LINEAR)
  const color=texture2D(gl,gl.LINEAR),depth=texture2D(gl,gl.NEAREST),mist=texture2D(gl,gl.LINEAR)
  gl.bindTexture(gl.TEXTURE_2D,null)
- const uniforms=p=>Object.fromEntries(['erosion','pane','currentCell','priorCell','currentEye','priorEye','currentRay','priorRay','age','travel','bomb','sources','valleyCount','maxDiameter','rasterScale','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
+ const uniforms=p=>Object.fromEntries(['transport','section','paths','erosion','pane','currentCell','priorCell','currentEye','priorEye','currentRay','priorRay','age','travel','bomb','sources','valleyCount','maxDiameter','rasterScale','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
  let particles,burning,current,volume,sources,w,h,sw,sh,rw,rh
  afterLinks(()=>{particles=uniforms(fleck);current=uniforms(breeze);burning=uniforms(sprayProgram);volume=uniforms(fog)})
  function attachment(map,slot,width,height){
@@ -662,13 +666,14 @@ export async function prepareAir(api,field,coarse){
  function check(){
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Ash surface unavailable')
  }
- function begin(s,operator){
+ function begin(s,operator,survey){
    if(s.pass===1||s.pass===4||!gl.drawingBufferWidth||!gl.drawingBufferHeight)return
    s.smoke=smoke
    if(!sources){
      sources=emitters(gl,operator)
      gl.bindTexture(gl.TEXTURE_2D,null)
    }
+   contacts(s,survey,sources)
    pick.prepare(s)
    if(w!==gl.drawingBufferWidth||h!==gl.drawingBufferHeight){
      w=gl.drawingBufferWidth;h=gl.drawingBufferHeight
@@ -702,6 +707,13 @@ export async function prepareAir(api,field,coarse){
  function setup(s,shader,u){
    const clast=flightPoint([0,0,0],s.frame)
    bind(shader,s)
+   gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,s.transport)
+   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,s.section)
+   gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,s.paths)
+   gl.uniform1i(u.paths,11)
+   gl.uniform1i(u.transport,9)
+   gl.uniform1i(u.section,10)
+   gl.activeTexture(gl.TEXTURE0)
    gl.uniform3fv(u.bomb,clast)
    gl.uniform1i(u.localAir,5)
    gl.uniform1i(u.valleyAir,6)
@@ -760,6 +772,9 @@ export async function prepareAir(api,field,coarse){
    gl.viewport(0,0,w,h)
    gl.disable(gl.DEPTH_TEST)
    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,null)
    gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)
@@ -791,6 +806,9 @@ export async function prepareAir(api,field,coarse){
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null)
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
    gl.viewport(0,0,w,h)
+   gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,null)
+   gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,null)
    gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)

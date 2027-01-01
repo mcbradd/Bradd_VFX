@@ -1,10 +1,10 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=64573'
+import {prepareAir} from './ashfall/air.js?v=64578'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64572'
-import {stageSpace} from './ashfall/stage-space.js?v=64567'
+import {stageSpace} from './ashfall/stage-space.js?v=64578'
 import {runtime} from './ashfall/runtime.js?v=64521'
 import {createPerformer} from './ashfall/performer.js?v=64567'
-import {createValley} from './ashfall/valley.js?v=64572'
+import {createValley} from './ashfall/valley.js?v=64578'
 import {createHatch} from './ashfall/hatch.js?v=64566'
 import {createVent} from './ashfall/vent.js?v=64535'
 import {createMeteor} from './ashfall/meteor.js?v=64566'
@@ -43,7 +43,7 @@ export async function createAshfall(gl,field){
      s.gustClock=tap.age
    }
    stageSpace(s,poses[frame])
-   air.begin(s,performer)
+   air.begin(s,performer,valley.survey)
    api.begin(s)
    valley(s)
    vent(s)

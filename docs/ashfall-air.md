@@ -16,7 +16,7 @@ Run `python tools/ashfall/mobile.py $privateOutput --site $site` to check automa
 
 ## The breaking front
 
-The [front shader](../studies/ashfall/front.js) measures distance along and across an oblique current from the hot basin. The default speed is 2.04 m/s, with 9.84 seconds between crests. Roll the sampling coordinates under the leading lip and shear them along the crest. A [96³ periodic density tile](../tools/ashfall/ash/erosion.py) combines warped cell walls and four scales of noise. Its 884,736 bytes describe material structure independent of time or view. The local velocity field deflects the current. Wake functions delay its arrival behind the helmet, torso and boots. A second tongue of irregular density follows the tall front close to the ground.
+The [front shader](../studies/ashfall/front.js) measures distance along and across an oblique current from the hot basin. The default speed is 2.04 m/s, with 9.84 seconds between crests. Roll the sampling coordinates under the leading lip and shear them along the crest. A [96³ periodic density tile](../tools/ashfall/ash/erosion.py) combines warped cell walls and four scales of noise. Its 884,736 bytes describe material structure independent of time or view. The [ground contact pass](ashfall-contact.md) routes the low current around the moving feet and shelter. Pressure and wake fields bend the upper front. A second tongue of irregular density follows the tall front close to the ground.
 
 March from the camera to the nearest solid surface. Use at most 32 strata on desktop or 18 on touch. Stop early below 1.5% transmittance. A short light probe draws out ridges on the vent side. The optical buffer carries extinction, warm scatter, a depth guide and cooler scattered light. Four depth-weighted taps reconstruct the result across narrow set details. Bright lava and the airborne clast have separate highlight responses. These are art-directed approximations. The march does not solve multiple scattering or a full pyroclastic flow.
 
@@ -34,11 +34,11 @@ The [optical probe](../tools/ashfall/ash/visibility.py) samples 14 directed expo
 
 | Camera depth | Desktop | Touch profile |
 |---|---:|---:|
-| 0–4 m | 9.02% | 9.02% |
-| 4–8 m | 70.98% | 70.20% |
-| 8–12 m | 68.24% | 67.84% |
-| 12–18 m | 86.67% | 86.27% |
-| Beyond 18 m | 85.49% | 85.10% |
+| 0–4 m | 9.02% | 8.24% |
+| 4–8 m | 69.02% | 69.41% |
+| 8–12 m | 81.57% | 82.75% |
+| 12–18 m | 90.59% | 90.59% |
+| Beyond 18 m | 85.88% | 85.49% |
 
 ## Why bake the wind
 
@@ -60,7 +60,7 @@ The [valley field](../tools/ashfall/ash/weather.mjs) follows both eruptions, the
 ## Runtime and limits
 
 - The first 32 bytes of each raw cache give little-endian uint32 X, Y, Z and time counts followed by float32 corner XYZ and spacing. X varies fastest. Encode velocity as three signed square-root channels about 128, with a fourth linear curl channel. Separate channel deltas over time and gzip them. [Decode](../studies/ashfall/wind-codec.js) once on load. Both compressed files total 2,869,180 bytes. The fallback raw files total 8,185,504 bytes.
-- Each snapshot occupies a brick in a WebGL2 volume. Clamp to cell centres within the brick, trilinearly sample adjacent snapshots and blend in time. Fourteen short emitter and collision tracks support subcell contacts.
+- Each snapshot occupies a brick in a WebGL2 volume. Clamp to cell centres within the brick, trilinearly sample adjacent snapshots and blend in time. Twenty short emitter and collision tracks support subcell contacts.
 - These volumes cover the playable set. Distant haze extends the apparent scale. The suit, wall, vents and rock drive the air. Flakes exert no reaction force on the rock or astronaut. Boot and impact bursts are timed impulses. There is no global planetary solve, granular pile simulation or individually simulated wake for every shard. Orbit changes the view. Manual launch retimes the same sequence. Editing the motions or boundaries requires a new bake.
 
 ## Visible flow
@@ -79,7 +79,7 @@ Run these captures with the same site root as the gallery. Touch emulation still
 python tools/ashfall/ash/erosion.py --check
 python tools/ashfall/ash/seek.py $seekTouch --site $site --touch
 python tools/ashfall/ash/drift.py $drift --site $site --full
-python tools/ashfall/ash/drift.py $driftTouch --site $site --touch
+python tools/ashfall/ash/drift.py $driftTouch --site $site --touch --full
 python tools/ashfall/ash/visibility.py $optical --site $site
 python tools/ashfall/ash/visibility.py $opticalTouch --site $site --touch
 python tools/ashfall/ash/squalls.py $streams --site $site --check

@@ -133,7 +133,11 @@ export function stageSpace(s){
   const bank=smooth(1.28,1.98,Math.abs(yaw))
   s.pitch=Math.max(mix(-.207,-.015,bank),pitch+elevation*(1-k))
   s.yaw+=pan*(1-k)
+  // Follow the second toe down to the boots, then recover the original
+  // framing for the bow. The inspection camera retains its own dolly.
+  const surge=ease(263,303)*(1-ease(307,351))*(1-k)
+  focus[1]+=.57*surge
   s.focus=focus
-  s.distance=distance
+  s.distance=distance+1.22*surge
   return s
 }

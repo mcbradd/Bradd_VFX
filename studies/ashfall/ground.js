@@ -363,6 +363,7 @@ void main(){
 `;
 
 const fragment = `
+uniform highp sampler2D transport,paths;
 uniform sampler3D field;
 ${channels}
 uniform int part;
@@ -1024,7 +1025,8 @@ void main(){
      float lee=-.905*normal.x-.425*normal.z;
      shelter=max(.35*shelter,smoothstep(-.21,.72,lee)*smoothstep(-.21,.72,-stone.y));
    }
-   float along=-.905*q.x-.425*q.y,across=.425*q.x-.905*q.y;
+   vec2 upstream=normalize(vec2(.69+.93*(wind-.5),.78-.59*(wind-.5)));
+   float along=-dot(q,upstream),across=dot(q,vec2(-upstream.y,upstream.x));
    float speed=.54+.43*wind;
    float gust=fieldAt(vec3(along*2.8-frame*.041*speed,across*14.,4.+frame*.006));
    float drift=fieldAt(vec3(along*2.7,across*19.,3.));
@@ -1122,6 +1124,35 @@ void main(){
  float lift=(1.-smoothstep(66.,128.,frame))*smoothstep(3.1,9.8,q.y);
  c+=vec3(.154,.084,.059)*lift*cutWest*(.29+.82*air)*0.84;
  if(frame>=181.)c=runoffLight(c,p,normal,reflect(ray,normal),.38+.76*detail);
+ // The fine tail settles in the lee of the same steps the low current
+ // overtops. Reconstruct cumulative exposure at rest in ground space.
+ if(distance<6.2&&embers<.23&&part!=2&&pass!=1&&pass!=4){
+   vec2 n=normalize(vec2(.69+.93*(wind-.5),.78-.59*(wind-.5)));
+   vec2 side=vec2(-n.y,n.x);
+   float a=dot(q,n),b=dot(q,side);
+   float t=frame/24.,speed=2.04+.59*(wind-.5);
+   vec4 slope=texture(transport,q/14.+.5);
+   float stoss=max(0.,slope.b*2.-1.),lee=max(0.,1.-slope.b*2.);
+   vec4 path=texture(paths,q/9.+.5);
+   float zone=1.-smoothstep(3.78,4.5,distance);
+   vec2 shift=(path.xy-.5)*4.*zone;
+   float run=a+dot(n,shift)+speed*(t-2.52)-.054*b*b+.29*sin(1.61*b+.37*t);
+   float lag=speed*9.84;
+   float fall=.9*smoothstep(.09,2.26,run)+.54*smoothstep(.05,2.41,run-lag);
+   float current=run>lag*.5?run-lag:run;
+   float front=smoothstep(-.67,-.17,current)*(1.-smoothstep(.47,2.87,current));
+   vec2 tracks=vec2(a*4.3,b*24.+2.*rough+.84*slope.a);
+   float layer=fieldAt(vec3(tracks,6.));
+   float caught=layer+.22*detail+.19*grit+.42*lee-.11*stoss;
+   float stain=smoothstep(.56,.95,caught)*fall;
+   float streak=fieldAt(vec3(current*2.87,tracks.y+dot(side,shift)*16.+.23*grit,7.5));
+   float skip=front*smoothstep(.46,.85,streak+.14*grit);
+   float weight=(1.-smoothstep(4.,6.2,distance))*(1.-smoothstep(.01,.22,embers));
+   weight*=smoothstep(.24,.94,-normal.y)*clamp(.07+1.47*energy,0.,1.);
+   vec3 dust=vec3(.54,.505,.483)*(.48+.45*light+.38*detail)*(1.-.72*occlusion);
+   c=mix(c,dust,weight*min(.91,.84*stain+.59*skip));
+   c+=weight*skip*vec3(.15,.146,.132);
+ }
  int mode=view();
  if(mode==1)c=vec3(.36,.325,.3)*(.42+.74*light)*(1.-occlusion*.34);
  if(mode==4){
@@ -1373,9 +1404,15 @@ export function groundData(){
 export async function createGround(api,noise,ready){
  const {gl,program,bind}=api;
  const shader=program(vertex,fragment);
- let uniforms
+ // Rasterise the same displaced triangles vertically. Include the pressure
+ // ridges, loose blocks and footings, skip the ballistic spray.
+ const survey=program(vertex.replace('gl_Position=project(stagePoint);',
+   'gl_Position=vec4(p.xz/7.,p.y*.25,1.);'),'void main(){}')
+ const locations=p=>Object.fromEntries(['part','field','beds','geology','transport','paths'].map(k=>[k,gl.getUniformLocation(p,k)]))
+ let lit,relief
  api.afterLinks(()=>{
-   uniforms=Object.fromEntries(['part','field','beds','geology'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+   lit=locations(shader)
+   relief=locations(survey)
  })
  function mesh({positions,indices,instances,seats}){
    const vao=gl.createVertexArray();
@@ -1423,8 +1460,17 @@ export async function createGround(api,noise,ready){
  for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE)
  gl.bindTexture(gl.TEXTURE_2D,null)
  const meshes=terrain.meshes.map(mesh)
- return s=>{
-   bind(shader,s);
+ function draw(s,top=false){
+   const uniforms=top?relief:lit
+   bind(top?survey:shader,s);
+   if(!top){
+     gl.activeTexture(gl.TEXTURE9)
+     gl.bindTexture(gl.TEXTURE_2D,s.transport||geology)
+     gl.uniform1i(lit.transport,9)
+     gl.activeTexture(gl.TEXTURE11)
+     gl.bindTexture(gl.TEXTURE_2D,s.paths||geology)
+     gl.uniform1i(lit.paths,11)
+   }
    gl.activeTexture(gl.TEXTURE1);
    gl.bindTexture(gl.TEXTURE_2D,beds);
    gl.uniform1i(uniforms.beds,1);
@@ -1434,12 +1480,20 @@ export async function createGround(api,noise,ready){
    gl.activeTexture(gl.TEXTURE2);
    gl.bindTexture(gl.TEXTURE_3D,noise);
    gl.uniform1i(uniforms.field,2);
-   for(let i=0;i<meshes.length;i++){
+   for(let i=0;i<(top?4:meshes.length);i++){
      const {vao,count,instances}=meshes[i];
      gl.uniform1i(uniforms.part,i);
      gl.bindVertexArray(vao);
      gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_INT,0,instances);
    }
    gl.bindVertexArray(null);
- };
+   if(!top){
+     gl.activeTexture(gl.TEXTURE11)
+     gl.bindTexture(gl.TEXTURE_2D,null)
+     gl.activeTexture(gl.TEXTURE9)
+     gl.bindTexture(gl.TEXTURE_2D,null)
+     gl.activeTexture(gl.TEXTURE0)
+   }
+ }
+ return draw
 }
