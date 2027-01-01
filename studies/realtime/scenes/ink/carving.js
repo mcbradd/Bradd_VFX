@@ -47,8 +47,7 @@ function circle(sides) {
 }
 
 export class Carving {
-  constructor({packed=false}={}) {
-    this.packed=packed
+  constructor() {
     this.resetBuffers()
   }
   resetBuffers() {
@@ -65,11 +64,12 @@ export class Carving {
       return i/3
     }
     this.xyz.push(p[0]-480,272-p[1],p[2])
-    if(this.packed)this.rgb.push(color[0],color[1],color[2])
-    else this.rgb.push(color[0]/255,color[1]/255,color[2]/255)
+    this.rgb.push(color[0]/255,color[1]/255,color[2]/255)
     this.rims.push(rim);this.kinds.push(kind)
     return this.kinds.length-1
   }
+  get count() { return this.kinds.length }
+  triangle(a,b,c) { this.indices.push(a,b,c) }
   quad(a,b,c,d) { if(!this.target)this.indices.push(a,b,d,b,c,d) }
   tube(points, color = ink, kind = 0, sides = 8, smooth = 1) {
     if (smooth>1) points = spline(points,smooth)
@@ -89,7 +89,7 @@ export class Carving {
         if(i===0 || i===points.length-1)this.point(p,color,kind)
         continue
       }
-      const begin=this.kinds.length
+      const begin=this.count
       for(let j=0;j<sides;j++) {
         const x=arc[2*j],y=arc[2*j+1]
         this.point([p[0]-across*x,p[1]+rise*x,p[2]+thickness*y],color,kind,Math.abs(y))
@@ -97,7 +97,7 @@ export class Carving {
       if(i) for(let j=0;j<sides;j++) this.quad(previous+j,previous+(j+1)%sides,begin+(j+1)%sides,begin+j)
       if(i===0 || i===points.length-1) {
         const pole=this.point(p,color,kind)
-        for (let j=0;j<sides;j++) this.indices.push(pole,begin+j,begin+(j+1)%sides)
+        for (let j=0;j<sides;j++) this.triangle(pole,begin+j,begin+(j+1)%sides)
       }
       previous=begin
     }
@@ -114,14 +114,34 @@ export class Carving {
   geometry(T) {
     const g = new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.xyz,3))
-    g.setAttribute('color',this.packed?new T.Uint8BufferAttribute(this.rgb,3,true):new T.Float32BufferAttribute(this.rgb,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(this.rgb,3))
     g.setAttribute('rim',new T.Float32BufferAttribute(this.rims,1))
-    g.setAttribute('kind',this.packed?new T.Uint8BufferAttribute(this.kinds,1):new T.Float32BufferAttribute(this.kinds,1))
+    g.setAttribute('kind',new T.Float32BufferAttribute(this.kinds,1))
     g.setIndex(this.indices)
     g.computeVertexNormals()
     return g
   }
 }
+// Indexed, tightly packed float buffers. Keep triangle accumulation order
+// and Float32 rounding identical to computeVertexNormals.
+export function vertexNormals(p,n,idx) {
+  n.fill(0)
+  for(let j=0;j<idx.length;j+=3){
+    const a=3*idx[j],b=3*idx[j+1],c=3*idx[j+2]
+    const ux=p[c]-p[b],uy=p[c+1]-p[b+1],uz=p[c+2]-p[b+2]
+    const vx=p[a]-p[b],vy=p[a+1]-p[b+1],vz=p[a+2]-p[b+2]
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
+    n[a]+=x;n[a+1]+=y;n[a+2]+=z
+    n[b]+=x;n[b+1]+=y;n[b+2]+=z
+    n[c]+=x;n[c+1]+=y;n[c+2]+=z
+  }
+  for(let j=0;j<n.length;j+=3){
+    const x=n[j],y=n[j+1],z=n[j+2]
+    const scale=1/(Math.sqrt(x*x+y*y+z*z)||1)
+    n[j]=x*scale;n[j+1]=y*scale;n[j+2]=z*scale
+  }
+}
+
 export function finish(T) {
   return new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{light:{value:0},pass:{value:0},clock:{value:0}},
     vertexShader:`

@@ -1,5 +1,5 @@
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {Carving, at, clamp, lakeDepth, paper, random} from './carving.js?v=27010101'
+import {Carving, at, clamp, lakeDepth, paper, random} from './carving.js?v=27010201'
 
 export function lake(T) {
   const water=new Reflector(new T.PlaneGeometry(6100,5400),{textureWidth:960,textureHeight:544,multisample:0,

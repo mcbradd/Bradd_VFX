@@ -1,4 +1,4 @@
-import {at,Carving,clamp,ink,lakeDepth,lerp,paper,spline} from './carving.js?v=27010101'
+import {vertexNormals,at,Carving,clamp,ink,lakeDepth,lerp,paper,spline} from './carving.js?v=27010201'
 
 function plume(b,a,m,c,width,color,kind=1,thickness=2) {
   b.tube([[...a,.15,.1],[...m,width,thickness],[...c,.06,.05]],color,kind,8,4)
@@ -258,28 +258,6 @@ export function animals(T,measured,frame,shot) {
   return b.geometry(T)
 }
 
-// Indexed, tightly packed float buffers. Keep triangle accumulation order
-// and Float32 rounding identical to computeVertexNormals.
-function updateNormals(g) {
-  const p=g.attributes.position.array,n=g.attributes.normal.array,idx=g.index.array
-  n.fill(0)
-  for(let j=0;j<idx.length;j+=3){
-    const a=3*idx[j],b=3*idx[j+1],c=3*idx[j+2]
-    const ux=p[c]-p[b],uy=p[c+1]-p[b+1],uz=p[c+2]-p[b+2]
-    const vx=p[a]-p[b],vy=p[a+1]-p[b+1],vz=p[a+2]-p[b+2]
-    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
-    n[a]+=x;n[a+1]+=y;n[a+2]+=z
-    n[b]+=x;n[b+1]+=y;n[b+2]+=z
-    n[c]+=x;n[c+1]+=y;n[c+2]+=z
-  }
-  for(let j=0;j<n.length;j+=3){
-    const x=n[j],y=n[j+1],z=n[j+2]
-    const scale=1/(Math.sqrt(x*x+y*y+z*z)||1)
-    n[j]=x*scale;n[j+1]=y*scale;n[j+2]=z*scale
-  }
-  g.attributes.normal.needsUpdate=true
-}
-
 export function movingCast(T,measured) {
   const cuts=[],writer=new Carving()
   return {
@@ -296,7 +274,8 @@ export function movingCast(T,measured) {
         pose(writer,measured,frame,shot)
         if(writer.cursor!==position.array.length)throw Error('Still Water cast topology changed')
         position.needsUpdate=true
-        updateNormals(g)
+        vertexNormals(position.array,g.attributes.normal.array,g.index.array)
+        g.attributes.normal.needsUpdate=true
         g.boundingSphere=null
         g.boundingBox=null
         cut.frame=frame

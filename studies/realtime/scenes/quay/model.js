@@ -31,8 +31,24 @@ export function atelier(T) {
     resources.add(geometry)
     return m
   }
-  function box(parent, p, size, color, kind, bevel=0) {
-    if (!bevel) return mesh(parent,new T.BoxGeometry(...size),color,kind,p)
+  // Immutable primitive geometry can serve different materials, cuts and
+  // local transforms. Keep it until the whole film is disposed, including
+  // primitives that appear in one batch and remain animated elsewhere.
+  const shapes=new Map(),shared=new WeakSet()
+  function primitive(key,build) {
+    if(!shapes.has(key)){
+      const g=build()
+      shapes.set(key,g)
+      shared.add(g)
+    }
+    return shapes.get(key)
+  }
+  function box(parent,p,size,color,kind,bevel=0) {
+    const key='box/'+size.join('/')+'/'+bevel
+    return mesh(parent,primitive(key,()=>boxGeometry(size,bevel)),color,kind,p)
+  }
+  function boxGeometry(size,bevel) {
+    if (!bevel) return new T.BoxGeometry(...size)
     const [w,h,d]=size
     const b=Math.min(bevel,w*.17,h*.17,d*.17)
     const s=new T.Shape()
@@ -43,16 +59,17 @@ export function atelier(T) {
     s.closePath()
     const g=new T.ExtrudeGeometry(s,{depth:d-2*b,bevelThickness:b,bevelSize:b,bevelSegments:2,steps:1,curveSegments:1})
     g.translate(0,0,-d/2+b)
-    return mesh(parent,g,color,kind,p)
+    return g
   }
   function egg(parent,p,size,color,kind,facets=16,mode='matte') {
-    const g = new T.SphereGeometry(1,facets,Math.max(5,Math.round(facets*.65)))
+    const g=primitive('egg/'+facets,()=>new T.SphereGeometry(1,facets,Math.max(5,Math.round(facets*.65))))
     const m=mesh(parent,g,color,kind,p,mode)
     m.scale.set(...size)
     return m
   }
   function cyl(parent,p,top,bottom,height,color,kind,n=24,mode='matte') {
-    return mesh(parent,new T.CylinderGeometry(top,bottom,height,n),color,kind,p,mode)
+    const key=['cyl',top,bottom,height,n].join('/')
+    return mesh(parent,primitive(key,()=>new T.CylinderGeometry(top,bottom,height,n)),color,kind,p,mode)
   }
   function beam(parent,a,b,r,color,kind,r2=r,n=12) {
     const aa=vec(...a), bb=vec(...b)
@@ -61,7 +78,9 @@ export function atelier(T) {
     return m
   }
   function rope(parent,pts,r,color,kind,steps=12) {
-    return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>vec(...p))),steps,r,6,false),color,kind)
+    const key=['rope',r,steps,...pts].join('/')
+    const g=primitive(key,()=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>vec(...p))),steps,r,6,false))
+    return mesh(parent,g,color,kind)
   }
   function skin(parent,vertices,indices,color,kind,unweld=false) {
     const g=new T.BufferGeometry()
@@ -161,7 +180,7 @@ export function atelier(T) {
         else for(let j=0;j<P.count;j++)idx[index++]=start+j
         start+=P.count
         o.removeFromParent()
-        if(resources.delete(geom))geom.dispose()
+        if(!shared.has(geom)&&resources.delete(geom))geom.dispose()
       }
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.BufferAttribute(pos,3))

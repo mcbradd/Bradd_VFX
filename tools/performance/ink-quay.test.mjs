@@ -55,6 +55,7 @@ async function sample(slug,original){
         })
         const m=obj.material
         meshes.push([obj.userData.kind,obj.matrixWorld.toArray(),g.drawRange,buffers,
+          m.uniforms?.hullSdf?digest(m.uniforms.hullSdf.value.image.data):null,
           m.type,m.color?.getHex(),m.wireframe,m.customProgramCacheKey(),obj.renderOrder])
       })
       frames.push([film.camera.matrixWorld.toArray(),film.camera.projectionMatrix.toArray(),meshes])

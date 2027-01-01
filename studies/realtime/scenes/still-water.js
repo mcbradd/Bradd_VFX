@@ -1,18 +1,46 @@
-import {movingCast} from './ink/animals.js?v=27010101'
-import {finish,lakeDepth,pitch} from './ink/carving.js?v=27010101'
-import {landscape} from './ink/landscape.js?v=27010101'
-import {crests,lake,margin,mist} from './ink/water.js?v=27010101'
+import {movingCast} from './ink/animals.js?v=27010201'
+import {finish,lakeDepth,pitch} from './ink/carving.js?v=27010201'
+import {landscape} from './ink/landscape.js?v=27010201'
+import {crests,lake,margin,mist} from './ink/water.js?v=27010201'
 
-export async function createFilm({THREE:T,renderer,assetURL,signal}) {
+async function measurements(assetURL,signal) {
   const response=await fetch(assetURL('data/still-water/measurements.json'),{signal})
   if(!response.ok) throw Error('Still Water motion data unavailable')
-  const measured=await response.json()
+  return response.json()
+}
+function validBatch(b) {
+  const n=b?.kind?.length
+  return n>0 && n<=65535 && b.kind instanceof Uint8Array &&
+    b.position instanceof Float32Array && b.position.length===3*n &&
+    b.normal instanceof Float32Array && b.normal.length===3*n &&
+    b.rim instanceof Float32Array && b.rim.length===n &&
+    b.color instanceof Uint8Array && b.color.length===3*n &&
+    b.index instanceof Uint16Array && b.index.length>0 && b.index.length%3===0
+}
+export async function createFilm({THREE:T,renderer,assetURL,signal}) {
+  const task=globalThis.inkOpening
+  let measured,batches
+  if(task) {
+    globalThis.inkOpening=null
+    signal?.addEventListener('abort',task.abort,{once:true})
+    try {
+      if(signal?.aborted)task.abort()
+      measured=await task.measured
+      const result=await task.ready
+      if(result?.format===1 && Array.isArray(result.batches) && result.batches.length &&
+          result.batches.every(validBatch))batches=result.batches
+    } finally {
+      signal?.removeEventListener('abort',task.abort)
+    }
+    signal?.throwIfAborted()
+  }
+  measured??=await measurements(assetURL,signal)
   measured.eye=Object.entries(measured.tracks).filter(([n])=>Number(n)<80).map(([n,v])=>[Number(n),...v])
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-480,480,272,-272,.1,11000)
   scene.background=new T.Color(0xf3eddf)
   const basis=new T.Group()
   basis.rotation.x=-pitch;scene.add(basis)
-  const surface=finish(T), land=landscape(T,measured.branches,measured.sedges,measured.roof,surface), fog=mist(T)
+  const surface=finish(T), land=landscape(T,measured.branches,measured.sedges,measured.roof,surface,batches), fog=mist(T)
   const motion=movingCast(T,measured)
   const cast=new T.Mesh(motion.at(0,0),surface), water=lake(T), border=margin(T)
   const waveSets=[]

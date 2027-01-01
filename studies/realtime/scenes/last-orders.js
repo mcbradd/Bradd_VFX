@@ -1,8 +1,8 @@
 import {buildFoam} from './quay/foam.js?v=3'
 import {finish} from './quay/finish.js'
-import {atelier} from './quay/model.js?v=2'
+import {atelier} from './quay/model.js?v=27010201'
 import {buildBoat} from './quay/boat.js'
-import {buildWater,buildWeather} from './quay/weather.js'
+import {buildWater,buildWeather} from './quay/weather.js?v=27010201'
 import {makeCat,poseCats} from './quay/cats.js'
 
 // Surface finishes for the miniature, independent of the shot palette.

@@ -100,6 +100,40 @@ void main() {
   #include <colorspace_fragment>
 }`
 function hash(i){return ((Math.sin(i*353.651+27.11)*39564.197)%1+1)%1}
+function hullTexture(A){
+  const {T}=A
+  const sdfSize=192,data=new Uint8Array(sdfSize*sdfSize)
+  const outline=[]
+  for(const side of [-1,1])for(let j=0;j<64;j++){
+    const z=-2.39+4.64*(side===1?j:63-j)/63
+    outline.push([side*hullProfile(z)[0]*.80,z*.82])
+  }
+  // The three stages sample the same hull. Store segment coefficients
+  // once and evaluate the signed distance in the original precision.
+  const segments=new Float64Array(outline.length*5)
+  for(let k=0;k<outline.length;k++){
+    const a=outline[k],b=outline[(k+1)%outline.length],dx=b[0]-a[0],dz=b[1]-a[1]
+    segments.set([a[0],a[1],dx,dz,dx*dx+dz*dz+1e-10],5*k)
+  }
+  for(let j=0;j<sdfSize;j++){
+    const z=((j+.5)/sdfSize-.5)*4.8
+    const extent=z>=-2.39*.82&&z<=2.25*.82?hullProfile(z/.82)[0]*.80:0
+    for(let i=0;i<sdfSize;i++){
+      const x=((i+.5)/sdfSize-.5)*4.8
+      let dist=9
+      for(let k=0;k<segments.length;k+=5){
+        const rx=x-segments[k],rz=z-segments[k+1],dx=segments[k+2],dz=segments[k+3]
+        const u=Math.min(1,Math.max(0,(rx*dx+rz*dz)/segments[k+4]))
+        dist=Math.min(dist,(rx-u*dx)**2+(rz-u*dz)**2)
+      }
+      const inside=Math.abs(x)<extent
+      data[j*sdfSize+i]=Math.round(Math.min(1,Math.max(0,(Math.sqrt(dist)*(inside?-1:1)+.7)/3))*255)
+    }
+  }
+  const sdf=new T.DataTexture(data,sdfSize,sdfSize,T.RedFormat)
+  sdf.magFilter=T.LinearFilter;sdf.minFilter=T.LinearFilter;sdf.needsUpdate=true;A.resources.add(sdf)
+  return sdf
+}
 export function buildWater(A,root,shot,outlineXZ){
   const {T,mesh,box,material,group,skin,cyl}=A, night=shot===1,close=shot===2
   const size=close?38:4.8
@@ -113,25 +147,7 @@ export function buildWater(A,root,shot,outlineXZ){
     mesh(root,block,night?'#0b4864':'#2da3b1','water-base',[0,-.193,0])
     waterGeometry=new T.ShapeGeometry(outline)
   } else waterGeometry=new T.PlaneGeometry(size,size)
-  const sdfSize=192,data=new Uint8Array(sdfSize*sdfSize)
-  const outline=[]
-  for(const side of [-1,1])for(let j=0;j<64;j++){
-    const z=-2.39+4.64*(side===1?j:63-j)/63
-    outline.push([side*hullProfile(z)[0]*.80,z*.82])
-  }
-  for(let j=0;j<sdfSize;j++)for(let i=0;i<sdfSize;i++){
-    const x=((i+.5)/sdfSize-.5)*4.8,z=((j+.5)/sdfSize-.5)*4.8
-    let dist=9
-    for(let k=0;k<outline.length;k++){
-      const a=outline[k],b=outline[(k+1)%outline.length],dx=b[0]-a[0],dz=b[1]-a[1]
-      const u=Math.min(1,Math.max(0,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz+1e-10)))
-      dist=Math.min(dist,(x-a[0]-u*dx)**2+(z-a[1]-u*dz)**2)
-    }
-    const inside=z>=-2.39*.82&&z<=2.25*.82&&Math.abs(x)<hullProfile(z/.82)[0]*.80
-    data[j*sdfSize+i]=Math.round(Math.min(1,Math.max(0,(Math.sqrt(dist)*(inside?-1:1)+.7)/3))*255)
-  }
-  const sdf=new T.DataTexture(data,sdfSize,sdfSize,T.RedFormat)
-  sdf.magFilter=T.LinearFilter;sdf.minFilter=T.LinearFilter;sdf.needsUpdate=true;A.resources.add(sdf)
+  const sdf=A.hullSdf??=hullTexture(A)
   const m=new T.ShaderMaterial({uniforms:{
     intensity:{value:1},isolated:{value:false},clock:{value:0},shot:{value:shot},turn:{value:0},mirrored:{value:0},
     mirror:{value:new T.Matrix4()},reflection:{value:null},hullSdf:{value:sdf},

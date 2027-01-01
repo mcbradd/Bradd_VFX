@@ -1,4 +1,4 @@
-import {Carving, at, clamp, grey, ink, lakeDepth, lerp, paper, random} from './carving.js?v=27010101'
+import {Carving, vertexNormals, at, clamp, grey, ink, lakeDepth, lerp, paper, random} from './carving.js?v=27010201'
 
 const distant = [[-1300,206],[-700,169],[-200,215],[24,226],[156,238],[247,195],[320,187],[377,167],[407,155],[445,169],[492,174],[552,195],[590,180],[599,182],[638,202],[696,217],[786,207],[880,235],[1100,170],[1900,191]]
 const near = [[-1300,298],[230,343],[455,321],[570,284],[625,248],[671,224],[697,213],[729,192],[751,188],[779,165],[796,155],[820,149],[837,155],[850,152],[890,173],[907,171],[947,184],[1000,178],[1090,144],[1320,218],[1900,179]]
@@ -164,29 +164,91 @@ function vegetation(b,branches,sedges,roof,rng) {
     if((x<45 || x>157) && y>519-Math.sin(x*.035)*5)b.lens(x,y,z,.5+rng()*.8,.6+rng()*.8,1,paper,3,6)
   }
 }
-export function landscape(T,branches,sedges,roof,material) {
-  // End a batch only between whole strokes. Shared vertices on the
-  // continuous mountain and shore strips must keep their original normals.
-  const land=new T.Group(),rng=random(19842)
-  class Landscape extends Carving {
-    flush() {
-      if(!this.indices.length)return
-      land.add(new T.Mesh(this.geometry(T),material))
+// A stroke and both caps belong to one draw. Batches are sized for
+// unsigned short indices. Adjacent quads keep their shared vertices.
+const batchSize=65535
+class Landscape extends Carving {
+  constructor() {
+    super()
+    this.batches=[]
+  }
+  resetBuffers() {
+    this.size=0
+    this.used=0
+    this.position=new Float32Array(3*batchSize)
+    this.color=new Uint8Array(3*batchSize)
+    this.kind=new Uint8Array(batchSize)
+    this.rim=new Float32Array(batchSize)
+    this.index=new Uint16Array(6*batchSize)
+  }
+  get count() { return this.size }
+  point(p,c,k,rim=1) {
+    const i=this.size++
+    if(i>=batchSize)throw Error('Ink stroke exceeds landscape batch')
+    const j=3*i
+    this.position[j]=p[0]-480
+    this.position[j+1]=272-p[1]
+    this.position[j+2]=p[2]
+    this.color[j]=c[0];this.color[j+1]=c[1];this.color[j+2]=c[2]
+    this.kind[i]=k
+    this.rim[i]=rim
+    return i
+  }
+  triangle(a,b,c) {
+    this.index[this.used++]=a
+    this.index[this.used++]=b
+    this.index[this.used++]=c
+  }
+  quad(a,b,c,d) {
+    this.triangle(a,b,d)
+    this.triangle(b,c,d)
+  }
+  flush() {
+    if(!this.used)return
+    if(this.used>this.index.length)throw Error('Ink index overflow')
+    const position=this.position.subarray(0,3*this.size)
+    const index=this.index.subarray(0,this.used)
+    const normal=new Float32Array(position.length)
+    vertexNormals(position,normal,index)
+    this.batches.push({
+      position,index,normal,
+      color:this.color.subarray(0,position.length),
+      kind:this.kind.subarray(0,this.size),
+      rim:this.rim.subarray(0,this.size)
+    })
+  }
+  tube(points,color,kind,sides=8,smooth=1) {
+    const vertices=((points.length-1)*smooth+1)*sides+2
+    if(this.size+vertices>batchSize){
+      this.flush()
       this.resetBuffers()
     }
-    tube(points,color,kind,sides=8,smooth=1) {
-      const vertices=((points.length-1)*smooth+1)*sides+2
-      if(this.kinds.length+vertices>65535)this.flush()
-      super.tube(points,color,kind,sides,smooth)
-    }
+    super.tube(points,color,kind,sides,smooth)
   }
-  // Landscape pigments and material roles are authored as whole bytes.
-  const b=new Landscape({packed:true})
+}
+
+export function carveLandscape(branches,sedges,roof) {
+  const b=new Landscape(),rng=random(19842)
   range(b,rng,distant,353,26,[100,97,91],false)
   range(b,rng,near,352,82,[28,25,23],true)
   vegetation(b,branches,sedges,roof,rng)
   b.lens(695.3,115.8,-128,59.0,58.7,13,[228,40,22],6,80)
   b.flush()
+  return b.batches
+}
+
+export function landscape(T,branches,sedges,roof,material,batches) {
+  const land=new T.Group()
+  for(const b of batches??carveLandscape(branches,sedges,roof)){
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.BufferAttribute(b.position,3))
+    g.setAttribute('color',new T.BufferAttribute(b.color,3,true))
+    g.setAttribute('rim',new T.BufferAttribute(b.rim,1))
+    g.setAttribute('kind',new T.BufferAttribute(b.kind,1))
+    g.setIndex(new T.BufferAttribute(b.index,1))
+    g.setAttribute('normal',new T.BufferAttribute(b.normal,3))
+    land.add(new T.Mesh(g,material))
+  }
   // Use one sort center so coplanar ink keeps the original submission order
   // in the primary camera and the reflected view.
   const bounds=new T.Box3()

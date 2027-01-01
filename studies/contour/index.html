@@ -20,7 +20,7 @@
   <link rel="modulepreload" href="../realtime/scenes/contour.js?v=27010101">
   <link rel="preload" href="../realtime/data/contour/articulated-hand.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/contour/basalt.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=27010140">
+  <link rel="modulepreload" href="../realtime/player.js?v=27010201">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
 <link rel="stylesheet" href="../../scene-ui.css?v=1">
 <script type="module" src="../../scene-ui.js?v=1"></script>
@@ -187,7 +187,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=27010140').catch(() => {
+      import('../realtime/player.js?v=27010201').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true
