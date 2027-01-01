@@ -24,6 +24,8 @@ try{
   }else{
     await page.waitForSelector('#seek[max="31"]:enabled')
     if(trial==='source'||trial==='rest'||trial==='opening'){
+      // Check fallback before the oracle loads its own reference plates.
+      assert.equal(requests.includes('pilot-0.webp'),trial!=='source')
       const count=await page.evaluate(async exhaustive=>{
         const id=s=>document.getElementById(s)
         const data=await (await fetch('pilot.json')).json()
@@ -67,7 +69,6 @@ try{
         return count
       },trial==='source')
       assert.equal(count,trial==='source'?480:120)
-      if(trial!=='source')assert(requests.filter(n=>n==='pilot-0.webp').length>=2)
       assert(!requests.includes('pilot-motion.bin'))
       console.log(trial,count,'exact frame, score and split checks')
     }else if(trial==='moving'){

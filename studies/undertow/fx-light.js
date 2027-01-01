@@ -1,7 +1,7 @@
-import {pressureVertex,pressureFragment,detailVertex,detailFragment} from './fx-optics.js?v=4391753383564294'
+import {pressureVertex,pressureFragment,detailVertex,detailFragment} from './fx-optics.js?v=4391753383564802'
 import * as T from '../realtime/vendor/three.module.js'
-import {waterGLSL} from './water-light.js?v=4391753383564294'
-import {shadows} from './lights.js?v=4391753383564294'
+import {waterGLSL} from './water-light.js?v=4391753383564296'
+import {shadows} from './lights.js?v=4391753383564802'
 
 const context=waterGLSL+shadows+`
 uniform sampler2D uDepth,uOpaque;
@@ -71,12 +71,13 @@ void main(){
       vec3 edgePoint=uLamp+uAxis*z+a*min(1.,.164*z/max(.0001,length(a)));
       activeLight=mix(1.,lampVisibility(edgePoint),smoothstep(.32,.58,z));
     }
-    float body=.67*exp(-2.45*r2)+.33*exp(-12.*r2);
+    float body=.56*exp(-2.05*r2)+.44*exp(-10.*r2);
     float halo=exp(-.226*r2)*(1.-smoothstep(10.,18.,r2));
-    float haze=exp(-z*mix(.47,2.48,fxCloud));
-    float irradiance=haze*((body*.92+halo*.62)*5.6/((z+.49)*(z+.49))+body*.65/((z+.093)*(z+.093)));
+    float haze=exp(-z*mix(.47,1.96,fxCloud));
+    // Keep the glass luminous, letting the volume feather out into the water.
+    float irradiance=haze*((body*.74+halo*.43)*4.45/((z+.49)*(z+.49))+body*.59/((z+.093)*(z+.093)));
     irradiance*=1.+closeFocus*(.62*exp(-3.9*r2-32.*z)-.20*smoothstep(.065,.34,z));
-    float grain=.76+.48*seaDensity(point);
+    float grain=.54+.83*seaDensity(point);
     float weight=span*mix(1.,3.*t*t,lean)/float(count);
     vec3 beer=seaTransmission(origin+x)*exp(-z*vec3(.065,.049,.042));
     total+=weight*beer*(irradiance*activeLight*grain);
@@ -101,8 +102,8 @@ export function lightEffects(fx,shared,{only:filter='all'}={}){
   const lamp=beam(fx.root,uniforms),bound=new Map(),mats=new Map()
   const roles={spray:'PRESSURE',wake:'RETURN_EDDY',aeration:'FOAM',fragments:'CHIP',
     charcoal:'SHARD',pale:'SHARD',amber:'SHARD',caps:'BELL',rafts:'BELL',pear:'BELL',buds:'BELL',beads:'DROP',
-    drift:'DRIFT',snow:'SNOW',shear:'SHEAR'}
-  const sequence=['RETURN_EDDY','PRESSURE','FOAM','DRIFT','CHIP','SHARD','SNOW','SHEAR','BELL','DROP']
+    drift:'DRIFT',snow:'SNOW',shear:'SHEAR',front:'FRONT'}
+  const sequence=['RETURN_EDDY','PRESSURE','FOAM','DRIFT','CHIP','SHARD','SNOW','SHEAR','FRONT','BELL','DROP']
   for(const [key,role] of Object.entries(roles)){
     const {mesh}=fx.fields[key]
     const volume=role==='PRESSURE'||role==='RETURN_EDDY'

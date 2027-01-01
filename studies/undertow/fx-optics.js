@@ -95,7 +95,9 @@ void main(){
     optical*=width*clamp(1.+1.74*variation,.36,1.48);
   #endif
   #ifdef RETURN_EDDY
-    optical*=.78;
+    optical*=.54;
+  #elif defined(PRESSURE)
+    optical*=.85;
   #elif defined(EXHALE)
     float ringing=.91+1.36*swirl(beamCenter*.43+vec3(.21));
     float trailingAir=.062+.083*burst+.071*smoothstep(26.,44.,-beamCenter.z);
@@ -268,6 +270,11 @@ void main(){
     #elif defined(CHIP)
       col=vec3(.012,.026,.029)*(.67+lit+1.41*facet);
       alpha=.87;
+    #elif defined(FRONT)
+      // Local flow crosses the shoulder. Let the warm side face the window.
+      float fleck=pow(satFX(dot(reflect(-V,n),uSeaSun)),9.);
+      col=mix(vec3(.46,.71,.70),vec3(1.28,1.11,.84),lit*lit)+1.42*fleck;
+      alpha=(.48+.20*lit)*(1.-smoothstep(.47,1.,length(local.xy)));
     #elif defined(SHEAR)
       // Turning sediment scatters obliquely. No air interface or rim.
       col=vec3(.44,.69,.66)*(.61+.71*lit+1.18*facet);
@@ -279,7 +286,9 @@ void main(){
       col=vec3(.73,.87,.84)*(.58+.81*lit+1.56*facet);
       alpha=(.29+.28*lit)*(.43+.57*fxCloud)*(1.-smoothstep(.36,1.,length(local.xy)));
     #endif
-    col=(col+vec3(.46,.64,.67)*shine)*T+fill;
+    // A passing grain takes a brief glint from the same shadowed light as the receiver.
+    float glint=shine*(1.+1.7*smoothstep(.23,.91,lit))/(1.+.18*shine);
+    col=(col+vec3(.52,.68,.69)*glint)*T+fill;
     alpha*=gain*smoothstep(0.,.50,size)*(1.-smoothstep(5.,18.,size));
   #endif
   float a=min(.998,alpha);

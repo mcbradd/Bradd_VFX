@@ -1,6 +1,6 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {drift,travel,dolly,track} from './track.js?v=4391753383564294'
-import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564801'
+import {drift,travel,dolly,track} from './track.js?v=4391753383564802'
+import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564802'
 
 // Current is integrated in the fixed corridor, not attached to the present diver.
 // The pressure front entrains the early exhalation. Later air shears off the bank.
@@ -146,6 +146,10 @@ export function air(root,fields){
         }
       }
       if(d2>1)return
+      // The inboard bend can double back across the fork. Carry the air
+      // forward over the bend before resolving the individual segments.
+      const elbow=p.distanceToSquared(hose[3])
+      if(elbow<.024)p.addScaledVector(z,.076*ease(.024,.002,elbow))
       route(wheel,.043+gap)
       diff.subVectors(p,stage)
       closest.copy(stage).addScaledVector(side,T.MathUtils.clamp(diff.dot(side)/side.lengthSq(),-1.06,1.06))
@@ -221,7 +225,16 @@ export function air(root,fields){
         p.lerp(offset,1-ease(2.3,9,age))
       }
       water.bend(p,.65*ease(3,14,age))
-      water.pressure(p,.27*ease(8,20,age)*ease(.38,.93,p.distanceTo(live.head)))
+      // Only the breath inside this finite passing parcel is caught.
+      // Old bubbles keep rising, and the port stays attached to the rig.
+      if(a.t>49&&a.t<76&&age>1.25){
+        const entrain=ease(49,57,a.t)*ease(76,65,a.t)
+        const pull=(water.impulse(f)-water.impulse(a.t))*entrain*ease(1.25,4.8,age)
+        const gain=pull*(1+.14*Math.sin(a.w))
+        p.x+=.061*gain
+        p.y+=.034*gain
+        p.z+=.089*gain
+      }
       bypass(live.head,r)
       a.center.copy(p);a.size=r
       if(a.r>.035){

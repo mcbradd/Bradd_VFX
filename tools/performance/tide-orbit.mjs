@@ -32,7 +32,7 @@ function replace(src,anchor,value){
 }
 function instrument(src,isLab){
  if(!isLab){
-  const anchor='const caustics=sunlight(mobile,waves,m.uniforms)'
+  const anchor='m.uniforms.focused.value=caustics.map'
   return replace(src,anchor,anchor+`
    const metrics=window.__orbit12={flow:0,light:0,history:0}
    for(const [target,name,key] of [[flow,'update','flow'],[caustics,'draw','light'],[wet,'update','history']]){

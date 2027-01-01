@@ -1,8 +1,8 @@
 // The angular response is evaluated in world space in linear radiance.
 // A separate artist-supplied map bundle contributes properties in rest space.
 import * as T from '../realtime/vendor/three.module.js'
-import { waterGLSL } from './water-light.js?v=4391753383564294'
-import { vertexBase, position, shadows } from './lights.js?v=4391753383564294'
+import { waterGLSL } from './water-light.js?v=4391753383564296'
+import { vertexBase, position, shadows } from './lights.js?v=4391753383564802'
 export function surfaceMaterial(fields){
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms:fields,
     vertexShader:vertexBase+'void main(){'+position+'}',

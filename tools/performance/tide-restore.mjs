@@ -28,7 +28,7 @@ function inject(src,anchor,code){
  return src.replace(anchor,anchor+'\n'+code)
 }
 function instrument(src,lab){
- if(!lab)return inject(src,'const caustics=sunlight(mobile,waves,m.uniforms)',`
+ if(!lab)return inject(src,'m.uniforms.focused.value=caustics.map',`
   const h=window.__restore12={flow:0,history:0,light:0,wet,caustics}
   for(const [object,key,counter] of [[flow,'update','flow'],[wet,'update','history'],[caustics,'draw','light']]){
    const original=object[key]

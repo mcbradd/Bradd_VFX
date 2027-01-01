@@ -1,17 +1,17 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {mapHead} from './nacre-head.js?v=4391753383564294'
-import {mapPosterior} from './nacre-mantle.js?v=4391753383564294'
-import {mapFins} from './nacre-fins.js?v=4391753383564294'
+import {mapHead} from './nacre-head.js?v=4391753383564296'
+import {mapPosterior} from './nacre-mantle.js?v=4391753383564802'
+import {mapFins} from './nacre-fins.js?v=4391753383564802'
 
 // Metric data, top left origin. No tiling. Source and calibration under review/nacre.
 // pearl & cutis cover 72 x 24 m. lace holds two 72 x 16 m runs. iris covers 6 x 6 m.
 export async function loadNacre(only) {
   const maps = {}
   const jobs = [
-    ['pearl', new URL('./nacre-pearl.webp?v=4391753383564294',import.meta.url),2304,768,true],
-    ['cutis', new URL('./nacre-cutis.webp?v=4391753383564294',import.meta.url),2304,768,false],
-    ['lace', new URL('./nacre-lace.webp?v=4391753383564294',import.meta.url),2304,1024,false],
-    ['iris', new URL('./nacre-iris.webp?v=4391753383564294',import.meta.url),576,576,true],
+    ['pearl', new URL('./nacre-pearl.webp?v=4391753383564296',import.meta.url),2304,768,true],
+    ['cutis', new URL('./nacre-cutis.webp?v=4391753383564296',import.meta.url),2304,768,false],
+    ['lace', new URL('./nacre-lace.webp?v=4391753383564296',import.meta.url),2304,1024,false],
+    ['iris', new URL('./nacre-iris.webp?v=4391753383564296',import.meta.url),576,576,true],
   ]
   function dispose(){
     for(const t of Object.values(maps)){t.dispose();t.image.close()}
