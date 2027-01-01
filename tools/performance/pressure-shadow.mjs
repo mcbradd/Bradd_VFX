@@ -5,7 +5,9 @@ import fs from 'node:fs'
 const [base,candidate,mode='normal']=process.argv.slice(2)
 const arm=candidate===base?'control':'trial'
 assert(['normal','capture'].includes(mode))
-const control=arm==='control'
+// When both builds already use shadow caching, require the same caster
+// counts in every pass instead of expecting a new reduction in Final.
+const control=arm==='control'||process.argv.includes('--same-policy')
 const cold=process.argv.includes('--cold')
 const restore=process.argv.find(x=>x.startsWith('--restore='))?.split('=')[1]
 assert([undefined,'mesh','final'].includes(restore))

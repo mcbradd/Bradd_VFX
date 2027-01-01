@@ -73,27 +73,31 @@ const ahead=6
 const distance=(f,now)=>(360+f-now)%360
 function stream(actor,kind){
   const local=actor.pose,pose=poseBuffer(actor,kind)
-  const ready=new Map(),free=[]
-  let worker,busy=false,failed=false,now,timer
+  const ready=new Map(),pending=new Set(),free=[]
+  let worker,warm=false,failed=false,now,timer
   function stop(){
     worker?.terminate()
     worker=null
     clearTimeout(timer)
-    busy=false
+    warm=false
+    pending.clear()
     ready.clear()
     free.length=0
   }
   function fail(){failed=true;stop()}
   function request(){
-    if(!worker||busy)return
-    for(let i=1;i<=ahead;i++){
+    if(!worker)return
+    // Starting the rig imports code asynchronously. Once initialized, feed
+    // a bounded batch so the worker can continue through a long main-thread
+    // draw, even if its response event has not been dispatched yet.
+    const limit=warm?ahead:1
+    for(let i=1;i<=ahead&&pending.size+ready.size<limit;i++){
       const frame=(now+i)%360
-      if(ready.has(frame))continue
+      if(ready.has(frame)||pending.has(frame))continue
       const buffer=free.pop()
-      busy=true
+      pending.add(frame)
       try{worker.postMessage({kind,frame,buffer},buffer?[buffer]:[])}
-      catch{fail()}
-      return
+      catch{fail();return}
     }
   }
   function open(){
@@ -102,8 +106,8 @@ function stream(actor,kind){
       worker.onerror=e=>{e.preventDefault();fail()}
       worker.onmessageerror=fail
       worker.onmessage=({data:{frame,buffer}})=>{
-        if(buffer?.byteLength!==pose.bytes)return fail()
-        busy=false
+        if(buffer?.byteLength!==pose.bytes||!pending.delete(frame))return fail()
+        warm=true
         if(distance(frame,now)<=ahead&&frame!==now)ready.set(frame,buffer)
         else free.push(buffer)
         request()

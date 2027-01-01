@@ -59,7 +59,7 @@ node tools/performance/pressure-warmup.mjs <candidate-url>
 node tools/performance/pressure-pause.mjs <candidate-url>
 node tools/performance/pressure-frames.mjs normal <reference-url> <candidate-url>
 node tools/performance/pressure-paired.mjs <reference-dir> <candidate-dir> normal
-node tools/performance/pressure-shadow.mjs <reference-dir> <candidate-dir> normal
+node tools/performance/pressure-shadow.mjs <reference-dir> <candidate-dir> normal --same-policy
 python tools/check-pressure.py <candidate-url>
 python tools/check-pressure-media.py
 ```

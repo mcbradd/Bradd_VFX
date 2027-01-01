@@ -31,20 +31,20 @@ Compare identical camera and clock captures at 0, 72, 144, 268, 359 and the wrap
 
 ## Implemented and checked locally
 
-The scene entry now starts seven requests before building the cast. Actor mapping overlaps outstanding transfers. The opaque scene uses one explicit world update per draw. Changed child imports use version 4391753383564701. The warmup, fence, shaders and imagery retain their original settings.
+The scene entry now starts seven requests before building the cast. Actor mapping overlaps outstanding transfers. The opaque scene uses one explicit world update per draw. Changed child imports use version 4391753383564802. The warmup, fence, shaders and imagery retain their original settings.
 
 Run `node tools/performance/undertow-inputs.mjs` from the release root. The Node 24 run verified seven distinct requests before the first await, simulated a grain HTTP 503 and confirmed four bitmap closures. It validated real water, grain and history files and compared 14,868 world matrices across two culling views at seven poses. Node syntax checks and Git whitespace checks passed. The bitmap decoder was mocked. See the [portfolio test results](README.md) for browser coverage.
 
 
 ## Directed playback
 
-The baseline submitted 5.67, 9.67 and 13.50 fps on the mobile, tablet and laptop profiles over the six-second measurement window. The scene must retain its 24 Hz integer exposure clock. The follow-up experiment splits creature and habitat evaluation across two module workers. Limit prediction to six exposures, one outstanding job per actor, and return transferred buffers for reuse. Only consume the exact requested frame. Never wait on an overdue job. Restore the local generator’s attribute views and saved transforms before a miss, free orbit or seek. Leave swimming, interactive light, effects, culling and final shading on the current pose. See [transferable objects](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects).
+The first baseline before the latest stroke and particle update submitted 5.67, 9.67 and 13.50 fps on the mobile, tablet and laptop profiles over the six-second measurement window. The scene must retain its 24 Hz integer exposure clock. The follow-up experiment splits creature and habitat evaluation across two module workers. Limit prediction to six exposures, one pending job per actor during warmup and six pending or ready poses per actor afterward, and return transferred buffers for reuse. Only consume the exact requested frame. Never wait on an overdue job. Restore the local generator’s attribute views and saved transforms before a miss, free orbit or seek. Leave swimming, interactive light, effects, culling and final shading on the current pose. See [transferable objects](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects).
 
 The two payloads are 1,784,560 and 2,308,616 bytes per exposure. There can be six ready buffers plus the current display buffer per actor. This is about 28.7 MB before the worker runtimes, original geometry and rendering allocations. Recycle the previous buffers after redraw. Terminate idle workers after 2.5 seconds. Keep the synchronous path on browsers without workers, reported CPU counts below four, reported device memory below four GiB or a data-saving preference. This path also serves fractional inspection times and failed imports. Test main-thread latency, memory pressure and actual devices before widening use.
 
-Separate changes reduce repeated lid and appendage calculations, preserve the exact order of kelp triangle accumulation, simplify particle transforms and skip distant influence tests. All actor imports and affected effects modules use version 4391753383564801. The module workers share the compact core URL with the page. Poses are copied into separate staging arrays for transfer. The generator's original buffers stay attached.
+Separate changes reduce repeated lid and appendage calculations, preserve the exact order of kelp triangle accumulation, simplify particle transforms and skip distant influence tests. All actor imports and affected effects modules use version 4391753383564802. The module workers share the compact core URL with the page. Poses are copied into separate staging arrays for transfer. The generator's original buffers stay attached.
 
-Run these checks from the release checkout against a sibling copy of 7915594. Use the same host, Chrome version and drawing surface for the frame comparisons.
+Run these checks from the release checkout against a sibling copy of 96f9432. Use the same host, Chrome version and drawing surface for the frame comparisons.
 
 ```powershell
 node tools/performance/undertow-creature.mjs ../reference --all
@@ -54,4 +54,9 @@ node tools/performance/undertow-poses.mjs
 node tools/performance/undertow-frames.mjs $referenceURL $candidateURL
 ```
 
-The integrated CPU comparison preserved 421 creature poses across 57 meshes, 372 habitat poses across 135 unique geometries and 2,308,783 active effects instances including reverse, wrap and fractional seeks. The staging test checked 46 transferred or fallback poses per actor. In one paired Node run the median calculation times were 11.64 → 8.44 ms for the creature, 7.21 → 4.75 ms for the habitat and 2.21 → 1.35 ms for effects. Host activity varied. These numbers measure CPU calculations in isolation.
+The integrated CPU comparison preserved 421 creature poses across 57 meshes, 372 habitat poses across 135 unique geometries and 2,311,667 active effects instances including reverse, wrap and fractional seeks. The staging test checked 46 transferred or fallback poses per actor. In one paired Node run the median calculation times were 5.59 → 4.36 ms for the creature, 3.33 → 2.61 ms for the habitat and 1.14 → 0.75 ms for effects. Host activity varied. These numbers measure CPU calculations in isolation.
+
+
+## Animation integration
+
+The reference advanced to [96f9432](https://github.com/mcbradd/Bradd_VFX/commit/96f9432afe91c0de8e56ee563459b45cf837e92d) after the initial baseline. The merged build includes the updated swimming arc, lights, effects history, foam front, near crown height, submerged root endpoint and published artwork. Repeat both the directed and free routes after this revision. The paired CPU results above refer to the new path. In Chrome all 35 full-buffer hashes matched the new reference with workers enabled, including 25 checks with both actors available, and all 35 matched under forced worker failure. The test crosses the loop and alternates between integer poses, five passes and fractional inspection.

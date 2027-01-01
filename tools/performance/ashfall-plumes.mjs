@@ -66,7 +66,7 @@ try{
        if(pathname.endsWith('.js'))responses.set(pathname.slice(name.length+2),r)
      })
      await page.goto('http://127.0.0.1:'+server.address().port+'/'+name+'/studies/site.css')
-     const renderer=await page.evaluate(async ({width,height,variant})=>{
+     const renderer=await page.evaluate(async ({width,height})=>{
        const html=await (await fetch('./')).text()
        const tag=html.match(/stage\.js\?v=\d+/)[0]
        const {createStage}=await import('./'+tag)
@@ -106,6 +106,12 @@ try{
          if(loc&&origins.has(loc))origin=x
          uniform(loc,x,y,z)
        }
+       // The fourth vent is a vector uniform, and the summit opens at 124.
+       const vector=gl.uniform3fv.bind(gl)
+       gl.uniform3fv=(loc,values,...rest)=>{
+         if(loc&&origins.has(loc))origin=values[rest[0]||0]
+         vector(loc,values,...rest)
+       }
        gl.uniform1f=(loc,value)=>{
          if(loc&&frames.has(loc)&&programs.has(current))frameUniform=value
          set(loc,value)
@@ -139,8 +145,9 @@ try{
            draws=[];checkpoint=null;frameUniform=null;origin=null
            stage.draw(time,x,y,pass,energy,{tap,shot:mode==='directed'?time:-1,yaw,pitch,amount,steering:wind,split})
            const active=pass!==1&&pass!==4
-           const expected=active?[-8.2,4.77,2.11,5.845]:[]
-           if(active&&frame<=122&&variant!=='stock'&&variant!=='repeat')expected.pop()
+           const expected=active?[-8.2,4.54,1.15]:[]
+           if(active&&frame>123)expected.push(5.845)
+           if(active)expected.push(3.23)
            if(JSON.stringify(draws)!==JSON.stringify(expected)||active&&frameUniform!==frame||active!==!!checkpoint)
              throw Error('Unexpected plume coverage '+JSON.stringify({draws,expected,frameUniform,p}))
            if(gl.isContextLost()||gl.getError())throw Error('Failed draw')
@@ -150,7 +157,7 @@ try{
          return hashes
        }
        return [steps,coarse,gl.getParameter(gl.DEPTH_BITS),info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'unknown']
-     },{width,height,variant:name})
+     },{width,height})
      for(const key of ['studies/stage.js','studies/ashfall.js','studies/ashfall/valley.js','studies/ashfall/plumes.js']){
        const response=responses.get(key)
        assert.ok(response,key)
