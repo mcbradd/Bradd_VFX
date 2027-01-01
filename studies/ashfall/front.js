@@ -103,21 +103,35 @@ export const march=`
  bool joined=false,locked=false;
  float end=0.;
  float frontTime=(frame-181.)/24.;
+ Jet jet=breaker(frame<160.?81.:315.);
+ Jet precursor=breaker(276.);
+ float stamp=exp(-sq((jet.time-.04)/.19))+exp(-sq((precursor.time-.04)/.19));
  Gust current=gust(currentCell,currentEye,currentRay,age.x,travel.x);
  Gust previous=gust(priorCell,priorEye,priorRay,age.y,travel.y);
+ // Adjacent rays share complementary depths. Within every 2x2
+ // block pick one depth per quarter, alternating the diagonal to
+ // break up repeating patterns. No history or time-dependent noise.
+ vec2 cell=floor(gl_FragCoord.xy*.5);
+ vec3 hash=fract(cell.xyx*vec3(.1031,.103,.0973));
+ hash+=dot(hash,hash.yzx+33.33);
+ vec2 pair=mod(floor(gl_FragCoord.xy),2.);
+ float scramble=fract((hash.x+hash.y)*hash.z);
+ float phase=fract(dot(pair,vec2(.5,.75))+.25*floor(4.*scramble)+.125);
+ phase+=.18*(fract(scramble*4.)-.5);
  for(int i=0;i<STEPS;i++){
    float a=float(i+1)/float(STEPS);
    float start=end;
    if(start>=stop||tr<.015)break;
-   end=min(stop,7.3*a+18.7*pow(a,5.));
+   end=min(stop,8.8*a+17.2*pow(a,7.));
    float dt=end-start;
-   float path=start+dt*.5;
+   float path=start+dt*phase;
    vec3 p=eye+dir*path;
 
    vec3 q=p;
    float compression=0.,cavity=0.;
    stir(previous,p,q,cavity,compression);
    stir(current,p,q,cavity,compression);
+   vec3 cloudPoint=q;
    vec3 ground=surfaceFlow(p.xz);
    float clearance=ground.x-p.y;
    if(clearance<0.||insideLab(p)||insideSuit(p,n)||
@@ -146,34 +160,45 @@ export const march=`
    float lag=speed*9.84;
    float second=smoothstep(.32,.65,station/lag);
    float front=station-lag*second;
-   float height=mix(1.16,1.60,second)*(.82+.29*energy);
+   float height=mix(1.42,1.95,second)*(.82+.29*energy);
    float base=.5+.5*sin(2.29*acrossSet+.78*front+.35*t);
-   height*=.85+.22*base+.132*cos(3.9*acrossSet-.38*t)+.14*h.bank;
+   height*=.82+.24*base+.102*cos(3.9*acrossSet-.38*t)+.106*h.bank;
+   // Let the fast high lip pass first. The heavier body of ash
+   // slumps towards the floor, opening the air behind the helmet.
+   height*=1.-.58*smoothstep(.16,2.42,front);
    // Map the two fronts individually. Do not let their intermediate
    // coordinates contribute in the quiet trough between them.
    float life=1.-smoothstep(.22,.34,station/lag)*(1.-smoothstep(.66,.86,station/lag));
    float core=clamp(front,-2.,4.);
-   float y=max(0.,mix(clearance,ground.x-q.y,smoothstep(.015,.52,clearance)));
+   // Keep the thin basal current on the clinker. Above it, use the
+   // lab datum so a spike on the ground cannot extrude into the sky.
+   float y=max(0.,ground.x-q.y);
+   float floorLayer=y;
+   y=max(0.,y-ground.x*smoothstep(.08,.82,y));
    vec2 turn=vec2(core-.55,y-.62*height);
-   float angle=1.98*exp(-dot(turn,turn)*.83);
+   float angle=2.32*exp(-dot(turn,turn)*1.04);
    float ct=cos(angle),st=sin(angle);
    vec2 roll=mat2(ct,st,-st,ct)*turn-turn;
-   vec3 pos=vec3(front+.54*roll.x,y+.52*roll.y,acrossSet+.19*t);
+   vec3 pos=vec3(front+.72*roll.x,y+.73*roll.y,acrossSet+.19*t);
    pos+=vec3(1.22*second,.093*t,.58*second);
-   float lobe=cells(pos*vec3(.19,.224,.155));
-   float grit=cells(pos.zxy*vec3(.43,.53,.51)+vec3(.16*t,.09,lobe*.39));
-   float fleck=cells(pos.yzx*vec3(.91,1.33,1.12)+vec3(.72*grit,.33*lobe,t*.09));
-   float curl=lobe-.48+.66*(grit-.49)+.41*(fleck-.49);
-   float cap=height+1.37*curl+.32*roll.y+h.lift;
-   float nose=front+curl*1.58-.21*roll.x-.42*sq(y/height-.51);
-   float lip=smoothstep(-.35,.25,nose);
-   float upper=1.-smoothstep(cap-.21,cap+.24,y);
+   // Erode a rolling, continuous body. Sample the same bank towards
+   // the sky for its incident light, independent of the viewing ray.
+   vec3 tile=pos*vec3(.175,.196,.165);
+   float lobe=cells(tile);
+   vec3 folds=pos.zxy*vec3(.39,.35,.49)+vec3(.06*t,.09,lobe*.16);
+   float grit=cells(folds);
+   float fleck=cells(pos.yzx*vec3(.96,.78,.81)+vec3(.25*grit,.18*lobe,t*.057));
+   float curl=lobe-.48+.58*(grit-.49)+.29*(fleck-.49);
+   float cap=height+1.28*curl+.36*roll.y+h.lift;
+   float nose=front+curl*1.47-.31*roll.x-.36*sq(y/height-.51);
+   float lip=smoothstep(-.52,.35,nose);
+   float upper=1.-smoothstep(cap-.35,cap+.34,y);
    float trail=1.-smoothstep(.41,2.95+.33*second,front);
    float billow=life*lip*upper*trail;
-   float foot=exp(-max(0.,y)*2.48);
+   float foot=exp(-floorLayer*2.48);
    float shed=life*smoothstep(-.59,.47,front+curl)*exp(-max(0.,front)*.6);
-   float dirt=smoothstep(.268,.69,.38*lobe+.34*grit+.28*fleck);
-   float mass=(billow*(.12+1.98*dirt)+shed*(.023+1.15*foot)*(.16+1.6*dirt));
+   float dirt=smoothstep(.26,.69,.48*lobe+.33*grit+.19*fleck);
+   float mass=billow*(.64+1.58*dirt)+shed*(.023+1.15*foot)*(.16+1.6*dirt);
    // A short, fast basal head runs ahead of the lofted fines.
    // In the stagnation zone the toe thickens and rolls back up.
    float skid=front+.53+.43*curl-.16*h.bank;
@@ -181,7 +206,7 @@ export const march=`
    float seams=smoothstep(.24,.73,bedNoise+.58*curl);
    float depth=.088+.172*seams+.053*grit+h.lift*(.31+.61*seams);
    float running=life*smoothstep(-.27,.13,skid)*(1.-smoothstep(.44,3.7,skid));
-   float toe=running*(1.-smoothstep(.36*depth,depth+.08,y));
+   float toe=running*(1.-smoothstep(.36*depth,depth+.08,floorLayer));
    float foam=toe*(.27+seams*seams+.48*h.bank);
    mass+=foam*4.87+h.bank*billow*(.48+1.3*dirt);
    // Ash lifted from the glazing as the shock expands across the apron.
@@ -200,8 +225,16 @@ export const march=`
    // Its long upper fringe tears open before the apron clears.
    float heel=smoothstep(.81,3.45,front)*(1.-smoothstep(7.,13.6,front))*second;
    float bank=1.-smoothstep(.33,1.26,y-1.57*curl-.37*sin(.92*acrossSet+.36*front));
-   mass+=heel*bank*(.114+.94*dirt)*(1.-.8*sheltered);
-   mass*=1.-.285*second*smoothstep(.49,1.44,y)*smoothstep(.85,2.6,front);
+   mass+=heel*bank*(.087+.63*dirt)*(1.-.8*sheltered);
+   // Keep the bulk below the helices shed by the shoulders. The
+   // lower surge remains opaque as it rolls between the boots.
+   mass*=1.-.64*smoothstep(.39,1.42,y)*smoothstep(.36,1.87,front);
+   // The tall part of the wave spills its load in the lee of the set.
+   float spill=smoothstep(.26,1.33,-dot(p.xz,n))*smoothstep(.19,1.08,y);
+   mass*=1.-.92*spill*(1.-smoothstep(.0,.3,shove));
+   // Drop the airborne tail beyond the low apron. The passing wave
+   // can still black out the feet without eclipsing the closing bow.
+   mass*=1.-.78*second*smoothstep(1.3,2.9,-dot(p.xz,n))*smoothstep(.24,.88,y);
    float basin=smoothstep(1.52,6.2,length(p.xz));
    vec3 upperCoord=(p+vec3(n.x*t*.57,-.074*t,n.y*t*.57))*vec3(.045,.07,.051);
    float high=cells(upperCoord+vec3(.13,.35,.12));
@@ -212,6 +245,9 @@ export const march=`
    mass+=apron*shroud*smoothstep(.37,.73,dirt)*(.25+.49*high);
    float dusty=.019+.128*foot+basin*(.039+.28*deck+.18*foot);
    mass*=1.-.981*sheltered;
+   vec2 rush=breakerMass(jet,cloudPoint)+breakerMass(precursor,cloudPoint);
+   float powder=(rush.x+rush.y)*(1.-.49*sheltered);
+   mass+=powder;
    float rho=(dusty*(1.-.83*sheltered)+mass)*strength;
    // Keep the first optically meaningful connected interval. A
    // single tenuous sample before it should not grab the pick.
@@ -232,27 +268,38 @@ export const march=`
    float lost=tr*(1.-exp(-dt*rho));
    // Pale grazing sky on exposed ridges, dark charcoal in hollows,
    // reflected fire beneath. A second density probe faces the vent.
-   float sun=cells(pos*vec3(.19,.224,.155)+vec3(.054,.082,.01));
-   float edgeLight=clamp(.24+2.34*(lobe-sun)+1.19*(grit-.51)+.88*(fleck-.47),0.,1.);
+   float sun=cells(tile+vec3(.047,.062,.011));
+   float shade=cells(folds+vec3(.012,.027,.061));
+   float edgeLight=clamp(.38+1.64*(lobe-sun)+.95*(grit-shade)+.39*(fleck-.47),.0,1.);
    float openSky=clamp(.16+.83*upper-.4*deck,0.,1.);
    float lid=1.-smoothstep(.24,1.25,mass);
-   float scatter=(.043+.145*edgeLight)*(1.-.73*deck)+.178*basin*(1.-deck)*openSky;
-   float lightLip=(1.13*edgeLight+.047)*(.37+.65*(1.-upper))+.12*lid;
+   float scatter=(.044+.088*high)*(1.-.67*deck)+.146*basin*(1.-deck)*openSky;
+   // A warm, dusty rim on top and a charcoal foot in shadow.
+   // Do not paint disconnected thin edges brighter than the bank.
+   float sky=smoothstep(-.97,.21,y-cap);
+   float lightLip=(.103+.69*edgeLight)*(.43+.68*sky)+.048*lid;
    float hot=exp(-.53*length(p-vec3(5.84,-2.93,10.6)));
    float fire=foot*(.17+.41*basin)+hot*(.92+2.74*pulse);
    float localAsh=mass/max(.001,dusty+mass);
-   float ashShade=lightLip*(.72-.31*sheltered);
-   float warm=mix(scatter,ashShade*.205,localAsh)+fire*(.15+.85*lid);
+   float ashShade=lightLip*(.89-.35*sheltered);
+   ashShade*=.74+.26*smoothstep(.015,.34,mass);
+   float warm=mix(scatter,ashShade*.365,localAsh)+fire*(.15+.85*lid);
    warm+=shove*exp(-frontTime*3.2)*1.2;
    warm+=compression*(.038+.081*dirt);
    warm+=heel*bank*hot*(.88+2.*pulse);
-   float rim=running*(1.-smoothstep(.26*depth,depth+.17,y))*(1.-.94*sheltered);
+   float rim=running*(1.-smoothstep(.26*depth,depth+.17,floorLayer))*(1.-.94*sheltered);
    warm+=rim*(.022+.12*seams+.046*h.bank);
-   float silver=mix(.048+.046*deck,ashShade*1.23,localAsh);
+   float silver=mix(.048+.046*deck,ashShade*.864,localAsh);
    silver+=rim*(.06+.39*seams+.087*h.bank);
    vec3 spark=p-arcPoint;
    silver+=arc*exp(-.45*dot(spark,spark))*(.36+2.4*edgeLight);
    silver+=compression*(.075+.264*edgeLight);
+   // Oblique skylight across the loose, fast powder. The dense
+   // core stays grey, with amber backscatter at the broken edge.
+   float amount=powder/max(.001,mass+dusty);
+   float lit=.22+.48*edgeLight+.24*lid;
+   warm=mix(warm,.36*lit+.046*min(2.,rush.y)*(.6+1.9*stamp),amount);
+   silver=mix(silver,.97*lit,amount);
    light+=lost*warm;
    ion+=lost*silver;
    tr-=lost;

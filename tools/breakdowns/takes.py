@@ -356,7 +356,7 @@ def ash(key, start, end, parts='', valley='', extra=(), output='center', frame='
         changes.append(('ashfall.js','pixel=vec4(veil(uv,outColor),1.);','pixel=vec4('+output+',1.);'))
     add('ashfall-'+key,'options.shot=t;'+frame,start=start/24,span=(end-start)/24,changes=changes,**opts)
 
-ash('haze',211,299, 'performer hatch','ground landscape',output='veil(uv,center)',
+ash('haze',242,296,'performer hatch','ground landscape',output='veil(uv,center)',poster=.47,
     extra=[('ashfall.js','vec3 bed=color*through+scatter;','return scatter*2.;vec3 bed=color*through+scatter;')])
 ash('plume',99,193,valley='smoke')
 ash('lava',165,261,valley='ground',extra=[('ashfall/ground.js','if(mode==2)c*=min(1.,embers','c*=min(1.,embers')])
@@ -379,7 +379,7 @@ for key in ['flakes','coals','fines']:
     if key=='fines':
         changes=[('ashfall.js','bed=bed*(1.-motes.y)+vec3(1.,.802,.68)*motes.x;', 'return vec3(11.,9.,8.)*motes.x;')]
     else:
-        draw='gl.drawArrays(gl.POINTS,0,'+('total)' if key=='coals' else 'Math.round((coarse?4300:12400)*(.41+.87*s.energy)))')
+        draw='gl.drawArrays(gl.POINTS,0,'+('total)' if key=='coals' else 'crests+jets)')
         changes=[('ashfall.js','return bed*(1.-flakes.a)+flakes.rgb;', 'return flakes.rgb*4.+vec3(.10,.13,.17)*(1.-flakes.a);'),('ashfall/air.js',draw,'')]
     ash(key,181 if key=='coals' else 120,214 if key=='coals' else 197,output='veil(uv,center)',extra=changes)
 ash('heat',253,329,'melt',valley='ground landscape',output='outColor',

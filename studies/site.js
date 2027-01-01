@@ -183,7 +183,7 @@ function showLoadingFilm(){
   v.playsInline=v.muted=v.defaultMuted=true
   v.onerror=()=>{if(v===loadingFilm)removeLoadingFilm()}
   canvas.before(v)
-  v.src='./ashfall/mobile.mp4?v=27010139'
+  v.src='./ashfall/mobile.mp4?v=27010192'
   v.play().catch(()=>{if(v===loadingFilm&&playing)removeLoadingFilm()})
 }
 function removeLoadingFilm(){
@@ -490,7 +490,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     link.textContent='Inspect the suit in 3D'
     link.style.textDecoration='underline'
     const film=document.createElement('a')
-    film.href='./ashfall/ashfall.mp4?v=27010139'
+    film.href='./ashfall/ashfall.mp4?v=27010192'
     film.download='Ashfall.mp4'
     film.textContent='Download film'
     film.style.textDecoration='underline'
@@ -525,7 +525,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=27010181')
+    const {createStage,warmDriver}=await import('./stage.js?v=27010192')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

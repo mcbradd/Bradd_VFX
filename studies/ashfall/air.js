@@ -1,7 +1,8 @@
+import {breakers,powder} from './breakers.js?v=1'
 import {boundaries,contactFields} from './contact.js?v=27010161'
 import {impulse,picker,stirring} from './scour.js?v=1'
-import {spray,streakPixel} from './cinders.js?v=2'
-import {march,weather,basis} from './front.js?v=2'
+import {spray,streakPixel} from './cinders.js?v=3'
+import {march,weather,basis} from './front.js?v=3'
 import {drift} from './drift.js?v=3'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
@@ -379,7 +380,7 @@ void main(){
  vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(q*2.-1.,0.,1.);
 }`
-const suspension=velocity+basis+boundaries+impulse+weather+stirring+`
+const suspension=velocity+basis+boundaries+impulse+weather+breakers+powder+stirring+`
 uniform highp sampler2D sceneDepth;
 uniform sampler3D field;
 uniform vec2 fogSize;
@@ -628,7 +629,7 @@ function leaders(api){
 export async function prepareAir(api,field,coarse){
  const {gl,program,bind,afterLinks}=api
 
- const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'18':'32'))
+ const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'32':'58'))
  api.firstUse(fog,null,true)
  const contacts=contactFields(api,texture2D,fullscreen,basis,coarse)
  const lightning=leaders(api)
@@ -639,7 +640,7 @@ export async function prepareAir(api,field,coarse){
  const carrier=grainBase+'\nconst bool compact='+coarse+';\n'
  const breeze=program(carrier+drift,grainPixel)
 
- const sprayProgram=program(carrier+impulse+weather.replace("uniform highp sampler2D sources;","")+stirring+spray,streakPixel)
+ const sprayProgram=program(carrier+impulse+weather.replace("uniform highp sampler2D sources;","")+breakers+stirring+spray,streakPixel)
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91),
    fetch(new URL('./erosion.vol?v=1',import.meta.url)).then(async r=>{
      const data=await r.arrayBuffer()
@@ -661,7 +662,7 @@ export async function prepareAir(api,field,coarse){
  const chips=texture2D(gl,gl.LINEAR)
  const color=texture2D(gl,gl.LINEAR),depth=texture2D(gl,gl.NEAREST),mist=texture2D(gl,gl.LINEAR)
  gl.bindTexture(gl.TEXTURE_2D,null)
- const uniforms=p=>Object.fromEntries(['transport','section','paths','erosion','pane','currentCell','priorCell','currentEye','priorEye','currentRay','priorRay','age','travel','bomb','sources','valleyCount','maxDiameter','rasterScale','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
+ const uniforms=p=>Object.fromEntries(['transport','section','paths','erosion','pane','currentCell','priorCell','currentEye','priorEye','currentRay','priorRay','age','travel','bomb','sources','crestCount','valleyCount','maxDiameter','rasterScale','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
  let particles,burning,current,volume,sources,w,h,sw,sh,rw,rh
  afterLinks(()=>{particles=uniforms(fleck);current=uniforms(breeze);burning=uniforms(sprayProgram);volume=uniforms(fog)})
  function attachment(map,slot,width,height){
@@ -684,7 +685,7 @@ export async function prepareAir(api,field,coarse){
    pick.prepare(s)
    if(w!==gl.drawingBufferWidth||h!==gl.drawingBufferHeight){
      w=gl.drawingBufferWidth;h=gl.drawingBufferHeight
-     const factor=Math.max(coarse?2.6:2.25,w/(coarse?270:662))
+     const factor=Math.max(coarse?2:1.9,w/(coarse?342:778))
      sw=Math.ceil(w/factor);sh=Math.ceil(h/factor)
      gl.bindFramebuffer(gl.FRAMEBUFFER,surface)
      attachment(color,gl.COLOR_ATTACHMENT0,w,h)
@@ -766,8 +767,15 @@ export async function prepareAir(api,field,coarse){
    gl.uniform1i(burning.erosion,4)
    pick.bind(s,burning)
    gl.uniform3fv(burning.pane,panePoint)
-   gl.uniform1f(burning.maxDiameter,coarse?12:37)
-   gl.drawArrays(gl.POINTS,0,Math.round((coarse?4300:12400)*(.41+.87*s.energy)))
+   gl.uniform1f(burning.maxDiameter,coarse?14:37)
+   const density=.41+.87*s.energy
+   const crests=Math.round((coarse?4300:12400)*density)
+   // Outside the three close passes no jet can enter the frustum.
+   // Keep the handheld prefix under 54k total points at film intensity.
+   const blowing=(s.frame>46&&s.frame<118)||(s.frame>241&&s.frame<352)
+   const jets=blowing?Math.round((coarse?3600:10100)*density):0
+   gl.uniform1i(burning.crestCount,crests)
+   gl.drawArrays(gl.POINTS,0,crests+jets)
    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,null)
    gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,null)

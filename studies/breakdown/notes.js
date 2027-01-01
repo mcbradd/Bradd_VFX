@@ -2020,10 +2020,11 @@ export const notes = {
   [
    "haze",
    "Light through ash",
-   "I doubled the scattered light and left the astronaut and hatch in silhouette.",
+   "I slowed this gust and doubled the scattered light. Watch the ash split around the astronaut, then roll up the hatch.",
    [
     "I trace from the camera toward the first solid surface. Ash scatters light toward you, but it also blocks some of the light coming from farther back. At each step I add the glow that gets through the ash in front of it.",
-    "I use up to 32 steps on desktop and 18 on touch devices to cut the work per pixel. I keep them close together near the suit to catch narrow curls and spread them out across the distant valley. I calculate the glow from compact sources separately because a bright spot could slip between steps and flicker.",
+    "I use up to 58 steps on desktop and 32 on touch devices. Neighboring rays sample different depths within each step to soften the bands that form when a thin cloud crosses several rays at once. I keep them close together near the suit to catch narrow curls and spread them out across the distant valley. I calculate the glow from compact sources separately because a bright spot could slip between steps and flicker.",
+    "I steer the powder and the larger grains around the moving chest. At the window frame I turn the flow up and down the metal and let the heavier fragments bounce away. Here you see just the light scattered by the powder.",
     "I store light loss, warm scatter, depth and cool scatter in a smaller image. When I enlarge it, I favor nearby samples at similar depths so bright sky haze stays out of the helmet silhouette."
    ],
    "ashfall/air.js"

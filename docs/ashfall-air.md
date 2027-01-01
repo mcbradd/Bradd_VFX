@@ -2,7 +2,9 @@
 
 [Interactive shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) · [Shot measurements](ashfall-tripo.md#comparison) · [Renderer](../studies/ashfall/air.js)
 
-The first ground surge rises as the astronaut steps back. Watch its crown split against the frame at 3.4 s. The trough between the fronts exposes the bomb. When it strikes at 7.54 s, the pressure wave lifts ash off the sill. A discharge lights the second front just before it engulfs the worker. Its tail stays low over the lava during the final bow.
+Watch the near shoulder during the step back. The first gust splits around the suit, strikes the frame at 3.38 s and sprays up the metal. The trough between fronts exposes the bomb. Its impact at 7.54 s lifts ash off the sill. At 11.08 s a thinner current passes behind the pack and across the open glove, hitting the jamb at 11.50 s. The heavier surge follows at belt height, rebounds at 13.13 s and settles low enough to reveal the bow.
+
+[Light through ash](../studies/breakdown/media/ashfall-haze.mp4) isolates the scattered light at double gain. It stretches frames 242–295 over four seconds. The [full composite](../studies/ashfall/ashfall.mp4) plays at 24 fps.
 
 In the live Final or Effects view, tap a bank to part it. Pause first to let the air move while the rest of the exposure holds. Drag to inspect the curl from the side. In free view, tapping still launches the bomb.
 
@@ -10,7 +12,7 @@ In the live Final or Effects view, tap a bank to part it. Pause first to let the
 
 The [shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) starts loading the WebGL stage on entry. A silent 720 × 396 loading preview covers compilation on handhelds. The same scene clock, audio and controls continue through the switch. The first WebGL frame removes the video element and releases its source. Reduced motion opens on a paused 3D frame without the preview. Replay, Final, orbit and every comparison pass stay in WebGL.
 
-The directed view uses a stable 640 by 352 drawing buffer on phones and 820 by 451 on larger touch screens. CSS fits it to the available space when the screen rotates. The same two density fronts and wind fields run on both paths. The phone profile submits 50,345 ash points per default exposure and uses a smaller ray integration grid. Changing the intensity changes both the air density and spray population.
+The directed view uses a stable 640 by 352 drawing buffer on phones and 820 by 451 on larger touch screens. CSS fits it to the available space when the screen rotates. The same two density fronts and wind fields run on both paths. The phone profile submits 50,345 ash points in a quiet exposure and 53,857 during a close gust at the default intensity and uses a smaller ray integration grid. Changing the intensity changes both the air density and spray population.
 
 Run `python tools/ashfall/mobile.py $privateOutput --site $site` to check automatic handoff, live draws, early scrubbing, reduced motion and a failed preview. The phone and tablet profiles of player.py and cadence.py exercise WebGL in desktop Chrome touch emulation. They cannot measure an iPhone GPU.
 
@@ -18,7 +20,13 @@ Run `python tools/ashfall/mobile.py $privateOutput --site $site` to check automa
 
 The [front shader](../studies/ashfall/front.js) measures distance along and across an oblique current from the hot basin. The default speed is 2.04 m/s, with 9.84 seconds between crests. Roll the sampling coordinates under the leading lip and shear them along the crest. A [96³ periodic density tile](../tools/ashfall/ash/erosion.py) combines warped cell walls and four scales of noise. Its 884,736 bytes describe material structure independent of time or view. The [ground contact pass](ashfall-contact.md) routes the low current around the moving feet and shelter. Pressure and wake fields bend the upper front. A second tongue of irregular density follows the tall front close to the ground.
 
-March from the camera to the nearest solid surface. Use at most 32 strata on desktop or 18 on touch. Stop early below 1.5% transmittance. A short light probe draws out ridges on the vent side. The optical buffer carries extinction, warm scatter, a depth guide and cooler scattered light. Four depth-weighted taps reconstruct the result across narrow set details. Bright lava and the airborne clast have separate highlight responses. These are art-directed approximations. The march does not solve multiple scattering or a full pyroclastic flow.
+March from the camera to the nearest solid surface. Use at most 58 strata on desktop or 32 on touch. Within each 2 × 2 group of rays, take one sample per quarter of the stratum. Repeat the same phases on every exposure. The upper cloud rolls in lab space so each ridge in the ground map only displaces the shallow current. Stop early below 1.5% transmittance. A short light probe draws out ridges on the vent side. The optical buffer carries extinction, warm scatter, a depth guide and cooler scattered light. Sixteen depth-weighted taps reconstruct the result across narrow set details. Bright lava and the airborne clast have separate highlight responses. These are art-directed approximations. The march does not solve multiple scattering or a full pyroclastic flow.
+
+## Flow around the suit and jamb
+
+The [close gusts](../studies/ashfall/breakers.js) use the current chest transform and the fixed glazing plane. Two paths bend around the chest at different heights. The volume samples their moving cross sections, and the [grit pass](../studies/ashfall/cinders.js) projects a short shutter along the same curves. The denser powder rolls up and down the wall. The coarse fraction breaks free in a faster fan with drag and gravity. These paths are art-directed and reversible. They supplement the broad simulated wind and leave the fracture, actor and camera tracks alone.
+
+The [seek test](../tools/ashfall/ash/seek.py) repeats the shot with only the close gust clocks disabled. At frame 266 the gust changed 76.10% of the glove crop by more than eight color levels on desktop and 74.73% with the touch shaders. At frame 276 the jamb crop changed by 86.96% and 86.55%. At 181 the isolated gusts had no effect. The check measures contribution to these regions. Inspect the direction of motion in adjacent frames and in orbit.
 
 ## Touching the ash
 
@@ -34,10 +42,10 @@ The [optical probe](../tools/ashfall/ash/visibility.py) samples 14 directed expo
 
 | Camera depth | Desktop | Touch profile |
 |---|---:|---:|
-| 0–4 m | 9.02% | 8.24% |
-| 4–8 m | 69.02% | 69.41% |
-| 8–12 m | 81.57% | 82.75% |
-| 12–18 m | 90.59% | 90.59% |
+| 0–4 m | 9.41% | 9.41% |
+| 4–8 m | 61.96% | 61.57% |
+| 8–12 m | 71.37% | 70.98% |
+| 12–18 m | 85.88% | 85.49% |
 | Beyond 18 m | 85.88% | 85.49% |
 
 ## Why bake the wind
@@ -109,7 +117,7 @@ The first three commands write checkpoints. The next three rebuilt them byte for
 | Reverse-order sampling | All 256 interpolated samples per field agreed exactly. |
 | Slipstream | Half a metre behind the stone, mean along-track air speed was 4.43 m/s locally over 9 samples and 1.20 m/s in the valley over 69. The same positions a second earlier and later averaged 0.25 and 0.41 m/s. Mean curl also increased in both fields. |
 | Local contacts | Near each boot, curl rose from the preceding apex to contact at frames 54, 71, 88 and 103. Signed flow at the pane changed from −0.198 m/s at 176 to +0.389 at 182. |
-| GPU repeatability | 22 desktop and 30 touch jump, orbit, resize, control and launch comparisons passed on the test workstation. Fail above 1/255 channel error or above 0.1% changed pixels. |
-| Pass isolation | Air changed all eighteen sampled final images. Removing all three particle layers changed all four sampled views. Three clay and three wire pairs were identical with and without air. |
+| GPU repeatability | 26 desktop and 34 touch jump, orbit, resize, control and launch comparisons passed on the test workstation. Fail above 1/255 channel error or above 0.1% changed pixels. |
+| Pass isolation | Air changed all twenty-two sampled final images. Removing all three particle layers changed all four sampled views. Three clay and three wire pairs were identical with and without air. |
 
 See [shot validation](ashfall-tripo.md#validation) for timing, camera coverage and remaining visual differences. Pointer emulation measures the correct rendering branch on the host GPU. A thermal and frame pacing test on physical mobile hardware is still needed.

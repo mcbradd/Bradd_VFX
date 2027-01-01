@@ -1,5 +1,5 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=27010161'
+import {prepareAir} from './ashfall/air.js?v=27010192'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010161'
 import {stageSpace} from './ashfall/stage-space.js?v=64578'
 import {runtime} from './ashfall/runtime.js?v=27010161'
@@ -101,16 +101,20 @@ vec3 veil(vec2 uv,vec3 color){
  // Recover the lower-resolution line integral along the nearest
  // depth-matched ray. Preserve the dark helmet and narrow lab edges.
  vec2 dims=vec2(textureSize(mist,0));
- vec2 t=uv*dims-.5, f=fract(t);
+ vec2 t=uv*dims-.5;
  vec3 total=vec3(0.);
  float weight=0.;
- for(int i=0;i<4;i++){
-   vec2 side=vec2(i&1,i>>1);
-   ivec2 tap=ivec2(clamp(floor(t)+side,vec2(0.),dims-1.));
+ // A soft 4 by 4 kernel integrates the interleaved
+ // samples without history. Keep far rays off the foreground set.
+ for(int i=0;i<16;i++){
+   vec2 cell=floor(t)+vec2(i%4-1,i/4-1);
+   ivec2 tap=ivec2(clamp(cell,vec2(0.),dims-1.));
    vec4 c=texelFetch(mist,tap,0);
-   vec2 k=mix(1.-f,f,side);
+   vec2 d=abs(cell-t);
+   vec2 tail=2.-d;
+   vec2 k=smoothstep(vec2(0.),vec2(1.94),tail)*.5;
    float gap=guide-c.b;
-   float w=(k.x*k.y+.002)/(1.+2048.*gap*gap);
+   float w=k.x*k.y/(1.+4096.*gap*gap);
    total+=c.rga*w;
    weight+=w;
  }
@@ -135,6 +139,9 @@ vec3 veil(vec2 uv,vec3 color){
  // green and blue return from a cool surface in the same haze.
  float molten=smoothstep(.61,.97,color.r)*smoothstep(.38,.72,color.r-color.b);
  molten*=smoothstep(3.8,6.,z)*(1.-smoothstep(12.,22.,z));
+ // Bright sky seen through the high plume can have the same RGB
+ // as an ember. Keep that sky behind the advancing ash bank.
+ luminous*=1.-.74*bank*smoothstep(.16,.43,color.g-color.b)*(1.-smoothstep(.5,.84,color.g));
  float through=1.-integral.x;
  vec3 bed=color*through+scatter;
  // Recover the over-range core of the eruption after tone mapping.
@@ -184,10 +191,12 @@ vec3 veil(vec2 uv,vec3 color){
  }
  bed=bed*(1.-motes.y)+vec3(1.,.802,.68)*motes.x;
  vec2 pixelStep=1./vec2(textureSize(chips,0));
- vec4 flakes=texture(chips,uv)*.28;
+ // Resolve across the streak instead of making offset copies
+ // of the grain on a small drawing buffer.
+ vec4 flakes=texture(chips,uv)*.36;
  for(int i=0;i<4;i++){
-   vec2 offset=vec2(float(i)*1.39-2.085,float(i%2)*2.-1.)*pixelStep;
-   flakes+=texture(chips,uv+offset)*.18;
+   vec2 offset=(vec2(i&1,i>>1)-.5)*pixelStep*1.59;
+   flakes+=texture(chips,uv+offset)*.16;
  }
  return bed*(1.-flakes.a)+flakes.rgb;
 }

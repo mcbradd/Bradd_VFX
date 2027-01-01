@@ -16,8 +16,8 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 
-FRAMES = (8, 44, 65, 71, 81, 126, 151, 171, 176, 181, 187, 203, 213, 261, 267, 287, 331, 352)
-JUMPS = (331, 213, 65, 181, 8, 287, 187, 267, 176, 352, 44, 203, 261, 151, 171, 71, 126, 81)
+FRAMES = (8, 44, 65, 71, 81, 126, 151, 171, 176, 181, 187, 203, 213, 261, 266, 267, 276, 287, 305, 315, 331, 352)
+JUMPS = (331, 213, 65, 315, 181, 266, 8, 305, 276, 287, 187, 267, 176, 352, 44, 203, 261, 151, 171, 71, 126, 81)
 SETUP = """async version => {
   const {createStage} = await import('./stage.js?v=' + version)
   const canvas = document.createElement('canvas')
@@ -82,7 +82,15 @@ def page_for(browser, site, errors, control=None, *, hatch_control=None, fitting
         page.route("**/ashfall/hatch.js*", hatch_control)
     if fittings_control:
         page.route("**/ashfall/fittings.js*", fittings_control)
-    if control:
+    if control == "no_breakers":
+        def quiet(route):
+            response = route.fetch()
+            source = response.text()
+            clock = "j.time=(frame-strike)/24.;"
+            assert source.count(clock) == 1, "Check the close gust clock"
+            route.fulfill(response=response, body=source.replace(clock, "j.time=100.;"))
+        page.route("**/ashfall/breakers.js*", quiet)
+    elif control:
         page.route("**/ashfall/air.js*", lambda route: control_air(route, control))
     page.goto(site.rstrip("/") + "/studies/site.css")
     # Resolve the active deployment's stage version, including on remote sites.
@@ -197,6 +205,24 @@ def run(browser, site, folder, touch=False):
             print(name, f, "changed", stats["changed"])
             if stats["changed"]:
                 errors.append(f"Unexpected {name} changes at {f}")
+    # Isolate just the three close gusts. The moving shot carries the
+    # jamb across the frame, so use separate windows for each arrival.
+    # Compare both ends of the path and a quiet frame at the rock hit.
+    quiet, other = page_for(browser, site, errors, control="no_breakers", touch=touch)
+    if renderer != other:
+        errors.append("Gust control uses another WebGL renderer")
+    report["gusts"] = {}
+    for f, x, y, w, h in ((71, 810, 336, 310, 248), (81, 175, 275, 195, 330),
+                          (266, 761, 410, 224, 200), (276, 345, 270, 155, 234),
+                          (305, 573, 320, 220, 146), (315, 375, 316, 152, 245),
+                          (181, 0, 0, 1280, 704)):
+        still = capture(quiet, folder / f"no-gust-{f:03}.png", f)
+        delta = compare(forward[f], still)[1][y:y+h, x:x+w]
+        coverage = float((delta.max(axis=2) > 8).mean())
+        report["gusts"][f] = coverage
+        print(f"Close ash at {f}: {coverage:.2%} of crop changed by >8/255")
+        if (f == 181 and coverage) or (f != 181 and coverage < .05):
+            errors.append(f"Unexpected close ash at {f}")
     return report
 
 

@@ -2,6 +2,36 @@
 // own trajectory. Angular chips tumble between edge-on and broadside.
 // The same shutter and collision test serve the surge, impact and user gust.
 export const spray=`
+// Sample the tangent on both sides of a tumbling grain. At contact
+// its normal speed is lost and the powder turns up or down the jamb.
+vec3 ride(Jet j,float age,float flank,float up,vec3 spread,float inertia){
+ vec3 p=j.hit;
+ float u=max(0.,-age*j.speed)*(.85+.32*inertia);
+ vec2 shift=bypass(j,u,flank);
+ vec3 jet=rebound(max(age,0.),up,(up>0.?.32:.23)*(.71+.62*inertia));
+ p.xz+=u*j.axis+shift.x*across(j.axis)+jet.x*face+jet.z*rail;
+ p.y+=shift.y+jet.y;
+ // A heavier fragment travels farther out before falling away.
+ float fly=max(age,0.);
+ p.xz+=fly*(inertia*inertia*.63*face+.56*spread.x*rail);
+ p.y+=fly*fly*(.42+.57*inertia);
+ // Vorticity stretches knots into filaments off the shoulder.
+ float twist=6.1*age+spread.z*3.3+2.7*inertia;
+ vec2 curl=vec2(sin(twist),cos(twist))*(.036+.088*abs(spread.y));
+ p.y+=curl.x;
+ p.xz+=curl.y*across(j.axis);
+ p+=spread*(vec3(.124,.159,.192)+fly*.295);
+ // Ballistic fragments peel away from the turning powder.
+ float kick=smoothstep(.57,.95,inertia)*fly;
+ p.xz+=kick*(1.28*face-.42*rail);
+ p.y-=kick*up*(1.28-.99*fly);
+ // Remove inward slip even on the outside edge of the stream.
+ vec2 q=labFrame(p.xz),gap=abs(q)-shell;
+ if(max(gap.x,gap.y)<.025&&p.y> -2.536)
+   p.xz+=face*(.025-gap.y);
+ return p;
+}
+uniform int crestCount;
 out vec3 glow;
 out vec4 streak;
 out vec2 shard;
@@ -24,7 +54,49 @@ void main(){
  float duration;
  float phase=0.,height=0.;
  bool saltate=false;
- if(impact){
+ bool localJet=gl_VertexID>=crestCount;
+ if(localJet){
+   Jet jet=breaker(frame<160.?81.:(a.y<.46?276.:315.));
+   if(jet.time< -1.45||jet.time>1.53)return;
+   // Small packets share the crest and fan out in the eddy.
+   state=mixBits(uint(gl_VertexID)/17u+391u);
+   vec3 lane=noise3(),puff=noise3();
+   float flank=lane.y<.68?-1.:1.;
+   float up=lane.z<.68?1.:-1.;
+   float delay=(lane.x-.5)*.72+.084*flank+.095*(a.z-.5);
+   float sec=jet.time-delay;
+   if(sec< -1.33||sec>1.1)return;
+   vec3 spread=(puff-.5)*1.67+.82*(b-.5);
+   float inertia=.55*puff.x+.45*c.y;
+   p=ride(jet,sec,flank,up,spread,inertia);
+   v=(ride(jet,sec+.008,flank,up,spread,inertia)
+     -ride(jet,sec-.008,flank,up,spread,inertia))*62.5;
+   force=smoothstep(-1.33,-.8,sec)*(1.-smoothstep(.56,1.1,sec));
+   force*=smoothstep(-1.45,-1.09,jet.time)*(1.-smoothstep(1.1,1.53,jet.time));
+   // The metal kicks a sharper fan out of the slower powder.
+   float glint=exp(-abs(sec)*8.);
+   force*=.79+.22*smoothstep(.2,.9,puff.z)+.29*glint;
+   if(compact)force*=1.15;
+   if(flank<0.)force*=1.11;
+   heat=smoothstep(.906,1.,c.z)*(.38+.94*b.z);
+   // A compressed pulse at contact scours a fan of loose grit
+   // from the casing. Harder grains leave the flow ballistically.
+   if(a.z<.155){
+     float dt=jet.time-(lane.x-.5)*.22;
+     if(dt<0.||dt>1.)return;
+     float kick=2.5+3.59*puff.z;
+     vec2 outDir=face*(.14+.77*b.y)+rail*(puff.x-.85);
+     v=normalize(vec3(outDir.x,-up*(.36+.92*b.z),outDir.y))*kick;
+     p=jet.hit+.061*spread;
+     p+=v*((1.-exp(-2.9*dt))/2.9);
+     p.y+=1.35*dt*dt;
+     v*=exp(-2.9*dt);
+     v.y+=2.7*dt;
+     force=1.36*(1.-smoothstep(.16,.84,dt));
+     heat+=smoothstep(.72,.98,c.y)*exp(-5.*dt);
+   }
+   duration=0.;
+ }else if(impact){
    duration=(frame-181.)/24.-a.z*.183;
    if(duration<0.||duration>1.33)return;
    vec3 normal=vec3(face.x,0.,face.y);
@@ -124,12 +196,21 @@ void main(){
  float span=length(axis);
  float size=resolution.y*rasterScale/704.;
  float width=(.58+1.49*sq(c.x))*size*2.17/center.w;
+ if(localJet){
+   width=max(compact?1.04:.87,(.55+1.18*sq(c.x))*size*2.51/center.w);
+   axis*=.63;
+   span*=.63;
+ }
  float diameter=clamp(span+2.3*width,1.8,maxDiameter);
  float spin=t*(5.+c.z*8.)+b.y*24.;
  float face=abs(cos(spin));
  float light=(.26+.66*face)*(.57+.64*c.y);
  float shade=mix(.046,light,smoothstep(.48,.63,b.x));
  glow=vec3(.94,.89,.81)*shade+vec3(1.59,.46,.055)*heat;
+ if(localJet){
+   glow=vec3(1.,.91,.79)*mix(.029,.38+.71*light,smoothstep(.34,.51,b.x))
+      +vec3(1.15,.31,.042)*heat;
+ }
  if(pass==2)glow*=1.27;
  gl_Position=center;
  gl_PointSize=diameter;
@@ -150,7 +231,7 @@ void main(){
  vec2 uv=vec2(dot(q,streak.xy),dot(q,vec2(-streak.y,streak.x))*streak.z);
  float taper=abs(uv.y+uv.x*shard.x)+.44*abs(uv.x);
  float footprint=(1.-smoothstep(.42,1.,taper))*(1.-smoothstep(.29,.99,abs(uv.x)));
- float a=footprint*shard.y*(.64+.27*streak.w);
+ float a=min(1.,footprint*shard.y*(.64+.27*streak.w));
  if(a<.022)discard;
  pixel=vec4(glow*a,a);
 }`

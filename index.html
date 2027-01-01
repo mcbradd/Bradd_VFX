@@ -5,8 +5,8 @@
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=27010101" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=27010161">
-<link rel="modulepreload" href="studies/stage.js?v=27010161">
+<link rel="modulepreload" href="home.js?v=27010192">
+<link rel="modulepreload" href="studies/stage.js?v=27010192">
 <link rel="modulepreload" href="studies/redline.js?v=27010101">
 <link rel="stylesheet" href="folio.css?v=52">
 <link rel="stylesheet" href="sound.css">
@@ -197,7 +197,7 @@
 </script>
 </section>
 <nav id="projects" aria-label="Project collections">
-<a href="#scenes"><img src="studies/ashfall-sm.webp?v=27010139" alt=""><div><h2>VFX scenes</h2><small>18 scenes &amp; studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="#scenes"><img src="studies/ashfall-sm.webp?v=27010192" alt=""><div><h2>VFX scenes</h2><small>18 scenes &amp; studies</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="studies/films/"><img src="p1.webp" alt=""><div><h2>Style Exploration</h2><small>5 rendering experiments</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="#interactive"><img src="eskate/circuit.webp" alt=""><div><h2>Games & 3D</h2><small>Games, boards & virtual spaces</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="#direction"><span class="portraits"><img src="portfolio/media/evidence/portrait-alba-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-0-thumb.webp" alt=""><img src="portfolio/media/evidence/portrait-tudor-2-thumb.webp" alt=""></span><div><h2>Art direction</h2><small>Case studies & AI art review</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
@@ -208,7 +208,7 @@
 <a href="studies/?shot=redline"><img data-loop="0" loading="lazy" src="studies/redline-sm.webp?v=27010101" alt=""><div>Redline</div></a>
 <a href="studies/lab/?study=water"><img data-loop="1" loading="lazy" src="studies/lab/water.webp?v=surface1" alt=""><div>Tide pools</div></a>
 <a href="studies/lab/?study=smoke"><img data-loop="10" loading="lazy" src="studies/lab/smoke.webp?v=surface1" alt=""><div>Pressure</div></a>
-<a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=27010139" alt=""><div>Ashfall</div></a>
+<a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=27010192" alt=""><div>Ashfall</div></a>
 <a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=surface1" alt=""><div>Surveyor</div></a>
 <a href="studies/?shot=undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp?v=27010128" alt=""><div>Undertow</div></a>
 <a href="studies/#flux"><img data-loop="4" loading="lazy" src="studies/flux-sm.webp?v=27010101" alt=""><div>Flux</div></a>
@@ -366,7 +366,7 @@ function syncScenes(){
     return
   }
   if(!sheet.src) sheet.src='scene-loops.mp4?v=surface1'
-  if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=27010139'
+  if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=27010192'
   if(!undertowPreview.src)undertowPreview.src='studies/undertow-loop.mp4?v=27010128'
   undertowPreview.play().catch(stopUndertow)
   ashPreview.play().catch(()=>{})
@@ -426,4 +426,4 @@ addEventListener('hashchange',showCollection)
 showCollection()
 </script>
 <script type="module" src="studies/collection.js?v=1"></script>
-<script type="module" src="home.js?v=27010161"></script></body></html>
+<script type="module" src="home.js?v=27010192"></script></body></html>
