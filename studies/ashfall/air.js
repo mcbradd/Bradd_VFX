@@ -1,3 +1,4 @@
+import {gustTracks,squalls,blownGrains} from './squalls.js?v=1'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
 import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
@@ -79,9 +80,11 @@ bool insideLab(vec3 p){
  vec2 lab=vec2(dot(q,vec2(.31,.951)),dot(q,vec2(.951,-.31)));
  return abs(lab.x+1.116)<1.793&&abs(lab.y+1.107)<1.181&&p.y> -2.536;
 }
+${blownGrains}
 void main(){
  gl_Position=vec4(3.,3.,3.,1.);
  gl_PointSize=1.;
+ if(gl_VertexID>=BLOWN){scud(gl_VertexID-BLOWN);return;}
  state=mixBits(uint(gl_VertexID)+11939u);
  float roll=rnd();
  float big=rnd();
@@ -471,11 +474,12 @@ uniform highp sampler2D sceneDepth;
 uniform sampler3D field;
 uniform vec2 fogSize;
 uniform vec3 bomb;
-out vec4 pixel;
+layout(location=0) out vec4 pixel;
 vec3 inverseTurn(vec3 v){
  return vec3(dot(v,turnCamera(vec3(1,0,0))),dot(v,turnCamera(vec3(0,1,0))),dot(v,turnCamera(vec3(0,0,1))));
 }
 float noiseAt(vec3 p){return textureLod(field,p/64.,0.).r;}
+${squalls}
 void main(){
  vec2 uv=gl_FragCoord.xy/fogSize;
  float aspect=resolution.x/resolution.y;
@@ -510,6 +514,7 @@ void main(){
    crustShade=travel*shell*step(0.,dot(dir,center));
    stop=mix(stop,min(stop,length(bomb-eye)-front),crustShade);
  }
+ powder=ashStreams(eye,dir,stop);
  float t=frame/24.;
  float phase=pow(max(0.,dot(dir,normalize(vec3(.52,-.20,.83)))),5.);
  float pulse=exp(-abs(frame-127.)*.056)+exp(-abs(frame-346.)*.065);
@@ -829,17 +834,21 @@ export async function prepareAir(api,field){
  const coarse=matchMedia('(pointer:coarse)').matches
  const lightning=leaders(api)
  const ordinary=coarse?36500:69400
- const total=ordinary+(coarse?8028:15840)
- const fleck=program(grains.replaceAll('ORDINARY',String(ordinary)),grainPixel)
- const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'11':'19'))
+ const blown=ordinary+(coarse?8028:15840)
+ const total=blown+(coarse?4200:8400)
+ const fleck=program(grains.replaceAll('ORDINARY',String(ordinary)).replaceAll('BLOWN',String(blown)),grainPixel)
+ const gusts=gustTracks()
+ const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'11':'19')
+      .replaceAll('PUFF_SAMPLES',coarse?'10':'16'))
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91)])
  if(!gl.isTexture(field))throw Error('Context changed while preparing ash')
  const smoke=smokeTracks(jobs[0])
  const local=upload(gl,jobs[0],6,6),valley=upload(gl,jobs[1],5,4)
  const surface=gl.createFramebuffer(),layer=gl.createFramebuffer()
+ const powder=texture2D(gl,gl.LINEAR)
  const color=texture2D(gl,gl.LINEAR),depth=texture2D(gl,gl.NEAREST),mist=texture2D(gl,gl.LINEAR)
  gl.bindTexture(gl.TEXTURE_2D,null)
- const uniforms=p=>Object.fromEntries(['bomb','sources','budget','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
+ const uniforms=p=>Object.fromEntries(['bomb','sources','budget','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field','gustTrack[0]','gustMotion'].map(k=>[k,gl.getUniformLocation(p,k)]))
  let particles,volume,sources,w,h,sw,sh
  afterLinks(()=>{particles=uniforms(fleck);volume=uniforms(fog)})
  function attachment(map,slot,width,height){
@@ -868,6 +877,8 @@ export async function prepareAir(api,field){
      check()
      gl.bindFramebuffer(gl.FRAMEBUFFER,layer)
      attachment(mist,gl.COLOR_ATTACHMENT0,sw,sh)
+     attachment(powder,gl.COLOR_ATTACHMENT1,sw,sh)
+     gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])
      check()
      gl.bindTexture(gl.TEXTURE_2D,null)
    }
@@ -896,6 +907,8 @@ export async function prepareAir(api,field){
    gl.enable(gl.BLEND)
    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
    setup(s,fleck,particles)
+   gl.uniform4fv(particles['gustTrack[0]'],s.gusts.data)
+   gl.uniform4fv(particles.gustMotion,s.gusts.motion)
    gl.uniform1i(particles.sceneDepth,3)
    gl.uniform1i(particles.sources,0)
    gl.uniform1f(particles.budget,(coarse?1.28:1.)*(.47+.83*s.energy))
@@ -924,6 +937,8 @@ export async function prepareAir(api,field){
    gl.uniform1i(volume.sceneDepth,0)
    gl.uniform1i(volume.field,2)
    gl.uniform2f(volume.fogSize,sw,sh)
+   s.gusts=gusts(s)
+   gl.uniform4fv(volume['gustTrack[0]'],s.gusts.data)
    gl.drawArrays(gl.TRIANGLES,0,3)
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
    gl.viewport(0,0,w,h)
@@ -931,5 +946,5 @@ export async function prepareAir(api,field){
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)
  }
- return {begin,draw,flakes,color,depth,mist}
+ return {begin,draw,flakes,color,depth,mist,powder}
 }

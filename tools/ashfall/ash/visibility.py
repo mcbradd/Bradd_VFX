@@ -20,7 +20,9 @@ def probe(route):
     src = src.replace('air.flakes(s)', '').replace(marker, marker + """
  // R stores the foreground extinction before the gas correction.
  // G stores the applied value. B is camera depth in quarter metres.
- return vec3(total.x/max(.08,weight),integral.x,round(z*4.)/255.);""")
+ float cover=gust.a/max(.08,weight);
+ vec2 extinction=vec2(total.x/max(.08,weight),integral.x);
+ return vec3(mix(extinction,vec2(1.),cover),round(z*4.)/255.);""")
     route.fulfill(response=response, body=src)
 
 

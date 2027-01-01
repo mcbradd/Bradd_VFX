@@ -1,5 +1,5 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=64567'
+import {prepareAir} from './ashfall/air.js?v=64568'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64567'
 import {runtime} from './ashfall/runtime.js?v=64520'
@@ -63,7 +63,7 @@ void main(){
  vec2 a=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(a*2.-1.,0.,1.);
 }`,`
-uniform highp sampler2D image,mist;
+uniform highp sampler2D image,mist,powder;
 uniform highp sampler2D depth;
 // Measure hot material along the rising column in screen space. The
 // depth buffer rejects the near set and lets a nearer ridge occlude
@@ -95,14 +95,17 @@ vec3 veil(vec2 uv,vec3 color){
  vec2 dims=vec2(textureSize(mist,0));
  vec2 t=uv*dims-.5, f=fract(t);
  vec3 total=vec3(0.);
+ vec4 gust=vec4(0.);
  float weight=0.;
  for(int i=0;i<4;i++){
    vec2 side=vec2(i&1,i>>1);
-   vec4 c=texelFetch(mist,ivec2(clamp(floor(t)+side,vec2(0.),dims-1.)),0);
+   ivec2 tap=ivec2(clamp(floor(t)+side,vec2(0.),dims-1.));
+   vec4 c=texelFetch(mist,tap,0);
    vec2 k=mix(1.-f,f,side);
    float gap=guide-c.b;
    float w=(k.x*k.y+.002)/(1.+2048.*gap*gap);
    total+=c.rga*w;
+   gust+=texelFetch(powder,tap,0)*w;
    weight+=w;
  }
  vec3 integral=total/max(.08,weight);
@@ -163,7 +166,10 @@ vec3 veil(vec2 uv,vec3 color){
    bed+=vec3(.19,.14,.095)*shoulderLight*(1.-bed);
 
  }
- return bed;
+ // The close stream screens over-range lava as well as reflected light.
+ // Both integrals stop at the same depth. Preserve the foreground edge.
+ gust/=max(.08,weight);
+ return bed*(1.-gust.a)+gust.rgb;
 }
 uniform sampler3D air;
 out vec4 pixel;
@@ -259,10 +265,11 @@ void main(){
 }`)
  // The atmosphere shares the scene's color and real perspective
  // depth. Reuse both attachments instead of copying the canvas.
- let noise,scatter,distance
+ let noise,scatter,distance,streams
  api.afterLinks(()=>{
    noise=gl.getUniformLocation(p,'air')
    scatter=gl.getUniformLocation(p,'mist')
+   streams=gl.getUniformLocation(p,'powder')
    distance=gl.getUniformLocation(p,'depth')
  })
  return (s,air)=>{
@@ -274,13 +281,16 @@ void main(){
    gl.activeTexture(gl.TEXTURE1)
    gl.bindTexture(gl.TEXTURE_2D,air.mist)
    gl.uniform1i(scatter,1)
+   gl.activeTexture(gl.TEXTURE4)
+   gl.bindTexture(gl.TEXTURE_2D,air.powder)
+   gl.uniform1i(streams,4)
    gl.activeTexture(gl.TEXTURE3)
    gl.bindTexture(gl.TEXTURE_2D,air.depth)
    gl.uniform1i(distance,3)
    gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,air.color)
    gl.drawArrays(gl.TRIANGLES,0,3)
-   for(const unit of [gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
+   for(const unit of [gl.TEXTURE4,gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
      gl.activeTexture(unit)
      gl.bindTexture(gl.TEXTURE_2D,null)
    }

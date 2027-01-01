@@ -16,8 +16,8 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 
-FRAMES = (8, 44, 65, 71, 126, 171, 176, 181, 187, 203, 213, 261, 267, 331)
-JUMPS = (331, 213, 65, 181, 8, 187, 267, 176, 44, 203, 261, 171, 71, 126)
+FRAMES = (8, 44, 65, 71, 81, 126, 151, 171, 176, 181, 187, 203, 213, 261, 267, 287, 331, 352)
+JUMPS = (331, 213, 65, 181, 8, 287, 187, 267, 176, 352, 44, 203, 261, 151, 171, 71, 126, 81)
 SETUP = """async version => {
   const {createStage} = await import('./stage.js?v=' + version)
   const canvas = document.createElement('canvas')
@@ -58,6 +58,10 @@ def control_air(route, control):
         if source.count("   lightning(s)")!=1:
             raise RuntimeError("Check the storm leader pass")
         source=source.replace("   lightning(s)", "")
+        gust = "powder=ashStreams(eye,dir,stop);"
+        if source.count(gust) != 1:
+            raise RuntimeError("Check the short-range ash integral")
+        source = source.replace(gust, "powder=vec4(0.);")
         integral = r"pixel\s*=\s*vec4\(\s*1\.0?\s*-\s*tr\s*,\s*light\s*,\s*(z\s*/\s*\(\s*z\s*\+\s*4\.0?\s*\))\s*,\s*ion\s*\)"
         source, count = re.subn(integral, r"pixel=vec4(0.,0.,\1,0.)", source)
         if count != 1:
