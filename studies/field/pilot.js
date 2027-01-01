@@ -147,12 +147,10 @@ async function loadOpening() {
   }
 }
 
-async function loadRest() {
-  try {
-    plates[0] = await decode('rest')
-  } catch {
-    await load(0)
-  }
+async function loadRest(continuation) {
+  const image = await continuation
+  if (image) plates[0] = image
+  else await load(0)
 }
 function extend() {
   available = 0
@@ -170,6 +168,9 @@ async function boot() {
   if (!reduced.matches) import('./motion.js?v=3')
     .then(m => m.prepare(source, scene, detail))
     .then(render => { interpolate = render }).catch(() => {})
+  // Consume the large continuation immediately. A completed speculative
+  // fetch may have lost its body by the time the opening image decodes.
+  const continuation = decode('rest').catch(() => null)
   const pending = [1,2,3].map(i => load(i))
   // Observe errors even if the opening fails before we can attach extend().
   for (const task of pending) task.catch(() => {})
@@ -179,7 +180,8 @@ async function boot() {
   draw()
   play.disabled = seek.disabled = false
   if (!document.hidden && !reduced.matches) playback(true)
-  if (opening) pending.unshift(loadRest())
+  if (opening) pending.unshift(loadRest(continuation))
+  else continuation.then(image => image?.close?.())
   const results = await Promise.allSettled(pending.map(task => task.then(extend)))
   if (results.some(r => r.status === 'rejected')) {
     get('rate').textContent = available + '/' + rows.length
