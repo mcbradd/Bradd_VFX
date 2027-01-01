@@ -3,7 +3,7 @@ body{margin:0;background:#090a0b;color:#faf9f6;font:650 15px Studio,sans-serif;-
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button{font:inherit;background:none;border:none}
 h1,h2{margin:0}
-header,header nav,.contact,.controls,.open,.status,.top,.links a,.extra,#projects a{display:flex;align-items:center}
+header,header nav,.contact,.controls,.open,.status,.top,.links a,#projects a{display:flex;align-items:center}
 header{padding:0 var(--edge);gap:22px;border-bottom:var(--rule);min-height:clamp(64px,10dvh,104px)}
 h1{font:550 14px Studio,sans-serif;color:#ccc;border-left:var(--rule);padding-left:22px}
 header nav{margin-left:auto;gap:clamp(20px,2.5vw,44px)}
@@ -19,8 +19,8 @@ canvas.active:active{cursor:grabbing}
 .screen:after{content:"";pointer-events:none;background:linear-gradient(0deg,#050507ed,transparent 38%)}
 .caption{position:absolute;z-index:1;inset:auto var(--edge) var(--edge);display:grid;grid-template-columns:1fr auto;align-items:center;pointer-events:none}
 h2{font:400 clamp(24px,min(3vw,5.3dvh),78px)/1.12 Poster,Impact,sans-serif;text-transform:uppercase}
-.caption h2{font-size:min(8vw,14dvh)}
-.status{gap:9px;margin-top:10px;font-size:13px}
+.caption h2{font-size:min(8vw,14dvh);text-shadow:0 2px 12px #03040680}
+.status{gap:9px;margin-top:10px;font-size:13px;text-shadow:0 1px 4px #000}
 .status b{width:8px;height:8px;border-radius:50%;background:var(--signal)}
 .orbit{display:none;color:#ddd;border-left:var(--rule);padding-left:10px}
 .active~.caption .orbit{display:block}
@@ -33,9 +33,9 @@ h2{font:400 clamp(24px,min(3vw,5.3dvh),78px)/1.12 Poster,Impact,sans-serif;text-
 #projects a{position:relative;gap:1.6vw;padding-block:6px}
 #projects a+a,.links a{border-top:var(--rule)}
 #projects a{--thumb:31%}
-#projects a>img,.portraits{position:absolute;width:var(--thumb);height:82%;object-fit:contain;object-position:left center}
+#projects a>img,.portraits{position:absolute;width:var(--thumb);height:auto;max-height:82%;aspect-ratio:1.86;object-fit:cover;object-position:center}
 .portraits{display:flex;align-items:center;justify-content:center;gap:1%}
-.portraits img{width:32%;height:100%;object-fit:contain}
+.portraits img{width:32%;height:100%;object-fit:cover;min-width:0}
 #projects a div{margin-left:36%}
 small{display:block;font:550 clamp(14px,1.08vw,20px)/1.4 Studio,sans-serif;color:var(--secondary);margin-top:.38em}
 #projects svg,.links svg{margin-left:auto;flex:none;width:1.35em;height:1.35em}
@@ -49,6 +49,10 @@ dialog{
 dialog[open]{display:flex;flex-direction:column}
 dialog .links{overflow:auto;overscroll-behavior:contain;padding:4px;margin:0 -4px var(--inset)}
 dialog:not(#scenes) .links a:last-child{padding-bottom:4px}
+dialog:not(#scenes) .links a{font-weight:750;line-height:1.25}
+dialog:not(#scenes) small{font-size:clamp(13px,1.15vw,16px)}
+dialog:not(#scenes) .links svg{width:20px;height:20px;color:var(--secondary)}
+dialog:not(#scenes) .links a:is(:hover,:focus-visible) svg{color:inherit}
 dialog .links a:focus-visible{outline-offset:-1px}
 dialog .links img{flex:none}
 dialog::backdrop{background:#000c}
@@ -62,18 +66,26 @@ body:has(dialog[open]){overflow:hidden}
 .top button{font:32px/1 Arial;border:var(--rule);border-radius:50%;height:44px;width:44px;flex:none}
 .top svg{display:block;margin:auto}
 .links a{padding:16px 0;gap:16px;font-size:clamp(16px,2vw,21px)}
-.links img{width:27%;aspect-ratio:1.8;object-fit:contain}
+.links img{width:29%;aspect-ratio:1.8;object-fit:cover}
+#direction img[src*="portrait-"]{object-position:center 11%}
 #scenes[open]{display:flex;flex-direction:column;width:min(96vw,1320px)}
-#scenes .links{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 14px;overflow:auto;overscroll-behavior:contain;padding:4px;margin:-4px}
+#scenes .links{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 14px;overflow:auto;overscroll-behavior:contain;padding:4px;margin:-4px -4px calc(var(--inset) - 4px)}
 #scenes .links a{display:block;border:none;padding:0;font-size:15px}
 #scenes canvas,#scenes .links img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px}
 #scenes canvas,#scenes.animated .links img{display:none}
 #scenes.animated canvas{display:block;position:static;height:auto}
-@media(max-width:1050px){#scenes .links{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:760px){#scenes .links{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:540px){#scenes .links{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.extra{flex:none;margin-top:14px;border-top:var(--rule);padding:6px 0;font-size:14px}
-.extra a{display:inline-flex;align-items:center;min-height:44px;gap:8px;padding:0}
+@media(max-width:960px){#scenes .links{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:800px){#scenes .links{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){
+ #scenes .links{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+ .links a{gap:12px}
+ .links img{aspect-ratio:1.4}
+}
+@media(max-width:365px){
+ .links a{gap:9px}
+ .links img{width:24%;aspect-ratio:1.1}
+ .top h2{font-size:27px}
+}
 header nav a:not(.contact){display:inline-flex;min-height:44px;align-items:center}
 #projects a:is(:hover,:focus-visible) h2,.links a:is(:hover,:focus-visible){color:#ff776f}
 #projects a:is(:hover,:focus-visible) svg{translate:3px}
@@ -106,15 +118,17 @@ header nav a:not(.contact){display:inline-flex;min-height:44px;align-items:cente
  h2{font-size:clamp(21px,min(6.8vw,3.7dvh),48px)}
  #projects small{font-size:clamp(12px,3.2vw,16px);margin-top:4px}
  .caption h2{font-size:min(12vw,8dvh)}
+ .screen:after{background:linear-gradient(0deg,#050507ed 0%,#050507a6 78px,transparent min(75%,215px))}
+ .orbit{color:var(--chalk)}
 }
 @media(max-width:560px){
  header{min-height:54px;gap:0}
  header nav{gap:14px;font-size:13px}
  .contact{border:0;padding:12px 0}
  .contact svg,.open svg{display:none}
- header a.word{font-size:14px;gap:7px}
+ header .word{font-size:14px;gap:7px}
  .status .orbit{padding-left:7px}
- .status{gap:6px;font-size:11px}
+ .status{gap:6px;font-size:12px}
  .open{padding-inline:12px}
 }
 @media(max-height:615px){
@@ -134,7 +148,7 @@ header nav a:not(.contact){display:inline-flex;min-height:44px;align-items:cente
 @media(max-width:365px),(max-width:560px) and (orientation:landscape){
  body{--edge:10px}
  header nav{gap:12px;font-size:12px}
- header a.word{font-size:13px}
+ header .word{font-size:13px}
  .open{font-size:11px;padding-inline:9px}
 }
 
@@ -160,6 +174,5 @@ header nav a:not(.contact){display:inline-flex;min-height:44px;align-items:cente
 @media(max-height:520px) {
   .top{padding-block:6px}
   .top h2{font-size:28px}
-  .extra{padding:0;margin-top:6px}
   .links a{padding-block:10px}
 }

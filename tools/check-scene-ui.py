@@ -80,7 +80,11 @@ def check(page, name):
         page.wait_for_selector('#studio.ready[data-scene="' + slug + '"]')
         assert loc('#studio.cinema').count() == int(name in timed)
     if name in lab:
-        assert '?study=' + name == loc('#list [aria-current]').get_attribute('href')
+        current = loc('#list [aria-current="page"]')
+        assert current.count() == 1 and current.get_attribute('href') is None
+        assert current.locator('img').get_attribute('src').split('?')[0] == name + '.webp'
+        assert loc('#list a').count() == len(lab)
+        assert loc('header a[href="../../#scenes"]').is_visible()
         assert loc('#screen canvas.live').count()
     page.evaluate('document.fonts.ready')
     assert bar.count() == 1 and expand.is_visible()

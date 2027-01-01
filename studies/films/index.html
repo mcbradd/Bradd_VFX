@@ -17,10 +17,8 @@
       padding:env(safe-area-inset-top) max(4vw,env(safe-area-inset-right),14px)
         max(3dvh,env(safe-area-inset-bottom),12px) max(4vw,env(safe-area-inset-left),14px);
     }
-    header,.intro,.return {display:flex;align-items:center;justify-content:space-between}
+    header,.intro {display:flex;align-items:center;justify-content:space-between}
     header {min-height:clamp(58px,8.5dvh,104px);border-bottom:1px solid #ffffff2e}
-    .return {gap:6px;min-height:44px}
-    .return svg {transform:rotate(180deg)}
     section {display:grid;grid-template-rows:auto minmax(0,1fr);min-height:340px}
     .intro {gap:16px;padding:2.2dvh 0}
     h1 {font-size:clamp(38px,min(7vw,9dvh),116px);margin:0}
@@ -39,7 +37,7 @@
     .films a:first-child h2 {font-size:clamp(32px,3.8vw,96px)}
     #still-water img {object-position:60% 42%}
     .films span {color:#c9c9ca;font-size:clamp(12px,1.1vw,18px);font-variant-numeric:tabular-nums}
-    .films a:is(:focus-visible,:hover) h2,.return:hover {color:var(--fire)}
+    .films a:is(:focus-visible,:hover) h2 {color:var(--fire)}
     @media (max-aspect-ratio:11/10) and (min-height:521px), (max-width:439px) {
       .films {grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1.55fr) repeat(2,minmax(0,1fr))}
       .films a:first-child {grid-column:1/-1;grid-row:auto}
@@ -61,7 +59,7 @@
       .identity small {display:none}
       .identity {font-size:14px;gap:8px}
       .monogram {width:36px}
-      .return,.films span {font-size:11px}
+      .films span {font-size:11px}
       header {min-height:48px}
     }
     @media (max-height:520px) and (min-width:440px) {
@@ -134,18 +132,12 @@
       image.src = replacement
     }, true)
   </script>
-<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=34"></head>
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=36"></head>
 <body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
   <main class="collection">
     <header>
-      <a class="identity" href="/Bradd_VFX/" aria-label="Bradd McBrearty Technical Art Director, Home">
-        <span>Bradd McBrearty <small>Technical Art Director</small></span>
-      </a>
-      <a href="../../" class="return">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-        Projects
-      </a>
+      <div class="identity"><span>Bradd McBrearty <small>Technical Art Director</small></span></div>
     </header>
     <section aria-labelledby="heading">
       <div class="intro">

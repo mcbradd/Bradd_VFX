@@ -314,7 +314,7 @@ body:is(.pressure,.surveyor):not(.capture) .show[data-viewer=lab]:not(.expanded)
   [data-viewer=home]:not(.expanded) .controls a.open span {display:none}
   [data-viewer=home]:not(.expanded) [data-camera] span {white-space:normal;width:4em;text-align:left}
 }
-@media(max-width:340px),(max-width:705px) and (orientation:landscape) {
+@media(max-width:312px),(max-width:705px) and (orientation:landscape) {
   [data-viewer=home]:not(.expanded) .caption {grid-template-columns:1fr}
   [data-viewer=home]:not(.expanded) .controls {grid-column:1/-1;height:44px;width:100%;justify-content:flex-start}
   [data-viewer=home]:not(.expanded) .controls a.open {position:absolute;right:0;bottom:52px}

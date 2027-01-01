@@ -14,7 +14,11 @@ get('type').textContent=type
 get('number').textContent='STUDY '+String(index+1).padStart(2,'0')
 get('lede').textContent=lead;get('try').textContent=action;get('guide').textContent=notes
 get('sources').innerHTML=sources.map(n=>'<a href="guide.html#post-'+String(n).padStart(2,'0')+'">Source '+n+'</a>').join(' &nbsp; ')
-get('list').innerHTML=entries.map(([key,name,sub])=>'<a class="project" '+(id===key?'aria-current="page"':'')+' href="'+(key==='pilot'?'../field/':'?study='+key)+'"><img loading="lazy" fetchpriority="low" alt="" src="'+key+'.webp'+mediaVersion(key)+'"><div>'+name+'<span>'+sub+'</span></div></a>').join('')
+get('list').innerHTML=entries.map(([key,name,sub])=>{
+  const label='<img loading="lazy" fetchpriority="low" alt="" src="'+key+'.webp'+mediaVersion(key)+'"><div>'+name+'<span>'+sub+'</span></div>'
+  if(id===key)return '<div class="project" aria-current="page">'+label+'</div>'
+  return '<a class="project" href="'+(key==='pilot'?'../field/':'?study='+key)+'">'+label+'</a>'
+}).join('')
 const canvas=document.querySelector('canvas')
 let active=!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 let wake=()=>{}

@@ -132,7 +132,7 @@ dialog p + p {margin-top:14px}
 #navigation nav {display:flex;flex-direction:column;align-items:start;gap:10px;margin-top:24px}
 #navigation button:not(.dismiss),#navigation nav a {font-size:24px;letter-spacing:-.022em;min-height:54px}
 @media (hover:hover) {
-  .icon:hover,.wide:hover,.links :is(a,button):hover,.credits a:hover strong,.email a:hover {color:#ff986c}
+  .icon:hover,.wide:hover,.scene-index:hover,.links :is(a,button):hover,.credits a:hover strong,.email a:hover {color:#ff986c}
   .circle:hover,.contact:hover {color:#101010;background:#fff;border-color:white}
 
   #strip button:hover img {opacity:1}
@@ -172,7 +172,7 @@ dialog p + p {margin-top:14px}
   .bar .narrow {display:inline-flex}
   .bar .wide {display:none}
   .bar nav {gap:6px;margin-right:-10px}
-  .bar .contact {font-size:13px;min-height:40px;padding:0 15px;gap:7px}
+  .bar .scene-index {font-size:14px;padding:0 6px;white-space:nowrap}
   .tag {font-size:10px;gap:11px}
   .tag::before {width:27px}
   .actions {margin-top:24px}
@@ -187,7 +187,6 @@ dialog p + p {margin-top:14px}
   .links {gap:5px 16px}
 }
 @media(max-width:580px) {
-  .bar .contact {display:none}
   #hero {bottom:25.5%}
   .actions button {min-height:48px;font-size:14px}
   .notes h3 {margin-bottom:6px}
@@ -580,11 +579,15 @@ dialog p + p {margin-top:14px}
   .cinema #player {bottom:calc(var(--foot) + var(--inset))}
 }
 @media (max-width:440px) {
+  #studio .bar .identity {font-size:14px}
+  #studio .bar .identity small {display:none}
   #studio .labTitle .icon {width:36px}
   #studio .labTitle h2 {font-size:clamp(20px,6vw,26px)}
   #studio.inspecting #deck {right:calc(var(--edge) + 46px)}
 }
 @media (max-width:355px) {
+  #studio .bar .identity {display:none}
+  #studio .bar nav {margin-left:auto}
   #studio .labTitle h2 {font-size:18px}
   #studio .labTitle .icon {width:30px}
   #studio .labHead {padding-left:calc(var(--after-bm) - var(--edge))}
@@ -593,8 +596,9 @@ dialog p + p {margin-top:14px}
 }
 @media (orientation:landscape) and (max-height:560px) {
   #studio.cinema {--top:env(safe-area-inset-top)}
-  #shotHeader a,#shotHeader h2 {display:none}
-  .cinema #shotHeader {display:flex;justify-content:flex-end}
+  #shotHeader h2 {display:none}
+  .cinema #shotHeader {display:flex;justify-content:space-between}
+  #shotHeader a {background:#090a0bd9;padding-inline:10px;border-radius:24px}
   #shotHeader button {background:#090a0bd9;border-radius:50%}
 }
 

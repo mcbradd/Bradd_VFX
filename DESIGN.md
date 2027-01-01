@@ -59,7 +59,11 @@ Use a 56/44 split on wide screens. Stack the scene over the directory in portrai
 
 ## Navigation
 
-Use a right arrow for collections opening in place and a diagonal arrow for the film library. Preserve linkable collection fragments and keyboard dismissal. Keep credits, about and contact in the masthead. The old bare gallery URL opens the scene picker. Named shots keep their own player, playback controls and render passes.
+Use a right arrow for collections opening in place and a diagonal arrow for the film library. Preserve linkable collection fragments and keyboard dismissal. Keep credits, about and contact in the masthead. Use the BM mark as the single home link and render the adjacent name as text.
+
+Each project has one directory entry. VFX scenes includes the shot repair study and all interactive effects. Tools & pipelines holds Local Atelier, Terrain workbench and the searchable field guide. Keep the featured player’s Open scene action available in context. Preserve the visitor’s position and focus when returning to a collection.
+
+The old bare gallery URL opens the scene picker. Named shots keep their own player, playback controls and render passes.
 
 ## Motion
 

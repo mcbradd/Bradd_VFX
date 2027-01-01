@@ -88,12 +88,39 @@
     }
   }
   for (const video of document.querySelectorAll('video[controls]')) prepare(video)
-  // Salt Circuit creates a fresh video each time a visitor picks a take.
-  document.addEventListener('loadedmetadata', event => {
+  // Salt Circuit inserts a new player for every take. Keep fullscreen and
+  // the Home link available even while the first video bytes are pending.
+  document.addEventListener('loadstart', event => {
     if (event.target instanceof HTMLVideoElement) prepare(event.target)
   }, true)
   document.addEventListener('fullscreenchange', () => {
     placeHome()
     document.querySelectorAll('.media-expand').forEach(label)
   })
+}
+
+// The art direction pages share one responsive navigation menu.
+{
+  const toggle = document.querySelector('.site-header .menu-toggle[aria-controls="navigation"]')
+  if (toggle) {
+    const menu = document.getElementById('navigation')
+    const header = toggle.closest('header')
+    function setOpen(open) {
+      toggle.setAttribute('aria-expanded', String(open))
+      toggle.firstChild.textContent = open ? 'Close ' : 'Menu '
+      menu.classList.toggle('is-open', open)
+    }
+    function dismissOutside(event) {
+      if (menu.classList.contains('is-open') && !header.contains(event.target)) setOpen(false)
+    }
+    toggle.addEventListener('click', () => setOpen(!menu.classList.contains('is-open')))
+    document.addEventListener('pointerdown', dismissOutside)
+    document.addEventListener('focusin', dismissOutside)
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !menu.classList.contains('is-open')) return
+      setOpen(false)
+      toggle.focus()
+    })
+    matchMedia('(max-width:800px)').addEventListener('change', () => setOpen(false))
+  }
 }

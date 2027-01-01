@@ -75,7 +75,15 @@ def check(browser, w, h, touch):
     page.locator('#scenes .links').evaluate('list => list.scrollTop = list.scrollHeight')
     assert page.locator('#scenes .links a').count() == 18
     check_home(page)
-    expect(page.locator('#scenes .extra a[href="studies/lab/"]')).to_be_visible()
+    # Each destination belongs to one menu. The featured player's own
+    # Open scene control is outside the directory and inert inside dialogs.
+    directory = page.locator('header nav a, #projects a, dialog .links a')
+    targets = directory.evaluate_all("links => links.map(a => a.href)")
+    assert len(targets) == len(set(targets)), targets
+    assert base + 'studies/lab/' not in targets
+    assert base + 'studies/lab/guide.html' in targets
+    assert page.locator('#scenes a:not(.bm-home)').count() == 18
+    assert page.locator('#scenes .extra').count() == 0
     assert not page.locator('#watchReel, #originalReel, [src$="reel.mp4"]').count()
     if args.browser == 'chrome' and w == 1366:
         # Back closes the collection and returns to the homepage.
@@ -87,6 +95,44 @@ def check(browser, w, h, touch):
         page.wait_for_selector('#scenes[open]')
     go_home(page,touch)
     print(w, 'scene index, home')
+
+    visit('portfolio/projects/')
+    cards = page.locator('.project-card')
+    expect(cards).to_have_count(5)
+    for card in cards.all():
+        expect(card.locator('a')).to_have_count(1)
+    collapsed = page.locator('.menu-toggle').is_visible()
+    if collapsed:
+        page.click('.menu-toggle')
+    expect(page.locator('nav [aria-current="page"]')).to_have_text('Case studies')
+    if collapsed:
+        expect(page.locator('.menu-toggle')).to_have_accessible_name('Close')
+        page.keyboard.press('Escape')
+        expect(page.locator('.menu-toggle')).to_be_focused()
+        expect(page.locator('#navigation')).to_be_hidden()
+    # The artwork and heading should share the same link and keyboard stop.
+    artwork = cards.first.locator('.project-image')
+    artwork.scroll_into_view_if_needed()
+    assert artwork.evaluate('''el => {
+        const r = el.getBoundingClientRect()
+        return document.elementFromPoint(r.x+r.width/2, r.y+r.height/2)?.closest('a')
+            === el.closest('article').querySelector('h3 a')
+    }''')
+    go_home(page,touch)
+    print(w, 'case studies, home')
+
+    if args.browser == 'chrome' and w == 390:
+        page.tap('#projects a[href="#scenes"]')
+        tile = page.locator('#scenes a[href$="?study=arc"]')
+        tile.tap()
+        expect(page.locator('header a[href="../../#scenes"]')).to_be_visible()
+        page.go_back(wait_until='domcontentloaded')
+        expect(tile).to_be_focused()
+        expect(tile).to_be_in_viewport()
+        page.keyboard.press('Escape')
+        expect(page.locator('#projects a[href="#scenes"]')).to_be_focused()
+        expect(page).to_have_url(base)
+        print(w, 'scene selection and focus restored')
 
     visit('portfolio/work/')
     page.evaluate('scrollTo(0, document.body.scrollHeight)')
@@ -104,7 +150,8 @@ def check(browser, w, h, touch):
     print(w, 'credits, inspection, guide, home')
 
     visit('atelier/salt-circuit/')
-    page.click('header [data-piece=reel]')
+    expect(page.locator('[data-piece=reel]')).to_have_count(1)
+    page.click('[data-piece=reel]')
     page.wait_for_selector('#screen[open]')
     check_home(page)
     if page.evaluate('document.fullscreenEnabled') and page.evaluate('!!document.querySelector("#player video").canPlayType("video/mp4")'):
