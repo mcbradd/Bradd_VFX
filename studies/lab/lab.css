@@ -53,7 +53,25 @@ a.project:after{content:'↗';margin-left:auto;color:#aaa}
  #variants,#passes{justify-content:space-between;gap:1px}
  #variants button,#passes button{font-size:clamp(11px,3.1vw,14px);padding:11px 1.8vw}
  aside{border:0;border-top:var(--rule);padding:0 var(--pad)}
- #list{grid-template-rows:none;grid-template-columns:repeat(10,110px);overflow-x:auto;gap:12px;padding:4px 2px 16px}
+ /* Leave a glimpse of the next study even with overlay scrollbars. */
+ #list{
+  --shown:2;grid-area:2/1;grid-template-rows:none;grid-auto-flow:column;min-width:0;
+  grid-auto-columns:calc((100% - 38px) / var(--shown) - 12px);
+  overflow-x:auto;overscroll-behavior-x:contain;gap:12px;padding:4px 2px 16px;scroll-padding-inline:26px
+ }
+ @media(min-width:456px){#list{--shown:3}}
+ @media(min-width:600px){#list{--shown:4}}
+ @media(min-width:744px){#list{--shown:5}}
+ aside .line:has(.collection-pager:not([hidden])) .total{display:none}
+ aside .line h3{font-size:clamp(15px,4.5vw,18px)}
+ aside .line{gap:4px}
+ /* Layer the fades over the grid. Masking the scroller prevents Chrome
+    from lazy-loading thumbnails just outside the visible area. */
+ aside:has(> #list.more-before)::before,aside:has(> #list.more-after)::after{
+  content:"";grid-area:2/1;width:26px;z-index:1;pointer-events:none;
+  background:linear-gradient(to right,#0c0d0ec9,transparent)
+ }
+ aside:has(> #list.more-after)::after{justify-self:end;transform:scaleX(-1)}
  .project{display:block;border:0;font-size:13px}.project img{width:100%;height:74px;display:block;margin-bottom:6px}
  .project span,a.project:after{display:none}
  #notes{display:block}#notes>div+div{margin-top:36px}

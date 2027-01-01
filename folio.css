@@ -47,7 +47,20 @@ dialog{
   scroll-padding-block:90px 16px
 }
 dialog[open]{display:flex;flex-direction:column}
-dialog .links{overflow:auto;overscroll-behavior:contain;padding:4px;margin:0 -4px var(--inset)}
+dialog .links{overflow:auto;overscroll-behavior:contain;padding:4px;margin:0 -4px var(--inset);scroll-padding-block:18px}
+dialog .collection-pager{
+ flex:none;margin-top:calc(4px - var(--inset));padding-block:6px;border-top:var(--rule)
+}
+dialog .collection-pager .range{margin-right:auto}
+dialog .top,dialog .collection-pager{position:relative}
+dialog .top:has(+ .more-before)::after,.more-after + .collection-pager::before{
+ content:"";position:absolute;inset-inline:0;height:24px;pointer-events:none;
+ background:linear-gradient(#111215c9,transparent)
+}
+dialog .top::after{top:100%}
+#scenes .top::after{top:calc(100% - 4px)}
+.more-after + .collection-pager::before{bottom:100%;transform:scaleY(-1)}
+@media(max-height:480px){dialog .collection-pager{padding-block:2px}}
 dialog:not(#scenes) .links a:last-child{padding-bottom:4px}
 dialog:not(#scenes) .links a{font-weight:750;line-height:1.25}
 dialog:not(#scenes) small{font-size:clamp(13px,1.15vw,16px)}
@@ -77,7 +90,8 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:960px){#scenes .links{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:800px){#scenes .links{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){
- #scenes .links{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+ #scenes .links{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+ #scenes canvas,#scenes .links img{margin-bottom:4px}
  .links a{gap:12px}
  .links img{aspect-ratio:1.4}
 }

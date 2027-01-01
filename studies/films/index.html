@@ -90,6 +90,9 @@
       .intro h1 {font-size:24px}
       .films {gap:6px 12px}
     }
+    @media(max-width:375px) {
+      .collection .collection-pager .range {display:none}
+    }
     .films a.missing::before {
       content:'▶';display:grid;place-items:center;grid-column:1/-1;height:100%;
       background:#18191b;color:var(--fire);font-size:clamp(18px,3vw,44px);
@@ -132,7 +135,7 @@
       image.src = replacement
     }, true)
   </script>
-<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=36"></head>
+<link rel="stylesheet" href="/Bradd_VFX/studio.css?v=37"></head>
 <body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
   <main class="collection">
@@ -226,5 +229,6 @@
     })
     window.addEventListener('hashchange', () => restoreCard(location.hash.slice(1)))
   </script>
+  <script type="module" src="../collection.js?v=1"></script>
 </body>
 </html>
