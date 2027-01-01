@@ -28,12 +28,12 @@ void main(){
    // supplies all later frames. No recycling as it travels past the set.
    p=mix(vec3(-5.6,-6.7,-5.),vec3(17.2,-.015,17.4),b);
    if(insideLab(p))return;
-   radius=.00104+.00097*size;
+   radius=(compact?2.05:1.)*(.00096+.00081*size);
    v=vec3(-.54,.05,-.21);
    for(int i=0;i<20;i++){
-     float t=float(i)*18.;
+     float t=float(i)*(compact?36.:18.);
      if(t>=frame)break;
-     float h=min(frame-t,18.);
+     float h=min(frame-t,compact?36.:18.);
      vec3 mid=p+v*(h/48.);
      float f=t+.5*h;
      vec4 flow=valleyFlow(mid,f);
@@ -49,7 +49,7 @@ void main(){
  }else{
    // Neighbouring grains share a streamline origin, with a spread of
    // release positions, masses and times. Advect each grain separately.
-   state=mixBits(uint(id-valleyCount)/192u+79531u);
+   state=mixBits(uint(id-valleyCount)/(compact?8u:192u)+79531u);
    vec3 crest=noise3(),seed=noise3();
    float birth=mix(-74.,360.,crest.x)+10.*(a.y-.5);
    float age=frame-birth;
@@ -81,12 +81,13 @@ void main(){
    }
    p+=jitter;
    if(insideLab(p))return;
-   radius=.00064+.00068*size;
+   radius=(compact?2.22:1.)*(.00047+.00059*size);
    float drag=16.-7.*size;
-   for(int i=0;i<224;i++){
-     float tick=2.*float(i);
+   const float stepFrames=compact?4.:2.;
+   for(int i=0;i<(compact?112:224);i++){
+     float tick=stepFrames*float(i);
      if(tick>=age)break;
-     float h=min(2.,age-tick),dt=h/24.;
+     float h=min(stepFrames,age-tick),dt=h/24.;
      float f=birth+tick+.5*h;
      float near=localWeight(p);
      vec4 u=near>=1.?localFlow(p,f):valleyFlow(p,f);
@@ -139,11 +140,11 @@ void main(){
  if(insideLab(p))return;
  spin+=frame*(.136+.106*a.z);
  float fleck=.5+.5*sin(spin);
- float light=.14+.23*c.z+.14*fleck+.08*size;
+ float light=.15+.14*c.z+.12*fleck+.065*size;
  // The grazing light catches the raised edge of a flake as it rotates.
- if(id>=valleyCount)light+=.18*fleck*fleck+.09*smoothstep(-1.2,-.15,p.x);
+ if(id>=valleyCount)light+=.115*fleck*fleck+.054*smoothstep(-1.2,-.15,p.x);
  if(c.y<.23)light*=.345;
- if(c.y>.935)light*=1.63;
+ if(c.y>.975)light*=1.49;
  if(pass==2)light=light*1.18+.13;
  // Pack projected velocity in RG and the warm-grey reflectance in B.
  // The shared grain shader still writes exactly one binary hit per sample.

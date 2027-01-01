@@ -57,14 +57,15 @@ def require(condition, message):
 def device_info(page):
     info = page.evaluate("""() => {
       const canvas = document.querySelector('#film');
-      const gl = canvas.getContext('webgl2');
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const renderer = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+      const film = document.querySelector('#studio.video-take #cameraFilm');
+      const gl = film ? null : canvas.getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      const renderer = film ? 'Inline video' : ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
       const rect = id => {
         const {x,y,width,height} = document.querySelector(id).getBoundingClientRect();
         return {x,y,width,height};
       };
-      return {renderer, glError:gl.getError(), lost:gl.isContextLost(),
+      return {renderer, glError:gl?.getError()||0, lost:gl?.isContextLost()||false,
         canvas:[canvas.width,canvas.height], dpr:devicePixelRatio,
         viewport:[innerWidth,innerHeight], stage:rect('#stage'), player:rect('#player'),
         controls:Object.fromEntries(['#roll','#sound','#seek','#again','#exit'].map(id=>[id,rect(id)]))};
@@ -137,16 +138,20 @@ def play(page, touch, directory, result):
     result["initial_sound"] = page.inner_text("#sound")
     if result["initial_sound"] == "Play sound":
         click("#sound")
-    page.wait_for_function("soundStarts.length && document.querySelector('#sound').ariaPressed==='true'")
-    starts = page.evaluate("soundStarts")
-    require(starts[-1][0] == 481333 and starts[-1][2], f"Unexpected audio {starts}")
+    if touch:
+        page.wait_for_function("cameraFilm.loop && !cameraFilm.paused && !cameraFilm.muted")
+        require(abs(page.evaluate("cameraFilm.duration") - 361/24) < .002, "Unexpected film length")
+    else:
+        page.wait_for_function("soundStarts.length && document.querySelector('#sound').ariaPressed==='true'")
+        starts = page.evaluate("soundStarts")
+        require(starts[-1][0] == 481333 and starts[-1][2], f"Unexpected audio {starts}")
     require(page.get_attribute("#seek", "max") == "360", "Unexpected frame range")
     if result["profile"] == "rotated":
         result["before_rotation"] = device_info(page)
         shot("portrait")
         width, height, _, _ = PROFILES["rotated"]
         page.set_viewport_size({"width": width, "height": height})
-        page.wait_for_function("document.querySelector('#film').width > 800")
+        page.wait_for_function("innerWidth>800 && cameraFilm.clientWidth>cameraFilm.clientHeight")
     result["device"] = device_info(page)
     require(page.locator("#gesture").is_hidden(), "Orbit prompt blocks the shot")
     shot("cinema")
@@ -156,7 +161,11 @@ def play(page, touch, directory, result):
     shot("impact")
     click("#roll")
     page.wait_for_function("Number(document.querySelector('#seek').value)>184")
-    require(abs(page.evaluate("soundStarts.at(-1)[1]") - 181/24) < .001, "Audio seek mismatch")
+    if touch:
+        delta = page.evaluate("Math.abs(cameraFilm.currentTime - +seek.value/24)")
+        require(delta < .1 and page.evaluate("!cameraFilm.muted"), "Film seek mismatch")
+    else:
+        require(abs(page.evaluate("soundStarts.at(-1)[1]") - 181/24) < .001, "Audio seek mismatch")
     click("#roll")
     seek(360)
     click("#roll")
@@ -172,6 +181,9 @@ def play(page, touch, directory, result):
     for mode in [1, 4, 2, 3, 0]:
         button = f'[data-pass="{mode}"]'
         click(button)
+        if touch:
+            page.wait_for_selector("#studio.video-take" if mode == 0 else
+                                   "#studio:not(.video-take) #stage:not([data-loading-pass])", timeout=30000)
         require(page.get_attribute(button, "aria-pressed") == "true", f"Pass {mode} failed")
         if mode == 3:
             page.locator("#comparison").press("Home")
@@ -219,7 +231,7 @@ def play(page, touch, directory, result):
     click("#back")
     click("#sequence")
     page.wait_for_selector("#studio.ready.ashfall.cinema")
-    page.wait_for_function("soundStarts.length > 3")
+    page.wait_for_function("cameraFilm.currentTime>0 && !cameraFilm.muted" if touch else "soundStarts.length > 3")
     click("#roll")
     result["returned"] = device_info(page)
     shot("returned")
@@ -267,7 +279,7 @@ if __name__ == "__main__":
         "site": args.site, "runs": [],
         "method": "Each profile samples one full wrap-to-wrap loop via requestAnimationFrame. "
                   "Frame numbers come from the gallery seek slider, not display scanout. "
-                  "The audio check observes Web Audio source starts, not speaker output. "
+                  "Audio checks observe Web Audio source starts or the clock of the inline film. "
                   "Mobile profiles emulate CSS dimensions and input on desktop Chrome.",
     }
     with sync_playwright() as p:

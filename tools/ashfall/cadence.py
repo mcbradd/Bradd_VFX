@@ -1,6 +1,7 @@
-"""Measure Ashfall draw submissions and estimated audio phase in desktop Chrome.
+"""Measure Ashfall stage draw submissions or native film playback in desktop Chrome.
 
-The browser receives a locally instrumented stage module. Playback uses the
+Touch profiles measure the inline film via mobile.py. Desktop profiles
+receive a locally instrumented stage module. Playback uses the
 gallery controls, clock and audio. No GPU fences, screenshots or forced seeks.
 """
 import argparse
@@ -137,6 +138,9 @@ def main():
         parser.error("Choose a private output directory outside the checkout")
     args.folder.mkdir(parents=True, exist_ok=True)
     width, height, dpr, touch = PROFILES[args.profile]
+    if touch:
+        from mobile import run
+        return run(args.folder, args.site, args.profile, args.loops)
     report = {
         "site": args.site, "profile": args.profile, "errors": [],
         "method": ("Discard the opening partial or full loop, then count stage calls with WebGL "

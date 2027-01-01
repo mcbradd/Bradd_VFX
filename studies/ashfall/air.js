@@ -1,5 +1,5 @@
-import {drift} from './drift.js?v=1'
-import {transport,inlets} from './squalls.js?v=2'
+import {drift} from './drift.js?v=2'
+import {transport,inlets} from './squalls.js?v=3'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
 import {flightPoint,flightRadius,panePoint} from './flight-world.js?v=64508'
@@ -52,6 +52,7 @@ const grainBase=velocity+`
 uniform highp sampler2D sources;
 uniform vec3 bomb;
 uniform float rasterScale;
+uniform float maxDiameter;
 out vec3 pigment;
 out vec4 shape;
 out vec3 facet;
@@ -92,7 +93,7 @@ void chip(vec3 p,float radius,float angle,vec3 flake,vec3 ash){
  float aspect=resolution.x/resolution.y;
  float lens=1152./704.*resolution.y*min(1.,.55*aspect)
            *mix(1.,1.48,1.-smoothstep(.54,1.16,aspect));
- float diameter=min(46.,2.*radius*lens*rasterScale/z);
+ float diameter=min(maxDiameter,2.*radius*lens*rasterScale/z);
  gl_PointSize=max(1.,diameter);
  shape=vec4(cos(angle),sin(angle),1./flake.y,max(1.,1./diameter));
  facet=flake;
@@ -351,6 +352,7 @@ void main(){
 const grainPixel=`
 uniform highp sampler2D sceneDepth;
 uniform float rasterScale;
+uniform float maxDiameter;
 in vec3 pigment;
 in vec4 shape;
 in vec3 facet;
@@ -718,13 +720,17 @@ function leaders(api){
 
 export async function prepareAir(api,field){
  const {gl,program,bind,afterLinks}=api
- const coarse=matchMedia('(pointer:coarse)').matches
+ const coarse=matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent)||
+   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
  const lightning=leaders(api)
- const ordinary=coarse?36500:69400
- const total=ordinary+(coarse?8028:15840)
+ const ordinary=coarse?6500:69400
+ const total=ordinary+(coarse?1350:15840)
  const fleck=program(grains.replaceAll('ORDINARY',String(ordinary)),grainPixel)
- const breeze=program(grainBase+drift,grainPixel)
- const stream=program(grainBase+transport,grainPixel)
+ // Keep the same wind and collisions for interactive handheld views,
+ // with fewer, coarser samples. The directed mobile film uses the master.
+ const carrier=grainBase+'\nconst bool compact='+coarse+';\n'
+ const breeze=program(carrier+drift,grainPixel)
+ const stream=program(carrier+transport,grainPixel)
  const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'11':'19'))
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91)])
  if(!gl.isTexture(field))throw Error('Context changed while preparing ash')
@@ -736,7 +742,7 @@ export async function prepareAir(api,field){
  const powder=texture2D(gl,gl.LINEAR),chips=texture2D(gl,gl.LINEAR)
  const color=texture2D(gl,gl.LINEAR),depth=texture2D(gl,gl.NEAREST),mist=texture2D(gl,gl.LINEAR)
  gl.bindTexture(gl.TEXTURE_2D,null)
- const uniforms=p=>Object.fromEntries(['bomb','sources','valleyCount','rasterScale','inlet','inletSpeed','jet','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
+ const uniforms=p=>Object.fromEntries(['bomb','sources','valleyCount','maxDiameter','rasterScale','inlet','inletSpeed','jet','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
  let particles,streamParticles,current,volume,sources,w,h,sw,sh,rw,rh
  afterLinks(()=>{particles=uniforms(fleck);current=uniforms(breeze);streamParticles=uniforms(stream);volume=uniforms(fog)})
  function attachment(map,slot,width,height){
@@ -767,7 +773,7 @@ export async function prepareAir(api,field){
      attachment(mist,gl.COLOR_ATTACHMENT0,sw,sh)
      check()
      // Independent supersampled particle depth, including inter-grain occlusion.
-     const ratio=Math.min(2,(coarse?1920:3584)/Math.max(w,h))
+     const ratio=Math.min(coarse?1:2,(coarse?1024:3584)/Math.max(w,h))
      rw=Math.round(w*ratio);rh=Math.round(h*ratio)
      gl.bindFramebuffer(gl.FRAMEBUFFER,bed)
      attachment(fines,gl.COLOR_ATTACHMENT0,rw,rh)
@@ -814,6 +820,7 @@ export async function prepareAir(api,field){
      gl.uniform1i(u.sceneDepth,3)
      gl.uniform1i(u.sources,0)
      gl.uniform1f(u.rasterScale,rw/w)
+     gl.uniform1f(u.maxDiameter,coarse?10:46)
    }
    use(stream,streamParticles)
    for(const [id,[release,height,z,span,radius,speed,count]] of inlets.entries()){
@@ -821,13 +828,13 @@ export async function prepareAir(api,field){
      gl.uniform4f(streamParticles.inlet,release,height,z,span)
      gl.uniform2f(streamParticles.jet,radius,id+1)
      gl.uniform1f(streamParticles.inletSpeed,speed)
-     gl.drawArrays(gl.POINTS,0,Math.round(count*(.16+1.3*s.energy)))
+     gl.drawArrays(gl.POINTS,0,Math.round(count*(coarse?.075:1)*(.16+1.3*s.energy)))
    }
    // Continuous background and near-field tracers share the gust depth.
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fines,0)
    gl.clear(gl.COLOR_BUFFER_BIT)
    use(breeze,current)
-   const valleyCount=1400000, tracers=594432
+   const valleyCount=coarse?36000:1400000, tracers=coarse?21600:594432
    gl.uniform1i(current.valleyCount,valleyCount)
    gl.drawArrays(gl.POINTS,0,valleyCount+tracers)
    // Larger flakes keep a separate, sharper camera footprint.
@@ -871,5 +878,5 @@ export async function prepareAir(api,field){
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)
  }
- return {begin,draw,flakes,color,depth,mist,powder,fines,chips}
+ return {begin,draw,flakes,color,depth,mist,powder,fines,chips,coarse}
 }

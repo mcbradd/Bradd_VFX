@@ -4,6 +4,14 @@
 
 At frame 8 the airflow follows the suit and slides along the laboratory. Watch the boots lift dust as the astronaut steps back. At 176 the approaching stone pulls flakes along behind it. At 181 the pressure impulse scatters dust across the window. At 203 the largest shard hits the ground and lifts a fan of ash as it skids to a stop. The cloud continues drifting while the astronaut stares at the damage.
 
+## Phone playback
+
+The [directed shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) plays the full-density render as an inline 1120 × 616 H.264 film on touch devices. Each of the 361 exposures comes from the double-resolution capture. The original stereo AAC track stays in the file. The media clock drives the frame counter, sound, seeks and loop.
+
+Changing the pass, orbit or intensity loads the 3D scene on demand. The film keeps time behind the interactive canvas. Returning to Final at the original camera and 65% intensity shows the film again. If video decoding fails, the gallery can use the lighter 3D renderer. The touch columns below measure this interactive renderer on the workstation GPU. They do not measure the phone decoder.
+
+Use `python tools/ashfall/preview.py $master --mobile` with the complete double-resolution frames and the current film soundtrack. Run `python tools/ashfall/mobile.py $privateOutput --site $site` to check the cold entry, dropped frame count, controls and recovery from a failed video request in Chrome touch emulation.
+
 ## Continuous fine ash
 
 At frames 22–55, watch the fine grains turn off the helmet and fold back through the gap between the forearms and the window. The [drift pass](../studies/ashfall/drift.js) has two populations that continue between gusts.
@@ -13,23 +21,23 @@ At frames 22–55, watch the fine grains turn off the helmet and fold back throu
 
 For the continuous layer, store the projected displacement over a 1/48-second shutter and the warm grey reflectance alongside binary hits. Filter nine samples in the local direction of travel. This preserves the different directions on either side of the helmet and avoids a uniform streak across the shot. Depth limits which grains can be seen. There is no distance multiplier on grain opacity.
 
-The [drift probe](../tools/ashfall/ash/drift.py) isolated this layer in all 361 frames. Mean coverage per frame ranged from 4.07% to 11.20% at 1280 × 704. The diagnostic film uses a square root for display so that sparse motion remains legible. The probe reverses that transform before measuring coverage.
+The [drift probe](../tools/ashfall/ash/drift.py) isolated this layer in all 361 frames. Mean coverage per frame ranged from 2.91% to 7.13% at 1280 × 704. The diagnostic film uses a square root for display so that sparse motion remains legible. The probe reverses that transform before measuring coverage.
 
 With the local particles excluded, the probe grouped rays from 12 frames by distance to the opaque scenery. Longer paths encounter more grains. The following values are mean valley grain coverage, excluding storm extinction.
 
 | Camera depth | Desktop | Emulated touch |
 |---|---:|---:|
-| 0–4 m | 0.27% | 0.28% |
-| 4–8 m | 0.68% | 0.68% |
-| 8–12 m | 1.24% | 1.23% |
-| 12–18 m | 2.33% | 2.36% |
-| Beyond 18 m | 2.97% | 2.96% |
+| 0–4 m | 0.247% | 0.009% |
+| 4–8 m | 0.565% | 0.049% |
+| 8–12 m | 1.006% | 0.118% |
+| 12–18 m | 1.880% | 0.186% |
+| Beyond 18 m | 2.446% | 0.260% |
 
 ## Wind-driven streams
 
 Watch the foreground gust cross the astronaut’s chest at frame 81. The next stream crosses the lava at 125, then clears the pane by the strike at 181. The last two low streams pass through the recovery and bow.
 
-Ten [upstream releases](../studies/ashfall/squalls.js) feed a plane at X = 4.8 m. Each specifies a time window, cross section, incoming speed and population. Each grain has a fixed seed and size. Reconstruct its path from the release point, sampling the local and valley velocity fields along the way. Add the inlet current, transverse eddies and settling. Integrate drag analytically within each 2.5-frame step, then resolve contact against the pressure wall and the moving suit. The current and release timings are art directed. Wind, inertia and contact determine the arrival and dispersion.
+Ten [upstream releases](../studies/ashfall/squalls.js) feed a plane at X = 4.8 m. Each specifies a time window, cross section, incoming speed and population. Seven neighbouring lanes feed each gust at different heights and times. Shear rolls the lanes over one another and breaks up the leading edge. Each grain has a fixed seed and size. Reconstruct its path from the release point, sampling the local and valley velocity fields along the way. Add the inlet current, transverse eddies and settling. Integrate drag analytically within each 2.5-frame step, then resolve contact against the pressure wall and the moving suit. The current and release timings are art directed. Wind, inertia and contact determine the arrival and dispersion.
 
 [All three grain passes](../studies/ashfall/air.js) disable blending and write depth. A sample either misses or receives one solid grain. A nearer hit hides a farther one. The [camera resolve](../studies/ashfall.js) averages hits and empty samples to approximate subpixel coverage and motion blur. It uses a longer footprint along the projected wind for fast grains and a shorter one for the falling flakes. Local coverage also shades the interior of a stream. No time or age curve changes grain opacity.
 
@@ -38,16 +46,16 @@ The [stream probe](../tools/ashfall/ash/squalls.py) reports the share of the 128
 | Frame | Action | Fine pointer | Emulated touch |
 |---|---|---:|---:|
 | 37 | Latch release | 0% | 0% |
-| 81 | Retreat | 10.87% | 10.96% |
-| 125 | Eruption | 5.85% | 5.93% |
+| 81 | Retreat | 5.44% | 5.27% |
+| 125 | Eruption | 5.96% | 5.59% |
 | 181 | Glass break | 0% | 0% |
 | 193 | Sleeve strike | 0% | 0% |
-| 287 | Lowered hands | 12.32% | 12.32% |
-| 352 | Bow | 10.77% | 10.73% |
+| 287 | Lowered hands | 7.44% | 7.68% |
+| 352 | Bow | 6.36% | 6.27% |
 
-At frame 125 the probe reads all three depth-tested targets before filtering. Every alpha sample was either 0 or 255 on both layouts. With the fourth release isolated, 5.565% of the image met the 90% threshold on desktop. Widening its inlet by 2.5× with the same grains reduced that area to 0.003%. A quarter of the population at the original width gave 0%. Replacing both wind textures with a uniform background changed coverage by over ten percentage points across 21.45% of the frame.
+At frame 125 the probe reads all three depth-tested targets before filtering. Every alpha sample was either 0 or 255 on both layouts. With the fourth release isolated, 5.434% of the image met the 90% threshold on desktop. Widening its inlet by 2.5× with the same grains reduced that area to 0.182%. A quarter of the population at the original width gave 0%. Replacing both wind textures with a uniform background changed coverage by over ten percentage points across 22.70% of the frame.
 
-The centre of coverage moved left by 366 pixels during frames 75–85, 318 pixels during 111–125 and 464 pixels during 209–222. These distances include camera motion.
+The centre of coverage moved left by 369 pixels during frames 75–85, 334 pixels during 111–125 and 441 pixels during 209–222. These distances include camera motion.
 
 ## Why bake the wind
 
@@ -70,8 +78,8 @@ The [valley field](../tools/ashfall/ash/weather.mjs) follows both eruptions, the
 
 - The first 32 bytes of each raw cache give little-endian uint32 X, Y, Z and time counts followed by float32 corner XYZ and spacing. X varies fastest. Encode velocity as three signed square-root channels about 128, with a fourth linear curl channel. Separate channel deltas over time and gzip them. [Decode](../studies/ashfall/wind-codec.js) once on load. Both compressed files total 2,869,180 bytes. The fallback raw files total 8,185,504 bytes.
 - Each snapshot occupies a brick in a WebGL2 volume. Clamp to cell centres within the brick, trilinearly sample adjacent snapshots and blend in time. Fourteen short emitter and collision tracks support subcell contacts.
-- The ten releases specify 3,149,000 grains across the complete shot before intensity scaling. Draw each release only after its first possible birth. Slow fallout has 85,240 candidate seeds on fine pointers and 44,528 on coarse pointers. Each particle follows one path until it deposits or leaves the set. The loop bound of 168 steps covers the gust and fallout paths including pre-roll. The continuous local grains allow 224 steps.
-- Rasterize grains at up to twice the viewport dimensions, capped at 3584 pixels on the long side for fine pointers and 1920 for coarse pointers. The particle buffers share a depth attachment and compare against the scene depth.
+- The ten releases specify 3,374,000 grains across the complete shot before intensity scaling. Draw each release only after its first possible birth. Slow fallout has 85,240 candidate seeds on fine pointers and 7,850 in touch inspection. Touch inspection uses 7.5% of the gust seeds, 36,000 valley grains and 21,600 near-field tracers. It doubles the time step for the last two populations and integrates a wider camera footprint for the coarser gust samples. Each particle follows one path until it deposits or leaves the set. The loop bound of 168 steps covers the gust and fallout paths including pre-roll. The continuous local grains allow 224 steps.
+- Rasterize grains at up to twice the viewport dimensions, capped at 3584 pixels on the long side for fine pointers and at native buffer resolution up to 1024 pixels for touch inspection. The particle buffers share a depth attachment and compare against the scene depth.
 - The distant weather, ground haze and smoke remain separate. Integrate the atmosphere along the view ray up to opaque depth, with 19 samples on fine pointers and 11 on coarse pointers. Cap the optical buffer at 652 pixels wide and filter against depth during composition. The atmospheric model draws on [Wronski, Volumetric Fog, SIGGRAPH 2014](https://advances.realtimerendering.com/s2014/wronski/bwronski_volumetric_fog_siggraph2014.pdf).
 - These volumes cover the playable set. Distant haze extends the apparent scale. The suit, wall, vents and rock drive the air. Flakes exert no reaction force on the rock or astronaut. Boot and impact bursts are timed impulses. There is no global planetary solve, granular pile simulation or individually simulated wake for every shard. Orbit changes the view. Manual launch retimes the same sequence. Editing the motions or boundaries requires a new bake.
 
@@ -97,11 +105,11 @@ The [visibility probe](../tools/ashfall/ash/visibility.py) captures 14 frames at
 
 | Camera depth | Previous 05b9b76 | Storm, streams and fine ash | Applied | Storm, streams and fine ash with touch layout | Applied with touch layout |
 |---|---:|---:|---:|---:|---:|
-| 0–4 m | 3.14% | 25.49% | 25.49% | 25.49% | 25.49% |
-| 4–8 m | 20.00% | 51.37% | 51.37% | 51.37% | 51.37% |
-| 8–12 m | 18.04% | 64.71% | 64.31% | 64.71% | 64.31% |
-| 12–18 m | 17.65% | 86.67% | 81.96% | 86.67% | 81.96% |
-| Beyond 18 m | 19.61% | 99.61% | 69.02% | 99.61% | 69.02% |
+| 0–4 m | 3.14% | 24.31% | 24.31% | 22.35% | 22.35% |
+| 4–8 m | 20.00% | 50.98% | 50.98% | 50.20% | 50.20% |
+| 8–12 m | 18.04% | 61.57% | 61.18% | 59.61% | 59.22% |
+| 12–18 m | 17.65% | 85.49% | 80.39% | 84.71% | 79.22% |
+| Beyond 18 m | 19.61% | 99.61% | 66.67% | 99.61% | 64.71% |
 
 The lower camera changes the set of visible rays during the landing. Read these medians as a summary of the current framing.
 

@@ -1,5 +1,5 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=64570'
+import {prepareAir} from './ashfall/air.js?v=64571'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64567'
 import {runtime} from './ashfall/runtime.js?v=64520'
@@ -20,7 +20,7 @@ export async function createAshfall(gl,field){
  const poses=await tracking
  if(!gl.isTexture(field))throw Error('Context changed while loading Ashfall')
  const melt=createMelt(api,field)
- const resolve=createResolve(api,field)
+ const resolve=createResolve(api,field,air.coarse)
  api.finishLinks()
  return function render(t,x,y,pass,energy,controls){
    const {shot=-1,pitch=0,yaw=0,amount=.65,steering=.5,split=.5,tap}=controls
@@ -56,7 +56,7 @@ export async function createAshfall(gl,field){
 
 // Resolve subpixel highlights in the final view only. Each exposure
 // reads its own colour buffer, never the preceding frame or camera.
-function createResolve(api,field){
+function createResolve(api,field,coarse){
  const {gl,program,bind}=api
  const p=program(`
 void main(){
@@ -167,12 +167,13 @@ vec3 veil(vec2 uv,vec3 color){
  // Resolve the camera footprint over opaque hits and empty samples.
  // RGB is the sum of visible grain colours, A is the fraction covered.
  vec3 drift=turnCamera(vec3(-1.,.023,-.36));
- vec2 span=vec2(drift.x,-drift.y)*vec2(19./1280.,19./704.);
+ // Integrate over the larger grain footprint of touch inspection.
+ vec2 span=vec2(drift.x,-drift.y)*${coarse?'vec2(29./1280.,29./704.)':'vec2(18./1280.,18./704.)'};
  float lod=max(0.,log2(float(textureSize(powder,0).y)/704.)+.4);
  vec4 hits=vec4(0.);
  for(int i=0;i<10;i++){
    vec2 offset=(float(i)-4.5)*.10*span;
-   hits+=textureLod(powder,uv+offset,lod)*.1;
+   hits+=textureLod(powder,uv+offset,lod+${coarse?'2.27':'.47'})*.1;
  }
  // Smaller mean free paths in the core block the warm light from
  // above and to the right. Only the shading changes here.
@@ -180,16 +181,16 @@ vec3 veil(vec2 uv,vec3 color){
  float shelter=textureLod(powder,uv+sun,lod+3.4).a;
  float rim=textureLod(powder,uv-sun,lod+3.4).a;
  hits.rgb*=1.-.53*shelter;
- hits.rgb+=vec3(.32,.156,.051)*hits.a*max(0.,rim-shelter);
+ hits.rgb+=vec3(.44,.242,.116)*hits.a*max(0.,rim-shelter);
  bed=bed*(1.-hits.a)+hits.rgb;
  // Resolve the shutter along the local carrier, including reversals in
  // the lee of the suit. RG stores projected motion, BA stores light and
  // binary hits. The same shutter weights apply to every exposure.
  vec4 motion=textureLod(fines,uv,lod+2.9);
- vec2 trail=(motion.rg-.5*motion.a)/max(.028,motion.a)*vec2(48./1280.,48./704.);
+ vec2 trail=(motion.rg-.5*motion.a)/max(.028,motion.a)*vec2(25./1280.,25./704.);
  vec2 motes=vec2(0.);
  for(int i=0;i<9;i++){
-   motes+=textureLod(fines,uv+trail*((float(i)-4.)/9.),lod+.42).ba/9.;
+   motes+=textureLod(fines,uv+trail*((float(i)-4.)/9.),lod+.94).ba/9.;
  }
  bed=bed*(1.-motes.y)+vec3(1.,.802,.68)*motes.x;
  vec2 pixelStep=1./vec2(textureSize(chips,0));
