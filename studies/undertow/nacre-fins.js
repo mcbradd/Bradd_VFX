@@ -1,6 +1,6 @@
 // Static metric charts for curled blades, the two bridging webs and broad ribbons.
 import * as T from '../realtime/vendor/three.module.js'
-import {registerTissue} from './nacre-head.js?v=4391753383564911'
+import {registerTissue} from './nacre-head.js?v=27010128'
 const {sin,cos,abs,exp,PI}=Math,tau=2*PI
 const clamp=x=>Math.min(1,Math.max(0,x))
 function ramp(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
@@ -34,6 +34,7 @@ function blade(p,u,t,side,low){
   const across=low?1-q:q
   p.py=Math.max(.42,Math.min(15.48,edge+(across-key)*(low?12.3:11.7)+.22*sin(13*t+phase)+.15*flute))
   p.branch=(.24+.63*web)*open*(1-.57*tip)
+  p.delay=(low?24:17)+t*(low?49:64)+(1-across)*7+phase
   const pool=g((t-(low?.551:.351))/(low?.218:.143))
   p.emit=(low?.94+1.26*pool:1.04+(side>0?1.33:2.91)*pool)*open*ramp(.16,.48,across)*(1-.89*tip)
 }
@@ -53,6 +54,7 @@ function saddle(p,u,t,side){
   p.crevice=.041+lip*(.082*fold+.087*d)
   p.tissue=.006+.014*d*lip
   p.px=6.15+8.33*d;p.py=6.7+4.56*t+.031*c;p.bank=side>0?0:1
+  p.delay=14+8*t+3*d
   p.branch=.31*lip;p.emit=.27*lip
 }
 function gular(p,u,t,side){
@@ -72,7 +74,8 @@ function gular(p,u,t,side){
   p.tissue=.008+.064*rim
   p.px=16.62+15.21*t-.58*flare*c;p.py=10.4+3.37*c*flare+.56*t
   p.bank=side>0?0:1
-  p.emit=.51*arc*(.37+.63*muscle);p.branch=.37*arc
+  p.delay=18+10*t+1.4*v
+  p.emit=.81*arc*(.37+.63*muscle);p.branch=.37*arc
 }
 const radii=[.49,.62,.57,.25,.46,.25,0,0,0,0,1.24,1.062]
 const lengths=[26,31,34,33,28,29,0,0,0,0,30,32]
@@ -96,6 +99,7 @@ function ribbon(p,u,t,side,i){
   p.px=(high?5.7+11.14*(i-10):4.33+i*3.71)+length*t+.16*x
   p.py=(high?11.14+.107*length*t:low?11.21+2.42*t:6.14+1.07*i)+.85*x+.27*sin(9*t+i+side)
   p.branch=.26*axial
+  p.delay=15+38*t+i*.78
   p.emit=(high?1.53:low?.87:.24)*axial
 }
 export function mapFins(root,parts){

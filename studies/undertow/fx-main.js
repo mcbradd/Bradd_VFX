@@ -1,8 +1,8 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {travel,dolly,drift} from './track.js?v=4391753383564911'
-import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=4391753383564911'
-import {air} from './fx-air.js?v=4391753383564911'
-import {surge} from './fx-surge.js?v=4391753383564911'
+import {travel,dolly,drift} from './track.js?v=27010128'
+import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=27010128'
+import {air} from './fx-air.js?v=27010128'
+import {surge} from './fx-surge.js?v=27010128'
 
 function snow(root,fields,water){
   const rnd=seed(46501)
@@ -36,7 +36,7 @@ function vectors(){return Object.fromEntries(names.map(k=>[k,new V()]))}
 // The shot's fixed camera-relative birth transforms at integer frames.
 // A live driver still supplies the exact lens, aim and head at fractional poses.
 export async function loadEffectsHistory(){
-  const res=await fetch(new URL('./fx-history.bin?v=4391753383564911',import.meta.url))
+  const res=await fetch(new URL('./fx-history.bin?v=27010128',import.meta.url))
   if(!res.ok)throw Error('Cannot load effects anchor history '+res.status)
   const data=new Float32Array(await res.arrayBuffer())
   const width=data.length/(360*3)

@@ -17,12 +17,12 @@ export function registerTissue(mesh,sample){
   const p={}
   for(let i=0;i<uv.count;i++){
     p.r=0;p.l=0;p.s=0;p.blend=0;p.guide=0;p.warm=0;p.thin=0;p.crevice=0
-    p.amp=1;p.inside=0;p.tissue=0;p.emit=0;p.bank=0;p.px=0;p.py=0;p.branch=0
+    p.amp=1;p.inside=0;p.tissue=0;p.emit=0;p.bank=0;p.px=0;p.py=0;p.branch=0;p.delay=0
     sample(p,uv.getX(i),uv.getY(i),i)
     grain.setXYZW(i,p.x/72,p.y/24,(p.fx??p.x)/72,(p.fy??p.y)/24)
     skin.setXYZW(i,p.warm,p.thin,p.crevice,p.amp)
     depth.setXYZW(i,p.blend,p.inside,p.tissue,p.emit)
-    flow.setXYZW(i,p.px/72,(p.bank*16+p.py)/32,p.branch,0)
+    flow.setXYZW(i,p.px/72,(p.bank*16+p.py)/32,p.branch,p.delay)
     bias.setXYZW(i,p.r,p.l,p.s,p.guide)
   }
   sets.forEach((data,index)=>g.setAttribute(fields[index],data))
@@ -54,7 +54,10 @@ function crown(p,u,v){
   p.blend=.64*face
   p.tissue=.002+.006*rail
   p.px=8+38*s;p.py=4.33+4.6*v;p.bank=t>0?0:1
-  p.emit=.11*G(v-.21,.14)*ramp(.13,.24,s)*ramp(.7,.47,s)
+  // Conduction time in exposures, measured on the undeformed skin.
+  p.delay=32*s+6*v
+  p.emit=(.93*G(v-.212-.026*sin(12*s),.098)+.62*rail
+    +.36*G(v-.37-.097*sin(10*s),.095))*ramp(.008,.085,s)*ramp(.85,.5,s)
 }
 function orbit(p,u,v,sign){
   // Match the signed 112-sample boundary exactly, including the double seam.
@@ -84,7 +87,7 @@ function orbit(p,u,v,sign){
   p.tissue=mix(.007*low*corner*fold,p.tissue,ret)
   p.px=mix(12+h*(4.1+4.3*v),p.px,ret)
   p.py=mix(5.14-w*(.93+3.61*v),p.py,ret)
-  p.emit=mix(.32*low*G(v-.5,.35),p.emit,ret)
+  p.emit=mix((.09+.59*low)*G(v-.39,.206),p.emit,ret)
 }
 function jaw(p,u,v,index=-1,c=0,end=0,profile=0){
   const t=(u-.5)*tau,s=sin(t),side=abs(t)/PI
@@ -106,7 +109,8 @@ function jaw(p,u,v,index=-1,c=0,end=0,profile=0){
   p.tissue=.003+.077*edge*exposed*(.44+.56*b)*(.65+.35*sin(52*side))
   p.px=4+39*side+.42*sin(v*7)
   p.py=6.25+8.35*v
-  p.emit=exposed*.31*b;p.branch=root*.23;p.bank=s>0?0:1
+  p.delay=3+side*31+v*10
+  p.emit=exposed*1.37*b;p.branch=root*.23;p.bank=s>0?0:1
   // A continuous neighbouring section normal keeps narrow facets subdued on
   // the underside. The actual geometric normal remains the dominant signal.
   const d=.42*sin(phase)*Math.sign(s||1)
@@ -120,7 +124,7 @@ function jaw(p,u,v,index=-1,c=0,end=0,profile=0){
   p.crevice*=1-.79*pad
   p.warm+=.14*pad*skirt
   p.tissue+=.04*pad*skirt*(.64+.36*sin(index*3.42+1))
-  p.emit+=.34*pad
+  p.emit+=.82*pad
   p.py+=2.48*pad
   p.guide*=1-ramp(.59,.91,end)
 }

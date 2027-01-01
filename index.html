@@ -5,8 +5,8 @@
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=27010101" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=27010127">
-<link rel="modulepreload" href="studies/stage.js?v=27010127">
+<link rel="modulepreload" href="home.js?v=27010128">
+<link rel="modulepreload" href="studies/stage.js?v=27010128">
 <link rel="modulepreload" href="studies/redline.js?v=27010101">
 <link rel="stylesheet" href="folio.css?v=49">
 <link rel="stylesheet" href="sound.css">
@@ -208,7 +208,7 @@
 <a href="studies/lab/?study=smoke"><img data-loop="10" loading="lazy" src="studies/lab/smoke.webp?v=surface1" alt=""><div>Pressure</div></a>
 <a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=27010101" alt=""><div>Ashfall</div></a>
 <a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=surface1" alt=""><div>Surveyor</div></a>
-<a href="studies/?shot=undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp?v=27010101" alt=""><div>Undertow</div></a>
+<a href="studies/?shot=undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp?v=27010128" alt=""><div>Undertow</div></a>
 <a href="studies/#flux"><img data-loop="4" loading="lazy" src="studies/flux-sm.webp?v=27010101" alt=""><div>Flux</div></a>
 <a href="studies/#monolith"><img data-loop="5" loading="lazy" src="studies/monolith-sm.webp?v=27010101" alt=""><div>Monolith</div></a>
 <a href="studies/#eclipse"><img data-loop="6" loading="lazy" src="studies/eclipse-sm.webp?v=27010101" alt=""><div>Eclipse</div></a>
@@ -349,7 +349,7 @@ function syncScenes(){
   }
   if(!sheet.src) sheet.src='scene-loops.mp4?v=surface1'
   if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=27010101'
-  if(!undertowPreview.src)undertowPreview.src='studies/undertow-loop.mp4?v=27010101'
+  if(!undertowPreview.src)undertowPreview.src='studies/undertow-loop.mp4?v=27010128'
   undertowPreview.play().catch(stopUndertow)
   ashPreview.play().catch(()=>{})
   sheet.play().catch(()=>{stopAshfall();stopUndertow();scenes.classList.remove('animated')})
@@ -391,4 +391,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=27010127"></script></body></html>
+<script type="module" src="home.js?v=27010128"></script></body></html>

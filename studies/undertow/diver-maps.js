@@ -355,7 +355,7 @@ const fragmentBody=`
 
 export async function loadDiverGrain(){
  const size=384
- const response=await fetch(new URL('./diver-grain.bin?v=4391753383564911',import.meta.url))
+ const response=await fetch(new URL('./diver-grain.bin?v=27010128',import.meta.url))
  if(!response.ok)throw new Error('Diver surface data HTTP '+response.status)
  const pixels=new Uint8Array(await response.arrayBuffer())
  if(pixels.length!==size*size*4)throw new Error('Unexpected diver grain field size')

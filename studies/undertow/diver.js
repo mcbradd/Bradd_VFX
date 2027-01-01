@@ -1,8 +1,8 @@
-import {gesture} from './diver-pose.js?v=4391753383564911'
+import {gesture} from './diver-pose.js?v=27010128'
 import * as T from '../realtime/vendor/three.module.js'
-import {V,X,Y,Z,rad,group,kit} from './diver-shape.js?v=4391753383564911'
-import {dressHead,dressBody} from './diver-kit.js?v=4391753383564911'
-import {track,flutter,effort,rudder} from './track.js?v=4391753383564911'
+import {V,X,Y,Z,rad,group,kit} from './diver-shape.js?v=27010128'
+import {dressHead,dressBody} from './diver-kit.js?v=27010128'
+import {track,flutter,effort,rudder} from './track.js?v=27010128'
 
 // The response curves are filtered once, then reconstructed as periodic cubic
 // splines. This retains continuous acceleration at keys and during reverse scrubs.

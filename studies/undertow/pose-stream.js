@@ -112,7 +112,7 @@ function stream(actor,kind){
   }
   function open(){
     try{
-      worker=new Worker(new URL('./pose-worker.js?v=4391753383564911',import.meta.url),{type:'module'})
+      worker=new Worker(new URL('./pose-worker.js?v=27010128',import.meta.url),{type:'module'})
       worker.onerror=e=>{e.preventDefault();fail()}
       worker.onmessageerror=fail
       worker.onmessage=({data:{frame,buffer}})=>{

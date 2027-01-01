@@ -1,6 +1,6 @@
 // Undertow | path integration, glare, focus and the single display conversion.
 import * as T from '../realtime/vendor/three.module.js'
-import { waterGLSL } from './water-light.js?v=4391753383564911'
+import { waterGLSL } from './water-light.js?v=27010128'
 const vertexShader=`
 varying vec2 st;
 void main(){
@@ -98,6 +98,7 @@ void main(){
 }`
 const up=head+`
 uniform vec2 stepUV;
+uniform float uSpread;
 void main(){
   vec2 s=stepUV*.83;
   vec3 c=texture2D(uSource,st).rgb*2.;
@@ -105,7 +106,7 @@ void main(){
   c+=texture2D(uSource,st-s).rgb;
   c+=texture2D(uSource,st+vec2(s.x,-s.y)).rgb;
   c+=texture2D(uSource,st+vec2(-s.x,s.y)).rgb;
-  gl_FragColor=vec4(c*(.76/6.),1.);
+  gl_FragColor=vec4(c*(uSpread/6.),1.);
 }`
 const composite=head+`
 uniform sampler2D uGlare,uStudy;
@@ -134,11 +135,13 @@ vec3 optical(vec2 uv){
   c=mix(c,avg,max(1.-smoothstep(.52,3.8,z),.52*smoothstep(.018,.18,delta)));
   vec3 g=texture2D(uGlare,uv).rgb;
   float e=clamp(uEnergy/.65,0.,1.8);
-  c+=g*.116*e*uBloom;
+  // Let blue-green emitters carry a broader halo than the sun shafts.
+  float seaGlow=smoothstep(.018,.45,min(g.g,g.b)-g.r*1.32);
+  c+=g*(.116+.64*seaGlow)*e*uBloom;
   float r=dot(uv-.5,uv-.5);
-  // Lift mids, keeping the unlit folds and the black suit down.
+  // Roll into the focused light without lifting the broad penumbra.
   float mid=smoothstep(.024,.15,luma(c));
-  vec3 v=c*(.89+.345*mid)*vec3(1.08,1.,.982);
+  vec3 v=c*(.91+.18*mid)*vec3(.96,1.,1.04);
   return v*(1.07-.52*r);
 }
 void main(){
@@ -153,7 +156,7 @@ export function createOptics(renderer,shared){
   const gl=renderer.getContext()
   const type=gl.getExtension('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
   const make=(depth=true)=>new T.WebGLRenderTarget(2,2,{type,depthBuffer:depth,stencilBuffer:false})
-  const base=make(),volume=make(),study=make(),bloom=Array.from({length:5},()=>make(false))
+  const base=make(),volume=make(),study=make(),bloom=Array.from({length:7},()=>make(false))
   // Resolve subpixel strands and the diver's braids before scattering.
   // Choose a sample count supported by both depth and radiance.
   const fmt=type===T.HalfFloatType?gl.RGBA16F:gl.RGBA8
@@ -171,18 +174,22 @@ export function createOptics(renderer,shared){
   }
   Object.assign(shared,{
     uBase:{value:base.texture},uDepth:{value:base.depthTexture},uStudy:{value:study.texture},
-    uSource:{value:null},uGlare:{value:bloom[0].texture},stepUV:{value:uv},bright:{value:0}
+    uSource:{value:null},uGlare:{value:bloom[0].texture},stepUV:{value:uv},bright:{value:0},uSpread:{value:.76}
   })
   const path=Quad(integrate,{depthTest:true,depthWrite:true,depthFunc:T.AlwaysDepth})
   const filter=Quad(down),spread=Quad(up,{transparent:true,blending:T.AdditiveBlending})
   const final=Quad(composite)
-  let w=0,h=0
+  let w=0,h=0,levels=5,outerGain=1
   function size(width,height){
     if(w===width&&h===height)return
     w=width;h=height
+    // Keep the wide halo near the same angular size on a phone and at 4K.
+    const span=Math.min(bloom.length,Math.max(4,Math.log2(h/12)))
+    levels=Math.ceil(span)
+    outerGain=span-levels+1
     shared.uSize.value.set(w,h)
     base.setSize(w,h);volume.setSize(w,h)
-    for(let i=0;i<bloom.length;i++)bloom[i].setSize(Math.max(2,w>>(1+i)),Math.max(2,h>>(1+i)))
+    for(let i=0;i<levels;i++)bloom[i].setSize(Math.max(2,w>>(1+i)),Math.max(2,h>>(1+i)))
   }
   function target(rt,clear=true){
     renderer.setRenderTarget(rt)
@@ -202,11 +209,14 @@ export function createOptics(renderer,shared){
     },
     finish(plain,capture=null){
       if(!plain&&shared.uBloom.value>0){
-        for(let i=0;i<bloom.length;i++){
+        for(let i=0;i<levels;i++){
           shared.bright.value=i===0?1:0
           step(i?bloom[i-1]:volume,bloom[i],filter)
         }
-        for(let i=bloom.length-1;i;i--)step(bloom[i],bloom[i-1],spread,false)
+        for(let i=levels-1;i;i--){
+          shared.uSpread.value=.76*(i===levels-1?outerGain:1)
+          step(bloom[i],bloom[i-1],spread,false)
+        }
       }
       step(plain?study:volume,capture,final)
     }}

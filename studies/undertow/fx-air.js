@@ -1,6 +1,6 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {drift,travel,dolly,track} from './track.js?v=4391753383564911'
-import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564911'
+import {drift,travel,dolly,track} from './track.js?v=27010128'
+import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=27010128'
 
 // Current is integrated in the fixed corridor, not attached to the present diver.
 // The pressure front entrains the early exhalation. Later air shears off the bank.

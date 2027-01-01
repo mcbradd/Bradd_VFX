@@ -1,5 +1,5 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {registerTissue} from './nacre-head.js?v=4391753383564911'
+import {registerTissue} from './nacre-head.js?v=27010128'
 const {sin,cos,abs,exp,PI}=Math,tau=2*PI
 function ramp(a,b,x){const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
 function g(x){return exp(-x*x)}
@@ -26,12 +26,13 @@ function mantle(p,u,t){
   p.tissue=.0035+.015*thin
   p.r=s;p.l=c;p.s=-.09-.18*outer
   p.guide=.74*(1-ramp(.04,.157,t))
-  // One dim set of buried cells along the swept flange. No duplicated border row.
+  // Lateral organs follow the spine, then open out onto the tail flare.
+  p.delay=20+69*t+2*c*shape
   p.px=2.27+63.84*t+2.1*c*shape
-  p.py=3.91+10.08*outer*outer+.92*c
+  p.py=11.3+3.52*t+6*c+.37*sin(16*t)
   p.bank=s>0?1:0
   p.branch=.48*thin*axial
-  p.emit=.44*thin*ramp(.31,.52,t)*axial
+  p.emit=(2.35+.92*flare)*ramp(.026,.13,t)*axial*ramp(.25,.78,outer)
 }
 function crest(p,u,t){
   const a=tau*u,c=cos(a),s=sin(a),taper=(1-t)**.58
@@ -52,6 +53,8 @@ function crest(p,u,t){
   p.px=21.4+12.7*t+c*taper
   p.py=5.82-4.16*c*taper
   p.branch=.26*root
+  p.delay=19+19*t
+  p.emit=.6*root*(1-tip)
 }
 const spans=[25,23,21,28],radii=[.125,.15,.09,.118]
 function thread(p,u,t,i,sign){
@@ -72,7 +75,8 @@ function thread(p,u,t,i,sign){
   p.px=3.8+length*t+seed*1.74
   p.py=6.86+.72*i+x+.39*sin(9*t+seed)
   p.bank=sign===1?1:0
-  p.emit=.37*ramp(.11,.29,t)*ramp(1,.76,t)
+  p.delay=17+32*t+1.4*i
+  p.emit=.87*ramp(.11,.29,t)*ramp(1,.76,t)
 }
 export function mapPosterior(root,parts){
   const config={key:'C5.tissue',side:T.DoubleSide,defines:{NACRE_TISSUE:1}}

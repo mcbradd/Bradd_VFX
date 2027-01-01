@@ -1,6 +1,6 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {travel,dolly,drift as current} from './track.js?v=4391753383564911'
-import {V,field,grain,seed,sliver,ease,tau} from './fx-form.js?v=4391753383564911'
+import {travel,dolly,drift as current} from './track.js?v=27010128'
+import {V,field,grain,seed,sliver,ease,tau} from './fx-form.js?v=27010128'
 
 export function surge(root,fields){
   const rnd=seed(4382),signed=()=>2*rnd()-1

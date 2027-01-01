@@ -1,15 +1,15 @@
 // Reusable optical stage. One externally owned WebGL2 context, one camera
 // and one pose for both sides of the gallery comparison.
 import * as T from '../realtime/vendor/three.module.js'
-import { vegetationLens } from './clear-water.js?v=4391753383564911'
-import { createWaterFields } from './water-fields.js?v=4391753383564911'
-import { createLights } from './lights.js?v=4391753383564911'
-import { createOptics } from './optics.js?v=4391753383564911'
-import { surfaceMaterial, attachMaterials } from './reflection.js?v=27010101'
-import { travel, periodFrame } from './track.js?v=4391753383564911'
-import { stagePose, anchors, frameCamera } from './direction.js?v=4391753383564911'
+import { vegetationLens } from './clear-water.js?v=27010128'
+import { createWaterFields } from './water-fields.js?v=27010128'
+import { createLights } from './lights.js?v=27010128'
+import { createOptics } from './optics.js?v=27010128'
+import { surfaceMaterial, attachMaterials } from './reflection.js?v=27010128'
+import { travel, periodFrame } from './track.js?v=27010128'
+import { stagePose, anchors, frameCamera } from './direction.js?v=27010128'
 
-import { prefetchPoses } from './pose-stream.js?v=4391753383564911'
+import { prefetchPoses } from './pose-stream.js?v=27010128'
 
 const val=value=>({value})
 const v3=()=>val(new T.Vector3())
@@ -24,7 +24,7 @@ export async function createOcean(gl,cast,bundles,rig={},sea){
   scene.matrixWorldAutoUpdate=false
   const camera=new T.PerspectiveCamera(34,1,.05,410)
   const U={...sea.uniforms,uNearFar:val(new T.Vector2()),uSize:val(new T.Vector2()),
-    uEnergy:val(.65),uMode:val(0),uSplit:val(.5),uIsolate:val(0),uInverse:val(new T.Matrix4()),
+    uPulseFrame:val(0),uOrbitL:v3(),uOrbitR:v3(),uEnergy:val(.65),uMode:val(0),uSplit:val(.5),uIsolate:val(0),uInverse:val(new T.Matrix4()),
     uEye:val(camera.position),uLamp:v3(),uAxis:v3(),uRing:v3(),uTap:v3(),uSwimmer:v3(),uFlash:val(0),uLampGain:val(1),
     uPhotophores:val(1),uTissue:val(1),uBeam:val(1),uCaustic:val(1),uInterception:val(1),uShafts:val(1),uBloom:val(1),uFocus:val(1)}
   const optics=createOptics(renderer,U),lights=createLights(renderer,U,cast.habitat?.cull)
@@ -33,7 +33,7 @@ export async function createOcean(gl,cast,bundles,rig={},sea){
   const parts=[]
   for(const name of Object.keys(cast)){
     scene.add(cast[name].root)
-    attachMaterials(cast[name],bundles[name],name==='diver'?{...U,uPhotophores:U.uBeam}:U,lights,parts)
+    attachMaterials(cast[name],bundles[name],name==='diver'?{...U,uPhotophores:U.uBeam,uReturn:U.uPhotophores}:U,lights,parts)
   }
   const {fx,history,lightEffects}=rig
   const layout={},driver={history,sample:()=>layout}
@@ -80,6 +80,7 @@ export async function createOcean(gl,cast,bundles,rig={},sea){
     renderer.info.reset()
     renderer.setClearColor(0x000000,1)
     optics.size(w,h)
+    U.uPulseFrame.value=f
     U.uEnergy.value=energy
     U.uMode.value=mode;U.uSplit.value=split;U.uIsolate.value=+(mode===2)
     const run=!!controls.streamPoses&&controls.shot>=0&&Number.isInteger(f)&&f>=0&&f<360
@@ -88,7 +89,11 @@ export async function createOcean(gl,cast,bundles,rig={},sea){
     stagePose(cast,f,controls.shot>=0?0:x,controls.shot>=0?0:y)
     rig.update?.(f,cast,controls,x,y)
     anchors(cast,layout)
-    if(cast.creature)center.copy(cast.creature.root.position)
+    if(cast.creature){
+      center.copy(cast.creature.root.position)
+      U.uOrbitL.value.copy(layout.eyeL)
+      U.uOrbitR.value.copy(layout.eyeR)
+    }
     if(layout.torch){
       U.uLamp.value.copy(layout.torch)
       U.uAxis.value.subVectors(layout.aim,layout.torch).normalize()

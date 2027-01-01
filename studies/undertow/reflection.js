@@ -1,8 +1,8 @@
 // The angular response is evaluated in world space in linear radiance.
 // A separate artist-supplied map bundle contributes properties in rest space.
 import * as T from '../realtime/vendor/three.module.js'
-import { waterGLSL } from './water-light.js?v=4391753383564911'
-import { vertexBase, position, shadows } from './lights.js?v=4391753383564911'
+import { waterGLSL } from './water-light.js?v=27010128'
+import { vertexBase, position, shadows } from './lights.js?v=27010128'
 export function surfaceMaterial(fields){
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms:fields,
     vertexShader:vertexBase+'void main(){'+position+'}',
@@ -14,7 +14,19 @@ export function surfaceMaterial(fields){
 }
 const model=`
 uniform float uEnergy,uIsolate,uPhotophores,uTissue,uBeam,uCaustic,uFlash;
-uniform vec3 uRing;
+uniform vec3 uRing,uOrbitL,uOrbitR;
+uniform float uPulseFrame,uReturn;
+// Each bank has a short rise and a slower refractory tail. Both are
+// exactly dark outside the pulse, including across the 15 second seam.
+float discharge(float age){
+  return smoothstep(0.,7.5,age)*(1.-smoothstep(10.,34.,age));
+}
+float excitation(float delay){
+  float t=uPulseFrame-delay;
+  float first=.88*discharge(t-2.);
+  float answer=1.17*discharge(t-103.)+.29*discharge((t-127.)*1.38);
+  return first+answer+discharge(t-220.);
+}
 float sat(float v){return clamp(v,0.,1.);}
 float pow5(float n){return n*n*n*n*n;}
 vec3 tangentNormal(vec3 N,vec3 p,vec2 uv,vec3 normalTS){
@@ -267,7 +279,43 @@ export function attachMaterials(actor,bundle,shared,lights,list){
         torch*=1.49;
       #endif
     }
+    // Preserve narrow moving sun pools and wet glints in the low-key pass.
+    // The diver has a separate exposure for the tank, mask and lamp.
+    #ifdef NACRE_TISSUE
+      if(uIsolate<.5){
+        vec3 cool=vec3(.61,.85,1.09);
+        diffuse*=.105*cool;
+        direct*=cool*(.083+.50*smoothstep(.99,2.72,wave));
+        refl*=vec3(.28,.39,.46);
+        rim*=.72;
+      }
+      tissue*=.52;
+    #elif defined(NACRE_IRIS)
+      diffuse*=.64;
+      direct*=.36;
+    #elif defined(DIVER_SKIN)
+      diffuse*=.67;
+      direct*=.77;
+      refl*=.82;
+    #else
+      diffuse*=.36;
+      direct*=.51;
+      refl*=.51;
+    #endif
     vec3 embedded=uTissue*tissue+uPhotophores*glow;
+    #ifdef DIVER_SKIN
+      // The nearer bank lights the edge of the diver as he clears the cheek.
+      vec3 fromL=uOrbitL-p,fromR=uOrbitR-p;
+      vec3 toBank=dot(fromL,fromL)<dot(fromR,fromR)?fromL:fromR;
+      float falloff=1./(1.+.034*dot(toBank,toBank));
+      float wrapLight=sat(dot(normalize(toBank),N)*.74+.26);
+      float spill=uReturn*excitation(17.)*falloff*wrapLight;
+      embedded+=vec3(.022,.83,.76)*spill*(albedo*.73+.28*pow(1.-NV,2.)+.07);
+    #elif defined(NACRE_IRIS)
+      float echo=excitation(17.)*uPhotophores;
+      float lowerArc=exp(-83.*(R.y+.32)*(R.y+.32)-8.*R.x*R.x);
+      embedded+=vec3(.01,.41,.54)*echo*lowerArc*(.10+1.2*pow(1.-NV,2.));
+    #endif
     vec3 pulse=vec3(.3,1.,.82)*uFlash*exp(-.18*dot(p-uRing,p-uRing));
     vec3 outLight=(diffuse+refl+direct+rim)*exposure+torch+embedded*fx+pulse;
     #ifdef BODY
@@ -287,8 +335,8 @@ export function attachMaterials(actor,bundle,shared,lights,list){
       // Light travels farther along the thin illuminated rim.
       cells+=glow*fx*uPhotophores*(.48+.72*thin);
       cells*=vec3(1.18,1.,.82);
-      vec3 shell=outLight-torch-cells;
-      outLight=shell*(.23+.41*rib)*(.96-.77*absorb)+absorb*shaft
+      vec3 shell=outLight-torch-embedded*fx;
+      outLight=shell*(.23+.41*rib)*(.96-.77*absorb)+absorb*shaft*.41
                     +cells*mix(.34,.88,smoothstep(.025,.70,field+.35*thin))+torch;
     #endif
     #ifdef SADDLE
@@ -307,7 +355,7 @@ export function attachMaterials(actor,bundle,shared,lights,list){
               +.36*refl+.21*direct+.78*embedded*fx;
       vec3 foldLight=vec3(.18,.22,.19)*lip*(.13+.66*wave)*(.09+.68*bridge);
       vec3 wrap=albedo*vec3(.177,.19,.172)*(.81+.18*elev);
-      outLight=mix(wrap,shoulder+foldLight,.29+.49*arc)+torch;
+      outLight=mix(wrap,shoulder+foldLight,.29+.49*arc)*.32+embedded*fx*.82+torch;
     #endif
     #ifdef STRAND
       outLight*=vec3(.43,.53,.49)*(.66+.34*elev)*(1.-.49*smoothstep(59.,99.,length(vWorld-cameraPosition)));
@@ -323,7 +371,7 @@ export function attachMaterials(actor,bundle,shared,lights,list){
       vec3 vaultFill=vec3(.022,.050,.047)*(.23+.77*ridgeWet)*(.27+.83*ridging);
       vec3 wetLight=(vaultFill+.155*refl+vec3(.073,.14,.127)*damp)*(.15+.85*ao);
       outLight=mix(outLight,wetLight+torch,smoothstep(.033,.42,inside));
-      outLight+=low;
+      outLight+=.45*low;
       outLight*=mix(1.,clamp(1.12-1.39*recess,.33,1.01),lumen);
       outLight*=1.-.19*smoothstep(.37,.94,thin)*lumen;
       outLight+=vec3(.006,.034,.017)*smoothstep(.07,.51,vNSkin.y)*ao;

@@ -1,17 +1,17 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {mapHead} from './nacre-head.js?v=4391753383564911'
-import {mapPosterior} from './nacre-mantle.js?v=4391753383564911'
-import {mapFins} from './nacre-fins.js?v=4391753383564911'
+import {mapHead} from './nacre-head.js?v=27010128'
+import {mapPosterior} from './nacre-mantle.js?v=27010128'
+import {mapFins} from './nacre-fins.js?v=27010128'
 
 // Metric data, top left origin. No tiling. Source and calibration under review/nacre.
 // pearl & cutis cover 72 x 24 m. lace holds two 72 x 16 m runs. iris covers 6 x 6 m.
 export async function loadNacre(only) {
   const maps = {}
   const jobs = [
-    ['pearl', new URL('./nacre-pearl.webp?v=4391753383564911',import.meta.url),2304,768,true],
-    ['cutis', new URL('./nacre-cutis.webp?v=4391753383564911',import.meta.url),2304,768,false],
-    ['lace', new URL('./nacre-lace.webp?v=4391753383564911',import.meta.url),2304,1024,false],
-    ['iris', new URL('./nacre-iris.webp?v=4391753383564911',import.meta.url),576,576,true],
+    ['pearl', new URL('./nacre-pearl.webp?v=27010128',import.meta.url),2304,768,true],
+    ['cutis', new URL('./nacre-cutis.webp?v=27010128',import.meta.url),2304,768,false],
+    ['lace', new URL('./nacre-lace.webp?v=27010128',import.meta.url),2304,1024,false],
+    ['iris', new URL('./nacre-iris.webp?v=27010128',import.meta.url),576,576,true],
   ]
   function dispose(){
     for(const t of Object.values(maps)){t.dispose();t.image.close()}
@@ -99,6 +99,21 @@ uniform sampler2D uNacreIris;
 #ifdef NACRE_TISSUE
 varying vec4 vNGrain,vNSkin,vNDepth,vNFlow,vNBias;
 uniform sampler2D uPearl,uCutis,uLace;
+// A jittered cell in the metric head chart. Bound the support inside its
+// tile, and integrate the point core at distance to avoid subpixel crawl.
+vec2 lantern(vec2 p){
+  vec2 id=floor(p);
+  vec3 h=fract(vec3(id.xyx)*vec3(.1031,.103,.0973));
+  h+=dot(h,h.yzx+33.33);
+  vec3 seed=fract((h.xxy+h.yzz)*h.zyx);
+  vec2 delta=fract(p)-.5+.44*(seed.xy-.5);
+  float r2=dot(delta,delta);
+  vec2 fw=fwidth(p);
+  float spot=.0016+.005*seed.z;
+  float footprint=spot+.12*dot(fw,fw);
+  float core=exp(-r2/footprint)*spot/footprint;
+  return vec2(core,exp(-44.*r2))*(1.-smoothstep(.042,.077,r2))*smoothstep(.31,.91,seed.z);
+}
 // Differential height in metres. Limit slope at grazing incidence and pole singularities.
 vec3 nacreSlope(vec3 n,vec3 p,float h){
   vec3 dx=dFdx(p),dy=dFdy(p),a=cross(dy,n),b=cross(n,dx);
@@ -140,9 +155,57 @@ vec3 guide=normalize(vNBias.xyz+vec3(0.,.00001,0.));
 N=normalize(mix(N,guide,vNBias.w*smoothstep(-.32,.31,dot(guide,N))));
 N=nacreSlope(N,vWorld,nacreHeight*.028+capillary*.004);
 float organ=vNDepth.w*(1.21-.58*opticalDepth);
-vec3 nacreCore=lace.r*organ*vec3(.23,2.32,1.75);
-vec3 nacreSpread=lace.g*organ*vec3(.033,.38,.29);
-glow=nacreCore+nacreSpread;
+float delay=vNFlow.w+1.85*(cutis.b-.5)+1.4*nacreHeight;
+float burst=excitation(delay);
+float branch=excitation(delay+4.5);
+float dots=lace.r;
+float aura=lace.g;
+float trace=0.;
+#ifndef SHEET
+  // The fine lateral line forks into smaller constellations round the orbit
+  // and gill pads. Follow a second populated row in the metric lace atlas.
+  float along=clamp(.12+vNFlow.x*.78,.035,.957);
+  float row=10.35+4.19*smoothstep(2.,60.,72.*along);
+  float vein=fract(vNFlow.y*2.)*16.;
+  #ifdef THROAT
+    float axis=10.65;
+  #elif defined(BODY)
+    float axis=11.3+3.52*vUv.y;
+  #elif defined(STRAND)
+    float axis=10.3;
+  #else
+    float axis=5.1;
+  #endif
+  float span=row+(vein-axis)*.74+.36*sin(27.*along+vein*.69)+.58*nacreHeight;
+  vec3 second=texture2D(uLace,vec2(along,(clamp(span,.4,15.6)+16.*step(.5,vNFlow.y))/32.)).rgb;
+  dots+=second.r*.85;
+  aura+=second.g*.72;
+  // Subsurface scatter around the capillaries. The mottling is stationary
+  // in the skin, only its excitation travels. No camera or pose coordinates.
+  float band=vein-axis;
+  float line=.56*sin(36.*along+2.*band)+.33*sin(86.*along-1.73*band);
+  float q=band-.44*line-1.15*nacreHeight;
+  float filigree=pow(max(0.,1.-abs(sin(5.2*q+2.4*line))),3.);
+  float fleck=smoothstep(.47,.72,cutis.r+.09*line+.28*(cutis.g-.5));
+  trace=exp(-1.34*q*q)*(.1+.3*fleck+.65*filigree)*(.26+.74*fleck);
+  dots+=trace*fleck*.81;
+#endif
+#if !defined(THROAT) && !defined(SHEET) && !defined(STRAND) && !defined(SADDLE) && !defined(BODY)
+  vec2 chart=vNGrain.xy*vec2(72.,24.);
+  chart.y+=.38*sin(chart.x*1.46)+.14*sin(chart.x*4.);
+  vec2 lights=lantern(chart*vec2(1.53,2.05));
+  float pattern=smoothstep(.23,.65,cutis.g+.53*nacreHeight);
+  dots=dots*.31+lights.x*(.85+5.*pattern);
+  aura=aura*.42+lights.y*(.87+1.65*pattern);
+  trace*=.54;
+#endif
+vec3 core=vec3(.84,6.2,4.22)*dots+vec3(.023,.84,.79)*aura;
+vec3 forks=vec3(.014,.43,.74)*lace.b*(.21+.79*vNFlow.z);
+float excitationEdge=smoothstep(.1,.76,burst-.57*branch);
+vec3 spread=vec3(.008,.22,.48)*(.39*sqrt(aura)+trace);
+glow=organ*(burst*core+branch*(forks+spread));
+glow+=vec3(.011,.43,.48)*organ*excitationEdge*sqrt(aura);
+glow+=vec3(.004,.059,.095)*organ*branch*ao;
 tissue=vec3(.32,1.,.84)*vNDepth.z*(1.35-opticalDepth)*ao;
 #endif
 `,

@@ -102,7 +102,7 @@ vec3 seaScatter(vec3 origin,vec3 unitRay,float path){
   ambient+=vec3(.28,.3,.3)*openWater*exp(-.5*pow(abs(dot(unitRay.xz,axis))*9.4,2.))*smoothstep(68.,120.,d)*belt*max(0.,2.*unitRay.y)*smoothstep(0.,65.,mid);
   float rift=1.08+edgeFog*.67+.33*openWater;
   vec3 beamColor=mix(vec3(.131,.695,.711),vec3(.49,.725,.666),max(openWater,.87*edgeFog));
-  return ambient+beamColor*total*glow*rift;
+  return ambient*vec3(.16,.26,.39)+beamColor*vec3(.42,.54,.72)*total*glow*rift;
 }
 // A broken overcast reflection and the refracted window share slope data.
 // Radiance is emitted here; path attenuation and scattering happen in post.
@@ -153,6 +153,6 @@ vec3 seaSky(vec3 point,vec3 viewDirectionFromCamera,vec3 surfaceNormal){
   float hotspot=exp(-.5*dot(focus,focus));
   high+=vec3(2.11,1.12,.99)*hotspot*(1.-.68*clear)*(1.-.8*airmass);
   float edge=1.-smoothstep(138.+39.*field,186.+44.*field,distance(cameraPosition,point));
-  return (water+white*(.77+.08*haze)*(1.-.17*clear)+high)*edge;
+  return (water*.24+white*(.22+.04*haze)*(1.-.17*clear)+high*.38)*vec3(.72,.94,1.22)*edge;
 }
 `

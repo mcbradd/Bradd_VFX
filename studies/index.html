@@ -32,7 +32,7 @@
     still.as='image'
     still.fetchPriority='high'
     still.imageSizes=Math.ceil(innerWidth-16)+'px'
-    still.imageSrcset=[450,576,864,1280,1920].map(w=>'undertow-pass0'+(w===1920?'':'-'+w)+'.webp?v=27010101 '+w+'w').join(', ')
+    still.imageSrcset=[450,576,864,1280,1920].map(w=>'undertow-pass0'+(w===1920?'':'-'+w)+'.webp?v=27010128 '+w+'w').join(', ')
     document.head.append(still)
   }
   </script>
@@ -97,7 +97,8 @@
     }
     function select(id,pass,launch,stillCamera=false,retry=false){
       const base=names[id]+'-pass'+pass
-      const src=base+'.webp?v=27010101'
+      const version=id===1?'27010128':'27010101'
+      const src=base+'.webp?v='+version
       if(!retry&&poster?.dataset.source===src){
         fit(id,launch,stillCamera)
         return
@@ -131,7 +132,7 @@
       previewTimer=setTimeout(()=>report('slow'),12000)
       if(pass===0&&!retry){
         const widths=id===1?[450,576,864,1280]:names[id]==='eclipse'?[450]:id===3?[450,576,864]:[450,576]
-        image.srcset=[...widths.map(w=>base+'-'+w+'.webp?v=27010101 '+w+'w'),src+(id===1?' 1920w':' 1800w')].join(', ')
+        image.srcset=[...widths.map(w=>base+'-'+w+'.webp?v='+version+' '+w+'w'),src+(id===1?' 1920w':' 1800w')].join(', ')
       }
       image.src=retry?src+'&retry='+Date.now():src
       previous?.replaceWith(image)
@@ -156,7 +157,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=27010127","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64566","ashfall/lava-bed.js?v=64515","ashfall/air.js?v=64578","ashfall/contact.js?v=1","ashfall/scour.js?v=1","ashfall/cinders.js?v=2","ashfall/front.js?v=2","ashfall/drift.js?v=3","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=27010127","ashfall/stage-space.js?v=64578","ashfall/runtime.js?v=64521","ashfall/performer.js?v=27010101","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64578","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64578","ashfall/hatch.js?v=27010101","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=27010101","undertow/creature.js?v=4391753383564911","undertow/creature-appendages.js?v=4391753383564911","realtime/vendor/compact/three.core.js","undertow/track.js?v=4391753383564911","undertow/blocking.js?v=4391753383564911","undertow/diver.js?v=4391753383564911","undertow/diver-pose.js?v=4391753383564911","realtime/vendor/compact/three.module.js","undertow/diver-shape.js?v=4391753383564911","undertow/diver-kit.js?v=4391753383564911","undertow/habitat.js?v=4391753383564911","undertow/nacre.js?v=27010101","undertow/nacre-head.js?v=4391753383564911","undertow/nacre-mantle.js?v=4391753383564911","undertow/nacre-fins.js?v=4391753383564911","undertow/diver-maps.js?v=27010101","undertow/habitat-maps.js?v=27010101","undertow/fx-main.js?v=4391753383564911","undertow/fx-form.js?v=4391753383564911","undertow/fx-air.js?v=4391753383564911","undertow/fx-surge.js?v=4391753383564911","undertow/fx-light.js?v=4391753383564911","undertow/fx-optics.js?v=4391753383564911","undertow/water-light.js?v=4391753383564911","undertow/lights.js?v=4391753383564911","undertow/ocean.js?v=27010101","undertow/clear-water.js?v=4391753383564911","undertow/water-fields.js?v=4391753383564911","undertow/optics.js?v=4391753383564911","undertow/reflection.js?v=27010101","undertow/direction.js?v=4391753383564911","undertow/pose-stream.js?v=4391753383564911"],"flux":["flux.js?v=27010101","space.js?v=12"],"redline":["redline.js?v=27010101","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=27010101","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=27010101","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=27010101","space.js?v=12"],"bloom":["bloom.js?v=27010101","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=27010101","space.js?v=12","orrery-instrument.js?v=27010101","orrery-optics.js?v=1","orrery-observatory.js?v=27010101"]}
+    const sceneModules={"ashfall":["ashfall.js?v=27010127","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64566","ashfall/lava-bed.js?v=64515","ashfall/air.js?v=64578","ashfall/contact.js?v=1","ashfall/scour.js?v=1","ashfall/cinders.js?v=2","ashfall/front.js?v=2","ashfall/drift.js?v=3","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=27010127","ashfall/stage-space.js?v=64578","ashfall/runtime.js?v=64521","ashfall/performer.js?v=27010101","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64578","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64578","ashfall/hatch.js?v=27010101","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=27010128","undertow/creature.js?v=27010128","undertow/creature-appendages.js?v=27010128","realtime/vendor/compact/three.core.js","undertow/track.js?v=27010128","undertow/blocking.js?v=27010128","undertow/diver.js?v=27010128","undertow/diver-pose.js?v=27010128","realtime/vendor/compact/three.module.js","undertow/diver-shape.js?v=27010128","undertow/diver-kit.js?v=27010128","undertow/habitat.js?v=27010128","undertow/nacre.js?v=27010128","undertow/nacre-head.js?v=27010128","undertow/nacre-mantle.js?v=27010128","undertow/nacre-fins.js?v=27010128","undertow/diver-maps.js?v=27010128","undertow/habitat-maps.js?v=27010128","undertow/fx-main.js?v=27010128","undertow/fx-form.js?v=27010128","undertow/fx-air.js?v=27010128","undertow/fx-surge.js?v=27010128","undertow/fx-light.js?v=27010128","undertow/fx-optics.js?v=27010128","undertow/water-light.js?v=27010128","undertow/lights.js?v=27010128","undertow/ocean.js?v=27010128","undertow/clear-water.js?v=27010128","undertow/water-fields.js?v=27010128","undertow/optics.js?v=27010128","undertow/reflection.js?v=27010128","undertow/direction.js?v=27010128","undertow/pose-stream.js?v=27010128"],"flux":["flux.js?v=27010101","space.js?v=12"],"redline":["redline.js?v=27010101","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=27010101","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=27010101","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=27010101","space.js?v=12"],"bloom":["bloom.js?v=27010101","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=27010101","space.js?v=12","orrery-instrument.js?v=27010101","orrery-optics.js?v=1","orrery-observatory.js?v=27010101"]}
     for(const url of sceneModules[names[initial.id]]||[]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -164,7 +165,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=27010127').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=27010128').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,handheld,get poster(){return poster},fit,select}
   })()
   </script>
@@ -1045,7 +1046,7 @@ button.nativeMute {bottom:54px}
       <nav id="strip" aria-label="Select a shot">
         <button aria-label="01 Redline" aria-current="true"><img alt="" loading="lazy" fetchpriority="low" src="redline-sm.webp?v=27010101"></button>
         <button aria-label="02 Ashfall"><img alt="" loading="lazy" fetchpriority="low" src="ashfall-sm.webp?v=27010101"></button>
-        <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=27010101"></button>
+        <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=27010128"></button>
         <button aria-label="04 Flux"><img alt="" loading="lazy" fetchpriority="low" src="flux-sm.webp?v=27010101"></button>
         <button aria-label="05 Monolith"><img alt="" loading="lazy" fetchpriority="low" src="monolith-sm.webp?v=21"></button>
         <button aria-label="06 Eclipse"><img alt="" loading="lazy" fetchpriority="low" src="eclipse-sm.webp?v=21"></button>
@@ -1128,7 +1129,7 @@ button.nativeMute {bottom:54px}
             <button id="switchMode"><svg><use href="#layers"/></svg><span>Breakdown</span></button>
             <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button>
             <button id="restore"><svg><use href="#reset"/></svg>Reset</button>
-            <a id="undertowFilm" href="undertow/undertow.mp4?v=27010101" download="Undertow.mp4" aria-label="Download Undertow film, 1080p MP4">Download film</a>
+            <a id="undertowFilm" href="undertow/undertow.mp4?v=27010128" download="Undertow.mp4" aria-label="Download Undertow film, 1080p MP4">Download film</a>
             <a href="orrery-concept.webp" target="_blank" rel="noopener" aria-label="Open Orrery concept art in a new tab">Concept</a>
             <a href="orrery.mp4?v=27010101" target="_blank" rel="noopener" aria-label="Watch the 15-second Orrery film in a new tab">Film</a>
           </div>
@@ -1228,7 +1229,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=27010127">
+  <script type="module" data-source="site.js?v=27010128">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1897,7 +1898,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=27010127')
+    const {createStage,warmDriver}=await import('./stage.js?v=27010128')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

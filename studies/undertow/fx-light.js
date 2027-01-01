@@ -1,7 +1,7 @@
-import {pressureVertex,pressureFragment,detailVertex,detailFragment} from './fx-optics.js?v=4391753383564911'
+import {pressureVertex,pressureFragment,detailVertex,detailFragment} from './fx-optics.js?v=27010128'
 import * as T from '../realtime/vendor/three.module.js'
-import {waterGLSL} from './water-light.js?v=4391753383564911'
-import {shadows} from './lights.js?v=4391753383564911'
+import {waterGLSL} from './water-light.js?v=27010128'
+import {shadows} from './lights.js?v=27010128'
 
 const context=waterGLSL+shadows+`
 uniform sampler2D uDepth,uOpaque;
