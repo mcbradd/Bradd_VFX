@@ -37,7 +37,7 @@ def capture(page, dest, film):
       await stage.select(7)
       window.render=(w,h,t,pass,shot,inspect=false)=>{
         if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-        stage.draw(t,0,0,pass,.65,{shot:shot?t:-1,inspect,steering:.5,amount:.65})
+        stage.draw(t,0,0,pass,.65,{shot:shot?t:-1,master:true,inspect,steering:.5,amount:.65})
         if(gl.getError())throw Error('WebGL capture failed')
       }
       return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)

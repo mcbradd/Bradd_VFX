@@ -1,5 +1,5 @@
 import {lightSpace,lighting} from './orrery-glass.js?v=27010181'
-import {optics} from './orrery-optics.js?v=1'
+import {optics} from './orrery-optics.js?v=27010202'
 
 // Closed, turned profiles in the local XY plane. Each corner is a real
 // change in slope so the narrow bevels catch light independently.
@@ -294,7 +294,7 @@ function makeInstrument(){
   // A silver-gilt survey cage rides with the blue orb. The compass medallion
   // faces away from the sun, so it is revealed at the instant of alignment.
   for(const dir of [[0,1,0],[1,0,0],unit([.64,.76,0]),unit([.64,-.76,0])]){
-    turnProfile(atlas,gold,[[.069,-.0008],[.071,-.0008],[.0717,0],[.071,.0008],[.069,.0008]],72,origin,dir)
+    turnProfile(atlas,gold,[[.069,-.00115],[.071,-.00115],[.0719,0],[.071,.00115],[.069,.00115]],72,origin,dir)
   }
   for(const sign of [-1,1]){
     const dir=[0,0,sign]
@@ -302,7 +302,7 @@ function makeInstrument(){
     bearing(atlas,center,dir,.009)
     for(const r of [.022,.044,.06]){
       const z=Math.sqrt(.07**2-r*r)
-      turnProfile(atlas,gold,[[r-.001,z-.001],[r+.0006,z-.001],[r+.0008,z+.0006],[r-.0005,z+.0015]],80,origin,dir)
+      turnProfile(atlas,gold,[[r-.0012,z-.001],[r+.0011,z-.001],[r+.00125,z+.0011],[r-.00092,z+.0018]],80,origin,dir)
     }
     // Curved cusps echo the leaded rose instead of drawing a flat reticle.
     for(let i=0;i<8;i++){
@@ -310,13 +310,13 @@ function makeInstrument(){
       for(const side of [-1,1]){
         leaf(atlas,gold,angle+tau/16,t=>{
           const r=.018+.037*t,u=side*.009*bow(t)
-          return [r,u,sign*(Math.sqrt(.07**2-r*r-u*u)+.0012),.00035+.00032*bow(t),.00052]
+          return [r,u,sign*(Math.sqrt(.07**2-r*r-u*u)+.00155),.00074+.00042*bow(t),.00071]
         },8,4)
       }
       const length=i%2?.026:.045
       leaf(atlas,gold,i*tau/8,t=>{
         const r=.007+length*t
-        return [r,0,sign*(Math.sqrt(.07**2-r*r)+.001),.00024+.0026*(1-t)**2,.0009]
+        return [r,0,sign*(Math.sqrt(.07**2-r*r)+.0013),.00059+.0026*(1-t)**2,.001]
       },9,4)
     }
   }
@@ -356,6 +356,7 @@ layout(location=2) in vec2 partMaterial;
 out vec3 world, normal, local, bary;
 out float face;
 flat out int part, material;
+flat out vec3 gimbalAxis,gearAxis;
 mat3 axisFrame(vec3 axis, vec3 perpendicular){
   vec3 forward=normalize(cross(axis,perpendicular));
   return mat3(axis,cross(forward,axis),forward);
@@ -369,30 +370,30 @@ void main(){
   local=localPoint;
   mat3 frame=mat3(1.);
   vec3 offset=vec3(0.);
-  if(part==1 || part==2 || part==7){
+  {
     vec3 axis=vec3(cos(2.165),sin(2.165),0.);
     float travel=amount/.65;
     mat3 first=axisFrame(axis,vec3(-.19,-.128,.97));
     // Keep the travel control responsive at the resting pose.
     float bias=.45*(amount-.65);
     mat3 meridian=first*spin(travel*(.52*sin(phase())+.34*pushIn())+bias);
-    frame=meridian;
-    if(part!=1){
-      vec3 secondNormal=normalize(vec3(-.46,.8,.46));
-      vec3 pivot=normalize(cross(first[2],secondNormal));
-      mat3 initial=axisFrame(pivot,cross(secondNormal,pivot));
-      mat3 second=meridian*transpose(first)*initial*spin(travel*(.46*sin(phase())+.96*pushIn()));
-      frame=second;
-      if(part==7){
-        vec3 plane=normalize(cross(moonStart(),moonTangent()));
-        // Intersect the offset orbit rail with the moving ecliptic plane.
-        vec3 tangent=normalize(cross(plane,second[2]));
-        vec3 radial=cross(second[2],tangent);
-        float rise=.126/dot(radial,plane);
-        float side=localPoint.x<0.?-1.:1.;
-        vec3 joint=normalize(radial*rise+tangent*side*sqrt(.656*.656+.126*.126-rise*rise));
-        frame=axisFrame(joint*side,cross(plane,joint*side));
-      }
+    vec3 secondNormal=normalize(vec3(-.46,.8,.46));
+    vec3 pivot=normalize(cross(first[2],secondNormal));
+    mat3 initial=axisFrame(pivot,cross(secondNormal,pivot));
+    mat3 second=meridian*transpose(first)*initial*spin(travel*(.46*sin(phase())+.96*pushIn()));
+    gimbalAxis=meridian[2];
+    gearAxis=second[2];
+    if(part==1)frame=meridian;
+    if(part==2)frame=second;
+    if(part==7){
+      vec3 plane=normalize(cross(moonStart(),moonTangent()));
+      // Intersect the offset orbit rail with the moving ecliptic plane.
+      vec3 tangent=normalize(cross(plane,second[2]));
+      vec3 radial=cross(second[2],tangent);
+      float rise=.126/dot(radial,plane);
+      float side=localPoint.x<0.?-1.:1.;
+      vec3 joint=normalize(radial*rise+tangent*side*sqrt(.656*.656+.126*.126-rise*rise));
+      frame=axisFrame(joint*side,cross(plane,joint*side));
     }
   }
   if(part==3){
@@ -419,58 +420,67 @@ const fragment = optics + lighting + `
 in vec3 world, normal, local, bary;
 in float face;
 flat in int part, material;
+flat in vec3 gimbalAxis,gearAxis;
 out vec4 color;
 
 vec3 sunSurface(vec3 N,vec3 V){
   float t=phase();
-  vec3 p=local/.285;
-  p.xz=turn(t)*p.xz;
-  vec3 motion=vec3(cos(t),sin(t),sin(2.*t));
-  vec3 flow=vec3(cloud(p*3.+motion),cloud(p*3.+19.-motion),cloud(p*3.+42.+motion.yzx));
-  vec3 q=7.*p+6.*flow;
-  float a=cloud(q+2.*motion);
-  float b=cloud(q.zxy*1.9+motion.yxz);
-  float c=cloud(q*4.5-2.*motion);
-  float heat=.56*a+.29*b+.15*c;
-  float veins=exp(-abs(heat-.515)*34.);
-  float fire=smoothstep(.384,.725,heat);
-  float detail=cloud(q*8.+3.*motion);
-  float curl=cloud(p*18.+flow*14.+vec3(detail,heat,veins)*.8);
-  float intensity=sat(.78*fire+.27*veins+.42*(detail-.5)+.27*(curl-.5));
-  float limb=1.-sat(dot(N,V));
-  vec3 emission=mix(vec3(.16,.006,.001),vec3(3.2,.46,.019),sq(intensity));
-  emission+=vec3(1.4,1.38,.62)*smoothstep(.44,.84,intensity);
-  emission*=1.-.83*sq(limb);
-  emission+=vec3(1.6,.69,.12)*pow(limb,9.);
-  return emission*(.71+.93*energy+.52*burst());
+  // The field rotates with the loop footpoints. Advect the fine texture
+  // faster than the large cells and shear successive latitudes separately.
+  vec3 p=N;
+  p.xz=turn(-t+.27*sq(p.y)*sin(t))*p.xz;
+  vec3 drift=vec3(cos(t),sin(t),sin(2.*t));
+  vec3 cell=p*3.1+.38*drift;
+  vec3 warp=vec3(cloud(cell),cloud(cell.yzx+19.),cloud(cell.zxy+42.))-.5;
+  vec3 q=6.2*p+warp*4.;
+  float fieldA=cloud(q+.73*drift);
+  float fieldB=cloud(q.zxy*1.93+warp*4.-drift.yzx);
+  float heat=.66*fieldA+.34*fieldB;
+  float plage=smoothstep(.49,.69,heat);
+  float edge=1.-smoothstep(.005,.07,abs(fieldB-.49));
+  float mu=sat(dot(N,V));
+  // Filter subpixel granulation in the wide shot and on the receding limb.
+  float footprint=focalPixels()*.285*mu/length(eye()-world);
+  float granules=n(92.*p+warp*11.+drift*2.)-.5;
+  float mottling=cloud(q*4.1+drift*1.6+fieldB*1.9)-.5;
+  float grain=mottling+.57*granules*smoothstep(55.,210.,footprint);
+  float activeBand=plage*(.32+.68*edge);
+  float flare=burst();
+  float temp=sat(.10+.64*smoothstep(.33,.69,heat)+.26*activeBand+.55*grain);
+  vec3 plasma=mix(vec3(.37,.029,.002),vec3(1.96,.385,.026),temp);
+  plasma+=vec3(2.,1.12,.41)*sq(temp)*(.44+activeBand);
+  plasma+=vec3(1.2,.55,.19)*activeBand*(1.+flare);
+  // A broad optical limb falloff with a thin emission layer at the edge.
+  float umbra=1.-smoothstep(.255,.344,heat+.23*grain);
+  plasma*=(.42+.58*mu)*(1.-.67*sq(umbra));
+  plasma+=vec3(1.56,.68,.13)*exp(-7.*mu)*(.63+.75*fieldB);
+  return plasma*(.59+.76*energy+.31*flare);
 }
 
 vec3 moonSurface(vec3 N,vec3 V){
+  // A dark mineral core under clear enamel. Keep the inclusions fixed
+  // relative to the filigree and displace them by refraction at the edge.
   vec3 p=local/.07;
-  p.xy=turn(phase())*p.xy;
-  float terrain=cloud(6.*p+12.);
-  float land=cloud(24.*p+terrain*9.);
-  float cirrus=smoothstep(.53,.7,cloud(12.*p+7.*land));
+  float mu=sat(dot(N,V));
+  vec3 core=p*(.76+.24*mu);
+  float layer=cloud(core*3.6+12.);
+  float leaf=cloud(core*8.7+layer*2.7);
+  float depth=cloud(core*15.+layer*3.1+leaf);
+  float opal=smoothstep(.47,.73,layer*.64+leaf*.36);
+  float vein=exp(-sq((leaf-.57)*32.))*smoothstep(.45,.65,depth);
   float lit=dot(N,-normalize(moonCenter()));
-  float rim=pow(1.-sat(dot(N,V)),4.5);
-  vec3 rock=mix(vec3(.006,.035,.16),vec3(.055,.18,.46),smoothstep(.36,.62,terrain));
-  rock+=vec3(.13,.26,.52)*cirrus;
   float key=sat(dot(N,normalize(vec3(-.55,.73,.4))));
-  float night=smoothstep(-.92,.05,lit);
-  vec3 blue=rock*(.072+.24*key+.76*night*key)+vec3(.014,.09,.4)*night*key;
-  blue+=vec3(.025,.35,1.3)*rim;
-  vec3 flame=vec3(.94,.28,.07)*(.45+.78*cirrus+.61*land);
-  // Veins of luminous opal under a clear, polished surface.
-  float depth=cloud(p*9.+land*1.1);
-  float vein=exp(-abs(depth-.55)*81.);
-  blue*=vec3(.55,.71,.73);
-  blue+=vec3(.019,.48,.57)*(vein*.38+smoothstep(.58,.76,depth))*(.46+terrain);
+  float rim=pow(1.-mu,4.);
+  vec3 stone=mix(vec3(.003,.012,.054),vec3(.009,.115,.24),opal);
+  stone+=vec3(.009,.09,.13)*vein+vec3(.01,.016,.056)*depth;
+  stone*=.39+.81*key+.5*sat(lit);
   vec3 R=reflect(-V,N);
-  blue+=vec3(.62,.93,1.)*(.51*pow(sat(dot(R,normalize(vec3(-.64,.81,.46)))),105.)+.16*rim);
-  float edge=smoothstep(.65,.95,rim);
-  // Only the sunward hemisphere receives direct amber light.
-  return blue+flame*(rock*2.1+vec3(.18,.08,.03))*sat(lit)*(.65+energy*.57)
-             +flame*.79*edge*night;
+  float window=sat(dot(R,normalize(vec3(-.64,.81,.46))));
+  stone+=vec3(.46,.78,1.)*(.39*pow(window,116.)+.08*pow(window,15.));
+  stone+=vec3(.04,.17,.33)*rim;
+  // Sunlight passing through the bevel emerges amber on the silhouette.
+  float glint=pow(1.-mu,8.)*smoothstep(-.57,.04,lit);
+  return stone+vec3(1.,.38,.105)*(.24*sq(sat(lit))*(.41+depth)+1.7*glint)*(.67+.65*energy);
 }
 
 // The dial has two registers. A dark painted recess carries the constellation
@@ -491,48 +501,112 @@ vec2 engraving(){
   float star=abs(q.x*q.y)/max(d,.001)+max(d-.03,0.);
   float ring=min(min(glyph,star),line);
   ring=min(ring,abs(abs(r-.913)-.0295));
-  float inlay=1.-smoothstep(.0007,.0014+aa,ring);
+  float inlay=1.-smoothstep(.001,.0019+.52*aa,ring);
   return vec2(cut,inlay)*smoothstep(.8,.96,face);
 }
 float sheen(vec3 R,vec3 L,float width){
   float a=1.-sat(dot(R,L));
   return sq(width/(width+a));
 }
-vec3 panes(vec3 R,float rough){
+// Trace a reflection to the same four walls and lancet cuts as the hall.
+// The footprint grows with path length and the angular spread of the finish.
+vec3 workshop(vec3 R,float rough){
   vec2 d=(vec2(5.25)-sign(R.xz)*world.xz)/max(abs(R.xz),vec2(.0001));
-  vec3 q=world+min(d.x,d.y)*R;
+  float path=min(d.x,d.y);
+  vec3 q=world+path*R;
   if(d.x<d.y)q.xz=q.zx;
-  vec2 uv=paneUV(vec2(abs(q.x)-3.06,q.y));
-  float rim=max(abs(uv.x-.5),abs(uv.y-.5));
-  vec3 stained=textureLod(glass,uv,3.6+rough*6.).rgb;
-  vec3 window=mix(stained,vec3(.26,.46,.61),rough);
-  return window*(1.-smoothstep(.35,.53+rough,rim))*(q.z<0.&&q.x<0.?5.:2.4);
+  vec2 p=vec2(abs(q.x)-3.06,q.y);
+  vec2 uv=paneUV(p);
+  float spread=.016+min(1.2,path*rough*rough);
+  float arch=max(length(vec2(abs(p.x)+.818,max(0.,p.y-1.58)))-1.938,-p.y-1.);
+  float glassMask=1.-smoothstep(-spread,spread,arch);
+  vec3 pane=textureLod(glass,uv,clamp(log2(spread*175.),.5,8.)).rgb;
+  float key=q.z<0.&&q.x<0.?1.:.42;
+  float rose=exp(-dot(p-vec2(.22,1.28),p-vec2(.22,1.28))*2.);
+  float lip=exp(-sq((arch-.145)/(.021+spread)))*.035/(.021+spread);
+  vec3 light=pane*key*(2.2+17.*rose)*glassMask;
+  light+=vec3(1.,.76,.39)*lip;
+  // Broad light from overhead and the two banks of candles on the presses.
+  vec3 cool=vec3(.57,.84,1.);
+  vec3 amber=vec3(1.,.43,.12);
+  light+=cool*(.019+.082*sat(R.y)+.76*sheen(R,normalize(vec3(-.52,.88,.21)),.06+rough*.11));
+  vec3 candle=normalize(vec3(sign(R.x)*3.34,-.42,-4.31)-world);
+  light+=amber*sheen(R,candle,.0016+.13*rough*rough)*2.4;
+  // A polished walnut floor. Confine the bounce to rays that hit it.
+  float drop=max(.0001,world.y+1.42);
+  float foot=length(world.xz+R.xz*drop/max(.00001,-R.y));
+  float inlay=exp(-sq((foot-1.64)/(.036+rough)));
+  vec3 floorLight=vec3(1.,.54,.21)*(.049+.26/(.71+foot*foot)+.23*inlay);
+  return mix(light,floorLight,smoothstep(-spread,spread,-drop-path*R.y));
 }
+
+// Intersect a reflected ray with the annulus in its own moving frame.
+// Integrate over its finite section so a rough finish gets a softer,
+// dimmer band. The same coordinates give contact occlusion at the pivots.
+vec3 ringBounce(vec3 R,vec3 axis,float size,vec2 section,float rough){
+  float height=dot(axis,world);
+  float distanceToRim=length(world-height*axis)-size;
+  float gap=length(max(abs(vec2(distanceToRim,height))-section,vec2(0.)));
+  float facing=dot(axis,R);
+  // Evaluate in projected units so an almost parallel ray cannot stretch a
+  // thin band across the entire view. Retain the sign for the lit inner rim.
+  float cosine=abs(facing);
+  float t=-height*sign(facing)/max(.001,cosine);
+  vec3 hit=cosine*world-height*sign(facing)*R;
+  float radial=length(hit);
+  float incidence=dot(R,hit)/max(.0001,radial);
+  float width=section.x*cosine+section.y*abs(incidence);
+  float foot=.004*max(.01,cosine)+max(0.,t)*rough*rough;
+  float cover=1.-smoothstep(max(0.,width-foot),width+foot,abs(radial-size*cosine));
+  cover*=smoothstep(0.,.022,t)*smoothstep(.006,.07,cosine)*min(1.,width/foot);
+  return vec3(cover,cover*(.05+.67*sat(-incidence)),.44*exp(-gap*23.));
+}
+
+// Rays entering the crown split across pavilion facets. The return path
+// passes twice through coloured crystal before the clear surface reflection.
+vec3 jewel(vec3 N,vec3 G,vec3 V,vec3 light,float nv){
+  bool ruby=material==4;
+  float eta=ruby?.568:.625;
+  vec3 inside=refract(-V,N,eta);
+  vec3 pavilion=normalize(G+3.8*(G-N));
+  vec3 ray=reflect(inside,pavilion);
+  float thickness=1.47-.79*sat(dot(ray,G))+.68*(1.-nv);
+  vec3 tint=ruby?vec3(.8,.011,.026):vec3(.003,.53,.68);
+  vec3 body=pow(tint,vec3(thickness));
+  vec3 upper=normalize(vec3(-.52,.79,.34));
+  float flash=sheen(ray,upper,.055)*5.5+sheen(ray,normalize(-world),.046)*flare()*2.3;
+  float fresnel=(ruby?.076:.053)+.924*pow(1.-nv,5.);
+  return body*(.034+.45*sq(sat(ray.y+.17))+.24*sheen(ray,normalize(vec3(.47,-.18,.84)),.03)+flash)*(1.-fresnel)
+        +light*fresnel+vec3(.93,.96,1.)*sheen(reflect(-V,N),upper,.004)*2.8;
+}
+
 vec3 metalSurface(vec3 N,vec3 V){
   float radius=length(world);
   float radial=length(local.xy);
   float patina=cloud(local*13.+4.);
   float grain=n(local*151.);
-  float scars=n(local*463.);
   float aa=max(.00001,length(fwidth(local)));
-  float oxidation=smoothstep(.568,.777,patina+.16*(grain-.5));
-  float turned=sin(radial*2120.+4.*grain+3.*patina)*(1.-smoothstep(.001,.006,aa));
+  float fine=1.-smoothstep(.001,.005,aa);
+  float scars=mix(.5,n(local*463.),fine);
+  float oxidation=smoothstep(.642,.815,patina+.089*(grain-.5));
+  float turned=sin(radial*2020.+1.4*grain+patina)*fine;
   float r=part==0?radial:radial+(part==1?.104:.173);
   float track=min(abs(r-.879),abs(r-.959));
   float wet=1.-smoothstep(.004,.055,track);
   float paint=0.,oil=0.,rough=.215;
-  float wear=patina+.24*scars+.23*wet;
-  vec3 brass=vec3(.81,.46,.137);
-  vec3 gilt=vec3(.99,.691,.284);
+  float wear=patina+.17*scars+.18*wet;
+  vec3 brass=vec3(.78,.472,.163);
+  vec3 gilt=vec3(1.,.693,.304);
   vec3 base=brass;
   float metal=1.;
   vec2 cut=vec2(0.);
-  if(material==1){base=gilt;rough=.105;oxidation*=.18;}
+  if(material==1){base=gilt;rough=.116;oxidation*=.06;}
   if(material==2||material==7){
-    oil=smoothstep(.38,.66,patina+.15*grain);
-    rough=.27-.19*oil;
-    base=material==2?vec3(.37,.155,.052):vec3(.26,.294,.33);
-    base*=1.-oil*.56;
+    oil=smoothstep(.34,.77,patina+.12*grain);
+    rough=.256-.125*oil;
+    base=material==2?vec3(.436,.191,.064):vec3(.31,.364,.41);
+    if(material==2&&part==1)base=vec3(.57,.382,.219);
+    base*=1.-oil*.33;
   }
   if(material==5)cut=engraving();
   if(material==5||material==6||material==8||material==3){
@@ -546,92 +620,107 @@ vec3 metalSurface(vec3 N,vec3 V){
       float d=abs(f-.019*band);
       cut.y=(1.-smoothstep(.0004,.0011+aa,d))*mask*face;
     }
-    paint=mask*(1.-smoothstep(.82,1.04,wear));
-    base=mix(brass,vec3(.004,.036,.045)*(.56+patina),paint);
-    rough=mix(.21,.115,paint);
+    paint=mask*(1.-smoothstep(.836,1.04,wear));
+    base=mix(brass,vec3(.004,.046,.068)*(.73+.57*patina),paint);
+    rough=mix(.225,.105,paint);
     metal=1.-paint;
     oxidation*=metal;
-  }
-  if(material==4||material==9){
-    base=material==4?vec3(.35,.004,.001):vec3(.001,.26,.34);
-    metal=0.;rough=.054;oxidation=0.;
   }
   if(material==10){
     float angle=atan(local.x,local.z);
     float fibres=n(vec3(13.*angle,420.*local.y+3.*patina,1.));
     float curl=sin(4.*patina+812.*local.y+1.4*fibres+sin(9.*angle));
-    base=vec3(.187,.049,.012)*(.56+fibres*.59+curl*.43);
-    metal=0.;rough=.13+.093*fibres;oxidation=0.;
+    base=vec3(.14,.038,.012)*(.61+fibres*.59+curl*.34);
+    metal=0.;rough=.122+.083*fibres;oxidation=0.;
   }
   float ornaments=cut.y;
   base=mix(base,gilt,ornaments);
   metal=mix(metal,1.,ornaments);
   vec3 oxide=vec3(.014,.061,.052);
   base=mix(base,oxide,oxidation);
-  base*=.87+.17*grain+.099*turned+.1*scars;
+  base*=.93+.082*grain+.068*turned+.057*scars;
   metal*=1.-oxidation;
-  rough=clamp(rough+.095*(grain-.46)+oxidation*.41+.045*turned,.052,.72);
+  rough=clamp(rough+.067*(grain-.46)+oxidation*.36+.022*turned,.065,.63);
   // Fine hammer marks and concentric turning, fixed to the moving parts.
+  float filigree=1.-smoothstep(.012,.056,abs(radial-.94));
+  if(part==8)rough=max(rough,.32);
+  else if(material==1)rough+=.066*(1.-filigree);
+  vec3 G=N;
   vec3 bump=vec3(grain-.5,scars-.5,patina-.5);
-  vec3 T=normalize(vec3(local.xy,.0001));
-  N=normalize(N+bump*(rough*.19+.015)+T*turned*.027);
-  if(material==4||material==9)N=normalize(cross(dFdx(world),dFdy(world)));
+  vec3 T=world/max(radius,.001);
+  if(part==1)T-=dot(T,gimbalAxis)*gimbalAxis;
+  if(part==2)T-=dot(T,gearAxis)*gearAxis;
+  N=normalize(N+bump*(rough*.065+.011)+T*turned*.012);
+  bool gem=material==4||material==9;
+  if(gem){N=normalize(cross(dFdx(world),dFdy(world)));rough=.046;}
   float nv=sat(dot(N,V));
   vec3 R=reflect(-V,N);
   vec3 L=normalize(vec3(-slope(),-1.));
   vec3 sun=-world/radius;
   float eclipse=smoothstep(.048,.19,length(cross(world,normalize(moonCenter()))));
   float occult=mix(.22,1.,max(eclipse,step(dot(world,moonCenter()),.31)));
-  vec3 heat=vec3(1.,.335,.062)*flare()*occult/(.17+radius*radius);
-  float halfAngle=.036/(radius*radius);
-  vec3 key=vec3(.5,.81,1.);
+  vec3 sunColor=vec3(1.,.386,.083)*flare()*occult;
+  vec3 heat=sunColor/(.17+radius*radius);
+  vec3 key=vec3(.50,.79,1.);
   vec3 pane=sunlight(world,3.5)*transmission(world,.0013);
-  vec3 daylight=key*.078+pane*3.8;
+  vec3 daylight=key*.11+pane*3.8;
   float width=rough*rough;
-  // Window rectangles, narrow mullion glints, a golden bounce off the
-  // parquet and the finite angular diameter of the light inside the rings.
-  vec3 env=panes(R,rough);
-  float high=exp(-sq((R.y-.51)/(.036+rough*.36)));
-  float edge=exp(-sq((R.x+.39-.12*sin(phase()))/(.038+.45*rough)));
-  float bank=exp(-sq((R.x-.74)/(.039+.19*rough)));
-  env+=key*(.009+.023*sat(R.y)+.39*high+1.36*edge+.47*bank);
-  env+=vec3(.45,.176,.058)*(.06+.32*sat(-R.y));
-  env+=vec3(1.,.83,.5)*sheen(R,normalize(vec3(.23,.22,.97)),.011+width*.24)*2.3;
-  env+=key*sheen(R,normalize(vec3(-.48,.75,.46)),.012+width*.26)*3.;
-  env+=daylight*sheen(R,L,.004+.38*width)*7.;
-  env+=pane*pow(1.-nv,3.)*1.8;
-  env+=heat*(.032+.13*sat(dot(sun,N))+2.9*sheen(R,sun,halfAngle+width*.48));
+  vec3 env=workshop(R,rough);
+  // Reflected softbox strips: a vertical key and a narrow warm rim.
+  float edge=exp(-sq((R.x+.29)/(.037+.56*width)));
+  float bank=exp(-sq((R.x-.71)/(.034+.48*width)));
+  float fill=(.38+.62*smoothstep(-.4,.8,R.z))*(1.-smoothstep(.15,.71,abs(R.y-.22)));
+  env+=fill*(key*(1.95*edge+.15)+vec3(1.,.77,.46)*2.1*bank);
+  float top=exp(-sq((R.y-.57)/(.084+.69*width)));
+  env+=key*(.62*top+1.22*sheen(R,normalize(vec3(.1,.32,.98)),.011+.21*width));
+  env+=key*sheen(R,normalize(vec3(-.48,.75,.46)),.009+width*.26)*3.;
+  env+=pane*(7.*sheen(R,L,.004+.38*width)+.84*pow(1.-nv,3.));
+  // A spherical emitter has a sharp limb on polished gold and spreads to
+  // an amber streak on worn bronze. Integrate the projected disk footprint.
+  float size=.285/radius;
+  float off=length(cross(R,sun));
+  float spread=.024+1.12*width;
+  float disk=1.-smoothstep(max(0.,size-spread),size+spread,off);
+  disk*=sat(dot(R,sun)*2.)*size/(size+spread);
+  env+=heat*(.024+.097*sat(dot(sun,N))+.59*sheen(R,sun,.073+.41*width))+sunColor*disk*(1.4+.69*sat(1.-off/size));
+  vec3 bands=vec3(0.);
+  if(part!=0)bands+=ringBounce(R,vec3(0.,0.,1.),.927,vec2(.072,.054),rough);
+  if(part!=1)bands+=ringBounce(R,gimbalAxis,.82,vec2(.02,.025),rough);
+  if(part!=2)bands+=ringBounce(R,gearAxis,.751,vec2(.022,.019),rough);
+  env=env*(1.-.86*sat(bands.x))+gilt*bands.y;
+  if(gem)return jewel(N,G,V,env,nv);
   vec3 f0=mix(vec3(.04),base,metal);
   vec3 F=f0+(1.-f0)*pow(1.-nv,5.);
-  vec3 diffuse=base*(1.-metal)*(.16*key+daylight*sat(dot(L,N))+heat*sat(dot(sun,N)));
+  vec3 diffuse=base*(1.-metal)*(.24*key+daylight*sat(dot(L,N))+heat*sat(dot(sun,N)));
   vec3 result=diffuse*(1.-F)+F*env*(1.-.62*rough);
   // A dark lubricating film has a neutral grazing reflection over the alloy.
   vec3 oilColor=.67+.33*cos(vec3(0.,2.,4.)+9.*patina+4.*nv);
-  result+=oil*env*oilColor*(.075+.19*pow(1.-nv,3.));
-  float ao=1.;
+  result+=oil*env*oilColor*(.06+.14*pow(1.-nv,3.));
+  float ao=1.-min(.68,bands.z);
   if(part==0&&radial>.85&&radial<1.01&&abs(local.z)<.06){
-    ao=.56+.44*smoothstep(.0,.018,min(abs(radial-.87),abs(radial-.982)));
+    ao*=.54+.46*smoothstep(.0,.018,min(abs(radial-.87),abs(radial-.982)));
     float rivet=abs(fract(atan(local.y,local.x)*24./TAU+.5)-.5);
     ao*=.34+.66*smoothstep(.012,.049,length(vec2(rivet*.24,radial-.922)));
   }
-  if(material==4||material==9){
-    // A second set of facets, seen through the girdle.
-    vec3 bent=refract(-V,N,.61);
-    float caustic=pow(sat(dot(bent,normalize(vec3(.17,-.23,-1.)))),27.);
-    float glint=pow(sat(dot(R,normalize(vec3(-.6,.51,.66)))),32.);
-    float facet=.15+.85*sq(sin(31.*N.x+13.*N.y+5.*V.z));
-    result=env*.086+base*(.075+facet*(.65+5.*caustic)+2.*sq(1.-nv))*flare()+2.2*glint;
+  if(part==0&&world.y< -1.06){
+    float foot=length(world.xz);
+    float socket=length(vec2(abs(world.x)-.24,abs(world.z)-.17));
+    float carved=smoothstep(.019,.118,socket)+smoothstep(-1.31,-1.21,world.y);
+    ao*=.08+.92*smoothstep(-1.428,-1.372,world.y);
+    ao*=.24+.76*sat(carved);
+    float collar=smoothstep(.0,.045,min(abs(foot-.128),abs(foot-.114)));
+    ao*=.52+.48*max(collar,smoothstep(-1.10,-1.06,world.y));
   }
   if(part==8&&material==1){
     // At transit a brief corona crawls out from the spindle, igniting the
     // raised parallels in succession. It follows the same event as a tap.
+    // Satin gilding on the hairline wires resolves between adjacent facets.
+    result=.52*result/(1.+.55*result)+gilt*(.17+.12*sat(dot(G,L)));
     float front=exp(-sq((radial-.064*burst())/.014));
-    result+=vec3(.16,1.38,1.82)*burst()*(front+.085);
+    result+=vec3(.16,1.14,1.46)*burst()*(front+.045);
   }
-  vec3 giltLight=vec3(1.,.49,.102)*(.055+.93*burst()+.15*sq(sin(phase()+local.x*7.)));
+  vec3 giltLight=vec3(1.,.53,.166)*(.067+.93*burst()+.053*sq(sin(phase()+local.x*7.)));
   result+=giltLight*ornaments;
-  float spill=smoothstep(.13,.69,daylight.r)*sat(dot(V,-L));
-  result+=vec3(.085,.108,.139)*spill*(.17+.83*sq(1.-nv));
   return result*ao*(1.-.88*cut.x);
 }
 

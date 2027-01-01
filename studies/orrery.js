@@ -1,7 +1,7 @@
 import {createSpace,createProgramBatch} from './space.js?v=12'
 import {makeGlass} from './orrery-glass.js?v=27010181'
-import {instrument,shadow,prepare} from './orrery-instrument.js?v=27010181'
-import {room,corona} from './orrery-observatory.js?v=27010181'
+import {instrument,shadow,prepare} from './orrery-instrument.js?v=27010202'
+import {room,corona} from './orrery-observatory.js?v=27010202'
 
 const vertex = `#version 300 es
 out vec2 uv;
@@ -48,8 +48,33 @@ void main(){
   color=vec4(encode(sum/9.),1.);
 }`
 const finish = `
+float density(vec3 c){
+  float y=dot(c,vec3(.2126,.7152,.0722));
+  return y/(.18+y);
+}
+// A final short reconstruction along high-contrast edges. Estimate orientation
+// in compressed luma so a hot glint cannot drag colour across a silhouette.
+vec3 reconstruct(){
+  vec2 px=1./vec2(textureSize(image,0));
+  vec3 c=decode(texture(image,uv).rgb);
+  vec3 tl=decode(texture(image,uv+px*vec2(-.5,-.5)).rgb);
+  vec3 tr=decode(texture(image,uv+px*vec2( .5,-.5)).rgb);
+  vec3 bl=decode(texture(image,uv+px*vec2(-.5, .5)).rgb);
+  vec3 br=decode(texture(image,uv+px*vec2( .5, .5)).rgb);
+  float a=density(tl),b=density(tr),d=density(bl),e=density(br);
+  // A small tent footprint also catches isolated subpixel reflections
+  // that have no dominant direction and would otherwise sparkle.
+  c=mix(c,.25*(tl+tr+bl+br),.38);
+  vec2 tangent=vec2(a+b-d-e,b+e-a-d);
+  float strength=length(tangent);
+  if(strength<.12)return c;
+  vec2 v=px*tangent*(.65/strength);
+  vec3 along=.5*(decode(texture(image,uv-v).rgb)+decode(texture(image,uv+v).rgb));
+  float preserve=1.-smoothstep(.22,.55,abs(density(along)-density(c)));
+  return mix(c,along,.55*preserve*smoothstep(.12,.58,strength));
+}
 void main(){
-  vec3 base=decode(texture(image,uv).rgb);
+  vec3 base=reconstruct();
   vec3 tight=decode(texture(nearGlow,uv).rgb);
   vec3 wide=decode(texture(farGlow,uv).rgb);
 #ifdef RADIANCE
@@ -78,6 +103,13 @@ void main(){
 
 const grid=[[-.375,-.125],[.125,-.375],[-.125,.375],[.375,.125]]
 const pair=[[-.25,-.25],[.25,.25]]
+// Stratified subpixel positions for the film. Shuffle aperture and shutter
+// independently of pixel position so a moving edge cannot follow the grid.
+const master=Array.from({length:16},(_,i)=>[((i*5)%16+.5)/16-.5,((i*3)%16+.5)/16-.5])
+const pupil=Array.from({length:16},(_,i)=>{
+  const a=i*2.39996323,r=Math.sqrt(((i*7)%16+.5)/16)
+  return [r*Math.cos(a),r*Math.sin(a)]
+})
 const wrap=t=>((t%15)+15)%15
 
 function camera(t,aspect,directed,yaw,pitch,compact,inspect){
@@ -89,7 +121,12 @@ function camera(t,aspect,directed,yaw,pitch,compact,inspect){
   const elevation=.026487*push+.23*Math.sin(phase)
   const lower=Math.asin(-1.25/radius)
   const tilt=Math.max(lower,Math.min(1.18,elevation+pitch))-elevation
-  if(directed)return {yaw:yaw+.096*(1-push),pitch:tilt,framing:[0,-.019*(1-push),1-.23*(1-push),1]}
+  if(directed){
+    const approach=push*push
+    const lens=.75-.37*push+.675*approach
+    const returnArc=Math.max(0,-Math.sin(phase))**2
+    return {yaw:yaw+.096*(1-push)+.23*returnArc,pitch:tilt,framing:[0,(-.019+.017*returnArc)*(1-push),lens,1]}
+  }
   const portrait=Math.max(0,Math.min(1,(1.44-aspect)/.58))
   // Reserve room for the header and controls on short, embedded canvases.
   const x=(inspect?0:.14)*(1-portrait)
@@ -120,7 +157,7 @@ export async function createOrrery(gl,field){
   const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
   const side=mobile?768:1536
   const clear=new Float32Array(4)
-  let jitter,first,glass,oversample
+  let jitter,lens,first,glass,oversample
   function lights(u){
     if(u.glass){
       gl.activeTexture(gl.TEXTURE4)
@@ -168,6 +205,7 @@ export async function createOrrery(gl,field){
     ...layer,
     draw(gl,small,pass,u){
       if(oversample&&u.resolution)gl.uniform2f(u.resolution,sample.w,sample.h)
+      if(u.lensSample)gl.uniform2fv(u.lensSample,lens)
       if(u.filmOffset)gl.uniform2fv(u.filmOffset,jitter)
       lights(u)
       layer.draw(gl,small,pass,u)
@@ -264,7 +302,7 @@ export async function createOrrery(gl,field){
     oversample=!mobile&&width===w&&fullHeight===h&&w*h<=590000&&Math.max(w,h)<=2048
     const factor=oversample?2:1
     if(sample.w!==w*factor||sample.h!==h*factor)resize(w*factor,h*factor)
-    const offsets=oversample||mobile||width*fullHeight>2500000?pair:grid
+    const offsets=controls.master&&float?master:oversample||mobile||width*fullHeight>2500000?pair:grid
     const count=offsets.length
     const edge=Math.max(0,Math.min(w,Math.ceil(split*w-.5)))
 
@@ -276,6 +314,9 @@ export async function createOrrery(gl,field){
         const seconds=wrap(t+delta)
         const view=camera(seconds,w/h,directed,yaw,pitch,compact,controls.inspect)
         jitter=offsets[i]
+        // Bound defocus at interactive sample counts. Two taps cannot
+        // resolve a broad circle of confusion without a doubled edge.
+        lens=count===16?pupil[i]:count===4?grid[(i+1)%4]:[0,0]
         render(seconds,x,y,mode,energy,{
           ...controls,...view,tap:tap&&{...tap,time:seconds-(time-tap.time+delta)}
         })

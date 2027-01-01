@@ -1,7 +1,7 @@
 // The camera, clock and satellite are shared by the offline film and the study.
 export const optics = `
 uniform vec4 framing;
-uniform vec2 filmOffset;
+uniform vec2 filmOffset,lensSample;
 
 float sceneTime(){return mod(time,15.);}
 float phase(){return TAU*sceneTime()/15.;}
@@ -52,7 +52,12 @@ vec2 opticalCenter(){
 vec4 project(vec3 world){
   vec3 local=(world-eye())*cameraBasis();
   float w=-local.z;
-  vec2 xy=2.*(local.xy*focalPixels()+(opticalCenter()-.5*resolution)*w)/resolution;
+  // Sample the entrance pupil around the optical axis. Pull focus from
+  // the dial to the blue satellite and let nearer rails fall out of focus.
+  float approach=smoothstep(.54,1.,pushIn());
+  float focus=length(eye())-approach*dot(moonCenter(),cameraAxis());
+  vec2 shift=lensSample*clamp(.004*focalPixels()*(1./focus-1./max(.05,w)),-2.4,2.4);
+  vec2 xy=2.*(local.xy*focalPixels()+shift*w+(opticalCenter()-.5*resolution)*w)/resolution;
   return vec4(xy,w*1.001001-.050025,w);
 }
 vec3 viewRay(vec2 fragCoord){

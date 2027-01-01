@@ -8,7 +8,7 @@ const scenes=[
   async()=> (await import('./monolith.js?v=27010101')).createMonolith,
   async()=> (await import('./eclipse.js?v=27010101')).createEclipse,
   async()=> (await import('./bloom.js?v=27010101')).createBloom,
-  async()=> (await import('./orrery.js?v=27010201')).createOrrery
+  async()=> (await import('./orrery.js?v=27010202')).createOrrery
 ]
 
 export function loadScene(index,hasContext=false){
