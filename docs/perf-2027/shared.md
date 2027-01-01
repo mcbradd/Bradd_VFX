@@ -1,6 +1,6 @@
 # Shared rendering and delivery plan
 
-The initial release baseline was [330b3d5](https://github.com/mcbradd/Bradd_VFX/commit/330b3d596eb8725f8240d8d982e55682abad31ac). Later tests include the concurrent Salt Circuit, Undertow and Ashfall releases through 96f9432. Target a usable, fully rendered scene in less than 500 ms from cold navigation. Count visible motion at 24 fps or better and aim for 60. Preserve the original camera, pixels, interaction, sound, fallback and reduced motion paths. Loading plates and lab teasers do not qualify. Measure any native preview separately from the WebGL handoff.
+The initial release baseline was [330b3d5](https://github.com/mcbradd/Bradd_VFX/commit/330b3d596eb8725f8240d8d982e55682abad31ac). Later tests include the concurrent Salt Circuit, Undertow and Ashfall releases through fbebf7f. Target a usable, fully rendered scene in less than 500 ms from cold navigation. Count visible motion at 24 fps or better and aim for 60. Preserve the original camera, pixels, interaction, sound, fallback and reduced motion paths. Loading plates and lab teasers do not qualify. Measure any native preview separately from the WebGL handoff.
 
 ## Shorten the critical path
 

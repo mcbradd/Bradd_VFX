@@ -75,7 +75,13 @@ function stream(actor,kind){
   const local=actor.pose,pose=poseBuffer(actor,kind)
   const ready=new Map(),pending=new Set(),free=[]
   let worker,warm=false,failed=false,now,timer
+  let exact=false,resolve
+  function finish(){
+    resolve?.()
+    resolve=undefined
+  }
   function stop(){
+    finish()
     worker?.terminate()
     worker=null
     clearTimeout(timer)
@@ -85,8 +91,14 @@ function stream(actor,kind){
     free.length=0
   }
   function fail(){failed=true;stop()}
+  function send(frame){
+    const buffer=free.pop()
+    pending.add(frame)
+    try{worker.postMessage({kind,frame,buffer},buffer?[buffer]:[])}
+    catch{fail()}
+  }
   function request(){
-    if(!worker)return
+    if(!worker||exact)return
     // Starting the rig imports code asynchronously. Once initialized, feed
     // a bounded batch so the worker can continue through a long main-thread
     // draw, even if its response event has not been dispatched yet.
@@ -94,36 +106,58 @@ function stream(actor,kind){
     for(let i=1;i<=ahead&&pending.size+ready.size<limit;i++){
       const frame=(now+i)%360
       if(ready.has(frame)||pending.has(frame))continue
-      const buffer=free.pop()
-      pending.add(frame)
-      try{worker.postMessage({kind,frame,buffer},buffer?[buffer]:[])}
-      catch{fail();return}
+      send(frame)
+      if(!worker)return
     }
   }
   function open(){
     try{
-      worker=new Worker(new URL('./pose-worker.js?v=4391753383564802',import.meta.url),{type:'module'})
+      worker=new Worker(new URL('./pose-worker.js?v=4391753383564902',import.meta.url),{type:'module'})
       worker.onerror=e=>{e.preventDefault();fail()}
       worker.onmessageerror=fail
       worker.onmessage=({data:{frame,buffer}})=>{
         if(buffer?.byteLength!==pose.bytes||!pending.delete(frame))return fail()
         warm=true
-        if(distance(frame,now)<=ahead&&frame!==now)ready.set(frame,buffer)
+        if(exact?frame===now:Number.isInteger(frame)&&distance(frame,now)<=ahead&&frame!==now)ready.set(frame,buffer)
         else free.push(buffer)
+        if(exact&&frame===now)finish()
+        else if(exact&&resolve&&!pending.has(now))send(now)
         request()
       }
     }catch{fail()}
   }
-  return (frame,run,...args)=>{
+  // The free camera needs an exact fractional pose. Start both actors
+  // together, without extrapolating the user's animation clock.
+  function prepare(frame){
+    if(failed)return
+    finish()
+    exact=true
+    now=frame
+    if(!worker)open()
+    if(!worker)return
+    clearTimeout(timer)
+    timer=setTimeout(stop,2500)
+    for(const [key,buffer] of ready)if(key!==frame){
+      ready.delete(key)
+      free.push(buffer)
+    }
+    if(ready.has(frame))return
+    const done=new Promise(ok=>{resolve=ok})
+    if(!pending.has(frame)&&pending.size<ahead)send(frame)
+    return done
+  }
+  function apply(frame,run,...args){
     let next
     if(run&&!failed){
+      finish()
+      exact=run==='free'
       now=frame
       if(!worker)open()
       clearTimeout(timer)
       timer=setTimeout(stop,2500)
       next=ready.get(frame)
       ready.delete(frame)
-      for(const [key,buffer] of ready)if(distance(key,frame)>ahead){
+      for(const [key,buffer] of ready)if(exact||!Number.isInteger(key)||distance(key,frame)>ahead){
         ready.delete(key)
         free.push(buffer)
       }
@@ -135,6 +169,7 @@ function stream(actor,kind){
     }
     if(!next)local(frame,...args)
   }
+  return Object.assign(apply,{prepare})
 }
 
 export function prefetchPoses(cast){
@@ -144,5 +179,10 @@ export function prefetchPoses(cast){
   let active=false
   cast.creature.pose=f=>creature(f,active)
   cast.habitat.pose=(f,travel)=>habitat(f,active,travel)
-  return run=>{active=run}
+  const select=run=>{active=run}
+  select.prepare=frame=>{
+    const a=creature.prepare(frame),b=habitat.prepare(frame)
+    if(a||b)return Promise.all([a,b])
+  }
+  return select
 }

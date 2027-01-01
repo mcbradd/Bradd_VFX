@@ -42,7 +42,7 @@ if(name==='ashfall'){
    .map(r=>new URL(r.name).pathname)
    .filter(file=>file.includes('/ashfall/')&&!file.endsWith('.js'))
    .map(file=>file.split('/').pop()).sort())
- assert.deepEqual(assets,['ash.wind','bezel-pbr.webp','bezel.bin','bezel.webp','hatch.bin','module-pbr.webp','module.bin','module.webp','operator.geo','operator.maps','pose.json','surface-detail.webp','take.atk','weather.wind'])
+ assert.deepEqual(assets,['ash.wind','bezel-pbr.webp','bezel.bin','bezel.webp','erosion.vol','hatch.bin','module-pbr.webp','module.bin','module.webp','operator.geo','operator.maps','pose.json','surface-detail.webp','take.atk','weather.wind'])
 }
 assert.deepEqual(loaded.sort(),hints.sort())
 assert.equal(new Set(loaded).size,loaded.length)

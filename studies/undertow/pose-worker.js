@@ -1,4 +1,4 @@
-import {poseBuffer} from './pose-stream.js?v=4391753383564802'
+import {poseBuffer} from './pose-stream.js?v=4391753383564902'
 
 let actor,pose
 self.onmessage=e=>prepare(e.data).catch(()=>self.postMessage({error:true}))

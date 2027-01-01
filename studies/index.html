@@ -156,7 +156,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=64574","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64566","ashfall/lava-bed.js?v=64515","ashfall/air.js?v=64573","ashfall/scour.js?v=1","ashfall/cinders.js?v=1","ashfall/front.js?v=1","ashfall/drift.js?v=2","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=64572","ashfall/stage-space.js?v=64567","ashfall/runtime.js?v=64521","ashfall/performer.js?v=64567","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64572","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64572","ashfall/hatch.js?v=64566","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=4391753383564802","undertow/creature.js?v=4391753383564802","undertow/creature-appendages.js?v=4391753383564802","realtime/vendor/compact/three.core.js","undertow/track.js?v=4391753383564802","undertow/blocking.js?v=4391753383564294","undertow/diver.js?v=4391753383564802","undertow/diver-pose.js?v=4391753383564802","realtime/vendor/compact/three.module.js","undertow/diver-shape.js?v=4391753383564296","undertow/diver-kit.js?v=4391753383564802","undertow/habitat.js?v=4391753383564802","undertow/nacre.js?v=4391753383564802","undertow/nacre-head.js?v=4391753383564296","undertow/nacre-mantle.js?v=4391753383564802","undertow/nacre-fins.js?v=4391753383564802","undertow/diver-maps.js?v=4391753383564802","undertow/habitat-maps.js?v=4391753383564294","undertow/fx-main.js?v=4391753383564802","undertow/fx-form.js?v=4391753383564802","undertow/fx-air.js?v=4391753383564802","undertow/fx-surge.js?v=4391753383564802","undertow/fx-light.js?v=4391753383564802","undertow/fx-optics.js?v=4391753383564802","undertow/water-light.js?v=4391753383564296","undertow/lights.js?v=4391753383564802","undertow/ocean.js?v=4391753383564802","undertow/clear-water.js?v=4391753383564296","undertow/water-fields.js?v=4391753383564802","undertow/optics.js?v=4391753383564802","undertow/reflection.js?v=4391753383564802","undertow/direction.js?v=4391753383564802","undertow/blocking.js?v=4391753383564296","undertow/pose-stream.js?v=4391753383564802"],"flux":["flux.js?v=24","space.js?v=12"],"redline":["redline.js?v=728353953","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=413552","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=23","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=23","space.js?v=12"],"bloom":["bloom.js?v=25","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=3","space.js?v=12","orrery-instrument.js?v=3","orrery-optics.js?v=1","orrery-observatory.js?v=2"]}
+    const sceneModules={"ashfall":["ashfall.js?v=64574","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64566","ashfall/lava-bed.js?v=64515","ashfall/air.js?v=64573","ashfall/scour.js?v=1","ashfall/cinders.js?v=1","ashfall/front.js?v=1","ashfall/drift.js?v=2","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=64572","ashfall/stage-space.js?v=64567","ashfall/runtime.js?v=64521","ashfall/performer.js?v=64567","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64572","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64572","ashfall/hatch.js?v=64566","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=4391753383564902","undertow/creature.js?v=4391753383564802","undertow/creature-appendages.js?v=4391753383564802","realtime/vendor/compact/three.core.js","undertow/track.js?v=4391753383564802","undertow/blocking.js?v=4391753383564294","undertow/diver.js?v=4391753383564802","undertow/diver-pose.js?v=4391753383564802","realtime/vendor/compact/three.module.js","undertow/diver-shape.js?v=4391753383564296","undertow/diver-kit.js?v=4391753383564802","undertow/habitat.js?v=4391753383564802","undertow/nacre.js?v=4391753383564802","undertow/nacre-head.js?v=4391753383564296","undertow/nacre-mantle.js?v=4391753383564802","undertow/nacre-fins.js?v=4391753383564802","undertow/diver-maps.js?v=4391753383564802","undertow/habitat-maps.js?v=4391753383564294","undertow/fx-main.js?v=4391753383564802","undertow/fx-form.js?v=4391753383564802","undertow/fx-air.js?v=4391753383564802","undertow/fx-surge.js?v=4391753383564802","undertow/fx-light.js?v=4391753383564802","undertow/fx-optics.js?v=4391753383564802","undertow/water-light.js?v=4391753383564296","undertow/lights.js?v=4391753383564802","undertow/ocean.js?v=4391753383564902","undertow/clear-water.js?v=4391753383564296","undertow/water-fields.js?v=4391753383564802","undertow/optics.js?v=4391753383564802","undertow/reflection.js?v=4391753383564802","undertow/direction.js?v=4391753383564802","undertow/blocking.js?v=4391753383564296","undertow/pose-stream.js?v=4391753383564902"],"flux":["flux.js?v=24","space.js?v=12"],"redline":["redline.js?v=728353953","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=413552","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=23","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=23","space.js?v=12"],"bloom":["bloom.js?v=25","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=3","space.js?v=12","orrery-instrument.js?v=3","orrery-optics.js?v=1","orrery-observatory.js?v=2"]}
     for(const url of sceneModules[names[initial.id]]||[]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -164,7 +164,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=4391753383564901').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=4391753383564902').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,handheld,get poster(){return poster},fit,select}
   })()
   </script>
@@ -1503,7 +1503,9 @@ function createPacer(){
 }
 const pacer=createPacer(), safeAreas=new Map()
 let profile='', areaLimit=1, slowWindows=0
+let orbitPressure=0,orbitTimeouts=0
 function resetTiming(){
+  orbitPressure=orbitTimeouts=0
   last=0
   slowWindows=0
   pacer.reset()
@@ -1614,7 +1616,7 @@ function drawStage(){
   }else lastExposure=-1
   stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
-    streamPoses:playing&&cinema,quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
+    streamPoses:playing&&(cinema||orbitPressure>=3),quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
   })
   if(!studio.classList.contains('ready')){
     studio.classList.add('ready')
@@ -1687,6 +1689,33 @@ function loop(now){
     const next=scaleDown?Math.max(floor,quality*.70):
       windowStats.recover?Math.min(areaLimit,quality*1.12):quality
     if(next!==quality){quality=next;sizeStage()}
+  }
+  // On slow free-camera frames, overlap the two expensive skinning
+  // passes. Do not change time, stall on a late worker or render a
+  // superseded frame after a seek, pause, scene change or visibility event.
+  if(index===1&&!cinema&&studio.classList.contains('ready')){
+    if(orbitPressure<3)orbitPressure=elapsed>31?orbitPressure+1:0
+    if(orbitPressure>=3&&orbitTimeouts<8){
+      const job=stage.preparePose(time)
+      if(job){
+        const ticket=token,at=time
+        let done=false
+        const draw=timedOut=>{
+          if(done)return
+          done=true
+          clearTimeout(limit)
+          if(ticket===token&&orbitPressure>=3)orbitTimeouts=timedOut?orbitTimeouts+1:0
+          raf=0
+          if(ticket===token&&ready&&!cinema&&index===1&&time===at&&
+            !document.hidden&&!loadingScene&&!$('dialog[open]'))paint()
+          if(ready&&(playing||pendingDraw))raf=requestAnimationFrame(loop)
+        }
+        raf=-1
+        const limit=setTimeout(()=>draw(true),14)
+        job.then(()=>draw(false),()=>draw(true))
+        return
+      }
+    }
   }
   paint()
   if(ready&&playing)raf=requestAnimationFrame(loop)
@@ -1868,7 +1897,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564901')
+    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564902')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

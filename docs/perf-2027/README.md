@@ -6,14 +6,14 @@ This investigation covers 23 scenes and 27 playback routes. Redline, Ashfall, Un
 
 The [shared plan](shared.md) covers the renderer, request order, measurement and rollback. Compact r188 modules preserve all 448 core and 443 module exports, the common core instance and shader chunks. With the same local gzip settings the pair shrank from 432,862 to 224,769 bytes. At the mobile profile's 1,638.4 kbit/s even the smaller pair alone takes roughly 1.10 seconds without latency. That constraint applies to cold full-quality Three.js scenes on this link.
 
-| Scene and research | Work in the release candidate |
+| Scene and research | Implemented changes |
 | --- | --- |
 | [Redline](redline.md) | Start mesh decoding with a viable context, consolidate beacon evaluation and trim transparent tyre trail rows. |
 | [Tide Pools](water.md) | Start the sunlight program while assets arrive and share interpolation offsets and repeated simulation states. |
 | [Pressure](smoke.md) | Build the room while maps decode and omit dormant impact work. |
 | [Ashfall](ashfall.md) | Generate terrain in the mesh worker, bound lava generation and skip identical exposures in free play. |
 | [Surveyor](walker.md) | Accumulate indexed terrain normals directly and reuse the common edge of adjoining strips. |
-| [Undertow](undertow.md) | Overlap seven inputs, streamline rig, vegetation and wake calculations, and prepare upcoming directed poses off the main thread. |
+| [Undertow](undertow.md) | Overlap seven inputs, streamline rig, vegetation and wake calculations, and prepare upcoming directed poses and parallelize slow free-camera poses. |
 | [Flux](flux.md) | Allocate glow buffers on demand and avoid zero-contribution shadow taps. |
 | [Monolith](monolith.md) | Preserve the rain diagonal with a strip and isolate tree shading. |
 | [Eclipse](eclipse.md) | Reuse ray and gas calculations and eliminate zero star contributions. |
@@ -64,4 +64,4 @@ node tools/performance/playback.mjs ../release-playback
 python tools/performance/report.py --before ../baseline --before-lh ../before-lh --after ../release-playback --after-lh ../release-lh --output docs/perf-2027
 ```
 
-The baseline playback window is six seconds. For a rolling baseline, append refreshed directories to the matching --before or --before-lh option. The last matching route file wins. The release window covers 20 seconds, longer than the 18.625-second Salt Circuit edit. Use the first six seconds on both sides for a duration-matched comparison. Sampling begins 250 ms after the first visible scene. Optional SHAPE=1 adds network shaping to playback for separate experiments. The report generator requires the standard host-network runs. The baseline began at [330b3d5](https://github.com/mcbradd/Bradd_VFX/commit/330b3d596eb8725f8240d8d982e55682abad31ac). Upstream Salt Circuit, Undertow and Ashfall changes were integrated through [96f9432](https://github.com/mcbradd/Bradd_VFX/commit/96f9432afe91c0de8e56ee563459b45cf837e92d). Later baseline samples reflect those changes. Match source versions and repeat alternating trials before inferring a speedup from a small difference.
+The baseline playback window is six seconds. For a rolling baseline, append refreshed directories to the matching --before or --before-lh option. The last matching route file wins. The release window covers 20 seconds, longer than the 18.625-second Salt Circuit edit. Use the first six seconds on both sides for a duration-matched comparison. Sampling begins 250 ms after the first visible scene. Optional SHAPE=1 adds network shaping to playback for separate experiments. The report generator requires the standard host-network runs. The baseline began at [330b3d5](https://github.com/mcbradd/Bradd_VFX/commit/330b3d596eb8725f8240d8d982e55682abad31ac). Upstream Salt Circuit, Undertow and Ashfall changes were integrated through [fbebf7f](https://github.com/mcbradd/Bradd_VFX/commit/fbebf7fda6cf24919989dc7755426215c8a3dc59). The playback baseline starts at da54e84. Both sets of tests replace Undertow with 96f9432 and Ashfall with fbebf7f, in both camera modes. Use the recorded UTC timestamps to distinguish these samples. Match source versions and repeat alternating trials before inferring a speedup from a small difference.

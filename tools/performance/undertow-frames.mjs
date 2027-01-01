@@ -49,9 +49,12 @@ for(const trial of ['reference','workers','blocked']){
      const raw=new Uint8Array(canvas.width*canvas.height*4),hashes=[]
      const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')
      let hits=0
-     async function draw(f,pass,active){
+     async function draw(f,pass,active,free=false){
        const t=f/24
-       stage.draw(t,.2,.17,pass,.65,{shot:active?t:-1,streamPoses:active,yaw:active?0:.75,pitch:active?0:-.28,steering:.32,split:.62,amount:.65})
+       if(free)await stage.preparePose?.(t)
+       if(trial==='workers'&&free&&responses.get(((24*t%360)+360)%360)?.size!==2)
+         throw Error('Missing fractional pose '+f+' / '+JSON.stringify([...responses.keys()]))
+       stage.draw(t,.2,.17,pass,.65,{shot:active?t:-1,streamPoses:active||free,yaw:active?0:.75,pitch:active?0:-.28,steering:.32,split:.62,amount:.65})
        gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,raw)
        if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error('GPU read failed')
        hashes.push([f,pass,hex(await crypto.subtle.digest('SHA-256',raw))])
@@ -69,6 +72,9 @@ for(const trial of ['reference','workers','blocked']){
          }
          await draw(f,i%5,true)
        }
+       await draw(123.25,0,false)
+       for(const f of [start+.1725,259.333,0,359.999])
+         await draw(f,Math.floor(start/71)%5,false,true)
        await draw(123.25,0,false)
      }
      return {requests,recycled,hits,hashes}

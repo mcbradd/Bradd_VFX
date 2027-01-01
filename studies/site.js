@@ -121,7 +121,9 @@ function createPacer(){
 }
 const pacer=createPacer(), safeAreas=new Map()
 let profile='', areaLimit=1, slowWindows=0
+let orbitPressure=0,orbitTimeouts=0
 function resetTiming(){
+  orbitPressure=orbitTimeouts=0
   last=0
   slowWindows=0
   pacer.reset()
@@ -232,7 +234,7 @@ function drawStage(){
   }else lastExposure=-1
   stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
-    streamPoses:playing&&cinema,quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
+    streamPoses:playing&&(cinema||orbitPressure>=3),quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
   })
   if(!studio.classList.contains('ready')){
     studio.classList.add('ready')
@@ -305,6 +307,33 @@ function loop(now){
     const next=scaleDown?Math.max(floor,quality*.70):
       windowStats.recover?Math.min(areaLimit,quality*1.12):quality
     if(next!==quality){quality=next;sizeStage()}
+  }
+  // On slow free-camera frames, overlap the two expensive skinning
+  // passes. Do not change time, stall on a late worker or render a
+  // superseded frame after a seek, pause, scene change or visibility event.
+  if(index===1&&!cinema&&studio.classList.contains('ready')){
+    if(orbitPressure<3)orbitPressure=elapsed>31?orbitPressure+1:0
+    if(orbitPressure>=3&&orbitTimeouts<8){
+      const job=stage.preparePose(time)
+      if(job){
+        const ticket=token,at=time
+        let done=false
+        const draw=timedOut=>{
+          if(done)return
+          done=true
+          clearTimeout(limit)
+          if(ticket===token&&orbitPressure>=3)orbitTimeouts=timedOut?orbitTimeouts+1:0
+          raf=0
+          if(ticket===token&&ready&&!cinema&&index===1&&time===at&&
+            !document.hidden&&!loadingScene&&!$('dialog[open]'))paint()
+          if(ready&&(playing||pendingDraw))raf=requestAnimationFrame(loop)
+        }
+        raf=-1
+        const limit=setTimeout(()=>draw(true),14)
+        job.then(()=>draw(false),()=>draw(true))
+        return
+      }
+    }
   }
   paint()
   if(ready&&playing)raf=requestAnimationFrame(loop)
@@ -486,7 +515,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564901')
+    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564902')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
