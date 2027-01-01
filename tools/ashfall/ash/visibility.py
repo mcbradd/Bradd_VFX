@@ -25,7 +25,7 @@ def probe(route):
     if src.count(target) != 1:
         raise ValueError('Check the solid-grain resolve')
     src = src.replace(target, """
- return vec3(mix(extinction,vec2(1.),hits.a),round(z*4.)/255.);""")
+ return vec3(mix(extinction,vec2(1.),1.-(1.-hits.a)*(1.-motes.y)),round(z*4.)/255.);""")
     route.fulfill(response=response, body=src)
 
 

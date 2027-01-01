@@ -1,3 +1,4 @@
+import {drift} from './drift.js?v=1'
 import {transport,inlets} from './squalls.js?v=2'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
@@ -722,6 +723,7 @@ export async function prepareAir(api,field){
  const ordinary=coarse?36500:69400
  const total=ordinary+(coarse?8028:15840)
  const fleck=program(grains.replaceAll('ORDINARY',String(ordinary)),grainPixel)
+ const breeze=program(grainBase+drift,grainPixel)
  const stream=program(grainBase+transport,grainPixel)
  const fog=program(fullscreen,suspension.replaceAll('STEPS',coarse?'11':'19'))
  const jobs=await Promise.all([loadVolume('ash',181),loadVolume('weather',91)])
@@ -730,12 +732,13 @@ export async function prepareAir(api,field){
  const local=upload(gl,jobs[0],6,6),valley=upload(gl,jobs[1],5,4)
  const surface=gl.createFramebuffer(),layer=gl.createFramebuffer()
  const bed=gl.createFramebuffer(),occlusion=gl.createRenderbuffer()
+ const fines=texture2D(gl,gl.LINEAR)
  const powder=texture2D(gl,gl.LINEAR),chips=texture2D(gl,gl.LINEAR)
  const color=texture2D(gl,gl.LINEAR),depth=texture2D(gl,gl.NEAREST),mist=texture2D(gl,gl.LINEAR)
  gl.bindTexture(gl.TEXTURE_2D,null)
- const uniforms=p=>Object.fromEntries(['bomb','sources','rasterScale','inlet','inletSpeed','jet','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
- let particles,streamParticles,volume,sources,w,h,sw,sh,rw,rh
- afterLinks(()=>{particles=uniforms(fleck);streamParticles=uniforms(stream);volume=uniforms(fog)})
+ const uniforms=p=>Object.fromEntries(['bomb','sources','valleyCount','rasterScale','inlet','inletSpeed','jet','localAir','valleyAir','localMin','valleyMin','localSize','valleySize','sceneDepth','fogSize','field'].map(k=>[k,gl.getUniformLocation(p,k)]))
+ let particles,streamParticles,current,volume,sources,w,h,sw,sh,rw,rh
+ afterLinks(()=>{particles=uniforms(fleck);current=uniforms(breeze);streamParticles=uniforms(stream);volume=uniforms(fog)})
  function attachment(map,slot,width,height){
    gl.bindTexture(gl.TEXTURE_2D,map)
    if(slot===gl.DEPTH_ATTACHMENT)gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,width,height,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
@@ -767,6 +770,7 @@ export async function prepareAir(api,field){
      const ratio=Math.min(2,(coarse?1920:3584)/Math.max(w,h))
      rw=Math.round(w*ratio);rh=Math.round(h*ratio)
      gl.bindFramebuffer(gl.FRAMEBUFFER,bed)
+     attachment(fines,gl.COLOR_ATTACHMENT0,rw,rh)
      attachment(chips,gl.COLOR_ATTACHMENT0,rw,rh)
      attachment(powder,gl.COLOR_ATTACHMENT0,rw,rh)
      gl.bindRenderbuffer(gl.RENDERBUFFER,occlusion)
@@ -819,15 +823,24 @@ export async function prepareAir(api,field){
      gl.uniform1f(streamParticles.inletSpeed,speed)
      gl.drawArrays(gl.POINTS,0,Math.round(count*(.16+1.3*s.energy)))
    }
-   // The slower fallout shares the stream depth but has a shorter shutter trail.
+   // Continuous background and near-field tracers share the gust depth.
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fines,0)
+   gl.clear(gl.COLOR_BUFFER_BIT)
+   use(breeze,current)
+   const valleyCount=1400000, tracers=594432
+   gl.uniform1i(current.valleyCount,valleyCount)
+   gl.drawArrays(gl.POINTS,0,valleyCount+tracers)
+   // Larger flakes keep a separate, sharper camera footprint.
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,chips,0)
    gl.clear(gl.COLOR_BUFFER_BIT)
    use(fleck,particles)
    gl.drawArrays(gl.POINTS,0,total)
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
-   gl.bindTexture(gl.TEXTURE_2D,powder)
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
-   gl.generateMipmap(gl.TEXTURE_2D)
+   for(const raster of [powder,fines]){
+     gl.bindTexture(gl.TEXTURE_2D,raster)
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+     gl.generateMipmap(gl.TEXTURE_2D)
+   }
    gl.viewport(0,0,w,h)
    gl.disable(gl.DEPTH_TEST)
    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null)
@@ -858,5 +871,5 @@ export async function prepareAir(api,field){
    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,null)
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null)
  }
- return {begin,draw,flakes,color,depth,mist,powder,chips}
+ return {begin,draw,flakes,color,depth,mist,powder,fines,chips}
 }

@@ -41,7 +41,7 @@ with sync_playwright() as p:
     def lens_depth(route):
         response=route.fetch()
         script=response.text()
-        # Omit the two grain buffers when reading the opaque set depth.
+        # Omit the grain buffers when reading the opaque set depth.
         # Do not let their pigment overwrite millimetres in the probe.
         if script.count('air.flakes(s)')!=1:
             raise RuntimeError('Check the Ashfall particle pass before fitting')

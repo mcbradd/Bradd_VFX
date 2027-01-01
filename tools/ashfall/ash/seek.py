@@ -52,8 +52,8 @@ def control_air(route, control):
     # Remove complete statements, including nested count expressions.
     points = r"gl\.drawArrays\(gl\.POINTS,0,[^;\n]+\)"
     source, count = re.subn(points, "gl.drawArrays(gl.POINTS,0,0)", source)
-    if count != 2:
-        raise RuntimeError("Check air.js: expected stream and fallout draws")
+    if count != 3:
+        raise RuntimeError("Check air.js: expected stream, drift and fallout draws")
     if control == "clear":
         # Include the geometry of the intracloud leaders in the control.
         if source.count("   lightning(s)")!=1:

@@ -35,12 +35,14 @@ def particles(route):
    }
    inspect("stream")
 """
-    attach = 'gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,chips,0)'
+    attach = 'gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fines,0)'
+    drift = 'gl.drawArrays(gl.POINTS,0,valleyCount+tracers)'
     draw = 'gl.drawArrays(gl.POINTS,0,total)'
     # Turn off both wind textures for one control exposure. Retain the
     # uniform current, inlet pulse, eddies, settling and collision response.
     for token, replacement in (
         (attach, readback + '   ' + attach),
+        (drift, drift + '\n   inspect("drift")'),
         (draw, draw + '\n   inspect("fallout")'),
         ('if(s.frame<release-span)', 'if(window.singleJet&&id!==3)continue\n     if(s.frame<release-span)'),
         ('streamParticles.jet,radius,', 'streamParticles.jet,radius*(window.spread||1),'),
@@ -61,7 +63,7 @@ def concentration(page, folder):
     capture(page, folder / 'raw-control.png', 125)
     raw = page.evaluate('window.rawHits')
     page.evaluate('window.rawHits = null')
-    for name in ('stream', 'fallout'):
+    for name in ('stream', 'drift', 'fallout'):
         row = raw[name]
         if row['blend'] or not row['depth'] or row['partial'] or not 0 < row['full'] < row['samples']:
             raise ValueError(f'Expected opaque, depth-tested {name} particles, got {row}')

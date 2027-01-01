@@ -1,5 +1,5 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=64569'
+import {prepareAir} from './ashfall/air.js?v=64570'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64567'
 import {runtime} from './ashfall/runtime.js?v=64520'
@@ -63,7 +63,7 @@ void main(){
  vec2 a=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(a*2.-1.,0.,1.);
 }`,`
-uniform highp sampler2D image,mist,powder,chips;
+uniform highp sampler2D image,mist,powder,fines,chips;
 uniform highp sampler2D depth;
 // Measure hot material along the rising column in screen space. The
 // depth buffer rejects the near set and lets a nearer ridge occlude
@@ -182,6 +182,16 @@ vec3 veil(vec2 uv,vec3 color){
  hits.rgb*=1.-.53*shelter;
  hits.rgb+=vec3(.32,.156,.051)*hits.a*max(0.,rim-shelter);
  bed=bed*(1.-hits.a)+hits.rgb;
+ // Resolve the shutter along the local carrier, including reversals in
+ // the lee of the suit. RG stores projected motion, BA stores light and
+ // binary hits. The same shutter weights apply to every exposure.
+ vec4 motion=textureLod(fines,uv,lod+2.9);
+ vec2 trail=(motion.rg-.5*motion.a)/max(.028,motion.a)*vec2(48./1280.,48./704.);
+ vec2 motes=vec2(0.);
+ for(int i=0;i<9;i++){
+   motes+=textureLod(fines,uv+trail*((float(i)-4.)/9.),lod+.42).ba/9.;
+ }
+ bed=bed*(1.-motes.y)+vec3(1.,.802,.68)*motes.x;
  vec2 pixelStep=1./vec2(textureSize(chips,0));
  vec4 flakes=texture(chips,uv)*.28;
  for(int i=0;i<4;i++){
@@ -284,11 +294,12 @@ void main(){
 }`)
  // The atmosphere shares the scene's color and real perspective
  // depth. Reuse both attachments instead of copying the canvas.
- let noise,scatter,distance,streams,grains
+ let noise,scatter,distance,streams,grains,ambient
  api.afterLinks(()=>{
    noise=gl.getUniformLocation(p,'air')
    scatter=gl.getUniformLocation(p,'mist')
    streams=gl.getUniformLocation(p,'powder')
+   ambient=gl.getUniformLocation(p,'fines')
    grains=gl.getUniformLocation(p,'chips')
    distance=gl.getUniformLocation(p,'depth')
  })
@@ -307,13 +318,16 @@ void main(){
    gl.activeTexture(gl.TEXTURE5)
    gl.bindTexture(gl.TEXTURE_2D,air.chips)
    gl.uniform1i(grains,5)
+   gl.activeTexture(gl.TEXTURE6)
+   gl.bindTexture(gl.TEXTURE_2D,air.fines)
+   gl.uniform1i(ambient,6)
    gl.activeTexture(gl.TEXTURE3)
    gl.bindTexture(gl.TEXTURE_2D,air.depth)
    gl.uniform1i(distance,3)
    gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,air.color)
    gl.drawArrays(gl.TRIANGLES,0,3)
-   for(const unit of [gl.TEXTURE5,gl.TEXTURE4,gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
+   for(const unit of [gl.TEXTURE6,gl.TEXTURE5,gl.TEXTURE4,gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
      gl.activeTexture(unit)
      gl.bindTexture(gl.TEXTURE_2D,null)
    }
