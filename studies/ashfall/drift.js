@@ -28,7 +28,7 @@ void main(){
    // supplies all later frames. No recycling as it travels past the set.
    p=mix(vec3(-5.6,-6.7,-5.),vec3(17.2,-.015,17.4),b);
    if(insideLab(p))return;
-   radius=(compact?2.05:1.)*(.00096+.00081*size);
+   radius=(compact?2.15:1.)*(.00096+.00089*size);
    v=vec3(-.54,.05,-.21);
    for(int i=0;i<20;i++){
      float t=float(i)*(compact?36.:18.);
@@ -81,7 +81,7 @@ void main(){
    }
    p+=jitter;
    if(insideLab(p))return;
-   radius=(compact?2.22:1.)*(.00047+.00059*size);
+   radius=(compact?2.23:1.)*(.00057+.00078*size);
    float drag=16.-7.*size;
    const float stepFrames=compact?4.:2.;
    for(int i=0;i<(compact?112:224);i++){

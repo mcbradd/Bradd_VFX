@@ -174,6 +174,16 @@ export function flowField(chips=stones(),blocks=pressureRidges()){
 }
 
 const channels=`
+// Older deposits do not rotate with the current gust. Broad shallow
+// windrows fill hollows and thin over ridges. Use the same bed for
+// the mesh, particle collisions and the finer surface shading.
+float windrow(vec2 p){
+ vec2 q=vec2(dot(p,vec2(.66,.75)),dot(p,vec2(-.75,.66)));
+ float fold=textureLod(field,vec3(q*vec2(1.43,2.31),13.)/64.,0.).r;
+ float tail=textureLod(field,vec3(q*vec2(2.5,7.08)+fold*1.7,19.)/64.,0.).r;
+ return smoothstep(.337,.681,.67*fold+.33*tail+.048*sin(15.*q.y+fold*14.));
+}
+
 // The eruption feeds an existing river. The rising front outruns the
 // rafts. The tail drains first at the head of the valley.
 float lavaSurge(float z){
@@ -283,6 +293,14 @@ float height(vec2 q) {
  // Erosion cuts through every older layer at the current meander.
  float thickness=textureLod(geology,q/${span}+.5,0.).r*(255./128.);
  y-=thickness*foot*smoothstep(.32,.96,river)*max(smoothstep(.13,1.55,q.y),smoothstep(4.8,6.5,radius));
+ // Build up the lee of the plinth. Keep the boot contacts and
+ // incandescent channels clear of the loose cap.
+ float clear=smoothstep(.19,.48,min(length(q-boots.xy),length(q-boots.zw)));
+ float plinth=distanceToPad(q);
+ float banked=exp(-3.75*abs(plinth-.08))*smoothstep(-.02,.063,plinth);
+ float drift=windrow(q);
+ float dry=smoothstep(.22,.55,river)*(1.-smoothstep(3.8,6.6,radius));
+ y-=clear*dry*(.058*drift*foot+banked*(.042+.108*drift));
  return y;
 }
 float support(){
@@ -399,6 +417,9 @@ in float river;
 in float shade;
 out vec4 pixel;
 float fieldAt(vec3 p){return texture(field,p*.015625).r;}
+float surveyHeight(vec2 p){
+ return dot(textureLod(transport,p/14.+.5,0.).rg,vec2(8.,8./255.))-4.;
+}
 // Displaced glassy facets and stone dust share the same metric field.
 float relief(vec2 uv){
  float slab=fieldAt(vec3(uv*4.1,11.));
@@ -1149,9 +1170,9 @@ void main(){
  float lift=(1.-smoothstep(66.,128.,frame))*smoothstep(3.1,9.8,q.y);
  c+=vec3(.154,.084,.059)*lift*cutWest*(.29+.82*air)*0.84;
  if(frame>=181.)c=runoffLight(c,p,normal,reflect(ray,normal),.38+.76*detail);
- // The fine tail settles in the lee of the same steps the low current
- // overtops. Reconstruct cumulative exposure at rest in ground space.
- if(distance<6.2&&embers<.23&&part!=2&&pass!=1&&pass!=4){
+ // Powder drapes over the basalt in long broken fans. Keep the deep
+ // bed fixed and erode only a narrow margin as the moving veil passes.
+ if(distance<7.&&embers<.22&&pass!=1&&pass!=4){
    vec2 n=normalize(vec2(.69+.93*(wind-.5),.78-.59*(wind-.5)));
    vec2 side=vec2(-n.y,n.x);
    float a=dot(q,n),b=dot(q,side);
@@ -1159,24 +1180,49 @@ void main(){
    vec4 slope=texture(transport,q/14.+.5);
    float stoss=max(0.,slope.b*2.-1.),lee=max(0.,1.-slope.b*2.);
    vec4 path=texture(paths,q/9.+.5);
-   float zone=1.-smoothstep(3.78,4.5,distance);
-   vec2 shift=(path.xy-.5)*4.*zone;
+   vec2 shift=(path.xy-.5)*4.*(1.-smoothstep(3.78,4.5,distance));
    float run=a+dot(n,shift)+speed*(t-2.52)-.054*b*b+.29*sin(1.61*b+.37*t);
    float lag=speed*9.84;
-   float fall=.9*smoothstep(.09,2.26,run)+.54*smoothstep(.05,2.41,run-lag);
-   float current=run>lag*.5?run-lag:run;
-   float front=smoothstep(-.67,-.17,current)*(1.-smoothstep(.47,2.87,current));
-   vec2 tracks=vec2(a*4.3,b*24.+2.*rough+.84*slope.a);
-   float layer=fieldAt(vec3(tracks,6.));
-   float caught=layer+.22*detail+.19*grit+.42*lee-.11*stoss;
-   float stain=smoothstep(.56,.95,caught)*fall;
-   float streak=fieldAt(vec3(current*2.87,tracks.y+dot(side,shift)*16.+.23*grit,7.5));
-   float skip=front*smoothstep(.46,.85,streak+.14*grit);
-   float weight=(1.-smoothstep(4.,6.2,distance))*(1.-smoothstep(.01,.22,embers));
-   weight*=smoothstep(.24,.94,-normal.y)*clamp(.07+1.47*energy,0.,1.);
-   vec3 dust=vec3(.54,.505,.483)*(.48+.45*light+.38*detail)*(1.-.72*occlusion);
-   c=mix(c,dust,weight*min(.91,.84*stain+.59*skip));
-   c+=weight*skip*vec3(.15,.146,.132);
+   float fall=.1*smoothstep(.09,2.26,run)+.07*smoothstep(.05,2.41,run-lag);
+   float strip=windrow(q);
+   float cuff=exp(-3.86*abs(footing-.105));
+   // Powder rounds over the long facets of the radial terrain mesh.
+   // Estimate its slope over a 9 cm span in the collision survey so
+   // the soft surface does not pick up spoke-like bands of highlights.
+   vec3 grainNormal=normal;
+   if(part==0){
+     vec2 stepSize=vec2(.045,0.);
+     float dx=surveyHeight(q+stepSize)-surveyHeight(q-stepSize);
+     float dz=surveyHeight(q+stepSize.yx)-surveyHeight(q-stepSize.yx);
+     grainNormal=normalize(vec3(dx,-.09,dz));
+   }
+   float top=clamp(-grainNormal.y,0.,1.);
+   float lightOnBed=max(.0,dot(grainNormal,lamp));
+   float ripples=fieldAt(vec3(a*5.9,b*15.+3.7*rough+1.4*slope.a,6.));
+   float fine=fieldAt(vec3(a*23.7,b*36.+4.*ripples+2.8*detail,9.));
+   float crest=fieldAt(vec3((a+t*(1.72+.53*(wind-.5)))*2.7+1.1*rough,b*9.+ripples,8.4));
+   float skip=smoothstep(.54,.84,crest+.13*grit)*(.21+.79*stoss);
+   float bed=.32*strip+.19*ripples+.088*fine+.139*grit+.28*lee-.24*stoss;
+   bed+=.31*cuff+.21*top+fall-.134*skip-.14*(part==1||part==3?1.:0.);
+   float cover=smoothstep(.36,.723,bed)*smoothstep(.17,.77,top);
+   cover*=1.-smoothstep(.004,.131,embers);
+   cover*=smoothstep(.14,.44,river)*(1.-smoothstep(3.66,7.,distance));
+   cover*=1.-.88*min(1.,boot(q-boots.xy)+boot(q-boots.zw));
+   // Short bright wind-facing crests, a cool matte lee, dark contact
+   // under overhangs. The dark substrate shows at the scalloped edges.
+   float edge=exp(-23.*abs(bed-.55));
+   float sky=(.32+.32*lightOnBed+.21*top+.23*fine+.29*grit)*(1.-.59*min(1.,occlusion));
+   vec3 dust=vec3(.557,.559,.579)*sky+vec3(.165,.076,.029)*lightOnBed;
+   dust+=vec3(.22,.161,.112)*(edge+.42*skip)*(.46+.54*lightOnBed);
+   c=mix(c,dust,cover*.96);
+   // Loose powder scuds over exposed windrows before being stripped
+   // away. The same oblique shear feeds the lower airborne streamers.
+   vec2 fast=normalize(n+vec2(.39,-.24));
+   float u=dot(q,fast)+t*(2.35+.6*(wind-.5));
+   float v=dot(q,vec2(-fast.y,fast.x))+.036*sin(u*3.42+1.7*b);
+   float skim=fieldAt(vec3(2.3*u,46.*v+.57*fine,47.));
+   float scud=smoothstep(.39,.82,skim+.13*grit)*smoothstep(.33,.76,crest);
+   c+=vec3(.217,.2,.194)*(.52*skip+scud)*cover;
  }
  int mode=view();
  if(mode==1)c=vec3(.36,.325,.3)*(.42+.74*light)*(1.-occlusion*.34);

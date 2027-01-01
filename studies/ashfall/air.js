@@ -1,9 +1,9 @@
-import {breakers,powder} from './breakers.js?v=1'
+import {breakers,powder} from './breakers.js?v=2701011417'
 import {boundaries,contactFields} from './contact.js?v=27010161'
 import {impulse,picker,stirring} from './scour.js?v=1'
-import {spray,streakPixel} from './cinders.js?v=3'
-import {march,weather,basis} from './front.js?v=3'
-import {drift} from './drift.js?v=3'
+import {spray,streakPixel} from './cinders.js?v=2701011417'
+import {march,weather,basis} from './front.js?v=2701011417'
+import {drift} from './drift.js?v=2701011417'
 import {smokeTracks} from './impact-smoke.js?v=1'
 import {decodeWind} from './wind-codec.js?v=1'
 import {flightPoint,flightRadius,panePoint,ventPoint} from './flight-world.js?v=64508'
@@ -754,7 +754,7 @@ export async function prepareAir(api,field,coarse){
      gl.uniform1f(u.maxDiameter,coarse?5:18)
    }
    use(breeze,current)
-   const valleyCount=coarse?24900:210000, tracers=coarse?14800:87000
+   const valleyCount=coarse?22400:202000, tracers=coarse?14800:87000
    gl.uniform1i(current.valleyCount,valleyCount)
    gl.drawArrays(gl.POINTS,0,valleyCount+tracers)
    // Larger flakes keep a separate, sharper camera footprint.
@@ -770,10 +770,9 @@ export async function prepareAir(api,field,coarse){
    gl.uniform1f(burning.maxDiameter,coarse?14:37)
    const density=.41+.87*s.energy
    const crests=Math.round((coarse?4300:12400)*density)
-   // Outside the three close passes no jet can enter the frustum.
-   // Keep the handheld prefix under 54k total points at film intensity.
-   const blowing=(s.frame>46&&s.frame<118)||(s.frame>241&&s.frame<352)
-   const jets=blowing?Math.round((coarse?3600:10100)*density):0
+   // Share the old crest budget between continuous wind and brief
+   // impacts. Keep the handheld prefix under 54k at film intensity.
+   const jets=Math.round((coarse?6100:18100)*density)
    gl.uniform1i(burning.crestCount,crests)
    gl.drawArrays(gl.POINTS,0,crests+jets)
    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_3D,null)

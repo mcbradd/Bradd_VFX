@@ -361,7 +361,10 @@ ash('haze',242,296,'performer hatch','ground landscape',output='veil(uv,center)'
 ash('plume',99,193,valley='smoke')
 ash('lava',165,261,valley='ground',extra=[('ashfall/ground.js','if(mode==2)c*=min(1.,embers','c*=min(1.,embers')])
 ash('melt',181,202,'melt')
-ash('deposit',260,332,valley='ground',extra=[('ashfall/ground.js','if(distance<6.2&&embers<.23','c*=.09;if(distance<6.2&&embers<.23'),('ashfall/ground.js','c=mix(c,dust,weight','c=mix(c,dust*2.,weight')])
+ash('deposit',36,132,'performer hatch','ground',frame='options.yaw=.62+.27*p;options.pitch=.43',
+    extra=[('ashfall/performer.js','pixel=vec4(c,1.);','pixel=vec4(c*.54,1.);'),
+           ('ashfall/ground.js','if(distance<7.&&embers<.22','c*=.18;if(distance<7.&&embers<.22'),
+           ('ashfall/ground.js','c=mix(c,dust,cover','c=mix(c,dust*1.43,cover')])
 ash('caldera',111,196,valley='landscape')
 for key,keep in [('jet',['fire']),('surge',['smoke']),('bombs',['chips','trails']),('spatter',['sparks'])]:
     draws=['drawVolume(smoke);','drawVolume(trails);','drawVolume(fire);','batch(sparks,0,solids.length/3);','batch(chips,0,solids.length/3);']
@@ -373,14 +376,17 @@ for key,shape in [('meteor','mesh'),('spall','fleck'),('vapor','puff')]:
 ash('column',155,198,'meteor',extra=[('ashfall/meteor.js','function drawBatch(rows, shape) {','function drawBatch(rows, shape) {return;')])
 ash('contact',0,66,'performer hatch')
 ash('fracture',171,206,'hatch',extra=[('ashfall/hatch.js','   habitat(s)\n',''),('ashfall/hatch.js','   fittings(s,contacts)\n','')])
-ash('glass',181,202,'hatch hatch.spray',extra=[('ashfall/hatch.js','   '+s+'\n','') for s in ['habitat(s)','fittings(s,contacts)','drawMesh()']])
+ash('glass',181,202,'hatch hatch.spray',extra=[('ashfall/hatch.js','   '+s+'\n','') for s in ['habitat(s)','fittings(s,contacts)','drawMesh()','gl.drawArrays(gl.TRIANGLES,0,points.length/4)']])
 ash('lightning',291,302,poster=.30,length=2.5)
 for key in ['flakes','coals','fines']:
     if key=='fines':
         changes=[('ashfall.js','bed=bed*(1.-motes.y)+vec3(1.,.802,.68)*motes.x;', 'return vec3(11.,9.,8.)*motes.x;')]
     else:
-        draw='gl.drawArrays(gl.POINTS,0,'+('total)' if key=='coals' else 'crests+jets)')
-        changes=[('ashfall.js','return bed*(1.-flakes.a)+flakes.rgb;', 'return flakes.rgb*4.+vec3(.10,.13,.17)*(1.-flakes.a);'),('ashfall/air.js',draw,'')]
+        changes=[('ashfall.js','return bed*(1.-flakes.a)+flakes.rgb;', 'return flakes.rgb*4.+vec3(.10,.13,.17)*(1.-flakes.a);')]
+        if key=='coals':
+            changes.append(('ashfall/air.js','gl.drawArrays(gl.POINTS,0,total)',''))
+        hide='blowing' if key=='coals' else '!blowing'
+        changes.append(('ashfall/cinders.js','if(blowing&&a.x<.183){',f'if({hide})return; if(blowing&&a.x<.183){{'))
     ash(key,181 if key=='coals' else 120,214 if key=='coals' else 197,output='veil(uv,center)',extra=changes)
 ash('heat',253,329,'melt',valley='ground landscape',output='outColor',
     extra=[('ashfall.js','outColor=mix(outColor,refracted,mixAir);','outColor=mix(outColor,refracted,clamp(4.*mixAir,0.,1.));')])

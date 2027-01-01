@@ -55,7 +55,74 @@ void main(){
  float phase=0.,height=0.;
  bool saltate=false;
  bool localJet=gl_VertexID>=crestCount;
- if(localJet){
+ // Keep pre-rolled grains in flight at every exposure, including
+ // the climb of the clast. Use the same eddies as the optical pass.
+ bool blowing=localJet&&a.x<.782;
+ if(blowing&&a.x<.183){
+   // The fast near flank is already flowing when the take opens.
+   // Strands pass either side of the moving suit and leave along the
+   // jamb. Stagger the grains over the entire crossing, not the hit.
+   Jet slip=breaker(276.);
+   float crossing=fract(t/2.24+b.x);
+   float sec=2.24*crossing-1.41;
+   slip.time=sec;
+   slip.hit.y=-.71-.96*c.z;
+   float side=a.y>.31?-1.:1.;
+   float rise=b.y>.37?1.:-1.;
+   vec3 cloud=vec3(c.x-.5,.46*(b.y-.5),a.z-.5);
+   p=ride(slip,sec,side,rise,cloud,c.y);
+   v=(ride(slip,sec+.01,side,rise,cloud,c.y)-p)*100.;
+   force=.81*smoothstep(.01,.23,crossing)*(1.-smoothstep(.78,1.,crossing));
+   force*=.42+.97*cells(p*.243+vec3(.47*t,.036*t,.23*t));
+   duration=0.;
+ }else if(blowing){
+   state=mixBits(uint(gl_VertexID)/11u+1931u);
+   vec3 lane=noise3();
+   bool peel=lane.z<.58;
+   vec2 dir=peel?shearWind(n):n;
+   float speed=peel?2.35+.6*(wind-.5):1.72+.53*(wind-.5);
+   float along=4.5-9.*fract(lane.x+(b.y-.5)*.045+t*speed/9.);
+   float track=(lane.y-.5)*(peel?4.82:6.8)+.47*(c.y-.5);
+   vec2 side=across(dir);
+   vec2 pos=along*dir+track*side;
+   float turn=4.1*t+lane.z*21.+b.y*1.3;
+   pos+=side*(.105*sin(turn)+.12*cos(1.47*along+track*2.3));
+   vec3 w=peel?skim(pos,n,t):sweep(pos,n,t);
+   vec3 bed=surfaceFlow(pos);
+   float lift=w.z;
+   float drop=abs(sin(turn*.78+c.z));
+   bool low=peel&&lane.z<.17;
+   float alt=.24+3.07*max(0.,lane.z-.58)/.42+.68*(b.z-.5)+.63*lift;
+   if(peel)alt=low?.008+lift*drop*(.17+.55*b.z):lift+.47*(b.z-.5);
+   float y=mix(bed.x,0.,smoothstep(.04,.86,alt))-alt-.18*sin(turn)*min(1.,abs(alt)*3.);
+   p=vec3(pos.x,y,pos.y);
+   v=vec3(-speed*dir.x,-.58*cos(turn),-speed*dir.y);
+   v.xz+=side*(.46*cos(turn)-.39*bed.z);
+   if(low)v.y-=1.34*cos(turn*.78+c.z)*sign(sin(turn*.78+c.z))*lift;
+   // Surface pressure lifts grains into a sliding wake at the jamb.
+   vec2 d=labFrame(p.xz)-shell;
+   float wall=(1.-smoothstep(.0,.58,d.y))*smoothstep(-.53,-.04,d.y)
+             *(1.-smoothstep(-.1,.26,d.x))*smoothstep(-2.76,-2.22,p.y);
+   p.xz+=face*wall*.19;
+   p.y-=wall*(.29+.19*drop);
+   v.y-=wall*.72;
+   v.xz-=wall*(face*dot(v.xz,face)+rail*.28);
+   // Bend the slipstream before it reaches the suit. Do not emit
+   // particles at the silhouette as the arms move across the flow.
+   if(dot(pos,pos)<4.&&p.y> -2.2){
+     vec4 hit=intervalAt(p,n);
+     float pressure=(1.-smoothstep(.01,.38,hit.z))
+                  *(1.-smoothstep(.11,.63,max(-hit.x,hit.y)));
+     p.xz+=side*.24*pressure*hit.w;
+     p.y-=.083*pressure;
+     v.xz+=side*.79*pressure*hit.w;
+   }
+   force=(1.-smoothstep(3.38,4.5,abs(along)))*(.42+.49*min(1.,lift));
+   force*=low?1.07:.9;
+   force*=1.-.83*smoothstep(3.,3.55,-p.y);
+   heat=.24*smoothstep(.965,1.,c.z);
+   duration=0.;
+ }else if(localJet){
    Jet jet=breaker(frame<160.?81.:(a.y<.46?276.:315.));
    if(jet.time< -1.45||jet.time>1.53)return;
    // Small packets share the crest and fan out in the eddy.
@@ -63,7 +130,7 @@ void main(){
    vec3 lane=noise3(),puff=noise3();
    float flank=lane.y<.68?-1.:1.;
    float up=lane.z<.68?1.:-1.;
-   float delay=(lane.x-.5)*.72+.084*flank+.095*(a.z-.5);
+   float delay=(lane.x-.5)*1.09+.084*flank+.095*(a.z-.5);
    float sec=jet.time-delay;
    if(sec< -1.33||sec>1.1)return;
    vec3 spread=(puff-.5)*1.67+.82*(b-.5);
@@ -75,7 +142,7 @@ void main(){
    force*=smoothstep(-1.45,-1.09,jet.time)*(1.-smoothstep(1.1,1.53,jet.time));
    // The metal kicks a sharper fan out of the slower powder.
    float glint=exp(-abs(sec)*8.);
-   force*=.79+.22*smoothstep(.2,.9,puff.z)+.29*glint;
+   force*=.63+.24*smoothstep(.2,.9,puff.z)+.18*glint;
    if(compact)force*=1.15;
    if(flank<0.)force*=1.11;
    heat=smoothstep(.906,1.,c.z)*(.38+.94*b.z);
@@ -92,7 +159,7 @@ void main(){
      p.y+=1.35*dt*dt;
      v*=exp(-2.9*dt);
      v.y+=2.7*dt;
-     force=1.36*(1.-smoothstep(.16,.84,dt));
+     force=.83*(1.-smoothstep(.16,.84,dt));
      heat+=smoothstep(.72,.98,c.y)*exp(-5.*dt);
    }
    duration=0.;
@@ -198,8 +265,13 @@ void main(){
  float width=(.58+1.49*sq(c.x))*size*2.17/center.w;
  if(localJet){
    width=max(compact?1.04:.87,(.55+1.18*sq(c.x))*size*2.51/center.w);
-   axis*=.63;
-   span*=.63;
+   float shutter=blowing?.86:.6;
+   axis*=shutter;
+   span*=shutter;
+   if(blowing){
+     width=max(compact?1.21:.99,(.73+1.56*sq(c.x))*size*2.67/center.w);
+     force*=smoothstep(.28,.91,center.w);
+   }
  }
  float diameter=clamp(span+2.3*width,1.8,maxDiameter);
  float spin=t*(5.+c.z*8.)+b.y*24.;
@@ -208,7 +280,8 @@ void main(){
  float shade=mix(.046,light,smoothstep(.48,.63,b.x));
  glow=vec3(.94,.89,.81)*shade+vec3(1.59,.46,.055)*heat;
  if(localJet){
-   glow=vec3(1.,.91,.79)*mix(.029,.38+.71*light,smoothstep(.34,.51,b.x))
+   float shadeKey=blowing?b.z:b.x;
+   glow=vec3(1.,.91,.79)*mix(.053,.35+.67*light,smoothstep(.34,.51,shadeKey))
       +vec3(1.15,.31,.042)*heat;
  }
  if(pass==2)glow*=1.27;

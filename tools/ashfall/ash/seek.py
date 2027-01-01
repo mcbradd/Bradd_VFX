@@ -82,7 +82,24 @@ def page_for(browser, site, errors, control=None, *, hatch_control=None, fitting
         page.route("**/ashfall/hatch.js*", hatch_control)
     if fittings_control:
         page.route("**/ashfall/fittings.js*", fittings_control)
-    if control == "no_breakers":
+    if control in ("still", "bare"):
+        # Preserve the two broad fronts, the impact, and all three close
+        # gusts in both controls. A burst alone must not pass this check.
+        def omit(pattern, target, replacement):
+            def patch(route):
+                response = route.fetch()
+                source = response.text()
+                assert source.count(target) == 1, f"Check the ash control for {pattern}"
+                route.fulfill(response=response, body=source.replace(target, replacement))
+            page.route("**/ashfall/" + pattern + ".js*", patch)
+
+        if control == "still":
+            omit("front", "+windDust;", ";")
+            omit("cinders", "if(blowing&&a.x<.183){", "if(blowing)return; if(blowing&&a.x<.183){")
+        else:
+            omit("ground", "if(distance<7.&&embers<.22", "if(false")
+            omit("hatch", "gl.drawArrays(gl.TRIANGLES,0,points.length/4)", "")
+    elif control == "no_breakers":
         def quiet(route):
             response = route.fetch()
             source = response.text()
@@ -223,6 +240,29 @@ def run(browser, site, folder, touch=False):
         print(f"Close ash at {f}: {coverage:.2%} of crop changed by >8/255")
         if (f == 181 and coverage) or (f != 181 and coverage < .05):
             errors.append(f"Unexpected close ash at {f}")
+    quiet.close()
+    atmosphere.close()
+    control.close()
+    # Sample the opening, the long gap between gusts and the closing
+    # hold. The dry control leaves the rock and its collision mesh intact.
+    for key, frames in (("still", (8, 44, 126, 151, 171, 213, 352)),
+                        ("bare", (44, 126, 213, 266, 352))):
+        probe, other = page_for(browser, site, errors, control=key, touch=touch)
+        if renderer != other:
+            errors.append(f"{key} control uses another WebGL renderer")
+        report[key] = {}
+        for f in frames:
+            baseline = capture(probe, folder / f"{key}-{f:03d}.png", f)
+            delta = compare(forward[f], baseline)[1]
+            if key == "bare":
+                # At the latch the lower glazing rail fills this region.
+                delta = delta[506:678, 367:657] if f == 44 else delta[484:]
+            fraction = float((delta.max(axis=2) > 8).mean())
+            report[key][f] = fraction
+            print(f"{key} control at {f}: {fraction:.2%} changed by >8/255")
+            if fraction < (.012 if key == "still" else .003):
+                errors.append(f"Missing wind or deposit against {key} control at {f}")
+        probe.close()
     return report
 
 

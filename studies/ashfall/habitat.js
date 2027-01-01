@@ -45,7 +45,7 @@ float drift(vec3 p,float shelter,float footprint,float gust){
  float ripple=grain(p*vec3(74.,103.,91.));
  float fleck=hash(floor(p*430.));
  float fine=1.-smoothstep(.001,.006,footprint);
- float bed=shelter+.42*(swell-.5)+.22*(ripple-.5)+.18*fine*(fleck-.5);
+ float bed=1.19*shelter+.38*(swell-.5)+.22*(ripple-.5)+.18*fine*(fleck-.5);
  bed+=.09*smoothstep(45.,320.,frame);
  float scour=grain(p*vec3(9.,17.,9.)+vec3(.036*frame,0.,.017*frame));
  bed-=gust*(.08*wind+.12*scour+.27*exp(-.15*abs(frame-181.)));
@@ -214,9 +214,11 @@ void main(){
    float lee=clamp(.5-.45*n.x-.21*n.z,0.,1.);
    float top=smoothstep(.22,.85,-n.y);
    float pocket=1.-smoothstep(.1,.68,point.z+.14);
-   float wake=top*(.31+.24*lee+.19*pocket+.07*ledge);
+   float base=1.-smoothstep(.018,.21,point.y+.085*(weather-.5));
+   float wake=top*(.46+.27*lee+.23*pocket+.09*ledge)+base*.62;
+   wake+=.16*ledge*max(0.,-n.y);
    float load=drift(point,wake,footprint,1.-.63*pocket);
-   vec3 powderColor=vec3(.54,.51,.49)*(.37+.53*sky+.43*sun);
+   vec3 powderColor=vec3(.56,.56,.568)*(.39+.43*sky+.34*sun);
    powderColor+=vec3(.16,.095,.049)*sun;
    c=mix(c,powderColor*(.78+.37*weather+.22*grit),load*.95);
  }

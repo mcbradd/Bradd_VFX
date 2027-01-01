@@ -2024,7 +2024,7 @@ export const notes = {
    [
     "I trace from the camera toward the first solid surface. Ash scatters light toward you, but it also blocks some of the light coming from farther back. At each step I add the glow that gets through the ash in front of it.",
     "I use up to 58 steps on desktop and 32 on touch devices. Neighboring rays sample different depths within each step to soften the bands that form when a thin cloud crosses several rays at once. I keep them close together near the suit to catch narrow curls and spread them out across the distant valley. I calculate the glow from compact sources separately because a bright spot could slip between steps and flicker.",
-    "I steer the powder and the larger grains around the moving chest. At the window frame I turn the flow up and down the metal and let the heavier fragments bounce away. Here you see just the light scattered by the powder.",
+    "I lift narrow sheets from the ash bed throughout the shot. The same moving ridges guide the finer dust and the larger grains. I steer the flow around the moving chest. At the window frame I turn the flow up and down the metal and let the heavier fragments bounce away. Here you see just the light scattered by the powder.",
     "I store light loss, warm scatter, depth and cool scatter in a smaller image. When I enlarge it, I favor nearby samples at similar depths so bright sky haze stays out of the helmet silhouette."
    ],
    "ashfall/air.js"
@@ -2034,7 +2034,7 @@ export const notes = {
    "Fine airborne dust",
    "I brightened the finest dust so you can follow the air around the suit.",
    [
-    "I seed 210,000 grains across the valley to keep a broad stream moving past the set. I add 87,000 tracers near the suit and hatch to show where the wind turns. On touch devices I reduce those counts to 24,900 and 14,800 to limit the work per frame. I keep a larger share of tracers because tight curls need more coverage.",
+    "I seed 202,000 grains across the valley to keep a broad stream moving past the set. I add 87,000 tracers near the suit and hatch to show where the wind turns. On touch devices I reduce those counts to 22,400 and 14,800 to limit the work per frame. I keep a larger share of tracers because tight curls need more coverage.",
     "I store screen motion in two channels and brightness and coverage in the other two. I soften the motion field so neighboring grains share a streak direction.",
     "I project half a frame of travel and encode it on a 48-pixel scale. A 25-pixel multiplier gives me about half that motion back, so the blur covers roughly a quarter frame. I average nine samples, one at the center and four on either side, so the streak stays centered as the wind reverses."
    ],
@@ -2046,7 +2046,7 @@ export const notes = {
    "I lifted the sharper flecks out of the haze so you can see little groups pull apart.",
    [
     "On desktop I scatter 52,000 individual flakes for a loose background and add 13,500 in groups of 36. That gives me 375 separate strands with enough neighbors in each to follow a turn across several wind cells. I vary drag and settling speed within each group. The lightest grains follow a turn more quickly while heavier ones carry on and sink faster.",
-    "I keep these grains on a sharper layer to preserve their outlines against the blurred dust. I cap their diameter at 18 pixels on desktop so a close flake can show its shape without covering too much of the frame. On touch devices I use a five-pixel cap to limit how much of the image each grain has to fill."
+    "I keep the individual flakes on a sharper layer. I cap their diameter at 18 pixels on desktop and five on touch devices. The longer marks come from loose grit skimming off the ground. I follow each grain along a short stretch of its path to show its speed and direction."
    ],
    "ashfall/air.js"
   ],
@@ -2055,7 +2055,7 @@ export const notes = {
    "Glowing cinders",
    "I isolated the cinders so you can see the spray open up around the pane.",
    [
-    "I reserve about 26.5% of the cinders for the impact. That leaves just over a third of the total for each of two windblown waves. I start at frame 181 when the rock hits and stagger releases over 0.183 seconds, just over four frames, to break up the leading edge.",
+    "I hid the steady windblown grit here. Of the grains assigned to the broad waves and the impact, I reserve about 26.5% for the impact. That leaves just over a third of the total for each of two windblown waves. I start at frame 181 when the rock hits and stagger releases over 0.183 seconds, just over four frames, to break up the leading edge.",
     "I turn inward launches back out of the pane. With speeds from 1.28 to 4.48 m/s, the fastest grains start out three and a half times as fast as the slowest. That opens up the spray while some grit lingers near the hole.",
     "I hold off on fading each grain for 0.44 seconds, then ease it out by 1.33 seconds. Just under half start hot. I let their glow fall exponentially at 1.74 per second so it halves in about 0.4 seconds. You can still follow the dark grit after the orange fades."
    ],
@@ -2066,8 +2066,9 @@ export const notes = {
    "Ash settling",
    "I darkened the rock and brightened the powder so you can see where the wind leaves it.",
    [
-    "I move two fronts with the wind at a base speed of 2.04 m/s. That carries the streaks across a meter of ground in about half a second. I space the fronts 9.84 seconds apart to match the two waves of airborne grit. Here you’re seeing the second pass over the first deposit. I bend its path with the terrain flow map so the streaks curve around obstacles.",
-    "Wind can lift loose grains on an exposed slope and leave them in its shelter. I add up to 0.42 to the collection pattern downwind and subtract up to 0.11 upwind. That gives the sheltered side nearly four times the influence and still lets some powder stick on the exposed face. I thin the deposit on steep faces and hot patches so rock and embers show through."
+    "Watch the ground between the black rocks. I build shallow drifts into the terrain and bank extra powder against the foundation. I leave the hot channels and the ground directly under each boot clear. I use that same surface for the grains that skip along it.",
+    "I hold the deep bed in place as the wind changes. The lee of a ridge catches more powder, and a windward face sheds it. I measure the slope over nine centimeters so a soft layer can round off small facets in the rock.",
+    "At the default wind speed I move loose powder at 1.72 meters per second. A faster current strips it off the crest at 2.35 meters per second. I use both speeds in the airborne ash so you can follow a gust from the ground up. I kept the boots in view and dimmed the suit to help you see where the powder stops."
    ],
    "ashfall/ground.js"
   ],

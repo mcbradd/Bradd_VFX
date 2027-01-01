@@ -1,6 +1,6 @@
 import {loadFittings,seating} from './fittings.js?v=27010161'
 import {flightPoint,radius as clastRadius} from './flight-world.js?v=64508'
-import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=64514'
+import {createHabitat,habitatSpace,weathering,powder} from './habitat.js?v=2701011417'
 
 // The casing, glazing and every shard share one rigid laboratory mount.
 // The stored cross sections use sixteenths of a drafting unit in X/Y
@@ -34,6 +34,27 @@ void main(){
  if(part==14&&abs(uv.x-118.)<.01&&recess==16.)profile.x-=.65;
  if(part==14&&abs(uv.x-127.)<.01&&recess==17.)profile.x+=.65;
  world=surface(profile,point.z*.001);
+ if(part==18||part==19){
+   // Cross sections pressed against the glazing and the exposed
+   // upper flashing. The back and toe terminate inside solid metal.
+   float u=point.x,v=point.y;
+   bool sill=part==18;
+   float x=sill?mix(133.,233.,u):mix(106.,289.,u);
+   float edge=smoothstep(.0,.044,u)*(1.-smoothstep(.947,1.,u));
+   float lee=.88*exp(-5.9*u)+.28*exp(-8.4*(1.-u));
+   float scallop=.46+.11*sin(23.*u+.72*sin(19.*u))+.07*sin(67.*u-4.*v)
+                    +.039*cos(121.*u+3.*v)+.028*sin(179.*u-7.*v);
+   float bevel=sill?1.-smoothstep(.11,1.,v):sin(3.14159*v);
+   float strip=1.-.21*smoothstep(61.,87.,frame);
+   strip-=smoothstep(.0,6.,since)*(sill?.48:.29);
+   strip+=.235*smoothstep(33.,142.,since);
+   float crest=edge*bevel*strip*(scallop+lee);
+   float y=sill?620.-.16*(x-133.):74.+.794*(x-119.);
+   float depth=sill?mix(.039,.021,v):mix(.041,.001,v);
+   uv=vec2(x,y+(sill?3.6:5.8)-(sill?16.:17.)*crest);
+   world=surface(uv,depth);
+   recess=0.;
+ }
 
  if(part==2||part==5){
    // Keep the pane seated at the gasket and narrow only the torn lip.
@@ -92,7 +113,7 @@ void main(){
  }
  // Move all three lights, their edge faces and the inner retaining
  // ring together. The shallower metal faces belong to the fixed jamb.
- bool moving=(part>=1&&part<=2)||part==5||part==6||part==15||
+ bool moving=part==18||(part>=1&&part<=2)||part==5||part==6||part==15||
              (part==16&&recess>=32.)||(part==14&&recess>=47.);
  if(moving){
    vec3 d=world-anchor-vec3(-1.28,0.,-.94);
@@ -341,6 +362,13 @@ void main(){
  float stain=grain(p*vec3(.13,.017,.05));
  float pits=grain(p*.57);
  float grit=(hash(floor(p*2.7))-.5)*(1.-smoothstep(.14,1.3,footprint));
+ if(part==18||part==19){
+   float edgeLight=.34+.28*sun+.33*sky+.061*grazing;
+   vec3 powder=vec3(.54,.54,.555)*edgeLight*(.78+.41*pits+.52*grit);
+   powder+=vec3(.24,.114,.044)*sun*(.39+.74*stain);
+   pixel=vec4(powder*(mode==2?.055:1.),1.);
+   return;
+ }
  vec3 rgb;
  float fracture=0.;
  if(part==1||part==2){
@@ -1015,7 +1043,13 @@ void main(){
    float trapped=exp(-max(0.,sill)*(.109-.05*lee)/(.55+.79*crest));
    float pocket=exp(-abs(uv.x-135.)*.15);
    float bottom=smoothstep(507.,592.,uv.y);
-   float lip=bottom*trapped*(.64+.38*lee);
+   float bank=1.-smoothstep(.0,1.,(sill-4.)/(10.+20.*lee+18.*crest));
+   float lip=bottom*max(trapped,bank)*(.79+.39*lee);
+   // Loose powder driven into the gasket leaves a scalloped margin.
+   float rim=abs(uv.x-135.);
+   float upper=uv.y-202.-.635*(uv.x-136.);
+   float edgeDust=.64*exp(-rim/(3.+5.*crest))*(.68+.52*stain);
+   edgeDust+=.56*exp(-abs(upper)/(3.+7.*stain));
    float shelter=.12*pocket+.29*pocket*bottom;
    float wedge=1.-smoothstep(0.,8.,uv.x-133.);
    shelter+=.24*wedge*bottom;
@@ -1023,14 +1057,17 @@ void main(){
    float load=0.;
    if(part==1||part==2){
      float seat=1.-smoothstep(39.,46.,recess);
-     load=seat*max(lip,shelter);
+     load=seat*max(lip,max(shelter,edgeDust));
      // Impact clears the exposed sheet. A thin toe survives behind
      // the bead where the pressure wave cannot reach it.
      load*=1.-smoothstep(0.,9.,since)*(.94-.53*trapped);
    }else{
      float seam=exp(-abs(sill+6.)*.24)*smoothstep(112.,136.,uv.x)
                 *(1.-smoothstep(232.,250.,uv.x));
-     load=max(ledge*(.51+.18*lee),.67*seam);
+     load=max(ledge*(.82+.20*lee),.73*seam);
+     load+=.66*exp(-abs(uv.y-636.+.178*(uv.x-136.))/(3.+6.*crest))
+           *smoothstep(101.,132.,uv.x)*(1.-smoothstep(236.,258.,uv.x));
+     load+=.35*edgeDust;
      load+=.17*pocket*bottom;
      // Small crescents form behind the pressure screws on the
      // near rail. Their centres are spaced 119 drafting units apart.
@@ -1046,7 +1083,7 @@ void main(){
    float low=1.-smoothstep(0.,8.,abs(sill));
    float shade=1.-.23*low;
    float ridge=exp(-abs(load-.5)*3.);
-   vec3 dust=vec3(.53,.515,.48)*(.41+.54*sky+.35*sun);
+   vec3 dust=vec3(.565,.565,.578)*(.48+.39*sky+.28*sun);
    dust+=vec3(.12,.068,.032)*sun;
    dust*=shade+.25*ridge;
    rgb=mix(rgb,dust*(.78+.36*stain+.22*grit),deposit*.91);
@@ -1312,6 +1349,16 @@ export async function createHatch(api,meshes){
  const drawMesh=meshes.upload(geometry.mesh,()=>geometry.buffer,2)
  gl.enableVertexAttribArray(0)
  gl.vertexAttribPointer(0,4,gl.SHORT,false,0,0)
+ // A pair of narrow grids casts a real silhouette over the metal.
+ const drifts=gl.createVertexArray(),points=[]
+ for(const id of [18,19])for(let i=0;i<94;i++)for(let j=0;j<7;j++){
+   for(const k of [0,1,2,2,1,3])points.push((i+(k&1))/94,(j+(k>>1))/7,0,id)
+ }
+ gl.bindVertexArray(drifts)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW)
+ gl.enableVertexAttribArray(0)
+ gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0)
  gl.bindVertexArray(array)
  gl.bindBuffer(gl.ARRAY_BUFFER,previous)
  api.firstUse(casing,vao)
@@ -1347,6 +1394,8 @@ export async function createHatch(api,meshes){
    gl.bindTexture(gl.TEXTURE_2D,fractureMap)
    gl.bindVertexArray(vao)
    drawMesh()
+   gl.bindVertexArray(drifts)
+   gl.drawArrays(gl.TRIANGLES,0,points.length/4)
    gl.bindTexture(gl.TEXTURE_2D,previousMap)
    gl.bindVertexArray(oldVAO)
    gl.useProgram(old)

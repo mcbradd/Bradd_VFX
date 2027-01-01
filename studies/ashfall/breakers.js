@@ -18,7 +18,7 @@ Jet breaker(float strike){
  j.time=(frame-strike)/24.;
  j.speed=first?2.24:scout?2.67:3.08;
  j.lift=first?.31:scout?.19:.42;
- j.strength=first?1.08:scout?1.09:1.28;
+ j.strength=first?.67:scout?.59:.63;
  j.axis=normalize(mix(vec2(1.,.39),normalWind(),.42));
  j.hit=pane;
  j.hit.xz+=.142*face+(first?.36:scout?.38:.32)*rail;
@@ -68,11 +68,11 @@ vec2 breakerMass(Jet j,vec3 p){
      float grain=cells(uvw.yzx*vec3(.81,1.5,.82)+wisp*.23);
      r.y+=.22*(wisp-.47)+.14*(grain-.47);
      float density=smoothstep(.26,.72,.62*wisp+.38*grain);
-     float width=.062+.097*density+.051*abs(clock);
+     float width=.084+.135*density+.074*abs(clock);
      float core=exp(-sq(r.x/.18)-sq(r.y/width));
      float dust=cells(uvw.zyx*vec3(3.2,2.1,1.05)+grain*.29);
      core*=.16+1.8*smoothstep(.29,.71,dust+.26*(grain-.5));
-     float head=exp(-sq(clock/.29))+.44*exp(-sq((clock-.34)/.16));
+     float head=exp(-sq(clock/.417))+.44*exp(-sq((clock-.34)/.16));
      stream+=core*head*(.58+2.4*density)*smoothstep(-.16,.13,u)*(i==0?1.12:.83);
    }
  }
@@ -99,12 +99,12 @@ vec2 breakerMass(Jet j,vec3 p){
      vec3 r=vec3(x,d.y,z)-q;
      r.xy+=curl*vec2(.87,up);
      float start=j.time-a;
-     float head=exp(-sq(start/.195))+.32*exp(-sq((start-.32)/.123));
+     float head=exp(-sq(start/.275))+.32*exp(-sq((start-.32)/.123));
      float radial=dot(r.xy,r.xy)/sq(thick)+sq(r.z/(.212+.16*a));
      spray+=head*exp(-radial)*(1.-smoothstep(.43,1.,a));
    }
    spray*=smoothstep(-.35,-.05,j.time)*(.43+1.72*clump)*(up>0.?1.:.61);
  }
- return (smoothstep(-1.42,-1.17,j.time)*(1.-smoothstep(1.05,1.53,j.time)))*j.strength*vec2(2.33*stream,2.62*spray);
+ return (smoothstep(-1.42,-1.17,j.time)*(1.-smoothstep(1.05,1.53,j.time)))*j.strength*vec2(1.71*stream,1.72*spray);
 }
 `

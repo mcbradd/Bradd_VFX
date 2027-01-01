@@ -175,7 +175,7 @@ void main(){
    float lee=clamp(.5-.45*n.x-.21*n.z,0.,1.);
    float up=smoothstep(.17,.87,-n.y);
    float groove=1.-smoothstep(.37,.91,ao);
-   float depth=.38*up+.31*groove+.26*lee+.11*textile;
+   float depth=.48*up+.36*groove+.26*lee+.11*textile;
    // The plate rim and the seat of the piping trap a narrow line
    // of powder as the suit turns through the wind.
    float seam=smoothstep(.20,.55,ao)*(1.-smoothstep(.64,.88,ao));
@@ -193,7 +193,7 @@ void main(){
    coat=smoothstep(.48,.71,depth)*(1.-visor)*max(up,max(.55*groove,.52*lee));
    rough=mix(rough,.87,coat);
    metal*=1.-coat;
-   color=mix(color,vec3(.49,.444,.402)*(.74+.47*wear.r),coat);
+   color=mix(color,vec3(.588,.566,.54)*(.69+.53*wear.r),coat);
  }
  delta.xy*=mix(.72,.016,visor);
  delta.xy+=(wear.rb-.5)*(.024+.067*textile)*(1.-visor);

@@ -13,6 +13,34 @@ uniform highp sampler2D sources;
 uniform sampler3D erosion;
 uniform vec3 pane;
 float cells(vec3 p){return textureLod(erosion,p,0.).r;}
+// Wind over the apron never switches off. A low train of ripples
+// transports loose grains faster than the rolling air above it.
+// x is distance upwind in the moving current, y is across it.
+vec3 sweep(vec2 p,vec2 n,float t){
+ float a=dot(p,n),b=dot(p,across(n));
+ float u=a+(1.72+.53*(wind-.5))*t;
+ float bend=.24*sin(1.52*u+1.66*b-.64*t)+.13*sin(3.1*b+.88*u+.45*t);
+ float drift=cells(vec3(.098*u,.225*(b+bend),.049*t));
+ float peel=cells(vec3(.205*u+.058*drift,.362*b+.12*bend,.065*t+.37));
+ float load=smoothstep(.273,.748,.58*drift+.42*peel);
+ // Lift comes in uneven rolls, each with a shallow, dense foot.
+ return vec3(u,b+bend,.085+.74*load*load+.22*peel);
+}
+// Faster shear strips a thin layer off the moving bank. Follow the
+// same lifting sheet for its suspended powder and coarser grit.
+vec2 shearWind(vec2 n){return normalize(n+vec2(.39,-.24));}
+vec3 skim(vec2 p,vec2 n,float t){
+ vec2 d=shearWind(n);
+ float u=dot(p,d),b=dot(p,across(d));
+ float x=u+t*(2.35+.6*(wind-.5));
+ float curl=cells(vec3(x*.119,b*.139,t*.047));
+ float tumbling=cells(vec3(.16*x+.26*curl,.31*b,.13*t));
+ float loft=.82*curl+.55*tumbling+.13*sin(2.3*b+1.9*x-.7*t);
+ float release=smoothstep(.35,1.2,loft);
+ // Dense material hugs the crest before rolling up in its lee.
+ float height=.055+release*(.51+.98*(1.-smoothstep(-.21,1.94,u)));
+ return vec3(x,b,height);
+}
 float timeStation(vec2 p,vec2 n,float t){
  float a=dot(p,n);
  float along=dot(p,across(n));
@@ -239,12 +267,53 @@ export const march=`
    vec3 upperCoord=(p+vec3(n.x*t*.57,-.074*t,n.y*t*.57))*vec3(.045,.07,.051);
    float high=cells(upperCoord+vec3(.13,.35,.12));
    float deck=smoothstep(.31,.84,high+.073*(grit-.5));
-   // Low curtains of resuspended ash between the two surges.
-   float apron=smoothstep(.65,2.3,length(p.xz))*(1.-smoothstep(4.1,9.,length(p.xz)));
-   float shroud=1.-smoothstep(.15,1.47,y+.35-.94*curl);
-   mass+=apron*shroud*smoothstep(.37,.73,dirt)*(.25+.49*high);
-   float dusty=.019+.128*foot+basin*(.039+.28*deck+.18*foot);
+   // A continual supply from the loose bed. Stretch the first few
+   // centimetres along the ground, then lean and shred the rising edge.
+   // Evaluate the lifted material in world space above the rough ground.
+   float apron=1.-smoothstep(3.55,6.8,length(p.xz));
+   float windDust=0.,shear=0.,shine=0.;
+   if(apron>0.&&y<3.7){
+     vec3 w=sweep(q.xz,n,t);
+     float gather=w.z+.46*h.lift;
+     float base=exp(-floorLayer/(.06+gather*.31));
+     float lean=w.x+.31*y+.075*sin(4.7*y-.9*t);
+     float drag=cells(vec3(.105*lean,.34*w.y,.35*y+.034*t));
+     float rake=cells(vec3(lean*.25,w.y*.63+.18*drag,.89*y+.11*drag+.048*t));
+     float knot=.6*drag+.4*rake;
+     float liftY=y-.56*h.lift+.36*(drag-.5);
+     float root=1.-smoothstep(.14,.98,liftY-.96*gather);
+     float curl=exp(-sq((liftY-.89*gather)/(.12+.22*gather)));
+     shear=smoothstep(.354,.714,knot);
+     float wisps=smoothstep(.297,.782,knot+.22*gather);
+     float scud=(1.-smoothstep(.12,1.03,abs(liftY-1.45-.72*(gather-.42))))*shear;
+     // Loose fines climbing the windward metal overlap the returning
+     // crest. Small eddies separate again on the far side of the suit.
+     float climb=clamp(h.bank,.0,1.32)*smoothstep(.07,.43,y)*(1.-smoothstep(.85,2.78,y));
+     windDust=base*(.18+1.19*wisps)+root*wisps*(.035+.296*gather)
+              +curl*(.046+.29*shear)*gather+scud*.095+climb*(.033+.26*shear);
+     windDust+=.038*shear*(1.-smoothstep(1.87,3.7,y));
+     vec3 strip=skim(q.xz,n,t);
+     float flank=strip.y+.09*sin(2.7*strip.x+.91*t);
+     float tuft=cells(vec3(strip.x*.154,flank*.45,strip.z*.27+.059*t));
+     float height=strip.z+.34*h.lift+.145*(tuft-.5);
+     float gap=y-height;
+     float cut=cells(vec3(strip.x*.18+.26*gap,flank*.57,.95*gap+t*.087));
+     float rip=cells(vec3(strip.x*.43+.15*cut,flank*1.25,1.65*gap+.23*tuft));
+     float shreds=smoothstep(.27,.742,.41*cut+.36*tuft+.23*rip);
+     float blade=exp(-sq((gap+.075*(rip-.45))/(.068+.195*shreds+.047*height)));
+     float spindrift=blade*shreds*(.21+1.68*shreds);
+     spindrift+=.41*shreds*exp(-sq((gap+.39*height)/(.08+.36*height)));
+     windDust+=spindrift*.67;
+     windDust*=1.-.37*second*smoothstep(1.8,3.2,-dot(p.xz,n));
+     windDust*=apron*(1.-.94*sheltered)*smoothstep(.22,.79,path);
+     shine=.33+.46*shear+.24*rake+.16*min(1.,climb);
+     float grazing=.28+.74*smoothstep(-.27,.21,gap)+.61*cut+.39*rip;
+     shine=mix(shine,grazing,smoothstep(.016,.43,spindrift));
+   }
+   float dusty=.014+.082*foot+basin*(.033+.235*deck+.14*foot);
    mass*=1.-.981*sheltered;
+   // Do not stack two opaque waves on top of the moving dust.
+   mass=mass*(.63+.37*min(1.,shove))+windDust;
    vec2 rush=breakerMass(jet,cloudPoint)+breakerMass(precursor,cloudPoint);
    float powder=(rush.x+rush.y)*(1.-.49*sheltered);
    mass+=powder;
@@ -296,6 +365,9 @@ export const march=`
    silver+=compression*(.075+.264*edgeLight);
    // Oblique skylight across the loose, fast powder. The dense
    // core stays grey, with amber backscatter at the broken edge.
+   float blown=windDust/max(.001,mass+dusty);
+   warm=mix(warm,.142*shine+.041*foot+.019*shear,blown);
+   silver=mix(silver,.392*shine+.072*shear,blown);
    float amount=powder/max(.001,mass+dusty);
    float lit=.22+.48*edgeLight+.24*lid;
    warm=mix(warm,.36*lit+.046*min(2.,rush.y)*(.6+1.9*stamp),amount);

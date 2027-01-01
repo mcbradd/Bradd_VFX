@@ -2,7 +2,7 @@
 
 [Interactive shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) · [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) · [Shot measurements](ashfall-tripo.md#comparison) · [Renderer](../studies/ashfall/air.js)
 
-Watch the near shoulder during the step back. The first gust splits around the suit, strikes the frame at 3.38 s and sprays up the metal. The trough between fronts exposes the bomb. Its impact at 7.54 s lifts ash off the sill. At 11.08 s a thinner current passes behind the pack and across the open glove, hitting the jamb at 11.50 s. The heavier surge follows at belt height, rebounds at 13.13 s and settles low enough to reveal the bow.
+Watch the powder on the lower gasket as the astronaut seats the pane. The wind lifts ash off the ground and sweeps it around the suit. The first crest strikes the frame at 3.38 s. Smaller streams keep crossing the apron during the rock’s flight. At 7.54 s the strike strips loose ash off the sill. Follow the wind across the glove at 11.08 s and along the hatch at 11.50 s. A heavier pulse rebounds at 13.13 s, then thins as the astronaut bows.
 
 [Light through ash](../studies/breakdown/media/ashfall-haze.mp4) isolates the scattered light at double gain. It stretches frames 242–295 over four seconds. The [full composite](../studies/ashfall/ashfall.mp4) plays at 24 fps.
 
@@ -12,9 +12,15 @@ In the live Final or Effects view, tap a bank to part it. Pause first to let the
 
 The [shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) starts loading the WebGL stage on entry. A silent 720 × 396 loading preview covers compilation on handhelds. The same scene clock, audio and controls continue through the switch. The first WebGL frame removes the video element and releases its source. Reduced motion opens on a paused 3D frame without the preview. Replay, Final, orbit and every comparison pass stay in WebGL.
 
-The directed view uses a stable 640 by 352 drawing buffer on phones and 820 by 451 on larger touch screens. CSS fits it to the available space when the screen rotates. The same two density fronts and wind fields run on both paths. The phone profile submits 50,345 ash points in a quiet exposure and 53,857 during a close gust at the default intensity and uses a smaller ray integration grid. Changing the intensity changes both the air density and spray population.
+The directed view uses a stable 640 by 352 drawing buffer on phones and 820 by 451 on larger touch screens. CSS fits it to the available space when the screen rotates. The same two density fronts and wind fields run on both paths. The phone profile submits 53,796 ash points per frame at the default intensity and uses a smaller ray integration grid. Changing the intensity changes both the air density and spray population.
 
 Run `python tools/ashfall/mobile.py $privateOutput --site $site` to check automatic handoff, live draws, early scrubbing, reduced motion and a failed preview. The phone and tablet profiles of player.py and cadence.py exercise WebGL in desktop Chrome touch emulation. They cannot measure an iPhone GPU.
+
+## Settled ash and wind
+
+In [Ash settling](../studies/breakdown/media/ashfall-deposit.mp4), the dark patches between the drifts are exposed rock. The [terrain](../studies/ashfall/ground.js) builds the same shallow banks for the camera and the collision survey. The wind can turn without rotating old deposits. Powder collects against the foundation, thins on steep or hot surfaces and clears the boot contacts. The moving toe and the upper flashing use two small grids in the [hatch](../studies/ashfall/hatch.js). The lower bank rides with the pane and loses height during the strike.
+
+At the default setting, the low current travels at 1.72 m/s. A faster oblique current lifts thin sheets at 2.35 m/s. Both run throughout the take. The optical and grit passes share their moving height fields. Individual grain paths vary in height and deflect at the suit and wall. These are procedural paths that can be sampled at any frame. The bed and airborne material are visually coupled, with no calculation of conserved mass.
 
 ## The breaking front
 
@@ -26,7 +32,9 @@ March from the camera to the nearest solid surface. Use at most 58 strata on des
 
 The [close gusts](../studies/ashfall/breakers.js) use the current chest transform and the fixed glazing plane. Two paths bend around the chest at different heights. The volume samples their moving cross sections, and the [grit pass](../studies/ashfall/cinders.js) projects a short shutter along the same curves. The denser powder rolls up and down the wall. The coarse fraction breaks free in a faster fan with drag and gravity. These paths are art-directed and reversible. They supplement the broad simulated wind and leave the fracture, actor and camera tracks alone.
 
-The [seek test](../tools/ashfall/ash/seek.py) repeats the shot with only the close gust clocks disabled. At frame 266 the gust changed 76.10% of the glove crop by more than eight color levels on desktop and 74.73% with the touch shaders. At frame 276 the jamb crop changed by 86.96% and 86.55%. At 181 the isolated gusts had no effect. The check measures contribution to these regions. Inspect the direction of motion in adjacent frames and in orbit.
+The [seek test](../tools/ashfall/ash/seek.py) compares the full shot with three controls. One removes the close gusts, one removes the continuous sheets and their grit, and one hides the terrain’s powder finish and the two raised banks. The latter leaves the terrain shape intact. These comparisons measure visible contribution, not the direction or quality of motion.
+
+At frame 126, during the rock’s flight, removing the continuous streams changed 46.74% of the desktop frame and 46.42% with touch shaders by more than eight color levels. Hiding the surface finish and banks changed 35.56% and 36.24% of the lower crop. At frame 266 the close gust changed 61.21% and 60.56% of the glove crop. At 276 the jamb crop changed by 54.27% and 53.14%. At 181 the isolated close gusts had no effect.
 
 ## Touching the ash
 
@@ -36,17 +44,17 @@ The local gesture lasts 1.5 seconds. A paused shot draws the disturbance at 24 H
 
 ## Particles and timing
 
-[Fine grains](../studies/ashfall/drift.js) and irregular chips sample the baked wind. The continuous population includes 210,000 valley seeds and 87,000 near-field seeds on desktop, 24,900 and 14,800 on touch. The shader stores projected displacement over a 1/48-second shutter in the fine layer. [Cinders](../studies/ashfall/cinders.js) use their own projected velocities for short streaks at the crests and window strike. Ash on the wall and the moving limbs shares the set's depth buffer. The two particle targets share a separate depth attachment.
+[Fine grains](../studies/ashfall/drift.js) and irregular chips sample the baked wind. The continuous population includes 202,000 valley seeds and 87,000 near-field seeds on desktop, 22,400 and 14,800 on touch. The shader stores projected displacement over a 1/48-second shutter in the fine layer. [Cinders](../studies/ashfall/cinders.js) use their own projected velocities for short streaks at the crests and window strike. Ash on the wall and the moving limbs shares the set's depth buffer. The two particle targets share a separate depth attachment.
 
 The [optical probe](../tools/ashfall/ash/visibility.py) samples 14 directed exposures at 1280 × 704. It includes fine-grain coverage and the correction for foreground gas, before the independent chips and highlight response. Median extinction depends on which surfaces occupy each depth band.
 
 | Camera depth | Desktop | Touch profile |
 |---|---:|---:|
-| 0–4 m | 9.41% | 9.41% |
-| 4–8 m | 61.96% | 61.57% |
-| 8–12 m | 71.37% | 70.98% |
-| 12–18 m | 85.88% | 85.49% |
-| Beyond 18 m | 85.88% | 85.49% |
+| 0–4 m | 20.00% | 20.00% |
+| 4–8 m | 86.27% | 85.88% |
+| 8–12 m | 89.02% | 88.63% |
+| 12–18 m | 88.63% | 88.63% |
+| Beyond 18 m | 84.31% | 83.92% |
 
 ## Why bake the wind
 
