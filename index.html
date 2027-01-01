@@ -5,8 +5,8 @@
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=22" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=6428129235376364560">
-<link rel="modulepreload" href="studies/stage.js?v=828129235376364570">
+<link rel="modulepreload" href="home.js?v=4391753383564291">
+<link rel="modulepreload" href="studies/stage.js?v=4391753383564291">
 <link rel="modulepreload" href="studies/redline.js?v=728353952">
 <link rel="stylesheet" href="folio.css?v=49">
 <link rel="stylesheet" href="sound.css">
@@ -208,7 +208,7 @@
 <a href="studies/lab/?study=smoke"><img data-loop="10" loading="lazy" src="studies/lab/smoke.webp?v=pressure10n" alt=""><div>Pressure</div></a>
 <a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=112" alt=""><div>Ashfall</div></a>
 <a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=crane46" alt=""><div>Surveyor</div></a>
-<a href="studies/#undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp?v=24" alt=""><div>Undertow</div></a>
+<a href="studies/?shot=undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp?v=4391753383564291" alt=""><div>Undertow</div></a>
 <a href="studies/#flux"><img data-loop="4" loading="lazy" src="studies/flux-sm.webp?v=24" alt=""><div>Flux</div></a>
 <a href="studies/#monolith"><img data-loop="5" loading="lazy" src="studies/monolith-sm.webp" alt=""><div>Monolith</div></a>
 <a href="studies/#eclipse"><img data-loop="6" loading="lazy" src="studies/eclipse-sm.webp" alt=""><div>Eclipse</div></a>
@@ -276,16 +276,19 @@ const scenes = document.querySelector('#scenes')
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const sheet = document.createElement('video')
 sheet.loop = sheet.muted = sheet.playsInline = true
-// Keep the independently rendered Ashfall take separate so gallery
-// updates never transcode the other seventeen previews.
+// Ashfall and Undertow use their own 24 fps takes. The other tiles share one sheet.
 const ashPreview = document.createElement('video')
 ashPreview.loop = ashPreview.muted = ashPreview.playsInline = true
 const ashCover = scenes.querySelector('img[data-loop="2"]')
+const undertowPreview = document.createElement('video')
+undertowPreview.loop = undertowPreview.muted = undertowPreview.playsInline = true
+const undertowCover = scenes.querySelector('img[data-loop="3"]')
+let undertowFrameId
 const tiles = []
 for(const img of scenes.querySelectorAll('.links img')){
   const tile = document.createElement('canvas')
-  tile.width = 256
-  tile.height = 144
+  tile.width = img === undertowCover ? 512 : 256
+  tile.height = img === undertowCover ? 288 : 144
   tile.setAttribute('aria-hidden','true')
   img.after(tile)
   tiles[img.dataset.loop] = tile.getContext('2d')
@@ -298,8 +301,7 @@ toggleLoops.onclick = () => {
   toggleLoops.setAttribute('aria-label',stopped ? 'Play previews' : 'Pause previews')
   syncScenes()
 }
-// The feature tile has its own 24 fps clock. The other previews share
-// one video with fewer frames per second.
+// A separate callback keeps each take at its original cadence.
 function paintAshfall(){
   ashFrameId = null
   if(ashPreview.paused || !scenes.open || reel.open || motion.matches || document.hidden || stopped) return
@@ -311,9 +313,24 @@ function stopAshfall(){
   ashFrameId = null
   ashPreview.pause()
 }
+function paintUndertow(){
+  undertowFrameId = null
+  if(undertowPreview.paused || !scenes.open || reel.open || motion.matches || document.hidden || stopped) return
+  if(undertowPreview.readyState>=2) tiles[3].drawImage(undertowPreview,0,0,512,288)
+  undertowFrameId=undertowPreview.requestVideoFrameCallback(paintUndertow)
+}
+function stopUndertow(){
+  if(undertowFrameId != null) undertowPreview.cancelVideoFrameCallback(undertowFrameId)
+  undertowFrameId = null
+  undertowPreview.pause()
+}
 function paintScenes(){
   if(sheet.paused || !scenes.open || reel.open || motion.matches || document.hidden) return
   tiles.forEach((ctx,i) => {
+    if(i===3){
+      if((undertowFrameId==null || undertowPreview.readyState<2) && undertowCover.naturalWidth)ctx.drawImage(undertowCover,0,0,512,288)
+      return
+    }
     if(i!==2)ctx.drawImage(sheet,i%6*256,Math.floor(i/6)*144,256,144,0,0,256,144)
     else if((ashFrameId==null || ashPreview.readyState<2) && ashCover.naturalWidth)ctx.drawImage(ashCover,0,0,256,144)
   })
@@ -326,16 +343,21 @@ function syncScenes(){
     if(frameId != null) sheet.cancelVideoFrameCallback(frameId)
     sheet.pause()
     stopAshfall()
+    stopUndertow()
     scenes.classList.remove('animated')
     return
   }
   if(!sheet.src) sheet.src='scene-loops.mp4?v=studio1'
   if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=83'
+  if(!undertowPreview.src)undertowPreview.src='studies/undertow-loop.mp4?v=4391753383564291'
+  undertowPreview.play().catch(stopUndertow)
   ashPreview.play().catch(()=>{})
-  sheet.play().catch(()=>{stopAshfall();scenes.classList.remove('animated')})
+  sheet.play().catch(()=>{stopAshfall();stopUndertow();scenes.classList.remove('animated')})
 }
 ashPreview.onplaying=()=>{ if(ashFrameId==null)paintAshfall() }
 ashPreview.onerror=stopAshfall
+undertowPreview.onplaying=()=>{ if(undertowFrameId==null)paintUndertow() }
+undertowPreview.onerror=stopUndertow
 sheet.onplay=()=>{ if(!sheet.paused) frameId=sheet.requestVideoFrameCallback(paintScenes) }
 sheet.onerror=syncScenes
 motion.addEventListener('change',syncScenes)
@@ -369,4 +391,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=6428129235376364560"></script></body></html>
+<script type="module" src="home.js?v=4391753383564291"></script></body></html>

@@ -1,0 +1,579 @@
+import * as T from '../realtime/vendor/three.module.js'
+import { travel as cameraX, track } from './track.js?v=4391753383564291'
+
+const TAU = Math.PI * 2
+const { sin, cos, pow } = Math
+const clamp = t => Math.max(0, Math.min(1, t))
+const smooth = t => clamp(t) ** 2 * (3 - 2 * clamp(t))
+
+function group(parent, name) {
+  const child = new T.Group()
+  child.name = name
+  parent.add(child)
+  return child
+}
+
+// Closed elliptical strips. Caps share their perimeter vertices, and adjacent
+// surfaces meet at a buried junction. Keep lengthwise UVs through deformation.
+function strips(parent, name, material, count, rows, sides) {
+  const stride = sides + 1
+  const size = count * (rows + 1) * stride
+  const position = new T.BufferAttribute(new Float32Array(size * 3), 3)
+  const uv = new T.BufferAttribute(new Float32Array(size * 2), 2)
+  const index = []
+  for (let k = 0; k < count; k++) {
+    const start = k * (rows + 1) * stride
+    for (let i = 0; i <= rows; i++) {
+      for (let j = 0; j <= sides; j++) {
+        const a = start + i * stride + j
+        uv.setXY(a, i / rows, j / sides)
+        if (i < rows && j < sides) {
+          index.push(a, a + 1, a + stride, a + 1, a + stride + 1, a + stride)
+        }
+      }
+    }
+    const end = start + rows * stride
+    for (let j = 1; j < sides - 1; j++) {
+      index.push(start, start + j + 1, start + j, end, end + j, end + j + 1)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setIndex(index)
+  geometry.setAttribute('position', position)
+  geometry.setAttribute('uv', uv)
+  const mesh = new T.Mesh(geometry, material)
+  mesh.name = name
+  parent.add(mesh)
+  const normal = new T.BufferAttribute(new Float32Array(size * 3), 3)
+  geometry.setAttribute('normal', normal)
+  const triangles = geometry.index.array
+  const points = position.array
+  const normals = normal.array
+  function finish() {
+    position.needsUpdate = true
+    normal.needsUpdate = true
+    normals.fill(0)
+    // Accumulate area normals directly from the shared indexed strips.
+    for (let i=0; i<triangles.length; i+=3) {
+      const a=triangles[i]*3, b=triangles[i+1]*3, c=triangles[i+2]*3
+      const ux=points[b]-points[a], uy=points[b+1]-points[a+1], uz=points[b+2]-points[a+2]
+      const vx=points[c]-points[a], vy=points[c+1]-points[a+1], vz=points[c+2]-points[a+2]
+      const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx
+      normals[a]+=x; normals[a+1]+=y; normals[a+2]+=z
+      normals[b]+=x; normals[b+1]+=y; normals[b+2]+=z
+      normals[c]+=x; normals[c+1]+=y; normals[c+2]+=z
+    }
+    for (let i=0;i<normals.length;i+=3) {
+      const x=normals[i], y=normals[i+1], z=normals[i+2]
+      const inverse=1 / (Math.sqrt(x*x+y*y+z*z) || 1)
+      normals[i]=x*inverse; normals[i+1]=y*inverse; normals[i+2]=z*inverse
+    }
+    for (let i=0;i<size;i+=stride) {
+      const j=i+sides
+      const x=normal.getX(i)+normal.getX(j)
+      const y=normal.getY(i)+normal.getY(j)
+      const z=normal.getZ(i)+normal.getZ(j)
+      const inverse=1 / (Math.sqrt(x*x+y*y+z*z) || 1)
+      normal.setXYZ(i,x*inverse,y*inverse,z*inverse)
+      normal.setXYZ(j,x*inverse,y*inverse,z*inverse)
+    }
+    // The maximum excursion is bounded by the bending and roll envelopes.
+    if (!geometry.boundingSphere) {
+      geometry.computeBoundingSphere()
+      geometry.boundingSphere.radius += .75
+    }
+    if (geometry.boundingBox) geometry.computeBoundingBox()
+  }
+  return { position, finish }
+}
+
+function plant(root, material, name, x, depth, height, seed, full) {
+  const base = group(root, name)
+  base.position.set(x, height, -depth)
+  const reach = full ? .553 : depth < 20 ? .56 : depth < 60 ? .94 : 1.15
+  const length = Math.max(2, height + depth * .32 + 1)
+  const radius = full ? .099 : depth < 20 ? .095 : .18
+  const rows = full ? 76 : 10
+  const sides = full ? 12 : 5
+  const stem = strips(base, 'H1.stipe', material, 1, rows + 3, sides)
+  const leaves = []
+  const close = depth < 20
+  let distance = .055
+  let cluster = 0
+  while (distance < length - .15) {
+    const rootPhase = seed + cluster * 2.36
+    const upper = full && distance < 3.8
+    const count = full ? 5 + (cluster + seed) % 3 : close ? 4 + cluster % 2 : 3
+    for (let j = 0; j < count; j++) {
+      const phase = rootPhase + j * 2.63
+      const age = smooth(distance / (close ? 1.9 : 4.8))
+      const kind = distance < .48 ? 0 : (j + 2 * cluster) % 3
+      const baseAngle = seed + leaves.length * 2.41 + .29 * sin(phase * 3.37)
+      const size = reach * (.48 + .52 * age) * (.81 + .15 * cos(phase * 1.3))
+      leaves.push({distance, baseAngle, size, age, phase, kind, upper})
+      distance += (full ? .032 : close ? .052 : .22) * (1 + .23 * sin(phase))
+    }
+    distance += (full ? .04 : close ? .13 : 1.05) * (1 + .46 * cos(rootPhase * 3))
+    cluster++
+  }
+  const denied = {
+    'H1.A.near': [2,5,8,10,13,16,20,22,28,30,32,36,38,39,41,43,49,50,52,53,55,56,59,65,67,68,70,71,74,76,77,79,83,85,88,91,92,94,95,101,102,104,108,110,111,112,113,119,120,121,128,129,130,131,139,140,142,146,148,149,151,155,157,161,163,164,165,167,175,182,184,185,186,187,193,194,195,200,201,203,210,212],
+    'H1.A.first': [1,8,9,13,16,17,19,25,27,28,29,31,32,34,35,38,41,43,47,48,49,50,52,53,61,64,65,66,67,71,74,75,76,77,83,84,85,86,92,93,95,96,97,103,104,106,107,110,113,119,121,122,124,125,133,136,137,141,143,145,146,147,149,151,155,156,157,161,164,165,166,167,173,174,175,176,178,181,187,190,191,194],
+    'H1.B.17': [2,8,14,22,30,31,37,38,49,50,52,68,75,82,88,99],
+    'H1.B.18': [10,11,22,23,31,38,41,48,55,56,74,77,79,95,102]
+  }
+  for (const i of (denied[name] || []).slice().reverse()) leaves.splice(i,1)
+  const steps = full ? 14 : close ? 10 : 6
+  const ribs = full ? 8 : close ? 8 : 6
+  const blade = strips(base, 'H1.blades', material, leaves.length, steps, ribs)
+  const center = new T.Vector3()
+  const tip = new T.Vector3()
+  const ringC = Float64Array.from({length:ribs+1},(_,i)=>cos(TAU*i/ribs))
+  const ringS = Float64Array.from({length:ribs+1},(_,i)=>sin(TAU*i/ribs))
+  function spine(s, time) {
+    const u = s / length
+    const bend = (1 - u) * (.13 * sin(seed + 5 * u) + .065 * cos(13 * u + seed))
+    const drift = (1 - u) ** 2 * .053 * sin(time * 2 + seed * .33 - u * 1.5)
+    center.set(bend + drift, -s, (1 - u) * .12 * cos(7 * u + seed) + drift * .45)
+    return .009 + radius * pow(smooth(u * 1.2), .45)
+  }
+  for (const leaf of leaves) {
+    const {size,kind,phase}=leaf
+    const lift = kind === 0 ? 1.26 : kind === 1 ? 1.09 : 1.06
+    const curl = kind === 0 ? .18 : kind === 1 ? .86 : 1.81
+    const extent = kind === 0 ? .51 : kind === 1 ? .96 : .97
+    const twist = (kind === 0 ? .71 : 1.55) * sin(phase) * (close ? .85 : .25)
+    leaf.rows = []
+    for(let i=0;i<=steps;i++) {
+      const u=i/steps
+      const taper=pow(Math.max(0,sin(Math.PI*u)),.7)
+      const width=size*(.016*(1-u)+(close?.225:.108)*taper*(.66+.46*u)+.003)
+      const cupDepth=(close?.21:.04)+.055*sin(phase+u*4.1)
+      const lateral=ringC.map(c=>width*c)
+      const cup=ringC.map((c,j)=>width*(-(close?.235:.42)*ringS[j]+cupDepth*c*c))
+      leaf.rows.push({
+        u, lateral, cup, roll:.19+u*twist+.24*sin(phase+u*3.3), height:size*(lift*u-curl*u*u),
+        radial:size*(extent*u+.12*u*(1-u)), side:size*(.11*sin(phase)*u*u+.023*sin(4*u+phase)*u),
+        slope:lift-2*curl*u, dx:extent+.12*(1-2*u), flick:seed*.33+phase*.19-u*.45
+      })
+    }
+  }
+  const rootRows = [0,.08,.36,1]
+  function pose(time) {
+    let index = 0
+    for (let i = 0; i <= rows; i++) {
+      const r = spine(length * i / rows, time)
+      if (!i) tip.copy(center)
+      for (let j = 0; j <= sides; j++) {
+        const theta = TAU * j / sides
+        const roll = theta + .16 * sin(i * .28 + seed)
+        const w = r * (1 + .065 * cos(3 * roll))
+        // Ring orientation matches the downward axis.
+        stem.position.setXYZ(index++, center.x + w * cos(theta), center.y, center.z + w * sin(theta))
+      }
+    }
+    // Continue from the exact last section down to a fixed unseen root.
+    // Cross-sections keep their azimuth so they cannot twist along the shaft.
+    for (let k=1;k<=3;k++) {
+      const u=rootRows[k]
+      const y=-length+u*(length-height-245)
+      for (let j=0;j<=sides;j++) {
+        const theta=TAU*j/sides
+        const w=(radius+.009)*(1+.065*cos(3*(theta+.16*sin(rows*.28+seed))))*(1-.38*u)
+        stem.position.setXYZ(index++,w*cos(theta),y,w*sin(theta))
+      }
+    }
+    stem.finish()
+    index = 0
+    for (const leaf of leaves) {
+      const { distance, baseAngle, size, age, phase, kind, upper } = leaf
+      const r = spine(distance, time)
+      // Tight upper meristems turn toward the lens on the second pass.
+      const wind = sin(2 * time + 3.2)
+      const angle = baseAngle + (upper && seed === 1 ? .39 * wind : .16 * wind)
+      const turn = upper && seed === 1 ? .28 * smooth(wind) * (1-smooth((distance-2.4)/1.6)) : 0
+      const ca = cos(angle), sa = sin(angle)
+      for (const row of leaf.rows) {
+        const {u,lateral,cup,side,dx}=row
+        const flick = sin(time*2+row.flick)
+        const roll = row.roll+u*.27*flick
+        const height = row.height + size*.06*flick*u*u
+        const radial = r*.3+row.radial
+        const slope = row.slope+.12*flick*u
+        const norm = 1/Math.sqrt(dx*dx+slope*slope)
+        const rollC = cos(roll), rollS = sin(roll)
+        for (let j=0;j<=ribs;j++) {
+          const across = lateral[j]*rollC-cup[j]*rollS
+          const up = lateral[j]*rollS+cup[j]*rollC
+          const along=radial-slope*norm*up
+          const offset=side+across
+          blade.position.setXYZ(index++,center.x+(ca*along-sa*offset)*(1-turn*u),
+            center.y+height+up*norm*dx,center.z+sa*along+ca*offset)
+        }
+      }
+    }
+    blade.finish()
+  }
+  return { base, tip, pose }
+}
+
+export const rise = track([
+  [0,6.4],[78,35],[128,7],[154,3.1],[194,2.36],[205,2.96],[208,3.1],[211,2.93],[220,1.62],[252,.23],[268,0],[312,0],[320,.32],[326,.8],
+  [337,1.9],[346,3.2],[354,5.1],[360,6.4]
+])
+
+// Fish are constructed nose-forward, in units of length. The internal
+// longitudinal profile uses x before rotating into the neutral +Z frame.
+const carcass = [
+  [.104,-.027,.001,.001],[.113,-.027,.026,.004],[.126,-.027,.032,.012],[.137,-.028,.029,.019],[.165,-.027,.028,.019],[.19,-.024,.032,.023],
+  [.23,-.019,.044,.029],[.29,-.011,.071,.041],[.37,-.004,.107,.056],
+  [.47,.002,.139,.069],[.57,.006,.159,.075],[.65,.006,.165,.075],
+  [.72,.006,.157,.07],[.8,.004,.135,.059],[.865,.001,.106,.047],
+  [.922,-.003,.074,.036],[.966,-.004,.041,.024],[.991,-.005,.018,.012],
+  [1,-.005,.001,.002]
+]
+function section(t, column) {
+  let k = 0
+  while (k < carcass.length - 2 && t > carcass[k + 1][0]) k++
+  const a = carcass[k], b = carcass[k + 1]
+  const h = b[0] - a[0], u = (t - a[0]) / h
+  const prev = carcass[Math.max(0,k-1)], next = carcass[Math.min(carcass.length-1,k+2)]
+  const da = (b[column] - prev[column]) / (b[0] - prev[0])
+  const db = (next[column] - a[column]) / (next[0] - a[0])
+  return a[column] + (b[column] - a[column]) * smooth(u)
+    + h * u * (1 - u) * ((1 - u) * da - u * db)
+}
+
+function fish(root, materials, name, length, phase, warm, route) {
+  const base = group(root, name)
+  const body = group(base, warm ? 'H2.B' : 'H2.A')
+  body.rotation.y = -Math.PI / 2
+  body.scale.setScalar(length)
+  const sides = length > 2 ? 32 : 12
+  const rings = length > 2 ? 64 : 22
+  const hull = strips(body, 'H2.fish', materials.clay, 1, rings, sides)
+  const slim = warm ? .87 : 1
+  for (let i = 0; i <= rings; i++) {
+    const t = .104 + .896 * i / rings
+    const mid = section(t,1), height = section(t,2) * slim, width = section(t,3)
+    for (let j = 0; j <= sides; j++) {
+      const angle = TAU * j / sides
+      const h = cos(angle)
+      const seam = smooth((t - .927) / .05) * Math.exp(-((h * 6) ** 2))
+      const cheek = Math.exp(-(((t-.82) * 33) ** 2)) * pow(sin(angle), 2)
+      hull.position.setXYZ(i * (sides + 1) + j, t - .5 - .004 * seam,
+        mid + h * height, width * sin(angle) * (1 - .11 * seam - .06 * cheek))
+    }
+  }
+  hull.finish()
+  const eyeShape = new T.SphereGeometry(1, length > 2 ? 20 : 10, length > 2 ? 12 : 6)
+  for (const side of [-1,1]) {
+    const eye = new T.Mesh(eyeShape, materials.eye)
+    eye.name = side > 0 ? 'H2.eye.L' : 'H2.eye.R'
+    eye.position.set(.365,.027,side * .041)
+    eye.rotation.y = side * .24
+    eye.scale.set(.029,.028,.012)
+    body.add(eye)
+  }
+  // Fin webs swept out of a recessed root. Lengthwise sections form
+  // a lenticular crescent, narrowing along the trailing edge.
+  function fin(name, sign, paired) {
+    const steps = length > 2 ? 16 : 7
+    const sides = length > 2 ? 10 : 6
+    const web = strips(body, name, materials.clay, 1, steps, sides)
+    const x = paired ? .187 : sign > 0 ? .133 : .096
+    const y = paired ? -.021 : sign * slim * .137
+    const z = paired ? sign * .051 : 0
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const span = .0015 + .022 * pow(sin(t * Math.PI), .8)
+      const sweep = (paired ? .159 : .181) * t
+      const rise = sign * (paired ? .037 : .052) * smooth(t)
+      for (let j = 0; j <= sides; j++) {
+        const a = j * TAU / sides
+        const edge = span * cos(a)
+        const thickness = .19 * span * sin(a)
+        web.position.setXYZ(i * (sides + 1) + j, x - sweep + edge * .67,
+          y + (paired ? -.019 * t + edge * .81 : rise + edge * .84),
+          z + (paired ? rise : 0) - thickness)
+      }
+    }
+    web.finish()
+  }
+  fin('H2.fins.dorsal',1,false)
+  fin('H2.fins.anal',-1,false)
+  fin('H2.fins.pectoral.L',1,true)
+  fin('H2.fins.pectoral.R',-1,true)
+  const tailRows = length > 2 ? 24 : 10
+  const tailSides = length > 2 ? 12 : 6
+  const fork = strips(body, 'H2.tail', materials.clay, 2, tailRows, tailSides)
+  for (const sign of [-1,1]) {
+    for (let i=0;i<=tailRows;i++) {
+      const u=i/tailRows
+      const width=.001+.016*(1-u)+.014*sin(Math.PI*u)
+      const y=-.027+sign*(.004+.134*u**1.34)
+      const x=.158-.158*u+.013*sin(Math.PI*u)
+      for(let j=0;j<=tailSides;j++) {
+        const a=j*TAU/tailSides
+        const edge=width*cos(a)
+        const t=x+sign*.59*edge
+        const index=((sign>0?tailRows+1:0)+i)*(tailSides+1)+j
+        fork.position.setXYZ(index,t-.5,y+edge,-(.001+.24*width)*sin(a))
+      }
+    }
+  }
+  const bodyRest = hull.position.array.slice()
+  const tailRest = fork.position.array.slice()
+  const cycles = 24 + phase % 11
+  function pose(f, time) {
+    route(f, base)
+    const beat = time * cycles + phase * 1.88
+    // A common bending field keeps the body, web and lobe roots together.
+    function deflect(t) {
+      const amplitude = .052 * smooth((.55 - t) / .43) + .064 * clamp((.137 - t) / .137) ** 1.6
+      return amplitude * sin(beat - 3 * (.18 - t) - 1.6 * Math.max(0,.137 - t))
+    }
+    for (let i=0;i<bodyRest.length;i+=3) {
+      const t=bodyRest[i]+.5
+      if(t>=.55)break
+      hull.position.array[i+2]=bodyRest[i+2]+deflect(t)
+    }
+    hull.finish()
+    for (let i=0;i<tailRest.length;i+=3) {
+      fork.position.array[i+2]=tailRest[i+2]+deflect(tailRest[i]+.5)
+    }
+    fork.finish()
+  }
+  return { base, pose }
+}
+
+// Anchor paths are solved once in corridor coordinates. Outside the
+// aperture, the school returns below the gate rather than fading in place.
+function path(keys) {
+  const points = keys.map(([f, x, y, depth, pitch, yaw]) => [
+    f, cameraX(f) + (x - 640) * depth / 1180, (360 - y) * depth / 1180,
+    -depth, pitch, yaw
+  ])
+  const curves = [1,2,3,4,5].map(column => track(
+    points.map(pt => [pt[0], pt[column]]), 360, column === 1 ? 64 : 0
+  ))
+  return (f, obj) => {
+    obj.position.set(curves[0](f), curves[1](f), curves[2](f))
+    obj.rotation.set(-curves[3](f), Math.PI / 2 + curves[4](f), 0, 'YXZ')
+  }
+}
+
+const leader = path([
+  [0,1540,1100,13,.09,-.08],[112,-470,1130,19,.05,.12],
+  [235,-130,1050,19,.07,-.05],[268,120,820,18,.15,-.08],
+  [288,510,690,17.2,.16,-.12],[295,565,669,16.8,.18,-.12],
+  [297,580,661,16.7,.15,-.12],[299,603,652,16.6,.14,-.12],
+  [301,625,648,16.4,.13,-.12],[306,682,635,16.1,.08,-.12],
+  [313,758,626,15.5,.055,-.12],[320,863,622,14,.04,-.17],
+  [326,985,620,12.4,.03,-.22],[332,1165,625,11,.02,-.25],
+  [341,1470,655,10,.02,-.24],[360,1540,1100,13,.09,-.08]
+])
+const companion = path([
+  [0,1570,1000,20,.08,.05],[175,-320,920,21,.08,-.11],
+  [237,-20,878,21,.04,-.17],[252,150,828,21,.04,-.12],
+  [268,475,785,21,.04,-.10],[288,860,642,20,.04,.07],
+  [297,985,675,20,-.15,.08],[313,1210,594,19,.03,.08],
+  [321,1440,555,19,.12,.09],[360,1570,1000,20,.08,.05]
+])
+
+// The upper fish leave through the ceiling of the gate. The warm pair
+// travels against the current, with a separate return below the frame.
+function schoolPath(depth, phase, points, exit = 'right') {
+  const outside = [phase > 9 ? 1540 + phase * 32 : 1550,phase > 9 ? 1080 : 924,depth,.08,.02]
+  const first = points[0][0]
+  const last = points[points.length - 1][0]
+  const entry = exit === 'left' ? [first-28,1500,910] : [first-36,-135,875]
+  const leave = exit === 'up' ? [last+22,1410,-160]
+    : exit === 'left' ? [last+14,-235,830] : [last+18,1530,800]
+  const samples = [entry,...points,leave].map(([f,x,y]) => [
+    f,x,y,depth,.1,.16 * sin(phase)
+  ])
+  const route = path([[0,...outside],...samples,[360,...outside]])
+  const before = new T.Object3D(), after = new T.Object3D()
+  return (f, obj) => {
+    route(f,obj)
+    route(f-.025,before)
+    route(f+.025,after)
+    const vx = after.position.x - before.position.x
+    const vy = after.position.y - before.position.y
+    // Heading comes from the actual corridor velocity, not screen travel.
+    const heading = vx < 0 ? -Math.PI / 2 : Math.PI / 2
+    obj.rotation.set(-Math.atan2(vy,Math.abs(vx)),heading + .16 * sin(phase + f * TAU / 180),0,'YXZ')
+  }
+}
+
+// Off-stage returns use corridor coordinates. Only the intervals for which
+// the entire swimmer is clear of the original aperture are replaced.
+// The two end tangents come from the original shot path.
+function returnArc(route, first, last, lane) {
+  const duration = 360 + first - last
+  const start = new T.Object3D(), end = new T.Object3D()
+  const before = new T.Object3D(), after = new T.Object3D()
+  route(last,start)
+  route(first,end)
+  end.position.x += 64
+  route(last-.025,before)
+  route(first+.025,after)
+  const v0 = start.position.clone().sub(before.position).multiplyScalar(40)
+  const v1 = after.position.clone().sub(end.position).multiplyScalar(40)
+  v1.x += 2560
+  const arc = new T.Vector3(), forward = new T.Vector3()
+  const tangent = new T.Quaternion()
+  const depth = 21 + 2.1 * (lane % 5)
+  const floor = -48 - lane * 2.75
+  const mid = new T.Vector3((start.position.x + end.position.x) * .5, floor, -depth)
+  const shoulder = new T.Vector3()
+  const exit = new T.Vector3()
+  // Extend the upper school rightward before banking below the gate.
+  const high = lane >= 2 && lane <= 4
+  const left = lane === 5 || lane === 6 || lane >= 11
+  const outer = high ? 58 : left ? -41 : 33
+  shoulder.set(lane === 11 ? -3 : outer + lane * 1.4,high ? 15 : -32,-depth)
+  exit.set(left ? 82 + lane * 2 : mid.x - 12,-39 - lane * 2.3,-depth - 2)
+  const points = [start.position,shoulder,mid,exit,end.position]
+  const rate = [0,.17,.46,.72,1]
+  const velocities = [v0]
+  for (let i=1;i<4;i++) {
+    const velocity = points[i+1].clone().sub(points[i-1])
+    velocities.push(velocity.multiplyScalar(1/(duration*(rate[i+1]-rate[i-1]))))
+  }
+  velocities.push(v1)
+  return (f,obj) => {
+    if (f>=first && f<=last) {
+      route(f,obj)
+      return
+    }
+    const u=(f<first ? f+360-last : f-last)/duration
+    const k=u<rate[1]?0:u<rate[2]?1:u<rate[3]?2:3
+    const dt=duration*(rate[k+1]-rate[k])
+    const t=(u-rate[k])/(rate[k+1]-rate[k])
+    const a=points[k],b=points[k+1],v=velocities[k],w=velocities[k+1]
+    arc.copy(a).lerp(b,smooth(t))
+    arc.addScaledVector(v,dt*t*(1-t)*(1-t)).addScaledVector(w,-dt*t*t*(1-t))
+    forward.subVectors(b,a).multiplyScalar(6*t*(1-t)/dt)
+    forward.addScaledVector(v,1-4*t+3*t*t).addScaledVector(w,3*t*t-2*t)
+    obj.position.copy(arc)
+    if(f<first)obj.position.x-=64
+    const yaw=Math.atan2(forward.x,forward.z)
+    const pitch=-Math.atan2(forward.y,Math.hypot(forward.x,forward.z))
+    obj.rotation.set(pitch,yaw,0,'YXZ')
+    if(u<.08 || u>.92) {
+      tangent.copy(obj.quaternion)
+      const blend=u<.08?smooth(u/.08):smooth((1-u)/.08)
+      obj.quaternion.copy(u<.08?start.quaternion:end.quaternion).slerp(tangent,blend)
+    }
+  }
+}
+
+export function createHabitat() {
+  const root = new T.Group()
+  root.name = 'Habitat'
+  const bed = group(root, 'H1.forest')
+  const school = group(root, 'H2.school')
+  const clay = new T.MeshStandardMaterial({color:0xb7bcbd, roughness:.62, metalness:0})
+  const eye = new T.MeshStandardMaterial({color:0x41494c, roughness:.62, metalness:0})
+  const material = { clay, eye }
+  const stems = [
+    plant(bed,clay,'H1.A.near',0,13.8,3,1,true),
+    plant(bed,clay,'H1.A.first',-9.23,13.8,2.38,4,true),
+    plant(bed,clay,'H1.B.far',-4.45,40,-1.15,7,false)
+  ]
+  const stand = [
+    [-21,46,-5.7],[-16,50,-3.2],[-12,48,-6.4],[-8.5,45,-3.8],
+    [1.6,35,-4.1],[5.2,40,-4.9],[9.6,36,-4.3],[13,31,-4.9],
+    [-31,133,-20],[-24,137,-24],[-16,135,-22],
+    [-8,139,-27],[.8,135,-22],[7,131,-22],[14,139,-21],
+    [22,140,-24],[30,134,-26],
+    [-13.9,17.2,2.2],[-10.54,16,2.49]
+  ]
+  stand.forEach(([x,d,h],i) => stems.push(plant(bed,clay,'H1.B.'+i,x,d,h,i+10,false)))
+  // Far stands extend into adjacent cells. Their geometry buffers and
+  // deformation are shared across the repeated corridor.
+  for (const stem of stems) {
+    const cells = 5
+    for (let i=1;i<=cells;i++) {
+      for (const direction of [-1,1]) {
+        const repeat = stem.base.clone()
+        repeat.name += direction < 0 ? '.previous' : '.next'
+        if (i!==1) repeat.name += '.' + i
+        repeat.position.x += direction * i * 64
+        bed.add(repeat)
+      }
+    }
+  }
+  const fishList = [
+    fish(school,material,'H2.leader',2.1,4,false,returnArc(leader,268,341,0)),
+    fish(school,material,'H2.companion',2.25,8,false,returnArc(companion,264,321,1))
+  ]
+  const groups = [
+    [28,1.27,[[190,58,264],[220,1180,56],[226,1360,5]],'up'],
+    [35,1.15,[[193,32,170],[220,854,76],[252,760,52],[261,870,-15]],'up'],
+    [31,.93,[[196,28,232],[220,902,140],[252,1062,2],[260,1200,-54]],'up'],
+    [24,1.58,[[230,830,553],[235,720,555],[242,615,583],[252,446,594],[260,231,605],[268,-27,646]],'left'],
+    [26,1.59,[[230,924,616],[235,808,625],[242,680,642],[252,483,650],[260,208,653],[268,-75,648]],'left'],
+    [30,1.98,[[221,920,784],[235,1010,451],[242,1042,420],[252,1066,409],[268,1280,367]]],
+    [34,1.15,[[225,744,788],[235,792,622],[242,818,545],[252,830,472],[268,1150,435]]],
+    [23,2.03,[[267,-58,638],[288,854,409],[298,966,421],[313,1031,336],[326,1360,250]]],
+    [25,1.46,[[266,-16,810],[288,870,555],[298,1002,532],[313,1103,445],[324,1350,480]]],
+    [28,1.85,[[225,1550,625],[252,1310,628],[268,1044,633],[281,941,790]],'left'],
+    [27,1.12,[[225,1580,660],[252,1485,674],[268,1225,694],[282,1020,815]],'left']
+  ]
+  const windows = [[168,235],[174,269],[177,264],[210,274],[211,274],
+    [217,278],[221,281],[258,332],[265,330],[246,280],[260,282]]
+  groups.forEach(([depth,length,points,exit],i) => {
+    const route = schoolPath(depth,i + 1,points,exit)
+    fishList.push(fish(school,material,'H2.shoal.' + i,length,1+i,i%3!==0,returnArc(route,...windows[i],i+2)))
+  })
+  const anchors = {
+    near: new T.Vector3(), far: new T.Vector3(), leader: new T.Vector3(), companion: new T.Vector3()
+  }
+  let lastFrame = NaN
+  function pose(f, travel = cameraX(f)) {
+    root.position.x = -travel + 64 * Math.floor(f / 360)
+    bed.position.y = -rise(f)
+    if (f !== lastFrame) {
+      const time = f * TAU / 360
+      for (const stem of stems) stem.pose(time)
+      for (const swimmer of fishList) swimmer.pose(f % 360, time)
+      lastFrame = f
+    }
+    anchors.near.copy(stems[0].tip).add(stems[0].base.position).add(bed.position).add(root.position)
+    anchors.far.copy(stems[2].tip).add(stems[2].base.position).add(bed.position).add(root.position)
+    anchors.leader.copy(fishList[0].base.position).add(root.position)
+    anchors.companion.copy(fishList[1].base.position).add(root.position)
+  }
+  const frustum = new T.Frustum()
+  const projection = new T.Matrix4()
+  const worldBounds = new T.Box3()
+  const forest = bed.children
+  for (const stem of forest) {
+    const radius = stem.position.z > -20 ? .95 : 1.7
+    stem.userData.bounds = new T.Box3(
+      new T.Vector3(stem.position.x-radius,-245.1,stem.position.z-radius),
+      new T.Vector3(stem.position.x+radius,stem.position.y+1.3,stem.position.z+radius)
+    )
+  }
+  // A single tight box for the shaft and crown avoids overly broad sphere
+  // tests on the long roots. Reset before independent scene inspections.
+  function cull(camera) {
+    if (!camera) {
+      for (const stem of forest) stem.visible = true
+      return
+    }
+    bed.updateWorldMatrix(true,false)
+    projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(projection)
+    for (const stem of forest) {
+      worldBounds.copy(stem.userData.bounds).applyMatrix4(bed.matrixWorld)
+      stem.visible = frustum.intersectsBox(worldBounds) &&
+        (!camera.isPerspectiveCamera || worldBounds.distanceToPoint(camera.position) <= 150)
+    }
+  }
+  pose(0)
+  return { root, pose, anchors, cull }
+}

@@ -9,7 +9,7 @@ const details=[
     detail:'He presses the window into place. Keep an eye on the volcano.',
     action:'Tap to launch a volcanic bomb. Drag to orbit the astronaut.'
   },{
-    detail:'Follow the wave of light from the eye to the fins and tendrils. Below, a trail of bubbles marks the diver’s last few breaths.',
+    detail:'Watch the diver’s lamp sweep across the creature’s jaw as a surge of bubbles rolls past.',
     action:'Drag to orbit the creature. Move to steer the diver’s lamp.'
   },{
     detail:'Follow the bright crest of a pulse around the glass braid. The trail records where it passed, and only the bright strands spread light into the dark.',
@@ -55,9 +55,16 @@ let cinema=false,wasPlaying=false,opening=false,stillCamera=false
 const fullSize={width:0,height:0}
 const seek=$('#seek'), sound=$('#sound')
 const counter=$('#counter'), roll=$('#roll'), rollIcon=$('#roll use')
-const fps=24, mixDuration=481333/32000
-const soundtracks={ashfall:'./ashfall.wav?v=4',redline:'./redline.wav?v=2'}
-const soundtrack=()=>soundtracks[names[index]]
+const fps=24
+// The seek bar includes frame 360. Undertow returns to frame zero there,
+// while Ashfall and Redline hold one more exposure before looping.
+const soundtracks={
+  ashfall:{url:'./ashfall.wav?v=4',samples:481333},
+  undertow:{url:'./undertow.wav?v=1',samples:480000},
+  redline:{url:'./redline.wav?v=2',samples:481333}
+}
+const soundtrack=()=>soundtracks[names[index]]?.url
+const shotDuration=()=>soundtrack()?soundtracks[names[index]].samples/32000:shots[index].frames/fps
 // iOS can silence Web Audio with the ringer even while its clock runs.
 // Use the native media path, including on iPads with a desktop user agent.
 const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
@@ -160,11 +167,14 @@ function paint(){
     handleFallback()
   }
 }
+// Match the directed exposure in undertow/ocean.js, including fractional clock error.
+const undertowFrame=()=>Math.floor(time*fps+1e-5)
 function drawStage(){
-  // No redraw of an unchanged directed Ashfall exposure. Keep transport
+  // No redraw of an unchanged directed Ashfall or Undertow exposure. Keep transport
   // polling at display cadence and invalidate for all inspection controls.
-  if(index===0&&cinema&&playing){
-    const stamp=[Math.floor(time*fps+1e-6),pass,intensity.value,yaw,pitch,
+  if((index===0||index===1)&&cinema&&playing){
+    const exposure=index===1?undertowFrame()%360:Math.floor(time*fps+1e-6)
+    const stamp=[index,exposure,pass,intensity.value,yaw,pitch,
       amount.value,steering.value,comparison.value,canvas.width,canvas.height].join('/')
     if(lastExposure===stamp&&studio.classList.contains('ready'))return
     lastExposure=stamp
@@ -335,6 +345,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     studio.classList.remove('cinema','immersive')
   }
   studio.classList.toggle('ashfall',index===0)
+  studio.classList.toggle('undertow',index===1)
   studio.classList.toggle('redline',index===3)
   studio.classList.toggle('orrery',index===7)
   $('#explore').title=index===7?'WASD to orbit, F for a solar burst':''
@@ -385,7 +396,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364570')
+    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564291')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -427,7 +438,7 @@ function updateNotes(){
   const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
   $('#credit').textContent=fallback?still:!ready
     ?'3D Scene Loading'
-    :directing()?directions[index][0]:index===0?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
+    :directing()?directions[index][0]:index===0||index===1?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
 }
 function resetControls(){
   time=yaw=pitch=x=y=toX=toY=0
@@ -493,7 +504,7 @@ document.addEventListener('fullscreenchange',()=>{
   if(!document.fullscreenElement&&!cinema&&!opening&&studio.classList.contains('immersive'))immersive(false,false)
 })
 function updateShot(){
-  const frame=Math.floor(time*fps+1e-8)
+  const frame=index===1?undertowFrame():Math.floor(time*fps+1e-8)
   if(seek.valueAsNumber!==frame)seek.value=frame
   const text=time.toFixed(2)+' s'
   if(counter.value!==text)counter.value=text
@@ -503,10 +514,9 @@ function updateShot(){
     rollIcon.setAttribute('href',playing?'#pause':'#start')
   }
 }
-const shotDuration=()=>soundtrack()?mixDuration:shots[index].frames/fps
 function clock(){
   if(!source)return performance.now()/1000
-  if(source===media)return media.ended?mixDuration:media.currentTime
+  if(source===media)return media.ended?shotDuration():media.currentTime
   // The output timestamp estimates which sample has reached the device.
   const output=audio.getOutputTimestamp?.()
   return output?.contextTime??Math.max(0,audio.currentTime-(audio.baseLatency||0)-(audio.outputLatency||0))
@@ -529,7 +539,7 @@ function advanceShot(){
   if(media&&source===media&&media.paused&&!media.ended){
     // WebKit may pause a looping WAV at zero immediately after a tail
     // seek. Recover just this boundary, once, while the take is active.
-    if(playing&&!document.hidden&&elapsed>mixDuration-.16&&media.currentTime<.08){
+    if(playing&&!document.hidden&&elapsed>shotDuration()-.16&&media.currentTime<.08){
       const ticket=audioTicket
       elapsed=time=0
       media.play().catch(()=>{if(ticket===audioTicket)retrySound()})
@@ -566,7 +576,7 @@ function setSound(on){
 }
 let mixController
 async function loadMix(){
-  const ctx=audio, name=names[index], wav=soundtrack()
+  const ctx=audio, name=names[index], wav=soundtrack(), duration=shotDuration()
   const controller=mixController=new AbortController()
   const {signal}=controller
   const deadline=setTimeout(()=>controller.abort(),15000)
@@ -584,7 +594,7 @@ async function loadMix(){
     if(signal.aborted||ctx!==audio)throw Error('Stale soundtrack')
     // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
     if(buffer.numberOfChannels!==2||buffer.sampleRate!==ctx.sampleRate||
-      Math.abs(buffer.length-mixDuration*buffer.sampleRate)>=1)throw Error('Unexpected audio format')
+      Math.abs(buffer.length-duration*buffer.sampleRate)>=1)throw Error('Unexpected audio format')
     return buffer
   }finally{
     clearTimeout(deadline)
@@ -716,8 +726,8 @@ function startShot(play,automatic=false){
     wasPlaying=playing
     $('#player').append($('.processing'))
     $('#stage').append($('#divider'))
-    // Keep the glove release visible on small cinema screens.
-    if(index===0)hideGesture()
+    // Keep the glove release and the opening dive unobstructed.
+    if(index===0||index===1)hideGesture()
     else hintOrbit()
   }
   stopSource()
@@ -784,26 +794,30 @@ $('#full').onclick=()=>immersive(true)
 // Chrome can suppress the click from a quick tap just after a touch orbit.
 // Only consume a single, stationary tap released over the same control.
 const exitButton=$('#exit')
-let exitTap
-exitButton.addEventListener('touchstart',e=>{
-  exitTap=cinema&&index===0&&e.touches.length===1?e.touches[0]:null
-},{passive:true})
-function isExitTap(t){
-  return exitTap&&t.identifier===exitTap.identifier&&
-    Math.hypot(t.clientX-exitTap.clientX,t.clientY-exitTap.clientY)<10
+function guardOrbitTap(button){
+  let start
+  const enabled=()=>index===1||(button===exitButton&&cinema&&index===0)
+  function stationary(t){
+    return start&&t.identifier===start.identifier&&
+      Math.hypot(t.clientX-start.clientX,t.clientY-start.clientY)<10
+  }
+  button.addEventListener('touchstart',e=>{
+    start=enabled()&&e.touches.length===1?e.touches[0]:null
+  },{passive:true})
+  button.addEventListener('touchmove',e=>{
+    if(e.touches.length!==1||!stationary(e.touches[0]))start=null
+  },{passive:true})
+  button.addEventListener('touchcancel',()=>{start=null})
+  button.addEventListener('touchend',e=>{
+    const t=e.changedTouches[0],tap=stationary(t)
+    start=null
+    if(!tap||!enabled()||e.touches.length||!e.cancelable||e.defaultPrevented)return
+    if(!button.contains(document.elementFromPoint(t.clientX,t.clientY)))return
+    e.preventDefault()
+    button.click()
+  },{passive:false})
 }
-exitButton.addEventListener('touchmove',e=>{
-  if(e.touches.length!==1||!isExitTap(e.touches[0]))exitTap=null
-},{passive:true})
-exitButton.addEventListener('touchcancel',()=>{exitTap=null})
-exitButton.addEventListener('touchend',e=>{
-  const t=e.changedTouches[0],tap=isExitTap(t)
-  exitTap=null
-  if(!tap||!cinema||index!==0||e.touches.length||!e.cancelable||e.defaultPrevented)return
-  if(!exitButton.contains(document.elementFromPoint(t.clientX,t.clientY)))return
-  e.preventDefault()
-  exitButton.click()
-},{passive:false})
+for(const button of [exitButton,...passButtons,$('#restore'),roll])guardOrbitTap(button)
 exitButton.onclick=()=>{
   if((cinema||opening)&&document.fullscreenElement===studio)document.exitFullscreen().catch(()=>{})
   immersive(false)

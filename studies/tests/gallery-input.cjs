@@ -20,7 +20,7 @@ await p.waitForSelector('#studio.ready')
 const {hints,loaded}=await p.evaluate(()=>({
  hints:[...document.querySelectorAll('link[rel=modulepreload]')].map(link=>link.href),
  loaded:performance.getEntriesByType('resource').map(r=>r.name)
-   .filter(url=>url.includes('.js?')&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
+   .filter(url=>(url.includes('.js?')||/\/realtime\/vendor\/three\.(?:module|core)\.js$/.test(url))&&!url.includes('/stage.js?')&&!url.includes('/warm.js?'))
 }))
 if(name==='ashfall'){
  // The laboratory worker has its own module cache. It shares the
@@ -42,7 +42,7 @@ if(name==='ashfall'){
    .map(r=>new URL(r.name).pathname)
    .filter(file=>file.includes('/ashfall/')&&!file.endsWith('.js'))
    .map(file=>file.split('/').pop()).sort())
- assert.deepEqual(assets,['hatch.bin','operator.geo','operator.maps','pose.json','surface-detail.webp','take.atk'])
+ assert.deepEqual(assets,['ash.wind','bezel-pbr.webp','bezel.bin','bezel.webp','hatch.bin','module-pbr.webp','module.bin','module.webp','operator.geo','operator.maps','pose.json','surface-detail.webp','take.atk','weather.wind'])
 }
 assert.deepEqual(loaded.sort(),hints.sort())
 assert.equal(new Set(loaded).size,loaded.length)

@@ -26,6 +26,14 @@
     still.imageSizes=Math.ceil(innerWidth-16)+'px'
     still.imageSrcset=[450,576,864,1800].map(w=>'redline-pass0'+(w===1800?'':'-'+w)+'.webp?v=52 '+w+'w').join(', ')
     document.head.append(still)
+  }else if(!location.hash&&new URLSearchParams(location.search).get('shot')?.toLowerCase()==='undertow'){
+    const still=document.createElement('link')
+    still.rel='preload'
+    still.as='image'
+    still.fetchPriority='high'
+    still.imageSizes=Math.ceil(innerWidth-16)+'px'
+    still.imageSrcset=[450,576,864,1280,1920].map(w=>'undertow-pass0'+(w===1920?'':'-'+w)+'.webp?v=4391753383564291 '+w+'w').join(', ')
+    document.head.append(still)
   }
   </script>
   <link rel="modulepreload" href="driver.js?v=1">
@@ -37,7 +45,7 @@
   const galleryEntry=(()=>{
     const shots=[
       {name:'Ashfall',frames:360,focus:50,technique:'Lava, smoke & glass fracture',alt:"A volcanic bomb arcs toward the lab window the astronaut just installed."},
-      {name:'Undertow',focus:54,technique:'Bioluminescence & creature animation',alt:'A tiny diver swims below a luminous, winged sea creature.'},
+      {name:'Undertow',frames:360,focus:54,technique:'Creature animation & underwater light',alt:'A diver shines a lamp beneath a giant, winged sea creature.'},
       {name:'Flux',focus:65,technique:'3D filaments & meteor trails',alt:'Ribbons of electric blue and magenta light twist through a cloud of sparks.'},
       {name:'Redline',frames:360,focus:46,technique:'Drift smoke & wet reflections',alt:'A scarlet prototype car sits under red neon in the rain.'},
       {name:'Monolith',focus:76,technique:'Portal, cloth & water reflections',alt:'A traveler faces a stone portal that opens onto a sunlit valley above a stormy lake.'},
@@ -72,7 +80,7 @@
       const portrait=Math.min(1,Math.max(0,(1-innerWidth/innerHeight)*2))
       const shift=portrait*[0,.092,0,.136,.092,.07,.07,.07][id]
       const span=Math.min(1,.46+innerWidth/innerHeight*.51)-shift*1.96
-      const ratio=id===0?20/11:id===7?16/9:25/11
+      const ratio=id===0?20/11:id===1||id===7?16/9:25/11
       // Keep the fitted camera still above the gallery controls if WebGL fails.
       // Resizing it to fill the portrait crop would trigger a second download.
       const cameraWidth=innerWidth-16
@@ -81,21 +89,21 @@
       poster.style.top=launch?'0':((shift+(span-height)/2)*100)+'%'
       poster.style.maskImage=!launch&&!stillCamera&&shift>0?'linear-gradient(transparent,black 15%,black 78%,transparent)':''
       // object-fit:cover can require a wider source than the visible portrait crop.
-      const printed=id===0?20/11:2.25
+      const printed=id===0?20/11:id===1?16/9:2.25
       const width=launch||stillCamera?cameraWidth*Math.max(1,printed/ratio):Math.max(innerWidth,span*innerHeight*printed)
       const sizes=Math.ceil(width)+'px'
       if(poster.sizes!==sizes)poster.sizes=sizes
     }
     function select(id,pass,launch,stillCamera=false,retry=false){
       const base=names[id]+'-pass'+pass
-      const src=base+'.webp?v='+(id===7?1:id===3?52:id===0?112:21)
+      const src=base+'.webp?v='+(id===1?'4391753383564291':id===7?1:id===3?52:id===0?112:21)
       if(!retry&&poster?.dataset.source===src){
         fit(id,launch,stillCamera)
         return
       }
       // Never retain a previous shot or pass during a slow replacement.
       const previous=poster
-      const image=poster=new Image(1800,id===0?990:800)
+      const image=poster=new Image(id===1?1920:1800,id===0?990:id===1?1080:800)
       image.id='poster'
       image.fetchPriority='high'
       image.dataset.source=src
@@ -121,8 +129,8 @@
       report('loading')
       previewTimer=setTimeout(()=>report('slow'),12000)
       if(pass===0&&!retry){
-        const widths=names[id]==='eclipse'?[450]:id===3?[450,576,864]:[450,576]
-        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===3?'?v=52':id===0?'?v=112':'')+' '+w+'w'),src+' 1800w'].join(', ')
+        const widths=id===1?[450,576,864,1280]:names[id]==='eclipse'?[450]:id===3?[450,576,864]:[450,576]
+        image.srcset=[...widths.map(w=>base+'-'+w+'.webp'+(id===1?'?v=4391753383564291':id===3?'?v=52':id===0?'?v=112':'')+' '+w+'w'),src+(id===1?' 1920w':' 1800w')].join(', ')
       }
       image.src=retry?src+'&retry='+Date.now():src
       previous?.replaceWith(image)
@@ -131,7 +139,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=64569","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64508","ashfall/lava-bed.js?v=64515","ashfall/spall.js?v=64565","ashfall/air.js?v=64569","ashfall/squalls.js?v=2","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=64414","ashfall/stage-space.js?v=64567","ashfall/runtime.js?v=64520","ashfall/performer.js?v=64567","ashfall/spall.js?v=64566","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64557","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64557","ashfall/hatch.js?v=64566","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=24","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=23","space.js?v=12"],"redline":["redline.js?v=728353952","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=413552","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=64569","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64508","ashfall/lava-bed.js?v=64515","ashfall/spall.js?v=64565","ashfall/air.js?v=64569","ashfall/squalls.js?v=2","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=64414","ashfall/stage-space.js?v=64567","ashfall/runtime.js?v=64520","ashfall/performer.js?v=64567","ashfall/spall.js?v=64566","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64557","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64557","ashfall/hatch.js?v=64566","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=4391753383564291","undertow/creature.js?v=4391753383564291","undertow/creature-appendages.js?v=4391753383564291","realtime/vendor/three.module.js","realtime/vendor/three.core.js","undertow/track.js?v=4391753383564291","undertow/diver.js?v=4391753383564291","undertow/diver-pose.js?v=4391753383564291","undertow/diver-shape.js?v=4391753383564291","undertow/diver-kit.js?v=4391753383564291","undertow/habitat.js?v=4391753383564291","undertow/nacre.js?v=4391753383564291","undertow/nacre-head.js?v=4391753383564291","undertow/nacre-mantle.js?v=4391753383564291","undertow/nacre-fins.js?v=4391753383564291","undertow/diver-maps.js?v=4391753383564291","undertow/habitat-maps.js?v=4391753383564291","undertow/fx-main.js?v=4391753383564291","undertow/fx-form.js?v=4391753383564291","undertow/fx-air.js?v=4391753383564291","undertow/fx-surge.js?v=4391753383564291","undertow/fx-light.js?v=4391753383564291","undertow/fx-optics.js?v=4391753383564291","undertow/water-light.js?v=4391753383564291","undertow/lights.js?v=4391753383564291","undertow/ocean.js?v=4391753383564291","undertow/clear-water.js?v=4391753383564291","undertow/water-fields.js?v=4391753383564291","undertow/optics.js?v=4391753383564291","undertow/reflection.js?v=4391753383564291","undertow/direction.js?v=4391753383564291","undertow/blocking.js?v=4391753383564291"],"flux":["flux.js?v=23","space.js?v=12"],"redline":["redline.js?v=728353952","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=413552","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -139,7 +147,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=828129235376364570').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=4391753383564291').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -508,7 +516,7 @@ dialog p + p {margin-top:14px}
 .labLinks {gap:24px;margin-top:9px}
 .labLinks button {min-height:44px;font-size:14px;color:#fff}
 .labLinks a {display:inline-flex;align-items:center;min-height:44px;pointer-events:auto;font-size:13px;color:#ffb493;text-decoration:underline;text-underline-offset:4px}
-#studio:not(.orrery) .labLinks a,#lab.live .labLinks a {display:none}
+#studio:not(.orrery) .labLinks a:not(#undertowFilm),#studio:not(.undertow) #undertowFilm,#lab.live .labLinks a {display:none}
 .labLinks svg {width:17px;height:17px;color:#ffa075}
 #lab:not(.live) .dials,#lab.live .passes,#lab.live #description,#lab:not(.live) #restore {display:none}
 #lab.live .notes h3 {font-size:clamp(23px,2.4vw,44px);max-width:16em;text-wrap:balance;line-height:1.15}
@@ -657,7 +665,7 @@ dialog p + p {margin-top:14px}
   --dock:calc(118px + var(--foot));
   --ratio:25 / 11
 }
-#studio.cinema.orrery {--ratio:16 / 9}
+#studio.cinema:is(.orrery,.undertow) {--ratio:16 / 9}
 #studio.cinema.ashfall {--ratio:20 / 11}
 #studio.cinema #stage {
   top:var(--top);bottom:var(--dock);margin:auto;height:auto;
@@ -720,7 +728,7 @@ dialog p + p {margin-top:14px}
   #player .energy {margin-inline:12px}
 }
 @media(max-width:679px) and (orientation:portrait) {
-  #studio.cinema:not(.redline,.orrery,.ashfall) {--ratio:1 / 1}
+  #studio.cinema:not(.redline,.orrery,.ashfall,.undertow) {--ratio:1 / 1}
 }
 @media(orientation:landscape) and (max-height:560px) {
   #studio.cinema {--top:env(safe-area-inset-top);--dock:calc(108px + var(--foot))}
@@ -769,7 +777,7 @@ dialog p + p {margin-top:14px}
   #studio #hero .tag::before {display:none}
 }
 
-#studio:not(.cinema.redline,.cinema.ashfall) #stage .muteBadge {display:none}
+#studio:not(.cinema.redline,.cinema.ashfall,.cinema.undertow) #stage .muteBadge {display:none}
 .reelMedia {position:relative}
 @media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}
 
@@ -818,7 +826,7 @@ dialog p + p {margin-top:14px}
   }
   #studio.cinema.redline {--frame-height:calc((100vw - 2 * var(--margin)) * 11 / 25)}
   #studio.cinema.ashfall {--frame-height:calc((100vw - 2 * var(--margin)) * 11 / 20)}
-  #studio.cinema.orrery {--frame-height:calc((100vw - 2 * var(--margin)) * 9 / 16)}
+  #studio.cinema:is(.orrery,.undertow) {--frame-height:calc((100vw - 2 * var(--margin)) * 9 / 16)}
   #shotHeader h2 {position:absolute;top:calc(100% + 12px + var(--inset));inset-inline:0;text-align:center;font-size:32px}
   .cinema #player {bottom:calc(var(--foot) + var(--inset))}
 }
@@ -839,6 +847,79 @@ dialog p + p {margin-top:14px}
   #shotHeader a,#shotHeader h2 {display:none}
   .cinema #shotHeader {display:flex;justify-content:flex-end}
   #shotHeader button {background:#090a0bd9;border-radius:50%}
+}
+
+/* Leave the whole 16:9 image visible, even when sound is blocked. */
+#studio.cinema.undertow #stage .muteBadge {
+  position:fixed;bottom:auto;top:calc(var(--bm-y) + 3px);
+  right:calc(max(16px,env(safe-area-inset-right)) + 108px)
+}
+@media (max-width:558px) and (orientation:portrait) {
+  #studio.cinema.undertow #stage .muteBadge {
+    right:var(--margin);top:calc(var(--bm-y) + 54px + var(--inset))
+  }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  #studio.cinema.undertow {--top:var(--headroom)}
+}
+/* On wide phones use the side bars for controls instead of shortening the shot. */
+@media (orientation:landscape) and (max-height:560px) and (min-aspect-ratio:5/3) {
+  #studio.cinema.undertow {--top:env(safe-area-inset-top)}
+  #studio.cinema.undertow #stage {max-width:calc(100% - 2 * (var(--margin) + 86px))}
+  #studio.cinema.undertow #shotFull {
+    position:fixed;top:calc(var(--bm-y) + 50px);right:max(16px,env(safe-area-inset-right));margin:0
+  }
+  #studio.cinema.undertow #stage .muteBadge {top:calc(var(--bm-y) + 104px);right:var(--margin)}
+}
+@media (max-width:540px) and (orientation:portrait) {
+  #studio.cinema.undertow {--dock:calc(202px + var(--foot))}
+  #studio.undertow #transport {
+    display:grid;grid-template-columns:44px 1fr 92px 60px;
+    gap:0 6px;padding-inline:10px;border-radius:24px
+  }
+  #studio.undertow #transport #roll {width:44px}
+  #studio.undertow #seek {grid-area:1 / 1 / 2 / -1;width:100%}
+  #studio.undertow #counter {width:auto;text-align:center}
+}
+
+/* Keep the diver and torch clear of Explore controls in short landscape windows.
+   #stage is observed by the renderer, so the camera and drag bounds resize together. */
+@media (orientation:landscape) and (max-height:560px) {
+  #studio.undertow.inspecting:has(#lab.live) {
+    --rail:clamp(210px,30vw,320px);
+    --gutter:clamp(12px,2.5vw,28px);
+    --right:max(var(--gutter),env(safe-area-inset-right));
+    --left:max(var(--gutter),env(safe-area-inset-left));
+    --bottom:max(8px,env(safe-area-inset-bottom));
+    --space:calc(var(--right) + var(--rail) + var(--gutter));
+  }
+  #studio.undertow.inspecting:has(#lab.live) #stage {
+    inset:var(--headroom) var(--space) var(--bottom) var(--left);
+    width:min(100% - var(--space) - var(--left),(100dvh - var(--headroom) - var(--bottom)) * 16 / 9);
+    height:auto;aspect-ratio:16 / 9;margin:auto
+  }
+  #studio.undertow.inspecting:has(#lab.live) #shade {display:none}
+  #studio.undertow.inspecting #lab.live .labBody {
+    position:absolute;right:var(--right);top:var(--headroom);bottom:var(--bottom);
+    width:var(--rail);flex-direction:column;justify-content:center;align-items:stretch;gap:5px
+  }
+  #studio.undertow #lab.live .notes {display:contents}
+  #studio.undertow #lab.live #credit {font-size:19px;margin:0}
+  #studio.undertow #lab.live #prompt {margin:0;font-size:12px}
+  #studio.undertow #lab.live .processing {order:1;padding:0;width:100%}
+  #studio.undertow #lab.live .labLinks {order:2;justify-content:space-between;margin:0;gap:6px}
+  #studio.undertow #lab.live .labLinks button {min-height:40px;font-size:13px}
+  #studio.undertow #lab.live :is(.dial,.energy) {
+    grid-template-columns:66px 1fr 39px;gap:5px;padding:0;min-height:0;font-size:12px
+  }
+  #studio.undertow #lab.live input {height:clamp(32px,11dvh,46px)}
+}
+@media (orientation:landscape) and (max-height:359px) {
+  #studio.undertow #lab.live #prompt {display:none}
+}
+@media (orientation:landscape) and (max-height:295px) {
+  #studio.undertow #lab.live #credit {display:none}
+  #studio.undertow #lab.live .labLinks button {min-height:32px}
 }
 button.muteBadge {
   position:absolute;right:8px;bottom:8px;z-index:5;pointer-events:auto;
@@ -942,7 +1023,7 @@ button.nativeMute {bottom:54px}
       <nav id="strip" aria-label="Select a shot">
         <button aria-label="01 Redline" aria-current="true"><img alt="" loading="lazy" fetchpriority="low" src="redline-sm.webp?v=52"></button>
         <button aria-label="02 Ashfall"><img alt="" loading="lazy" fetchpriority="low" src="ashfall-sm.webp?v=112"></button>
-        <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=24"></button>
+        <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=4391753383564291"></button>
         <button aria-label="04 Flux"><img alt="" loading="lazy" fetchpriority="low" src="flux-sm.webp?v=24"></button>
         <button aria-label="05 Monolith"><img alt="" loading="lazy" fetchpriority="low" src="monolith-sm.webp?v=21"></button>
         <button aria-label="06 Eclipse"><img alt="" loading="lazy" fetchpriority="low" src="eclipse-sm.webp?v=21"></button>
@@ -1025,6 +1106,7 @@ button.nativeMute {bottom:54px}
             <button id="switchMode"><svg><use href="#layers"/></svg><span>Breakdown</span></button>
             <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button>
             <button id="restore"><svg><use href="#reset"/></svg>Reset</button>
+            <a id="undertowFilm" href="undertow/undertow.mp4?v=4391753383564291" download="Undertow.mp4" aria-label="Download Undertow film, 1080p MP4">Download film</a>
             <a href="orrery-concept.webp" target="_blank" rel="noopener" aria-label="Open Orrery concept art in a new tab">Concept</a>
             <a href="orrery.mp4" target="_blank" rel="noopener" aria-label="Watch the 15-second Orrery film in a new tab">Film</a>
           </div>
@@ -1124,7 +1206,7 @@ button.nativeMute {bottom:54px}
     <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=88">
+  <script type="module" data-source="site.js?v=4391753383564291">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1171,7 +1253,7 @@ export function bindVideo(video) {
 }
 document.querySelectorAll('video[src$="film.mp4"],video[data-src="reel.mp4"]').forEach(bindVideo)
 const loadWave=(()=>{
-const waveAssets={"ashfall":{"wav":"ashfall.wav?v=4","packet":"ashfall.wgp?v=624635f597c76e25b9b9fbae5918ef2c1a51305b79d629172bb80825db6e2387","bytes":1925602,"packedBytes":1117258,"header":270,"frames":481333,"order":2,"zig":1,"sha":"ccd30ef497dd41d0ebd26e108cdd529ba010171e5aabea9df8f439921dcc3c1d","packedSHA":"624635f597c76e25b9b9fbae5918ef2c1a51305b79d629172bb80825db6e2387"},"redline":{"wav":"redline.wav?v=2","packet":"redline.wgp?v=58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176","bytes":1925376,"packedBytes":1675686,"header":44,"frames":481333,"order":1,"zig":0,"sha":"7fdfc5de77dea066bfaec802f519f1b6dc11b7ce4ed2e0d32e082c8ed8441be8","packedSHA":"58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176"}}
+const waveAssets={"ashfall":{"wav":"ashfall.wav?v=4","packet":"ashfall.wgp?v=624635f597c76e25b9b9fbae5918ef2c1a51305b79d629172bb80825db6e2387","bytes":1925602,"packedBytes":1117258,"header":270,"frames":481333,"order":2,"zig":1,"sha":"ccd30ef497dd41d0ebd26e108cdd529ba010171e5aabea9df8f439921dcc3c1d","packedSHA":"624635f597c76e25b9b9fbae5918ef2c1a51305b79d629172bb80825db6e2387"},"redline":{"wav":"redline.wav?v=2","packet":"redline.wgp?v=58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176","bytes":1925376,"packedBytes":1675686,"header":44,"frames":481333,"order":1,"zig":0,"sha":"7fdfc5de77dea066bfaec802f519f1b6dc11b7ce4ed2e0d32e082c8ed8441be8","packedSHA":"58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176"},"undertow":{"wav":"undertow.wav?v=1","packet":"undertow.wgp?v=8e300723f18bb642975e8ccbba608675c3e42b26ba196b9d6ff205074c72834f","bytes":1920044,"packedBytes":946928,"header":44,"frames":480000,"order":2,"zig":1,"sha":"6f9b4154ea158c6f75065bb46f514bb2428aa2f0438aab97a409d22b347e15d7","packedSHA":"8e300723f18bb642975e8ccbba608675c3e42b26ba196b9d6ff205074c72834f"}}
 
 function bounded(promise,signal){
  return new Promise((resolve,reject)=>{
@@ -1287,7 +1369,7 @@ const details=[
     detail:'He presses the window into place. Keep an eye on the volcano.',
     action:'Tap to launch a volcanic bomb. Drag to orbit the astronaut.'
   },{
-    detail:'Follow the wave of light from the eye to the fins and tendrils. Below, a trail of bubbles marks the diver’s last few breaths.',
+    detail:'Watch the diver’s lamp sweep across the creature’s jaw as a surge of bubbles rolls past.',
     action:'Drag to orbit the creature. Move to steer the diver’s lamp.'
   },{
     detail:'Follow the bright crest of a pulse around the glass braid. The trail records where it passed, and only the bright strands spread light into the dark.',
@@ -1333,9 +1415,16 @@ let cinema=false,wasPlaying=false,opening=false,stillCamera=false
 const fullSize={width:0,height:0}
 const seek=$('#seek'), sound=$('#sound')
 const counter=$('#counter'), roll=$('#roll'), rollIcon=$('#roll use')
-const fps=24, mixDuration=481333/32000
-const soundtracks={ashfall:'./ashfall.wav?v=4',redline:'./redline.wav?v=2'}
-const soundtrack=()=>soundtracks[names[index]]
+const fps=24
+// The seek bar includes frame 360. Undertow returns to frame zero there,
+// while Ashfall and Redline hold one more exposure before looping.
+const soundtracks={
+  ashfall:{url:'./ashfall.wav?v=4',samples:481333},
+  undertow:{url:'./undertow.wav?v=1',samples:480000},
+  redline:{url:'./redline.wav?v=2',samples:481333}
+}
+const soundtrack=()=>soundtracks[names[index]]?.url
+const shotDuration=()=>soundtrack()?soundtracks[names[index]].samples/32000:shots[index].frames/fps
 // iOS can silence Web Audio with the ringer even while its clock runs.
 // Use the native media path, including on iPads with a desktop user agent.
 const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||
@@ -1438,11 +1527,14 @@ function paint(){
     handleFallback()
   }
 }
+// Match the directed exposure in undertow/ocean.js, including fractional clock error.
+const undertowFrame=()=>Math.floor(time*fps+1e-5)
 function drawStage(){
-  // No redraw of an unchanged directed Ashfall exposure. Keep transport
+  // No redraw of an unchanged directed Ashfall or Undertow exposure. Keep transport
   // polling at display cadence and invalidate for all inspection controls.
-  if(index===0&&cinema&&playing){
-    const stamp=[Math.floor(time*fps+1e-6),pass,intensity.value,yaw,pitch,
+  if((index===0||index===1)&&cinema&&playing){
+    const exposure=index===1?undertowFrame()%360:Math.floor(time*fps+1e-6)
+    const stamp=[index,exposure,pass,intensity.value,yaw,pitch,
       amount.value,steering.value,comparison.value,canvas.width,canvas.height].join('/')
     if(lastExposure===stamp&&studio.classList.contains('ready'))return
     lastExposure=stamp
@@ -1613,6 +1705,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     studio.classList.remove('cinema','immersive')
   }
   studio.classList.toggle('ashfall',index===0)
+  studio.classList.toggle('undertow',index===1)
   studio.classList.toggle('redline',index===3)
   studio.classList.toggle('orrery',index===7)
   $('#explore').title=index===7?'WASD to orbit, F for a solar burst':''
@@ -1663,7 +1756,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364570')
+    const {createStage,warmDriver}=await import('./stage.js?v=4391753383564291')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -1705,7 +1798,7 @@ function updateNotes(){
   const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
   $('#credit').textContent=fallback?still:!ready
     ?'3D Scene Loading'
-    :directing()?directions[index][0]:index===0?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
+    :directing()?directions[index][0]:index===0||index===1?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
 }
 function resetControls(){
   time=yaw=pitch=x=y=toX=toY=0
@@ -1771,7 +1864,7 @@ document.addEventListener('fullscreenchange',()=>{
   if(!document.fullscreenElement&&!cinema&&!opening&&studio.classList.contains('immersive'))immersive(false,false)
 })
 function updateShot(){
-  const frame=Math.floor(time*fps+1e-8)
+  const frame=index===1?undertowFrame():Math.floor(time*fps+1e-8)
   if(seek.valueAsNumber!==frame)seek.value=frame
   const text=time.toFixed(2)+' s'
   if(counter.value!==text)counter.value=text
@@ -1781,10 +1874,9 @@ function updateShot(){
     rollIcon.setAttribute('href',playing?'#pause':'#start')
   }
 }
-const shotDuration=()=>soundtrack()?mixDuration:shots[index].frames/fps
 function clock(){
   if(!source)return performance.now()/1000
-  if(source===media)return media.ended?mixDuration:media.currentTime
+  if(source===media)return media.ended?shotDuration():media.currentTime
   // The output timestamp estimates which sample has reached the device.
   const output=audio.getOutputTimestamp?.()
   return output?.contextTime??Math.max(0,audio.currentTime-(audio.baseLatency||0)-(audio.outputLatency||0))
@@ -1807,7 +1899,7 @@ function advanceShot(){
   if(media&&source===media&&media.paused&&!media.ended){
     // WebKit may pause a looping WAV at zero immediately after a tail
     // seek. Recover just this boundary, once, while the take is active.
-    if(playing&&!document.hidden&&elapsed>mixDuration-.16&&media.currentTime<.08){
+    if(playing&&!document.hidden&&elapsed>shotDuration()-.16&&media.currentTime<.08){
       const ticket=audioTicket
       elapsed=time=0
       media.play().catch(()=>{if(ticket===audioTicket)retrySound()})
@@ -1844,7 +1936,7 @@ function setSound(on){
 }
 let mixController
 async function loadMix(){
-  const ctx=audio, name=names[index], wav=soundtrack()
+  const ctx=audio, name=names[index], wav=soundtrack(), duration=shotDuration()
   const controller=mixController=new AbortController()
   const {signal}=controller
   const deadline=setTimeout(()=>controller.abort(),15000)
@@ -1862,7 +1954,7 @@ async function loadMix(){
     if(signal.aborted||ctx!==audio)throw Error('Stale soundtrack')
     // decodeAudioData resamples to the device rate if 32 kHz is unavailable.
     if(buffer.numberOfChannels!==2||buffer.sampleRate!==ctx.sampleRate||
-      Math.abs(buffer.length-mixDuration*buffer.sampleRate)>=1)throw Error('Unexpected audio format')
+      Math.abs(buffer.length-duration*buffer.sampleRate)>=1)throw Error('Unexpected audio format')
     return buffer
   }finally{
     clearTimeout(deadline)
@@ -1994,8 +2086,8 @@ function startShot(play,automatic=false){
     wasPlaying=playing
     $('#player').append($('.processing'))
     $('#stage').append($('#divider'))
-    // Keep the glove release visible on small cinema screens.
-    if(index===0)hideGesture()
+    // Keep the glove release and the opening dive unobstructed.
+    if(index===0||index===1)hideGesture()
     else hintOrbit()
   }
   stopSource()
@@ -2062,26 +2154,30 @@ $('#full').onclick=()=>immersive(true)
 // Chrome can suppress the click from a quick tap just after a touch orbit.
 // Only consume a single, stationary tap released over the same control.
 const exitButton=$('#exit')
-let exitTap
-exitButton.addEventListener('touchstart',e=>{
-  exitTap=cinema&&index===0&&e.touches.length===1?e.touches[0]:null
-},{passive:true})
-function isExitTap(t){
-  return exitTap&&t.identifier===exitTap.identifier&&
-    Math.hypot(t.clientX-exitTap.clientX,t.clientY-exitTap.clientY)<10
+function guardOrbitTap(button){
+  let start
+  const enabled=()=>index===1||(button===exitButton&&cinema&&index===0)
+  function stationary(t){
+    return start&&t.identifier===start.identifier&&
+      Math.hypot(t.clientX-start.clientX,t.clientY-start.clientY)<10
+  }
+  button.addEventListener('touchstart',e=>{
+    start=enabled()&&e.touches.length===1?e.touches[0]:null
+  },{passive:true})
+  button.addEventListener('touchmove',e=>{
+    if(e.touches.length!==1||!stationary(e.touches[0]))start=null
+  },{passive:true})
+  button.addEventListener('touchcancel',()=>{start=null})
+  button.addEventListener('touchend',e=>{
+    const t=e.changedTouches[0],tap=stationary(t)
+    start=null
+    if(!tap||!enabled()||e.touches.length||!e.cancelable||e.defaultPrevented)return
+    if(!button.contains(document.elementFromPoint(t.clientX,t.clientY)))return
+    e.preventDefault()
+    button.click()
+  },{passive:false})
 }
-exitButton.addEventListener('touchmove',e=>{
-  if(e.touches.length!==1||!isExitTap(e.touches[0]))exitTap=null
-},{passive:true})
-exitButton.addEventListener('touchcancel',()=>{exitTap=null})
-exitButton.addEventListener('touchend',e=>{
-  const t=e.changedTouches[0],tap=isExitTap(t)
-  exitTap=null
-  if(!tap||!cinema||index!==0||e.touches.length||!e.cancelable||e.defaultPrevented)return
-  if(!exitButton.contains(document.elementFromPoint(t.clientX,t.clientY)))return
-  e.preventDefault()
-  exitButton.click()
-},{passive:false})
+for(const button of [exitButton,...passButtons,$('#restore'),roll])guardOrbitTap(button)
 exitButton.onclick=()=>{
   if((cinema||opening)&&document.fullscreenElement===studio)document.exitFullscreen().catch(()=>{})
   immersive(false)

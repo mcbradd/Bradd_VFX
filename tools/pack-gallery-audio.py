@@ -1,8 +1,10 @@
-"""Pack exact PCM16 words for the two existing gallery WAVs."""
+"""Pack exact stereo PCM16 words for the gallery WAVs."""
 from pathlib import Path
 import argparse, gzip, hashlib, json
 import numpy as np
 root=OUT=Path(__file__).resolve().parents[1]/'studies'
+
+SAMPLES={'ashfall':481333,'redline':481333,'undertow':480000}
 
 def source(name):
     b=(root/(name+'.wav')).read_bytes()
@@ -12,7 +14,7 @@ def source(name):
     while i+8<=len(b):
         size=int.from_bytes(b[i+4:i+8],'little')
         if b[i:i+4]==b'data':
-            if size!=481333*4 or i+8+size!=len(b):
+            if size!=SAMPLES[name]*4 or i+8+size!=len(b):
                 raise ValueError('Unexpected gallery WAV size')
             return b[:i+8],np.frombuffer(b[i+8:],'<u2').reshape(-1,2)
         i+=8+size+(size&1)
@@ -33,7 +35,7 @@ def mid_side(pcm):
 
 def lanes(a):return a.astype('<u2').view('u1').reshape(len(a),4).T.tobytes()
 
-PROFILES={'ashfall':(2,1,'4'),'redline':(1,0,'2')}
+PROFILES={'ashfall':(2,1,'4'),'redline':(1,0,'2'),'undertow':(2,1,'1')}
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -41,7 +43,7 @@ def sha(data):
 def pack(name,order,use_zig,revision):
     header,pcm=source(name)
     original=(root/(name+'.wav')).read_bytes()
-    assert len(pcm)==481333 and len(header)%2==0
+    assert len(pcm)==SAMPLES[name] and len(header)%2==0
     assert header[12:36]==b'fmt '+bytes.fromhex('1000000001000200007d000000f4010004001000')
     values=mid_side(pcm)
     for _ in range(order):values=delta(values)
