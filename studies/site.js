@@ -125,10 +125,24 @@ function resetTiming(){
   slowWindows=0
   pacer.reset()
 }
+// The cinematic camera is always 20:11. Keep a single drawing surface
+// through handoff, rotation, orbit and pass changes. Reallocating the
+// presented WebGL canvas can leave it black on WebKit after a resize.
+const ashWidth=Math.min(screen.width,screen.height)>=700?820:640
+const fixedAshCamera=()=>index===0&&galleryEntry.handheld&&(opening||cinema)
 function sizeStage(){
   const area=$('#stage')
   const w=area.clientWidth,h=area.clientHeight
   if(!ready)galleryEntry.fit(index,opening,stillCamera)
+  if(fixedAshCamera()){
+    fullSize.width=ashWidth
+    fullSize.height=ashWidth*11/20
+    if(canvas.width!==fullSize.width||canvas.height!==fullSize.height){
+      canvas.width=fullSize.width
+      canvas.height=fullSize.height
+    }
+    return
+  }
   const orbiting=!!(yaw||pitch)
   const pixels=orbiting&&!(index===0&&galleryEntry.handheld)?Math.max(budget,Math.min(w*h,4200000)):budget
   const scaleFor=q=>Math.min(devicePixelRatio||1,2,Math.sqrt(pixels*q/(w*h)),4096/w,4096/h)
@@ -255,7 +269,7 @@ function loop(now){
     redlineMs+=Math.min(elapsed,100)
     if(redlineMs>=15000)upgradeDue=true
   }
-  const windowStats=elapsed>0&&pacer.sample(elapsed)
+  const windowStats=elapsed>0&&!fixedAshCamera()&&pacer.sample(elapsed)
   if(windowStats){
     if(index===3&&windowStats.upgrade)upgradeDue=true
     const floor=yaw||pitch?Math.max(.32,areaLimit*.56):.32

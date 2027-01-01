@@ -91,8 +91,11 @@ def run(browser, device, site, folder):
     adjust("#seek", 81)
     page.wait_for_function("probe.frames.at(-1)[0]===81")
     page.screenshot(path=folder/"portrait.jpg", scale="css")
+    size = page.eval_on_selector("#film", "c=>[c.width,c.height]")
+    assert size == [640, 352]
     page.set_viewport_size({"width": 844, "height": 390})
     page.wait_for_timeout(280)
+    assert page.eval_on_selector("#film", "c=>[c.width,c.height]") == size
     page.screenshot(path=folder/"landscape.jpg", scale="css")
     count = page.evaluate("probe.frames.length")
     page.tap('[data-pass="2"]')

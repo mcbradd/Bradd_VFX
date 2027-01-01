@@ -146,7 +146,9 @@ def play(page, touch, directory, result):
         shot("portrait")
         width, height, _, _ = PROFILES["rotated"]
         page.set_viewport_size({"width": width, "height": height})
-        page.wait_for_function("document.querySelector('#film').width > 800")
+        page.wait_for_function("innerWidth>innerHeight && document.querySelector('#film').clientWidth>400")
+        require(device_info(page)["canvas"] == result["before_rotation"]["canvas"],
+                "Phone rotation reallocated the WebGL surface")
     result["device"] = device_info(page)
     require(page.locator("#gesture").is_hidden(), "Orbit prompt blocks the shot")
     shot("cinema")
