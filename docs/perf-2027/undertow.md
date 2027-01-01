@@ -66,3 +66,7 @@ The reference advanced to [96f9432](https://github.com/mcbradd/Bradd_VFX/commit/
 Three consecutive intervals above 31 ms enable parallel evaluation of the current fractional pose. Camera input, light direction and all rendering remain on the main thread. Give each pair of replies up to 14 ms before using the exact local calculation for any missing actor. After eight successive deadlines, keep the local path until timing resets. Paused inspection remains synchronous. The browser can run a timer late under load.
 
 The first transition test exposed a full queue of directed requests. The workers now recycle a returned buffer for the current free-camera time before taking on more speculative work. Compare against the original at fractional times immediately following a directed batch, on both sides of wrap and after a seek. Run the [switch test](../../tools/performance/undertow-switch.mjs) with the Pages root URL to check real controls and a worker that never replies.
+
+## Later animation revision
+
+After the first rollout, [the new arm stroke](https://github.com/mcbradd/Bradd_VFX/commit/32cfff28dd19412c00d609e286419a7505d62c6f) and [a lighting update](https://github.com/mcbradd/Bradd_VFX/commit/6d95173532d7869d657a7b3f2f72169b42355c5a) changed the diver and surface response. All 60 sampled views on the new art matched its synchronous renderer both with workers active and with workers disabled. The comparison measures the scheduling change independently of the new art. Cache versions in the earlier trials identify those trials only.

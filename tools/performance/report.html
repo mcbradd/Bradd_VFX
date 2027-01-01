@@ -94,7 +94,10 @@ summary{cursor:pointer;padding-bottom:14px;min-height:40px}
 <form>
 <label>Measure<select id="measure">
 <option value="first">Time to scene · ms</option>
+<option value="second">Second submission · ms</option>
 <option value="opaque">Fully opaque scene · ms</option>
+<option value="ttfb">First response · ms</option>
+<option value="startupLongTasks">Long tasks before scene · ms</option>
 <option value="fps">Mean frame rate · fps</option>
 <option value="worst">Slowest second · fps</option>
 <option value="p95">95th percentile frame interval · ms</option>
@@ -110,9 +113,9 @@ summary{cursor:pointer;padding-bottom:14px;min-height:40px}
 <table aria-label="Performance by scene and profile"><thead></thead><tbody></tbody></table>
 <div id="notes">
 <details open><summary>How to read these tests</summary>
-<p>Choose a scene name for the research, proposed changes and tests. The arrow opens the scene. Select a column heading to sort the table. The CSV includes every one-second count and test timestamp.</p>
-<p>Time to scene starts at cold navigation. The probe waits for a visible scene canvas and a draw to its display buffer. It excludes stills and loading previews. A fade may continue after this point. Fully opaque time includes the canvas fade.</p>
-<p>Playback covers six seconds in the baseline and 20 in the release, starting 250 ms after the first usable frame. Change compares the same first six seconds in both runs. Slowest second uses consecutive one-second intervals. The probe counts refreshes with visible canvas submissions. The GPU, compositor or display may drop frames. The 24 Hz shots have little room for a missed exposure.</p>
+<p>Choose a scene name for the research, proposed changes and tests. The arrow opens the scene. Select a column heading to sort the table. The CSV includes each one-second count, test timestamp, initial and final buffer dimensions, and selected script versions. The linked commit identifies the start of the run. See the test notes for changes made during measurement. Size can change under load.</p>
+<p>Time to scene starts at cold navigation. The probe waits for a visible scene canvas and a draw to its display buffer. It excludes stills and loading previews. A fade may continue after this point. Borrowing Time enables its first original frame before the remaining images finish loading. A second submission helps reveal that delay. Fully opaque time includes the canvas fade.</p>
+<p>Playback covers six seconds in the baseline and 20 in the release, starting 250 ms after the first usable frame. Change compares the same first six seconds in both runs. Slowest second uses consecutive one-second intervals. The probe counts refreshes with visible canvas submissions. The GPU, compositor or display may drop frames. Ashfall and directed Undertow use a 24 Hz clock. The free Ashfall view now skips repeated draws of identical poses. Borrowing Time includes estimated frames between its 16 originals per second.</p>
 <p>Each test ran once per route and profile in fresh Chrome. Playback used the host network with the profile’s CPU slowdown and viewport. Lighthouse separately simulated the network and CPU. Its largest contentful paint (LCP) can be a still or text. Variability in cold starts makes small differences inconclusive.</p>
 <p>All profiles shared the Windows host and graphics card. These results cannot certify performance on physical phones, tablets or laptops. <a href="https://github.com/mcbradd/Bradd_VFX/tree/main/docs/perf-2027">Read the test notes and open issues</a>.</p>
 </details>
@@ -135,7 +138,10 @@ for(const d of profiles)profile.add(new Option(title(d),d))
 let sort='scene',sign=1
 const specs={
  first:'Cold navigation to the first visible scene draw. Lower is better.',
+ second:'Time to a second scene submission. It may still show the same pose.',
  opaque:'Cold navigation through the canvas fade. Lower is better.',
+ ttfb:'Time to the first byte of the page on the host network. Lower is better.',
+ startupLongTasks:'Time spent in tasks over 50 ms before the first visible scene, including the first 50 ms of each. Lower is better.',
  fps:'Submitted frames per second. Higher is better.',
  worst:'Fewest frames submitted in any one-second interval. Higher is better.',
  p95:'95% of the measured frame intervals were this short or shorter.',
@@ -147,7 +153,7 @@ const specs={
 function render(){
  const ds=profile.value==='all'?profiles:[profile.value]
  const metric=measure.value,change=run.value==='delta'
- const rate=['fps','worst'].includes(metric),startup=['first','opaque'].includes(metric)
+ const rate=['fps','worst'].includes(metric),startup=['first','second','opaque'].includes(metric)
  const match=['fps','worst','p95'].includes(metric)
  const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:metric==='bytes'?2:rate||metric==='p95'?2:0,signDisplay:change?'exceptZero':'auto'})
  function val(row){
@@ -166,7 +172,7 @@ function render(){
  byId('count').textContent=target?count+' / '+all.length:format.format(all.slice().sort((a,b)=>a-b)[Math.floor(all.length/2)])
  byId('verdict').textContent=change?'cases improved':startup?'under 500 ms':rate?'at or above 24 fps':'middle value across '+all.length+' cases'
  byId('detail').textContent=specs[metric]+(match?(change?' First six seconds compared.':run.value==='before'?' Six-second sample.':' 20-second sample.'):'')
- byId('key').textContent=change?'Red marks a regression':target?'Red marks a missed target':''
+ byId('key').textContent=change?'Red marks a worse measurement':target?'Red marks a missed target':''
  const heading=document.createElement('tr')
  const body=document.querySelector('tbody')
  body.replaceChildren()

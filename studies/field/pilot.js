@@ -41,6 +41,7 @@ function tick(now) {
   const next = elapsed % available
   // Keep the loop clock local so newly decoded frames extend the current lap.
   start += (elapsed - next) * 62.5
+  interpolate?.prime?.(next,mode)
   const middle = interpolate && (now-start) >= (next+.5)*62.5
   if (next !== Number(seek.value) || Boolean(middle) !== midpoint) {
     seek.value = next
@@ -51,6 +52,7 @@ function tick(now) {
         get('frame').value = 'F ' + String(rows[next].frame).padStart(3,'0') + '½'
         get('score').textContent = '—'
       } catch {
+        interpolate.stop?.()
         interpolate = null
         get('rate').textContent = '16 FPS'
         draw()
@@ -157,7 +159,7 @@ async function boot() {
   if (opening) pending.unshift(loadRest().then(extend))
   const results = await Promise.allSettled(pending)
   if (available === rows.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    import('./motion.js?v=1').then(m => m.prepare(source, scene, detail)).then(render => {
+    import('./motion.js?v=2').then(m => m.prepare(source, scene, detail)).then(render => {
       interpolate = render
       get('rate').textContent = '32 FPS'
     }).catch(() => {})

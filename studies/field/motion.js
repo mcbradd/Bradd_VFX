@@ -60,11 +60,33 @@ export async function prepare(source, scene, detail) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  const scratch = canvas.getContext('2d', {willReadFrequently:true})
+  const read = reader(source, canvas)
   const main = scene.createImageData(width,height)
   const fault = scene.createImageData(width,height)
+  const queue = upcoming(source,flow)
+
+  function render(n, mode, split) {
+    const next = (n+1)%32
+    const frame = queue?.take(n,mode)
+    if (!frame) synthesize(flow,n,mode,read(n,mode),read(next,mode),main.data)
+    const image = frame?.main || main
+    scene.putImageData(image,0,0)
+    detail.putImageData(image,-320,-83,320,83,144,144)
+    const reveal = Math.round(144*split/100)
+    if (reveal && mode !== 0) {
+      if (!frame) synthesize(flow,n,0,read(n,0),read(next,0),fault.data,true)
+      detail.putImageData(frame?.fault || fault,-320,-83,320,83,reveal,144)
+    }
+  }
+  render.prime = queue?.prime
+  render.stop = queue?.stop
+  return render
+}
+
+function reader(source,canvas) {
+  const scratch = canvas.getContext('2d', {willReadFrequently:true})
   const cache = new Map()
-  function read(n, mode) {
+  return function read(n, mode) {
     const key = n * 5 + mode
     if (cache.has(key)) return cache.get(key)
     const {image,y,crops} = source(n)
@@ -75,16 +97,103 @@ export async function prepare(source, scene, detail) {
     cache.set(key,pixels)
     return pixels
   }
+}
 
-  return (n, mode, split) => {
-    const next = (n+1)%32
-    synthesize(flow,n,mode,read(n,mode),read(next,mode),main.data)
-    scene.putImageData(main,0,0)
-    detail.putImageData(main,-320,-83,320,83,144,144)
-    const reveal = Math.round(144*split/100)
-    if (reveal && mode !== 0) {
-      synthesize(flow,n,0,read(n,0),read(next,0),fault.data,true)
-      detail.putImageData(fault,-320,-83,320,83,reveal,144)
+// Keep four exact half-frames in flight or ready. Changing mode or
+// seeking discards obsolete results. The split remains a live crop.
+function upcoming(source,flow) {
+  if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' ||
+      typeof createImageBitmap === 'undefined' || (navigator.deviceMemory ?? 4) < 4) return
+  const frames = Array.from({length:32},(_,n)=>source(n))
+  const images = [...new Set(frames.map(frame=>frame.image))]
+  const pending = new Set(), cache = new Map()
+  let worker, initialized = false, disabled = false, at = -1, selected = -1, timer
+  const index = (n,mode)=>mode*32+n
+  const wanted = key => (key>>5)===selected && ((key-at)&31)<4
+  function stop() {
+    clearTimeout(timer)
+    worker?.terminate()
+    worker = null
+    pending.clear()
+    cache.clear()
+    initialized = false
+    at = selected = -1
+  }
+  function fail() {
+    stop()
+    disabled = true
+  }
+  function fill() {
+    if (!initialized || at < 0) return
+    for (let i=0;i<4 && pending.size+cache.size<4;i++) {
+      const key = index((at+i)&31,selected)
+      if (cache.has(key) || pending.has(key)) continue
+      pending.add(key)
+      try { worker.postMessage({key}) }
+      catch { fail(); return }
     }
+  }
+  async function open() {
+    const bitmaps = []
+    let active
+    try {
+      active = worker = new Worker(import.meta.url,{type:'module'})
+      active.onerror = e => { e.preventDefault(); if (worker===active) fail() }
+      active.onmessageerror = () => { if (worker===active) fail() }
+      active.onmessage = ({data:{key,main,fault}}) => {
+        if (worker!==active) return
+        if (!pending.delete(key) || !main || (key>=32 && !fault)) return fail()
+        if (wanted(key)) cache.set(key,{main,fault})
+        fill()
+      }
+      for (const image of images) {
+        bitmaps.push(await createImageBitmap(image))
+        if (worker!==active) return
+      }
+      const slices = frames.map(({image,y,crops})=>({id:images.indexOf(image),y,crops}))
+      active.postMessage({slices,bitmaps,flow},bitmaps)
+      initialized = true
+      fill()
+    } catch {
+      if (!active || active===worker) fail()
+    } finally {
+      if (!initialized || active!==worker) for (const bitmap of bitmaps) bitmap.close()
+    }
+  }
+  return {
+    prime(n,mode) {
+      if (disabled || (at===n && selected===mode)) return
+      at = n
+      selected = mode
+      clearTimeout(timer)
+      timer = setTimeout(stop,2500)
+      if (!worker) open()
+      for (const key of cache.keys()) if (!wanted(key)) cache.delete(key)
+      fill()
+    },
+    take(n,mode) { return cache.get(index(n,mode)) },
+    stop
+  }
+}
+
+if (typeof WorkerGlobalScope!=='undefined' && self instanceof WorkerGlobalScope) {
+  let read, flow
+  self.onmessage = ({data}) => {
+    if (data.slices) {
+      const frames = data.slices.map(({id,y,crops})=>({image:data.bitmaps[id],y,crops}))
+      read = reader(n=>frames[n],new OffscreenCanvas(width,height))
+      flow = data.flow
+      return
+    }
+    const {key} = data, n = key&31, next = (n+1)&31, mode = key>>5
+    const main = new ImageData(width,height)
+    const fault = mode===0 ? null : new ImageData(width,height)
+    synthesize(flow,n,mode,read(n,mode),read(next,mode),main.data)
+    const buffers = [main.data.buffer]
+    if (fault) {
+      synthesize(flow,n,0,read(n,0),read(next,0),fault.data,true)
+      buffers.push(fault.data.buffer)
+    }
+    self.postMessage({key,main,fault},buffers)
   }
 }

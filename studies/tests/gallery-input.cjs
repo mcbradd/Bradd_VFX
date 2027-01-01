@@ -34,6 +34,7 @@ if(name==='ashfall'){
    const url=new URL(target,new URL('ashfall/',base)).href
    const i=loaded.indexOf(url)
    assert.ok(i>=0,'Missing mesh worker module '+module)
+   if(module==='ground')assert(hints.includes(url),'Worker and gallery must use the same terrain source')
    loaded.splice(i,1)
  }
  // Normal startup must use the packed suit and animation directly.

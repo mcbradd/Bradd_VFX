@@ -59,3 +59,7 @@ Keep each trial independently reversible. Restore original route, shader and ass
 ## Rolling ash and touch
 
 The release integrates [fbebf7f](https://github.com/mcbradd/Bradd_VFX/commit/fbebf7fda6cf24919989dc7755426215c8a3dc59). The gallery tracks the clock for the new touch gesture independently of the film frame, so a gust can evolve while the film is held. The revised test requires the erosion volume once. The unchanged reference and optimized renderer matched all 89 plume and composite samples, including abrupt changes in pose, and the seven gallery checks. The handheld test observed 361 exposures, checked rotation, early seek, reduced motion, failure of the preview and verified that the paused bank moved and settled back to its original image. These checks retain the rolling fronts and original art direction. They do not certify phone GPU performance.
+
+## Contact and lighting integration
+
+The [terrain contacts](../ashfall-contact.md) and the later lighting pass changed the art after the reference tests. The worker and renderer now request the same version of the terrain generator. The gallery check guards that shared URL. Keep the first exposed frame and late-start gaps in the cold playback results. A warm-loop cadence comparison can diagnose the startup gap, but it cannot replace the cold measurements.

@@ -1,6 +1,6 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
 import {prepareAir} from './ashfall/air.js?v=64578'
-import {beginMeshes} from './ashfall/mesh-jobs.js?v=64572'
+import {beginMeshes} from './ashfall/mesh-jobs.js?v=27010127'
 import {stageSpace} from './ashfall/stage-space.js?v=64578'
 import {runtime} from './ashfall/runtime.js?v=64521'
 import {createPerformer} from './ashfall/performer.js?v=27010101'
