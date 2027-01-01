@@ -2,6 +2,34 @@
 
 [Interactive scene](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall) Â· [Film](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/ashfall.mp4) Â· [Inspect the suit](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/suit.html) Â· [Blender](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/operator.blend) Â· [Animated GLB](https://mcbradd.github.io/Bradd_VFX/studies/ashfall/astronaut.glb)
 
+## Animation direction for the current cut
+
+Play the repair straight. Give the astronaut time to enjoy the work, discover what hit the sleeve and look back at the very thing he just fixed. The joke lands when the volcano goes off again and he stays bent over. Keep all 361 frames at 24 fps and the original mix. Frame numbers start at zero.
+
+| Frames | What weakened the previous take | Direction for the revised take |
+| --- | --- | --- |
+| 0–71 | The lift and the two changes of grip already sell the weight. A longer hold here would crowd the retreat. | Keep the hands and latch on their existing marks. Check the pads in the [grip close-up](../studies/ashfall/grip.mp4). |
+| 72–110 | The chest caught twice as the last boot came down. The visor tipped up through the line and stayed there. | Let the chest turn in one sweep. The visor dips on “there”, lifts on “go” and settles a little before the interruption. Let the two sleeves trail by different amounts. |
+| 111–193 | The head turned promptly, but the body below the collar barely yielded to the blast. | Tuck the helmet first, then curl the chest and load the knees. Keep both feet planted. Preserve the overhead pursuit, glass break at 181 and glancing strike at 193. See the [impact view](../studies/ashfall/impact.mp4). |
+| 194–282 | The near glove merged with the chest. Both hands seemed to ask the same question. | Follow the blow down to the bracer. Bring the visor back to the breach. Peak the far wrist on 237 and the near one on 243. Open the near palm against the sky. Let the little finger start the release. Hold the look after the hand falls. |
+| 283–360 | The head shake disappeared into the body turn. The helmet had finished dipping before the last line. | Glance back on the sigh, release the shoulders and let the knees give later. Set the right hand on 326 and the left on 331. Lift the chin a little, then drop it through “Damn it”. Keep breathing over the planted hands through the second eruption. See the [full-body ending](../studies/ashfall/bow.mp4). |
+
+### Review against 95cd6ed
+
+Run `python tools/ashfall/tripo/stance.py <previous-take.bin>` after the character build. The Dialogue section uses the current lens for both takes. The knuckle distance measures projected joint centres at 1280 × 704. Check the actual silhouette in the film as well.
+
+| Measure | Previous | Revised |
+| --- | ---: | ---: |
+| Peak change in chest turn speed, frames 84–110, degrees per frame squared | 1.59 | 0.56 |
+| Chest pitch change through the flinch, 110–118 | 0.52° | 6.43° |
+| Minimum horizontal distance from sternum to near index knuckle, 244–255 | 93 px | 150 px |
+| Visor turn back toward the hole, 293–300 | −0.96° | 12.66° |
+| Chin dip, 329–337 | 0.01° | 11.50° |
+
+The boot samples show zero motion across all six plants. The glove check finds no finger crossings. Reopening the Blender export and comparing all 15,466 vertices on each exposure against the GLB gives a maximum difference of 0.00232 mm. These are discrete samples. Review between contacts in orbit.
+
+The older reference comparison in `landmarks.py` still flags fingertip clearance, glove mask, glints, the second hot core and the settled hole on both takes. The fixed hole crop disagrees more with the revised camera move, from 77.76% to 79.38% mask error. The opening uses the later two-handed installation. To check event timing, hold the glass intact with `capture.py --verify-break` and compare the vent draw against a render with only `vent(s)` suppressed. The glass first changes on 181. The vent first contributes pixels on 111 and again on 331. Earlier highlights in those fixed rectangles are already present with the corresponding effect disabled.
+
 ## Following the rock from overhead to the deck
 
 Compare with ec951cd at frames 160, 167, 174, 181, 189, 203 and 215. Review a profile view as well as the film angle. The incoming track still uses the same flightPoint positions. Fit the chest-relative yaw, pitch and roll through the high crossing together, limiting head and neck angular acceleration and jerk in world space. Keep the impact pose at 181 fixed. After the hit, use the two-frame delayed fragment target and let the visor catch up in azimuth during landing. Soften the braking across the impact instead of treating the fragment deflection as a sudden neck turn.

@@ -1,6 +1,24 @@
 """Check support and knee tracking in the delivered stream against GLB pivots."""
 from inputs import Path, np, read_glb
+import json
+import subprocess
 import sys
+
+def gesture_spacing(sternum,knuckle):
+    """Horizontal separation in the 1280-wide film, before refraction."""
+    query="""import {stageSpace} from './stage-space.js'
+const path=Array.from({length:12},(_,i)=>
+    stageSpace({frame:244+i,yaw:0,pitch:0,pivot:3.91}))
+console.log(JSON.stringify(path))"""
+    folder=Path(__file__).resolve().parents[3]/'studies/ashfall'
+    views=json.loads(subprocess.check_output(['node','--input-type=module','-e',query],cwd=folder))
+    def horizontal(p,view):
+        x,y,z=p+np.array(view['anchor'])-view['focus']
+        a,b=view['yaw'],view['pitch']
+        x,z=x*np.cos(a)+z*np.sin(a),z*np.cos(a)-x*np.sin(a)
+        return 1152*x/(z*np.cos(b)+y*np.sin(b)+view['distance'])
+    return min(float(horizontal(sternum[f],v)-horizontal(knuckle[f],v))
+               for f,v in enumerate(views,244))
 
 def evaluate(path):
     doc,read,_=read_glb(Path(__file__).resolve().parents[3]/'studies/ashfall/astronaut.glb')
@@ -152,6 +170,21 @@ def evaluate(path):
     chest=matrices[:,names.index('Spine2'),:3,:3]
     head=matrices[:,names.index('Head'),:3,:3]
     from scipy.spatial.transform import Rotation
+    # Check the delivered acting beats independently of the control curves.
+    # Pitch is positive down. In lab space yaw increases toward the pane.
+    yaw,pitch,_=Rotation.from_matrix(head).as_euler('YXZ',degrees=True).T
+    thorax=Rotation.from_matrix(chest).as_euler('YXZ',degrees=True)
+    metrics['Dialogue']={
+        'first_lift_deg':float(pitch[82]-pitch[96]),
+        'turn_accel_deg_per_frame2':float(abs(np.diff(thorax[84:111,0],2)).max()),
+        'flinch_deg':float(thorax[118,1]-thorax[110,1]),
+        'hip_dip_mm':float(1000*(hip_track[121,1]-hip_track[110,1])),
+        'min_palm_spacing_px':gesture_spacing(point('Spine2'),point('LeftHandIndex1')),
+        'wrist_apex_frames':[230+int(point(side+'Hand')[230:260,1].argmin())
+                             for side in ('Right','Left')],
+        'look_back_deg':float(yaw[300]-yaw[293]),
+        'last_nod_deg':float(pitch[337]-pitch[329]),
+        'recovery_mm':float(1000*(point('Head')[343,1]-point('Head')[360,1]))}
     # Elbow flexion alone misses axial roll. Compare angular velocity
     # vectors in a common world basis so a direction reversal counts too.
     for name in ('LeftArm','RightArm','LeftForeArm','RightForeArm','Head','Neck','LeftFoot','RightFoot'):
@@ -190,6 +223,13 @@ if __name__=='__main__':
     report=evaluate(Path(__file__).resolve().parents[3]/'studies/ashfall/take.bin')
     if len(sys.argv)>1:print('Comparison',evaluate(sys.argv[1]))
     print('Delivered',report)
+    beats=report['Dialogue']
+    assert 26<beats['first_lift_deg']<38 and beats['turn_accel_deg_per_frame2']<.85,beats
+    assert 4<beats['flinch_deg']<10 and 4<beats['hip_dip_mm']<12,beats
+    far,near=beats['wrist_apex_frames']
+    assert 234<=far<near<=248 and near-far>=4 and beats['min_palm_spacing_px']>135,beats
+    assert 8<beats['look_back_deg']<18 and 8<beats['last_nod_deg']<16,beats
+    assert 15<beats['recovery_mm']<40,beats
     assert not report['unsupported_intervals']
     bow=report['ClosingBow']
     assert bow['max_hip_offset_mm']<20 and bow['max_side_mm']<55,bow

@@ -87,18 +87,24 @@ export function stageSpace(s){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
   let [x0,y0,z0,pan,elevation]=lens(s.frame)
-  // Stay on the continuous spline through the break and recoil. Start
-  // the push toward the open hand with zero velocity and acceleration.
-  const push=Math.max(0,Math.min(1,(s.frame-207)/48))
-  const close=push**3*(10+push*(-15+6*push))*(1-smooth(279,334,s.frame))
+  // Ease down to the struck sleeve. Carry the last part of the dolly
+  // through the palm turn, then widen as he gives in to the weight.
+  // Both ends of each move join with zero speed and acceleration.
+  function ease(start,end){
+    const u=Math.max(0,Math.min(1,(s.frame-start)/(end-start)))
+    return u**3*(10+u*(-15+6*u))
+  }
+  const push=.925*ease(207,254)+.09*ease(230,284)
+  const close=push*(1-ease(275,337))
+  const cuff=ease(198,225)*(1-ease(225,258))
   x0+=.439*close
-  y0-=.30*close
+  y0-=.30*close+.095*cuff
   z0-=1.303*close
   elevation+=.051*close
   // Bring the torn glazing back to eye level as the camera settles.
   // The tilt control keeps the same orbit target for inspecting the floor.
   const settle=smooth(169,233,s.frame)
-  s.anchor=[x0+.006*settle,y0-.116*settle-.215*smooth(291,337,s.frame),z0]
+  s.anchor=[x0+.006*settle,y0-.116*settle-.215*ease(287,339),z0]
   s.yaw=Math.atan2(Math.sin(s.yaw),Math.cos(s.yaw))
   const yaw=s.yaw
   const tilt=Math.max(-.207,Math.min(1.18,s.pitch))

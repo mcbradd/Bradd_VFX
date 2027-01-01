@@ -1,7 +1,7 @@
 """Retarget the film blocking to the Tripo bind pose without changing the mesh."""
 from inputs import HERE, np, Rotation, json
 import subprocess
-from installation import pane as window_pose
+from installation import pane as window_pose, ease as quintic
 from weights import STATIONS, ramp
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.ndimage import gaussian_filter1d
@@ -292,6 +292,10 @@ console.log(JSON.stringify([strike,panePoint,...Array.from({length:361},(_,i)=>f
         else:root=targets['root'][frame].copy()
         if not draft and 39<frame<101:
             root[1]+=transfer(frame)
+        # The sound reaches the helmet first. Load the knees three
+        # frames later, solving both legs back to the same tread marks.
+        if not draft and 113<frame<132:
+            root-=Y*10.5*quintic(frame,113,120)*(1-quintic(frame,120,132))
         # Both links must reach their contact without pulling a sole
         # off the ground. Lower the pelvis smoothly at full extension.
         for side in ('Left','Right'):
@@ -414,6 +418,13 @@ console.log(JSON.stringify([strike,panePoint,...Array.from({length:361},(_,i)=>f
         else:
             yaw,pitch,roll=targets['look'][frame]
             head=chest@Rotation.from_euler('YXZ',[yaw,pitch,roll],degrees=True).as_matrix()
+            if 111<frame<127:
+                # Shield the neck on the first report. Keep the fitted
+                # visor direction as the spine curls underneath it.
+                brace=quintic(frame,111,119)*(1-quintic(frame,119,127))
+                pivot=transform(move('Spine2'),loc('Spine2'))
+                chest=chest@turn(X,6*brace)@turn(Z,-2.8*brace)
+                put('Spine2',chest,pivot)
         # Stay on the breach through the sigh. One small refusal, a
         # catch on the consonant and then the shoulders give way.
         refusal=7*wave(283,293,294,303)-5.5*wave(294,304,305,315)
@@ -953,9 +964,11 @@ def reactions(poses,joints,names):
             def arc(a,b,c,d):return ease(frame,a,b)*(1-ease(frame,c,d))
             jolt=arc(111,121,122,139)
             recoil=arc(179,192,195,219)
-            lag=3 if near else 0
-            shrug=arc(227+lag,247+lag,252+lag,276+lag)
-            roll=arc(215+lag,247+lag,253+lag,290+lag)
+            # The far arm starts the shrug and settles while the near
+            # elbow is still carrying the question towards the breach.
+            shrug=arc(223,245,250,280) if near else arc(222,239,242,263)
+            reach=arc(224,246,252,277) if near else shrug
+            roll=arc(221,255,256,288) if near else arc(222,241,243,268)
             raise_hand=15*arc(113,125,127,147)+7*arc(182,195,195,216)
             if jolt+recoil+shrug+roll+raise_hand==0:continue
             pose=poses[frame]
@@ -965,38 +978,50 @@ def reactions(poses,joints,names):
             shoulder,elbow,at=[get(j) for j in (arm,fore,wrist)]
             # The elbow starts the flinch. The cuff follows two
             # exposures later and falls back under its own weight.
-            flare=(13 if near else 7)*jolt+6*recoil+shrug*(9 if near else 6)
-            swing=turn(Z,(-11 if near else -2)*shrug)@turn(front,sign*flare)
+            flare=(13 if near else 7)*jolt+6*recoil+shrug*(5 if near else 6)
+            swing=turn(Z,(-39 if near else -2)*shrug)@turn(front,sign*flare)
             upper=swing@pose[arm,:3,:3]
             e=shoulder+swing@(elbow-shoulder)
             direction=unit(at-elbow)
             hinge=unit(np.cross(direction,Y))
-            angle=raise_hand+shrug*(41 if near else 15)
-            lift=turn(Y,(-23 if near else -6)*shrug)@turn(hinge,angle)
+            angle=raise_hand+reach*(37 if near else 12)
+            if near:
+                # Keep the hand readable as the elbow starts to fall.
+                angle+=11*arc(242,255,257,271)
+            lift=turn(Y,(-29 if near else -6)*reach)@turn(hinge,angle)
             low=lift@direction
             # Show the very hand he just used. Distribute the turn of
             # the palm up the sleeve. Keep the wrist bend intact.
-            twist=roll*(-121 if near else 54)
+            twist=roll*(-168 if near else 48)
             hand_rotation=turn(low,twist)@lift
-            fore_rotation=turn(low,twist*.69)@lift@pose[fore,:3,:3]
+            if near:
+                hand_rotation=turn(hinge,7*arc(237,251,256,264)-9*arc(257,265,268,278))@hand_rotation
+            fore_rotation=turn(low,twist*(.77 if near else .69))@lift@pose[fore,:3,:3]
             w=e+lift@(at-elbow)
             pose[arm]=matrix(upper,shoulder,joints[arm])
             pose[fore]=matrix(fore_rotation,e,joints[fore])
             pose[sleeve]=matrix(spin(upper,fore_rotation,.49),e,joints[fore])
             pose[glove]=matrix(hand_rotation,w,at)@pose[glove]
-            loose=.65*jolt+.7*recoil+shrug
+            loose=.65*jolt+.7*recoil+(arc(230,249,259,280) if near else shrug)
             if loose:
                 pivot=get(thumb[0])
                 across=unit(get(index('HandIndex1'))-get(index('HandPinky1')))
                 up=unit(get(index('HandMiddle1'))-w)
                 normal=unit(np.cross(up,across))
-                oppose=turn(normal,36*loose)
+                oppose=turn(normal,36*loose-(10*arc(230,244,259,279) if near else 0))
                 pose[thumb]=matrix(oppose,pivot,pivot)@pose[thumb]
                 for k,digit in enumerate(('Index','Middle','Ring','Pinky')):
                     chain=[index('Hand'+digit+str(i)) for i in range(1,5)]
                     pivot=get(chain[0])
                     fan=turn(normal,(5,1,-2,-6)[k]*loose)
                     pose[chain]=matrix(fan,pivot,pivot)@pose[chain]
+                    if near:
+                        # Open the index first. Reverse the order as
+                        # gravity catches the wrist on the way down.
+                        extend=arc(230+k,249+k,259-k,270-k)
+                        fold=arc(261-k,270-k,271,280)
+                        curl=turn(across,(19,18,12,9)[k]*extend-(5+k)*fold)
+                        pose[chain]=matrix(curl,pivot,pivot)@pose[chain]
     return poses
 
 def open_stance(poses,joints,names):
@@ -1144,24 +1169,34 @@ def exhale(poses,joints,names,breach):
         # Let the ribcage follow, keeping the look on the hole until 282.
         unwind=phase(253,299)
         square=phase(266,308)
-        give=phase(301,335)
-        sink=phase(304,337)
-        lift=phase(340,358)
-        breath=2*np.sin((f-335)*.19)*phase(335,352)
+        # The chest folds first. His knees catch the pack a beat later,
+        # then the weight runs through the arms into the thigh plates.
+        give=phase(304,336)
+        sink=phase(309,337)
+        lift=phase(340,360)
+        settle=wave(331,342,343,360)
+        breath=-4*settle+1.5*phase(345,360)
         pelvis=blend(at('Hips'),np.array([-230+6*give,1013-36*sink+3*lift,-17-83*give+5*lift]),unwind)
         hip=spin(orient('Hips'),euler(-7+3*give,-2+20*give-lift),unwind)
         place('Hips',hip,pelvis)
         low=spin(orient('Spine'),euler(-9+5*give,-2+25*give-1.3*lift),phase(258,302))
         mid=spin(orient('Spine1'),euler(-11+6*give,-2+32*give-1.5*lift),phase(262,306))
         sigh=phase(298,334)
-        chest=spin(orient('Spine2'),euler(-13+8*give,-1.2+42*sigh-2*lift+.18*breath,-1.1*wave(298,314,317,335)),square)
+        fold=42*sigh+3.5*wave(292,306,311,329)+1.4*settle-1.4*lift
+        chest=spin(orient('Spine2'),euler(-13+8*give,-1.2+fold,-1.1*wave(298,314,317,335)),square)
         follow('Spine','Hips',low)
         follow('Spine1','Spine',mid)
         mount=pose[idx('Spine1')]
         gap=at('Spine2',src)-transform(src[idx('Spine1')],joint('Spine2'))
         place('Spine2',chest,transform(mount,joint('Spine2'))+blend(gap,Y*(breath-6*sigh),square))
-        shake=6*wave(283,293,294,303)-5*wave(294,304,305,315)
-        head=spin(orient('Head'),euler(-14+9*phase(300,333)+shake,13+47*phase(292,330)+4*wave(303,309,310,319)-2*lift,-.39*shake),phase(282,317))
+        # A small refusal against the turn. Let the visor lead, then
+        # glance back at the hole before the weight of the pack wins.
+        shake=7*wave(282,292,292,301)-10*wave(292,300,301,314)
+        # Lift just enough to make space for the words. Catch the first
+        # stress with the chin and let the helmet follow through on "it".
+        chin=-8.5*wave(316,328,329,337)+3*wave(329,336,339,355)
+        pitch=13+47*phase(294,328)+chin-1.5*lift
+        head=spin(orient('Head'),euler(-14+9*phase(300,333),pitch),phase(282,317))
         # Moving his hips changes the eye position even while he is
         # looking at a stationary point. Keep the turn of the head last.
         if f<292:
@@ -1172,6 +1207,7 @@ def exhale(poses,joints,names,breach):
                 eye=pivot+hinge@(joint('Head')-joint('Neck')-6*Y)+focus@np.array([0,37,14])
                 focus=align(focus@Z,breach-eye)@focus
             head=spin(head,focus,wave(253,265,282,292))
+        head=euler(shake,0,-.24*shake)@head
         neck=spin(chest,head,.55)
         follow('Neck','Spine2',neck)
         place('Head',head,transform(pose[idx('Neck')],joint('Head'))-neck@Y*6)
@@ -1208,7 +1244,7 @@ def exhale(poses,joints,names,breach):
             place(side+'KneeGuard',spin(top,calf,.56),knee)
             shoulder,arm,fore,wrist=[side+n for n in ('Shoulder','Arm','ForeArm','Hand')]
             glove=[i for i,n in enumerate(names) if n.startswith(wrist)]
-            release=phase(301+(2 if s>0 else 0),334)
+            release=phase(292+(2 if s>0 else 0),334)
             clav=spin(orient(shoulder),chest@euler(-s*(4+9*release),0,-s*(2+6*release)),square)
             follow(shoulder,'Spine2',clav)
             base=transform(pose[idx(shoulder)],joint(arm))

@@ -63,7 +63,7 @@ def free_wrist(poses,joints,names):
         pose[glove]=matrix(relaxed@current.T,tip,w)@pose[glove]
 
 def install(original,joints,names,vertices):
-    from performance import turn,align,bend,spin,unit,matrix,transform,Y,Z,U,N,PADS,squeeze
+    from performance import turn,align,bend,spin,unit,matrix,transform,X,Y,Z,U,N,PADS,squeeze
     from weights import STATIONS,ramp
     idx=names.index
     # Retime the step transfers as whole poses, then rebuild the arm chains.
@@ -117,6 +117,13 @@ def install(original,joints,names,vertices):
         [-.33,-.85,.57],[-.17,-.84,.53],[.06,.03,.31],[.39,2,-.14],
         [.67,3.45,-.63],[.61,1.95,-.85],[.33,-.6,-.8],[.07,-3.32,-.75],
         [-.08,-4.34,-.61],[-.12,-3.76,-.42],[-.1,-2.42,-.23],[-.04,-.98,-.08]]
+    # The last stride accelerates the retimed chest twice. Carry the
+    # turn through that hitch, but keep both the planted hips and the
+    # acoustic startle on the original clock.
+    from scipy.spatial.transform import Rotation
+    chestYaw=Rotation.from_matrix(pose[:111,idx('Spine2'),:3,:3]).as_euler('YXZ',degrees=True)[:,0]
+    follow=CubicSpline([84,91,98,104,110], [chestYaw[84],-43,-26,-9,chestYaw[110]],
+                       bc_type=((1,chestYaw[84]-chestYaw[83]),(1,0.)))
     for f in range(110):
         m=pose[f]
         def wave(a,b,c,d):return ease(f,a,b)*(1-ease(f,c,d))
@@ -153,10 +160,22 @@ def install(original,joints,names,vertices):
         seat=wave(26,36,39,47)
         across=turn(N,14*press+5*seat)@turn(U,-11*press-3*seat)
         m[body]=matrix(across@turn(U,-6*lean)@square,chest,chest)@m[body]
+        delta=0.
+        if f>84:
+            # Move both shoulder sockets with the chest. Let the heavy
+            # sleeves carry only part of the turn past the hips.
+            delta=follow(f)-chestYaw[f]
+            m[body]=matrix(turn(Y,delta),chest,chest)@m[body]
+            for side,drag in (('Left',.48),('Right',.65)):
+                chain=[i for i,n in enumerate(names) if n.startswith(side) and n[len(side):].startswith(('Arm','ForeArm','Elbow','Hand'))]
+                pivot=point(m,idx(side+'Arm'))
+                m[chain]=matrix(turn(Y,-drag*delta),pivot,pivot)@m[chain]
         look=point(m,idx('Neck'))
-        proud=wave(76,86,86,94)
+        # A small downbeat on "there", lift on "go", then let the
+        # helmet settle into the collar before the eruption cuts him off.
+        proud=13*wave(74,83,84,93)-6*wave(86,94,95,103)+4*wave(95,102,103,110)
         glance=square.T@across.T@turn(U,-21*lean+5*wave(12,22,29,40)-7*wave(41,52,54,65))
-        glance=glance@turn(np.array([1.,0.,0.]),7*proud-4*wave(87,95,96,104))@turn(Z,-5*wave(72,86,90,104))
+        glance=glance@turn(X,proud)@turn(Z,-6*wave(72,84,88,103))@turn(Y,-delta)
         for part in ('Neck','Head','HeadTop_End'):
             m[idx(part)]=matrix(glance,look,look)@m[idx(part)]
         head,chest=m[idx('Head')],m[idx('Spine2')]
