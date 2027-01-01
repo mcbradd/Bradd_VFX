@@ -50,7 +50,7 @@ let x=0, y=0, toX=0, toY=0
 // Count visible Redline playback across visits to this stage. Its renderer
 // stays cached while the visitor browses other studies.
 let redlineMs=0, upgradeDue=false
-const intensity=$('#intensity'), lab=$('#lab'), video=$('video')
+const intensity=$('#intensity'), lab=$('#lab')
 const steering=$('#steering'),rate=$('#rate'),comparison=$('#comparison')
 let cinema=false,wasPlaying=false,opening=false,stillCamera=false
 const fullSize={width:0,height:0}
@@ -1118,7 +1118,7 @@ document.addEventListener('keydown',e=>{
   }
 })
 
-// Keep the original header trigger across menu → About → reel transitions.
+// Keep the original header trigger across menu → About → contact transitions.
 let dialogTrigger, copyRequest=0
 function returnDialogFocus(id){
   const triggers=$$('.bar [data-open]').filter(button=>button.getClientRects().length)
@@ -1139,7 +1139,6 @@ for(const dialog of $$('dialog')){
   dialog.addEventListener('close',()=>{
     // close is queued and may arrive after another dialog has opened.
     if(dialog.open)return
-    if(dialog.id==='reel')video.pause()
     if(dialog.id==='contact'){
       copyRequest++
       $('#status').textContent=''
@@ -1154,7 +1153,6 @@ for(const button of $$('[data-open]'))button.onclick=()=>{
   if(cinema)pauseShot()
   const previous=$('dialog[open]')
   if(!previous)dialogTrigger=button
-  if(previous?.id==='reel')video.pause()
   previous?.close()
   if(dialog.id==='contact'){
     copyRequest++
@@ -1162,15 +1160,6 @@ for(const button of $$('[data-open]'))button.onclick=()=>{
   }
   dialog.showModal()
   dialog.scrollTop=0
-  if(dialog.id==='reel'){
-    video.muted=isMuted()
-    if(!video.hasAttribute('src')){
-      video.poster=video.dataset.poster
-      video.src=video.dataset.src
-    }
-    video.currentTime=0
-    video.play().catch(()=>{}) // Native controls stay visible if playback is restricted.
-  }
 }
 $('#copyEmail').onclick=async()=>{
   const email=$('.email a'), request=++copyRequest

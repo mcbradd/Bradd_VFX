@@ -373,12 +373,6 @@ dialog p + p {margin-top:14px}
 #status {position:absolute;color:#ffae8c;font-size:13px;margin-top:8px}
 #navigation nav {display:flex;flex-direction:column;align-items:start;gap:10px;margin-top:24px}
 #navigation button:not(.dismiss),#navigation nav a {font-size:24px;letter-spacing:-.022em;min-height:54px}
-#reel {padding:0;width:min(95vw,138vh,1600px);max-height:98dvh;background:#080809}
-#reel video {display:block;width:100%;aspect-ratio:16/9;background:black;max-height:calc(98dvh - 126px)}
-#reel h2 {font:700 16px Manrope,sans-serif;letter-spacing:0;text-transform:none;margin:0 24px;line-height:62px}
-#reel h2 span {color:#ff9167;margin:0 7px}
-#reel .dismiss {right:12px;top:8px}
-#reel .links {margin:0 24px;height:62px;justify-content:space-between}
 @media (hover:hover) {
   .icon:hover,.wide:hover,.links :is(a,button):hover,.credits a:hover strong,.email a:hover {color:#ff986c}
   .circle:hover,.contact:hover {color:#101010;background:#fff;border-color:white}
@@ -433,10 +427,6 @@ dialog p + p {margin-top:14px}
   .credits svg {display:none}
   #about .portrait {width:75px;height:100px;margin:38px 0 6px 12px}
   .links {gap:5px 16px}
-  #reel {width:100vw;border:0;border-radius:0}
-  #reel h2 {font-size:14px;margin-left:16px}
-  #reel .links {margin:0 14px;gap:4px}
-  #reel .links a,#reel .links button {font-size:13px;gap:5px}
 }
 @media(max-width:580px) {
   .bar .contact {display:none}
@@ -484,10 +474,6 @@ dialog p + p {margin-top:14px}
   .labBody {gap:3vw}
   .passes button {min-height:36px;font-size:12px}
   .energy {margin:4px 0 0;gap:8px;font-size:12px}
-  #reel {width:100vw;height:100dvh;max-height:100dvh;background:black;border:0}
-  #reel video {height:100%;max-height:none}
-  #reel h2,#reel .links {display:none}
-  #reel .dismiss {background:#080808ab}
 }
 @media(max-width:550px) and (orientation:landscape) {
   #strip {left:50%;gap:7px}
@@ -787,8 +773,6 @@ dialog p + p {margin-top:14px}
 }
 
 #studio:not(.cinema.redline,.cinema.ashfall,.cinema.undertow) #stage .muteBadge {display:none}
-.reelMedia {position:relative}
-@media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}
 
 /* Home stays outside the disappearing masthead and inside #studio. */
 #studio .bar {left:var(--after-bm);top:var(--bm-y);min-height:44px}
@@ -927,7 +911,6 @@ button.nativeMute {bottom:54px}
     <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M15 20h5v-5"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h10"/></symbol>
     <symbol id="menu" viewBox="0 0 24 24"><path d="M2 8h20M2 16h20"/></symbol>
-    <symbol id="save" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M4 17v4h16v-4"/></symbol>
   </svg>
 
   <main id="studio" data-viewer="gallery" aria-label="Interactive VFX portfolio">
@@ -1112,7 +1095,7 @@ button.nativeMute {bottom:54px}
 
     <noscript>
       <style>.actions,.bar nav,.narrow,#deck,#technique::after {display:none!important} #hero {bottom:37%} .simple {flex-wrap:wrap;gap:14px} #studio {--focus:46%}</style>
-      <div class="simple"><a href="films/">Style Exploration</a> <a href="lab/">Effects lab</a><a href="reel.mp4">Watch original reel</a><a href="https://bradd.artstation.com">Production work</a><a href="mailto:bradd.mcbrearty@gmail.com">Contact Bradd</a></div>
+      <div class="simple"><a href="films/">Style Exploration</a> <a href="lab/">Effects lab</a><a href="https://bradd.artstation.com">Production work</a><a href="mailto:bradd.mcbrearty@gmail.com">Contact Bradd</a></div>
     </noscript>
   </main>
 
@@ -1155,9 +1138,8 @@ button.nativeMute {bottom:54px}
     <h2 id="aboutTitle">Bradd McBrearty</h2>
     <p>I'm a technical art director working across real-time effects, animation and tools for artists. I like figuring out how to keep the scale of a shot when the screen fits in your hand.</p>
     <p>My production work includes audio-reactive effects for <i>Tetris Beat</i> and lighting and camera tools for <i>Saw X: Survive the Obby</i>.</p>
-    <p>The eight browser studies are independent experiments made with AI assistance. All eight interactive scenes are generated in code. The original reel uses AI-generated artwork. Codex assisted with implementation and Sound generated the reel score.</p>
+    <p>The eight browser studies are independent experiments made with AI assistance. All eight interactive scenes are generated in code. Codex assisted with implementation.</p>
     <div class="links">
-      <button data-open="reel"><svg><use href="#start"/></svg>Watch original reel</button>
       <a href="https://bradd.artstation.com/resume" target="_blank" rel="noopener">Résumé <svg><use href="#out"/></svg></a>
       <button data-open="work">Production work <svg><use href="#arrow"/></svg></button>
       <button data-open="contact">Contact <svg><use href="#arrow"/></svg></button>
@@ -1177,14 +1159,8 @@ button.nativeMute {bottom:54px}
       <a href="/Bradd_VFX/portfolio/" target="_blank" rel="noopener">Leadership <svg><use href="#out"/></svg></a>
     </div>
   </dialog>
-  <dialog id="reel" aria-label="30-second VFX reel">
-    <h2>Bradd McBrearty <span>/</span> VFX reel</h2>
-    <div class="reelMedia"><video controls playsinline preload="none" aria-label="Bradd McBrearty VFX reel" aria-describedby="reelText" data-poster="ashfall.webp?v=27010139" data-src="reel.mp4"></video></div>
-    <p id="reelText" class="sr">An astronaut watches volcanic embers, a diver encounters a luminous creature, glowing filaments form a knot, rain streaks across a parked red car and a ring of stone floats over a lake. Instrumental score, no dialogue.</p>
-    <div class="links"><a href="reel.mp4" download="Bradd-McBrearty-VFX-Reel.mp4"><svg><use href="#save"/></svg>Download MP4</a><button data-open="work">Production work <svg><use href="#arrow"/></svg></button></div>
-  </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=27010141">
+  <script type="module" data-source="site.js?v=27010142">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1229,7 +1205,7 @@ export function bindVideo(video) {
     rememberMute(!badge.hidden)
   })
 }
-document.querySelectorAll('video[src$="film.mp4"],video[data-src="reel.mp4"]').forEach(bindVideo)
+document.querySelectorAll('video[src$="film.mp4"]').forEach(bindVideo)
 const loadWave=(()=>{
 const waveAssets={"ashfall":{"wav":"ashfall.wav?v=4","packet":"ashfall.wgp?v=624635f597c76e25b9b9fbae5918ef2c1a51305b79d629172bb80825db6e2387","bytes":1925602,"packedBytes":1117258,"header":270,"frames":481333,"order":2,"zig":1,"sha":"ccd30ef497dd41d0ebd26e108cdd529ba010171e5aabea9df8f439921dcc3c1d","packedSHA":"624635f597c76e25b9b9fbae5918ef2c1a51305b79d629172bb80825db6e2387"},"redline":{"wav":"redline.wav?v=2","packet":"redline.wgp?v=58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176","bytes":1925376,"packedBytes":1675686,"header":44,"frames":481333,"order":1,"zig":0,"sha":"7fdfc5de77dea066bfaec802f519f1b6dc11b7ce4ed2e0d32e082c8ed8441be8","packedSHA":"58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176"},"undertow":{"wav":"undertow.wav?v=1","packet":"undertow.wgp?v=8e300723f18bb642975e8ccbba608675c3e42b26ba196b9d6ff205074c72834f","bytes":1920044,"packedBytes":946928,"header":44,"frames":480000,"order":2,"zig":1,"sha":"6f9b4154ea158c6f75065bb46f514bb2428aa2f0438aab97a409d22b347e15d7","packedSHA":"8e300723f18bb642975e8ccbba608675c3e42b26ba196b9d6ff205074c72834f"}}
 
@@ -1388,7 +1364,7 @@ let x=0, y=0, toX=0, toY=0
 // Count visible Redline playback across visits to this stage. Its renderer
 // stays cached while the visitor browses other studies.
 let redlineMs=0, upgradeDue=false
-const intensity=$('#intensity'), lab=$('#lab'), video=$('video')
+const intensity=$('#intensity'), lab=$('#lab')
 const steering=$('#steering'),rate=$('#rate'),comparison=$('#comparison')
 let cinema=false,wasPlaying=false,opening=false,stillCamera=false
 const fullSize={width:0,height:0}
@@ -2456,7 +2432,7 @@ document.addEventListener('keydown',e=>{
   }
 })
 
-// Keep the original header trigger across menu → About → reel transitions.
+// Keep the original header trigger across menu → About → contact transitions.
 let dialogTrigger, copyRequest=0
 function returnDialogFocus(id){
   const triggers=$$('.bar [data-open]').filter(button=>button.getClientRects().length)
@@ -2477,7 +2453,6 @@ for(const dialog of $$('dialog')){
   dialog.addEventListener('close',()=>{
     // close is queued and may arrive after another dialog has opened.
     if(dialog.open)return
-    if(dialog.id==='reel')video.pause()
     if(dialog.id==='contact'){
       copyRequest++
       $('#status').textContent=''
@@ -2492,7 +2467,6 @@ for(const button of $$('[data-open]'))button.onclick=()=>{
   if(cinema)pauseShot()
   const previous=$('dialog[open]')
   if(!previous)dialogTrigger=button
-  if(previous?.id==='reel')video.pause()
   previous?.close()
   if(dialog.id==='contact'){
     copyRequest++
@@ -2500,15 +2474,6 @@ for(const button of $$('[data-open]'))button.onclick=()=>{
   }
   dialog.showModal()
   dialog.scrollTop=0
-  if(dialog.id==='reel'){
-    video.muted=isMuted()
-    if(!video.hasAttribute('src')){
-      video.poster=video.dataset.poster
-      video.src=video.dataset.src
-    }
-    video.currentTime=0
-    video.play().catch(()=>{}) // Native controls stay visible if playback is restricted.
-  }
 }
 $('#copyEmail').onclick=async()=>{
   const email=$('.email a'), request=++copyRequest

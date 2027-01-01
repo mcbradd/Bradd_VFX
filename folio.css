@@ -51,11 +51,9 @@ dialog .links{overflow:auto;overscroll-behavior:contain;padding:4px;margin:0 -4p
 dialog:not(#scenes) .links a:last-child{padding-bottom:4px}
 dialog .links a:focus-visible{outline-offset:-1px}
 dialog .links img{flex:none}
-#originalReel{width:min(96vw,1200px);padding-bottom:var(--inset)}
-#originalReel video{display:block;width:100%;max-height:calc(100dvh - var(--headroom) - 148px);aspect-ratio:16/9;background:#000}
 dialog::backdrop{background:#000c}
 body:has(dialog[open]){overflow:hidden}
-.top,.extra{justify-content:space-between}
+.top{justify-content:space-between}
 .top{flex:none;padding:clamp(12px,2dvh,26px) 0;gap:8px}
 #loopToggle{margin-left:auto;margin-right:0;background:#faf9f6;color:#090a0b;border:0;padding:0}
 #loopToggle svg{display:block;margin:auto}
@@ -75,7 +73,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:760px){#scenes .links{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){#scenes .links{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .extra{flex:none;margin-top:14px;border-top:var(--rule);padding:6px 0;font-size:14px}
-.extra :is(button,a){display:inline-flex;align-items:center;min-height:44px;gap:8px;padding:0}
+.extra a{display:inline-flex;align-items:center;min-height:44px;gap:8px;padding:0}
 header nav a:not(.contact){display:inline-flex;min-height:44px;align-items:center}
 #projects a:is(:hover,:focus-visible) h2,.links a:is(:hover,:focus-visible){color:#ff776f}
 #projects a:is(:hover,:focus-visible) svg{translate:3px}

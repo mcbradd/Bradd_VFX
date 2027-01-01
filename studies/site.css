@@ -131,12 +131,6 @@ dialog p + p {margin-top:14px}
 #status {position:absolute;color:#ffae8c;font-size:13px;margin-top:8px}
 #navigation nav {display:flex;flex-direction:column;align-items:start;gap:10px;margin-top:24px}
 #navigation button:not(.dismiss),#navigation nav a {font-size:24px;letter-spacing:-.022em;min-height:54px}
-#reel {padding:0;width:min(95vw,138vh,1600px);max-height:98dvh;background:#080809}
-#reel video {display:block;width:100%;aspect-ratio:16/9;background:black;max-height:calc(98dvh - 126px)}
-#reel h2 {font:700 16px Manrope,sans-serif;letter-spacing:0;text-transform:none;margin:0 24px;line-height:62px}
-#reel h2 span {color:#ff9167;margin:0 7px}
-#reel .dismiss {right:12px;top:8px}
-#reel .links {margin:0 24px;height:62px;justify-content:space-between}
 @media (hover:hover) {
   .icon:hover,.wide:hover,.links :is(a,button):hover,.credits a:hover strong,.email a:hover {color:#ff986c}
   .circle:hover,.contact:hover {color:#101010;background:#fff;border-color:white}
@@ -191,10 +185,6 @@ dialog p + p {margin-top:14px}
   .credits svg {display:none}
   #about .portrait {width:75px;height:100px;margin:38px 0 6px 12px}
   .links {gap:5px 16px}
-  #reel {width:100vw;border:0;border-radius:0}
-  #reel h2 {font-size:14px;margin-left:16px}
-  #reel .links {margin:0 14px;gap:4px}
-  #reel .links a,#reel .links button {font-size:13px;gap:5px}
 }
 @media(max-width:580px) {
   .bar .contact {display:none}
@@ -242,10 +232,6 @@ dialog p + p {margin-top:14px}
   .labBody {gap:3vw}
   .passes button {min-height:36px;font-size:12px}
   .energy {margin:4px 0 0;gap:8px;font-size:12px}
-  #reel {width:100vw;height:100dvh;max-height:100dvh;background:black;border:0}
-  #reel video {height:100%;max-height:none}
-  #reel h2,#reel .links {display:none}
-  #reel .dismiss {background:#080808ab}
 }
 @media(max-width:550px) and (orientation:landscape) {
   #strip {left:50%;gap:7px}
@@ -545,8 +531,6 @@ dialog p + p {margin-top:14px}
 }
 
 #studio:not(.cinema.redline,.cinema.ashfall,.cinema.undertow) #stage .muteBadge {display:none}
-.reelMedia {position:relative}
-@media(max-height:560px) and (orientation:landscape) {.reelMedia {height:100%}}
 
 /* Home stays outside the disappearing masthead and inside #studio. */
 #studio .bar {left:var(--after-bm);top:var(--bm-y);min-height:44px}

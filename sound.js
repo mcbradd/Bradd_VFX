@@ -42,4 +42,4 @@ export function bindVideo(video) {
     rememberMute(!badge.hidden)
   })
 }
-document.querySelectorAll('video[src$="film.mp4"],video[data-src="reel.mp4"]').forEach(bindVideo)
+document.querySelectorAll('video[src$="film.mp4"]').forEach(bindVideo)

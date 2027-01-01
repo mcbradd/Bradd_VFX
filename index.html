@@ -8,7 +8,7 @@
 <link rel="modulepreload" href="home.js?v=27010140">
 <link rel="modulepreload" href="studies/stage.js?v=27010139">
 <link rel="modulepreload" href="studies/redline.js?v=27010101">
-<link rel="stylesheet" href="folio.css?v=49">
+<link rel="stylesheet" href="folio.css?v=50">
 <link rel="stylesheet" href="sound.css">
 <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35"><script defer src="/Bradd_VFX/navigation.js?v=2"></script><link rel="stylesheet" href="scene-ui.css?v=1">
 <script type="module" src="scene-ui.js?v=1"></script></head><body>
@@ -223,7 +223,7 @@
 <a href="studies/lab/?study=meadow"><img data-loop="15" loading="lazy" src="studies/lab/meadow.webp?v=surface1" alt=""><div>Long grass</div></a>
 <a href="studies/lab/?study=clock"><img data-loop="16" loading="lazy" src="studies/lab/clock.webp?v=surface1" alt=""><div>Deadbeat</div></a>
 <a href="studies/lab/?study=arc"><img data-loop="17" loading="lazy" src="studies/lab/arc.webp?v=surface1" alt=""><div>Breakdown</div></a>
-</div><div class="extra"><a href="studies/lab/">Effects lab <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a><button type="button" id="watchReel" aria-haspopup="dialog">Original reel <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3 21 12 6 21Z"/></svg></button></div></dialog>
+</div><div class="extra"><a href="studies/lab/">Effects lab <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a></div></dialog>
 <dialog id="interactive" aria-labelledby="interactive-title"><div class="top"><h2 id="interactive-title">Games & 3D</h2><button aria-label="Close Games & 3D" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
 <a href="game/"><img loading="lazy" src="p2.webp" alt=""><div>Overlords &amp; Outlaws<small>Strategy game</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
@@ -245,24 +245,7 @@
 <a href="studies/field/"><img loading="lazy" src="studies/lab/pilot.webp" alt=""><div>Donor frames<small>Video repair breakdown</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="terrain/"><img loading="lazy" src="p3.webp" alt=""><div>Terrain workbench<small>Maps & 3D asset library</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 </div></dialog>
-<dialog id="originalReel" aria-labelledby="reel-title">
-  <div class="top"><h2 id="reel-title">Original reel</h2><button aria-label="Close original reel" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
-  <div class="reelMedia"><video controls playsinline preload="none" data-poster="studies/ashfall.webp?v=27010139" src="studies/reel.mp4" aria-label="Bradd McBrearty VFX reel"></video></div>
-</dialog>
-<script type="module">
-import {bindVideo} from './sound.js'
-bindVideo(document.querySelector('#originalReel video'))
-</script>
 <script>
-const reel = document.querySelector('#originalReel')
-const clip = reel.querySelector('video')
-document.querySelector('#watchReel').onclick = () => {
-  if(!clip.poster)clip.poster=clip.dataset.poster
-  reel.showModal()
-  syncScenes()
-  clip.play().catch(()=>{}) // Leave the native play control available.
-}
-reel.onclose = () => { clip.pause(); syncScenes() }
 const panels = [...document.querySelectorAll('dialog')]
 for(const link of document.querySelectorAll('#projects a[href^="#"]')){
   link.setAttribute('aria-haspopup','dialog')
@@ -306,7 +289,7 @@ toggleLoops.onclick = () => {
 // A separate callback keeps each take at its original cadence.
 function paintAshfall(){
   ashFrameId = null
-  if(ashPreview.paused || !scenes.open || reel.open || motion.matches || document.hidden || stopped) return
+  if(ashPreview.paused || !scenes.open || motion.matches || document.hidden || stopped) return
   if(ashPreview.readyState>=2) tiles[2].drawImage(ashPreview,0,0,256,144)
   ashFrameId=ashPreview.requestVideoFrameCallback(paintAshfall)
 }
@@ -317,7 +300,7 @@ function stopAshfall(){
 }
 function paintUndertow(){
   undertowFrameId = null
-  if(undertowPreview.paused || !scenes.open || reel.open || motion.matches || document.hidden || stopped) return
+  if(undertowPreview.paused || !scenes.open || motion.matches || document.hidden || stopped) return
   if(undertowPreview.readyState>=2) tiles[3].drawImage(undertowPreview,0,0,512,288)
   undertowFrameId=undertowPreview.requestVideoFrameCallback(paintUndertow)
 }
@@ -327,7 +310,7 @@ function stopUndertow(){
   undertowPreview.pause()
 }
 function paintScenes(){
-  if(sheet.paused || !scenes.open || reel.open || motion.matches || document.hidden) return
+  if(sheet.paused || !scenes.open || motion.matches || document.hidden) return
   tiles.forEach((ctx,i) => {
     if(i===3){
       if((undertowFrameId==null || undertowPreview.readyState<2) && undertowCover.naturalWidth)ctx.drawImage(undertowCover,0,0,512,288)
@@ -341,7 +324,7 @@ function paintScenes(){
 }
 function syncScenes(){
   toggleLoops.hidden = motion.matches || !sheet.requestVideoFrameCallback || !!sheet.error
-  if(!scenes.open || reel.open || toggleLoops.hidden || document.hidden || stopped){
+  if(!scenes.open || toggleLoops.hidden || document.hidden || stopped){
     if(frameId != null) sheet.cancelVideoFrameCallback(frameId)
     sheet.pause()
     stopAshfall()
@@ -381,7 +364,6 @@ for(const panel of panels){
     if(event.clientX < box.left || event.clientX > box.right ||
        event.clientY < box.top || event.clientY > box.bottom) panel.close()
   }
-  if(panel === reel) continue
   panel.onclose = () => {
     if(location.hash === '#'+panel.id){
       if(history.state?.collection) history.back()

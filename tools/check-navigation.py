@@ -75,21 +75,18 @@ def check(browser, w, h, touch):
     page.locator('#scenes .links').evaluate('list => list.scrollTop = list.scrollHeight')
     assert page.locator('#scenes .links a').count() == 18
     check_home(page)
-    page.click('#watchReel')
-    page.wait_for_selector('#originalReel[open]')
-    check_home(page)
-    fullscreen(page, '#originalReel .media-expand')
+    expect(page.locator('#scenes .extra a[href="studies/lab/"]')).to_be_visible()
+    assert not page.locator('#watchReel, #originalReel, [src$="reel.mp4"]').count()
     if args.browser == 'chrome' and w == 1366:
-        # Back closes the collection and its nested player in one step.
+        # Back closes the collection and returns to the homepage.
         page.go_back(wait_until='domcontentloaded')
         expect(page).to_have_url(base)
         page.wait_for_function('!document.fullscreenElement && !document.querySelector("dialog[open]")')
         check_home(page)
         page.click('#projects a[href="#scenes"]')
-        page.click('#watchReel')
-        fullscreen(page, '#originalReel .media-expand')
+        page.wait_for_selector('#scenes[open]')
     go_home(page,touch)
-    print(w, 'scene index, reel, home')
+    print(w, 'scene index, home')
 
     visit('portfolio/work/')
     page.evaluate('scrollTo(0, document.body.scrollHeight)')
