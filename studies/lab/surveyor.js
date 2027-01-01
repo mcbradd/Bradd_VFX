@@ -197,7 +197,7 @@ export async function build(settings){
  sun.shadow.bias=-.000045;sun.shadow.normalBias=.003;sun.shadow.radius=1.35
  scene.add(new T.HemisphereLight(0xffd4b1,0xffcc9d,.325))
  const sky=skyDome(),target=V(0,.96,0),lens=cameraPass([rig,floor,sky]),optic=V()
- let distanceAlong=0
+ let distanceAlong=0,crane=0
  const clock=gaitClock()
  let aperture=4,focus=6
  // Camera-only edits do not alter the articulated geometry or the ground.
@@ -238,6 +238,10 @@ export async function build(settings){
  }
  return {sky,target,distance:9.18,angle:.26,elev:.106,
   update(t,gain,mode,elapsed){
+   // Ease above the foreground ridge during the first tripod transfer.
+   // Use continuous travel time so a new lap never restarts the move.
+   const smooth=T.MathUtils.smoothstep
+   crane=mode===0?smooth(elapsed,2.65,6.1)*(1-smooth(elapsed,11,15)):0
    aperture=4*Math.pow(2,(1-gain)*3)
    const inputs=[elapsed,mode,settings.seed,settings.relief,settings.roughness,
     settings.rocks,settings.craters,settings.frequency,settings.elevation,
@@ -280,7 +284,16 @@ export async function build(settings){
    poseRevision++
    return walk.state
   },
-  before(r,camera){
+  before(r,camera,yaw,pitch,zoom){
+   // Fade the move as soon as the viewer takes the camera off axis.
+   if(crane&&!settings.inspect&&!settings.overhead){
+    const offAxis=Math.hypot(yaw-this.angle,pitch-this.elev,zoom-1)
+    const rise=.138*crane*(1-T.MathUtils.smoothstep(offAxis,0,.32))
+    const a=pitch+rise,d=zoom*this.distance
+    camera.position.set(Math.sin(yaw)*Math.cos(a),Math.sin(a),Math.cos(yaw)*Math.cos(a))
+      .multiplyScalar(d).add(target)
+    camera.lookAt(target)
+   }
    // Lift the eye only when an intervening ridge would hide the rig.
    if(!settings.inspect){
     const eye=camera.position

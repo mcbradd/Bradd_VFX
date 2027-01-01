@@ -1,11 +1,11 @@
 import {streamPreview} from './preview.js?v=3'
 import {warmDriver} from '../driver.js?v=1'
-import {entries} from './studies.js?v=traverse4'
+import {entries} from './studies.js?v=studio1'
 const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='walker'?'?v=lunar1':key==='smoke'?'?v=pressure10n':key==='water'?'?v=stone1':'?v=foam1'
+const mediaVersion=key=>key==='walker'?'?v=crane46':key==='smoke'?'?v=pressure10n':key==='water'?'?v=stone1':key==='pilot'?'?v=foam1':'?v=studio1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=finish45'):boiler?import('./boiler.js?v=shadow34'):id==='water'?import('./water.js?v=idle39'):id==='fire'?import('./plume.js?v=2'):import('./machines.js')
+const load=walker?import('./surveyor.js?v=crane46'):boiler?import('./boiler.js?v=shadow34'):id==='water'?import('./water.js?v=idle39'):id==='fire'?import('./plume.js?v=3'):import('./machines.js?v=studio1')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
@@ -187,7 +187,8 @@ get('play').onclick=()=>{
 }
 previewPlayback()
 get('time').oninput=e=>{
- play(false);time=e.target.value/100;invalidate()
+ play(false);if(id==='clock')laps=0
+ time=e.target.value/100;invalidate()
  if(track){
   track.play();track.seek(time);showTime()
  }else if(!launched){
@@ -310,6 +311,7 @@ async function run(){
  scene.background=mode===0?(demo.sky?null:bg):black
  world.visible=mode!==3
  if(id==='fire'||id==='smoke')fx.visible=mode!==1&&mode!==2
+ if(demo.backdrop)demo.backdrop.visible=mode===0
  if(demo.render)demo.render(renderer,camera,mode)
  else renderer.render(scene,camera)
  if(demo.sky)demo.sky.visible=true
@@ -354,7 +356,7 @@ async function run(){
   if(stable>200&&scaleFactor<1){scaleFactor=Math.min(1,scaleFactor+.08);stable=0;resize()}
  }
  if(active){
- if((walker||id==='water')&&time+dt>=duration)laps++
+ if((walker||id==='water'||id==='clock')&&time+dt>=duration)laps++
  time=(track?track.read(time+dt):time+dt)%duration
  showTime()
  }

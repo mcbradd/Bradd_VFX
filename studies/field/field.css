@@ -18,7 +18,7 @@ canvas{display:block;width:100%}
 b{position:absolute;top:14px;left:14px;background:#111c;padding:7px 10px;border-radius:3px;pointer-events:none}
 #result{left:auto;right:14px}
 i{position:absolute;left:58.82%;top:23.58%;width:26.47%;height:40.91%;outline:1px solid #fffb}
-#rule{position:absolute;left:32%;top:0;height:100%;width:2px;background:white}
+#rule{position:absolute;left:50%;top:0;height:100%;width:2px;background:white}
 #rule:after{content:'↔';position:absolute;bottom:12%;transform:translateX(-50%);border-radius:50%;background:white;color:black;padding:5px 9px}
 #split{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
 .detail:focus-within{outline:3px solid var(--orange);outline-offset:-4px}
@@ -46,8 +46,8 @@ td{text-align:right;font-family:monospace}
 header span,.transport span{display:none}
 .intro,article,.toolbar{display:block}
 .intro{margin:24px 0 18px}.intro p{margin-top:12px;font-size:14px}
-.monitor{grid-template-columns:1fr}.detail{height:clamp(155px,44vw,240px)}
-.detail canvas{position:relative;top:50%;transform:translateY(-50%)}
+.monitor{grid-template-columns:1fr}
+#rule:after{bottom:4%}
 .transport{gap:8px;padding:6px}
 button{font-size:clamp(11px,3.3vw,14px);padding:12px 1.2vw}
 #modes{margin-bottom:16px}

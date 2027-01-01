@@ -4,6 +4,8 @@
 
 Use the source IDs in field-sources.txt to trace a claim. Each numbered section in [worlds](field-worlds.md), [craft](field-craft.md), [tools](field-tools.md) and [temporal repair](temporal-repair.md) records the conditions of its trial. Distinguish tests of a transferable technique from benchmarks of a named product. Keep the limitations attached when reusing a result.
 
+See the [scene review and production notes](vfx-scene-review.md) for the visual checks and references behind the latest revisions.
+
 ## Choosing a renderer
 
 * For an already rendered plate, use the [donor study](../studies/field/) and preserve source times. It has no free camera.

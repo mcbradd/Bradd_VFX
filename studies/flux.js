@@ -177,7 +177,8 @@ void main() {
         c*=(1.-smoothstep(.12,1.,x))*(.54+.93*exp(-x*x*24.-ribbon.y*8.));
     }
     if(layer==1)c*=1.-smoothstep(.0,.84,abs(ribbon.x));
-    pixel=vec4(c,1.);
+    // Preserve the nearest glass depth through additive filament and dust draws.
+    pixel=vec4(c,layer==0?gl_FragCoord.z:0.);
 }`;
 
 const screen = `#version 300 es
@@ -194,11 +195,39 @@ uniform sampler2D fullSize, nearGlow, midGlow, farGlow, haze, mist;
 uniform float energy, split;
 out vec4 pixel;
 void main() {
-    vec3 c = texture(fullSize,uv).rgb;
+    vec4 surface = texture(fullSize,uv);
+    vec3 c = surface.rgb;
     if(uv.x >= split){
         vec3 halo = .49*texture(nearGlow,uv).rgb+.65*texture(midGlow,uv).rgb+
                     .76*texture(farGlow,uv).rgb+1.16*texture(haze,uv).rgb+1.22*texture(mist,uv).rgb;
-        c += halo*(.31+energy*.8);
+        // A raised strand screens the glow of the strand passing underneath.
+        // Stagger the sample radii to soften the shadow at its outer edge.
+        vec2 texel = 1./vec2(textureSize(fullSize,0));
+        float shadow = 0.;
+        for(int i=0;i<12;i++){
+            float angle = float(i)*.5235988;
+            vec2 delta = vec2(cos(angle),sin(angle))*texel;
+            float radius = 3.+float(i%4)*2.;
+            float nearDepth = texture(fullSize,uv+delta*radius).a;
+            float farDepth = texture(fullSize,uv+delta*(radius*2.+7.)).a;
+            shadow += smoothstep(.035,.11,surface.a-nearDepth);
+            shadow += .55*smoothstep(.055,.14,surface.a-farDepth);
+        }
+        shadow = smoothstep(.0,8.,shadow);
+        // Feather the contact across the depth step. Each diagonal tap
+        // averages four texels, so even a one-pixel corner fades smoothly.
+        vec2 edge = texel*1.5;
+        float coverage = 0.;
+        for(int i=0;i<4;i++){
+            vec2 delta = vec2(i<2?-1.:1.,i%2==0?-1.:1.)*edge;
+            float depth = texture(fullSize,uv+delta).a;
+            coverage += smoothstep(-.08,-.005,depth-surface.a);
+        }
+        shadow *= smoothstep(.57,.95,coverage*.25);
+        // Leave a softer fringe where only loose filaments cross the silhouette.
+        shadow *= surface.a>=.999?.48:1.;
+        c *= 1.-.45*shadow;
+        c += halo*(.31+energy*.8)*(1.-.74*shadow);
     }
     // Compress highlights once, after combining emissive layers and glare.
     c = vec3(1.) - exp(-c*1.32);

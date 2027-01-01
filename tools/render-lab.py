@@ -29,8 +29,8 @@ with sync_playwright() as p:
   }""",fps)
   cover=base64.b64decode(t.evaluate('snap(0)'))
   (folder/(shot+'-stage.webp')).write_bytes(cover)
-  if water or boiler or shot=='walker':
-   subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(folder/(shot+'-stage.webp')),'-vf','scale=288:-2',str(folder/(shot+'.webp'))],check=True)
+  # Keep the picker thumbnail in sync with each captured study.
+  subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(folder/(shot+'-stage.webp')),'-vf','scale=288:-2',str(folder/(shot+'.webp'))],check=True)
   video_filter='scale=800:-2' if water else 'scale=960:-2' if shot=='walker' else 'scale=672:-2'
   encoding=['-crf','23']
   if boiler:

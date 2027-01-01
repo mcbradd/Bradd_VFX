@@ -1,0 +1,121 @@
+import {T,V,world,fx,mesh,cyl,tau,mat,scene,put} from './common.js'
+import {brass,steel,black,bead} from './workshop.js'
+const {sin,cos}=Math
+
+// Keep the weave in the original square's coordinates as the folds move.
+function weave(linen){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=1024
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle=linen?'#d0c6b9':'#eee8e5'
+ ctx.fillRect(0,0,1024,1024)
+ const spacing=linen?6:4
+ for(let i=0;i<1024;i+=spacing){
+  ctx.fillStyle=linen?'#776c5c':'#b9a9a8'
+  ctx.fillRect(i,0,1,1024)
+  ctx.fillRect(0,i,1024,1)
+  ctx.fillStyle='#fff'
+  for(let j=(i/spacing%2)*spacing;j<1024;j+=spacing*2)ctx.fillRect(i+1,j+1,spacing-1,spacing-1)
+ }
+ ctx.strokeStyle=linen?'#786453':'#845554'
+ ctx.lineWidth=7
+ ctx.strokeRect(8,8,1008,1008)
+ ctx.strokeStyle='#fff6de'
+ ctx.lineWidth=3
+ ctx.setLineDash([7,4])
+ ctx.strokeRect(12,12,1000,1000)
+ const map=new T.CanvasTexture(canvas)
+ map.anisotropy=4
+ return map
+}
+
+export function silk(){
+ const segments=256,rows=84,geo=new T.BufferGeometry()
+ const pos=new T.BufferAttribute(new Float32Array((1+rows*segments)*3),3)
+ const uv=new T.BufferAttribute(new Float32Array(pos.count*2),2)
+ const indices=[],columns=[]
+ uv.setXY(0,.5,.5)
+ for(let i=0;i<segments;i++){
+  const a=tau*i/segments,c=cos(a),s=sin(a)
+  const radius=1.86/Math.max(Math.abs(c),Math.abs(s))
+  columns.push({a,c,s,radius})
+  for(let j=1;j<=rows;j++){
+   const p=(j-1)*segments+i+1,q=(j-1)*segments+(i+1)%segments+1
+   const r=j/rows*radius/3.72
+   uv.setXY(p,.5+c*r,.5+s*r)
+   if(j===1)indices.push(0,q,p)
+   else indices.push(p-segments,q-segments,p,p,q-segments,q)
+  }
+ }
+ geo.setAttribute('position',pos.setUsage(T.DynamicDrawUsage))
+ geo.setAttribute('uv',uv)
+ geo.setIndex(indices)
+ const maps=[weave(false),weave(true)]
+ const fabric=new T.MeshPhysicalMaterial({side:T.DoubleSide,sheen:1,map:maps[0],bumpMap:maps[0],anisotropy:.5})
+ const cloth=mesh(geo,fabric,0,0,0,fx)
+ cloth.frustumCulled=false
+ put(new T.PointLight(0xffefcd,9,5),1.6,2.75,-1.2,scene)
+ const orb=bead(.78,brass,0,1,0,world)
+ const post=cyl(.085,1,steel,0,.5,0)
+ cyl(1.02,.085,black,0,.0425,0)
+ cyl(1.025,.016,brass,0,.09,0)
+ cyl(.99,.04,mat(0x302b2a,.58,.4),0,.115,0)
+ const collar=cyl(.22,.06,brass,0,.165,0)
+ const socket=cyl(.15,.08,steel,0,.225,0)
+ const looks=[
+  [0x650515,0xdc493a,.37,.44],
+  [0x0d4569,0x549aff,.49,.42],
+  [0xd7b993,0xfff4d2,.85,.78],
+  [0x59269c,0xb87aff,.43,.38]
+ ]
+ return {target:V(0,1.42,0),distance:6.3,angle:.55,elev:.29,update(t,g,k){
+  const [color,sheen,roughness,softness]=looks[k]
+  fabric.color.setHex(color)
+  fabric.sheenColor.setHex(sheen)
+  fabric.roughness=roughness
+  fabric.specularIntensity=k===2?.24:.48
+  fabric.sheen=k===2?.35:.74
+  fabric.sheenRoughness=softness
+  fabric.anisotropy=k===2?0:.58
+  fabric.map=fabric.bumpMap=maps[k===2?1:0]
+  fabric.bumpScale=k===2?.015:.007
+  const phase=t*tau/18,wind=g*(k===3?1.65:k===2?.56:1)
+  const y=1.62+.13*sin(phase*2-.7),x=.29*sin(phase*3)
+  orb.position.set(x,y,0)
+  post.position.set(x,y*.5,0)
+  post.scale.y=y
+  collar.position.x=socket.position.x=x
+  const R=.79
+  pos.setXYZ(0,x,y+R,0)
+  for(let i=0;i<segments;i++){
+   const {a,c,s,radius}=columns[i]
+   const release=1.14+.09*sin(a*3+phase*2)+.08*cos(5*a-phase*3)
+   const start=release*R
+   const flutter=.5+.5*sin(phase*4-2*a)
+   const flow=wind*(.11+.11*flutter)
+   const wrinkle=13*a+.72*sin(3*a+phase)+.55*cos(5*a-2*phase)
+   for(let j=1;j<=rows;j++){
+    const r=radius*j/rows,d=Math.max(0,r-start)
+    const theta=Math.min(r/R,release)
+    const fall=d/(.35+d)
+    const wave=wrinkle+fall*(1.28*sin(phase*3-2*a)+.85*d)
+    const fold=.24*sin(wave)+.055*sin(2*wave+.7)+.035*cos(17*a-2*phase-2*d)
+    const swing=flow*(.72+.28*cos(2*a-3*phase))
+    const spread=cos(release)+.065*d+fold*fall
+    const rho=R*sin(theta)+d*(spread+.09*fall*sin(4*a-phase*2))
+    const angle=a+fall*(.06*sin(3*a-phase*3)+.025*sin(wave))
+    const shift=d*fall*(swing+.09*sin(phase*3-d))
+    const X=rho*cos(angle)+shift
+    const Z=rho*sin(angle)+d*fall*.075*cos(phase*2-d)
+    const lift=.085+.10*flutter+.17*fold+shift*.30
+    const ripple=.067*sin(phase*5-6*a-2*d)+.04*sin(3*a-4*phase-3*d)
+    const height=R*cos(theta)-d*sin(release)+d*fall*(lift+ripple)
+    const distance=Math.hypot(X,Z,height)
+    const outside=Math.max(1,R/distance)
+    pos.setXYZ((j-1)*segments+i+1,x+X*outside,y+height*outside,Z*outside)
+   }
+  }
+  pos.needsUpdate=true
+  geo.computeVertexNormals()
+ }}
+}

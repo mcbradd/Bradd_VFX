@@ -5,8 +5,8 @@
 <meta name="description" content="Explore 18 VFX scenes and studies, five rendering experiments and technical art direction across games, terrain, production pipelines and product design.">
 <link rel="icon" href="studies/favicon.svg">
 <link rel="preload" href="start.webp?v=22" as="image" fetchpriority="high">
-<link rel="modulepreload" href="home.js?v=6428129235376364559">
-<link rel="modulepreload" href="studies/stage.js?v=828129235376364569">
+<link rel="modulepreload" href="home.js?v=6428129235376364560">
+<link rel="modulepreload" href="studies/stage.js?v=828129235376364570">
 <link rel="modulepreload" href="studies/redline.js?v=728353952">
 <link rel="stylesheet" href="folio.css?v=49">
 <link rel="stylesheet" href="sound.css">
@@ -207,20 +207,20 @@
 <a href="studies/lab/?study=water"><img data-loop="1" loading="lazy" src="studies/lab/water.webp?v=stone1" alt=""><div>Tide pools</div></a>
 <a href="studies/lab/?study=smoke"><img data-loop="10" loading="lazy" src="studies/lab/smoke.webp?v=pressure10n" alt=""><div>Pressure</div></a>
 <a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=112" alt=""><div>Ashfall</div></a>
-<a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=stable5" alt=""><div>Surveyor</div></a>
-<a href="studies/#undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp" alt=""><div>Undertow</div></a>
-<a href="studies/#flux"><img data-loop="4" loading="lazy" src="studies/flux-sm.webp" alt=""><div>Flux</div></a>
+<a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=crane46" alt=""><div>Surveyor</div></a>
+<a href="studies/#undertow"><img data-loop="3" loading="lazy" src="studies/undertow-sm.webp?v=24" alt=""><div>Undertow</div></a>
+<a href="studies/#flux"><img data-loop="4" loading="lazy" src="studies/flux-sm.webp?v=24" alt=""><div>Flux</div></a>
 <a href="studies/#monolith"><img data-loop="5" loading="lazy" src="studies/monolith-sm.webp" alt=""><div>Monolith</div></a>
 <a href="studies/#eclipse"><img data-loop="6" loading="lazy" src="studies/eclipse-sm.webp" alt=""><div>Eclipse</div></a>
 <a href="studies/#bloom"><img data-loop="7" loading="lazy" src="studies/bloom-sm.webp" alt=""><div>Bloom</div></a>
 <a href="studies/#orrery"><img data-loop="8" loading="lazy" src="studies/orrery-sm.webp" alt=""><div>Orrery</div></a>
 <a href="studies/field/"><img data-loop="9" loading="lazy" src="studies/lab/pilot.webp" alt=""><div>Borrowing time</div></a>
-<a href="studies/lab/?study=fire"><img data-loop="11" loading="lazy" src="studies/lab/fire.webp" alt=""><div>Flash point</div></a>
-<a href="studies/lab/?study=engine"><img data-loop="12" loading="lazy" src="studies/lab/engine.webp" alt=""><div>Spool up</div></a>
-<a href="studies/lab/?study=silk"><img data-loop="13" loading="lazy" src="studies/lab/silk.webp" alt=""><div>Mantle</div></a>
-<a href="studies/lab/?study=meadow"><img data-loop="15" loading="lazy" src="studies/lab/meadow.webp" alt=""><div>Long grass</div></a>
-<a href="studies/lab/?study=clock"><img data-loop="16" loading="lazy" src="studies/lab/clock.webp" alt=""><div>Deadbeat</div></a>
-<a href="studies/lab/?study=arc"><img data-loop="17" loading="lazy" src="studies/lab/arc.webp" alt=""><div>Breakdown</div></a>
+<a href="studies/lab/?study=fire"><img data-loop="11" loading="lazy" src="studies/lab/fire.webp?v=studio1" alt=""><div>Flash point</div></a>
+<a href="studies/lab/?study=engine"><img data-loop="12" loading="lazy" src="studies/lab/engine.webp?v=studio1" alt=""><div>Spool up</div></a>
+<a href="studies/lab/?study=silk"><img data-loop="13" loading="lazy" src="studies/lab/silk.webp?v=studio1" alt=""><div>Mantle</div></a>
+<a href="studies/lab/?study=meadow"><img data-loop="15" loading="lazy" src="studies/lab/meadow.webp?v=studio1" alt=""><div>Long grass</div></a>
+<a href="studies/lab/?study=clock"><img data-loop="16" loading="lazy" src="studies/lab/clock.webp?v=studio1" alt=""><div>Deadbeat</div></a>
+<a href="studies/lab/?study=arc"><img data-loop="17" loading="lazy" src="studies/lab/arc.webp?v=studio1" alt=""><div>Breakdown</div></a>
 </div><div class="extra"><a href="studies/lab/">Effects lab <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a><button type="button" id="watchReel" aria-haspopup="dialog">Original reel <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3 21 12 6 21Z"/></svg></button></div></dialog>
 <dialog id="interactive" aria-labelledby="interactive-title"><div class="top"><h2 id="interactive-title">Games & 3D</h2><button aria-label="Close Games & 3D" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
@@ -329,7 +329,7 @@ function syncScenes(){
     scenes.classList.remove('animated')
     return
   }
-  if(!sheet.src) sheet.src='scene-loops.mp4?v=pressure10n'
+  if(!sheet.src) sheet.src='scene-loops.mp4?v=studio1'
   if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=83'
   ashPreview.play().catch(()=>{})
   sheet.play().catch(()=>{stopAshfall();scenes.classList.remove('animated')})
@@ -369,4 +369,4 @@ for(const panel of panels){
 addEventListener('hashchange',showCollection)
 showCollection()
 </script>
-<script type="module" src="home.js?v=6428129235376364559"></script></body></html>
+<script type="module" src="home.js?v=6428129235376364560"></script></body></html>

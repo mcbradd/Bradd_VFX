@@ -70,7 +70,11 @@
 #exit {right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));background:#050506a6}
 .immersive .bar,.immersive #hero,.immersive #deck,.immersive #shade,.inspecting .bar,.inspecting #hero,.inspecting #deck .arrows,.inspecting #strip,.inspecting #full {display:none}
 .immersive #stage {background:#000}
-.inspecting #shade {background:linear-gradient(#070709a8,transparent 22%,transparent 51%,#060609eb 83%,#060609)}
+.inspecting #shade {
+  background:linear-gradient(#070709a8,transparent 22%,transparent 60%,#06060977 92%,#060609),
+    radial-gradient(ellipse 52% 50% at 0 100%,#060609ec,transparent),
+    radial-gradient(ellipse 47% 56% at 100% 100%,#060609ec,transparent)
+}
 .inspecting #deck {left:auto;right:calc(max(var(--edge),env(safe-area-inset-right)) + 64px);top:var(--safe-top);height:46px;bottom:auto;min-height:0;z-index:1}
 .inspecting .controls {margin:0}
 #lab {position:absolute;inset:0;padding:var(--safe-top) max(var(--edge),env(safe-area-inset-right)) max(var(--foot),env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
@@ -79,6 +83,9 @@
 .labHead h2 {font-size:42px;letter-spacing:.01em}
 .labBody {align-items:flex-end;gap:6vw;flex-direction:row-reverse}
 .processing {width:min(380px,37vw);flex:none}
+@media (min-width:771px) and (min-aspect-ratio:1.2) {
+  #studio[data-scene="monolith"] #lab.live .processing {width:min(300px,24vw)}
+}
 .passes {border-radius:28px;background:#0a0a0db5;display:flex;padding:4px;border:1px solid #ffffff61}
 .passes button {flex:1;min-height:44px;border-radius:40px;color:#e9e7e3;font-size:14px}
 .passes button[aria-pressed=true] {background:#fff;color:#111}
@@ -442,7 +449,31 @@ dialog p + p {margin-top:14px}
   width:min(calc(100% - 2 * var(--margin)),calc((100dvh - var(--top) - var(--dock)) * var(--ratio)));
   aspect-ratio:var(--ratio)
 }
-.cinema #gesture {left:50%;top:calc((100% + var(--top) - var(--dock)) / 2)}
+#studio #gesture {
+  left:auto;right:max(var(--edge),env(safe-area-inset-right));top:calc(var(--bm-y) + 50px);
+  transform:none;display:flex;align-items:center;gap:5px;padding:3px 9px;
+  background:#090a0bd9;font-size:12px;animation-duration:1.8s
+}
+#studio #gesture svg {width:32px;height:18px}
+.cinema #gesture {right:var(--margin)}
+@media (orientation:portrait) {
+  #studio #gesture {left:50%;right:auto;transform:translateX(-50%)}
+  #studio.cinema #gesture {top:calc(var(--top) - 30px)}
+  #studio.ashfall:not(.cinema,.immersive) #stage {
+    top:var(--headroom);height:min(72vw,40dvh);
+    mask-image:linear-gradient(black 88%,transparent)
+  }
+  #studio.ashfall:not(.cinema,.immersive,.inspecting) #stage {top:calc(var(--headroom) + 24px)}
+  #studio.ashfall:not(.cinema,.immersive) #poster {height:100%;mask-image:none}
+  .inspecting #shade {
+    background:linear-gradient(#04040699,transparent 14%,transparent 44%,#03030499 57%,#030304bf 88%,#030304)
+  }
+}
+@media (orientation:portrait) and (max-height:665px) {
+  #studio[data-scene="monolith"].inspecting #stage {
+    height:72dvh;mask-image:linear-gradient(black 80%,transparent)
+  }
+}
 #stage #comparison {pointer-events:auto;height:100%}
 #stage :is(.handle,#comparison) {top:50%}
 #stage #divider::before {inset-block:0;background:white}

@@ -131,7 +131,7 @@
     select(initial.id,0,initial.launch)
     // Fetch only this route's module tree while styles and controls load.
     // Stage selection owns compilation, race handling and the still fallback.
-    const sceneModules={"ashfall":["ashfall.js?v=64569","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64508","ashfall/lava-bed.js?v=64515","ashfall/spall.js?v=64565","ashfall/air.js?v=64569","ashfall/squalls.js?v=2","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=64414","ashfall/stage-space.js?v=64567","ashfall/runtime.js?v=64520","ashfall/performer.js?v=64567","ashfall/spall.js?v=64566","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64557","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64557","ashfall/hatch.js?v=64566","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=23","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=22","space.js?v=12"],"redline":["redline.js?v=728353952","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=413552","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
+    const sceneModules={"ashfall":["ashfall.js?v=64569","ashfall/melt.js?v=64566","ashfall/runoff.js?v=64515","ashfall/flight-world.js?v=64508","ashfall/spall.js?v=64508","ashfall/lava-bed.js?v=64515","ashfall/spall.js?v=64565","ashfall/air.js?v=64569","ashfall/squalls.js?v=2","ashfall/impact-smoke.js?v=1","ashfall/wind-codec.js?v=1","ashfall/mesh-jobs.js?v=64414","ashfall/stage-space.js?v=64567","ashfall/runtime.js?v=64520","ashfall/performer.js?v=64567","ashfall/spall.js?v=64566","ashfall/operator-buffer.js?v=64567","ashfall/valley.js?v=64557","ashfall/plumes.js?v=64521","ashfall/caldera.js?v=64521","ashfall/caldera.js?v=64540","ashfall/ground.js?v=64557","ashfall/hatch.js?v=64566","ashfall/fittings.js?v=8","ashfall/habitat.js?v=64514","ashfall/vent.js?v=64535","ashfall/meteor.js?v=64566","ashfall/column.js?v=64554","ashfall/clast.js?v=64516"],"undertow":["undertow.js?v=24","space.js?v=12","geometry.js?v=2"],"flux":["flux.js?v=23","space.js?v=12"],"redline":["redline.js?v=728353952","redline-light.js?v=3","redline-night-delta.js?v=1","redline-mud.js?v=3","redline-rain.js?v=4","redline-motion.js?v=17","space.js?v=15","redline-car.js?v=413552","redline-fx.js?v=26","redline-post.js?v=1239"],"monolith":["monolith.js?v=22","space.js?v=12","geometry.js?v=2"],"eclipse":["eclipse.js?v=22","space.js?v=12"],"bloom":["bloom.js?v=24","geometry.js?v=2","space.js?v=12"],"orrery":["orrery.js?v=2","space.js?v=12","orrery-instrument.js?v=2","orrery-optics.js?v=1","orrery-observatory.js?v=1"]}
     for(const url of sceneModules[names[initial.id]]){
       const link=document.createElement('link')
       link.rel='modulepreload'
@@ -139,7 +139,7 @@
       link.href=url
       document.head.append(link)
     }
-    import('./stage.js?v=828129235376364567').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
+    import('./stage.js?v=828129235376364570').then(stage=>stage.loadScene(resolve().id)).catch(()=>{})
     return {shots,names,order,resolve,initial,get poster(){return poster},fit,select}
   })()
   </script>
@@ -285,7 +285,11 @@ h1 {font-size:min(11.65vw,20vh);letter-spacing:-.021em;line-height:.92;margin:.0
 #exit {right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));background:#050506a6}
 .immersive .bar,.immersive #hero,.immersive #deck,.immersive #shade,.inspecting .bar,.inspecting #hero,.inspecting #deck .arrows,.inspecting #strip,.inspecting #full {display:none}
 .immersive #stage {background:#000}
-.inspecting #shade {background:linear-gradient(#070709a8,transparent 22%,transparent 51%,#060609eb 83%,#060609)}
+.inspecting #shade {
+  background:linear-gradient(#070709a8,transparent 22%,transparent 60%,#06060977 92%,#060609),
+    radial-gradient(ellipse 52% 50% at 0 100%,#060609ec,transparent),
+    radial-gradient(ellipse 47% 56% at 100% 100%,#060609ec,transparent)
+}
 .inspecting #deck {left:auto;right:calc(max(var(--edge),env(safe-area-inset-right)) + 64px);top:var(--safe-top);height:46px;bottom:auto;min-height:0;z-index:1}
 .inspecting .controls {margin:0}
 #lab {position:absolute;inset:0;padding:var(--safe-top) max(var(--edge),env(safe-area-inset-right)) max(var(--foot),env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
@@ -294,6 +298,9 @@ h1 {font-size:min(11.65vw,20vh);letter-spacing:-.021em;line-height:.92;margin:.0
 .labHead h2 {font-size:42px;letter-spacing:.01em}
 .labBody {align-items:flex-end;gap:6vw;flex-direction:row-reverse}
 .processing {width:min(380px,37vw);flex:none}
+@media (min-width:771px) and (min-aspect-ratio:1.2) {
+  #studio[data-scene="monolith"] #lab.live .processing {width:min(300px,24vw)}
+}
 .passes {border-radius:28px;background:#0a0a0db5;display:flex;padding:4px;border:1px solid #ffffff61}
 .passes button {flex:1;min-height:44px;border-radius:40px;color:#e9e7e3;font-size:14px}
 .passes button[aria-pressed=true] {background:#fff;color:#111}
@@ -657,7 +664,31 @@ dialog p + p {margin-top:14px}
   width:min(calc(100% - 2 * var(--margin)),calc((100dvh - var(--top) - var(--dock)) * var(--ratio)));
   aspect-ratio:var(--ratio)
 }
-.cinema #gesture {left:50%;top:calc((100% + var(--top) - var(--dock)) / 2)}
+#studio #gesture {
+  left:auto;right:max(var(--edge),env(safe-area-inset-right));top:calc(var(--bm-y) + 50px);
+  transform:none;display:flex;align-items:center;gap:5px;padding:3px 9px;
+  background:#090a0bd9;font-size:12px;animation-duration:1.8s
+}
+#studio #gesture svg {width:32px;height:18px}
+.cinema #gesture {right:var(--margin)}
+@media (orientation:portrait) {
+  #studio #gesture {left:50%;right:auto;transform:translateX(-50%)}
+  #studio.cinema #gesture {top:calc(var(--top) - 30px)}
+  #studio.ashfall:not(.cinema,.immersive) #stage {
+    top:var(--headroom);height:min(72vw,40dvh);
+    mask-image:linear-gradient(black 88%,transparent)
+  }
+  #studio.ashfall:not(.cinema,.immersive,.inspecting) #stage {top:calc(var(--headroom) + 24px)}
+  #studio.ashfall:not(.cinema,.immersive) #poster {height:100%;mask-image:none}
+  .inspecting #shade {
+    background:linear-gradient(#04040699,transparent 14%,transparent 44%,#03030499 57%,#030304bf 88%,#030304)
+  }
+}
+@media (orientation:portrait) and (max-height:665px) {
+  #studio[data-scene="monolith"].inspecting #stage {
+    height:72dvh;mask-image:linear-gradient(black 80%,transparent)
+  }
+}
 #stage #comparison {pointer-events:auto;height:100%}
 #stage :is(.handle,#comparison) {top:50%}
 #stage #divider::before {inset-block:0;background:white}
@@ -911,8 +942,8 @@ button.nativeMute {bottom:54px}
       <nav id="strip" aria-label="Select a shot">
         <button aria-label="01 Redline" aria-current="true"><img alt="" loading="lazy" fetchpriority="low" src="redline-sm.webp?v=52"></button>
         <button aria-label="02 Ashfall"><img alt="" loading="lazy" fetchpriority="low" src="ashfall-sm.webp?v=112"></button>
-        <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=21"></button>
-        <button aria-label="04 Flux"><img alt="" loading="lazy" fetchpriority="low" src="flux-sm.webp?v=21"></button>
+        <button aria-label="03 Undertow"><img alt="" loading="lazy" fetchpriority="low" src="undertow-sm.webp?v=24"></button>
+        <button aria-label="04 Flux"><img alt="" loading="lazy" fetchpriority="low" src="flux-sm.webp?v=24"></button>
         <button aria-label="05 Monolith"><img alt="" loading="lazy" fetchpriority="low" src="monolith-sm.webp?v=21"></button>
         <button aria-label="06 Eclipse"><img alt="" loading="lazy" fetchpriority="low" src="eclipse-sm.webp?v=21"></button>
         <button aria-label="07 Bloom"><img alt="" loading="lazy" fetchpriority="low" src="bloom-sm.webp?v=21"></button>
@@ -1325,7 +1356,7 @@ function hintOrbit(){
   hideGesture()
   if(!ready||inspecting())return
   gesture.hidden=false
-  hintTimer=setTimeout(hideGesture,4200)
+  hintTimer=setTimeout(hideGesture,1800)
 }
 const inspecting=()=>!lab.hidden
 
@@ -1366,7 +1397,7 @@ function resetTiming(){
   pacer.reset()
 }
 function sizeStage(){
-  const area=cinema||opening?$('#stage'):studio
+  const area=$('#stage')
   const w=area.clientWidth,h=area.clientHeight
   if(!ready)galleryEntry.fit(index,opening,stillCamera)
   const orbiting=!!(yaw||pitch)
@@ -1571,6 +1602,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   index=(i+shots.length)%shots.length
   if(index!==previous){mixController?.abort();mix=null;media=null}
   const shot=shots[index], name=names[index]
+  studio.dataset.scene=name
   $('#sequence').hidden=!shot.frames||fallback
   $('#sequence').disabled=true
   opening=launch&&!!shot.frames&&!fallback
@@ -1631,7 +1663,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364569')
+    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364570')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -2141,7 +2173,7 @@ new ResizeObserver(()=>{
   if(!ready){sizeStage();return}
   pendingSize=true
   render()
-}).observe(studio)
+}).observe($('#stage'))
 // Keep trackpad gestures on the artwork, even inside a scrolling embed.
 // Leave browser zoom and native scrolling in the sibling dialogs untouched.
 studio.addEventListener('wheel',e=>{
@@ -2152,7 +2184,7 @@ function move(e){
   if(!e.isPrimary||e.target.closest('button,a,input,dialog,.processing,.labLinks')||$('dialog[open]'))return
   if(!drag&&(!playing||cinema))return
   if(inspecting()&&!drag&&index!==0&&index!==1&&index!==3)return
-  const rect=studio.getBoundingClientRect()
+  const rect=$('#stage').getBoundingClientRect()
   if(drag){
     pendingSize=true
     yaw=drag.yaw+(e.clientX-drag.x)*Math.PI*2/rect.width
@@ -2184,7 +2216,7 @@ function endStroke(e){
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
   if(e.type==='pointerup')move(e)
   if(e.type==='pointerup'&&Math.hypot(dx,dy)<7){
-    const r=studio.getBoundingClientRect()
+    const r=$('#stage').getBoundingClientRect()
     if(!cinema)burst((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height)
   }
   drag=null

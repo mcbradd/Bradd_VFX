@@ -78,7 +78,7 @@ function hintOrbit(){
   hideGesture()
   if(!ready||inspecting())return
   gesture.hidden=false
-  hintTimer=setTimeout(hideGesture,4200)
+  hintTimer=setTimeout(hideGesture,1800)
 }
 const inspecting=()=>!lab.hidden
 
@@ -119,7 +119,7 @@ function resetTiming(){
   pacer.reset()
 }
 function sizeStage(){
-  const area=cinema||opening?$('#stage'):studio
+  const area=$('#stage')
   const w=area.clientWidth,h=area.clientHeight
   if(!ready)galleryEntry.fit(index,opening,stillCamera)
   const orbiting=!!(yaw||pitch)
@@ -324,6 +324,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   index=(i+shots.length)%shots.length
   if(index!==previous){mixController?.abort();mix=null;media=null}
   const shot=shots[index], name=names[index]
+  studio.dataset.scene=name
   $('#sequence').hidden=!shot.frames||fallback
   $('#sequence').disabled=true
   opening=launch&&!!shot.frames&&!fallback
@@ -384,7 +385,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&!ready)studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364569')
+    const {createStage,warmDriver}=await import('./stage.js?v=828129235376364570')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null
@@ -894,7 +895,7 @@ new ResizeObserver(()=>{
   if(!ready){sizeStage();return}
   pendingSize=true
   render()
-}).observe(studio)
+}).observe($('#stage'))
 // Keep trackpad gestures on the artwork, even inside a scrolling embed.
 // Leave browser zoom and native scrolling in the sibling dialogs untouched.
 studio.addEventListener('wheel',e=>{
@@ -905,7 +906,7 @@ function move(e){
   if(!e.isPrimary||e.target.closest('button,a,input,dialog,.processing,.labLinks')||$('dialog[open]'))return
   if(!drag&&(!playing||cinema))return
   if(inspecting()&&!drag&&index!==0&&index!==1&&index!==3)return
-  const rect=studio.getBoundingClientRect()
+  const rect=$('#stage').getBoundingClientRect()
   if(drag){
     pendingSize=true
     yaw=drag.yaw+(e.clientX-drag.x)*Math.PI*2/rect.width
@@ -937,7 +938,7 @@ function endStroke(e){
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
   if(e.type==='pointerup')move(e)
   if(e.type==='pointerup'&&Math.hypot(dx,dy)<7){
-    const r=studio.getBoundingClientRect()
+    const r=$('#stage').getBoundingClientRect()
     if(!cinema)burst((e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height)
   }
   drag=null

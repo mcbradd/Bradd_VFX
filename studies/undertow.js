@@ -4,6 +4,8 @@ import {grid,inputs,createSurfaces} from './geometry.js?v=2'
 const water=`
 float swim(){return time*.78;}
 float approach(){return sin(time*.31-.7);}
+// Let the diver cross the light before pushing in on the eye.
+float wide(){return 1.-smoothstep(2.,7.,time);}
 // A pulse moves from the head into the wing membranes and streamers.
 // The wave coordinate is attached to the animal even during a paused orbit.
 float wave(vec3 p){
@@ -13,10 +15,10 @@ float wave(vec3 p){
 vec3 eye(){
  float d=10.65-amount*3.65-approach()*(.35+amount*.82);
  d+=6.8*smoothstep(.12,.94,abs(sin(orbit.x*.5)))+2.*abs(sin(orbit.y));
- float tilt=clamp(-.042-orbit.y+.045*pointer.y,-1.3,1.3);
+ float tilt=clamp(-.042-.18*wide()-orbit.y+.045*pointer.y,-1.3,1.3);
  return vec3(0.,sin(tilt),cos(tilt))*d;
 }
-float bearing(){return -.935+orbit.x+.12*pointer.x-.105*sin(time*.31);}
+float bearing(){return -.935-.31*wide()+orbit.x+.12*pointer.x-.105*sin(time*.31);}
 vec3 rotateWorld(vec3 p){p.xz=turn(bearing())*p.xz;return p;}
 vec3 undo(vec3 p){p.xz=turn(-bearing())*p.xz;return p;}
 vec3 camera(){return undo(eye());}
@@ -24,11 +26,15 @@ vec3 view(vec3 p){
  vec3 z=normalize(eye());
  return mat3(vec3(1,0,0),vec3(0,z.z,z.y),vec3(0,-z.y,z.z))*rotateWorld(p);
 }
-float focal(){return mix(1.58,1.22,tall());}
+float focal(){
+ float opening=min(1.04,.65*frame().x);
+ return mix(mix(1.58,1.22,tall()),opening,wide());
+}
+vec2 diveAnchor(){return anchor()+wide()*vec2(mix(-.16,-.125,tall()),.028);}
 vec4 project(vec3 p){
  vec3 v=view(p);
  float d=length(eye())-v.z;
- return vec4((anchor()*2.-1.)*d+2.*focal()*v.xy/frame(),d*1.002-.24,d);
+ return vec4((diveAnchor()*2.-1.)*d+2.*focal()*v.xy/frame(),d*1.002-.24,d);
 }
 vec3 sun(){return normalize(vec3((steering-.52)*2.4+.27*pointer.x,1.,-.34));}
 vec3 swimmer(float t){return vec3(-2.31+.37*sin(t*.3),-1.65+.112*sin(t*.87),-1.16+.22*cos(t*.6));}
@@ -73,7 +79,7 @@ void main(){
  if(before()||pass==4){pixel=vec4(film(vec3(.018,.03,.045)),1.);return;}
  if(pass==2){pixel=vec4(film(vec3(.0004)),1.);return;}
  vec3 ro=camera(),z=normalize(eye());
- vec2 q=(gl_FragCoord.xy/resolution-anchor())*frame()/focal();
+ vec2 q=(gl_FragCoord.xy/resolution-diveAnchor())*frame()/focal();
  vec3 ray=undo(normalize(vec3(q.x,q.y*z.z-z.y,-q.y*z.y-z.z)));
  vec3 c=sea(ro,ray);
  // Integrate surface transmission in a slanted column of water.
