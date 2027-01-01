@@ -86,11 +86,12 @@ PROBE = r"""
 def instrument(route):
     response = route.fetch()
     code = response.text()
-    marker = "return {select,draw}"
+    # Wrap just the draw member, retaining preparePose and any other stage hooks.
+    marker = "return {select,draw"
     if code.count(marker) != 1:
         route.abort()
         return
-    wrapper = "return {select,draw:(...args)=>window.cadence.submit(draw,args)}"
+    wrapper = "return {select,draw:(...args)=>window.cadence.submit(draw,args)"
     route.fulfill(response=response, body=code.replace(marker, wrapper))
 
 
