@@ -86,7 +86,7 @@ def exercise(browser,base,key,route,mobile):
                 let start=performance.now()
                 function check(){
                   if(v.error||performance.now()-start>14000)return reject(Error(name+' '+v.error?.message))
-                  if(v.currentSrc.endsWith('/'+name+'.mp4')&&v.readyState>=2&&v.videoWidth&&v.duration>1)return resolve()
+                  if(new URL(v.currentSrc).pathname.endsWith('/'+name+'.mp4')&&v.readyState>=2&&v.videoWidth&&v.duration>1)return resolve()
                   setTimeout(check,50)
                 }
                 check()

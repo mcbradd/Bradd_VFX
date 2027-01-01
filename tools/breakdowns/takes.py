@@ -115,8 +115,8 @@ def solar(key, mask='true', layer='', extra=(),room=False, **opts):
         changes.append(('orrery-observatory.js','outColor=vec4(film(color),clamp(coc/16.,0.,1.));','outColor=vec4(.017,.021,.032,0.);'))
     if key not in ('gimbals','windows','mist','dust'):
         opts['frame']=opts.get('frame','')+';options.shot=t'
-        if key in ('sparks','loops','halo'):
-            edits.append(('framing:[0,-.019*(1-push),1-.23*(1-push),1]','framing:[0,0,.73,1]'))
+        if key in ('sparks','loops','halo','transit','sun','glare'):
+            edits.append(('framing:[0,(-.019+.017*returnArc)*(1-push),lens,1]','framing:[0,0,.73,1]'))
     if key in ('loops','sparks','dust'):
         changes.append(('orrery-observatory.js','if(pass!==1&&pass!==4)gl.drawArraysInstanced','additive(gl);if(pass!==1&&pass!==4)gl.drawArraysInstanced'))
     if key=='gimbals':
@@ -137,7 +137,7 @@ solar('mist',room=True,frame='options.inspect=true;options.steering=.1+.8*p',ext
 solar('windows',room=True,frame='options.inspect=true;options.yaw=-.22+.44*p',extra=[
     ('orrery-observatory.js','float ao=smoothstep(.578,.91,r);','float ao=1.;'),
     ('orrery-observatory.js','if(!before()&&pass!=4){','if(false){')])
-solar('glare','part!=5',start=5.5,extra=[('orrery.js','(1.-base)','vec3(1.)'),('orrery.js','sqrt(base+haze','sqrt(0.*base+7.*haze')])
+solar('glare','part!=5',start=5.5,extra=[('orrery.js','vec3 light=.95*base+scatter;','vec3 light=7.*scatter;'),('orrery.js','(1.-base)','vec3(1.)'),('orrery.js','sqrt(base+haze','sqrt(0.*base+7.*haze')])
 
 def car(key,start,layers='',fx=(),road=(),extra=(),body='.075*c',back=False,live=True,**opts):
     edits=[("gl.getExtension('EXT_color_buffer_float')&&splitBackdrop(gl)","null"),

@@ -787,17 +787,17 @@ export const notes = {
    [
     "I use a 15-second orbit so the camera has time to approach and pull back in one loop. I subtract up to 0.8 radians from the orbital angle using the squared sine of half the cycle angle. That shifts the midpoint by about an eighth of a turn, slowing the approach and speeding the return, with the offset fading smoothly to zero at the seam.",
     "At 7.5 seconds the camera comes closest and I aim along the moon’s adjusted position. I give the moon a radius of 0.07 units, about a quarter of the sun’s 0.285. Because it’s closer, the moon covers about 38% of the sun’s diameter at the crossing. That gives me a bold silhouette with hot surface still visible on every side.",
-    "I curved eight pairs of gold leaves over the blue globe. As the centers line up, light runs from the spindle toward the outer band, picking out the rose from the stained glass in miniature."
+    "I curved eight pairs of gold leaves over the blue globe. I turn the little compass face away from the sun so it faces the camera at alignment. The curved leaves echo the rose in the stained glass."
    ],
    "orrery-optics.js"
   ],
   [
    "sun",
    "Solar surface",
-   "Follow a bright seam as the globe turns and the hot patches boil.",
+   "Watch the small bright flecks move across the larger orange patches as the globe turns.",
    [
-    "I take a cue from the way the Sun’s surface breaks up into shifting cells. I rotate the sampling coordinates around the sphere and move a separate pattern through them so the patches can boil as they travel. I weight three scales of noise by 0.56, 0.29 and 0.15. Roughly halving the weight each time lets the broad cells dominate while smaller folds break up their outlines.",
-    "I trace narrow veins around a noise value of 0.515. That puts the seams just inside the transition from dark orange to hot yellow, leaving room for the hottest areas to turn white. I add a warm edge where the surface turns away from the camera to keep the globe readable through the texture."
+    "I turn the surface with the roots of the bright arches. I vary the rotation with latitude so patches near the poles stretch and relax as the globe turns. I bend two layers of noise with the same broad pattern, then mix them at 66% and 34% to keep the large cells readable.",
+    "I pick out bright threads where the finer layer passes through 0.49 in a hot patch. The face darkens as it turns away from the camera. I add a narrow band of emission at the edge so the rim still glows. I fade the finest granules as the globe recedes to keep those flecks from flickering."
    ],
    "orrery-instrument.js"
   ],
@@ -806,19 +806,19 @@ export const notes = {
    "Solar prominences",
    "I took the sun away so you can see where the little arches rise and curl back.",
    [
-    "Hot plasma can trace loops along the Sun’s magnetic field. I use a sine arch that drops back toward the surface at both ends. I vary the height and sideways drift along its length so it twists as it rises.",
-    "I scatter fourteen groups around the globe to leave gaps between active regions. Seven strands per group give each arch a bright middle and three offset neighbors on either side. I use 64 segments along each strand so the small ripples bend smoothly in close-up.",
-    "I use two bell-shaped falloffs across each strand, scaling the distance by 9 for the core and 2.4 for the skirt. The first draws a fine thread and the second spreads light almost four times farther, so the light adds up where neighboring strands cross."
+    "I anchor both ends of each arch on the rotating globe. A sine curve brings the height back to zero at each end. I vary the lift twice per turn and let the strands twist around the arch as it rises.",
+    "I space fourteen groups around the sphere, turning about 137.5 degrees between groups to spread them out. Seven strands share each arch. I use 64 segments along each strand to follow the smaller bends near the crest.",
+    "I shift the bright thread across each ribbon with moving noise. I scale the distance from that thread by 10 for the core and 2.8 for the glow. That makes the glow about three and a half times wider, so nearby threads light up the gaps between them."
    ],
    "orrery-observatory.js"
   ],
   [
    "halo",
    "Corona",
-   "I isolated the soft light that spreads out from the sun’s edge.",
+   "Look for the fine rays around the rim and the softer orange light beyond them.",
    [
-    "I measure how close the viewing line comes to the globe’s center. I center the glow at the sun’s radius of 0.285 units so the brightest band hugs its silhouette as the camera moves. I fade it on both sides so a little light spills onto the face in the full scene.",
-    "I use exponential rates of 14 and 4 per unit. The first keeps the edge distinct. The second reaches three and a half times farther, so I give it just 0.49 of the peak strength to keep the broad wash subdued.",
+    "I measure how close each sightline comes to the center of the globe. I start the glow at the sun’s radius of 0.285 units. I leave the middle dark here so you can see the edge of the corona.",
+    "I use the same rotating coordinates as the surface to break up the light into rays. I fade the finest detail at a rate of 151 per unit and the widest glow at 4 per unit. That lets the soft light reach nearly 38 times farther than the sharpest streaks.",
     "I swell the glow at the 7.5-second alignment to frame the dark moon. With a width of 0.69 seconds, that extra light drops to just over a third within that interval on either side. A tap can trigger a separate swell."
    ],
    "orrery-observatory.js"
@@ -851,7 +851,7 @@ export const notes = {
    "Window light",
    "Look for the sunburst in the glass, then follow the blue and amber light down the steps and across the oak.",
    [
-    "I drew the leadwork once at 512 by 1,024 pixels. Twelve petals surround a sixteen-point sun. Repeating the rose at three sizes gives the long panes a rhythm that echoes the points on the dial.",
+    "I drew the leadwork once at 512 by 1,024 pixels. Twelve petals surround a sixteen-point sun. Repeating the rose at four sizes gives the long panes a rhythm that echoes the points on the dial.",
     "I trace a line from each patch of floor back toward the window. Where that line crosses blue glass, the oak picks up blue light. The same drawing supplies the reflections on polished surfaces. I use a softer copy for the floor because the grain scatters the reflection.",
     "I hid the instrument and the haze for this view. Watch the reflection slide as the camera moves while the colored light stays on the wood."
    ],
@@ -863,8 +863,8 @@ export const notes = {
    "Watch the dark gaps between the shafts as I swing the window light across the room.",
    [
     "I only sample the part of each sightline that crosses the beam. I split that distance into 24 steps and shift the first sample slightly from pixel to pixel. That breaks up the bands that evenly spaced slices can leave in mist.",
-    "At each step I look back through the stained glass. I also draw the mechanism from the direction of the light, keeping the nearest depth. The brass can then block a beam even when I hide the instrument from the main camera.",
-    "I weight the samples by the distance between them so a longer path through the haze collects more light. I raised the brightness by a factor of 2.4 here to reveal the faint shafts."
+    "I look back through the glass at each step. I soften the leadwork as the light travels farther from the window. The stone opening clips the beam and the moving brass casts shadows into it, even with the instrument hidden from the camera.",
+    "I vary the dust density in the beam and weight each sample by the distance between steps. I also let the light weaken on its way from the window and again on its way to the camera. I multiplied the shaft light by 2.4 here to show the faint edges."
    ],
    "orrery-observatory.js"
   ],
@@ -881,11 +881,11 @@ export const notes = {
   [
    "glare",
    "Lens glow",
-   "I isolated the glow and multiplied it by seven so you can see its faint outer edge.",
+   "I isolated the light that spreads from the bright patches and multiplied it by seven.",
    [
-    "For this clip I sample four positions within each pixel over 0.42 of a frame at 24 frames per second. That simulates a 17.5-millisecond exposure, enough to soften moving edges while keeping the transit sharp. I check depth at each instant so the moon can cover a different patch of sun in the full shot.",
-    "I keep only the light above 0.49 in each channel so darker surfaces stay clear. I average three-by-three neighborhoods at half, quarter and eighth resolution. Each reduction spreads the same small filter across more of the image.",
-    "I mix the quarter and eighth layers at 0.105 and 0.19 to favor the broad haze. In the full shot I tint the glow warm and reduce it as each channel approaches white to preserve detail."
+    "For this clip I sample four positions within each pixel over 0.42 of a frame at 24 frames per second. That gives me a 17.5-millisecond exposure. I check depth at each instant so the moon can cover a different patch of sun in the full shot.",
+    "I use the brightest channel to decide how much light spreads. I ease the contribution in from about 0.22 to 0.88 in linear light so a bright red patch can glow without losing its color. I average three-by-three neighborhoods at half, quarter and eighth resolution.",
+    "I add 4.5% of the quarter-size image and 5.5% of the eighth-size image to the shot. I tint the broader glow warm and compress the highlights after the mix to keep the shape of the hottest patches."
    ],
    "orrery.js"
   ]

@@ -1,6 +1,10 @@
 // One player for all three scene viewers. Only the selected take loads a movie.
-import {notes} from './notes.js'
-const media=file=>new URL('./media/'+file,import.meta.url).href
+import {notes} from './notes.js?v=27010203'
+const media=file=>{
+  const url=new URL('./media/'+file,import.meta.url)
+  if(file.startsWith('orrery-'))url.searchParams.set('v','27010203')
+  return url.href
+}
 const icon=(path)=>`<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="${path}"/></svg>`
 const arrow='M14 5l-7 7 7 7'
 const play='<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="currentColor"><path d="M6 3v18l14-9z"/></svg>'
