@@ -15,6 +15,7 @@ parser.add_argument('--verify-break',action='store_true',help='Compare the impac
 parser.add_argument('--verify-shell',action='store_true',help='Check the displaced rind and shutter silhouette against the frame edges')
 parser.add_argument('--river-map',action='store_true',help='Write terrain coordinates for river.py in place of regular exposures')
 parser.add_argument('--lens-depth',action='store_true',help='Export camera depth in millimetres for lens_fit.py')
+parser.add_argument('--treatment',action='store_true',help='Use the alternate DP cut on the local server')
 args=parser.parse_args()
 if args.orbit and (args.views or args.lens_depth or args.river_map or args.profile or args.verify_shell or args.verify_break):
  parser.error('Use a separate orbit capture so film checks keep their authored lens')
@@ -76,6 +77,17 @@ with sync_playwright() as p:
         route.fulfill(response=response,body=script)
     page.route('**/studies/ashfall.js*',river_map)
     page.route('**/studies/ashfall/ground.js*',river_map)
+ if args.treatment:
+    if args.orbit or args.views or not base.startswith('http://127.0.0.1:'):
+        parser.error('Use the local film angle for the treatment')
+    def treatment(route):
+        response=route.fetch()
+        script=response.text()
+        mark='  return s\n}'
+        if script.count(mark)!=1:raise RuntimeError('Check stageSpace return')
+        camera=Path(__file__).with_name('treatment.js').read_text()
+        route.fulfill(response=response,body=script.replace(mark,'  treatment(s)\n'+mark)+'\n'+camera)
+    page.route('**/ashfall/stage-space.js*',treatment)
  page.goto(base+'site.css')
  began=time.monotonic()
  version=re.search(r"import\('\./stage\.js\?v=(\d+)'\)",(Path(__file__).resolve().parents[2]/'studies/site.js').read_text(encoding='utf8')).group(1)
