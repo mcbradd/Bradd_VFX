@@ -5,43 +5,39 @@ agent and viewport. Use cadence.py to measure a complete warm playback loop.
 """
 import argparse
 import json
+from io import BytesIO
+
+from PIL import Image, ImageChops
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 PROBE = """
-window.probe={points:0,tests:0,testing:false,frames:[],first:0,preview:0,contexts:0}
+window.probe={points:0,picks:0,frames:[],first:0,preview:0,contexts:0}
 const get=HTMLCanvasElement.prototype.getContext
 HTMLCanvasElement.prototype.getContext=function(type,...opts){
   if(this.id==='film'&&type==='webgl2')probe.contexts++
   return get.call(this,type,...opts)
 }
 const gl=WebGL2RenderingContext.prototype
-const draw=gl.drawArrays,begin=gl.beginQuery,end=gl.endQuery
+const draw=gl.drawArrays,copy=gl.copyTexSubImage2D
 gl.drawArrays=function(mode,start,count){
-  if(this.canvas.id==='film'&&mode===this.POINTS&&!probe.testing){
+  if(this.canvas.id==='film'&&mode===this.POINTS){
     if(!probe.first)probe.first=performance.now()
     probe.points+=count
   }
   return draw.call(this,mode,start,count)
 }
-gl.beginQuery=function(mode,obj){
-  if(this.canvas.id==='film'&&mode===this.ANY_SAMPLES_PASSED_CONSERVATIVE){
-    probe.testing=true
-    probe.tests++
-  }
-  return begin.call(this,mode,obj)
-}
-gl.endQuery=function(mode){
-  probe.testing=false
-  return end.call(this,mode)
+gl.copyTexSubImage2D=function(...a){
+  if(this.canvas.id==='film'&&a[6]===1&&a[7]===1)probe.picks++
+  return copy.apply(this,a)
 }
 document.addEventListener('playing',e=>{
   if(e.target.id==='loadingFilm')probe.preview=performance.now()
 },true)
 function record(){
   if(probe.points){
-    probe.frames.push([+document.querySelector('#seek').value,probe.points,probe.tests])
+    probe.frames.push([+document.querySelector('#seek').value,probe.points,probe.picks])
     probe.points=0
   }
   requestAnimationFrame(record)
@@ -78,10 +74,11 @@ def run(browser, device, site, folder):
     cold = page.evaluate("probe")
     cold_requests = sum("/ashfall/mobile.mp4" in u for u in requests)
     assert len(set(row[0] for row in cold["frames"])) >= 330
-    assert all(0 < row[1] < 330000 for row in cold["frames"])
+    assert all(0 < row[1] < 54000 for row in cold["frames"])
     late = [row[1] for row in cold["frames"] if row[0] >= 330]
-    assert cold["tests"] and late and min(late) < 270000, late
-    assert any("/ashfall/particles.js" in u for u in requests)
+    assert late and max(late) < 54000 and not cold["picks"], late
+    for asset in ("erosion.vol", "front.js", "cinders.js", "scour.js"):
+        assert any("/ashfall/" + asset in u for u in requests), asset
     print("Time to first WebGL points (ms)", cold["first"], "preview", cold["preview"],
           "live frames", len(cold["frames"]), "late points", min(late), max(late), flush=True)
     if page.locator("#sound").get_attribute("aria-pressed") != "true":
@@ -91,6 +88,27 @@ def run(browser, device, site, folder):
     adjust("#seek", 81)
     page.wait_for_function("probe.frames.at(-1)[0]===81")
     page.screenshot(path=folder/"portrait.jpg", scale="css")
+    rect = page.locator("#film").bounding_box()
+    def plate():
+        return page.locator("#film").screenshot(scale="css")
+    before = plate()
+    page.touchscreen.tap(rect["x"] + rect["width"] * .73, rect["y"] + rect["height"] * .56)
+    page.wait_for_function("probe.picks===1 && probe.frames.at(-1)[2]===1")
+    page.wait_for_timeout(345)
+    after = plate()
+    def delta(current):
+        return ImageChops.difference(Image.open(BytesIO(before)), Image.open(BytesIO(current))).convert("L")
+    assert sum(delta(after).histogram()[5:]) > 120, "Tap had no visible effect"
+    (folder/"stir.png").write_bytes(after)
+    page.wait_for_timeout(1400)
+    assert page.locator("#seek").input_value() == "81", "Tap advanced the film"
+    n = page.evaluate("probe.frames.length")
+    page.wait_for_timeout(170)
+    assert n == page.evaluate("probe.frames.length"), "Idle shot is still drawing"
+    difference = ImageChops.difference(Image.open(BytesIO(before)), Image.open(BytesIO(plate())))
+    # Match the one-code-value tolerance of ash/seek.py after resampling to CSS pixels.
+    for channel in difference.split():
+        assert channel.getextrema()[1] <= 1 and channel.histogram()[1] < 70, "Stirring did not settle on the original exposure"
     size = page.eval_on_selector("#film", "c=>[c.width,c.height]")
     assert size == [640, 352]
     page.set_viewport_size({"width": 844, "height": 390})
@@ -102,10 +120,11 @@ def run(browser, device, site, folder):
     page.wait_for_function(f"probe.frames.length>{count}")
     page.screenshot(path=folder/"effects.jpg", scale="css")
     page.tap('[data-pass="0"]')
+    normal = page.evaluate("probe.frames.at(-1)[1]")
     adjust("#intensity", 20)
-    page.wait_for_function("probe.frames.at(-1)[1]<110000")
+    page.wait_for_function(f"probe.frames.at(-1)[1]<{normal}")
     adjust("#intensity", 65)
-    page.wait_for_function("probe.frames.at(-1)[1]>110000")
+    page.wait_for_function(f"probe.frames.at(-1)[1]==={normal}")
     page.tap("#again")
     page.wait_for_function("probe.frames.at(-1)[0]<24")
     page.tap("#sound")

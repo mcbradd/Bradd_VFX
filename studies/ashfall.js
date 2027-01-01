@@ -1,5 +1,5 @@
 import {createMelt} from './ashfall/melt.js?v=64566'
-import {prepareAir} from './ashfall/air.js?v=64572'
+import {prepareAir} from './ashfall/air.js?v=64573'
 import {beginMeshes} from './ashfall/mesh-jobs.js?v=64414'
 import {stageSpace} from './ashfall/stage-space.js?v=64567'
 import {runtime} from './ashfall/runtime.js?v=64521'
@@ -38,6 +38,10 @@ export async function createAshfall(gl,field){
    const pivot=1.59+2.32*dolly*dolly*(3-2*dolly)
    const s={frame,pass,energy,tapAge,flow:amount,wind:steering,split,pivot,
      yaw,pitch:Math.min(1.12,Math.max(-.86,pitch))}
+   if(shot>=0&&tap?.scour){
+     s.stroke=tap
+     s.gustClock=tap.age
+   }
    stageSpace(s,poses[frame])
    air.begin(s,performer)
    api.begin(s)
@@ -66,7 +70,7 @@ void main(){
  vec2 a=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(a*2.-1.,0.,1.);
 }`,`
-uniform highp sampler2D image,mist,powder,fines,chips;
+uniform highp sampler2D image,mist,fines,chips;
 uniform highp sampler2D depth;
 // Measure hot material along the rising column in screen space. The
 // depth buffer rejects the near set and lets a nearer ridge occlude
@@ -116,16 +120,16 @@ vec3 veil(vec2 uv,vec3 color){
  // under gas and smoke. Do not bury a nearby smoke curl under the
  // entire optical depth of the sky behind it.
  float gas=1.-texelFetch(image,ivec2(gl_FragCoord.xy),0).a;
- integral.xy*=1.-gas*smoothstep(3.,13.,z);
+ integral*=1.-.23*gas*smoothstep(3.,13.,z);
  // Cold soot absorbs skylight on the shadow side of each billow.
  // Preserve a warmer rim wherever the ash actually intercepts the sun.
  float bank=smoothstep(6.,16.,z);
- vec3 umbra=mix(vec3(.058,.051,.047),vec3(.098,.082,.071),bank);
- vec3 scatter=umbra*integral.x+vec3(.713,.301,.115)*integral.y;
- scatter+=vec3(.422,.576,.857)*integral.z;
+ vec3 umbra=mix(vec3(.046,.039,.037),vec3(.053,.043,.042),bank);
+ vec3 scatter=umbra*integral.x+vec3(1.04,.496,.202)*integral.y;
+ scatter+=vec3(.535,.716,.95)*integral.z;
  float fire=smoothstep(.64,.98,color.r)*smoothstep(.23,.53,color.g);
  float white=smoothstep(.59,.97,color.g);
- float luminous=.94*max(fire,white);
+ float luminous=.94*max(fire,white)*(1.-.97*smoothstep(.78,.989,integral.x));
  // Over-range red radiance survives a longer path than the
  // green and blue return from a cool surface in the same haze.
  float molten=smoothstep(.61,.97,color.r)*smoothstep(.38,.72,color.r-color.b);
@@ -141,7 +145,7 @@ vec3 veil(vec2 uv,vec3 color){
  core*=1.-.63*smoothstep(18.,32.,z)*(1.-gas)*(1.-smoothstep(.68,.87,color.g));
  vec3 hot=color*mix(through,1.,.99*core)+scatter*(1.-core);
  bed=mix(bed,max(bed,hot),luminous);
- bed+=max(color-bed,vec3(0.))*molten*vec3(.38,.12,.034);
+ bed+=max(color-bed,vec3(0.))*molten*vec3(.24,.094,.025)*(1.-smoothstep(.88,1.,integral.x));
  // Keep the ridges of distant smoke in silhouette. Preserve the
  // sharp edges of luminous metal above the shoulder of the curve.
  float local=1.-smoothstep(4.,7.,z);
@@ -167,25 +171,7 @@ vec3 veil(vec2 uv,vec3 color){
    bed+=vec3(.19,.14,.095)*shoulderLight*(1.-bed);
 
  }
- // Resolve the camera footprint over opaque hits and empty samples.
- // RGB is the sum of visible grain colours, A is the fraction covered.
- vec3 drift=turnCamera(vec3(-1.,.023,-.36));
- // Integrate over the larger grain footprint of touch inspection.
- vec2 span=vec2(drift.x,-drift.y)*${coarse?'vec2(29./1280.,29./704.)':'vec2(18./1280.,18./704.)'};
- float lod=max(0.,log2(float(textureSize(powder,0).y)/704.)+.4);
- vec4 hits=vec4(0.);
- for(int i=0;i<10;i++){
-   vec2 offset=(float(i)-4.5)*.10*span;
-   hits+=textureLod(powder,uv+offset,lod+${coarse?'2.27':'.47'})*.1;
- }
- // Smaller mean free paths in the core block the warm light from
- // above and to the right. Only the shading changes here.
- vec2 sun=vec2(.009,.022);
- float shelter=textureLod(powder,uv+sun,lod+3.4).a;
- float rim=textureLod(powder,uv-sun,lod+3.4).a;
- hits.rgb*=1.-.53*shelter;
- hits.rgb+=vec3(.44,.242,.116)*hits.a*max(0.,rim-shelter);
- bed=bed*(1.-hits.a)+hits.rgb;
+ float lod=max(0.,log2(float(textureSize(fines,0).y)/704.)+.4);
  // Resolve the shutter along the local carrier, including reversals in
  // the lee of the suit. RG stores projected motion, BA stores light and
  // binary hits. The same shutter weights apply to every exposure.
@@ -298,11 +284,10 @@ void main(){
 }`)
  // The atmosphere shares the scene's color and real perspective
  // depth. Reuse both attachments instead of copying the canvas.
- let noise,scatter,distance,streams,grains,ambient
+ let noise,scatter,distance,grains,ambient
  api.afterLinks(()=>{
    noise=gl.getUniformLocation(p,'air')
    scatter=gl.getUniformLocation(p,'mist')
-   streams=gl.getUniformLocation(p,'powder')
    ambient=gl.getUniformLocation(p,'fines')
    grains=gl.getUniformLocation(p,'chips')
    distance=gl.getUniformLocation(p,'depth')
@@ -316,9 +301,6 @@ void main(){
    gl.activeTexture(gl.TEXTURE1)
    gl.bindTexture(gl.TEXTURE_2D,air.mist)
    gl.uniform1i(scatter,1)
-   gl.activeTexture(gl.TEXTURE4)
-   gl.bindTexture(gl.TEXTURE_2D,air.powder)
-   gl.uniform1i(streams,4)
    gl.activeTexture(gl.TEXTURE5)
    gl.bindTexture(gl.TEXTURE_2D,air.chips)
    gl.uniform1i(grains,5)
@@ -331,7 +313,7 @@ void main(){
    gl.activeTexture(gl.TEXTURE0)
    gl.bindTexture(gl.TEXTURE_2D,air.color)
    gl.drawArrays(gl.TRIANGLES,0,3)
-   for(const unit of [gl.TEXTURE6,gl.TEXTURE5,gl.TEXTURE4,gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
+   for(const unit of [gl.TEXTURE6,gl.TEXTURE5,gl.TEXTURE3,gl.TEXTURE1,gl.TEXTURE0]){
      gl.activeTexture(unit)
      gl.bindTexture(gl.TEXTURE_2D,null)
    }
