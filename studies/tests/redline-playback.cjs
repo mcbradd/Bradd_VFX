@@ -278,7 +278,8 @@ async function sound(browser){
   assert(await page.isVisible('#sound'))
   await waitSource(7)
   assert.deepEqual(await fingerprint(),{length:481333,rate:32000,channels:2,
-    hash:'46365d5ef1d563cdef0bcc79448d291a8d3596c002d11b234789f0d8083c52b6'})
+    // Interleaved 16-bit PCM from ashfall.wav after the cuff impact mix (538b12b).
+    hash:'439831e504857cef43ad8c7551a0f56b1b3d6338b7200e4bac0ce45b6193d213'})
   await hit('#exit')
   assert.equal((await trace()).stops.length,7)
   await page.goto(site+'?shot=redline#redline')
