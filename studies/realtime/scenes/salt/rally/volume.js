@@ -88,6 +88,9 @@ export function cloudVolume(T,scene,u,far,pending){
        float base=field.r*2.8;
        float den=max(0.,base*(.14+2.24*smoothstep(.33,.68,n))-(.78-n)*1.48);
        den*=smoothstep(.04,.24,field.r)+.32;
+       // The low sun catches suspended fines even where the opaque
+       // granular core has broken up. Retain a continuous, thin veil.
+       if(chase>.5)den+=field.r*field.g*field.g*.46;
        if(den>.008){
          float aerial=clamp(field.g,0.,1.);
          float shadow=textureLod(smokeField,uv+sun*.18/volSize,0.).r*.66+
@@ -99,7 +102,7 @@ export function cloudVolume(T,scene,u,far,pending){
          vec3 high=chase>.5?vec3(1.,.56,.24):vec3(1.,.61,.27);
          vec3 code=mix(low,high,smoothstep(.10,.89,lit));
          float branch=smoothstep(.09,.52,P.y);
-         float airy=clamp(aerial*(chase>.5?.61:.81)+branch*(chase>.5?.07:.17),0.,1.);
+         float airy=clamp(aerial*(chase>.5?.87:.81)+branch*(chase>.5?.07:.17),0.,1.);
          if(chase<.5){
            vec3 local=(toRig*vec4(P,1.)).xyz;
            // Ferric grit stays low. A broad veil of pale salt rises above it.

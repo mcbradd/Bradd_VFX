@@ -1,11 +1,9 @@
-import {pitch,ribPhase} from './tread.js'
+import {spacing,offset,shoulder,setback} from './release.js'
 
 // Heavy fragments separate from the suspended powder at the outer tread.
 export function sprayCrust(T,scene,u,data,emission){
-  const wheel=.677,spacing=wheel*pitch
   const W=data.base[7]-.164,L=data.base[6]
   const period=spacing/emission.speed
-  const phase=(Math.PI-ribPhase(.19))/pitch
   const points=[],colors=[],info=[]
   const random=n=>{const x=Math.sin(n*71.239+5.483)*32651.931;return x-Math.floor(x)}
   function triangle(a,b,c,color,opacity,side,slot,kind,rate){
@@ -72,8 +70,8 @@ export function sprayCrust(T,scene,u,data,emission){
   geo.setAttribute('event',new T.Float32BufferAttribute(info,4))
   const clock={value:0}
   const material=new T.ShaderMaterial({
-    uniforms:{clock,period:{value:period},phaseOffset:{value:phase},spacing:{value:spacing},
-      width:{value:W},axle:{value:L},intensity:u.intensity,mode:u.mode,lightAngle:u.lightAngle},
+    uniforms:{clock,period:{value:period},phaseOffset:{value:offset},spacing:{value:spacing},
+      width:{value:W+shoulder*1.04},axle:{value:L+setback},intensity:u.intensity,mode:u.mode,lightAngle:u.lightAngle},
     transparent:true,depthWrite:false,side:T.DoubleSide,
     vertexShader:`
       attribute vec4 albedo,event;
@@ -90,7 +88,7 @@ export function sprayCrust(T,scene,u,data,emission){
         float age=clock-birth;
         float kind=event.z;
         float z=axle-(tooth+phaseOffset)*spacing;
-        float x=branch*(width+.14);
+        float x=branch*width;
         float force=.5+.5*sin(tooth*.82+branch*1.73+sin(tooth*.43)*.92);
         float beats=.55+.45*sin(tooth*.31+branch*2.17);
         float wave=.015+.985*pow(force,2.3)*(.58+.42*beats);
@@ -99,7 +97,7 @@ export function sprayCrust(T,scene,u,data,emission){
         // the crushed berm and its contact shadow persist on the playa.
         float flight=clamp(age/(.37+.32*event.w),0.,1.);
         float arc=4.*flight*(1.-flight);
-        float settled=1.-smoothstep(3.30,4.95,age);
+        float settled=1.-smoothstep(2.30,3.12,age);
         float growth=arc;
         float gain=release*(1.-smoothstep(.64,1.,flight))*(.24+.76*wave)*(branch>0.?1.:.78);
         float outward=(.13+.38*wave)*flight;

@@ -3,9 +3,9 @@ import {finishes} from './workshop.js?v=3'
 import {surfaceGrain} from './grain.js?v=1'
 import {coat} from './finish.js?v=6'
 import {vehicle} from './vehicle.js?v=5'
-import {terrain,sky} from './desert.js?v=7'
-import {dust} from './dust.js?v=7'
-import {sprayCrust} from './crust.js?v=3'
+import {terrain,sky} from './desert.js?v=8'
+import {dust} from './dust.js?v=8'
+import {sprayCrust} from './crust.js?v=4'
 
 function sample(rows,frame,extend=false){
  let hi=rows.findIndex(a=>a[0]>=frame)
@@ -153,6 +153,9 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
  scene.add(light,light.target,fill)
  scene.environment=envMap(T,far);scene.environmentIntensity=far?.64:.70
  terrain(T,scene,far,data,uniforms,new Uint8Array(strata));sky(T,scene,uniforms)
+ // The reference ground moves about 1.5 times as far in the centre
+ // foreground over three frames. Keep the lens move relative to the rig.
+ if(far)emission.speed*=1.5
  function track(t){
   // Local +Z is the nose. Film the departing rover from behind.
   if(far)return {x:0,z:-t*emission.speed,yaw:Math.PI}
@@ -168,14 +171,13 @@ export async function createRally({THREE:T,renderer,assetURL,signal},far){
  let passName,shadowDirty=true,lastFrame,lastLight,powderFrame,depthFrame
  function update({frame,localFrame,light:angle=0,pass='final',intensity,continuous}){
    const cut=far?339:253,n=localFrame??(frame-cut)
-   // The source print duplicates every third take. In continuous mode the
-   // stage and wheel integrators follow their own uninterrupted 24 Hz time.
-   const i=!continuous&&n%3===1?n-1:n,t=i/24,edit=cut+i,pos=track(t)
+   // Only the close-up stills retain the held frames in the source print.
+   const i=!far&&!continuous&&n%3===1?n-1:n,t=i/24,edit=cut+i,pos=track(t)
    const moving=edit!==lastFrame
    rig.root.position.set(pos.x,far?-.046:0,pos.z);rig.root.rotation.y=pos.yaw;rig.root.updateMatrixWorld(true);uniforms.toRig.value.copy(rig.root.matrixWorld).invert()
    const bounce=(far?0:-.016)+.007*Math.sin(t*12.8+.5)+.005*Math.sin(t*20.4)
    // Positive angular motion around local X cancels forward travel at the tread.
-   rig.update(t,far?t*emission.speed:pos.z,far?0:.055*Math.sin(t*1.6+.6),bounce)
+   rig.update(t,far?-pos.z:pos.z,far?0:.055*Math.sin(t*1.6+.6),bounce)
    orbitTarget.set(pos.x,far?.92:1.1,pos.z)
    if(far){
      const [x,top,w]=pursuitLens(i)

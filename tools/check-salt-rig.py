@@ -81,19 +81,28 @@ TEST = r"""async () => {
   require(slip<1e-5,'Wheel slip '+slip)
   // Check between edit frames too. The measured reference ends at 440,
   // but the camera must keep advancing through the end of the shot.
+  const driveSpeed=distance*24/107
+  require(Math.abs(driveSpeed-7.2)<1e-5,"Unexpected ground speed")
   let minSpeed=Infinity,maxSpeed=0,previousSpeed,maxStep=0
   frame(0)
   for(let i=.5;i<108;i+=.5){
     const z=far.camera.position.z
     frame(i)
     const speed=(z-far.camera.position.z)*48
-    require(speed>0&&speed<4.8,'Camera reversed or overtook the rover at '+i)
+    require(speed>0&&speed<driveSpeed,'Camera reversed or overtook the rover at '+i)
     minSpeed=Math.min(minSpeed,speed)
     maxSpeed=Math.max(maxSpeed,speed)
     if(previousSpeed!==undefined)maxStep=Math.max(maxStep,Math.abs(speed-previousSpeed))
     previousSpeed=speed
   }
   require(maxStep<.05,'Pursuit speed discontinuity '+maxStep)
+  // Integer seeks must show the same position as a continuous run.
+  for(let i=0;i<108;i++){
+    frame(i)
+    const expected=vehicle.position.clone()
+    far.update({frame:339+i,localFrame:i,continuous:false,pass:'final',intensity:0})
+    require(vehicle.position.equals(expected),'Repeated source pose at '+i)
+  }
   frame(107)
   const end=vehicle.position.clone()
   frame(13);frame(107)
@@ -108,7 +117,7 @@ TEST = r"""async () => {
     require(locked.equals(station.camera.matrixWorld),'Opening camera jitter at '+i)
   }
   station.dispose();renderer.dispose()
-  return {parts:a.length,triangles:Math.round(triangles),distance,slip,minimumWake,minSpeed,maxSpeed,maxStep}
+  return {parts:a.length,triangles:Math.round(triangles),distance,slip,minimumWake,driveSpeed,minSpeed,maxSpeed,maxStep}
 }"""
 
 with sync_playwright() as pw:

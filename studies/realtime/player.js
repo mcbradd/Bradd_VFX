@@ -190,6 +190,7 @@ function elapsed(lead = 0) {
 }
 
 const drawPeriod = 1000 / 60
+let chaseSample
 let nextDraw = 0
 function tick(stamp) {
   if (!state.playing) return
@@ -211,7 +212,19 @@ function tick(stamp) {
   // Choose the nearest display opportunity. Never move the origin after a
   // delayed frame, and never schedule a second source at a picture wrap.
   const lead = Math.min(1000 / edit.fps, renderTime + interval / 2)
-  const pose = presentationAt(slug, elapsed(lead / 1000))
+  let time = elapsed(lead / 1000)
+  // Advance the pursuit on refresh timestamps. Correct small fluctuations
+  // in audio timestamps and render cost gradually, without shifting a cut.
+  if (!reference && slug === 'salt-circuit' && time % duration >= 339 / edit.fps) {
+    if (chaseSample) {
+      const predicted = chaseSample.time + rate * (stamp - chaseSample.stamp) / 1000
+      const drift = time - predicted
+      if (Math.abs(drift) < .05 && Math.floor(predicted / duration) === Math.floor(time / duration))
+        time = predicted + Math.max(-.001, Math.min(.001, drift * .12))
+    }
+    chaseSample = {time, stamp}
+  } else chaseSample = undefined
+  const pose = presentationAt(slug, time)
   pose.continuous = !reference
   if (reference) pose.presentationFrame = pose.frame
   if (editFrame !== null || pose.presentationFrame !== (state.presentationFrame ?? state.frame)) draw(pose)
@@ -242,6 +255,7 @@ function pause() {
 }
 
 function beginEpoch(moving) {
+  chaseSample = undefined
   if (state.sound && audio.state === 'running') {
     source = audio.createBufferSource()
     source.buffer = mix
@@ -492,7 +506,7 @@ async function startScene(signal) {
     renderer = new THREE.WebGLRenderer({canvas, context, antialias: true})
     renderer.setSize(edit.width, edit.height, false)
     layers = compositor(renderer, slug, edit)
-    const revision = slug === 'salt-circuit' ? 14 : slug === 'forest-delivery' ? 5 : ['still-water', 'last-orders', 'contour'].includes(slug) ? 4 : 3
+    const revision = slug === 'salt-circuit' ? 15 : slug === 'forest-delivery' ? 5 : ['still-water', 'last-orders', 'contour'].includes(slug) ? 4 : 3
     const module = await import('./scenes/' + slug + '.js?v=' + revision).catch(error => {
       failedImport = true
       throw error

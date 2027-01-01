@@ -74,8 +74,15 @@ export function terrain(T,scene,far,data,u,strata){
      float brush=fb(vec2(g.x*4.,g.y*.16));float stria=noise2(vec2(g.x*79.,g.y*1.8));
      float path=exp(-pow(abs(g.x)/5.8,2.));
      float bands=fb(vec2(g.x*1.8,g.y*.017));
-     rgb=vec3(.784,.785,.792)+vec3(grain*.028+fine*.030+(brush-.5)*.10*fade+(bands-.5)*.19*fade);
-     rgb+=(terrainLuma-.81)*.33*fade;
+     rgb=vec3(.784,.785,.792)+vec3(grain*.017+fine*.008+(brush-.5)*.10*fade+(bands-.5)*.19*fade);
+     // Integrate the fast-moving salt detail along the direction of travel.
+     // The larger, non-repeating fissures remain stable between tread strikes.
+     vec2 uv=g/1.28+vec2(.11,.32)+vec2(fb(g*.49),fb(g*.31+6.))*.37;
+     vec2 exposure=vec2(0.,.035);
+     float bed=(texture2D(crust,uv-exposure).g+texture2D(crust,uv+exposure).g+crusty.g)/3.;
+     float fracture=fb(g*vec2(3.6,1.24)+.37*fb(g*.66));
+     rgb+=((bed-.81)*.19+(fracture-.5)*.095)*fade;
+     rgb-=vec3(.11,.09,.07)*smoothstep(.68,.84,fracture)*fade;
      rgb-=vec3(.065,.057,.037)*(1.-smoothstep(-12.,-2.,g.x));
      float many=fb(vec2(g.x*13.,g.y*.036));
      rgb+=(many-.5)*.088*fade;

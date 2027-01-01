@@ -1,4 +1,5 @@
-import {pitch,ribPhase} from './tread.js'
+import {pitch} from './tread.js'
+import {release,offset as releasePhase,radius as rearRadius,shoulder} from './release.js'
 
 const random=k=>{
   const v=Math.sin(k*73.71+117.3)*39113.124
@@ -33,29 +34,28 @@ export function saltSpray(T,scene,path,far,W,L,speed){
     let count=0
     for(const axle of [-1,1])for(const side of [-1,1]){
       if(far&&axle>0)continue
-      const radius=axle<0?.677:.643
-      const release=.29
-      const offset=Math.PI+release-ribPhase(.176)
+      const radius=axle<0?rearRadius:.643
+      const offset=releasePhase*pitch
       const latest=Math.floor((current/radius-offset)/pitch)
       for(let i=latest-38;i<=latest;i++){
         const travel=radius*(i*pitch+offset)
         const time=crossing(path,far,speed,t,travel)
         if(time===null)continue
         const age=t-time
-        if(age<0||age>1.30)continue
+        if(age<0||age>(far?.90:1.30))continue
         const pos=path(time),cs=Math.cos(pos.yaw),sn=Math.sin(pos.yaw)
         const id=487*i+side*139+axle*491
         const power=.63+.51*random(id)
-        const origin=side*(W+.176*1.04)
+        const origin=side*(W+shoulder*1.04)
         const fore=axle*L-Math.sin(release)*radius
-        const lift=far?2.55:1.63
+        const lift=far?1.95:1.63
         // Coherent branching jets share a release point and then diverge
         // in angle. Each jet carries a few slabs, chips and fine grit.
         for(let j=0;j<3;j++){
           const jet=id+43*j
           const direction=.14+random(jet+2)*.32+j*.30
           const velocity=lift*power*(.58+.31*j+.14*random(jet+5))
-          for(let k=0;k<(far?13:24);k++){
+          for(let k=0;k<(far?7:24);k++){
             const seed=jet+k*11
             const burst=.78+.42*random(seed+1)
             const vy=velocity*burst
@@ -68,7 +68,7 @@ export function saltSpray(T,scene,path,far,W,L,speed){
             const roll=Math.min(.19,Math.max(0,age-life))*.28
             const x=origin+side*vx*(air+roll)
             const z=fore+vz*(air+roll)
-            const settle=1-T.MathUtils.smoothstep(age,1.,1.30)
+            const settle=1-T.MathUtils.smoothstep(age,far?.66:1.,far?.90:1.30)
             const size=settle*(k===0?.026+.013*random(seed+10):k<4?.011+.009*random(seed+10):.002+.006*random(seed+10))
             const y=ground+size*.52+Math.max(0,launch+vy*air-4.905*air*air)
             chip.position.set(pos.x+cs*x+sn*z,y,pos.z-sn*x+cs*z)
