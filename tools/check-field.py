@@ -47,13 +47,15 @@ with sync_playwright() as pw:
         t.goto(base,wait_until='domcontentloaded')
         # The portfolio redirects the old gallery landing to its scenes dialog.
         t.wait_for_url(sys.argv[1].rstrip('/')+'/#scenes')
-        link=t.locator('#scenes[open] a[href="studies/lab/"]:visible')
-        link.wait_for(timeout=7000)
-        print(link.bounding_box())
-        link.click(timeout=5000)
-        t.wait_for_url(base+'lab/')
-        t.locator('a[href="../field/"]').click()
+        # Scene links now specify a study. Return through the collection
+        # to enter the field player, just as a visitor would.
+        t.locator('#scenes[open] a[href="studies/lab/?study=water"]').click()
+        t.wait_for_url(base+'lab/?study=water')
+        t.locator('a[href="../../#scenes"]').click()
+        t.wait_for_url(sys.argv[1].rstrip('/')+'/#scenes')
+        t.locator('#scenes[open] a[href="studies/field/"]').click()
         t.wait_for_url(base+'field/')
+        t.wait_for_selector('#play:enabled')
         t.close()
 
     # A missing middle plate must leave a playable contiguous range.

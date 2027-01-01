@@ -6,9 +6,14 @@ try{
  for(const trial of ['partial','no-worker','slow-worker','reduced']){
   const reduced=trial==='reduced'
   const page=await browser.newPage({reducedMotion:reduced?'reduce':'no-preference'})
-  const requests=[],errors=[]
+  const requests=[],errors=[],events=[]
   page.on('pageerror',err=>errors.push(err.message))
-  page.on('request',r=>requests.push(r.url().split('/').pop()))
+  page.on('request',r=>{
+    const name=r.url().split('/').pop()
+    requests.push(name)
+    events.push('start '+name)
+  })
+  page.on('requestfinished',r=>events.push('end '+r.url().split('/').pop()))
   let release
   const gate=new Promise(resolve=>release=resolve)
   if(trial==='partial')await page.route('**/pilot-1.webp',async r=>{await gate;await r.continue()})
@@ -48,6 +53,14 @@ try{
   }
   for(const key of ['rest','opening',1,2,3])
     assert.equal(requests.filter(u=>u==='pilot-'+key+'.webp').length,1,'duplicated '+key)
+  // The opening and seven following exposures should never have to
+  // compete with later atlases on a slow connection.
+  const finished=(name,next)=>{
+    const end=events.indexOf('end pilot-'+name+'.webp')
+    assert(end>=0&&end<events.indexOf('start pilot-'+next+'.webp'),name+' before '+next)
+  }
+  finished('opening','rest')
+  for(const i of [1,2,3])finished('rest',i)
   assert.deepEqual(errors,[])
   console.log(trial,'passed')
   await page.close()
