@@ -1,6 +1,6 @@
 // Static metric charts for curled blades, the two bridging webs and broad ribbons.
 import * as T from '../realtime/vendor/three.module.js'
-import {registerTissue} from './nacre-head.js?v=4391753383564296'
+import {registerTissue} from './nacre-head.js?v=4391753383564911'
 const {sin,cos,abs,exp,PI}=Math,tau=2*PI
 const clamp=x=>Math.min(1,Math.max(0,x))
 function ramp(a,b,x){const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}

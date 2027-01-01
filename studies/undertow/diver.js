@@ -1,8 +1,8 @@
-import {gesture} from './diver-pose.js?v=4391753383564802'
+import {gesture} from './diver-pose.js?v=4391753383564911'
 import * as T from '../realtime/vendor/three.module.js'
-import {V,X,Y,Z,rad,group,kit} from './diver-shape.js?v=4391753383564296'
-import {dressHead,dressBody} from './diver-kit.js?v=4391753383564802'
-import {track} from './track.js?v=4391753383564802'
+import {V,X,Y,Z,rad,group,kit} from './diver-shape.js?v=4391753383564911'
+import {dressHead,dressBody} from './diver-kit.js?v=4391753383564911'
+import {track,flutter,effort,rudder} from './track.js?v=4391753383564911'
 
 // The response curves are filtered once, then reconstructed as periodic cubic
 // splines. This retains continuous acceleration at keys and during reverse scrubs.
@@ -26,7 +26,7 @@ const channels=(rows,w)=>rows[0].slice(1).map((_,i)=>inertial(track(rows.map(row
 const [bearing,trim,bank]=channels(gesture.trim,2.55)
 const [faceYaw,nod,eyeYaw,eyePitch]=channels(gesture.look,1.65)
 const [aimYaw,aimPitch,extension,lower,reachYaw]=channels(gesture.grasp,1.17)
-const limbs=[gesture.right,gesture.left].map(rows=>{
+const passive=[gesture.right,gesture.left].map(rows=>{
  const [hip,flex,flaring]=channels(rows,1.48)
  // The hip starts down, the heel hangs back, then the knee extends. Ankle
  // follows the shin with a soft stop instead of a metronomic hinge.
@@ -35,6 +35,11 @@ const limbs=[gesture.right,gesture.left].map(rows=>{
  const sole=inertial(f=>.61*shin(f-1.8)+.39*hip(f-3.1)-11-.28*flex(f),1.68)
  const drag=inertial(f=>Math.tanh((.62*(hip(f)-hip(f-4.15))+.42*(sole(f)-sole(f-3.4)))*.068),1.20)
  return {hip,knee,flaring,sole,drag}
+})
+const crossfade=f=>T.MathUtils.smoothstep((f%360+360)%360,43,56)*(1-T.MathUtils.smoothstep((f%360+360)%360,88,106))
+const limbs=flutter.map((leg,i)=>{
+ const mix=key=>f=>T.MathUtils.lerp(leg[key](f),passive[i][key](f),crossfade(f))
+ return {hip:mix('hip'),knee:mix('knee'),flaring:mix('flaring'),sole:mix('sole'),drag:mix('drag')}
 })
 // The pressure arrives at the hands, compresses one shoulder, then reaches
 // the feet. Local deflection is measured relative to the rigid chest plate.
@@ -88,11 +93,17 @@ function extremity(k,body,side){
    // Pelvic rotation is opposite to the working shoulder. The inseam remains
    // attached to the signed trunk rings, with the travel absorbed in the roots.
    const wind=twist(f),brake=flaring(f-2.3)
-   const torsion=rad*(.32*wind+(.25+.47*helm(f))*(bearing(f-4)-bearing(f)))
-   hip.set(side*.094*Math.cos(torsion),-.496+side*.00031*wind,-.017-side*.094*Math.sin(torsion))
+   const torsion=rad*(.205*wind+(.25+.47*helm(f))*(bearing(f-4)-bearing(f)))
+   hip.set(side*.094*Math.cos(torsion),-.496+side*.00038*wind,-.017-side*.094*Math.sin(torsion))
    const lag=hang(f),yieldLeg=giveWay(f)
-   const u=rad*(swing(f)-12*lag),v=u+rad*(fold(f)+(side>0?9:2)*yieldLeg)
-   const sa=rad*side*flaring(f),sb=rad*(side*(brake*.81-1.6)+(.23+.28*helm(f))*(bearing(f-4)-bearing(f)))
+   // The pelvis and the leading edges of the fins follow the bank with
+   // different delays. Take up the twist below the rigid back plate.
+   const active=1-crossfade(f)
+   const hinge=active*(.38*(trim(f-4.25)-trim(f))-.092*twist(f-3.75))
+   const u=rad*(swing(f)-12*lag+hinge),v=u+rad*(fold(f)+(side>0?9:2)*yieldLeg)
+   const trail=active*(bearing(f-5.25)-bearing(f))
+   const scull=(1-crossfade(f))*rudder(f-2.2)
+   const sa=rad*(side*flaring(f)+2.1*scull-.53*trail),sb=rad*(side*(brake*.83-1.3)+(.15+.21*helm(f))*(bearing(f-4)-bearing(f))+4.2*scull-1.2*trail)
    base.set(Math.tan(sa),-Math.cos(u),-Math.sin(u)).setLength(.432)
    shin.set(Math.tan(sb),-Math.cos(v),-Math.sin(v)).setLength(.406)
    knee.copy(hip).add(base);ankle.copy(knee).add(shin)
@@ -102,7 +113,7 @@ function extremity(k,body,side){
    const wake=t=>Math.tanh(drag(t)*resistance+.33*carry(t)-.30*hang(t))
    const load=wake(f),wash=wake(f-3.75)
    const feather=rad*(-side*(5+brake*.46)+load*13+.42*(bearing(f-6)-bearing(f)))
-   o.rotation.set((sole(f)-15*lag+3*yieldLeg)*rad,feather,rad*side*(brake*.72-1.1),'XZY')
+   o.rotation.set((sole(f)-15*lag+3*yieldLeg+hinge)*rad,feather,rad*(side*(brake*.72-1.1)-1.17*trail),'XZY')
    // Integrate unit tangents along the blade, so the tip can trail a reversal
    // while the proximal blade has already caught water. No length pumping.
    let spineY=-.151,spineZ=-.004,lastTilt=0
@@ -110,7 +121,7 @@ function extremity(k,body,side){
      const u=i<19?i/18:1,tip=Math.max(0,i-18)/3
      const width=.038+.067*Math.sin(u*1.68)**1.1-.017*Math.pow(u,18)-.004*tip
      const flow=wake(f-.34-(3.48+1.16*catchWater)*u)
-     const tilt=.77*flow*u*u*(2-u)+.043*u
+     const tilt=(.91-.14*crossfade(f))*flow*u*u*(2-u)+.043*u
      if(i>0&&i<=18){
        const mid=.5*(tilt+lastTilt)
        spineY-=.373/18*Math.cos(mid);spineZ+=.373/18*Math.sin(mid)
@@ -223,38 +234,112 @@ function handKit(k,root){
    right('fingerR'+i,[[-14,28,z,d*1.17],[-25,17,z,d*1.23],[-27,1,z+1,d*1.04],[-21,-17,z+2,d],[-7,-25+drop,z+3,d*.97],[9,-24,z+2,d*.94],[end-3,-19+bend,z+1,d*.88],[end,-14+bend,z,d*.7],[end+1,-10+bend,z,d*.36],[end+1,-9+bend,z,1.6]])
  }
  right('thumbR',[[7,30,-46,19],[16,24,-30,19],[22,17,-10,16.5],[26,7,7,14],[30,-3,17,12.4],[32,-11,22,10.2],[32,-16,24,8],[31,-19,25,4],[31,-20,25,1]])
- const left=hand('L',[[-184,49,21,16,14,0],[-175,47,21,31,22,1],[-159,47,22,43,28,1],[-144,44,24,45,29,1],[-128,39,26,42,27,1],[-112,35,25,33,26,4],[-96,31,23,26,19,5],[-87,30,20,17,12,2],[-83,31,20,9,7,0]])
- for(let i=0;i<4;i++){
-   const z=-93-i*21,r=[11.4,11.8,11,9.8][i],u=[-2,4,2,-6][i]
-   left('fingerL'+i,[[29,18,z,r*1.18],[19,7,z,r*1.15],[1,2,z,r],[-21,1,z+1,r*.97],[-40,11,z+2,r*.94],[-50,25,z+2,r*.91],[-54,34+u,z+1,r*.76],[-54,38+u,z+1,r*.43],[-54,39+u,z+1,1.4]])
- }
- left('thumbL',[[42,38,-131,19],[33,53,-121,17],[17,69,-106,14],[0,75,-95,12],[-15,73,-87,10],[-20,71,-85,7],[-23,69,-84,3],[-24,68,-84,1]])
  return grip
 }
+// The free hand is a small control surface. The palm cups on the outward
+// scull. On the return it feathers through the water thumb first.
+const [reachOut]=channels([[0,0],[51,0],[66,.54],[79,.73],[93,.84],[104,.92],[117,1],[124,.83],[137,0],[360,0]],2.2)
+function openGlove(k,root){
+ const palm=group(root,'D1.gloves.L'),fingers=[]
+ const o=k.grid(palm,'D1.gloves.palmL',1,8,24,true,true)
+ const rows=[[-18,26,22],[0,31,24],[28,37,23],[48,43,21],[65,44,18],[82,41,15],[89,33,12],[92,22,7]]
+ for(let j=0;j<rows.length;j++){
+   const [y,w,d]=rows[j]
+   for(let i=0;i<=24;i++){
+     const a=i*Math.PI/12,c=Math.cos(a),s=Math.sin(a)
+     o.pos.setXYZ(j*25+i,w*.001*Math.sign(c)*Math.pow(Math.abs(c),.83),.001*y,.001*(s*d+5*c*c))
+   }
+ }
+ o.finish()
+ for(let i=0;i<4;i++){
+   const length=[.079,.087,.08,.064][i],x=.021*(i-1.5)
+   const r=[.011,.0115,.0107,.0094][i]
+   const digit=k.tube(palm,'D1.gloves.fingerL'+i,1,[[x,.072,.002],[x,.088,.004],[x*1.14,.078+.46*length,.01],
+     [x*1.23,.078+.81*length,.023],[x*1.23,.077+.94*length,.034],[x*1.22,.077+length,.037]],
+     [r*1.09,r,r*.957,r*.86,r*.63,.002],12,4,true)
+   const rest=digit.pp.map(v=>v.clone())
+   fingers.push({digit,rest})
+ }
+ k.tube(palm,'D1.gloves.thumbL',1,[[-.02,.018,.006],[-.036,.039,.013],[-.054,.063,.027],[-.058,.085,.043],[-.056,.096,.045]],
+  [.019,.018,.014,.011,.003],14,4)
+ function cup(f){
+   // Each phalanx follows the knuckle. Curl the fingertips under load
+   // and loosen the fingers on the low-drag return.
+   for(let i=0;i<4;i++){
+     const {digit,rest}=fingers[i],q=digit.pp
+     const t=f-.36*i
+     const curl=.18+.77*outward(t-2)+.12*Math.sin(t*Math.PI/30+i*.24)
+     for(let j=2;j<q.length;j++){
+       const tilt=curl*(j-1)*.28-.19
+       const y=rest[j].y-rest[j-1].y,z=rest[j].z-rest[j-1].z
+       q[j].set(rest[j].x,q[j-1].y+y*Math.cos(tilt)-z*Math.sin(tilt),q[j-1].z+y*Math.sin(tilt)+z*Math.cos(tilt))
+     }
+     digit.draw()
+   }
+ }
+ return {palm,cup}
+}
+// Wrist targets measured from the shoulder, in the diver's anatomical frame.
+// Each broad sweep has a distinct recovery. Lateral reach leads the tack,
+// then the hand draws aft as the legs take over the propulsion.
+const [outward,lead,down,turnPalm]=channels([
+ [0,.13,.14,.35,30],[14,.27,.06,.32,17],[26,.41,-.14,.24,-8],
+ [39,.23,-.09,.28,49],[52,.11,.185,.34,66],[57,.12,.209,.339,59],
+ [63,.32,.091,.332,25],[70,.396,-.175,.23,-9],[77,.28,-.278,.23,6],
+ [85,.397,-.055,.254,27],[92,.33,.146,.309,52],[101,.12,.24,.34,77],
+ [110,.13,.126,.36,18],[121,.24,-.04,.34,2],[129,.26,-.155,.303,8],
+ [138,.178,.147,.355,58],[147,.12,.369,.269,64],[154,.23,.365,.22,13],
+ [163,.397,.206,.21,-21],[171,.435,-.07,.213,-34],[181,.265,-.303,.249,-14],
+ [191,.168,-.372,.224,12],[202,.19,-.177,.288,51],[214,.09,.107,.34,71],
+ [226,.062,.235,.326,45],[241,.119,.169,.301,13],[254,.27,.058,.288,4],
+ [265,.317,-.165,.221,-18],[277,.117,-.311,.256,15],[291,.117,-.13,.309,49],
+ [306,.06,.214,.301,69],[320,.17,.243,.344,24],[330,.36,.132,.273,-7],
+ [341,.31,-.183,.246,6],[350,.16,-.079,.33,50],[360,.13,.14,.35,30]
+],1.83)
+
 export function createDiver(){
  const root=new T.Group(),k=kit(),body=group(root,'A2.body'),head=group(root,'A2.head')
  root.name='A2.diverRig'
  dressHead(head,k);dressBody(body,k)
- const grip=handKit(k,root),feet=[extremity(k,body,-1),extremity(k,body,1)]
+ const {palm,cup}=openGlove(k,root),grip=handKit(k,root),feet=[extremity(k,body,-1),extremity(k,body,1)]
  const anchors={}
  for(const name of ['head','mask','balance','hips','tankTop','tankBase','finA','finB','regulator','torch','aim','gaze','grip','wrist','torchRim','emitter'])anchors[name]=V()
  const arms=[-1,1].map(s=>{
    const id=s<0?'R':'L'
    const sleeve=limb(k,root,'D1.suit.arm'+id,[[-.15,.036,.042],[-.09,.055,.059],[0,.074,.075],[.08,.079,.081],[.22,.076,.077],[.38,.069,.07],[.61,.06,.059],[.8,.052,.057],[.89,.049,.052],[.94,.047,.049],[.97,.047,.047],[1,.047,.047],[1.06,.047,.047],[1.11,.049,.05],[1.17,.051,.052],[1.24,.052,.052],[1.45,.046,.046],[1.79,.035,.034],[1.94,.034,.033],[2.06,.03,.031]])
    const shoulder=V(),elbow=V(),wrist=V(),delta=V(),pole=V(),cross=V()
+   const width=V(),alongArm=V(),normal=V(),basis=new T.Matrix4()
    const cuff=group(root,'D1.gloves.cuff'+id)
    k.section(cuff,'D1.gloves.welt'+id,1,[[31,35],[22,38],[-12,37],[-19,33]],16)
-   return (yielding)=>{
+   return (yielding,f)=>{
     const give=yielding*(s>0?1:-.28)
     shoulder.set(.176*s,.013-.022*give,.004-.018*give).applyQuaternion(body.quaternion).add(body.position)
-    wrist.set(s<0?-.027:.078,s<0?.055:.02,s<0?-.106:-.151).applyQuaternion(grip.quaternion).add(grip.position)
+    if(s<0)wrist.set(-.027,.055,-.106).applyQuaternion(grip.quaternion).add(grip.position)
+    else{
+     const reach=lead(f),push=outward(f)
+     shoulder.add(delta.set(.008*push,.083*reach,-.025*push).applyQuaternion(body.quaternion))
+     wrist.set(push,reach,down(f)).applyQuaternion(body.quaternion).add(shoulder)
+    }
     if(s<0)anchors.wrist.copy(wrist)
     delta.subVectors(wrist,shoulder)
     const length=delta.length();delta.normalize()
-    pole.set((1.25+.8*give)*s,-1+.44*give,-.32-.53*give).applyQuaternion(body.quaternion)
+    if(s>0)pole.set(.92,-.93+.36*give,-.12-.26*give)
+    else pole.set(-1.24-.62*give,-1+.44*give,-.18-.38*give)
+    pole.applyQuaternion(body.quaternion)
+    if(s<0)pole.addScaledVector(normal.copy(Z).applyQuaternion(grip.quaternion),-.89*reachOut(f))
     cross.crossVectors(delta,pole).normalize();pole.crossVectors(cross,delta)
     const along=(length*length+.29**2-.255**2)/(2*length)
     elbow.copy(shoulder).addScaledVector(delta,along).addScaledVector(pole,Math.sqrt(Math.max(.00025,.29**2-along*along)))
+    if(s>0){
+      alongArm.subVectors(wrist,elbow).normalize()
+      width.crossVectors(alongArm,cross).normalize()
+      normal.crossVectors(width,alongArm)
+      cup(f)
+      palm.position.copy(wrist)
+      palm.quaternion.setFromRotationMatrix(basis.makeBasis(width,alongArm,normal))
+      palm.rotateY((turnPalm(f-1.3)-22)*rad)
+      palm.rotateX((12+6*rudder(f))*rad)
+    }
     sleeve(shoulder,elbow,wrist,cross)
     cuff.position.copy(wrist);cuff.quaternion.setFromUnitVectors(Y,delta.subVectors(elbow,wrist).normalize())
    }
@@ -264,18 +349,22 @@ export function createDiver(){
  for(let i=0;i<line.pp.length;i++)anchors['hose'+i]=line.pp[i]
  const neck=k.tube(root,'D1.body.neck',0,[[0,0,0],[0,.1,0],[0,.2,0]],[.095,.081,.08],16,4,true)
  const eyeAxis=V(),inverseHead=new T.Quaternion(),eyeObjects=['R','L'].map(side=>head.getObjectByName('D2.face.eye'+side))
- const reference=V(),heading=V()
+ const reference=V(),heading=V(),carryWrist=V(),localGrip=V()
  let lastFrame,lastX,lastY
  function pose(f,lampX=0,lampY=0){
   if(f===lastFrame&&lastX===lampX&&lastY===lampY)return
   lastFrame=f;lastX=lampX;lastY=lampY
   const counter=twist(f-2.75),breath=pulse(f)
   const impact=knock(f),tilt=tip(f)
-  const yaw=bearing(f)+.038*counter,pitch=trim(f)+.89*breath+14*tilt,roll=bank(f)-.166*counter+5*tilt
-  const hy=faceYaw(f),hp=nod(f)+.57*breath
+  const active=1-crossfade(f)
+  const load=(flutter[0].velocity(f-1.85)+flutter[1].velocity(f-1.85))*active
+  const yaw=bearing(f)+.064*counter,pitch=trim(f)+.89*breath+14*tilt+.066*active*twist(f-5)
+  const roll=bank(f)-(.175+.078*active)*counter+5*tilt
+  const hy=faceYaw(f)-.021*counter,hp=nod(f)+.57*breath+.028*active*twist(f-6)
   const ay=aimYaw(f)+.84*pulse(f-8)-6*impact,ap=aimPitch(f)+.73*breath+19*impact
   const reach=extension(f)+.003*breath,drop=lower(f)+.0035*pulse(f-14)+.032*impact
-  body.rotation.set(pitch*rad,yaw*rad,roll*rad,'YXZ')
+  body.rotation.set(pitch*rad,yaw*rad,roll*rad*(1-active),'YXZ')
+  body.rotateY(roll*rad*active)
   head.rotation.set(hp*rad,hy*rad,roll*.21*rad,'YXZ')
   head.position.set(0,0,-.136).applyQuaternion(head.quaternion)
   anchors.head.copy(head.position)
@@ -292,7 +381,7 @@ export function createDiver(){
   const heave=-.022*shear(f-2.1)+.036*Math.tanh((trim(f-5.8)-trim(f))*.079)
   inBody(line.pp[1],-.211+slip*.24,.129+heave*.21,-.186)
   inBody(line.pp[2],-.307+slip*.58,.15+heave*.64,-.013+breath*.008)
-  inBody(line.pp[3],-.246+slip,.194+heave,.161-slip*.51)
+  inBody(line.pp[3],-.266+slip,.241+heave,.086-slip*.41)
   inHead(line.pp[4],-.177+slip*.38,.013+heave*.49,.149)
   inHead(line.pp[5],-.111,-.069,.164)
   inHead(line.pp[6],-.05,-.077,.137)
@@ -306,7 +395,15 @@ export function createDiver(){
   // stays clear of the regulator and the elbow passes outside the console.
   const prone=T.MathUtils.smoothstep(pitch,67,90)
   grip.position.addScaledVector(heading.copy(X).applyQuaternion(body.quaternion),-.071*prone-.037*cradle(f)-.009*impact)
-  for(const fn of arms)fn(brace(f)+.19*impact)
+  // Anchor the working wrist to the shoulder. A bent elbow absorbs the
+  // torso's rolling motion while the hand keeps the light aimed separately.
+  const press=effort(f),turn=rudder(f),cycle=twist(f-5)*.025
+  inBody(carryWrist,-.128-.031*turn,.158+.132*press+.027*cycle,.397-.032*press+.014*cycle+.004*load)
+  localGrip.set(-.027,.055,-.106).applyQuaternion(grip.quaternion)
+  carryWrist.sub(localGrip)
+  grip.position.lerp(carryWrist,active)
+  grip.position.addScaledVector(heading.copy(X).applyQuaternion(body.quaternion),-.11*reachOut(f))
+  for(const fn of arms)fn(brace(f)+.19*impact,f)
   feet[0].pose(f);feet[1].pose(f)
   inBody(anchors.balance,0,-.224,-.058)
   inBody(anchors.hips,0,-.51,-.015)

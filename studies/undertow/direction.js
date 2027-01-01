@@ -1,6 +1,6 @@
 import * as T from '../realtime/vendor/three.module.js'
-import { keys } from './blocking.js?v=4391753383564296'
-import { glide, travel, diverDepth, balanceX, balanceY, dolly } from './track.js?v=4391753383564802'
+import { keys } from './blocking.js?v=4391753383564911'
+import { glide, travel, diverDepth, balanceX, balanceY, dolly } from './track.js?v=4391753383564911'
 
 const channels=keys[0].slice(1).map((_,i)=>glide(keys.map(row=>[row[0],row[i+1]])))
 const [yaw,pitch,roll,offset,x,y]=channels

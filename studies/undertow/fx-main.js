@@ -1,8 +1,8 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {travel,dolly,drift} from './track.js?v=4391753383564802'
-import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=4391753383564802'
-import {air} from './fx-air.js?v=4391753383564802'
-import {surge} from './fx-surge.js?v=4391753383564802'
+import {travel,dolly,drift} from './track.js?v=4391753383564911'
+import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=4391753383564911'
+import {air} from './fx-air.js?v=4391753383564911'
+import {surge} from './fx-surge.js?v=4391753383564911'
 
 function snow(root,fields,water){
   const rnd=seed(46501)
@@ -36,7 +36,7 @@ function vectors(){return Object.fromEntries(names.map(k=>[k,new V()]))}
 // The shot's fixed camera-relative birth transforms at integer frames.
 // A live driver still supplies the exact lens, aim and head at fractional poses.
 export async function loadEffectsHistory(){
-  const res=await fetch(new URL('./fx-history.bin?v=4391753383564296',import.meta.url))
+  const res=await fetch(new URL('./fx-history.bin?v=4391753383564911',import.meta.url))
   if(!res.ok)throw Error('Cannot load effects anchor history '+res.status)
   const data=new Float32Array(await res.arrayBuffer())
   const width=data.length/(360*3)
@@ -104,7 +104,7 @@ function displacement(root,fields,breath){
   const suspended=fields.shear=field(root,'F5.shear.displacement',grain(),960,0x607779)
   const edge=fields.front=field(root,'F5.front.silt',grain(),32,0x9baa9e)
   const suspendedFront=waterFront(edge)
-  const rnd=seed(18296),sheets=[],kernels=[]
+  const rnd=seed(18296),tracer=seed(301104),sheets=[],kernels=[]
   const axis=new V(),p=new V(),q=new V(),v=new V(),tangent=new V()
   const keys=['finA','finB','wingL','wingR','gillL','gillR']
   for(let k=0;k<keys.length;k++){
@@ -118,8 +118,14 @@ function displacement(root,fields,breath){
         spin:rnd()*tau,side:rnd()<.5?-1:1,
         reach:.24+.75*rnd(),width:rnd()-.5,
         life:(fins?23:41)*(.68+.42*rnd()),
-        thickness:(fins?.0048:wing?.068:.041)*(.52+.73*rnd()),
+        thickness:(fins?.0067:wing?.068:.041)*(.52+.73*rnd()),
         lag:(rnd()-.5)*stride,drift:(rnd()-.5)*.56
+      })
+      // A few fine grains ride the counter-rotating tip vortices. Use a
+      // separate sequence so the animal's wake does not change with the fins.
+      if(fins)for(const side of [-1,1])grains.push({
+        spin:tracer()*tau,side,reach:.42+.33*tracer(),width:.1+.43*tracer(),
+        life:14+7*tracer(),thickness:.0048+.002*tracer(),lag:tracer()-.35,drift:.28+.5*tracer()
       })
       sheet.sections.push({i,tip:new V(),out:new V(),stroke:new V(),across:new V(),grains})
     }
@@ -172,7 +178,7 @@ function displacement(root,fields,breath){
     if(across.lengthSq()<1e-10)across.crossVectors(out,axis.set(0,1,0))
     across.normalize()
     stroke.normalize()
-    return s.fins?ease(.014,.089,rate):s.wing?ease(.065,.54,rate):ease(.047,.225,rate)
+    return s.fins?ease(.023,.122,rate):s.wing?ease(.065,.54,rate):ease(.047,.225,rate)
   }
   const strokes=Array.from({length:360},()=>({}))
   function bake(H,driven){
@@ -264,7 +270,7 @@ function displacement(root,fields,breath){
             .addScaledVector(a.stroke,orbit*Math.sin(curl)+turn*r*a.power*.97)
             .addScaledVector(a.across,g.side*r*.42+orbit*Math.cos(curl))
           const size=g.thickness*(.28+.72*a.power)*life
-          const stretch=1+1.97*a.power*(1-u)
+          const stretch=1+(s.fins?2.6:1.97)*a.power*(1-u)
           suspended.set(10000*s.k+a.i*10+j,p,size*stretch,size*.77,size*.72,curl,a.yaw,a.pitch)
         }
       }

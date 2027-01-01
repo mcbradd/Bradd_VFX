@@ -1,6 +1,6 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {drift,travel,dolly,track} from './track.js?v=4391753383564802'
-import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564802'
+import {drift,travel,dolly,track} from './track.js?v=4391753383564911'
+import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564911'
 
 // Current is integrated in the fixed corridor, not attached to the present diver.
 // The pressure front entrains the early exhalation. Later air shears off the bank.
@@ -105,6 +105,14 @@ export function air(root,fields){
       a.life=29+24*ease(.018,.13,a.r)+6*Math.cos(a.w)
       a.forward=stress*(1.03+.27*Math.sin(a.w))
       a.jet=jet.clone()
+      // The air carried along the shoulder of a prone diver peels out
+      // along the exhaust side before rising past the rolling cylinder.
+      // Store its direction at emission so detached bubbles cannot rotate
+      // with the swimmer. Keep this contribution horizontal.
+      const horizontal=h.hips?ease(.46,.08,h.head.y-h.hips.y):0
+      a.peel=x.clone().negate()
+      a.peel.y=0
+      a.peel.normalize().multiplyScalar(.26*horizontal)
       // The fork leaves a tangential component in the passing water.
       // Resolve it before drag, with both camera translations removed.
       port(sample(a.t-1))
@@ -139,8 +147,8 @@ export function air(root,fields){
         const h=diff.dot(axis),w=Math.abs(diff.dot(lateral)),s=diff.dot(back)
         const margin=.166+gap
         if(h<margin+.072&&s>-.40-gap&&s<.78+gap&&w<.50+gap){
-          const gain=prone*ease(-.40-gap,-.15-gap,s)*ease(.78+gap,.16+gap,s)
-            *ease(.50+gap,.28+gap,w)*ease(-.58,-.23,h)
+          const gain=prone*ease(-.40-gap,-.15-gap,s)*ease(.68+gap,.05+gap,s)
+            *ease(.274+gap,.115+gap,w)*ease(-.67,-.12,h)
           const t=Math.max(0,h-margin+.072)
           p.addScaledVector(slip,gain*(margin+t*t/.288-h)*ease(2.25,.72,d2))
         }
@@ -221,9 +229,10 @@ export function air(root,fields){
         const turn=1-Math.exp(-age*.53)
         offset.copy(tip).addScaledVector(jet,.36*turn)
         offset.addScaledVector(y,-.013*ease(0,.22,age)*ease(1,.38,age))
-        offset.y+=a.v*age*ease(0,3,age)+.113*ease(11,6,age)*ease(0,1.7,age)
+        offset.y+=a.v*age*ease(0,3,age)+(.113+.24*a.peel.length())*ease(11,6,age)*ease(0,1.7,age)
         p.lerp(offset,1-ease(2.3,9,age))
       }
+      p.addScaledVector(a.peel,ease(1.5,13,age))
       water.bend(p,.65*ease(3,14,age))
       // Only the breath inside this finite passing parcel is caught.
       // Old bubbles keep rising, and the port stays attached to the rig.

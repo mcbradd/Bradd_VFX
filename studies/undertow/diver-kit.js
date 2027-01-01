@@ -1,5 +1,5 @@
 import * as T from '../realtime/vendor/three.module.js'
-import {V,group,rad} from './diver-shape.js?v=4391753383564296'
+import {V,group,rad} from './diver-shape.js?v=4391753383564911'
 export function dressHead(g,{grid,section:S,oval:O,tube:P,ring:R}){
  const hood=group(g,'D2.hood')
  S(hood,'D2.hood.cowl',1,[[129,12,15,-7],[126,33,41,-7],[115,58,65,-7],[96,77,87,-6],[71,89,103,-6],[40,95,111,-6],[5,96,109,-7],[-24,93,103,-10],[-53,85,94,-11],[-76,77,89,-6],[-96,70,83,3],[-110,59,67,15],[-121,44,49,19],[-124,18,25,21]],28)

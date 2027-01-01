@@ -1,6 +1,6 @@
 import * as T from '../realtime/vendor/compact/three.core.js'
-import {track,glide} from './track.js?v=4391753383564802'
-import {keys} from './blocking.js?v=4391753383564294'
+import {track,glide} from './track.js?v=4391753383564911'
+import {keys} from './blocking.js?v=4391753383564911'
 
 const {sin,cos,exp,pow,abs,max,min,PI}=Math, tau=2*PI
 const mix=(a,b,t)=>a+(b-a)*t, sq=x=>x*x, bell=x=>exp(-x*x)

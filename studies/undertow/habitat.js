@@ -1,5 +1,5 @@
 import * as T from '../realtime/vendor/compact/three.core.js'
-import { travel as cameraX, track, drift } from './track.js?v=4391753383564802'
+import { travel as cameraX, track, drift } from './track.js?v=4391753383564911'
 
 const TAU = Math.PI * 2
 const { sin, cos, pow } = Math
