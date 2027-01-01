@@ -1,5 +1,23 @@
 # Borrowing time
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+4 of 5 profiles showed the scene in under 500 ms. 2 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 1,076 → 434 | 15.17 → 25.33 | 30.00 | 11 | 2,060 |
+| Tablet | 902 → 356 | 15.50 → 29.50 | 31.25 | 18 | 889 |
+| Laptop | 694 → 502 | 16.00 → 29.67 | 31.30 | 18 | 445 |
+| Desktop | 584 → 208 | 16.00 → 31.83 | 31.95 | 31 | 230 |
+| Workstation | 664 → 461 | 16.00 → 31.50 | 31.85 | 29 | 96 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Baseline and target
 
 Live Lighthouse simulations at 330b3d5. Times in ms from navigation. Each report transferred about 5.30 MB. The score is Lighthouse performance. Paint metrics can reflect text and do not establish the first usable canvas or motion cadence.

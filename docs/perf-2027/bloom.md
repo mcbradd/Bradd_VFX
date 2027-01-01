@@ -1,5 +1,23 @@
 # Bloom performance specification
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 1,395 → 831 | 55.00 → 56.17 | 56.15 | 55 | 1,746 |
+| Tablet | 1,314 → 770 | 55.50 → 56.00 | 55.90 | 55 | 755 |
+| Laptop | 1,137 → 877 | 55.50 → 55.33 | 55.85 | 55 | 290 |
+| Desktop | 1,112 → 536 | 55.17 → 56.17 | 56.00 | 55 | 180 |
+| Workstation | 1,165 → 534 | 55.50 → 56.00 | 55.80 | 55 | 78 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Live baseline
 
 One Lighthouse run per profile from the live gallery at revision 330b3d5. Source files follow the pattern `before-lh/bloom-<profile>.json` in the audit workspace. Paint metrics and blocking time are in milliseconds. Bytes cover the whole page. The preview can contribute to paint, so these values cannot establish first interactive frame or sustained playback. [Lighthouse paint metric](https://developer.chrome.com/docs/lighthouse/performance/first-contentful-paint)

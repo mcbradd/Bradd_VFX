@@ -1,5 +1,23 @@
 # Long Grass performance specification
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 5,436 → 2,056 | 48.83 → 56.00 | 55.95 | 55 | 8,566 |
+| Tablet | 3,619 → 1,689 | 51.50 → 56.00 | 56.05 | 55 | 1,869 |
+| Laptop | 2,847 → 1,724 | 54.17 → 56.00 | 55.95 | 55 | 934 |
+| Desktop | 2,407 → 1,295 | 52.50 → 51.67 | 54.60 | 39 | 437 |
+| Workstation | 2,475 → 1,194 | 43.83 → 44.33 | 52.40 | 25 | 183 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Baseline at 330b3d5
 
 The five ../before-lh/meadow-*.json reports each show about 6.09 MB transferred. Times below are milliseconds rounded from Lighthouse audits. LCP can include the preview. These runs establish neither first interactive WebGL presentation nor sustained frame rate.

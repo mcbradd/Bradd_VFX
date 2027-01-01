@@ -1,5 +1,23 @@
 # Last Orders
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 3,658 → 1,940 | 27.17 → 56.83 | 56.85 | 56 | 2,003 |
+| Tablet | 2,606 → 1,329 | 21.00 → 56.83 | 56.80 | 56 | 959 |
+| Laptop | 3,248 → 1,030 | 43.17 → 56.83 | 56.80 | 56 | 556 |
+| Desktop | 1,221 → 771 | 56.50 → 56.83 | 56.65 | 56 | 290 |
+| Workstation | 1,198 → 734 | 60.00 → 56.67 | 56.75 | 56 | 162 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Baseline and target
 
 The `before-lh/last-orders-*.json` reports give FCP/LCP/TBT in milliseconds in desktop, laptop, tablet, mobile and workstation order. The values are 182/307/493, 409/649/1198, 828/1308/2051, 951/2783/2854, 106/141/549. These describe page load. They cannot establish first usable scene time, frame cadence or the cost of individual functions. [Lighthouse blocking time](https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time)

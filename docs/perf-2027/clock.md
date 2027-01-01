@@ -1,5 +1,23 @@
 # Deadbeat performance specification
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+0 of 5 profiles showed the scene in under 500 ms. 4 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 3,502 → 1,424 | 37.00 → 55.83 | 55.95 | 55 | 1,961 |
+| Tablet | 2,552 → 1,301 | 44.83 → 56.00 | 55.95 | 55 | 2,047 |
+| Laptop | 2,799 → 1,151 | 53.83 → 56.00 | 56.00 | 55 | 1,047 |
+| Desktop | 1,902 → 1,018 | 52.67 → 50.00 | 54.05 | 35 | 487 |
+| Workstation | 2,092 → 1,047 | 42.67 → 42.83 | 51.95 | 22 | 271 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Baseline
 
 The five pre-change Lighthouse reports in `../before-lh/clock-*.json` give these rounded values. Paint and blocking times are in milliseconds. Transfer includes the page and media. These audits do not establish real scene readiness or sustained frame rate.

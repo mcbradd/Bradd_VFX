@@ -1,5 +1,37 @@
 # Ashfall performance plan
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+### Directed camera
+
+0 of 5 profiles showed the scene in under 500 ms. 0 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 4,786 → 5,234 | 23.00 → 22.17 | 23.45 | 13 | 5,542 |
+| Tablet | 4,510 → 5,726 | 23.00 → 22.00 | 23.40 | 12 | 4,270 |
+| Laptop | 4,138 → 4,181 | 23.00 → 22.50 | 23.55 | 15 | 1,017 |
+| Desktop | 3,770 → 3,940 | 23.00 → 22.50 | 23.55 | 14 | 567 |
+| Workstation | 3,910 → 3,690 | 23.17 → 22.50 | 23.55 | 15 | 694 |
+
+### Free camera
+
+0 of 5 profiles showed the scene in under 500 ms. 3 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 4,897 → 4,781 | 54.17 → 24.00 | 24.00 | 24 | 11,567 |
+| Tablet | 4,470 → 4,626 | 54.17 → 24.00 | 24.00 | 24 | 14,573 |
+| Laptop | 4,198 → 4,396 | 54.00 → 24.17 | 24.05 | 23 | 303 |
+| Desktop | 3,804 → 4,293 | 53.17 → 24.17 | 24.05 | 23 | 190 |
+| Workstation | 3,606 → 4,286 | 53.00 → 24.00 | 24.00 | 24 | 89 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Implementation evidence
 
 The gallery now skips identical integer free-camera exposures after checking pass, camera angles, tap age, intensity, steering, amount, split and buffer size. A selection or resize invalidates reuse. This can reduce repeated submissions without reducing the 24 Hz source cadence. Compare unique exposures, since the prior free view could submit the same pose several times.

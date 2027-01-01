@@ -1,6 +1,43 @@
 # Scene performance
 
-This investigation covers 23 scenes and 27 playback routes. Redline, Ashfall, Undertow and Orrery each have a directed and a free view. The acceptance targets are under 500 ms from a cold navigation to the first usable scene and a sustained 24 fps or higher, with 60 fps preferred. There is no universal pass on the baseline. The detailed plans record the research and local tests at the time of each experiment. Use the release measurements for end-to-end results. Further experiments and hardware qualification plans describe future work.
+**Two of 135 cases met both targets.** Borrowing Time on Desktop and Workstation showed a usable scene before 500 ms and submitted at least 24 frames in each of the 20 measured seconds. Only Desktop also showed a second submission before 500 ms. No scene met both targets on all five profiles.
+
+[Explore all measurements](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Download the CSV](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/measurements.csv) · [Measured build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301)
+
+## January 1, 2027 release
+
+The 23 scene plans below cover 27 routes. Redline, Ashfall, Undertow and Orrery each have directed and free views. The release tests used Chrome 159.0.8154.113 on Windows with one RTX 4090. Lighthouse 13.9.1 and the playback probe each ran all 135 cases, sequentially. The build stayed live throughout both runs. The gallery, lab, field and film scripts recorded by the two tests matched in every case.
+
+| Profile | Median first draw, baseline → release | Under 500 ms | Mean ≥24 fps | Every second ≥24 | Both targets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 3,295 → 1,940 ms | 1/27 | 25/27 | 23/27 | 0/27 |
+| Tablet | 2,645 → 1,529 ms | 1/27 | 26/27 | 24/27 | 0/27 |
+| Laptop | 2,251 → 1,406 ms | 0/27 | 26/27 | 24/27 | 0/27 |
+| Desktop | 1,831 → 1,112 ms | 1/27 | 26/27 | 25/27 | 1/27 |
+| Workstation | 1,874 → 1,194 ms | 1/27 | 26/27 | 22/27 | 1/27 |
+| **All** | **2,407 → 1,406 ms** | **4/135** | **129/135** | **118/135** | **2/135** |
+
+The median time to a usable scene dropped 41.6%. First draw was faster in 122 cases. On equal six-second windows the number averaging 24 fps or more rose from 117 to 129, and the number meeting the floor every second rose from 111 to 120. Two additional cases dipped below the floor later in the 20-second run. The best 20-second average was 56.85 fps. None averaged 60. Some shots have a 24 Hz source clock. The baseline includes ten six-second averages at or above 60. Refresh timing, other work on the machine, adaptive resolution and changes to the shots can affect comparisons.
+
+Lighthouse's median performance score rose from 74 to 83. Median total blocking time fell from 954 to 452.5 ms and decreased in 132 cases. Largest contentful paint dropped from a median 628 to 559 ms, with 62 cases under 500 ms. That milestone can be a poster. No phone or tablet profile passed even that earlier milestone. The playback table counts visible scene draws on the host network. It cannot certify physical device performance or display scanout.
+
+### Where the remaining time goes
+
+- **Salt Circuit** was the slowest start. Mobile took 9.165 seconds, including 7.744 seconds spent in tasks over 50 ms before first draw. Next, separate geometry construction, material preparation and uploads by shot, and test off-thread generation against the opening edit. A smaller in-memory mesh does not imply an equivalent reduction in downloaded media.
+- **Ashfall** submitted 12–15 frames in the first measured second of directed playback, then averaged about 24 across the remaining 19 seconds. Its full averages were 23.40–23.55. A separate warm phone-layout loop submitted every exposure once at 23.982 fps, with sound estimated 14.251 ms ahead at frame 181. That test uses the host CPU. Trace the first render, driver and audio handoff together before moving work between loading and playback. Free mode now omits redundant submissions of the same source pose. Its laptop and desktop runs each had a 23-frame second.
+- **Undertow** reached 23.95 fps on directed Mobile. Both Mobile and Tablet had a 23-frame second. In the free view on Mobile the first six seconds went from 16.00 to 41.33 fps and the full run averaged 45.80. Profile the remaining shadow passes and worker startup on real handhelds before increasing memory use.
+- **Borrowing Time** averaged 30.00–31.95 fps, including labeled half-frames estimated between 16 original exposures per second. Mobile, Tablet and Laptop dipped below 24 while the rest of the plates arrived. Pause and inspection use the original frames and scores. Estimated blinks and the loop seam can look softer. A fast first original does not guarantee immediate motion.
+- **Mantle** rose from 11.67 to 56.00 fps on Mobile in the matched windows. Its full run averaged 56.05. Flash Point, Spool Up, Deadbeat and Breakdown still had at least one slow second on Workstation. Check the 4K buffer-size transitions against render-pass timings before changing the resolution policy.
+
+The 13 slower starts occurred in Ashfall (eight across both cameras), Undertow (three) and Forest Delivery (two). The biggest increase was directed Ashfall on Tablet, from 4.51 to 5.73 seconds. Treat these as open regressions for paired investigation. A single run cannot establish causation. [Ash contacts](../ashfall-contact.md), [a diver animation change](https://github.com/mcbradd/Bradd_VFX/commit/32cfff28dd19412c00d609e286419a7505d62c6f) and [the portfolio lighting pass](https://github.com/mcbradd/Bradd_VFX/commit/6d95173532d7869d657a7b3f2f72169b42355c5a) landed between the baseline and the measured release. All are included. These are end-to-end differences across releases. No orders-of-magnitude improvement was measured.
+
+### Validation and limits
+
+- The gallery and film packs and camera controls passed. The live file comparison matched 266 changed site and spec files to the measured commit. Live checks covered the Redline homepage preview, direct shot and context recovery, reduced motion, all eight gallery studies, five film players, 64 Pressure pauses, Tide Pools startup and fallback, and Ashfall handoff, touch, contact and preview failure.
+- The latest Undertow renderer matched its synchronous reference at 60 sampled views with pose workers enabled and again with workers blocked. The switch test also withheld all replies. The Borrowing Time worker matched 480 frame and crop comparisons. The original plate and both opening fallbacks passed 720 source comparisons in total.
+- During implementation, Redline matched its then-current reference in 615 startup and 615 settled frames. A Still Water shader change was reverted after a one-level difference. Strict pixel checks found small variations in [Pressure](smoke.md#paired-comparisons) and [Tide Pools](water.md#seek-and-orbit-comparisons), including variation in unchanged controls. The paired checks and later seek reruns are recorded in their plans. The pre-lighting checks apply to the art used in those trials.
+- The final [local-to-live comparison](../../tools/performance/compare-scenes.mjs) covered seven sampled views per scene. Of 161 pairs, 156 matched exactly. The other five pairs differed by at most one RGB level out of 255, at 43 pixel locations in total. These were Surveyor (2), Breakdown (22) and Salt Circuit (19). Repeating unchanged local renders also changed four Surveyor pixels and three Breakdown pixels. Comparing two live runs reproduced the Salt Circuit difference and one Surveyor pixel. The strict equality check failed. These comparisons test the delivered renderer against the same build locally. The concurrent lighting and animation changes prevent treating them as proof of exact visual equivalence to the earlier artwork.
+- Scene plans distinguish implemented work, experimental results and proposals. Hardware qualification, repeated alternating cold runs, and unshipped proposals remain open. No physical handheld measurements were available.
 
 ## What changed
 

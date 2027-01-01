@@ -1,5 +1,23 @@
 # Monolith performance specification
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 2,353 → 1,254 | 55.00 → 55.83 | 56.05 | 55 | 1,840 |
+| Tablet | 2,348 → 1,136 | 54.67 → 56.00 | 55.95 | 55 | 920 |
+| Laptop | 2,160 → 1,148 | 54.67 → 56.17 | 56.20 | 56 | 287 |
+| Desktop | 1,953 → 1,107 | 54.67 → 55.67 | 55.75 | 54 | 184 |
+| Workstation | 1,894 → 1,237 | 54.67 → 55.67 | 55.90 | 55 | 73 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Live baseline
 
 The live 330b3d5 Lighthouse runs in `before-lh/monolith-*.json` report first contentful paint in milliseconds. This can include a preview. The reports contain no sustained frame rate.

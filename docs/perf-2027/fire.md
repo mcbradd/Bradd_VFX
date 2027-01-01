@@ -1,5 +1,23 @@
 # Flash Point performance specification
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+0 of 5 profiles showed the scene in under 500 ms. 4 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 3,960 → 1,888 | 30.33 → 55.83 | 55.90 | 55 | 5,881 |
+| Tablet | 3,328 → 1,529 | 46.50 → 56.00 | 56.00 | 55 | 2,086 |
+| Laptop | 2,930 → 1,645 | 54.33 → 56.00 | 56.00 | 55 | 1,050 |
+| Desktop | 2,235 → 1,112 | 50.83 → 48.83 | 53.65 | 32 | 483 |
+| Workstation | 2,154 → 1,496 | 43.83 → 34.00 | 49.20 | 17 | 154 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Baseline
 
 Lighthouse 13.9.1 reports in `../before-lh/fire-*.json` cover the live study route. Times are milliseconds, rounded. Each profile has one report.

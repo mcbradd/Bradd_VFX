@@ -1,5 +1,37 @@
 # Undertow performance specification
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+### Directed camera
+
+0 of 5 profiles showed the scene in under 500 ms. 3 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 3,079 → 2,891 | 11.67 → 23.83 | 23.95 | 23 | 2,517 |
+| Tablet | 2,530 → 2,366 | 22.50 → 24.17 | 24.00 | 23 | 4,539 |
+| Laptop | 2,110 → 2,591 | 24.00 → 24.00 | 24.00 | 24 | 440 |
+| Desktop | 1,550 → 1,691 | 24.00 → 24.00 | 24.00 | 24 | 317 |
+| Workstation | 1,796 → 1,727 | 23.17 → 24.00 | 24.00 | 24 | 403 |
+
+### Free camera
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 3,040 → 2,872 | 16.00 → 41.33 | 45.80 | 34 | 2,657 |
+| Tablet | 2,622 → 2,540 | 23.17 → 52.33 | 53.50 | 45 | 4,514 |
+| Laptop | 2,036 → 2,044 | 36.50 → 43.17 | 43.50 | 30 | 312 |
+| Desktop | 1,776 → 1,707 | 55.67 → 55.83 | 55.90 | 55 | 1,752 |
+| Workstation | 1,737 → 1,629 | 55.83 → 55.83 | 55.75 | 55 | 97 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Live baseline
 
 After the [concurrent motion update](https://github.com/mcbradd/Bradd_VFX/commit/a2ef5b7c5c5cff8a563f039d5cc25a7bdf4ad535), five new Lighthouse reports in the audit's before-lh directory cover [the deployed shot](https://mcbradd.github.io/Bradd_VFX/studies/?shot=undertow). Values below are rounded milliseconds and transferred bytes. FCP and LCP can include the still. Neither measures a complete interactive frame. TBT measures blocking tasks across the audit window.

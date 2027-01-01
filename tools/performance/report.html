@@ -28,6 +28,7 @@ h1{font:400 clamp(45px,6.2vw,96px)/1.06 Poster,Impact,sans-serif;margin:6px 0 12
 p{max-width:76ch;color:var(--muted);margin:0 0 .65rem}
 .eyebrow,form label,th,summary{font-size:12px;letter-spacing:.065em;font-weight:750;text-transform:uppercase;color:var(--muted)}
 .eyebrow{display:flex;flex-wrap:wrap;gap:1em}
+#overall{color:var(--ink);font-weight:760}
 #count{font:400 52px/1.1 Poster,Impact,sans-serif}
 #verdict{display:block;color:var(--muted);max-width:30ch}
 form{padding:18px 0;border-block:1px solid var(--rule);gap:24px;flex-wrap:wrap}
@@ -88,6 +89,7 @@ summary{cursor:pointer;padding-bottom:14px;min-height:40px}
 <div class="eyebrow"><span>Live site test</span><span id="day"></span><a id="build"></a></div>
 <h1>Scene performance</h1>
 <p>23 scenes, 27 playback routes and five Chrome profiles on one RTX 4090. The targets are a usable scene in under 500 ms and playback at 24 fps or higher. The preferred rate is 60 fps.</p>
+<p id="overall"></p>
 </div>
 <div aria-live="polite"><span id="count"></span><span id="verdict"></span></div>
 </section>
@@ -101,6 +103,7 @@ summary{cursor:pointer;padding-bottom:14px;min-height:40px}
 <option value="fps">Mean frame rate · fps</option>
 <option value="worst">Slowest second · fps</option>
 <option value="p95">95th percentile frame interval · ms</option>
+<option value="score">Lighthouse performance · score</option>
 <option value="lcp">Lighthouse LCP · ms</option>
 <option value="fcp">Lighthouse FCP · ms</option>
 <option value="tbt">Lighthouse blocking time · ms</option>
@@ -115,7 +118,7 @@ summary{cursor:pointer;padding-bottom:14px;min-height:40px}
 <details open><summary>How to read these tests</summary>
 <p>Choose a scene name for the research, proposed changes and tests. The arrow opens the scene. Select a column heading to sort the table. The CSV includes each one-second count, test timestamp, initial and final buffer dimensions, and selected script versions. The linked commit identifies the start of the run. See the test notes for changes made during measurement. Size can change under load.</p>
 <p>Time to scene starts at cold navigation. The probe waits for a visible scene canvas and a draw to its display buffer. It excludes stills and loading previews. A fade may continue after this point. Borrowing Time enables its first original frame before the remaining images finish loading. A second submission helps reveal that delay. Fully opaque time includes the canvas fade.</p>
-<p>Playback covers six seconds in the baseline and 20 in the release, starting 250 ms after the first usable frame. Change compares the same first six seconds in both runs. Slowest second uses consecutive one-second intervals. The probe counts refreshes with visible canvas submissions. The GPU, compositor or display may drop frames. Ashfall and directed Undertow use a 24 Hz clock. The free Ashfall view now skips repeated draws of identical poses. Borrowing Time includes estimated frames between its 16 originals per second.</p>
+<p>Playback covers six seconds in the baseline and 20 in the release, starting 250 ms after the first usable frame. Change compares the same first six seconds in both runs. Slowest second uses consecutive one-second intervals. Passing both targets requires a first draw under 500 ms and at least 24 submitted frames in every measured second. The probe counts refreshes with visible canvas submissions. The GPU, compositor or display may drop frames. Ashfall and directed Undertow use a 24 Hz clock. The free Ashfall view now skips repeated draws of identical poses. Borrowing Time includes estimated frames between its 16 originals per second.</p>
 <p>Each test ran once per route and profile in fresh Chrome. Playback used the host network with the profile’s CPU slowdown and viewport. Lighthouse separately simulated the network and CPU. Its largest contentful paint (LCP) can be a still or text. Variability in cold starts makes small differences inconclusive.</p>
 <p>All profiles shared the Windows host and graphics card. These results cannot certify performance on physical phones, tablets or laptops. <a href="https://github.com/mcbradd/Bradd_VFX/tree/main/docs/perf-2027">Read the test notes and open issues</a>.</p>
 </details>
@@ -128,6 +131,8 @@ const {revision,profiles,rows}=JSON.parse(byId('data').textContent)
 const profile=byId('device'),measure=byId('measure'),run=byId('run')
 const title=s=>s[0].toUpperCase()+s.slice(1)
 const names=[...new Set(rows.map(r=>r.id))]
+const passed=rows.filter(({after})=>after.first<500&&after.worst>=24)
+byId('overall').textContent=passed.length+' of '+rows.length+' release tests met both targets in the same run.'
 const lookup=new Map(rows.map(r=>[r.id+'-'+r.device,r]))
 const small=matchMedia('(max-width:920px)')
 const repo='https://github.com/mcbradd/Bradd_VFX/'
@@ -145,6 +150,7 @@ const specs={
  fps:'Submitted frames per second. Higher is better.',
  worst:'Fewest frames submitted in any one-second interval. Higher is better.',
  p95:'95% of the measured frame intervals were this short or shorter.',
+ score:'Lighthouse performance on a 0–100 scale. Higher is better.',
  lcp:'Largest contentful paint can include a preview. Lower is better.',
  fcp:'First contentful paint can include text. Lower is better.',
  tbt:'Total time above the 50 ms main-thread task threshold. Lower is better.',
@@ -155,12 +161,12 @@ function render(){
  const metric=measure.value,change=run.value==='delta'
  const rate=['fps','worst'].includes(metric),startup=['first','second','opaque'].includes(metric)
  const match=['fps','worst','p95'].includes(metric)
- const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:metric==='bytes'?2:rate||metric==='p95'?2:0,signDisplay:change?'exceptZero':'auto'})
+ const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:metric==='bytes'?2:rate||metric==='p95'?2:startup?1:0,signDisplay:change?'exceptZero':'auto'})
  function val(row){
   const name=change&&match?metric+'6':metric
   return (change?row.after[name]-row.before[name]:row[run.value][name])/(metric==='bytes'?1e6:1)
  }
- const good=v=>change?(rate?v>0:v<0):startup?v<500:rate?v>=24:null
+ const good=v=>change?(rate||metric==='score'?v>0:v<0):startup?v<500:rate?v>=24:null
  const list=names.map(id=>ds.map(d=>lookup.get(id+'-'+d)))
  if(!ds.includes(sort))sort='scene'
  const col=ds.indexOf(sort)

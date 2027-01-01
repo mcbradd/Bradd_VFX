@@ -1,5 +1,23 @@
 # Surveyor · walker
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 5,214 → 2,234 | 28.17 → 56.00 | 55.95 | 55 | 3,235 |
+| Tablet | 4,370 → 1,842 | 37.67 → 56.17 | 56.00 | 55 | 1,011 |
+| Laptop | 2,965 → 1,662 | 52.50 → 56.00 | 56.05 | 55 | 1,485 |
+| Desktop | 2,598 → 1,189 | 50.83 → 51.50 | 54.60 | 38 | 524 |
+| Workstation | 2,317 → 1,458 | 44.00 → 44.17 | 52.45 | 25 | 321 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Specification before changes
 
 The target is a cold, interactive, fully shaded scene within 500 ms of navigation and sustained 24 fps or better, preferably 60. The budgets are 41.67 and 16.67 ms per frame. Count the presented scene after assets, shadows, lens and handoff, then exercise input. Measure first use with fresh profiles and compare warmed repeats separately.

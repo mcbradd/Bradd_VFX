@@ -1,5 +1,37 @@
 # Redline startup and sustained playback
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+### Directed camera
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 4,209 → 2,892 | 52.67 → 56.50 | 56.75 | 56 | 2,329 |
+| Tablet | 4,797 → 2,814 | 52.00 → 56.50 | 56.70 | 56 | 969 |
+| Laptop | 3,931 → 2,797 | 53.33 → 56.33 | 56.60 | 54 | 515 |
+| Desktop | 3,950 → 2,690 | 52.83 → 56.33 | 56.65 | 54 | 238 |
+| Workstation | 4,362 → 2,868 | 51.33 → 56.17 | 56.55 | 53 | 119 |
+
+### Free camera
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 3,295 → 2,872 | 59.83 → 56.00 | 55.95 | 55 | 2,315 |
+| Tablet | 3,358 → 2,749 | 59.83 → 56.00 | 56.05 | 56 | 933 |
+| Laptop | 3,150 → 2,796 | 59.50 → 56.00 | 56.00 | 55 | 562 |
+| Desktop | 3,286 → 2,713 | 59.67 → 56.00 | 55.75 | 54 | 180 |
+| Workstation | 3,159 → 2,812 | 60.00 → 55.67 | 55.55 | 54 | 71 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 Target a cold, presented, fully shaded and interactive frame within 500 ms of navigation, then sustain 24 fps or better throughout the loop. Aim for 60 fps where the display permits. Keep the current WebGL 2 renderer.
 
 ## Implementation status

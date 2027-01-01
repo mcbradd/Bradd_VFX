@@ -1,5 +1,23 @@
 # Mantle
 
+<!-- release-data -->
+## Live results
+
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+
+0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+
+| Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 3,054 → 1,355 | 11.67 → 56.00 | 56.05 | 56 | 1,911 |
+| Tablet | 2,997 → 1,289 | 16.50 → 56.00 | 55.95 | 55 | 856 |
+| Laptop | 2,163 → 1,060 | 25.00 → 55.83 | 55.95 | 55 | 453 |
+| Desktop | 1,882 → 983 | 50.50 → 51.00 | 54.40 | 37 | 493 |
+| Workstation | 1,832 → 1,008 | 43.17 → 44.50 | 52.45 | 26 | 91 |
+
+Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
+<!-- /release-data -->
+
 ## Baseline
 
 One Lighthouse report per profile in the audit directory before-lh/silk-*.json at 330b3d5. Values are milliseconds. Paint may include the preview and script time covers the audit window. [Lighthouse throttling](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md)
