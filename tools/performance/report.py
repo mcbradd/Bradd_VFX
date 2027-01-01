@@ -64,6 +64,7 @@ def values(key, url, device, playback, lh):
         require(all(run[k]==after[k] for k in ['base','network','profiles','routes','windowMs']),
                 key+' release profile mismatch')
         require(r['revision']==run['revision'] and r['windowMs']==after['windowMs'], key+' release mismatch')
+        require(r['revision']==nav_revision, key+' playback and Lighthouse revisions differ')
         for revision in [r['revision'], nav_revision]:
             require(re.fullmatch('[a-f0-9]{7,40}', revision), key+' invalid capture revision')
     start = r['first']+250
@@ -115,7 +116,10 @@ for name,path in after['routes'].items():
 
 out=args.output
 out.mkdir(parents=True,exist_ok=True)
-data=dict(revision=after['revision'],profiles=devices,rows=rows)
+releases = list(dict.fromkeys(read(folder/'run.txt')['revision'] for folder in args.after))
+used = {row['after']['playbackRunBase'] for row in rows}
+releases = [rev for rev in releases if rev in used]
+data=dict(revision=releases[-1],releases=releases,profiles=devices,rows=rows)
 template=Path(__file__).with_name('report.html').read_text(encoding='utf8')
 require(template.count('@@DATA@@')==1,'Broken report template')
 (out/'index.html').write_text(template.replace('@@DATA@@',json.dumps(data,separators=(',',':')).replace('<','\\u003c')),encoding='utf8',newline='\n')
@@ -125,7 +129,7 @@ with (out/'measurements.csv').open('w',encoding='utf8',newline='') as f:
     fields=list(rows[0]['before'])
     writer.writerow([*labels,'revision',*[k+'_'+v for k in ['before','after'] for v in fields]])
     for row in rows:
-        writer.writerow([*[row[k] for k in labels],after['revision'],*[row[k][v] for k in ['before','after'] for v in fields]])
+        writer.writerow([*[row[k] for k in labels],row['after']['playbackRunBase'],*[row[k][v] for k in ['before','after'] for v in fields]])
 for device in [*devices,'all']:
     selections=[r for r in rows if device=='all' or r['device']==device]
     for step in ['before','after']:

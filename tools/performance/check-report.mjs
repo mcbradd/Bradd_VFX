@@ -23,7 +23,35 @@ try{
    console.log(width,display)
    assert.equal(display.rows,27)
    assert.equal(display.revision,rev)
+   const builds=await p.evaluate(()=>{
+     const data=JSON.parse(document.getElementById('data').textContent)
+     return {links:[...document.querySelectorAll('#build a')].map(a=>a.href.split('/').at(-1)),
+       expected:[...new Set(data.rows.flatMap(r=>[r.after.playbackRunBase,r.after.lhRunBase]))]}
+   })
+   assert.deepEqual(builds.links.sort(),builds.expected.sort())
    assert(display.scroll<=display.width)
+   const pairCheck=async()=>{
+     const checks=await p.evaluate(()=>{
+       const {rows}=JSON.parse(document.getElementById('data').textContent)
+       const selected=document.querySelector('#device').value
+       const run=document.querySelector('#run').value
+       const filtered=rows.filter(r=>selected==='all'||r.device===selected)
+       const count=filtered.filter(r=>run==='delta'?
+         r.after.first<r.before.first&&r.after.worst6>r.before.worst6:
+         r[run].first<500&&r[run].worst>=24).length
+       return {label:document.getElementById('count').textContent,expected:count+' / '+filtered.length,
+         cells:document.querySelectorAll('.pair').length,total:filtered.length,
+         complete:document.querySelectorAll('.pair.complete').length,count,
+         units:[...document.querySelectorAll('.pair')].every(td=>td.children.length===2&&
+           td.children[0].textContent.endsWith(' ms')&&td.children[1].textContent.endsWith(' fps')),
+         fits:document.documentElement.scrollWidth<=innerWidth}
+     })
+     assert.equal(checks.label,checks.expected)
+     assert.equal(checks.cells,checks.total)
+     assert.equal(checks.complete,checks.count)
+     assert(checks.units && checks.fits)
+   }
+   await pairCheck()
    await p.screenshot({path:dir+'/'+width+'.png'})
    assert.equal(await p.locator('thead th').count(),all?6:2)
    if(width===1440||width===390){
@@ -41,6 +69,7 @@ try{
        await p.selectOption('#run',run)
        for(const key of await p.locator('#measure option').evaluateAll(x=>x.map(o=>o.value))){
          await p.selectOption('#measure',key)
+         if(key==='both')await pairCheck()
          assert(!/NaN|undefined/.test(await p.locator('tbody').innerText()))
        }
      }

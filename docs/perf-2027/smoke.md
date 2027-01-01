@@ -3,17 +3,17 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 2d3fc65](https://github.com/mcbradd/Bradd_VFX/commit/2d3fc65bba0ae343e4ac595e01bef32c94ae7193) · [Method and limitations](README.md#test-setup)
 
 0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 6,659 → 4,705 | 31.50 → 55.67 | 56.10 | 52 | 2,243 |
-| Tablet | 7,106 → 4,904 | 39.33 → 55.83 | 56.25 | 55 | 1,905 |
-| Laptop | 6,555 → 4,494 | 54.83 → 56.33 | 56.50 | 56 | 685 |
-| Desktop | 5,566 → 4,658 | 53.17 → 54.00 | 55.75 | 45 | 189 |
-| Workstation | 5,651 → 4,116 | 47.00 → 47.67 | 53.90 | 30 | 158 |
+| Mobile | 6,659 → 4,737 | 31.50 → 56.67 | 56.70 | 54 | 1,367 |
+| Tablet | 7,106 → 4,829 | 39.33 → 55.50 | 56.35 | 53 | 1,399 |
+| Laptop | 6,555 → 3,936 | 54.83 → 56.83 | 56.70 | 56 | 1,708 |
+| Desktop | 5,566 → 4,138 | 53.17 → 56.67 | 56.55 | 56 | 736 |
+| Workstation | 5,651 → 3,744 | 47.00 → 56.50 | 56.60 | 56 | 265 |
 
 Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
 <!-- /release-data -->

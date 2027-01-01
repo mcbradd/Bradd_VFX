@@ -3,17 +3,17 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build c8f0422](https://github.com/mcbradd/Bradd_VFX/commit/c8f0422a85e918ca9d9d0f95e8b868aa01ac816a) · [Method and limitations](README.md#test-setup)
 
-4 of 5 profiles showed the scene in under 500 ms. 2 of 5 submitted at least 24 frames in every measured second.
+1 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 1,076 → 434 | 15.17 → 25.33 | 30.00 | 11 | 2,060 |
-| Tablet | 902 → 356 | 15.50 → 29.50 | 31.25 | 18 | 889 |
-| Laptop | 694 → 502 | 16.00 → 29.67 | 31.30 | 18 | 445 |
-| Desktop | 584 → 208 | 16.00 → 31.83 | 31.95 | 31 | 230 |
-| Workstation | 664 → 461 | 16.00 → 31.50 | 31.85 | 29 | 96 |
+| Mobile | 1,076 → 824 | 15.17 → 31.83 | 31.95 | 31 | 2,684 |
+| Tablet | 902 → 590 | 15.50 → 31.33 | 31.80 | 28 | 2,981 |
+| Laptop | 694 → 557 | 16.00 → 32.00 | 32.00 | 32 | 590 |
+| Desktop | 584 → 574 | 16.00 → 32.00 | 31.95 | 31 | 304 |
+| Workstation | 664 → 332 | 16.00 → 31.50 | 31.80 | 29 | 295 |
 
 Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
 <!-- /release-data -->
@@ -71,3 +71,25 @@ On the previous Mobile release the first original was visible at 434 ms, the nex
 The continuation atlas and optional motion field now start with the page. The large atlases decode to image bitmaps, with native image decoding as a fallback. The worker receives each group of slices as it becomes available. The compute queue stays four pairs deep and will not use an unavailable neighbor, including a partially loaded loop seam. The 32 fps indicator waits for a ready first pair, or the synchronous fallback. The original 16 fps mode, exact scores, comparison divider and reduced-motion path remain available.
 
 On local HTTP all five profiles produced 32 frames in each of six measured seconds. First draws ranged from 183 to 395 ms and second submissions from 343 to 462 ms. These are local checks. The delayed-atlas test observed all eight originals and seven intermediate poses without drawing the invalid eighth pair. The preview and worker tests matched all 720 source and 480 worker checks. A stalled worker, a disabled worker and reduced motion passed. Repeat with `pilot-progress.mjs`, `pilot-frames.mjs` and `pilot-worker.mjs` in tools/performance using a Pages root.
+
+### Opening atlas requests
+
+The intermediate build 12438e6 could request a late image a second time when the preloaded response was unavailable to the bitmap decoder. The second request saw a cached body, but this failed the single-request check. Build d858fd7 starts the remaining atlas fetches as soon as the module runs and decodes their responses directly. The opening plate still takes priority. On local HTTP across the five profiles, first draws took 184–314 ms and second submissions took 361–407 ms. All six sampled seconds on each profile had 32 submissions. The production test passed with a held image, a disabled worker, a stalled worker and reduced motion.
+
+## Slower connections
+
+The live Mobile bandwidth trial on [6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b) showed the opening after 4.47 seconds. Motion waited another 19 seconds for the first seven additional exposures. The later atlases competed for bandwidth even though they could not yet be used. This was a separate test with Chrome network throttling applied directly to playback.
+
+[The revised loader](https://github.com/mcbradd/Bradd_VFX/commit/c8f0422a85e918ca9d9d0f95e8b868aa01ac816a) draws the opening original, completes the first eight exposures, then requests the remaining three atlases in parallel. Missing opening or continuation images can still recover through the full first atlas. No image, pose, crop, score or motion field changed. The first partial loop can repeat before the whole sequence arrives. The first submission alone cannot establish smooth motion.
+
+| Profile | First draw, ms | Second submission, ms | Mean fps | Lowest 1 s, fps |
+| --- | ---: | ---: | ---: | ---: |
+| Mobile | 4,465 → 2,266 | 23,786 → 8,145 | 1.40 → 21.55 | 0 → 0 |
+| Tablet | 1,339 → 833 | 7,724 → 2,715 | 22.10 → 28.85 | 0 → 0 |
+| Laptop | 508 → 679 | 4,029 → 1,795 | 26.75 → 30.35 | 0 → 5 |
+| Desktop | 410 → 279 | 1,651 → 724 | 30.45 → 31.60 | 1 → 25 |
+| Workstation | 403 → 601 | 661 → 854 | 32.00 → 32.00 | 32 → 32 |
+
+Arrows show the two production runs in order. Each used a new browser, a 20-second window and the CPU, latency and bandwidth settings from the [protocol](README.md#test-setup). These ten trials are separate from the 135 host-network playback cases and from the simulated Lighthouse results. A zero means an entire measured second passed without a new submission. Only originally measured frames carry a score. A repeat of the same opening frame does not count as more content.
+
+Run the standard playback runner with SHAPE=1 and the pilot filter. Clear SHAPE for the matrix. The pilot-progress test checks request order and the single request for each atlas. Roll back pilot.js and the two links in field/index.html together if the change prevents recovery or delays the full sequence.

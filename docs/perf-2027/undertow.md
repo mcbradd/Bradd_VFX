@@ -3,7 +3,7 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b) · [Method and limitations](README.md#test-setup)
 
 ### Directed camera
 
@@ -11,23 +11,23 @@
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 3,079 → 2,891 | 11.67 → 23.83 | 23.95 | 23 | 2,517 |
-| Tablet | 2,530 → 2,366 | 22.50 → 24.17 | 24.00 | 23 | 4,539 |
-| Laptop | 2,110 → 2,591 | 24.00 → 24.00 | 24.00 | 24 | 440 |
-| Desktop | 1,550 → 1,691 | 24.00 → 24.00 | 24.00 | 24 | 317 |
-| Workstation | 1,796 → 1,727 | 23.17 → 24.00 | 24.00 | 24 | 403 |
+| Mobile | 3,079 → 4,404 | 11.67 → 22.67 | 23.10 | 20 | 2,411 |
+| Tablet | 2,530 → 3,424 | 22.50 → 24.00 | 24.05 | 24 | 1,166 |
+| Laptop | 2,110 → 3,060 | 24.00 → 23.17 | 23.75 | 19 | 684 |
+| Desktop | 1,550 → 1,783 | 24.00 → 24.00 | 24.00 | 24 | 410 |
+| Workstation | 1,796 → 1,960 | 23.17 → 24.00 | 24.00 | 24 | 160 |
 
 ### Free camera
 
-0 of 5 profiles showed the scene in under 500 ms. 5 of 5 submitted at least 24 frames in every measured second.
+0 of 5 profiles showed the scene in under 500 ms. 4 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 3,040 → 2,872 | 16.00 → 41.33 | 45.80 | 34 | 2,657 |
-| Tablet | 2,622 → 2,540 | 23.17 → 52.33 | 53.50 | 45 | 4,514 |
-| Laptop | 2,036 → 2,044 | 36.50 → 43.17 | 43.50 | 30 | 312 |
-| Desktop | 1,776 → 1,707 | 55.67 → 55.83 | 55.90 | 55 | 1,752 |
-| Workstation | 1,737 → 1,629 | 55.83 → 55.83 | 55.75 | 55 | 97 |
+| Mobile | 3,040 → 3,710 | 16.00 → 27.50 | 31.25 | 21 | 4,898 |
+| Tablet | 2,622 → 3,032 | 23.17 → 48.17 | 50.35 | 44 | 1,085 |
+| Laptop | 2,036 → 2,200 | 36.50 → 42.17 | 51.75 | 39 | 822 |
+| Desktop | 1,776 → 1,794 | 55.67 → 54.00 | 55.30 | 50 | 187 |
+| Workstation | 1,737 → 1,689 | 55.83 → 55.83 | 55.80 | 55 | 281 |
 
 Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
 <!-- /release-data -->

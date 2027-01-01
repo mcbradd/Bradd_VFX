@@ -26,8 +26,21 @@ All nine labs now fade the preview over the running scene. The visible-draw prob
 
 ### Second handoff check
 
-The first live 897079d handoff run found another case. Tide Pools and Surveyor both dipped to 22 presentations in a Workstation second despite averages over 52. In subsequent local Tide Pools trials the dip persisted with no dissolve, a native file instead of Media Source, a paused preview, forced transforms and an explicit layer hint. Hiding the preview removed the dip but would remove visible playback.
+The first live 897079d handoff run found another case. Tide Pools and Surveyor both dipped to 22 submissions in a Workstation second despite averages over 52. In subsequent local Tide Pools trials the dip persisted with no dissolve, a native file instead of Media Source, a paused preview, forced transforms and an explicit layer hint. Hiding the preview removed the dip but would remove visible playback.
 
 For wide screens test a full-strength opacity filter on the video layer alone. It should leave color, timing and opacity unchanged while allowing a different compositor path. Compare paused video pixels before and after, verify the original video is still playing during loading and repeat cold navigation for all affected profiles. Preserve the original preview on narrow screens. Remove the single rule if it adds cost or affects color on another browser. This workaround is based on observed Chrome behavior. It does not establish the underlying driver cause.
 
 Two more Tide Pools and two Surveyor local trials with the identity filter submitted 27 or 28 frames per half-second through the four-second sample. The same paused preview frames matched exactly with and without the filter in Tide Pools, Surveyor, Pressure and Spool Up. Run `node tools/performance/lab-preview-pixels.mjs <Pages-root> <output-directory>` with Chrome at 3840 × 2160. Only the preview receives the filter, at 1280 CSS pixels and wider.
+
+### Alternating lab launches
+
+The handoff recovered the four previous Workstation cadence failures. To investigate slower cold starts we alternated [b2a426a](https://github.com/mcbradd/Bradd_VFX/commit/b2a426a7087fa7b692ab183404fa4130558c0810) and [6f2408b](https://github.com/mcbradd/Bradd_VFX/commit/6f2408b4ed34147763744380655ad546994ebb5b) in six pairs per route with first build order reversed on each pair. Both came from local HTTP with compression, fresh Chrome and the same visible draw probe. Use SAMPLE_MS=1000 and compare only the first draw in this experiment. The runs include the new navigation and controls. They cannot isolate the cost of a particular CSS rule.
+
+| Scene / profile | Previous median, ms | New median, ms | Median paired difference, ms | New build faster |
+| --- | ---: | ---: | ---: | ---: |
+| Flash Point / Mobile | 1,771 | 1,743 | −38 | 4/6 |
+| Surveyor / Tablet | 2,475 | 2,002 | −151 | 3/6 |
+| Spool Up / Workstation | 1,193 | 1,171 | +24 | 1/6 |
+| Deadbeat / Tablet | 1,434 | 1,532 | +85 | 0/6 |
+
+Each paired difference is the newer time minus the preceding or following control time in that pair. The median difference can disagree with the difference of the two medians. Keep Deadbeat on the regression list. Trace the timing of the first shadow pass, map upload and compositing with identical UI versions. Also check the new controls separately. Preserve the dial marks and the original pixel budget.

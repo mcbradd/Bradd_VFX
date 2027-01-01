@@ -3,7 +3,7 @@
 <!-- release-data -->
 ## Live results
 
-[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) · [Method and limitations](README.md#test-setup)
+[January 1, 2027](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Build 2d3fc65](https://github.com/mcbradd/Bradd_VFX/commit/2d3fc65bba0ae343e4ac595e01bef32c94ae7193) · [Method and limitations](README.md#test-setup)
 
 ### Directed camera
 
@@ -11,23 +11,23 @@
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 4,786 → 5,234 | 23.00 → 22.17 | 23.45 | 13 | 5,542 |
-| Tablet | 4,510 → 5,726 | 23.00 → 22.00 | 23.40 | 12 | 4,270 |
-| Laptop | 4,138 → 4,181 | 23.00 → 22.50 | 23.55 | 15 | 1,017 |
-| Desktop | 3,770 → 3,940 | 23.00 → 22.50 | 23.55 | 14 | 567 |
-| Workstation | 3,910 → 3,690 | 23.17 → 22.50 | 23.55 | 15 | 694 |
+| Mobile | 4,786 → 4,328 | 23.00 → 22.33 | 23.50 | 14 | 13,958 |
+| Tablet | 4,510 → 5,117 | 23.00 → 22.50 | 23.50 | 15 | 5,169 |
+| Laptop | 4,138 → 4,491 | 23.00 → 22.33 | 23.50 | 14 | 2,913 |
+| Desktop | 3,770 → 4,392 | 23.00 → 22.00 | 23.40 | 12 | 1,833 |
+| Workstation | 3,910 → 3,746 | 23.17 → 22.33 | 23.50 | 13 | 403 |
 
 ### Free camera
 
-0 of 5 profiles showed the scene in under 500 ms. 3 of 5 submitted at least 24 frames in every measured second.
+0 of 5 profiles showed the scene in under 500 ms. 2 of 5 submitted at least 24 frames in every measured second.
 
 | Profile | First draw, ms | First 6 s, fps | Full 20 s, fps | Lowest 1 s, fps | Lighthouse LCP, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 4,897 → 4,781 | 54.17 → 24.00 | 24.00 | 24 | 11,567 |
-| Tablet | 4,470 → 4,626 | 54.17 → 24.00 | 24.00 | 24 | 14,573 |
-| Laptop | 4,198 → 4,396 | 54.00 → 24.17 | 24.05 | 23 | 303 |
-| Desktop | 3,804 → 4,293 | 53.17 → 24.17 | 24.05 | 23 | 190 |
-| Workstation | 3,606 → 4,286 | 53.00 → 24.00 | 24.00 | 24 | 89 |
+| Mobile | 4,897 → 4,817 | 54.17 → 24.00 | 23.95 | 23 | 23,736 |
+| Tablet | 4,470 → 5,709 | 54.17 → 24.00 | 24.00 | 24 | 14,654 |
+| Laptop | 4,198 → 5,478 | 54.00 → 24.00 | 24.00 | 24 | 294 |
+| Desktop | 3,804 → 4,549 | 53.17 → 24.00 | 24.05 | 23 | 203 |
+| Workstation | 3,606 → 4,572 | 53.00 → 24.00 | 24.00 | 23 | 80 |
 
 Arrows compare one baseline sample with one release sample on the same Windows GPU. The last three columns show the release. The cold draw uses the visible scene gate. Lighthouse simulates a separate navigation. Artwork and lighting changed during development, so the differences include those changes. Earlier figures and proposed experiments below retain their original scope.
 <!-- /release-data -->
@@ -95,3 +95,11 @@ The release integrates [fbebf7f](https://github.com/mcbradd/Bradd_VFX/commit/fbe
 ## Contact and lighting integration
 
 The [terrain contacts](../ashfall-contact.md) and the later lighting pass changed the art after the reference tests. The worker and renderer now request the same version of the terrain generator. The gallery check guards that shared URL. Keep the first exposed frame and late-start gaps in the cold playback results. A warm-loop cadence comparison can diagnose the startup gap, but it cannot replace the cold measurements.
+
+## First frame stall
+
+On the b2a426a reference served locally, a Desktop launch had a 614 ms gap between animation callbacks at 3.49 seconds. A muted run had a 593 ms gap, and the Mobile profile had a 616 ms gap as the clock advanced. Muting alone did not clear the interruption.
+
+In separate diagnostic runs, forcing a synchronous readback around changes of program stalled for about 435 ms near the hatch casing, 83 ms near the habitat and 105 ms near the fittings. These waits can include queued work. They cannot assign the cost to a single shader. The parallel program completion test had already passed. Timing the full loop without any readbacks remains necessary.
+
+Three weathering variants computed the same lattice in loops over planes, rows or corners. In individual cold Desktop trials the wait around the casing stayed between 429 and 443 ms. The final fence arrived at 5.13, 5.08 and 5.66 seconds, against 4.40 seconds for the control. None shipped. Next, separate backend pipeline creation from geometry and texture transfers using a GPU trace. Reject a change that shifts the interruption into scene startup. Compare all 361 exposures, contact, audio sync and the free camera before publication.
