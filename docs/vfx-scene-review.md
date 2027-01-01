@@ -1,5 +1,7 @@
 # VFX scene review and production notes
 
+For a performance review, see the [scene findings and test mistakes](perf-2027/agent-notes.md). Record visible scene startup, the worst second of playback and unique source exposures separately. Verify that a faster opening preserves the first transition, contact, inspection controls and the return to frame zero.
+
 The [VFX scenes menu](../index.html#scenes) contains eight gallery scenes, nine Lab scenes and the Borrowing time comparison. The separate Style Exploration collection has its own review process.
 
 ## How to review a revision

@@ -1,5 +1,9 @@
 # Performance research and release criteria
 
+## January 2027 performance audit
+
+The [agent handoff](perf-2027/agent-notes.md) indexes the 23 scene specifications, the errors encountered during testing and the release checks. The [five-profile matrix](perf-2027/README.md) covers 27 routes. Three of 135 cases reached a usable draw in under 500 ms and at least 24 draws in every sampled second. Physical devices remain unverified. The later [Ashfall shader and camera work](perf-2027/ashfall.md#hatch-shaders-and-camera-motion) has separate evidence.
+
 The public entry points come from the homepage links. From 340347f onward, Ashfall opens the [directed film](https://mcbradd.github.io/Bradd_VFX/studies/?shot=ashfall). Run the [free camera](https://mcbradd.github.io/Bradd_VFX/studies/#ashfall) separately as `ashfallFree`. The performance scripts include both by default. See [gallery](perf-gallery.md), [lab](perf-lab.md) and [Tide Pools](perf-tide.md) for the implementation plans and evidence for each effect.
 
 ## Final Lighthouse results

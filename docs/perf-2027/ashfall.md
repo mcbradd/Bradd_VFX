@@ -34,7 +34,7 @@ Arrows compare one baseline sample with one release sample on the same Windows G
 
 ## Implementation evidence
 
-The gallery now skips identical integer free-camera exposures after checking pass, camera angles, tap age, intensity, steering, amount, split and buffer size. A selection or resize invalidates reuse. This can reduce repeated submissions without reducing the 24 Hz source cadence. Compare unique exposures, since the prior free view could submit the same pose several times.
+Before the [camera update](#hatch-shaders-and-camera-motion), the gallery skipped identical integer free-camera exposures after checking pass, camera angles, tap age, intensity, steering, amount, split and buffer size. A selection or resize invalidates reuse. This can reduce repeated submissions without reducing the 24 Hz source cadence. Compare unique exposures, since the prior free view could submit the same pose several times.
 
 The terrain changes in studies/ashfall.js and studies/ashfall/{mesh-jobs,mesh-worker,valley,ground}.js queue ground construction alongside the existing habitat and hatch jobs. The worker transfers the geology texture, indexed geometry, instances and seating data. The original generator runs locally if the worker fails or times out. The main thread still owns WebGL uploads and checks the context before committing terrain. No additional worker or asset request is required beyond the existing ground module.
 
@@ -216,3 +216,72 @@ The handheld branch keeps its existing preview and sound handoff. Differences on
 Between those attempts, a diagnostic run allowed 60 seconds for the initial ready selector. It saw readiness at 12,918 ms. The full wrap-to-wrap sample contained all 361 exposure numbers in 15.049 seconds, or 23.988 unique exposures per second. The local run measured 24.000. Both started the 481,333-sample looping buffer at zero and resumed at 181/24 seconds after seeking. This checks Web Audio scheduling and the gallery slider. Speaker output and physical scanout were outside the test. These separate trials do not replace the 20-second performance samples or change the 500 ms requirement.
 
 The live handheld test observed all 361 exposures. It reached the loading preview at 15.33 seconds and the first WebGL points at 19.88 seconds. Touch, early seek, replay, reduced motion and recovery after a failed preview passed. All seven sampled desktop poses matched between the old and new local renderer and again between the local and published build. The context-loss, scene-switch, blocked-worker, homepage and direct Redline tests passed.
+
+## Hatch shaders and camera motion
+
+**Later build · January 1, 2027.** [0b27c95](https://github.com/mcbradd/Bradd_VFX/commit/0b27c957d8d2f3acbb7e1f7befbd948179dc25c2) came after the rolling Lighthouse table at the top. The two comparisons below measured cold local launches of the directed route. Neither replaces the public Lighthouse samples or the 20-second playback rows. The first comparison used the older artwork. The second kept the new ash effects.
+
+### What changed
+
+On a cold Desktop trace of [a180a17](https://github.com/mcbradd/Bradd_VFX/commit/a180a17), the atmosphere program was ready by 2,311 ms, the lit ground by 3,750 ms and the hatch by 4,967 ms. First visible draw took 5,141 ms. On Mobile, the hatch was ready by 5,910 ms and first draw took 6,112 ms. The parallel compilation extension records an upper bound on completion. The intervals overlap.
+
+The [hatch shader](../../studies/ashfall/hatch.js) now compiles two versions with a constant choice between solid and glazing. The compiler can remove unused branches. Keep the original vertex shader and the order of all 18,166 triangles. Draw the solid casing, pane materials 1, 2, 5 and 6, then the remaining solids. Supply age, clast, hand contacts and the fracture texture to each program. Packed geometry uses 16-bit index offsets in bytes. The fallback uses vertex offsets. This costs one extra program and two extra draws. The later [drift artwork](https://github.com/mcbradd/Bradd_VFX/commit/2befe88) keeps its two powder grids in their original position after those draws. Both use the solid shader.
+
+The two-version prototype reached its first Desktop draw at 3,167 ms. The pane and terrain were both ready by 3,004 ms. Splitting the hatch three ways took 3,613 ms on Desktop. Splitting the ground as well took 3,531 or 3,984 ms. These single traces guided selection. Only the trials below used repeated launches without shader polling.
+
+The [camera path](../../studies/ashfall/stage-space.js) samples a cubic dolly, pivot and eased moves between existing 24 Hz exposures. The performer, boot contacts, impact age, soundtrack and simulation retain their original clock. The lens holds frame 360 until wrapping. Extra views cost GPU time. After 32 samples with a mean interval over 22 ms or at least eight intervals over 28 ms, the player reverts to the original cadence until the next selection. The pacer caps each sample at 100 ms. It tries this fallback before resizing. Handheld playback keeps its fixed buffer. Physical battery use and sustained thermal behavior are unmeasured.
+
+### Integrated artwork
+
+[Thirty launches](ashfall-drift-starts.csv) compared the [fac2f6c gallery](https://github.com/mcbradd/Bradd_VFX/commit/fac2f6c) to the build published as [0b27c95](https://github.com/mcbradd/Bradd_VFX/commit/0b27c957d8d2f3acbb7e1f7befbd948179dc25c2). The latter includes an independent [Orrery control update](https://github.com/mcbradd/Bradd_VFX/commit/8aef1d4) and matches the mesh worker’s ground and habitat cache keys to the main thread. They share the same Ashfall artwork. These numbers measure the combined change.
+
+| Profile | First draw, ms | Slowest first draw, ms | Earlier starts | Draw 24, ms | Longest gap, ms | Blocking, ms | First second, draws |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 5,743 → 5,180 | 6,388 → 5,930 | 3/3 | 6,683 → 5,602 | 54 → 36 | 1,184 → 1,300 | 24 → 56 |
+| Tablet | 5,767 → 5,254 | 6,048 → 5,802 | 2/3 | 6,726 → 5,683 | 54 → 53 | 813 → 1,177 | 24 → 57 |
+| Laptop | 5,308 → 4,394 | 5,920 → 4,802 | 3/3 | 6,343 → 4,865 | 124 → 89 | 705 → 680 | 24 → 57 |
+| Desktop | 4,635 → 4,226 | 5,458 → 4,779 | 3/3 | 5,683 → 4,692 | 124 → 88 | 933 → 1,008 | 24 → 57 |
+| Workstation | 4,916 → 4,144 | 5,503 → 4,285 | 3/3 | 5,960 → 4,625 | 141 → 105 | 1,043 → 1,032 | 24 → 57 |
+
+Across all 15 pairs the medians were **5,458 → 4,452 ms**, a reduction of 18.4%. The median within-pair saving was 687 ms. First draw improved in 14 pairs, draw 24 in 15 and blocking in only 5. All paired buffers matched. The fastest integrated start took 3,478 ms. The first measured second had 55–57 draws. This one-second sample cannot establish sustained playback. Three pairs per profile give little information about tail latency.
+
+### Previous artwork
+
+[One hundred launches](ashfall-starts.csv) compared a180a17 to the two-program and camera candidate before the drift changes. The overall median was **6,160 → 4,614 ms**, a reduction of 25.1%. First draw improved in 49 of 50 pairs and draw 24 improved in 50. Every pair used matching buffer sizes. For ten observations the nearest-rank p95 is the maximum.
+
+| Profile | First draw, ms | p95 first draw, ms | Earlier starts | Draw 24, ms | Longest gap, ms | Blocking, ms | First second, draws |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mobile | 6,304 → 5,079 | 8,930 → 7,094 | 10/10 | 7,197 → 5,499 | 55 → 36 | 1,340 → 1,393 | 24 → 56 |
+| Tablet | 6,380 → 4,691 | 8,277 → 7,296 | 9/10 | 7,299 → 5,103 | 54 → 35 | 1,025 → 1,038 | 24 → 57 |
+| Laptop | 5,721 → 4,536 | 10,034 → 6,183 | 10/10 | 6,762 → 4,998 | 134 → 107 | 828 → 800 | 24 → 60 |
+| Desktop | 5,466 → 4,411 | 9,930 → 5,019 | 10/10 | 6,499 → 4,876 | 133 → 107 | 1,086 → 1,130 | 24 → 60 |
+| Workstation | 6,595 → 4,303 | 8,658 → 5,837 | 10/10 | 7,639 → 4,761 | 133 → 103 | 1,145 → 1,158 | 24 → 59 |
+
+### How to reproduce
+
+Use the [playback probe](../../tools/performance/playback.mjs) on two compressed HTTP roots with a fresh Chrome process per run. Set BASE to each root with a trailing slash, SAMPLE_MS to 1000 and REVISION to the appropriate commit. Pass the output directory and one route-profile key such as ashfall-mobile. Run Mobile through Workstation in order. Start with the control on even rounds for Mobile, Laptop and Workstation and invert the order for Tablet and Desktop. Reverse the order on odd rounds. Number rounds from zero. Run three rounds for the integrated build.
+
+Each duration is a median unless marked otherwise. Draw 24 is timed from navigation. The opening count covers the first second starting 250 ms after the visible scene draw. The gap column gives the median of the longest interval between submissions from the first draw through that window. Blocking sums long-task time above 50 ms per task up to first draw. Lighthouse total blocking time has a different window. Keep the difference of medians separate from the median paired difference. Loading previews, shader probes and image readbacks stay outside these measurements.
+
+### Quality and failure checks
+
+In each generation, 949 full-resolution cases covered all 361 authored exposures, the seam, angle limits, impact timing and comparison passes. Another 89 cases used odd dimensions with parallel compilation disabled and 89 used a shuffled portrait sequence without the mesh worker. Every one of the 1,127 final frames per generation matched its own reference byte for byte. The repeat control also matched. On active passes the plume checkpoint matched, as did surface, mist, intervals, fines, chips and depth in the two smaller suites. The integrated suite used fac2f6c as the reference before the cache-key correction. Seven fixed views were then rechecked against the release and again on Pages.
+
+[Camera checks](../../tools/performance/ashfall-camera.mjs) covered the spline and held contacts at 361 ticks, three angles and four phases. The running player was checked at six seek positions and under forced load. [Orbit sweeps](../../tools/ashfall/orbit-clearance.mjs) covered 3,317,229 integer camera positions. Three equivalent sweeps held the pose while advancing only the lens and pivot by 0.25, 0.50 or 0.75 ticks, clamped to 360. All 13,268,916 tests cleared the collision proxies. The narrowest clearance at the habitat was 33.9 mm. Small fixtures and near-plane corners are outside this center-point test.
+
+- **Local** — 843 mobile draws over 361 source frames. Laptop recorded 361 distinct exposures in 15.034 seconds (24.013 source fps).
+- **Pages** — 854 mobile draws over 361 source frames. Laptop recorded 361 distinct exposures in 15.039 seconds (24.005 source fps).
+
+The mobile probe uses touch emulation. Its draw count includes distinct camera samples between poses. The laptop loop counts unique slider exposures from wrap to wrap. The tests also checked audio, contact, tap and seek, preview failure, reduced motion, worker denial, context loss, the gallery requests and the independent Redline and Orrery controls.
+
+Use a separate checkout of fac2f6c for $previous and a served site root ending in a slash for $site. Run the readbacks separately from the timing harness.
+
+~~~powershell
+node tools/performance/ashfall-plumes.mjs $previous . --cycle --reverse
+node tools/performance/ashfall-plumes.mjs $previous . --short --layers --serial --odd
+node tools/performance/ashfall-plumes.mjs $previous . --short --layers --coarse --portrait --shuffle --unpacked
+node tools/performance/ashfall-camera.mjs $site
+node tools/performance/ashfall-recovery.mjs $site
+~~~
+
+If the extra submissions create thermal pressure, revert the camera sampling independently. If a new part ID fails the material or pixel checks, restore the single hatch draw and shader together, keeping the drift geometry. Refresh dependency versions and repack the gallery. Preserve both cohorts for comparison.

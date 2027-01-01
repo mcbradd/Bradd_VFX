@@ -4,6 +4,12 @@
 
 [Explore all measurements](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/) · [Download the CSV](https://mcbradd.github.io/Bradd_VFX/docs/perf-2027/measurements.csv) · [Check the thresholds](../../tools/performance/check-targets.py)
 
+## Audit closeout
+
+[Read the performance findings and guidance for future agents](agent-notes.md). This report preserves the 135 paired results on their recorded builds. It predates the latest Ashfall and Orrery changes.
+
+After the matrix, [0b27c95](https://github.com/mcbradd/Bradd_VFX/commit/0b27c957d8d2f3acbb7e1f7befbd948179dc25c2) specialized the hatch shaders and sampled the moving camera between authored poses. With the new ash drifts, [15 local pairs](ashfall.md#integrated-artwork) gave a median first draw of 5,458 → 4,452 ms. The improvement was 18.4%. Every cold launch in that comparison took longer than 500 ms. [The previous artwork](ashfall.md#previous-artwork) has a separate 50-pair record. The two groups are reported separately.
+
 ## January 1, 2027 release
 
 The 23 plans cover 27 routes. Redline, Ashfall, Undertow and Orrery have directed and free views. Chrome 159.0.8154.113 ran on one Windows RTX 4090. The initial release at [b6de036](https://github.com/mcbradd/Bradd_VFX/commit/b6de0364b587682c2ad10e95ef2674b851a3f301) covered all 135 cases. After changes to nine labs, Borrowing Time and Salt Circuit, [Undertow lighting](https://github.com/mcbradd/Bradd_VFX/commit/ba0e3dd40fee2ea9fa8fbd75b863564d05530690) and [Ashfall lava](https://github.com/mcbradd/Bradd_VFX/commit/2d3fc65bba0ae343e4ac595e01bef32c94ae7193) were also published.
@@ -91,7 +97,7 @@ Every sampled Ashfall plume checkpoint and composite matched the previous render
 
 ### Where the remaining time goes
 
-- [Ashfall](ashfall.md#preparing-the-opening-cue) now prepares the opening sound after the visual assets arrive. Its gap between the first two submissions fell from 516 to 124 ms on Laptop, 187 to 109 ms on Desktop and 467 to 150 ms on Workstation. All five directed runs had a second below 24 fps. In free play, Tablet, Laptop and Workstation sustained the floor. All ten launches still took over 500 ms.
+- [Ashfall](ashfall.md#preparing-the-opening-cue) now prepares the opening sound after the visual assets arrive. Its gap between the first two submissions fell from 516 to 124 ms on Laptop, 187 to 109 ms on Desktop and 467 to 150 ms on Workstation. All five directed runs in this earlier matrix had a second below 24 fps. In free play, Tablet, Laptop and Workstation sustained the floor. All ten launches still took over 500 ms.
 - [Undertow](undertow.md) averaged 23.10 and 23.75 fps in directed Mobile and Laptop playback. The free Mobile run averaged 31.25 but had a 21-frame first second. Log worker readiness, driver work and pose deadlines together on each camera.
 - [Redline](redline.md) on Mobile submitted two frames in the first measured second and averaged 37 fps. The free Tablet run opened at 21. Compare the same cuts on repeated launches before changing sampling or shading.
 
@@ -113,6 +119,8 @@ Borrowing Time met both thresholds on Tablet, Desktop and Workstation in the ear
 The [alternating lab comparison](shared.md#alternating-lab-launches) used 48 fresh Chrome launches. Flash Point on Mobile was faster in four of six pairs. Deadbeat on Tablet was slower in all six, by a median 85 ms per pair. Spool Up on Workstation was slower in five of six, by a median 24 ms per pair. The playback improvements do not resolve these startup regressions.
 
 ### Validation and limits
+
+- All 11 published files checked against [0b27c95](https://github.com/mcbradd/Bradd_VFX/commit/0b27c957d8d2f3acbb7e1f7befbd948179dc25c2) matched. The 26 local checks and 13 live checks passed after correcting the test assumptions described in [the handoff](agent-notes.md#errors-to-avoid-on-the-next-run). The live Laptop check that previously timed out completed on this release. 854 mobile draws over 361 source frames. Laptop recorded 361 distinct exposures in 15.039 seconds (24.005 source fps). The [full evidence](ashfall.md#quality-and-failure-checks) distinguishes locked exposure comparisons from the camera motion added between them.
 
 - On [c13b25b](https://github.com/mcbradd/Bradd_VFX/commit/c13b25bcf4a17f35c8bd10bccd69c8ad7d7b6ba9), 15 published site files matched their Git bytes. All five film pages opened. The [startup tests](../../tools/performance/film-start.mjs) checked worker failures, cancellation, touch orbit, reverse seeks and recovery after forced WebGL context loss. Seven local poses per changed film matched the previous release pixel for pixel. All 14 matched again on Pages. The [full exposure comparison](../../tools/performance/film-pixels.mjs) also matched 806 out of 806 pairs across both films.
 
@@ -140,7 +148,7 @@ The [shared plan](shared.md) covers the renderer, request order, measurement and
 | [Redline](redline.md) | Start mesh decoding with a viable context, consolidate beacon evaluation and trim transparent tyre trail rows. |
 | [Tide Pools](water.md) | Start the sunlight program while assets arrive and share interpolation offsets and repeated simulation states. |
 | [Pressure](smoke.md) | Build the room while maps decode and omit dormant impact work. |
-| [Ashfall](ashfall.md) | Generate terrain and meteor turbulence in the mesh worker. Overlap first-use driver work for the atmosphere and hatch with shader linking. |
+| [Ashfall](ashfall.md) | Prepare terrain and turbulence in the mesh worker. Overlap driver work, specialize glass and metal and sample the camera between poses when capacity permits. |
 | [Surveyor](walker.md) | Accumulate indexed terrain normals directly and reuse the common edge of adjoining strips. |
 | [Undertow](undertow.md) | Overlap seven inputs, streamline rig, vegetation and wake calculations, and prepare upcoming directed poses and parallelize slow free-camera poses. |
 | [Flux](flux.md) | Link before querying float support, allocate glow buffers on demand and avoid zero-contribution shadow taps. |
