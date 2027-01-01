@@ -71,12 +71,17 @@ def exercise(browser,base,key,route,mobile):
         movie.wait_for()
         assert dialog.locator('.strip button').count()==len(notes[key]),key
         assert movie.evaluate('v=>v.paused')
-        for i,(clip,title,_,_,source) in enumerate(notes[key]):
+        article=dialog.locator('article')
+        for i,(clip,title,lead,steps,source) in enumerate(notes[key]):
             if i:dialog.locator('#next').click()
-            assert dialog.locator('h3').text_content()==title
+            assert article.is_visible(),(key,clip,'article')
+            assert article.locator('h3').inner_text()==title
+            assert article.locator('.lead').inner_text()==lead,(key,clip,'observation')
+            assert article.locator('.steps p').all_inner_texts()==steps,(key,clip,'build notes')
+            assert article.evaluate('el=>el.scrollWidth<=el.clientWidth+1'),(key,clip,'text overflow')
             active=dialog.locator('.strip [aria-pressed=true]')
             assert active.count()==1 and active.text_content()==title
-            assert dialog.locator('article a').get_attribute('href').endswith((root/'studies'/source).resolve().relative_to(root).as_posix())
+            assert article.locator('a').get_attribute('href').endswith((root/'studies'/source).resolve().relative_to(root).as_posix())
             movie.evaluate("""(v,name)=>new Promise((resolve,reject)=>{
                 let start=performance.now()
                 function check(){

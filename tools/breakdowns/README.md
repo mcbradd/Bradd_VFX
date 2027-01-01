@@ -2,6 +2,12 @@
 
 The directory in the homepage's VFX scenes dialog defines the scene list. The main player, lab and field study all load the same gallery on request. The gallery stores the last effect per scene for this page visit. Each player owns pausing and resuming its own clock and audio.
 
+## Writing a breakdown
+
+Open with one detail the viewer can spot in this clip. In the build steps, explain why I chose a setting where I introduce it. For example, 65 positions give me 64 spans along the tail light trail. Across 0.94 seconds of history I get a new position about every 15 milliseconds, close enough to follow the curve through the turn.
+
+Link a familiar observation to the technique that recreates it. Distinguish measured quantities from values I tuned for the shot. Check numbers and units against the implementation, and check the capture recipe for differences in speed, scale, exposure or visibility.
+
 ## Updating a take
 
 1. Edit the scene entry in `studies/breakdown/notes.js`. Each entry contains the clip ID, display name, first-person observation, build paragraphs and a source file relative to `studies/`. The first item opens by default.
@@ -28,4 +34,4 @@ python tools/check-camera-controls.py
 python -B tools/breakdowns/check.py --url https://mcbradd.github.io/Bradd_VFX/ --media
 ```
 
-For a local run use a server that serves the project under `/Bradd_VFX/` and supports byte ranges. The browser check alternates desktop and emulated touch layouts. It starts paused, exercises playback, speed, timeline, selection, the overview grid, keyboard navigation and return focus. Separately check the homepage Redline preview, its handoff to 3D, and the interactive shot with motion enabled.
+For a local run use a server that serves the project under `/Bradd_VFX/` and supports byte ranges. The browser check alternates desktop and emulated touch layouts. It checks the displayed observations and build steps against the catalog, starts paused and exercises playback, speed, timeline, selection, the overview grid, keyboard navigation and return focus. Separately check the homepage Redline preview, its handoff to 3D, and the interactive shot with motion enabled.
