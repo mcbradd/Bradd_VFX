@@ -1,4 +1,4 @@
-import * as T from '../realtime/vendor/three.module.js'
+import * as T from '../realtime/vendor/compact/three.core.js'
 import {track,glide} from './track.js?v=4391753383564294'
 import {keys} from './blocking.js?v=4391753383564294'
 
@@ -107,6 +107,48 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
   init(f=>crest(anchors.crest,0,1,f))
   patch('C6.crest',32,38,crest,gray,false).animate()
 
+  // Every streamer uses the same 45 arc stations. Sample each delayed
+  // bank and tuck once for this exact time, including fractional seeks.
+  const samples=44
+  const drift=Array.from({length:samples+1},(_,j)=>{
+    const t=j/samples
+    return {t,channel:smooth(.04,.59,t),fall:bell(t/.236),
+      load:0,steer:smooth(0,.55,t),down:0,spread:0}
+  })
+  init(f=>{
+    const spread=.398-.129*pulse(f-177,20)+.504*pulse(f-109,31)
+    const flex=.289*pulse(f-132,21)
+    const high=.458+.238*pulse(f-112,31),sink=.247*pulse(f-46,21)
+    const rise=.127*pulse(f-182,21),lift=.313*pulse(f-180,29)
+    for(const r of drift){
+      const t=r.t,bank=stroke(f-18*t)
+      r.load=-.56*bank-1.67*tuck(f-17*t)
+      r.spread=(spread+flex*smooth(.22,.61,t))*smooth(-.6,.63,bank)+.883*tuck(f-6*t)
+      r.down=high-sink*smooth(.11,.68,t)-rise*smooth(.26,.74,t)-.985*tuck(f-4*t)*smooth(.26,.56,t)
+        +lift*smooth(.081,.287,t)-.421*smooth(.24,.77,t)*smooth(.19,.8,-bank)
+    }
+  })
+  // One time-dependent cross-section wave per column and one lift
+  // per row. Keep the signed offsets in their authored addition order.
+  const waves=new Float64Array(53),waveAngles=new Float64Array(53)
+  const tissue=Array.from({length:41},(_,j)=>{
+    const t=j/40,arc=sin(PI*t),flare=pow(max(0,arc),.67)
+    const length=4.06*flare*(1+.09*t),turn=smooth(.35,1,t)
+    const offsets=Array.from({length:53},(_,i)=>{
+      const q=cos(tau*(i/52)),s=sin(tau*(i/52)),v=.5-.5*q
+      const groove=18.5*v+3.5*t+.314*sin(v*11-2*t)
+      const muscles=pow(.5+.5*cos(groove+.42*sin(groove)),1.43)
+      if(!j)waveAngles[i]=v*8
+      return {pulse:.269*muscles,
+        x:s*(1.71+.587*muscles)*flare*(1-.58*turn),curl:.37*q*flare,
+        y:s*flare*(.38+.67*turn),rise:2.61*q*arc,z:-6.43-9.71*t+length*q}
+    })
+    return {t,arc,flare,turn,offsets,lobe:bell((t-.66)/.34),base:8.36-.21*sin(t*PI)-1.55*t}
+  })
+  init(f=>{
+    const phase=tau*f/180
+    for(let i=0;i<=52;i++)waves[i]=.234*sin(waveAngles[i]+phase)
+  })
   // The bulbous front of each closed foil tapers to a much thinner trailing
   // web. A second shallow roll leads out of the full section at the temple.
   for(const sign of [1,-1]){
@@ -114,12 +156,16 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
     // Root sections are laid into the moving cheek and broaden directly
     // into each web. The two surfaces overlap inside the shared saddle.
     const skin=root.getObjectByName('C2.sockets.lids.orbitalRails.'+side).geometry
-    const endpoint=new Vec(),endpoint2=new Vec()
+    const endpoint=new Vec()
     function fin(low){
       const count=low?62:78,sections=Array.from({length:count+1},row)
       const length=low?52.45:66
       init(f=>{
         sections[0].o.set(6.67,low?-1.04:.87,low?-5.5:-6.28)
+        const fan=tuck(f)
+        const wingDrift=.58*pulse(f-132,55)-.247*pulse(f-46,25)+.195*pulse(f-222,29)-.064*pulse(f-271,23)
+        const sweep=.151*pulse(f-88,17)-.142*pulse(f-56,18)
+        const twist=pulse(f-123,25),raise=pulse(f-118,22)
         for(let j=0;j<=count;j++){
           const t=j/count,d=length*t,lag=f-13.5*t,flap=beat(lag),bank=sign*stroke(lag),fold=tuck(lag)
           const far=!low&&sign<0?reach(f-11*t):smooth(-.08,.9,bank),wave=tau*f/180-4.1*t+.61*sign
@@ -155,10 +201,10 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
               // The far wing slips forward through the turn, flattening
               // its web before the lower fin begins its own recovery.
               const hold=smooth(.13,.37,t)
-              az+=hold*(.58*pulse(f-132,55)-.247*pulse(f-46,25)+.195*pulse(f-222,29)-.064*pulse(f-271,23))
-              el+=hold*(.151*pulse(f-88,17)-.142*pulse(f-56,18))
-              roll-=smooth(.07,.21,t)*.56*pulse(f-123,25)
-              el+=smooth(.10,.18,t)*.15*pulse(f-118,22)
+              az+=hold*wingDrift
+              el+=hold*sweep
+              roll-=smooth(.07,.21,t)*.56*twist
+              el+=smooth(.10,.18,t)*.15*raise
             }
             const sideLoad=sign>0?.926:1.064
             const open=sign>0?max(0,-bank):max(0,bank)
@@ -179,70 +225,90 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
           sec.phase=wave
           sec.gather=sin(18*t+wave)
           sec.waveSin=.315*sin(wave)
-          sec.fan=tuck(f)
+          sec.fan=fan
         }
       })
-      function bladeShape(u,t){
-        const r=sections[Math.round(t*count)],a=u*tau,c=cos(a),s=sin(a),q=.5-.5*c
-        const root=1-smooth(.055,.36,t)
-        const rail=bell((q-.07)/.124),rib=bell((q-.32-.064*sin(5*t))/.071)
-        const d=length*t
-        return {r,s,c,q,u,t,
+      const cols=low?36:44
+      // Each column meets the same arc of the socket for all spar sections.
+      // Resolve that point once on the current lid before evaluating the foil.
+      function column(u){
+        const a=u*tau,s=sin(a),c=cos(a),q=.5-.5*c
+        const ix=112+(low?-11.54+9.83*s:-3.76+10.33*s),h=Math.floor(ix),offset=113*18
+        return {s,c,q,rail:bell((q-.07)/.124),gather:smooth(.69,1,q),
+          softness:low?1-.93*smooth(.52,.936,q):1,
+          roll:bell((s+.291)/.165)-.61*bell((s+.58)/.18),
+          a:offset+h%112,b:offset+(h+1)%112,t:ix-h,point:new Vec()}
+      }
+      function pinColumn(col){
+        col.point.fromBufferAttribute(skin.attributes.position,col.a)
+        col.point.lerp(endpoint.fromBufferAttribute(skin.attributes.position,col.b),col.t)
+      }
+      const columns=Array.from({length:cols+1},(_,i)=>column(i/cols))
+      function bladeShape({s,c,q,rail,roll},t){
+        const root=1-smooth(.055,.36,t),rib=bell((q-.32-.064*sin(5*t))/.071)
+        const d=length*t,span=smooth(0,12.03,d),pinch=smooth(0,5.6,d),arm=sin(PI*d/16.93)
+        const join=sections[Math.round(t*count)].joint!==1?{
           relief:sign*(low?1.44:sign>0?-(.238+.138*smooth(.04,.29,-s))*smooth(7.4,9.58,d):0)*s*bell((q-.906)/.247)*bell((d-10.21)/5.13)*smooth(14.14,12.47,d),
+          dx:sign*(-.596+.267*c-.075*pinch+3.225*span+.198*roll*arm),
+          dy:(low?-4.27:-.253)*span,contour:.243*sin(PI*span),rise:(low?1.732:.493)*arm*s,
+          dz:(1-c)*(.581+2.114*pinch),sweep:4.749*span,turn:.306*roll*arm
+        }:null
+        return {join,
           profile:.313+.49*root+1.16*rail+.274*rib+(low?.094:.212-.151*smooth(.81,.97,q)*smooth(.25,.385,t))*c,
           rib:.228*rail+.215*rib,lip:.658+root,
           foldPhase:17*q+4*t,short:.062*cos(34*q-4*t),
-          softness:low?1-.93*smooth(.52,.936,q):1,
           flute:.344*sin(19*q+4*t)+.111*cos(31*q-3*t),gain:bell((t-.34)/.223),
-          gather:smooth(.69,1,q),
           lead:low?1.303*bell((t-.376)/.181)*(1-q)*(1-smooth(.63,.82,t)):0,
           fan:bell((t-.403)/.185)*(1-.89*q)*(1-smooth(.61,.87,t)),
-          aft:1.69+.078*sin(q*21-4*t),span:smooth(0,12.03,d),
-          pinch:smooth(0,5.6,d),roll:bell((s+.291)/.165)-.61*bell((s+.58)/.18),arm:sin(PI*d/16.93)}
+          aft:1.69+.078*sin(q*21-4*t)}
       }
-      const foilSamples=grid(low?36:44,count,bladeShape)
-      const attachmentSamples=new Map()
-      function blade(p,u,t,f,k,m,i){
-        // Filament roots can query coordinates between the UV samples.
-        let z0
-        if(i===undefined){
-          const index=t*2+u
-          z0=attachmentSamples.get(index)
-          if(!z0||z0.u!==u||z0.t!==t){z0=bladeShape(u,t);attachmentSamples.set(index,z0)}
-        }else z0=foilSamples[i]
-        const {r,s,c,q}=z0
+      const foilSamples=grid(cols,count,(u,t)=>bladeShape(columns[Math.round(u*cols)],t))
+      function surface(p,r,col,z0,phase){
+        const {s,q}=col
         const bulge=s*r.radius*z0.profile
         const arc=-r.camber*(s*s+.126*sin(3*PI*q+r.phase)*s*s)
         const folds=.127*sin(z0.foldPhase+r.waveSin)+z0.short
         const funnel=r.camber*(z0.rib+folds*s*s)*z0.lip
         const flutes=low?z0.flute*r.camber*s*s*z0.gain:0
-        const gather=z0.gather*(i===undefined?sin(18*t+r.phase):r.gather)*r.camber
-        p.copy(r.o).addScaledVector(r.v,(.383-q)*r.width-.35*gather+z0.lead).addScaledVector(r.n,bulge+arc+(funnel+.82*gather+flutes)*z0.softness-r.loading*r.width*.175*sq(q))
-        const joint=1-r.joint
+        const gather=col.gather*phase*r.camber
+        const x=(.383-q)*r.width-.35*gather+z0.lead
+        const y=bulge+arc+(funnel+.82*gather+flutes)*col.softness-r.loading*r.width*.175*sq(q)
+        p.copy(r.o).addScaledVector(r.v,x).addScaledVector(r.n,y)
         p.x*=sign
         if(low){
           p.x-=sign*z0.fan*(1.08+1.36*r.fan)
           p.y+=z0.fan*(.35+.81*r.fan)
           p.z+=z0.fan*z0.aft
         }
-        if(!joint)return
-        const v=low?-11.54+9.83*s:-3.76+10.33*s
-        const ix=v+112,h=Math.floor(ix),offset=113*18
-        endpoint.fromBufferAttribute(skin.attributes.position,offset+h%112)
-        endpoint2.fromBufferAttribute(skin.attributes.position,offset+(h+1)%112)
-        endpoint.lerp(endpoint2,ix-h)
-        const {span,pinch,roll,arm}=z0,contour=sin(PI*span)
-        const x=endpoint.x+sign*(-.596+.267*c-.075*pinch+3.225*span+.198*roll*arm)
-        const y=endpoint.y+(low?-4.27:-.253)*span+.243*contour+(low?1.732:.493)*arm*s
-        const z=endpoint.z-.079-(1-c)*(.581+2.114*pinch)-4.749*span+.306*roll*arm
-        p.x=mix(p.x,x,joint)+z0.relief
-        p.y=mix(p.y,y,joint)
-        p.z=mix(p.z,z,joint)
+        const joint=1-r.joint
+        if(joint){
+          const g=z0.join,pt=col.point
+          p.x=mix(p.x,pt.x+g.dx,joint)+g.relief
+          p.y=mix(p.y,pt.y+g.dy+g.contour+g.rise,joint)
+          p.z=mix(p.z,pt.z-.079-g.dz-g.sweep+g.turn,joint)
+        }
       }
-      blade.fillGrid=(P,p,f,k,b)=>{
-        for(let i=0;i<P.length/3;i++){
-          blade(p,0,0,f,k,b,i)
-          P[3*i]=p.x;P[3*i+1]=p.y;P[3*i+2]=p.z
+      const attachmentSamples=new Map()
+      function blade(p,u,t){
+        // Filament roots can query coordinates between the UV samples.
+        const index=t*2+u
+        let z=attachmentSamples.get(index)
+        if(!z||z.u!==u||z.t!==t){
+          const col=column(u),r=sections[Math.round(t*count)]
+          z={u,t,col,r,shape:bladeShape(col,t)}
+          attachmentSamples.set(index,z)
+        }
+        if(z.r.joint!==1)pinColumn(z.col)
+        surface(p,z.r,z.col,z.shape,sin(18*t+z.r.phase))
+      }
+      blade.fillGrid=(P,p)=>{
+        for(const col of columns)pinColumn(col)
+        for(let j=0,i=0;j<=count;j++){
+          const r=sections[j]
+          for(let h=0;h<=cols;h++,i++){
+            surface(p,r,columns[h],foilSamples[i],r.gather)
+            P[3*i]=p.x;P[3*i+1]=p.y;P[3*i+2]=p.z
+          }
         }
       }
       const part=patch((low?'C6.lowerFins.':'C6.wings.')+side,low?36:44,count,blade,gray,sign>0)
@@ -253,22 +319,26 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
         mask[j*(stride/3)+h]=.19*smooth(2,6,j)*(1-smooth(13,16,j))*
           (low?bell((h-16)/6.5):bell((h-39)/4.8))
       }
+      const moving=foil.geometry.attributes.position.array.subarray(0,buffer.length)
       init(()=>{
-        const P=foil.geometry.attributes.position
-        const a=P.array
+        // Start in scratch for seven passes so the last lands on the mesh.
+        let src=buffer,dst=moving
+        src.set(dst)
         for(let n=0;n<7;n++){
-          buffer.set(a.subarray(0,buffer.length))
-          for(let j=2;j<=15;j++)for(let h=1;h<stride/3-1;h++){
-            const i=j*stride+3*h,w=mask[i/3]
-            for(let q=i;q<i+3;q++)a[q]=(1-4*w)*buffer[q]+w*(buffer[q-3]+buffer[q+3]+buffer[q-stride]+buffer[q+stride])
+          for(let j=2;j<=15;j++)for(let i=j*stride+3;i<(j+1)*stride-3;i+=3){
+            const w=mask[i/3],a=1-4*w
+            dst[i]=a*src[i]+w*(src[i-3]+src[i+3]+src[i-stride]+src[i+stride])
+            dst[i+1]=a*src[i+1]+w*(src[i-2]+src[i+4]+src[i+1-stride]+src[i+1+stride])
+            dst[i+2]=a*src[i+2]+w*(src[i-1]+src[i+5]+src[i+2-stride]+src[i+2+stride])
           }
+          const tmp=src;src=dst;dst=tmp
         }
         part.normals()
       })
       // Carry the tangent of the cheek over the join. Only the first
       // section rows beside the moving socket receive its surface normal.
       const near=new Vec(),next=new Vec(),n=new Vec()
-      const attr=foil.geometry.attributes,cols=low?36:44
+      const attr=foil.geometry.attributes
       const tangentPins=[]
       for(let j=0;j<=12;j++){
           const d=length*j/count,blend=.904*(1-smooth(2.6,9.31,d))
@@ -360,14 +430,20 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
     init(()=>{
       // Fair the interior spanning vertices, keeping both moving lips fixed.
       const stride=3*(w+1),P=collar.position.array
+      let src=temp,dst=P
+      src.set(P)
       for(let pass=0;pass<5;pass++){
-        temp.set(P)
-        for(let j=1;j<H;j++)for(let h=0;h<=w;h++){
-          const k=j*stride+3*h,left=k+(h?-3:stride-6),right=k+(h===w?6-stride:3)
-          for(let c=0;c<3;c++){
-            P[k+c]=temp[k+c]*.35+.23*(temp[left+c]+temp[right+c])+.095*(temp[k+c-stride]+temp[k+c+stride])
+        for(let j=1;j<H;j++){
+          const base=j*stride
+          for(let k=base+3;k<base+stride-3;k++)
+            dst[k]=src[k]*.35+.23*(src[k-3]+src[k+3])+.095*(src[k-stride]+src[k+stride])
+          for(let k=base;k<base+3;k++){
+            const edge=k+stride-3,across=.23*(src[edge-3]+src[k+3])
+            dst[k]=src[k]*.35+across+.095*(src[k-stride]+src[k+stride])
+            dst[edge]=src[edge]*.35+across+.095*(src[edge-stride]+src[edge+stride])
           }
         }
+        const tmp=src;src=dst;dst=tmp
       }
       web.normals()
       for(let j=0;j<=H;j++){
@@ -392,31 +468,20 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
         pleat[j].fromBufferAttribute(gular.attributes.position,289*Math.round(j*.48)+u)
       }
     })
-    const tissue=grid(52,40,(u,t)=>{
-      const q=cos(tau*u),s=sin(tau*u),v=.5-.5*q,skin=pleat[Math.round(40*t)]
-      const arc=sin(PI*t),flare=pow(max(0,arc),.67)
-      const lobe=bell((t-.66)/.34)
-      const length=4.06*flare*(1+.09*t)
-      const groove=18.5*v+3.5*t+.314*sin(v*11-2*t)
-      const muscles=pow(.5+.5*cos(groove+.42*sin(groove)),1.43)
-      return {q,s,v,skin,arc,flare,lobe,length,muscles,turn:smooth(.35,1,t),base:8.36-.21*sin(t*PI)-1.55*t}
-    })
-    function gusset(p,u,t,f,k,m,i){
-      const {q,s,v,skin,arc,flare,lobe,length,muscles,turn,base}=tissue[i],phase=tau*f/180
-      const edge=lobe*(.269*muscles+.234*sin(v*8+phase))
-      const x=abs(skin.x)*.129+.871*base
-      const y=-2.53-11.85*t+.46*sin(phase-5*t)*arc
-      const z=-6.43-9.71*t
-      p.x=sign*(x+s*(1.71+.587*muscles)*flare*(1-.58*turn)-edge*turn*flare-.37*q*flare)
-      p.y=y-s*flare*(.38+.67*turn)-edge*flare-2.61*q*arc
-      p.z=z+length*q+.62*edge*turn*flare
-    }
-    gusset.fillGrid=(P,p,f,k,b)=>{
-      for(let i=0;i<P.length/3;i++){
-        gusset(p,0,Math.floor(i/53)/40,f,k,b,i)
-        P[3*i]=p.x;P[3*i+1]=p.y;P[3*i+2]=p.z
+    const gusset={fillGrid(P,p,f){
+      const phase=tau*f/180
+      for(let j=0,k=0;j<=40;j++){
+        const {t,arc,flare,turn,lobe,base,offsets}=tissue[j]
+        const x=abs(pleat[j].x)*.129+.871*base
+        const y=-2.53-11.85*t+.46*sin(phase-5*t)*arc
+        for(let i=0;i<=52;i++){
+          const z=offsets[i],edge=lobe*(z.pulse+waves[i])
+          P[k++]=sign*(x+z.x-edge*turn*flare-z.curl)
+          P[k++]=y-z.y-edge*flare-z.rise
+          P[k++]=z.z+.62*edge*turn*flare
+        }
       }
-    }
+    }}
     patch('C6.lowerFins.gularWeb.'+side,52,40,gusset,gray,sign>0).animate()
     const insertions=[
       [.49,26,0],[.62,31,0],[.57,34,0],[.25,33,0],
@@ -427,10 +492,17 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
     for(let i=0;i<insertions.length;i++){
       const [width,span,base]=insertions[i],basepoint=new Vec(),end=new Vec(),axis=new Vec()
       const vent=i<4,high=i>=10,length=span*(1+sign*.09*sin(i*1.78+1))
-      const samples=44,sections=Array.from({length:samples+1},row)
+      const sections=Array.from({length:samples+1},row)
+      const pinRoot=vent?pin(289,44*(.58-.028*i),144+288*sign*(.141+.034*i)):null
+      const baseTilt=.102*sin(i*2.37)
+      const shape=drift.map(({t,fall})=>({
+        out:smooth(.065,vent?.267:high?.34:.30,t),
+        down:vent?-.536-.17*bell((i-.1)/1.3):high?.179:-.063-.357*bell((t-.454)/.287),
+        drop:(vent?.44:high?(sign>0?.354:.817):0)*fall
+      }))
       init((f,k)=>{
         if(vent){
-          read(basepoint,gular.attributes.position,pin(289,44*(.58-.028*i),144+288*sign*(.141+.034*i)))
+          read(basepoint,gular.attributes.position,pinRoot)
           basepoint.y+=.395
           axis.set(-.234,-.984,-.48).normalize()
         }
@@ -451,33 +523,39 @@ export function buildAppendages({patch,systems,anchors,gray,throatRoot,root}){
         sections[0].o.x*=sign
         // Keep the departure tangent on a continuous branch about aft.
         const yaw=Math.atan2(axis.x,-axis.z)-PI/2,tilt=Math.asin(axis.y)
+        const yawBias=high&&sign<0?.55*pulse(f-91,26):0
         for(let j=0;j<=samples;j++){
-          const t=j/samples,ph=tau*f/180-7.37*t+i*1.48+sign*.47
-          const w=sin(ph)+.49*sin(2*ph+.48*i),bank=stroke(f-18*t)
-          const wake=incidence(f-6-30*t-2*i)*smooth(.04,.59,t)
-          const az=-1.395-.154*wake+(high?sign<0?.55*pulse(f-91,26):(.398-.129*pulse(f-177,20)+.504*pulse(f-109,31)+.289*pulse(f-132,21)*smooth(.22,.61,t))*smooth(-.6,.63,bank)+.883*tuck(f-6*t):0)-(vent?.278:0)+.238*sin(ph+.96)+.071*sin(2*ph)+sign*(-.56*bank-1.67*tuck(f-17*t))*smooth(0,.55,t)
-          const down=vent?-.536-.17*bell((i-.1)/1.3):high?(sign>0?.458+.238*pulse(f-112,31)-.247*pulse(f-46,21)*smooth(.11,.68,t)-.127*pulse(f-182,21)*smooth(.26,.74,t)-.985*tuck(f-4*t)*smooth(.26,.56,t)+.313*pulse(f-180,29)*smooth(.081,.287,t)-.421*smooth(.24,.77,t)*smooth(.19,.8,-bank):.179):-.063-.357*bell((t-.454)/.287)
-          const el=down+.213*wake+(high?.437:.301)*w-(vent?.44:high?(sign>0?.354:.817):0)*bell(t/.236)+.102*sin(i*2.37)
-          const out=smooth(.065,vent?.267:high?.34:.30,t)
-          step(sections[j],sections[j-1],length/samples,mix(yaw,az,out),mix(tilt,el,out),4.13*t+.731*sin(ph)+i*.697-.507*wake)
+          const d=drift[j],{t}=d,{out,down,drop}=shape[j]
+          const ph=tau*f/180-7.37*t+i*1.48+sign*.47
+          const wave=sin(ph),w=wave+.49*sin(2*ph+.48*i)
+          const wake=incidence(f-6-30*t-2*i)*d.channel
+          const az=-1.395-.154*wake+(high&&sign>0?d.spread:yawBias)-(vent?.278:0)
+            +.238*sin(ph+.96)+.071*sin(2*ph)+sign*d.load*d.steer
+          const el=(high&&sign>0?d.down:down)+.213*wake+(high?.437:.301)*w-drop+baseTilt
+          step(sections[j],sections[j-1],length/samples,mix(yaw,az,out),mix(tilt,el,out),4.13*t+.731*wave+i*.697-.507*wake)
         }
       })
-      const ribbon=grid(8,samples,(u,t)=>{
-        const r=sections[Math.round(t*samples)],a=u*tau
+      const ribbon=new Float64Array((samples+1)*18)
+      for(let j=0,o=0;j<=samples;j++){
+        const t=j/samples
         const w=width*pow(1-t,.7)*(.592+.309*bell(t/.128)+.164*sin(t*13+i))*smooth(0,high?.191:.056,t)
-        return {r,x:w*cos(a),y:w*(width>.24?.235:.59)*sin(a)}
-      })
-      function streamer(p,u,t,f,k,m,idx){
-        const c=ribbon[idx],r=c.r
-        p.copy(r.o).addScaledVector(r.v,c.x).addScaledVector(r.n,c.y)
-        p.x*=sign
-      }
-      streamer.fillGrid=(P,p,f,k,b)=>{
-        for(let i=0;i<P.length/3;i++){
-          streamer(p,0,0,f,k,b,i)
-          P[3*i]=p.x;P[3*i+1]=p.y;P[3*i+2]=p.z
+        for(let h=0;h<=8;h++){
+          const a=h/8*tau
+          ribbon[o++]=w*cos(a)
+          ribbon[o++]=w*(width>.24?.235:.59)*sin(a)
         }
       }
+      const streamer={fillGrid(P){
+        for(let j=0,q=0,k=0;j<=samples;j++){
+          const {o,v,n}=sections[j]
+          for(let h=0;h<=8;h++){
+            const x=ribbon[q++],y=ribbon[q++]
+            P[k++]=sign*(o.x+v.x*x+n.x*y)
+            P[k++]=o.y+v.y*x+n.y*y
+            P[k++]=o.z+v.z*x+n.z*y
+          }
+        }
+      }}
       patch((width>.23?'C7.ribbons.':'C7.tendrils.')+side+(vent?'V'+(i+1):high?'U'+(i-9):'F'+(i-3)),8,samples,streamer,gray,sign>0).animate()
     }
   }

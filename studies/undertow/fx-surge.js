@@ -1,10 +1,10 @@
 import * as T from '../realtime/vendor/three.module.js'
 import {travel,dolly,drift as current} from './track.js?v=4391753383564294'
-import {V,field,grain,seed,sliver,ease,tau} from './fx-form.js?v=4391753383564294'
+import {V,field,grain,seed,sliver,ease,tau} from './fx-form.js?v=4391753383564801'
 
 export function surge(root,fields){
   const rnd=seed(4382),signed=()=>2*rnd()-1
-  const lobes=[],foam=[],chips=[],drift=[],returners=[]
+  const lobes=[],foam=[],chips=[],drift=[],returners=[],foamPerLobe=10
   const small=grain()
   const spray=fields.spray=field(root,'F3.spray.front',new T.SphereGeometry(1,9,6),400)
   const wake=fields.wake=field(root,'F3.wake.return',new T.SphereGeometry(1,8,5),192,0x97a2a4)
@@ -37,7 +37,7 @@ export function surge(root,fields){
       b.vx=side*((side>0?.93:.32)+.18*b.u)*b.width
       b.vz=.74+.30*b.v
       lobes.push(b)
-      for(let i=0;i<10;i++)foam.push({l:lobes.length-1,r:.017+.065*rnd()**1.7,
+      for(let i=0;i<foamPerLobe;i++)foam.push({r:.017+.065*rnd()**1.7,
         x:signed(),y:signed(),z:signed(),a:rnd()*tau})
     }
   }
@@ -52,13 +52,13 @@ export function surge(root,fields){
     chips.push(b)
   }
   for(let i=0;i<4800;i++){
-    const b=parcel(43+46*rnd()**1.63,signed()<0?-1:1)
-    b.depth=3.15+23*rnd()**1.24
-    b.rad=b.depth*(.00065+.00235*rnd()**2.7)
-    b.life=117+149*rnd()**.46
-
-    b.strength=.3+.7*ease(89,65,b.t)
-    drift.push(b)
+    const {t,side,p,w,u,v,j,k,q}=parcel(43+46*rnd()**1.63,signed()<0?-1:1)
+    const depth=3.15+23*rnd()**1.24
+    const rad=depth*(.00065+.00235*rnd()**2.7),life=117+149*rnd()**.46
+    // Give every grain its full set of numeric slots up front, including
+    // the anchor-dependent terms filled by each bake.
+    drift.push({t,side,p,w,u,v,j,k,q,depth,rad,life,strength:.3+.7*ease(89,65,t),
+      flow:0,x0:0,y0:0,z0:0,y1:0})
   }
   for(let i=0;i<18;i++)returners.push(parcel(86+i*1.16,i%2===0?1:-1))
   const p=new V(),axis=new V(),out=new V(),up=new V(0,1,0)
@@ -157,19 +157,24 @@ export function surge(root,fields){
     Z.crossVectors(X,Y).normalize()
     center=-4.85-1.34*ease(42,58,f)+1.65*ease(69,85,f)
   }
+  const channelLife=50
   function channel(v,b,a,kind=0){
-    if(a>50)return
+    if(a>channelLife)return
     Q.subVectors(v,O)
-    const qx=Q.dot(X),qy=Q.dot(Y),qz=Q.dot(Z)
+    const qz=Q.dot(Z)
+    // The ramp tops out at 19.58. Above 21.9 all three offsets vanish.
+    if(qz>=21.9)return
+    const qx=Q.dot(X),qy=Q.dot(Y)
     const start=kind===1?1.94:kind===2?1.2:1.16+.21*b.v
     const ramp=9.58+Math.min(10,start*a*(.35+.65*ease(0,11,a))*(kind===0?ease(45,53,b.t)*.56+.44:1))
     const z=Math.max(qz,ramp)
     const open=ease(16.65,21.9,z)
-    const lateral=ease(10.2,14.9,z)
-    const dx=4.7*Math.tanh(qx/4.7)
+    if(z<14.9){
+      const dx=4.7*Math.tanh(qx/4.7)
+      v.addScaledVector(X,(dx-qx)*(1-ease(10.2,14.9,z)))
+    }
     const dy=center+.43*Math.tanh((qy-center)/1.15)
-    v.addScaledVector(X,(dx-qx)*(1-lateral))
-      .addScaledVector(Y,(dy-qy)*(1-open))
+    v.addScaledVector(Y,(dy-qy)*(1-open))
       .addScaledVector(Z,(z-qz)*ease(50,43,a))
   }
   // Short-lived pressure cells follow the vault before they break apart.
@@ -224,10 +229,20 @@ export function surge(root,fields){
     }
   }
 
+  // The residual plume outlives every other family. Once all launch
+  // windows close it can run without revisiting the vault or fragments.
+  let lastBurst=137
+  for(const group of [lobes,chips])for(const b of group)lastBurst=Math.max(lastBurst,b.t+b.life)
+  for(const b of drift)lastBurst=Math.max(lastBurst,b.t+channelLife)
   function pose(f,cam,h,water){
     if(f<39.65||f>354){for(const b of lobes)b.size=0;return}
-    frame(h,f)
     const dz=dolly(f),tide=current(f)
+    if(f>lastBurst){
+      for(const b of lobes)b.size=0
+      transport(f,cam,dz,tide,water)
+      return
+    }
+    frame(h,f)
     vault(f)
     for(let i=0;i<lobes.length;i++){
       const b=lobes[i],a=f-b.t
@@ -257,16 +272,16 @@ export function surge(root,fields){
       b.size=r
       const cloud=b.trailing?wake:spray
       cloud.set(i,b.center,r*1.46,r*.74,r*1.06,b.k*.6,turn*.51,b.side*b.vy+.23*b.j+.24*swirl)
-    }
-    for(let i=0;i<foam.length;i++){
-      const b=foam[i],l=lobes[b.l]
-      if(l.size<=0)continue
-      const a=f-l.t
-      const shift=(.2+.12*a)*l.strength*ease(1,10,a)
-      p.set(l.center.x+shift*b.x,l.center.y+shift*b.y+.026*a,l.center.z+shift*b.z)
-      channel(p,l,a)
-      const r=b.r*ease(0,2,a)*ease(l.life,l.life-9,a)*l.strength
-      beads.set(i,p,r*1.8,r,r,.2*b.z,b.a+l.side*.015*a,l.side*l.vy+.6*b.y)
+      if(r<=0)continue
+      const shift=(.2+.12*a)*b.strength*ease(1,10,a)
+      const rise=ease(0,2,a),fade=ease(b.life,b.life-9,a)
+      for(let j=i*foamPerLobe;j<(i+1)*foamPerLobe;j++){
+        const g=foam[j]
+        p.set(b.center.x+shift*g.x,b.center.y+shift*g.y+.026*a,b.center.z+shift*g.z)
+        channel(p,b,a)
+        const size=g.r*rise*fade*b.strength
+        beads.set(j,p,size*1.8,size,size,.2*g.z,g.a+b.side*.015*a,b.side*b.vy+.6*g.y)
+      }
     }
     for(let i=0;i<returners.length;i++){
       const b=returners[i],a=f-b.t
@@ -293,7 +308,7 @@ export function surge(root,fields){
         const tumble=Math.sin(phase)*Math.sin(.5*phase)
         // Integrate a cos² broadside term so the plate loses more speed
         // when the normal faces the oncoming flow. Chips have little area.
-        const area=(Math.sin(2*phase)-Math.sin(2*b.w))/(4*b.spin)
+        const area=b.family<0?0:(Math.sin(2*phase)-Math.sin(2*b.w))/(4*b.spin)
         const advance=b.family<0?impulse:1-Math.exp(-b.drag*(a+.50*area))
         p.set(b.p.x-cam+tide-b.flow+b.dx*advance+.12*tumble,
           b.p.y+b.dy*advance-.00086*a*a+.12*tumble,b.p.z+b.dz*advance)
@@ -308,6 +323,9 @@ export function surge(root,fields){
         hero?.37*Math.sin(phase):b.w+.73*phase,hero?.62*Math.cos(phase):phase,
         i===0?.27-a*.018:hero?.41-a*.026:b.k+.47*phase)
     }
+    transport(f,cam,dz,tide,water)
+  }
+  function transport(f,cam,dz,tide,water){
     for(let i=0;i<drift.length;i++){
       const b=drift[i],a=f-b.t
       if(a<=0||a>=b.life)continue
@@ -321,7 +339,7 @@ export function surge(root,fields){
       p.set(b.x0-cam+advection+u*spread+Math.sin(phase)*.48,
         b.y0+(b.y1-b.y0)*u+.39*Math.cos(phase)+.007*a*b.q,
         b.z0+(-b.depth-b.z0)*u+.29*Math.sin(.83*phase)-dz)
-      channel(p,b,a,2)
+      if(a<=channelLife)channel(p,b,a,2)
       water.pressure(p,ease(2,12,a))
       water.bend(p,ease(4,19,a))
       const r=b.rad*b.strength*ease(0,12,a)*ease(1,.88,age)

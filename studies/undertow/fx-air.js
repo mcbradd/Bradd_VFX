@@ -1,6 +1,6 @@
 import * as T from '../realtime/vendor/three.module.js'
 import {drift,travel,dolly,track} from './track.js?v=4391753383564294'
-import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564294'
+import {V,field,seed,wrap,bell,ease,tau} from './fx-form.js?v=4391753383564801'
 
 // Current is integrated in the fixed corridor, not attached to the present diver.
 // The pressure front entrains the early exhalation. Later air shears off the bank.
@@ -42,6 +42,8 @@ export function air(root,fields){
   const hose=Array.from({length:7},()=>new V())
   const curve=new T.CatmullRomCurve3(hose,false,'catmullrom',.45)
   const path=Array.from({length:25},()=>new V())
+  const edges=path.map(()=>new V()),lengthSq=new Float64Array(path.length)
+  const lo=new V(),hi=new V()
   const axis=new V(),wheel=new V(),stage=new V(),side=new V(),diff=new V(),closest=new V()
   const top=new V(),back=new V(),lateral=new V(),slip=new V()
   let prone=0
@@ -50,7 +52,13 @@ export function air(root,fields){
     guard=!!(live.hose6&&live.tankBase)
     if(!guard)return
     for(let i=0;i<7;i++)hose[i].copy(live['hose'+i])
-    for(let i=0;i<25;i++)curve.getPoint(i/24,path[i])
+    curve.getPoint(0,path[0])
+    lo.copy(path[0]);hi.copy(path[0])
+    for(let i=1;i<path.length;i++){
+      curve.getPoint(i/24,path[i])
+      lo.min(path[i]);hi.max(path[i])
+      lengthSq[i]=edges[i].subVectors(path[i],path[i-1]).lengthSq()
+    }
     axis.subVectors(live.tankTop,live.tankBase).normalize()
     wheel.copy(live.tankTop).addScaledVector(axis,.093)
     stage.copy(live.tankTop).addScaledVector(axis,.058)
@@ -142,17 +150,22 @@ export function air(root,fields){
       diff.subVectors(p,stage)
       closest.copy(stage).addScaledVector(side,T.MathUtils.clamp(diff.dot(side)/side.lengthSq(),-1.06,1.06))
       route(closest,.024+gap)
-      let best=(.044+gap)**2,hit=false
-      for(let i=1;i<25;i++){
-        const a=path[i-1]
-        diff.subVectors(p,a)
-        offset.subVectors(path[i],a)
-        const t=T.MathUtils.clamp(diff.dot(offset)/offset.lengthSq(),0,1)
-        diff.addScaledVector(offset,-t)
-        const d=diff.lengthSq()
-        if(d<best){best=d;closest.copy(a).addScaledVector(offset,t);hit=true}
+      // Reject beads outside the entire hose before testing each segment.
+      // Pad by 1 mm beyond the exact clearance used by the narrow phase.
+      const margin=.045+gap
+      if(p.x>=lo.x-margin&&p.x<=hi.x+margin&&p.y>=lo.y-margin&&p.y<=hi.y+margin&&
+         p.z>=lo.z-margin&&p.z<=hi.z+margin){
+        let best=(.044+gap)**2,hit=false
+        for(let i=1;i<path.length;i++){
+          const a=path[i-1],edge=edges[i]
+          diff.subVectors(p,a)
+          const t=T.MathUtils.clamp(diff.dot(edge)/lengthSq[i],0,1)
+          diff.addScaledVector(edge,-t)
+          const d=diff.lengthSq()
+          if(d<best){best=d;closest.copy(a).addScaledVector(edge,t);hit=true}
+        }
+        if(hit)route(closest,.014+gap)
       }
-      if(hit)route(closest,.014+gap)
     }
     const boundary=.14+1.2*radius
     const dist=p.distanceToSquared(head)

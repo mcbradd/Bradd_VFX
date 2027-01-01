@@ -26,4 +26,4 @@ Run the local numeric checks and repeat the live profile matrix with a fresh bro
 
 Implemented lazy glow allocation and the conditional shadow loop. A mocked WebGL call trace verifies both formats, isolated views, odd and small sizes, split endpoints and switching back to the full resolve. The contact test covers 4,001 coverage values and four radial weights.
 
-The loader and further profiling experiments remain proposals. `node --check studies/flux.js` and `node --test tools/performance/flux-monolith.test.mjs` passed. Browser shader compilation, pixel comparisons, timings and deployment remain pending.
+The loader and further profiling experiments remain proposals. `node --check studies/flux.js` and `node --test tools/performance/flux-monolith.test.mjs` passed. See the [portfolio test results](README.md) for browser coverage.

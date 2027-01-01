@@ -31,4 +31,4 @@ Require identical mesh bytes and matched pixels on the same backend. Inspect eng
 
 ## Implementation and local checks
 
-Implemented steps 1 and 2. Six calls to the same isolated builder took 27.4, 18.8, 12.0, 10.7, 9.8 and 9.5 ms. Median fell from 141.7 to 11.4 ms in this small Node sample. This excludes browser compilation, upload and presentation. Run `node tools/performance/orrery-mesh.mjs` to check both baseline SHA-256 hashes, every expanded wire corner, cache reuse and simulated context loss. The test and syntax checks passed. Steps 3 and 4 remain proposals. Shader compilation, pixel comparisons, GPU timings and live results remain pending.
+Implemented steps 1 and 2. Six calls to the same isolated builder took 27.4, 18.8, 12.0, 10.7, 9.8 and 9.5 ms. Median fell from 141.7 to 11.4 ms in this small Node sample. This excludes browser compilation, upload and presentation. Run `node tools/performance/orrery-mesh.mjs` to check both baseline SHA-256 hashes, every expanded wire corner, cache reuse and simulated context loss. The test and syntax checks passed. Steps 3 and 4 remain proposals. See the [portfolio test results](README.md) for browser coverage.

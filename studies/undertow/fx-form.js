@@ -11,23 +11,33 @@ export function seed(s){
 export function clay(color=0xb7bcbd){
   return new T.MeshStandardMaterial({color,roughness:.62,metalness:0})
 }
-const rotation=new T.Euler(),quat=new T.Quaternion(),size=new V(),mat=new T.Matrix4()
 export function field(root,name,g,capacity,color){
   const m=new T.InstancedMesh(g,clay(color),capacity)
   m.name=name
   m.count=0
   m.frustumCulled=false
   m.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  const ids=new Int32Array(capacity)
+  const ids=new Int32Array(capacity),a=m.instanceMatrix.array
   root.add(m)
   return {mesh:m,ids,
     reset(){m.count=0},
     set(id,p,x,y,z,rx=0,ry=0,rz=0){
       if(m.count>=capacity)throw Error('FX field overflow '+name)
-      quat.setFromEuler(rotation.set(rx,ry,rz))
-      mat.compose(p,quat,size.set(x,y,z))
-      ids[m.count]=id
-      m.setMatrixAt(m.count++,mat)
+      const i=m.count++,o=i*16
+      ids[i]=id
+      // Use Three's XYZ quaternion and compose operation order, writing
+      // directly into the upload buffer. The homogeneous row stays [0,0,0,1].
+      const c1=Math.cos(rx/2),c2=Math.cos(ry/2),c3=Math.cos(rz/2)
+      const s1=Math.sin(rx/2),s2=Math.sin(ry/2),s3=Math.sin(rz/2)
+      const qx=s1*c2*c3+c1*s2*s3,qy=c1*s2*c3-s1*c2*s3
+      const qz=c1*c2*s3+s1*s2*c3,qw=c1*c2*c3-s1*s2*s3
+      const x2=qx+qx,y2=qy+qy,z2=qz+qz
+      const xx=qx*x2,xy=qx*y2,xz=qx*z2,yy=qy*y2,yz=qy*z2,zz=qz*z2
+      const wx=qw*x2,wy=qw*y2,wz=qw*z2
+      a[o]=(1-(yy+zz))*x;a[o+1]=(xy+wz)*x;a[o+2]=(xz-wy)*x
+      a[o+4]=(xy-wz)*y;a[o+5]=(1-(xx+zz))*y;a[o+6]=(yz+wx)*y
+      a[o+8]=(xz+wy)*z;a[o+9]=(yz-wx)*z;a[o+10]=(1-(xx+yy))*z
+      a[o+12]=p.x;a[o+13]=p.y;a[o+14]=p.z
     },
     commit(){
       const b=m.instanceMatrix

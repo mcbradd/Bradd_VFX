@@ -1,8 +1,8 @@
 import * as T from '../realtime/vendor/three.module.js'
 import {travel,dolly,drift} from './track.js?v=4391753383564294'
-import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=4391753383564294'
-import {air} from './fx-air.js?v=4391753383564294'
-import {surge} from './fx-surge.js?v=4391753383564294'
+import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=4391753383564801'
+import {air} from './fx-air.js?v=4391753383564801'
+import {surge} from './fx-surge.js?v=4391753383564801'
 
 function snow(root,fields,water){
   const rnd=seed(46501)
@@ -203,6 +203,17 @@ function displacement(root,fields,breath){
       }
     }
   }
+  // Each bit tags a wake kernel. Intersecting the three axis masks selects
+  // only nearby candidates, in original summation order. Pad by a metre to
+  // keep exact floating-point falloff tests at the edges. Beyond the tables
+  // (alternate anchor rigs), fall back to testing all kernels on that axis.
+  const allKernels=(1<<kernels.length)-1 // 18 kernels, one bit per delayed stroke
+  const mx=new Uint32Array(256),my=new Uint32Array(256),mz=new Uint32Array(256)
+  function cover(mask,center,width,bit){
+    const lo=Math.max(0,Math.floor(center-width)+127)
+    const hi=Math.min(255,Math.floor(center+width)+129)
+    for(let i=lo;i<=hi;i++)mask[i]|=bit
+  }
   function pose(f,cam){
     if(!enabled)return
     const dx=breath.current(f)-cam,dz=dolly(f)
@@ -211,7 +222,9 @@ function displacement(root,fields,breath){
     const floor=Math.floor(f)
     intake.lerpVectors(history[floor].mouth,history[wrap(floor+1)].mouth,f-floor)
     front.copy(pulse);front.x+=dx;front.z-=dz
-    for(const kernel of kernels){
+    mx.fill(0);my.fill(0);mz.fill(0)
+    for(let n=0;n<kernels.length;n++){
+      const kernel=kernels[n]
       const {sheet:s,delay,flow,spin,p:base}=kernel
       const t=f-delay,i=Math.floor(t),j=i+1
       const a=strokes[wrap(i)][s.key],b=strokes[wrap(j)][s.key],u=t-i
@@ -224,6 +237,9 @@ function displacement(root,fields,breath){
       flow.lerpVectors(a.down,b.down,u).multiplyScalar(r*(.52-.37*age))
       spin.lerpVectors(a.across,b.across,u).multiplyScalar(.61-.37*age)
       kernel.falloff=1/(width*width)
+      cover(mx,base.x,width,1<<n)
+      cover(my,base.y,width,1<<n)
+      cover(mz,base.z,width,1<<n)
     }
     for(const s of sheets){
       const r=s.radius
@@ -252,9 +268,12 @@ function displacement(root,fields,breath){
   }
   function bend(x,amount=1){
     if(!enabled)return
+    let mask=(mx[Math.floor(x.x)+128]??-1)&(my[Math.floor(x.y)+128]??-1)&
+      (mz[Math.floor(x.z)+128]??-1)&allKernels
     v.set(0,0,0)
-    for(let i=0;i<kernels.length;i++){
-      const k=kernels[i]
+    while(mask){
+      const k=kernels[31-Math.clz32(mask&-mask)]
+      mask&=mask-1
       q.subVectors(x,k.p)
       const weight=1-q.lengthSq()*k.falloff
       if(weight<=0)continue

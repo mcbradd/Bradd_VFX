@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Scene performance · Bradd McBrearty</title>
+<link rel="icon" href="../../studies/favicon.svg">
+<style>
+@font-face{font-family:Studio;src:url(../../studies/manrope.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:Poster;src:url(../../studies/barlow.woff2);font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--coal:#090a0b;--ink:#faf9f6;--muted:#bcbcc2;--rule:#35363a;--signal:#ff7166}
+body{margin:0;background:var(--coal);color:var(--ink);font:570 15px/1.55 Studio,Arial,sans-serif}
+main,nav{width:min(1360px,92%);margin:auto}
+header{border-bottom:1px solid var(--rule)}
+nav,nav a,section,.legend,form{display:flex;align-items:center;gap:22px}
+nav{min-height:74px}
+nav a:first-child{margin-right:auto}
+a{color:inherit;text-underline-offset:.25em}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:0;padding:0}
+nav a,td a{text-decoration:none}
+a:hover,button:hover,summary:hover{color:var(--signal)}
+:focus-visible{outline:3px solid var(--signal);outline-offset:4px}
+section{justify-content:space-between;align-items:end;margin:48px 0 28px;flex-wrap:wrap}
+h1{font:400 clamp(45px,6.2vw,96px)/1.06 Poster,Impact,sans-serif;margin:6px 0 12px;text-transform:uppercase}
+p{max-width:76ch;color:var(--muted);margin:0 0 .65rem}
+.eyebrow,form label,th,summary{font-size:12px;letter-spacing:.065em;font-weight:750;text-transform:uppercase;color:var(--muted)}
+.eyebrow{display:flex;flex-wrap:wrap;gap:1em}
+#count{font:400 52px/1.1 Poster,Impact,sans-serif}
+#verdict{display:block;color:var(--muted);max-width:30ch}
+form{padding:18px 0;border-block:1px solid var(--rule);gap:24px;flex-wrap:wrap}
+select{background:#191a1c;border:1px solid #67686d;border-radius:4px;display:block;padding:9px 32px 9px 10px;margin-top:5px;width:100%;font:610 14px/1.4 Studio,Arial,sans-serif;letter-spacing:normal;text-transform:none}
+label{flex:1}
+.legend{font-size:13px;justify-content:space-between;padding:16px 0;align-items:baseline}
+.legend p{margin:0}
+#key{color:var(--signal);text-align:right}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--rule);text-align:right;padding:12px 8px}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+th{background:#131416;position:sticky;top:0;z-index:1}
+th:first-child{padding-left:8px}
+th button{display:block;width:100%;text-transform:uppercase;text-align:inherit;letter-spacing:inherit;min-height:28px}
+tbody tr:hover{background:#17181b}
+td:first-child{min-width:220px}
+td:first-child a{font-weight:750}
+td .film{font-weight:520;color:var(--muted);font-size:12px;margin-left:6px}
+td .visit{color:var(--muted);padding:5px 8px;margin-left:4px}
+td .visit:hover{color:var(--signal)}
+td.num{font-weight:690;font-size:16px}
+td.miss{color:var(--signal);background:#ff493d0e}
+td.best{color:#99dfce}
+#notes{padding:26px 0 80px}
+summary{cursor:pointer;padding-bottom:14px;min-height:40px}
+#notes p{max-width:95ch}
+@media(max-width:920px){
+ nav{min-height:58px;gap:14px;font-size:13px}nav a{gap:9px}
+ nav .credit{display:none}
+ section{display:block;margin:28px 0 20px}
+ #count{font-size:34px;margin-right:8px}
+ #verdict{display:inline}
+ form{gap:12px;display:grid;grid-template-columns:1fr 1fr}
+ form label{min-width:0}
+ form label:first-child{grid-column:1/-1}
+ select{padding-right:4px;font-size:13px}
+ .legend{align-items:start;flex-direction:column;gap:3px}
+ #key{text-align:left}
+ td:first-child{min-width:0}
+ td,th{padding:11px 4px}
+ td{font-size:14px}
+ td .film{font-size:11px}
+ td .visit{padding:6px 4px}
+ th{font-size:11px}
+}
+@media(max-width:370px){form{display:flex;flex-direction:column;align-items:stretch}td .film{display:block;margin-left:0}td .visit{float:right}}
+</style>
+</head>
+<body>
+<header><nav aria-label="Report links">
+<a href="../../"><img src="../../bm.svg" width="42" height="24" alt="Bradd McBrearty"><span class="credit">Technical art direction</span></a>
+<a href="https://github.com/mcbradd/Bradd_VFX/tree/main/docs/perf-2027">Scene specs ↗</a>
+<a download href="measurements.csv">Download CSV ↓</a>
+</nav></header>
+<main>
+<section>
+<div>
+<div class="eyebrow"><span>Live site test</span><span id="day"></span><a id="build"></a></div>
+<h1>Scene performance</h1>
+<p>23 scenes, 27 playback routes and five Chrome profiles on one RTX 4090. The targets are a usable scene in under 500 ms and playback at 24 fps or higher. The preferred rate is 60 fps.</p>
+</div>
+<div aria-live="polite"><span id="count"></span><span id="verdict"></span></div>
+</section>
+<form>
+<label>Measure<select id="measure">
+<option value="first">Time to scene · ms</option>
+<option value="opaque">Fully opaque scene · ms</option>
+<option value="fps">Mean frame rate · fps</option>
+<option value="worst">Slowest second · fps</option>
+<option value="p95">95th percentile frame interval · ms</option>
+<option value="lcp">Lighthouse LCP · ms</option>
+<option value="fcp">Lighthouse FCP · ms</option>
+<option value="tbt">Lighthouse blocking time · ms</option>
+<option value="bytes">Lighthouse transfer · MB</option>
+</select></label>
+<label>Run<select id="run"><option value="after">Release</option><option value="before">Baseline</option><option value="delta">Change</option></select></label>
+<label>Profile<select id="device"><option value="all">All profiles</option></select></label>
+</form>
+<div class="legend"><p id="detail"></p><span id="key"></span></div>
+<table aria-label="Performance by scene and profile"><thead></thead><tbody></tbody></table>
+<div id="notes">
+<details open><summary>How to read these tests</summary>
+<p>Choose a scene name for the research, proposed changes and tests. The arrow opens the scene. Select a column heading to sort the table. The CSV includes every one-second count and test timestamp.</p>
+<p>Time to scene starts at cold navigation. The probe waits for a visible scene canvas and a draw to its display buffer. It excludes stills and loading previews. A fade may continue after this point. Fully opaque time includes the canvas fade.</p>
+<p>Playback covers six seconds in the baseline and 20 in the release, starting 250 ms after the first usable frame. Change compares the same first six seconds in both runs. Slowest second uses consecutive one-second intervals. The probe counts refreshes with visible canvas submissions. The GPU, compositor or display may drop frames. The 24 Hz shots have little room for a missed exposure.</p>
+<p>Each test ran once per route and profile in fresh Chrome. Playback used the host network with the profile’s CPU slowdown and viewport. Lighthouse separately simulated the network and CPU. Its largest contentful paint (LCP) can be a still or text. Variability in cold starts makes small differences inconclusive.</p>
+<p>All profiles shared the Windows host and graphics card. These results cannot certify performance on physical phones, tablets or laptops. <a href="https://github.com/mcbradd/Bradd_VFX/tree/main/docs/perf-2027">Read the test notes and open issues</a>.</p>
+</details>
+</div>
+</main>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+const byId=id=>document.getElementById(id)
+const {revision,profiles,rows}=JSON.parse(byId('data').textContent)
+const profile=byId('device'),measure=byId('measure'),run=byId('run')
+const title=s=>s[0].toUpperCase()+s.slice(1)
+const names=[...new Set(rows.map(r=>r.id))]
+const lookup=new Map(rows.map(r=>[r.id+'-'+r.device,r]))
+const small=matchMedia('(max-width:920px)')
+const repo='https://github.com/mcbradd/Bradd_VFX/'
+byId('build').textContent=revision.slice(0,7)
+byId('build').href=repo+'commit/'+revision
+byId('day').textContent=rows[0].after.playbackUTC.slice(0,10)
+for(const d of profiles)profile.add(new Option(title(d),d))
+let sort='scene',sign=1
+const specs={
+ first:'Cold navigation to the first visible scene draw. Lower is better.',
+ opaque:'Cold navigation through the canvas fade. Lower is better.',
+ fps:'Submitted frames per second. Higher is better.',
+ worst:'Fewest frames submitted in any one-second interval. Higher is better.',
+ p95:'95% of the measured frame intervals were this short or shorter.',
+ lcp:'Largest contentful paint can include a preview. Lower is better.',
+ fcp:'First contentful paint can include text. Lower is better.',
+ tbt:'Total time above the 50 ms main-thread task threshold. Lower is better.',
+ bytes:'Total network transfer in the Lighthouse trace. Lower is better.'
+}
+function render(){
+ const ds=profile.value==='all'?profiles:[profile.value]
+ const metric=measure.value,change=run.value==='delta'
+ const rate=['fps','worst'].includes(metric),startup=['first','opaque'].includes(metric)
+ const match=['fps','worst','p95'].includes(metric)
+ const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:metric==='bytes'?2:rate||metric==='p95'?2:0,signDisplay:change?'exceptZero':'auto'})
+ function val(row){
+  const name=change&&match?metric+'6':metric
+  return (change?row.after[name]-row.before[name]:row[run.value][name])/(metric==='bytes'?1e6:1)
+ }
+ const good=v=>change?(rate?v>0:v<0):startup?v<500:rate?v>=24:null
+ const list=names.map(id=>ds.map(d=>lookup.get(id+'-'+d)))
+ if(!ds.includes(sort))sort='scene'
+ const col=ds.indexOf(sort)
+ const scene=r=>r.title+' '+r.view
+ list.sort((a,b)=>sign*(col<0?scene(a[0]).localeCompare(scene(b[0])):val(a[col])-val(b[col])))
+ const all=list.flat().map(val)
+ const count=all.filter(good).length
+ const target=change||startup||rate
+ byId('count').textContent=target?count+' / '+all.length:format.format(all.slice().sort((a,b)=>a-b)[Math.floor(all.length/2)])
+ byId('verdict').textContent=change?'cases improved':startup?'under 500 ms':rate?'at or above 24 fps':'middle value across '+all.length+' cases'
+ byId('detail').textContent=specs[metric]+(match?(change?' First six seconds compared.':run.value==='before'?' Six-second sample.':' 20-second sample.'):'')
+ byId('key').textContent=change?'Red marks a regression':target?'Red marks a missed target':''
+ const heading=document.createElement('tr')
+ const body=document.querySelector('tbody')
+ body.replaceChildren()
+ for(const key of ['scene',...ds]){
+  const th=document.createElement('th'),button=document.createElement('button')
+  th.scope='col'
+  if(sort===key)th.setAttribute('aria-sort',sign>0?'ascending':'descending')
+  button.textContent=title(key)+(sort===key?(sign>0?' ↑':' ↓'):'')
+  button.onclick=()=>{sign=sort===key?-sign:1;sort=key;render()}
+  th.append(button)
+  heading.append(th)
+ }
+ document.querySelector('thead').replaceChildren(heading)
+ for(const group of list){
+  const tr=body.insertRow(),name=tr.insertCell(),r=group[0]
+  const a=document.createElement('a'),view=document.createElement('span'),play=document.createElement('a')
+  a.href=repo+'blob/main/docs/perf-2027/'+r.scene+'.md'
+  a.textContent=r.title
+  view.className='film'
+  view.textContent=r.view
+  play.className='visit'
+  play.href=r.url
+  play.setAttribute('aria-label','Open '+scene(r))
+  play.textContent='↗'
+  name.append(a,view,play)
+  for(const row of group){
+   const td=tr.insertCell(),value=val(row)
+   td.textContent=format.format(value)
+   td.className='num'
+   if(good(value)===false&&(!change||value!==0))td.classList.add('miss')
+   if(change&&good(value))td.classList.add('best')
+  }
+ }
+}
+function adapt(){
+ profile.options[0].disabled=small.matches
+ if(small.matches&&profile.value==='all')profile.value='mobile'
+ render()
+}
+small.addEventListener('change',adapt)
+for(const control of [measure,run,profile])control.addEventListener('change',render)
+adapt()
+</script>
+</body>
+</html>

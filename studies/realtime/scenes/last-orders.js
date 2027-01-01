@@ -47,6 +47,9 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   shadowFloor.material.depthWrite=false
   shadowFloor.rotation.x=-Math.PI/2;shadowFloor.position.y=-.204;shadowFloor.receiveShadow=true
   scene.add(shadowFloor)
+  // The scene root is fixed. The mirror, rain and final passes share
+  // one pose, including all lights. Off-camera cuts retain their last pose.
+  scene.matrixWorldAutoUpdate=false
   const stages=[]
   const clay=new T.MeshStandardMaterial({color:0xc2b7a9,roughness:.84,side:T.DoubleSide})
   const wire=new T.MeshBasicMaterial({color:0xbad5e7,wireframe:true})
@@ -197,6 +200,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     stage.water.m.uniforms.isolated.value=effects
     stage.water.m.uniforms.clock.value=t
     stage.water.m.uniforms.turn.value=light
+    for(const child of scene.children)if(child.visible)child.updateMatrixWorld(true)
   }
   // Both the mirror and the finished picture render to linear targets.
   // Compiling against the canvas instead creates unused sRGB variants.

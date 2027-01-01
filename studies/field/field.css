@@ -24,6 +24,8 @@ i{position:absolute;left:58.82%;top:23.58%;width:26.47%;height:40.91%;outline:1p
 .detail:focus-within{outline:3px solid var(--orange);outline-offset:-4px}
 .transport{background:#212525;padding:10px 16px}
 input{accent-color:var(--orange);cursor:pointer}
+#frame{min-width:7ch;white-space:nowrap}
+#score{display:inline-block;min-width:5ch;text-align:right}
 .timeline{flex:1;min-width:45px;display:flex;align-items:center;height:44px}
 .timeline,.detail{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize}
 #seek,#split{pointer-events:none}

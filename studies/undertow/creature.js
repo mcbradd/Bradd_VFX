@@ -1,5 +1,5 @@
-import {buildAppendages} from './creature-appendages.js?v=4391753383564294'
-import * as T from '../realtime/vendor/three.module.js'
+import {buildAppendages} from './creature-appendages.js?v=4391753383564801'
+import * as T from '../realtime/vendor/compact/three.core.js'
 import {track} from './track.js?v=4391753383564294'
 
 const {sin,cos,exp,pow,sqrt,abs,max,min,PI}=Math, tau=2*PI
@@ -174,14 +174,19 @@ export function createCreature(){
         flow[o+3]=sin(s*PI)
         flow[o+4]=smooth(.03,.28,v)*smooth(.85,.57,v)*bell((abs(u-.5)-.234)/.129)*(.64+.38*cos(143*u-4.5*v))
       }
+      // Closed jaw exposures still carry the live throat wave. Cache only
+      // the interpolation underneath it, retaining even the zero signs.
+      const closed=wave?a.map((v,i)=>v+0*(z[i]-v)):null
       let old=-1,shift=-1
       systems.push((f,k)=>{
         const e=extra?release(f):0
         if(!wave&&old===k&&shift===e)return
         shift=e
         old=k
-        for(let i=0;i<pos.array.length;i++)pos.array[i]=a[i]+k*(z[i]-a[i])
-        if(e)for(let i=0;i<pos.array.length;i++)pos.array[i]+=e*surge[i]
+        const target=pos.array
+        if(closed&&Object.is(k,0))target.set(closed)
+        else for(let i=0;i<target.length;i++)target[i]=a[i]+k*(z[i]-a[i])
+        if(e)for(let i=0;i<target.length;i++)target[i]+=e*surge[i]
         if(wave){
           const volume=breath(f-4),flex=.88*(k-gape(f-9)),P=pos.array
           for(let i=0;i<pulse.length;i++)pulse[i]=pressure(f-i)
@@ -409,41 +414,50 @@ export function createCreature(){
         offset:-.44+smooth(0,.34,t)*.34+profile*(.27*s-.043),fade:1-smooth(.35,.96,t)}
     })
     const rootPose=lower.geometry.attributes.position.array,rootN=lower.geometry.attributes.normal.array
-    function component(d,z,k){
-      const x=d[z.base+k]
-      return x+(d[z.left+k]-x)*z.u+(d[z.right+k]-x)*z.v
-    }
-    function lobe(p,u,v,f,k,m,id){
-      const r=lobeSamples[id]
-      p.copy(r.center)
-      p.z+=r.z
-      p.x+=r.rad*(r.curve+(r.turn+drift*r.t)*r.c+r.thick)
-      p.y+=r.y
-      if(r.t<.96){
-        a.set(component(rootPose,r,0),component(rootPose,r,1),component(rootPose,r,2))
-        b.set(component(rootN,r,0),component(rootN,r,1),component(rootN,r,2)).normalize()
-        a.addScaledVector(b,r.offset)
-        p.lerp(a,r.fade)
-        b.toArray(rootGuide,3*id)
+    const lobe={fillGrid(P){
+      for(let i=0,o=0;i<lobeSamples.length;i++,o+=3){
+        const r=lobeSamples[i],pt=r.center
+        let x=pt.x+r.rad*(r.curve+(r.turn+drift*r.t)*r.c+r.thick)
+        let y=pt.y+r.y,z=pt.z+r.z
+        if(r.t<.96){
+          const {base,left,right,u,v}=r
+          const px=rootPose[base],py=rootPose[base+1],pz=rootPose[base+2]
+          const ax=px+(rootPose[left]-px)*u+(rootPose[right]-px)*v
+          const ay=py+(rootPose[left+1]-py)*u+(rootPose[right+1]-py)*v
+          const az=pz+(rootPose[left+2]-pz)*u+(rootPose[right+2]-pz)*v
+          const nx=rootN[base],ny=rootN[base+1],nz=rootN[base+2]
+          const bx=nx+(rootN[left]-nx)*u+(rootN[right]-nx)*v
+          const by=ny+(rootN[left+1]-ny)*u+(rootN[right+1]-ny)*v
+          const bz=nz+(rootN[left+2]-nz)*u+(rootN[right+2]-nz)*v
+          const inv=1/(sqrt(bx*bx+by*by+bz*bz)||1)
+          x=mix(x,ax+bx*inv*r.offset,r.fade)
+          y=mix(y,ay+by*inv*r.offset,r.fade)
+          z=mix(z,az+bz*inv*r.offset,r.fade)
+          rootGuide[o]=bx*inv;rootGuide[o+1]=by*inv;rootGuide[o+2]=bz*inv
+        }
+        P[o]=x;P[o+1]=y;P[o+2]=z
       }
-    }
-    lobe.fillGrid=(P,p,f,k,b)=>{
-      for(let i=0;i<P.length/3;i++){
-        lobe(p,0,0,f,k,b,i)
-        P[3*i]=p.x;P[3*i+1]=p.y;P[3*i+2]=p.z
-      }
-    }
+    }}
     const shell=patch('C4.lobes.margin.'+(sign>0?'R':'L')+(i+1),samples,strips,lobe,gray,sign>0)
     const buffer=new Float32Array((samples+1)*(strips+1)*3)
     shell.mesh.geometry.userData.cap=true
     shell.refine(P=>{
       const row=3*(samples+1)
+      // Alternate the two buffers. The first and last rows stay fixed.
+      let src=P,dst=buffer
+      dst.set(src)
       for(let it=0;it<4;it++){
-        buffer.set(P)
-        for(let j=1;j<strips;j++)for(let h=0;h<=samples;h++){
-          const o=row*j+h*3,L=h===0?o+row-6:o-3,R=h===samples?o-row+6:o+3
-          for(let d=0;d<3;d++)P[o+d]=.28*buffer[o+d]+.18*(buffer[L+d]+buffer[R+d]+buffer[o+d-row]+buffer[o+d+row])
+        for(let j=1;j<strips;j++){
+          const base=row*j
+          for(let o=base+3;o<base+row-3;o++)
+            dst[o]=.28*src[o]+.18*(src[o-3]+src[o+3]+src[o-row]+src[o+row])
+          for(let o=base;o<base+3;o++){
+            const edge=o+row-3
+            dst[o]=.28*src[o]+.18*(src[edge-3]+src[o+3]+src[o-row]+src[o+row])
+            dst[edge]=.28*src[edge]+.18*(src[edge-3]+src[o+3]+src[edge-row]+src[edge+row])
+          }
         }
+        const tmp=src;src=dst;dst=tmp
       }
     })
     const blendNormals=Array.from({length:strips+1},(_,j)=>1-smooth(.39,.91,sin(PI*.5*pow(j/strips,1.42))))
@@ -507,6 +521,36 @@ export function createCreature(){
   // Rotated orbital coordinates. The lid contact ring is a geodesic on
   // the globe. Concentric tissue bands build the crease, rolls and brow.
   const globeSample=new Float64Array(113*41*3)
+  // Keep each strip's shared aperture terms separate from the geodesic
+  // coefficients. Both eyes sample the same continuous globe coordinates.
+  const orbitalRows=Array.from({length:41},(_,j)=>{
+    const v=j/40,flare=sin(PI*sat((v-.11)/.89))
+    return {a:.32*v,radius:eyeSize+.025+.162*bell((v-.072)/.047)+.43*v,atten:1-smooth(0,.027,v),
+      near:1-smooth(.45,.98,v),blend:mix(smooth(.13,1,v),v,.59),flare,
+      limit:eyeSize+.004+.142*smooth(0,.12,v),outer:smooth(.68,1,v),forward:smooth(.45,.97,v)}
+  })
+  const orbitCols=Array.from({length:113},(_,i)=>{
+    const H=i<=14?14:i<=42?28-i:i<=70?-14:i<=98?i-84:14
+    const W=i<=14?i:i<=42?14:i<=70?56-i:i<=98?-14:i-112
+    const rad=sqrt(H*H+W*W),h=H/rad,w=W/rad,upper=smooth(-.34,.31,w)
+    return {H,W,h,w,upper,h4:sq(sq(h)),height:w*(.556+.087*upper),thin:1-.51*h*h,
+      rise:.09*(1-h*h),lateral:.49+.15*h+.19*w,tip:max(0,-h),
+      brow:1.18+.25*w,front:smooth(0,-.68,h),factor:smooth(0,.055,(15+W)/52)}
+  })
+  // Per sample: swell, band, lift, arc, hood, crease and muscle strength.
+  const lidData=new Float64Array(113*41*7)
+  for(let j=0,o=0;j<=40;j++)for(const col of orbitCols){
+    const v=j/40,{h,w,upper,factor}=col,{flare,outer}=orbitalRows[j]
+    const rail=upper*(.69+.56*w)*bell((v-.307)/.139)
+    const rolls=(1-upper)*(.212*bell((v-.192)/.041)+.26*bell((v-.344)/.05)+.34*bell((v-.54)/.085))
+    lidData[o++]=w*(.79*smooth(0,.52,v)+.27*v)
+    lidData[o++]=smooth(0,.025,v)*(rail+rolls)
+    lidData[o++]=.32*flare*max(0,-h)
+    lidData[o++]=flare*(.29*upper+.193+.18*h)
+    lidData[o++]=smooth(.018,.47,v)*smooth(.993,.59,v)*smooth(.0,-.82,h)
+    lidData[o++]=.051*smooth(-.05,-.72,w)*smooth(.36,.67,v)*smooth(.92,.70,v)
+    lidData[o++]=smooth(.09,.32,v)*mix(1,factor,outer)
+  }
   for(const sign of [1,-1]){
     const side=sign>0?'R':'L'
     const ball=attach('C2.eyeballs.'+side,new T.SphereGeometry(eyeSize,64,42),eyeMat)
@@ -540,9 +584,7 @@ export function createCreature(){
     })
     const cs=.912,sn=sqrt(1-cs*cs)
     const skin=new Vec(),rest=new Vec()
-    const zone=Array.from({length:113},(_,i)=>{
-      const H=i<=14?14:i<=42?28-i:i<=70?-14:i<=98?i-84:14
-      const W=i<=14?i:i<=42?14:i<=70?56-i:i<=98?-14:i-112
+    const zone=orbitCols.map(({H,W,factor})=>{
       const cu=.5+sign*(32+H)/144,cv=(15+W)/52
       function sample(k,cache){
         const p=new Vec();skull(p,cu,cv,0,k,cache);return p
@@ -555,7 +597,7 @@ export function createCreature(){
         skull(y,q,r,0,1)
         ramp[j]={x,y}
       }
-      return {off:sample(0,true),on:sample(1,true),rest:sample(0,false),open:sample(1,false),ramp}
+      return {near:new Vec(),far:new Vec(),delta:new Vec(),factor,off:sample(0,true),on:sample(1,true),rest:sample(0,false),open:sample(1,false),ramp}
     })
     for(let i=0;i<=112;i++){
       const zoneI=zone[i]
@@ -569,85 +611,53 @@ export function createCreature(){
       }
       zoneI.front.divideScalar(sum);zoneI.back.divideScalar(sum)
     }
-    // Precompute the static geodesic coefficients and the aperture falloff.
-    // The blink, pressure and globe safety projection stay fully continuous.
-    const lidData=Array.from({length:113*41},(_,i)=>{
-      const idx=i%113,row=(i/113)|0,v=row/40,z=zone[idx]
-      const H=idx<=14?14:idx<=42?28-idx:idx<=70?-14:idx<=98?idx-84:14
-      const W=idx<=14?idx:idx<=42?14:idx<=70?56-idx:idx<=98?-14:idx-112
-      const rad=sqrt(H*H+W*W),h=H/rad,w=W/rad,upper=smooth(-.34,.31,w)
-      const rail=upper*(.69+.56*w)*bell((v-.307)/.139)
-      const rolls=(1-upper)*(.212*bell((v-.192)/.041)+.26*bell((v-.344)/.05)+.34*bell((v-.54)/.085))
-      const flare=sin(PI*sat((v-.11)/.89)),cv=(15+W)/52
-      if(!row){
-        z.factor=smooth(0,.055,cv)
-        z.near=new Vec();z.far=new Vec();z.delta=new Vec()
+    const orbit={fillGrid(P,p,f,k,b){
+      const nx=.953-.482*k,nz=sqrt(1-nx*nx)
+      const wrap=1-smooth(0,.69,k),angle=1.205-.099*(1-k)
+      for(const z of zone){
+        z.near.lerpVectors(z.off,z.on,k)
+        z.far.lerpVectors(z.front,z.back,k)
+        z.delta.lerpVectors(z.rest,z.open,k)
+        skin.copy(z.near);muscle(skin,k,z.factor)
+        z.delta.sub(skin)
       }
-      return {z,h,w,h4:sq(sq(h)),a:.32*v,height:w*(.556+.087*upper),
-        thin:1-.51*h*h,rise:.09*(1-h*h),swell:w*(.79*smooth(0,.52,v)+.27*v),
-        radius:eyeSize+.025+.162*bell((v-.072)/.047)+.43*v,atten:1-smooth(0,.027,v),
-        band:smooth(0,.025,v)*(rail+rolls),near:1-smooth(.45,.98,v),blend:mix(smooth(.13,1,v),v,.59),
-        flare:sign*flare,lateral:.49+.15*h+.19*w,tip:max(0,-h),
-        lift:.32*flare*max(0,-h),arc:flare*(.29*upper+.193+.18*h),
-        hood:smooth(.018,.47,v)*smooth(.993,.59,v)*smooth(.0,-.82,h),brow:1.18+.25*w,
-        crease:.051*smooth(-.05,-.72,w)*smooth(.36,.67,v)*smooth(.92,.70,v),
-        limit:eyeSize+.004+.142*smooth(0,.12,v),
-        strength:smooth(.09,.32,v)*mix(1,z.factor,smooth(.68,1,v)),outer:smooth(.68,1,v),
-        ramp:h<0&&v>=.45?z.ramp[row]:null,forward:smooth(.45,.97,v),front:smooth(0,-.68,h)}
-    })
-    let nx,nz,wrap,angle
-    function orbit(p,u,v,f,k,b,i){
-      if(i===0){
-        nx=.953-.482*k;nz=sqrt(1-nx*nx)
-        wrap=1-smooth(0,.69,k);angle=1.205-.099*(1-k)
-        for(const z of zone){
-          z.near.lerpVectors(z.off,z.on,k)
-          z.far.lerpVectors(z.front,z.back,k)
-          z.delta.lerpVectors(z.rest,z.open,k)
-          skin.copy(z.near);muscle(skin,k,z.factor)
-          z.delta.sub(skin)
+      for(let j=0,o=0,i=0;j<=40;j++){
+        const row=orbitalRows[j],radius=row.radius-.035*(1-b)*row.atten,R=row.limit
+        const flare=sign*row.flare
+        for(let c=0;c<113;c++,o+=7,i+=3){
+          const h=orbitCols[c],z=zone[c]
+          if(sign>0){
+            const a=angle*h.h*(1+row.a*(1-.96*b*h.h4))
+            const openness=h.height*(1-b)*h.thin-h.rise+lidData[o]
+            const ca=cos(openness)
+            const n=cos(a)*ca*radius+lidData[o+1]
+            const x=sin(a)*ca*radius,y=sin(openness)*radius,d=x*cs-y*sn
+            globeSample[i]=10+.717*(n*nx+d*nz)
+            globeSample[i+1]=.676*(y*cs+x*sn);globeSample[i+2]=n*nz-d*nx
+          }
+          const x=mix(sign*globeSample[i],mix(z.near.x,z.far.x,row.near),row.blend)
+          const y=mix(globeSample[i+1],mix(z.near.y,z.far.y,row.near),row.blend)
+          const depth=mix(globeSample[i+2],mix(z.near.z,z.far.z,row.near),row.blend)
+          const hood=lidData[o+4]*wrap
+          const px=x+flare*(h.lateral-k*h.tip*.75)+sign*hood*h.brow
+          const py=y+lidData[o+3]-lidData[o+5]
+          const pz=depth+lidData[o+2]+.21*hood
+          const sqD=sq((abs(px)-10)/.717)+sq(py/.676)+sq(pz)
+          if(sqD<R*R){
+            const expand=R/sqrt(sqD)
+            p.set(sign*10+(px-sign*10)*expand,py*expand,pz*expand)
+          }else p.set(px,py,pz)
+          if(lidData[o+6])muscle(p,k,lidData[o+6])
+          if(row.outer)p.addScaledVector(z.delta,row.outer)
+          if(j>=18&&h.h<0){
+            const ramp=z.ramp[j],fit=rest.lerpVectors(ramp.x,ramp.y,k)
+            const margin=sq((abs(fit.x)-10)/.717)+sq(fit.y/.676)+sq(fit.z)
+            p.lerp(fit,row.forward*smooth(12.6,19,margin)*h.front*(.84-.53*k))
+          }
+          P[i]=p.x;P[i+1]=p.y;P[i+2]=p.z
         }
       }
-      const h=lidData[i],z=h.z
-      if(sign>0){
-        const a=angle*h.h*(1+h.a*(1-.96*b*h.h4))
-        const openness=h.height*(1-b)*h.thin-h.rise+h.swell
-        const radius=h.radius-.035*(1-b)*h.atten
-        const c=cos(openness)
-        const n=cos(a)*c*radius+h.band
-        const x=sin(a)*c*radius,y=sin(openness)*radius,d=x*cs-y*sn
-        globeSample[3*i]=10+.717*(n*nx+d*nz)
-        globeSample[3*i+1]=.676*(y*cs+x*sn);globeSample[3*i+2]=n*nz-d*nx
-      }
-      p.set(sign*globeSample[3*i],globeSample[3*i+1],globeSample[3*i+2])
-      skin.copy(z.near).lerp(z.far,h.near)
-      p.lerp(skin,h.blend)
-      p.x+=h.flare*(h.lateral-k*h.tip*.75)
-      p.z+=h.lift
-      p.y+=h.arc
-      const hood=h.hood*wrap
-      p.x+=sign*hood*h.brow
-      p.z+=.21*hood
-      p.y-=h.crease
-      const sqD=sq((abs(p.x)-10)/.717)+sq(p.y/.676)+sq(p.z),R=h.limit
-      if(sqD<R*R){
-        const expand=R/sqrt(sqD)
-        p.x=sign*10+(p.x-sign*10)*expand;p.y*=expand;p.z*=expand
-      }
-      if(h.strength)muscle(p,k,h.strength)
-      if(h.outer)p.addScaledVector(z.delta,h.outer)
-      if(h.ramp){
-        const fit=rest.lerpVectors(h.ramp.x,h.ramp.y,k)
-        const margin=sq((abs(fit.x)-10)/.717)+sq(fit.y/.676)+sq(fit.z)
-        p.lerp(fit,h.forward*smooth(12.6,19,margin)*h.front*(.84-.53*k))
-      }
-    }
-    orbit.fillGrid=(P,p,f,k,b)=>{
-      for(let i=0;i<P.length/3;i++){
-        orbit(p,0,0,f,k,b,i)
-        P[3*i]=p.x;P[3*i+1]=p.y;P[3*i+2]=p.z
-      }
-    }
+    }}
     const shellPatch=patch('C2.sockets.lids.orbitalRails.'+side,112,40,orbit,[crease,gray],sign>0)
     const lid=shellPatch.animate(true)
     // Turn the first diagonal away from the compressed outer canthus.
@@ -666,8 +676,11 @@ export function createCreature(){
       for(let it=0;it<16;it++){
         for(let j=7;j<40;j++){
           const l=.202*smooth(6,17,j),w=1-4*l,base=339*j
-          for(let a=base+3;a<base+336;a++)
+          for(let a=base+3;a<base+336;a+=3){
             out[a]=d[a]*w+l*(d[a-3]+d[a+3]+d[a+339]+d[a-339])
+            out[a+1]=d[a+1]*w+l*(d[a-2]+d[a+4]+d[a+340]+d[a-338])
+            out[a+2]=d[a+2]*w+l*(d[a-1]+d[a+5]+d[a+341]+d[a-337])
+          }
           for(let a=base;a<base+3;a++){
             const t=d[a]*w+l*(d[a+333]+d[a+3]+d[a+339]+d[a-339])
             out[a]=t;out[a+336]=t
@@ -683,8 +696,7 @@ export function createCreature(){
         sideNormals.setXYZ(a,skin.x,skin.y,skin.z);sideNormals.setXYZ(c,skin.x,skin.y,skin.z)
       }
       for(let aIdx=0;aIdx<=112;aIdx++){
-        const H=aIdx<=14?14:aIdx<=42?28-aIdx:aIdx<=70?-14:aIdx<=98?aIdx-84:14
-        const W=aIdx<=14?aIdx:aIdx<=42?14:aIdx<=70?56-aIdx:aIdx<=98?-14:aIdx-112
+        const {H,W}=orbitCols[aIdx]
         const a=72+sign*(32+H)+145*(15+W),i=113*40+aIdx
         positions.copyAt(i,crown.attributes.position,a)
         skin.fromBufferAttribute(n,a)

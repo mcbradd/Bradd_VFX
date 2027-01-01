@@ -29,8 +29,29 @@ function weave(linen){
  return map
 }
 
+// Preserve the indexed triangle order and the Float32 accumulation points
+// of r188, including the fan at the crown and the seam between columns.
+function foldNormals(geo){
+ const P=geo.attributes.position.array,N=geo.attributes.normal.array,I=geo.index.array
+ N.fill(0)
+ for(let i=0;i<I.length;i+=3){
+  const a=3*I[i],b=3*I[i+1],c=3*I[i+2]
+  const x=P[c]-P[b],y=P[c+1]-P[b+1],z=P[c+2]-P[b+2]
+  const p=P[a]-P[b],q=P[a+1]-P[b+1],r=P[a+2]-P[b+2]
+  const X=y*r-z*q,Y=z*p-x*r,Z=x*q-y*p
+  N[a]+=X;N[a+1]+=Y;N[a+2]+=Z
+  N[b]+=X;N[b+1]+=Y;N[b+2]+=Z
+  N[c]+=X;N[c+1]+=Y;N[c+2]+=Z
+ }
+ for(let i=0;i<N.length;i+=3){
+  const x=N[i],y=N[i+1],z=N[i+2],f=1/(Math.sqrt(x*x+y*y+z*z)||1)
+  N[i]=x*f;N[i+1]=y*f;N[i+2]=z*f
+ }
+ geo.attributes.normal.needsUpdate=true
+}
+
 export function silk(){
- const segments=256,rows=84,geo=new T.BufferGeometry()
+ const R=.79,segments=256,rows=84,geo=new T.BufferGeometry()
  const pos=new T.BufferAttribute(new Float32Array((1+rows*segments)*3),3)
  const uv=new T.BufferAttribute(new Float32Array(pos.count*2),2)
  const indices=[],columns=[]
@@ -38,11 +59,18 @@ export function silk(){
  for(let i=0;i<segments;i++){
   const a=tau*i/segments,c=cos(a),s=sin(a)
   const radius=1.86/Math.max(Math.abs(c),Math.abs(s))
-  columns.push({a,c,s,radius})
+  // Before the release angle d is zero. This cap follows the orb rigidly.
+  // Store unrounded offsets so moving the support never quantizes the cloth.
+  const cap=new Float64Array(3*rows)
+  columns.push({a,c,s,radius,cap})
   for(let j=1;j<=rows;j++){
    const p=(j-1)*segments+i+1,q=(j-1)*segments+(i+1)%segments+1
    const r=j/rows*radius/3.72
    uv.setXY(p,.5+c*r,.5+s*r)
+   const theta=(radius*j/rows)/R,rho=R*sin(theta)
+   const X=rho*c,Z=rho*s+0,height=R*cos(theta)
+   const factor=Math.max(1,R/Math.hypot(X,Z,height))
+   cap[3*j-3]=X*factor;cap[3*j-2]=height*factor;cap[3*j-1]=Z*factor
    if(j===1)indices.push(0,q,p)
    else indices.push(p-segments,q-segments,p,p,q-segments,q)
   }
@@ -50,6 +78,7 @@ export function silk(){
  geo.setAttribute('position',pos.setUsage(T.DynamicDrawUsage))
  geo.setAttribute('uv',uv)
  geo.setIndex(indices)
+ geo.setAttribute('normal',new T.BufferAttribute(new Float32Array(pos.count*3),3).setUsage(T.DynamicDrawUsage))
  const maps=[weave(false),weave(true)]
  const fabric=new T.MeshPhysicalMaterial({side:T.DoubleSide,sheen:1,map:maps[0],bumpMap:maps[0],anisotropy:.5})
  const cloth=mesh(geo,fabric,0,0,0,fx)
@@ -85,10 +114,9 @@ export function silk(){
   post.position.set(x,y*.5,0)
   post.scale.y=y
   collar.position.x=socket.position.x=x
-  const R=.79
   pos.setXYZ(0,x,y+R,0)
   for(let i=0;i<segments;i++){
-   const {a,c,s,radius}=columns[i]
+   const {a,radius,cap}=columns[i]
    const release=1.14+.09*sin(a*3+phase*2)+.08*cos(5*a-phase*3)
    const start=release*R
    const flutter=.5+.5*sin(phase*4-2*a)
@@ -96,32 +124,32 @@ export function silk(){
    const wrinkle=13*a+.72*sin(3*a+phase)+.55*cos(5*a-2*phase)
    const swing=flow*(.72+.28*cos(2*a-3*phase))
    const waveSpeed=1.28*sin(phase*3-2*a)
-   const spreadBase=cos(release),drop=sin(release)
+   const spreadBase=cos(release),drop=sin(release),shoulder=R*drop,crown=R*spreadBase
    const swell=sin(4*a-phase*2),drift=.06*sin(3*a-phase*3)
-   for(let j=1;j<=rows;j++){
-    const r=radius*j/rows,d=Math.max(0,r-start)
-    const theta=Math.min(r/R,release)
+   let j=1
+   for(;j<=rows&&radius*j/rows<=start;j++){
+    pos.setXYZ((j-1)*segments+i+1,x+cap[3*j-3],y+cap[3*j-2],cap[3*j-1])
+   }
+   for(;j<=rows;j++){
+    const d=radius*j/rows-start
     const fall=d/(.35+d)
     const wave=wrinkle+fall*(waveSpeed+.85*d)
     const waveSine=sin(wave)
     const fold=.24*waveSine+.055*sin(2*wave+.7)+.035*cos(17*a-2*phase-2*d)
     const spread=spreadBase+.065*d+fold*fall
-    const rho=R*sin(theta)+d*(spread+.09*fall*swell)
+    const rho=shoulder+d*(spread+.09*fall*swell)
     const angle=a+fall*(drift+.025*waveSine)
     const shift=d*fall*(swing+.09*sin(phase*3-d))
     const X=rho*cos(angle)+shift
     const Z=rho*sin(angle)+d*fall*.075*cos(phase*2-d)
     const lift=.085+.10*flutter+.17*fold+shift*.30
     const ripple=.067*sin(phase*5-6*a-2*d)+.04*sin(3*a-4*phase-3*d)
-    const height=R*cos(theta)-d*drop+d*fall*(lift+ripple)
-    const distance=Math.hypot(X,Z,height)
-    const outside=Math.max(1,R/distance)
+    const height=crown-d*drop+d*fall*(lift+ripple)
+    const outside=X*X+Z*Z+height*height>R*R+1e-10?1:Math.max(1,R/Math.hypot(X,Z,height))
     pos.setXYZ((j-1)*segments+i+1,x+X*outside,y+height*outside,Z*outside)
    }
   }
   pos.needsUpdate=true
-  const initial=!geo.attributes.normal
-  geo.computeVertexNormals()
-  if(initial)geo.attributes.normal.setUsage(T.DynamicDrawUsage)
+  foldNormals(geo)
  }}
 }

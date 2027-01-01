@@ -39,4 +39,4 @@ Compare same-backend fixed-clock captures pixel for pixel at 0, 2.4, 9 and 18 se
 
 The plume module now overlaps bay construction with asset loading, rejects empty fire samples, reuses the static sun shadow and skips hidden jet sparks. Preloads, packed assets, shader compilation scheduling and instancing remain separate proposals here.
 
-Node 24 passed `node tools/performance/fire.test.mjs` and the module syntax check. The test uses the real Three.js scene with simulated assets and renderer. It checks analytic bounds, seeded texture digest, shadow refresh decisions and spark updates. The numeric test covers 3,551 heights with three gains and three rise values. Browser shader compilation, pixel parity, measured frame times, cold startup and live verification remain pending.
+Node 24 passed `node tools/performance/fire.test.mjs` and the module syntax check. The test uses the real Three.js scene with simulated assets and renderer. It checks analytic bounds, seeded texture digest, shadow refresh decisions and spark updates. The numeric test covers 3,551 heights with three gains and three rise values. See the [portfolio test results](README.md) for browser coverage.

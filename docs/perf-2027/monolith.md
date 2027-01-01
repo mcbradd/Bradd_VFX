@@ -26,4 +26,4 @@ Run the local numeric checks and repeat the live profile matrix with a fresh bro
 
 Implemented the rain strip and separate tree shading branch. The test checks every cell against the original triangle UVs, including the diagonal and winding. The first strip order changed the diagonal. Starting at the right edge restored the original triangles with a cyclic permutation of the first triangle.
 
-The loader and further profiling experiments remain proposals. `node --check studies/monolith.js` and `node --test tools/performance/flux-monolith.test.mjs` passed. Browser shader compilation, pixel comparisons, timings and deployment remain pending.
+The loader and further profiling experiments remain proposals. `node --check studies/monolith.js` and `node --test tools/performance/flux-monolith.test.mjs` passed. See the [portfolio test results](README.md) for browser coverage.

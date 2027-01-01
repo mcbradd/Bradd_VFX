@@ -9,6 +9,8 @@ import { surfaceMaterial, attachMaterials } from './reflection.js?v=439175338356
 import { travel, periodFrame } from './track.js?v=4391753383564294'
 import { stagePose, anchors, frameCamera } from './direction.js?v=4391753383564294'
 
+import { prefetchPoses } from './pose-stream.js?v=1'
+
 const val=value=>({value})
 const v3=()=>val(new T.Vector3())
 export async function createOcean(gl,cast,bundles,rig={},sea){
@@ -57,6 +59,7 @@ export async function createOcean(gl,cast,bundles,rig={},sea){
   function change(which){
     for(const p of parts)p.o.material=p[which]
   }
+  let stream
   function draw(t,x=0,y=0,mode=0,energy=.65,controls={},capture=null){
     const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
     if(!w||!h)return
@@ -72,6 +75,9 @@ export async function createOcean(gl,cast,bundles,rig={},sea){
     optics.size(w,h)
     U.uEnergy.value=energy
     U.uMode.value=mode;U.uSplit.value=split;U.uIsolate.value=+(mode===2)
+    const run=!!controls.streamPoses&&controls.shot>=0&&Number.isInteger(f)&&f>=0&&f<360
+    if(run&&stream===undefined&&cast.creature&&cast.habitat)stream=prefetchPoses(cast)??null
+    stream?.(run)
     stagePose(cast,f,controls.shot>=0?0:x,controls.shot>=0?0:y)
     rig.update?.(f,cast,controls,x,y)
     anchors(cast,layout)

@@ -1,4 +1,4 @@
-import * as T from '../realtime/vendor/three.module.js'
+import * as T from '../realtime/vendor/compact/three.core.js'
 import { travel as cameraX, track, drift } from './track.js?v=4391753383564294'
 
 const TAU = Math.PI * 2
@@ -9,7 +9,12 @@ const smooth = t => clamp(t) ** 2 * (3 - 2 * clamp(t))
 // A packet passes ahead of the shoulder and leaves a weaker return flow.
 // Time is periodic; propagation is measured in the rooted corridor.
 function wave(f, center, width) {
-  const d = ((f - center + 540) % 360 - 180) / width
+  // Most phases need only one subtraction. Keep remainder semantics at
+  // negative phases and beyond the neighbouring periods.
+  const phase = f - center + 540
+  const wrapped = phase < 0 || phase >= 1080 ? phase % 360 :
+    phase >= 720 ? phase - 720 : phase >= 360 ? phase - 360 : phase
+  const d = (wrapped - 180) / width
   return Math.exp(-d * d)
 }
 function pressure(f, delay) {
@@ -67,15 +72,44 @@ function strips(parent, name, material, count, rows, sides) {
     position.needsUpdate = true
     normal.needsUpdate = true
     normals.fill(0)
-    // Accumulate area normals directly from the shared indexed strips.
-    for (let i=0; i<triangles.length; i+=3) {
-      const a=triangles[i]*3, b=triangles[i+1]*3, c=triangles[i+2]*3
-      const ux=points[b]-points[a], uy=points[b+1]-points[a+1], uz=points[b+2]-points[a+2]
-      const vx=points[c]-points[a], vy=points[c+1]-points[a+1], vz=points[c+2]-points[a+2]
-      const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx
-      normals[a]+=x; normals[a+1]+=y; normals[a+2]+=z
-      normals[b]+=x; normals[b+1]+=y; normals[b+2]+=z
-      normals[c]+=x; normals[c+1]+=y; normals[c+2]+=z
+    // Visit each quad as (a,b,c), (b,d,c) in index order. Round the
+    // shared corners between faces just as two Float32 writes would.
+    const pitch = stride * 3
+    const faceIndices = rows * sides * 6
+    const stripIndices = faceIndices + (sides - 2) * 6
+    for (let k=0; k<count; k++) {
+      const end = (k+1)*stripIndices
+      for (let row=0; row<rows; row++) {
+        const start = (k*(rows+1)+row)*pitch
+        for (let a=start; a<start+pitch-3; a+=3) {
+          const b=a+3, c=a+pitch, d=c+3
+          const bx=points[b], by=points[b+1], bz=points[b+2]
+          const cx=points[c], cy=points[c+1], cz=points[c+2]
+          const ux=bx-points[a], uy=by-points[a+1], uz=bz-points[a+2]
+          const vx=cx-points[a], vy=cy-points[a+1], vz=cz-points[a+2]
+          const x1=uy*vz-uz*vy, y1=uz*vx-ux*vz, z1=ux*vy-uy*vx
+          const dx=points[d]-bx, dy=points[d+1]-by, dz=points[d+2]-bz
+          const ex=cx-bx, ey=cy-by, ez=cz-bz
+          const x2=dy*ez-dz*ey, y2=dz*ex-dx*ez, z2=dx*ey-dy*ex
+          normals[a]+=x1; normals[a+1]+=y1; normals[a+2]+=z1
+          normals[b]=Math.fround(normals[b]+x1)+x2
+          normals[b+1]=Math.fround(normals[b+1]+y1)+y2
+          normals[b+2]=Math.fround(normals[b+2]+z1)+z2
+          normals[c]=Math.fround(normals[c]+x1)+x2
+          normals[c+1]=Math.fround(normals[c+1]+y1)+y2
+          normals[c+2]=Math.fround(normals[c+2]+z1)+z2
+          normals[d]+=x2; normals[d+1]+=y2; normals[d+2]+=z2
+        }
+      }
+      for (let i=k*stripIndices+faceIndices; i<end; i+=3) {
+        const a=triangles[i]*3, b=triangles[i+1]*3, c=triangles[i+2]*3
+        const ux=points[b]-points[a], uy=points[b+1]-points[a+1], uz=points[b+2]-points[a+2]
+        const vx=points[c]-points[a], vy=points[c+1]-points[a+1], vz=points[c+2]-points[a+2]
+        const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx
+        normals[a]+=x; normals[a+1]+=y; normals[a+2]+=z
+        normals[b]+=x; normals[b+1]+=y; normals[b+2]+=z
+        normals[c]+=x; normals[c+1]+=y; normals[c+2]+=z
+      }
     }
     for (let i=0;i<normals.length;i+=3) {
       const x=normals[i], y=normals[i+1], z=normals[i+2]
@@ -124,7 +158,7 @@ function plant(root, material, name, x, depth, height, seed, full) {
       const kind = distance < .48 ? 0 : (j + 2 * cluster) % 3
       const baseAngle = seed + leaves.length * 2.41 + .29 * sin(phase * 3.37)
       const size = reach * (.48 + .52 * age) * (.81 + .15 * cos(phase * 1.3))
-      leaves.push({distance, baseAngle, size, age, phase, kind, upper})
+      leaves.push({distance, baseAngle, size, phase, kind, upper})
       distance += (full ? .032 : close ? .052 : .22) * (1 + .23 * sin(phase))
     }
     distance += (full ? .04 : close ? .13 : 1.05) * (1 + .46 * cos(rootPhase * 3))
@@ -149,20 +183,30 @@ function plant(root, material, name, x, depth, height, seed, full) {
   const delay = x * 1.05 + (depth - 13.8) * .26
   const exposure = 1 / (1 + .018 * (depth - 13.8))
   const swell = .078 * x + .028 * depth
-  function spine(s, time) {
+  function station(s) {
     const u = s / length
     const bend = (1 - u) * (.13 * sin(seed + 5 * u) + .065 * cos(13 * u + seed))
-    const f = time * 360 / TAU
-    const reach = (1 - u) ** 2
-    const lag = delay + 11 + 13 * u
+    return { s, u, bend, scale: (1 - u) ** 2 * exposure, lag: delay + 11 + 13 * u,
+      z: (1 - u) * .12 * cos(7 * u + seed), r: .009 + radius * pow(smooth(u * 1.2), .45) }
+  }
+  const shaft = Array.from({length:rows+1}, (_,i) => station(length * i / rows))
+  const offsets = new Float64Array((rows+1)*(sides+1)*2)
+  for (let i=0, k=0; i<=rows; i++) {
+    for (let j=0; j<=sides; j++) {
+      const theta = TAU * j / sides
+      const roll = theta + .16 * sin(i * .28 + seed)
+      const w = shaft[i].r * (1 + .065 * cos(3 * roll))
+      offsets[k++] = w * cos(theta)
+      offsets[k++] = w * sin(theta)
+    }
+  }
+  function spine({s,u,bend,scale,lag,z}, time, f) {
     const push = pressure(f, lag)
     const tide = sin(time * 3 - swell - 1.9 * u)
-    const drift = reach * exposure * (.185 * push + .085 * tide)
-    const lift = reach * exposure * (.064 * sin(time * 2 - swell - u * 1.4)
+    const drift = scale * (.185 * push + .085 * tide)
+    const lift = scale * (.064 * sin(time * 2 - swell - u * 1.4)
       + .072 * pressure(f, lag - 7))
-    center.set(bend + drift, -s - .6 * (drift * drift + lift * lift) / length,
-      (1 - u) * .12 * cos(7 * u + seed) + lift)
-    return .009 + radius * pow(smooth(u * 1.2), .45)
+    center.set(bend + drift, -s - .6 * (drift * drift + lift * lift) / length,z + lift)
   }
   // A few closely packed pairs shelter one another on the lee side.
   // Give those attachments the original shorter response to cross-flow.
@@ -171,84 +215,100 @@ function plant(root, material, name, x, depth, height, seed, full) {
     4: [98,105], 27: [14,16,80,84,77,79], 28: [32,34]
   }
   const opening = {1:{15:.11,29:-.08,65:-.08},27:{14:.11}}
-  for (const leaf of leaves) {
+  const lateral = new Float64Array(blade.position.count)
+  const cup = new Float64Array(blade.position.count)
+  // Read the stationary section profiles in the same order as the
+  // output vertices, without retaining a separate object for every row.
+  // Each row stores u, flick phase, roll, height, radius, slope, dx, side.
+  const profiles = new Float64Array(leaves.length * (steps+1) * 8)
+  let k = 0, next = 0
+  for (let n=0;n<leaves.length;n++) {
+    const leaf=leaves[n]
     const {size,kind,phase}=leaf
-    leaf.baseAngle += opening[seed]?.[leaves.indexOf(leaf)] || 0
-    leaf.yield = shelter[seed]?.includes(leaves.indexOf(leaf)) ? 0 : 1
+    leaf.station = station(leaf.distance)
+    leaf.baseAngle += opening[seed]?.[n] || 0
+    leaf.yield = shelter[seed]?.includes(n) ? 0 : 1
     const lift = kind === 0 ? 1.26 : kind === 1 ? 1.09 : 1.06
     const curl = kind === 0 ? .18 : kind === 1 ? .86 : 1.81
     const extent = kind === 0 ? .51 : kind === 1 ? .96 : .97
     const twist = (kind === 0 ? .71 : 1.55) * sin(phase) * (close ? .85 : .25)
-    leaf.rows = []
     for(let i=0;i<=steps;i++) {
       const u=i/steps
       const taper=pow(Math.max(0,sin(Math.PI*u)),.7)
       const width=size*(.016*(1-u)+(close?.225:.108)*taper*(.66+.46*u)+.003)
       const cupDepth=(close?.21:.04)+.055*sin(phase+u*4.1)
-      const lateral=ringC.map(c=>width*c)
-      const cup=ringC.map((c,j)=>width*(-(close?.235:.42)*ringS[j]+cupDepth*c*c))
-      leaf.rows.push({
-        u, lateral, cup, roll:.19+u*twist+.24*sin(phase+u*3.3), height:size*(lift*u-curl*u*u),
-        radial:size*(extent*u+.12*u*(1-u)), side:size*(.11*sin(phase)*u*u+.023*sin(4*u+phase)*u),
-        slope:lift-2*curl*u, dx:extent+.12*(1-2*u), flick:seed*.33+phase*.19-u*.45
-      })
+      for (let j=0;j<=ribs;j++,k++) {
+        const c=ringC[j]
+        lateral[k]=width*c
+        cup[k]=width*(-(close?.235:.42)*ringS[j]+cupDepth*c*c)
+      }
+      profiles[next++] = u
+      profiles[next++] = seed*.33+phase*.19-u*.45
+      profiles[next++] = .19+u*twist+.24*sin(phase+u*3.3)
+      profiles[next++] = size*(lift*u-curl*u*u)
+      profiles[next++] = leaf.station.r*.3+size*(extent*u+.12*u*(1-u))
+      profiles[next++] = lift-2*curl*u
+      profiles[next++] = extent+.12*(1-2*u)
+      profiles[next++] = size*(.11*sin(phase)*u*u+.023*sin(4*u+phase)*u)
     }
   }
   const rootRows = [0,.08,.36,1]
+  // Continue from the exact last section down to a fixed unseen root.
+  for (let k=1;k<=3;k++) {
+    const u=rootRows[k]
+    const y=-length+u*(length-height-245)
+    for (let j=0;j<=sides;j++) {
+      const theta=TAU*j/sides
+      const w=(radius+.009)*(1+.065*cos(3*(theta+.16*sin(rows*.28+seed))))*(1-.38*u)
+      stem.position.setXYZ((rows+k)*(sides+1)+j,w*cos(theta),y,w*sin(theta))
+    }
+  }
   function pose(time) {
+    const f = time * 360 / TAU
     let index = 0
     for (let i = 0; i <= rows; i++) {
-      const r = spine(length * i / rows, time)
+      spine(shaft[i], time, f)
       if (!i) tip.copy(center)
-      for (let j = 0; j <= sides; j++) {
-        const theta = TAU * j / sides
-        const roll = theta + .16 * sin(i * .28 + seed)
-        const w = r * (1 + .065 * cos(3 * roll))
+      for (let j = 0; j <= sides; j++,index++) {
         // Ring orientation matches the downward axis.
-        stem.position.setXYZ(index++, center.x + w * cos(theta), center.y, center.z + w * sin(theta))
-      }
-    }
-    // Continue from the exact last section down to a fixed unseen root.
-    // Cross-sections keep their azimuth so they cannot twist along the shaft.
-    for (let k=1;k<=3;k++) {
-      const u=rootRows[k]
-      const y=-length+u*(length-height-245)
-      for (let j=0;j<=sides;j++) {
-        const theta=TAU*j/sides
-        const w=(radius+.009)*(1+.065*cos(3*(theta+.16*sin(rows*.28+seed))))*(1-.38*u)
-        stem.position.setXYZ(index++,w*cos(theta),y,w*sin(theta))
+        stem.position.setXYZ(index, center.x + offsets[2*index], center.y, center.z + offsets[2*index+1])
       }
     }
     stem.finish()
     index = 0
+    const wind = sin(2 * time + 3.2)
+    const forcing = .09 * exposure * pressure(f, delay + 5)
+    const sway = .02 * sin(3 * time - swell)
+    const vertices = blade.position.array
+    let p = 0, section = 0
     for (const leaf of leaves) {
-      const { distance, baseAngle, size, age, phase, kind, upper } = leaf
-      const r = spine(distance, time)
+      const { distance, baseAngle, size, phase, upper } = leaf
+      spine(leaf.station, time, f)
       // Tight upper meristems turn toward the lens on the second pass.
-      const wind = sin(2 * time + 3.2)
       const lag = delay + distance * 1.65
-      const current = pressure(time * 360 / TAU, lag)
-      const angle = baseAngle + (upper && seed === 1 ? .39 * wind : .16 * wind)
-        + .09 * exposure * pressure(time * 360 / TAU, delay + 5) + .02 * sin(3 * time - swell)
+      const current = pressure(f, lag)
+      const angle = baseAngle + (upper && seed === 1 ? .39 * wind : .16 * wind) + forcing + sway
       const turn = upper && seed === 1 ? .28 * smooth(wind) * (1-smooth((distance-2.4)/1.6)) : 0
       const ca = cos(angle), sa = sin(angle)
-      for (const row of leaf.rows) {
-        const {u,lateral,cup,side,dx}=row
+      for (let i=0;i<=steps;i++) {
+        const u = profiles[section++]
         const slip = sin(time * 5 - swell - distance * .44 - 1.2 * u + .25 * phase)
-        const flick = sin(time * 2 + row.flick) + leaf.yield * (.11 * slip + .21 * current)
-        const roll = row.roll + u * (.27 * flick + .032 * slip * leaf.yield)
-        const height = row.height + size * .06 * flick * u * u
-        const radial = r*.3 + row.radial
-        const slope = row.slope + .12 * flick * u
+        const flick = sin(time * 2 + profiles[section++]) + leaf.yield * (.11 * slip + .21 * current)
+        const roll = profiles[section++] + u * (.27 * flick + .032 * slip * leaf.yield)
+        const height = profiles[section++] + size * .06 * flick * u * u
+        const radial = profiles[section++]
+        const slope = profiles[section++] + .12 * flick * u
+        const dx = profiles[section++], side = profiles[section++]
         const norm = 1/Math.sqrt(dx*dx+slope*slope)
         const rollC = cos(roll), rollS = sin(roll)
-        for (let j=0;j<=ribs;j++) {
-          const across = lateral[j]*rollC-cup[j]*rollS
-          const up = lateral[j]*rollS+cup[j]*rollC
+        for (let j=0;j<=ribs;j++,index++) {
+          const across = lateral[index]*rollC-cup[index]*rollS
+          const up = lateral[index]*rollS+cup[index]*rollC
           const along=radial-slope*norm*up
           const offset=side+across
-          blade.position.setXYZ(index++,center.x+(ca*along-sa*offset)*(1-turn*u),
-            center.y+height+up*norm*dx,center.z+sa*along+ca*offset)
+          vertices[p++]=center.x+(ca*along-sa*offset)*(1-turn*u)
+          vertices[p++]=center.y+height+up*norm*dx
+          vertices[p++]=center.z+sa*along+ca*offset
         }
       }
     }
@@ -340,7 +400,7 @@ function fish(root, materials, name, length, phase, warm, route) {
       }
     }
     web.finish()
-    if (paired) fins.push({web, sign, rest:web.position.array.slice()})
+    if (paired) fins.push({web, sign, rest:web.position.array.slice(), stride:sides+1})
   }
   fin('H2.fins.dorsal',1,false)
   fin('H2.fins.anal',-1,false)
@@ -366,6 +426,30 @@ function fish(root, materials, name, length, phase, warm, route) {
   }
   const bodyRest = hull.position.array.slice()
   const tailRest = fork.position.array.slice()
+  // All moving hull rows have a common longitudinal coordinate around
+  // the ring. The cheek seam starts well into the rigid head. The swept
+  // tail, by contrast, needs its own coordinate at every vertex.
+  function bendProfile(rest, stride) {
+    const field = []
+    for (let i=0;i<rest.length;i+=stride*3) {
+      const t = rest[i]+.5
+      if (t>=.55) break
+      const amplitude = .055 * smooth((.55 - t) / .43) + .073 * clamp((.137 - t) / .137) ** 1.6
+      field.push(amplitude, 4.9 * (.29 - t), 2.2 * Math.max(0,.137 - t))
+    }
+    return new Float64Array(field)
+  }
+  const bodyField = bendProfile(bodyRest, sides+1)
+  const tailField = bendProfile(tailRest, 1)
+  function bend(web, rest, field, stride, beat, effort) {
+    const positions = web.position.array
+    for (let i=0, p=2;i<field.length;i+=3) {
+      const wavePhase = beat - field[i+1] - field[i+2]
+      const displacement = field[i] * (effort * sin(wavePhase) + .14 * sin(2 * wavePhase - .55))
+      for (let j=0;j<stride;j++,p+=3) positions[p] = rest[p] + displacement
+    }
+    web.finish()
+  }
   const cycles = 20 + (phase * 7) % 13
   const before = new T.Object3D(), after = new T.Object3D()
   const forward = new T.Vector3(), next = new T.Vector3()
@@ -413,31 +497,19 @@ function fish(root, materials, name, length, phase, warm, route) {
       const attr = fin.web.position
       const uv = fin.web.uv
       const trim = .2 * sin(beat - 1.34 + fin.sign * .31) + .15 * flow
-      for (let i=0;i<attr.count;i++) {
+      for (let i=0;i<attr.count;i+=fin.stride) {
         const t = uv.getX(i)
-        const j = i * 3
         const amount = t * t * trim
-        attr.array[j+1] = fin.rest[j+1] - .09 * amount
-        attr.array[j+2] = fin.rest[j+2] + .08 * fin.sign * amount
+        for (let j=i*3;j<(i+fin.stride)*3;j+=3) {
+          attr.array[j+1] = fin.rest[j+1] - .09 * amount
+          attr.array[j+2] = fin.rest[j+2] + .08 * fin.sign * amount
+        }
       }
       fin.web.finish()
     }
     // A common bending field keeps the body, web and lobe roots together.
-    function deflect(t) {
-      const amplitude = .055 * smooth((.55 - t) / .43) + .073 * clamp((.137 - t) / .137) ** 1.6
-      const wavePhase = beat - 4.9 * (.29 - t) - 2.2 * Math.max(0,.137 - t)
-      return amplitude * (effort * sin(wavePhase) + .14 * sin(2 * wavePhase - .55))
-    }
-    for (let i=0;i<bodyRest.length;i+=3) {
-      const t=bodyRest[i]+.5
-      if(t>=.55)break
-      hull.position.array[i+2]=bodyRest[i+2]+deflect(t)
-    }
-    hull.finish()
-    for (let i=0;i<tailRest.length;i+=3) {
-      fork.position.array[i+2]=tailRest[i+2]+deflect(tailRest[i]+.5)
-    }
-    fork.finish()
+    bend(hull, bodyRest, bodyField, sides+1, beat, effort)
+    bend(fork, tailRest, tailField, 1, beat, effort)
   }
   return { base, pose }
 }
@@ -645,6 +717,8 @@ export function createHabitat() {
   const frustum = new T.Frustum()
   const projection = new T.Matrix4()
   const worldBounds = new T.Box3()
+  const translation = new T.Vector3()
+  const translationMatrix = new T.Matrix4()
   const forest = bed.children
   for (const stem of forest) {
     const radius = stem.position.z > -20 ? 1.28 : 2.1
@@ -663,8 +737,14 @@ export function createHabitat() {
     bed.updateWorldMatrix(true,false)
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(projection)
+    // The corridor normally only translates. Retain the full transform
+    // for scene inspections that rotate or scale an ancestor.
+    translation.setFromMatrixPosition(bed.matrixWorld)
+    const translateOnly = translationMatrix.makeTranslation(translation).equals(bed.matrixWorld)
     for (const stem of forest) {
-      worldBounds.copy(stem.userData.bounds).applyMatrix4(bed.matrixWorld)
+      worldBounds.copy(stem.userData.bounds)
+      if (translateOnly) worldBounds.translate(translation)
+      else worldBounds.applyMatrix4(bed.matrixWorld)
       stem.visible = frustum.intersectsBox(worldBounds) &&
         (!camera.isPerspectiveCamera || worldBounds.distanceToPoint(camera.position) <= 150)
     }

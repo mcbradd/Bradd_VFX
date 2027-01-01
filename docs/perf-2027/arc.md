@@ -28,7 +28,7 @@ Retain the capsule shader, derivatives, additive blend and depth behavior. Prese
 
 Implemented indexed capsules and dynamic prefix updates. The CPU comparison against 330b3d5 matched the expanded vertex data exactly over 108 updates across four variants, nine clock samples and three intensities. The test verified active ranges, the 304-segment peak and identical sampled tint, light positions, intensities, contact opacity and scale. Tower batching and shader experiments remain proposals.
 
-Run `node tools/performance/arc.test.mjs` in a checkout with the baseline commit available. The module passed `node --check`. Browser captures, GPU timings, cold readiness and live verification remain pending.
+Run `node tools/performance/arc.test.mjs` in a checkout with the baseline commit available. The module passed `node --check`. See the [portfolio test results](README.md) for browser coverage.
 
 ## Acceptance and rollback
 

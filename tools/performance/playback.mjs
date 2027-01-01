@@ -2,12 +2,12 @@ import {chromium} from 'playwright'
 import {routes,profiles,root} from './matrix.mjs'
 import fs from 'node:fs'
 const [dir,...filter]=process.argv.slice(2)
-const windowMs=Number(process.env.SAMPLE_MS||6000)
+const windowMs=Number(process.env.SAMPLE_MS||20000)
 fs.mkdirSync(dir,{recursive:true})
 const run={base:process.env.BASE||root,network:process.env.SHAPE?'shaped':'host',windowMs,revision:process.env.REVISION||'unspecified',profiles,routes}
 if(!Number.isInteger(windowMs)||windowMs<1000)throw Error('SAMPLE_MS must be an integer >=1000')
 const meta=dir+'/run.txt', settings=JSON.stringify(run)
-if(fs.existsSync(meta)&&fs.readFileSync(meta,'utf8')!==settings)throw Error('Use a fresh output directory for this configuration')
+if(fs.existsSync(meta)?fs.readFileSync(meta,'utf8')!==settings:fs.readdirSync(dir).some(p=>p.endsWith('.json')))throw Error('Use a fresh output directory for this configuration')
 fs.writeFileSync(meta,settings)
 const matches=new Set()
 function measure(kind){
@@ -60,7 +60,7 @@ function measure(kind){
    for(const t of list.getEntries())evidence.stalls.push([t.startTime,t.duration])
  }).observe({type:'longtask',buffered:true})
  const usable=()=>kind==='lab'?canvas.classList.contains('live'):kind==='film'?document.querySelector('[data-film] .loading')?.hidden:kind==='plate'?!document.querySelector('#play')?.disabled:document.querySelector('#studio.ready:not(.video-take)')
- let size=''
+ let size='',rate=''
  function sample(t){
    if(submitted&&canvas?.isConnected&&!canvas.hidden&&usable()){
      evidence.submission??=performance.now()
@@ -74,6 +74,10 @@ function measure(kind){
        }
      }
      if(evidence.first)evidence.frames.push(t)
+     if(kind==='plate'){
+       const label=document.querySelector('#rate').textContent
+       if(label!==rate){(evidence.rates??=[]).push([t,label]);rate=label}
+     }
      const s=canvas.width+'x'+canvas.height
      if(size!==s){evidence.sizes.push([t,s]);size=s}
    }
@@ -98,8 +102,10 @@ function summarize(r){
  const gaps=frames.slice(1).map((v,i)=>v-frames[i]).sort((a,b)=>a-b)
  const quant=q=>gaps[Math.ceil(gaps.length*q)-1]
  const windows=Array.from({length:Math.floor(windowMs/1000)},(_,i)=>frames.filter(f=>f>=start+1000*i&&f<start+1000*(i+1)).length)
+ const initial=frames.filter(f=>f<start+Math.min(windowMs,6000))
+ const fps6=initial.length*1000/Math.min(6000,windowMs)
  const maxGap=Math.max(quant(1)||0,(frames[0]??end)-start,end-(frames.at(-1)??start))
- return {windowMs,firstMotion:r.frames[1],fps:frames.length*1000/windowMs,windows,p50:quant(.5),p95:quant(.95),maxGap,
+ return {windowMs,fps6,firstMotion:r.frames[1],fps:frames.length*1000/windowMs,windows,p50:quant(.5),p95:quant(.95),maxGap,
    stalls100:gaps.filter(g=>g>100).length,mode:r.video.length?'native':r.kind==='plate'?'plate':'webgl2'}
 }
 for(const [name,path] of Object.entries(routes))for(const [device,p] of Object.entries(profiles)){
@@ -129,7 +135,7 @@ for(const [name,path] of Object.entries(routes))for(const [device,p] of Object.e
  const kind=path.includes('lab/')?'lab':name==='pilot'?'plate':path.endsWith('/')?'film':'gallery'
  await page.addInitScript(measure,kind)
  await page.goto((process.env.BASE||root)+path,{waitUntil:'commit',timeout:30000})
- await page.waitForFunction(ms=>window.audit?.first&&performance.now()>window.audit.first+ms+300,windowMs,{polling:100,timeout:(process.env.SHAPE?150000:30000)+windowMs}).catch(e=>errors.push(e.message))
+ await page.waitForFunction(ms=>window.audit?.first&&performance.now()>window.audit.first+ms+300,windowMs,{polling:100,timeout:(process.env.SHAPE?180000:60000)+windowMs}).catch(e=>errors.push(e.message))
  const row={id,name,device,revision:run.revision,at:new Date().toISOString(),chrome:b.version(),errors,bad,network:process.env.SHAPE?'shaped':'host',...await page.evaluate(()=>window.collect())}
  Object.assign(row,summarize(row))
  await page.screenshot({path:file+'.jpg',quality:86,timeout:7000,scale:'css'}).catch(e=>errors.push(e.message))

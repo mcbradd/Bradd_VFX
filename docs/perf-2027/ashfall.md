@@ -2,6 +2,8 @@
 
 ## Implementation evidence
 
+The gallery now skips identical integer free-camera exposures after checking pass, camera angles, tap age, intensity, steering, amount, split and buffer size. A selection or resize invalidates reuse. This can reduce repeated submissions without reducing the 24 Hz source cadence. Compare unique exposures, since the prior free view could submit the same pose several times.
+
 The terrain changes in studies/ashfall.js and studies/ashfall/{mesh-jobs,mesh-worker,valley,ground}.js queue ground construction alongside the existing habitat and hatch jobs. The worker transfers the geology texture, indexed geometry, instances and seating data. The original generator runs locally if the worker fails or times out. The main thread still owns WebGL uploads and checks the context before committing terrain. No additional worker or asset request is required beyond the existing ground module.
 
 The radial mesh now writes directly into its final buffers and evaluates each bearing once per sector. The lava generator restricts each patch to a conservative rotated rectangle. The original radius cutoff is 1.22 and the two lateral waves together can shift the coordinate by at most .225. The padded bounds of 1.45 laterally and 1.23 longitudinally retain every potentially contributing cell. The shader and draw order are unchanged.

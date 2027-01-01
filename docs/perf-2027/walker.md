@@ -34,4 +34,4 @@ Implemented the first two candidates in surveyor-ground.js and updated the impor
 
 - `node tools/performance/surveyor-terrain.mjs ../reference` passed ten paired geometry cases, active instance density edits, pending map overlap and failure handling. Initial field calls fell from 141,860 to 128,712.
 - `node tools/performance/walker-grid.mjs ../reference` matched all normal bytes for six travel states across eight alternating pairs. Node 24.16 with stubbed maps, two warmup pairs and six measured pairs gave median full generation of 147.3 → 120.3 ms and median mean strip recycling of 6.54 → 5.32 ms across ten forward and reverse updates. These are local CPU timings.
-- Syntax checks passed for both scene modules and the benchmark. Browser performance, visual acceptance and live verification remain pending.
+- Syntax checks passed for both scene modules and the benchmark. See the [portfolio test results](README.md) for browser coverage.

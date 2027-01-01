@@ -30,4 +30,4 @@ Measure at least five cold navigations per profile from navigation start to firs
 
 Implemented shared blade geometry, single-material mirrored stages and three bolt batches. The test expanded instances and compared geometry bytes, material ranges, visible objects and shadow flags. Maximum world matrix element difference was below 0.000000059 after Float32 instance storage. Geometry objects fell from 299 to 220. Visible draw groups across 20 samples fell from 5,120 to 3,500 before frustum culling and extra passes.
 
-Run `node tools/performance/workshop-scenes.test.mjs engine` from the repository root with 330b3d5 available. The test covers four modes at five time and gain pairs. Browser pixels, loading and sustained frame rate remain unverified. Further profiling ideas above remain proposals.
+Run `node tools/performance/workshop-scenes.test.mjs engine` from the repository root with 330b3d5 available. The test covers four modes at five time and gain pairs. See the [portfolio test results](README.md) for browser coverage. Further profiling ideas above remain proposals.

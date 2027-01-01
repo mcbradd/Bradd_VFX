@@ -22,7 +22,7 @@ The original loader waits for pilot.json and all 1,296,226 bytes of the first ei
 
 A local Farnebäck estimate on the clean 544 × 352 references with three pyramid levels and a 15 px window gave median and p95 flow magnitudes of 0.58 and 3.10 px across adjacent pairs. The loop boundary reached 2.02 and 4.95 px with mean absolute channel difference 7.68. These estimates do not establish correspondence on the repaired metal. [OpenCV optical flow](https://docs.opencv.org/4.x/d4/dee/tutorial_optical_flow.html)
 
-A future experiment could use bidirectional flow and consistency checks for each complete composite, deriving the detail from the same warped region. Test 32 fps with one midpoint per interval before trying 64 fps on a 60 Hz display. Label synthetic playback explicitly, hide scores between source frames and snap pause, seek and mode changes to exact originals. Compare held-out middle frames against their measured pixels and inspect screw positions, reflections, mask edges, split alignment and the wrap. Reject ghosting, invented features or unreliable motion. Preserve the original 16 fps path until validated. [Display scheduling](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)
+An additional experiment could test bidirectional consistency checks for each complete composite, deriving the detail from the same warped region. Test 32 fps with one midpoint per interval before trying 64 fps on a 60 Hz display. Label synthetic playback explicitly, hide scores between source frames and snap pause, seek and mode changes to exact originals. Compare held-out middle frames against their measured pixels and inspect screw positions, reflections, mask edges, split alignment and the wrap. Reject ghosting, invented features or unreliable motion. Preserve the original 16 fps path until validated. [Display scheduling](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame)
 
 ## Verification and rollback
 
@@ -30,7 +30,7 @@ Compare decoded RGB for every row and browser canvas pixels for all five modes a
 
 ## Implemented locally
 
-The versioned field script now loads pilot-opening.webp with the score data, then pilot-rest.webp and the three other plates. The original first atlas handles either slice failing. The first range exposes frame 12 until the rest arrives. Run python tools/performance/pack-pilot.py after regenerating the source atlas. Pillow checked each tile byte for byte and OpenCV confirmed the stacked RGB pixels match all 832 × 2816 pixels. The two files total 1,258,748 bytes, saving 37,478 bytes on the normal path. Node syntax passed. Rendering, timing and failure tests remain pending. The original 16 fps path remains available when optional interpolation cannot load.
+The versioned field script now loads pilot-opening.webp with the score data, then pilot-rest.webp and the three other plates. The original first atlas handles either slice failing. The first range exposes frame 12 until the rest arrives. Run python tools/performance/pack-pilot.py after regenerating the source atlas. Pillow checked each tile byte for byte and OpenCV confirmed the stacked RGB pixels match all 832 × 2816 pixels. The two files total 1,258,748 bytes, saving 37,478 bytes on the normal path. Node syntax passed. See the [portfolio test results](README.md) for browser coverage. The original 16 fps path remains available when optional interpolation cannot load.
 
 ## Motion playback candidate
 

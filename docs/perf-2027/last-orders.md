@@ -20,4 +20,9 @@ Compare against 330b3d5 with identical inputs. Verify geometry, indices, normals
 
 ## Local verification
 
-Implemented on-demand cut construction and the numeric changes above. Offline baking remains a proposal. Run `node tools/performance/ink-quay.test.mjs` from the repository root. All 50 scene states per film matched 330b3d5 across ten sampled times and five passes, including direct jumps and reverse seeks. The test compares camera and mesh matrices, visible mesh order, attribute and index bytes, draw ranges and selected material properties. It does not run shaders or verify pixels, playback cadence or startup latency. Browser checks and live verification remain pending.
+Implemented on-demand cut construction and the numeric changes above. Offline baking remains a proposal. Run `node tools/performance/ink-quay.test.mjs` from the repository root. All 50 scene states per film matched 330b3d5 across ten sampled times and five passes, including direct jumps and reverse seeks. The test compares camera and mesh matrices, visible mesh order, attribute and index bytes, draw ranges and selected material properties. It does not run shaders or verify pixels, playback cadence or startup latency. See the [portfolio test results](README.md) for browser coverage.
+
+
+## Shared transforms
+
+The tablet baseline averaged 21 fps. Update every visible top-level subtree once after the current pose, including lights and shadow targets. The root transform is fixed. Hold inactive cuts until selected. Use the same world transforms in the mirror, beauty and rain passes. Keep separate shadow draws because the water and shadow floor receive light in different passes. The 50-state CPU test still passes. Require the fixed-pose image checks as well.

@@ -1,0 +1,144 @@
+// The directed camera uses integer exposures. Only the creature and habitat
+// are independent of real-time input. Leave the lamp, diver and FX on the
+// current camera clock, and render arbitrary inspection times synchronously.
+export function poseBuffer(actor,kind){
+  const arrays=new Set(),eyes=[]
+  actor.root.traverse(o=>{
+    if(!o.matrixAutoUpdate)eyes.push(o.matrix)
+    if(!o.geometry)return
+    for(const key of ['position','normal']){
+      const a=o.geometry.attributes[key]
+      // Both factories finish the initial pose before returning. Untouched
+      // attributes (e.g. the static eyeball spheres) stay in their GPU buffers.
+      if(a?.version)arrays.add(a)
+    }
+  })
+  const vectors=Object.values(actor.anchors).filter(p=>p.isVector3), rotations=[]
+  if(kind==='habitat'){
+    const [bed,school]=actor.root.children
+    vectors.push(actor.root.position,bed.position)
+    for(const fish of school.children){
+      vectors.push(fish.position)
+      rotations.push(fish.quaternion)
+    }
+  }
+  const header=3*vectors.length+4*rotations.length+16*eyes.length
+  let bytes=8*header
+  const records=Array.from(arrays,a=>{
+    const record={a,local:a.array,offset:bytes}
+    bytes+=a.array.byteLength
+    return record
+  })
+  function save(state){
+    let i=0
+    for(const v of vectors){v.toArray(state,i);i+=3}
+    for(const q of rotations){q.toArray(state,i);i+=4}
+    for(const m of eyes){m.toArray(state,i);i+=16}
+  }
+  function read(state){
+    let i=0
+    for(const v of vectors){v.fromArray(state,i);i+=3}
+    for(const q of rotations){q.fromArray(state,i);i+=4}
+    for(const m of eyes){m.fromArray(state,i);i+=16}
+  }
+  const saved=new Float64Array(header)
+  let current
+  return {
+    bytes,
+    write(buffer=new ArrayBuffer(bytes)){
+      if(buffer.byteLength!==bytes)throw Error('Unexpected pose layout')
+      save(new Float64Array(buffer,0,header))
+      const packed=new Float32Array(buffer)
+      for(const {local,offset} of records)packed.set(local,offset/4)
+      return buffer
+    },
+    // Swap the backing views, keeping the attributes, VAOs, and the local
+    // pose generator's cached arrays intact. Return the old buffer for reuse.
+    swap(buffer){
+      const previous=current
+      if(!previous&&!buffer)return
+      if(!previous)save(saved)
+      read(buffer?new Float64Array(buffer,0,header):saved)
+      for(const {a,local,offset} of records){
+        a.array=buffer?new Float32Array(buffer,offset,local.length):local
+        a.needsUpdate=true
+      }
+      current=buffer
+      return previous
+    }
+  }
+}
+
+const ahead=6
+const distance=(f,now)=>(360+f-now)%360
+function stream(actor,kind){
+  const local=actor.pose,pose=poseBuffer(actor,kind)
+  const ready=new Map(),free=[]
+  let worker,busy=false,failed=false,now,timer
+  function stop(){
+    worker?.terminate()
+    worker=null
+    clearTimeout(timer)
+    busy=false
+    ready.clear()
+    free.length=0
+  }
+  function fail(){failed=true;stop()}
+  function request(){
+    if(!worker||busy)return
+    for(let i=1;i<=ahead;i++){
+      const frame=(now+i)%360
+      if(ready.has(frame))continue
+      const buffer=free.pop()
+      busy=true
+      try{worker.postMessage({kind,frame,buffer},buffer?[buffer]:[])}
+      catch{fail()}
+      return
+    }
+  }
+  function open(){
+    try{
+      worker=new Worker(new URL('./pose-worker.js?v=1',import.meta.url),{type:'module'})
+      worker.onerror=e=>{e.preventDefault();fail()}
+      worker.onmessageerror=fail
+      worker.onmessage=({data:{frame,buffer}})=>{
+        if(buffer?.byteLength!==pose.bytes)return fail()
+        busy=false
+        if(distance(frame,now)<=ahead&&frame!==now)ready.set(frame,buffer)
+        else free.push(buffer)
+        request()
+      }
+    }catch{fail()}
+  }
+  return (frame,run,...args)=>{
+    let next
+    if(run&&!failed){
+      now=frame
+      if(!worker)open()
+      clearTimeout(timer)
+      timer=setTimeout(stop,2500)
+      next=ready.get(frame)
+      ready.delete(frame)
+      for(const [key,buffer] of ready)if(distance(key,frame)>ahead){
+        ready.delete(key)
+        free.push(buffer)
+      }
+    }
+    const previous=pose.swap(next)
+    if(run&&!failed){
+      if(previous)free.push(previous)
+      request()
+    }
+    if(!next)local(frame,...args)
+  }
+}
+
+export function prefetchPoses(cast){
+  if(typeof Worker==='undefined'||(navigator.hardwareConcurrency||0)<4||
+      (navigator.deviceMemory??4)<4||navigator.connection?.saveData)return
+  const creature=stream(cast.creature,'creature'),habitat=stream(cast.habitat,'habitat')
+  let active=false
+  cast.creature.pose=f=>creature(f,active)
+  cast.habitat.pose=(f,travel)=>habitat(f,active,travel)
+  return run=>{active=run}
+}

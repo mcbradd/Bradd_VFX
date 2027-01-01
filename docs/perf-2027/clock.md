@@ -28,7 +28,7 @@ Verify tooth tips, bevels, spoke holes, counterbores, contact shadows and highli
 
 Implemented dial instancing and a per-factory gear cache. The CPU comparison against 330b3d5 matched all mesh transforms across five playback samples after rounding local matrices to Float32, including the 60 dial marks. All five gear attribute arrays matched exactly across four unique profiles. Offline baking and packing remain proposals.
 
-Run `node tools/performance/clock.test.mjs` in a checkout with the baseline commit available. The module passed `node --check`. Browser captures, GPU timings, cold readiness and live verification remain pending.
+Run `node tools/performance/clock.test.mjs` in a checkout with the baseline commit available. The module passed `node --check`. See the [portfolio test results](README.md) for browser coverage.
 
 ## Acceptance and rollback
 
