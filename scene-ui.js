@@ -18,9 +18,9 @@ for (const button of view.querySelectorAll('[data-replay]')) {
   button.innerHTML = line('M4 4v6h6M4 10a8.2 8.2 0 1 1 1.7 7.6') + '<span>Replay</span>'
 }
 
-// Chrome can suppress the click from a quick tap just after a touch orbit.
+// Chrome can suppress the click from a quick tap just after orbiting or scrubbing.
 // Only consume a single, stationary tap released over the same control.
-function guardOrbitTap(button){
+function guardDragTap(button){
   let start
   function stationary(t){
     return start&&t.identifier===start.identifier&&
@@ -43,7 +43,7 @@ function guardOrbitTap(button){
   },{passive:false})
 }
 for (const button of view.querySelectorAll('[data-camera],#exit,.passes button,#restore,#roll')) {
-  guardOrbitTap(button)
+  guardDragTap(button)
 }
 
 // Map a physical touch back into landscape coordinates. Use the same space
@@ -110,6 +110,7 @@ function action(text, toggle) {
   button.type = 'button'
   button.textContent = text
   button.onclick = toggle
+  guardDragTap(button)
   actions.append(button)
   return button
 }
