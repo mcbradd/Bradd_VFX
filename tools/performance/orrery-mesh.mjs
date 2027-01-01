@@ -30,12 +30,12 @@ draw(0)
 draw(1)
 assert.equal(uploads.length, 2)
 const [vertices, indices] = uploads
-assert.equal(hash(vertices), 'f6b0f39bde51bdccaf820275daa294fc15545a7f1fae8b10b813094fbdea616d')
-assert.equal(hash(indices), '7406ddfdf52a6a52d988ea2e7daa03d95aecec0c69ea2bf997d6f46ccd51df5a')
+assert.equal(hash(vertices), '598df874fb19c37fa16b1b875ca5e07529b81fc512135978e10e4cf860d9358e')
+assert.equal(hash(indices), 'a253636e55615195cf070c5c34747dbaf78f241b338548a7d4812c243d0c8b47')
 // Check the new geometry independently of its binary snapshot.
 const parts = new Set(), finishes = new Set()
-assert.equal(vertices.length / 8, 202682)
-assert.equal(indices.length / 3, 209912)
+assert.equal(vertices.length / 8, 205210)
+assert.equal(indices.length / 3, 214776)
 for (let i = 0; i < vertices.length; i += 8) {
   assert(Number.isFinite(vertices[i] + vertices[i+1] + vertices[i+2]))
   assert(Math.abs(Math.hypot(vertices[i+3], vertices[i+4], vertices[i+5]) - 1) < 1e-5)

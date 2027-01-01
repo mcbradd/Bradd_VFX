@@ -189,21 +189,25 @@ function makeInstrument(){
     for(let i=0;i<=steps;i++){
       const t=i/steps
       const [r,u,h,w,d]=path(t)
-      const [r0,u0]=path(t-.0002),[r1,u1]=path(t+.0002)
+      const [r0,u0,h0]=path(t-.0002),[r1,u1,h1]=path(t+.0002)
       const len=Math.hypot(r1-r0,u1-u0)||1
       const x=(u0-u1)/len,y=(r1-r0)/len
+      // The sweep follows the depth of the dome. Remove its longitudinal
+      // component from the section normal so reflected strips bend with it.
+      const slope=(h1-h0)/len
       const start=vertexCount
       for(let j=0;j<flats;j++){
         const a=tau*j/flats
         const cs=Math.cos(a),sn=Math.sin(a)
         const radius=r+w*x*cs,side=u+w*y*cs
-        const inv=1/Math.hypot(d*cs,w*sn)
+        const nx=x*d*cs-y*slope*w*sn,ny=y*d*cs+x*slope*w*sn
+        const inv=1/Math.hypot(nx,ny,w*sn)
         let k=8*vertexCount++
         data[k++]=dx*radius-dy*side
         data[k++]=dy*radius+dx*side
         data[k++]=h+d*sn
-        data[k++]=(dx*x-dy*y)*d*cs*inv
-        data[k++]=(dy*x+dx*y)*d*cs*inv
+        data[k++]=(dx*nx-dy*ny)*inv
+        data[k++]=(dy*nx+dx*ny)*inv
         data[k++]=w*sn*inv
         data[k++]=part
         data[k]=mat
@@ -311,13 +315,13 @@ function makeInstrument(){
         leaf(atlas,gold,angle+tau/16,t=>{
           const r=.018+.037*t,u=side*.009*bow(t)
           return [r,u,sign*(Math.sqrt(.07**2-r*r-u*u)+.00155),.00074+.00042*bow(t),.00071]
-        },8,4)
+        },14,6)
       }
       const length=i%2?.026:.045
       leaf(atlas,gold,i*tau/8,t=>{
         const r=.007+length*t
         return [r,0,sign*(Math.sqrt(.07**2-r*r)+.0013),.00059+.0026*(1-t)**2,.001]
-      },9,4)
+      },14,6)
     }
   }
   for(let i=0;i<12;i++){
@@ -715,9 +719,16 @@ vec3 metalSurface(vec3 N,vec3 V){
     // At transit a brief corona crawls out from the spindle, igniting the
     // raised parallels in succession. It follows the same event as a tap.
     // Satin gilding on the hairline wires resolves between adjacent facets.
-    result=.52*result/(1.+.55*result)+gilt*(.17+.12*sat(dot(G,L)));
-    float front=exp(-sq((radial-.064*burst())/.014));
-    result+=vec3(.16,1.14,1.46)*burst()*(front+.045);
+    vec3 vermeil=vec3(1.,.53,.135);
+    float crown=sat(dot(G,normalize(vec3(-.51,.69,.49))));
+    result=.54*result*vec3(1.,.77,.41)/(1.+.85*result)+vermeil*(.083+.19*crown);
+    // Travel is monotone through contact. The light cools in place.
+    float contact=sceneTime()-7.5;
+    float wave=smoothstep(-.73,.09,contact);
+    float tapWave=smoothstep(0.,.44,strike.z);
+    float front=exp(-sq((radial-.069*wave)/.013))*exp(-sq(contact/.62));
+    front=max(front,exp(-sq((radial-.069*tapWave)/.013))*exp(-sq((strike.z-.34)/.45))*smoothstep(0.,.08,strike.z));
+    result+=vec3(.91,.48,.126)*(.52*front+.012*burst())*(.34+.66*nv);
   }
   vec3 giltLight=vec3(1.,.53,.166)*(.067+.93*burst()+.053*sq(sin(phase()+local.x*7.)));
   result+=giltLight*ornaments;

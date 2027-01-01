@@ -31,7 +31,7 @@ vec3 glassLight(vec2 p,float power,float lod){
   float glow=exp(-dot(rose,rose)*1.7);
   float gleam=.21+.72*sq(caustic)+.58*sq(bubbles)+.31*sq(waviness.y);
   float skyLight=.035+.63*smoothstep(-1.,1.65,p.y);
-  return power*gleam*(skyLight+(1.1+3.25*power)*glow)*tint;
+  return power*gleam*(skyLight+(.77+2.20*power)*glow)*tint;
 }
 // Long pores and warped latewood rings run in the grain direction.
 // The same density field drives the varnish and the underlying timber.
@@ -466,7 +466,9 @@ void main(){
   int k=gl_VertexID;
   uv=vec2(k==1||k>3,k==2||k==3||k==5)*2.-1.;
   float clock=phase();
-  float pulse=burst();
+  // The flash arrives first. Newly released sparks flare a beat later.
+  float pulse=max(exp(-sq((sceneTime()-7.71)/.53)),
+                  smoothstep(.05,.24,strike.z)*exp(-sq((strike.z-.32)/.57)));
   float a=TAU*random(i,53);
   float h=random(i,71)*1.87-.94;
   float radial=sqrt(1.-h*h);

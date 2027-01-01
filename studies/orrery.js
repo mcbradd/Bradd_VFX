@@ -1,7 +1,7 @@
 import {createSpace,createProgramBatch} from './space.js?v=12'
 import {makeGlass} from './orrery-glass.js?v=27010181'
-import {instrument,shadow,prepare} from './orrery-instrument.js?v=27010202'
-import {room,corona} from './orrery-observatory.js?v=27010202'
+import {instrument,shadow,prepare} from './orrery-instrument.js?v=27010205'
+import {room,corona} from './orrery-observatory.js?v=27010205'
 
 const vertex = `#version 300 es
 out vec2 uv;
