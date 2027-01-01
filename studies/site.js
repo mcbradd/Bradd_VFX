@@ -235,6 +235,7 @@ function drawStage(){
   }else lastExposure=-1
   stage.draw(time,x,y,pass,Number(intensity.value)*.01,{
     upgrade:index===3&&!document.hidden&&(upgradeDue||cinema||inspecting()||!!drag||pass!==0),
+    inspect:index===7&&inspecting(),
     streamPoses:playing&&(cinema||orbitPressure>=3),quality:fullSize,tap,yaw,pitch,shot:cinema?time:-1,amount:amount.valueAsNumber/100,steering:steering.valueAsNumber/100,split:comparison.valueAsNumber/100
   })
   if(!studio.classList.contains('ready')){
@@ -524,7 +525,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=27010161')
+    const {createStage,warmDriver}=await import('./stage.js?v=27010181')
     if(ticket!==token)return
     if(!stage){
       const worker=index===3?await warmDriver():null

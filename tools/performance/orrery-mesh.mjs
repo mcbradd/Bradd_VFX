@@ -18,6 +18,7 @@ const gl = {
   enableVertexAttribArray() {},
   vertexAttribPointer() {},
   enable() {},
+  disable() {},
   depthFunc() {},
   drawElements(mode, count) { draws.push(['solid', count]) },
   drawArrays(mode, start, count) { draws.push(['wire', count]) }
@@ -29,8 +30,21 @@ draw(0)
 draw(1)
 assert.equal(uploads.length, 2)
 const [vertices, indices] = uploads
-assert.equal(hash(vertices), 'ee65b40942f552e8856f703c13396322dad555a471d4fc2e79a0d7eb053420ef')
-assert.equal(hash(indices), 'e3aaaa0cc535b3b929e68d6a9799994bb6146e7e4e024e3cd3ee349a1b963265')
+assert.equal(hash(vertices), 'f6b0f39bde51bdccaf820275daa294fc15545a7f1fae8b10b813094fbdea616d')
+assert.equal(hash(indices), '7406ddfdf52a6a52d988ea2e7daa03d95aecec0c69ea2bf997d6f46ccd51df5a')
+// Check the new geometry independently of its binary snapshot.
+const parts = new Set(), finishes = new Set()
+assert.equal(vertices.length / 8, 202682)
+assert.equal(indices.length / 3, 209912)
+for (let i = 0; i < vertices.length; i += 8) {
+  assert(Number.isFinite(vertices[i] + vertices[i+1] + vertices[i+2]))
+  assert(Math.abs(Math.hypot(vertices[i+3], vertices[i+4], vertices[i+5]) - 1) < 1e-5)
+  parts.add(vertices[i+6])
+  finishes.add(vertices[i+7])
+}
+assert.equal(parts.size, 9)
+assert.equal(finishes.size, 11)
+for (const index of indices) assert(index < vertices.length / 8)
 draw(4)
 draw(4)
 draw(2)

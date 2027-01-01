@@ -215,7 +215,7 @@
 <a href="studies/#monolith"><img data-loop="5" loading="lazy" src="studies/monolith-sm.webp?v=27010101" alt=""><div>Monolith</div></a>
 <a href="studies/#eclipse"><img data-loop="6" loading="lazy" src="studies/eclipse-sm.webp?v=27010101" alt=""><div>Eclipse</div></a>
 <a href="studies/#bloom"><img data-loop="7" loading="lazy" src="studies/bloom-sm.webp?v=27010101" alt=""><div>Bloom</div></a>
-<a href="studies/#orrery"><img data-loop="8" loading="lazy" src="studies/orrery-sm.webp?v=27010101" alt=""><div>Orrery</div></a>
+<a href="studies/#orrery"><img data-loop="8" loading="lazy" src="studies/orrery-sm.webp?v=27010181" alt=""><div>Orrery</div></a>
 <a href="studies/field/"><img data-loop="9" loading="lazy" src="studies/lab/pilot.webp" alt=""><div>Borrowing time</div></a>
 <a href="studies/lab/?study=fire"><img data-loop="11" loading="lazy" src="studies/lab/fire.webp?v=surface1" alt=""><div>Flash point</div></a>
 <a href="studies/lab/?study=engine"><img data-loop="12" loading="lazy" src="studies/lab/engine.webp?v=surface1" alt=""><div>Spool up</div></a>
@@ -258,7 +258,7 @@ const scenes = document.querySelector('#scenes')
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const sheet = document.createElement('video')
 sheet.loop = sheet.muted = sheet.playsInline = true
-// Ashfall and Undertow use their own 24 fps takes. The other tiles share one sheet.
+// The three updated film tiles use their own takes. The others share one sheet.
 const ashPreview = document.createElement('video')
 ashPreview.loop = ashPreview.muted = ashPreview.playsInline = true
 const ashCover = scenes.querySelector('img[data-loop="2"]')
@@ -266,11 +266,15 @@ const undertowPreview = document.createElement('video')
 undertowPreview.loop = undertowPreview.muted = undertowPreview.playsInline = true
 const undertowCover = scenes.querySelector('img[data-loop="3"]')
 let undertowFrameId
+const orreryPreview = document.createElement('video')
+orreryPreview.loop = orreryPreview.muted = orreryPreview.playsInline = true
+const orreryCover = scenes.querySelector('img[data-loop="8"]')
+let orreryVisible = false, orreryFrameId
 const tiles = []
 for(const img of scenes.querySelectorAll('.links img')){
   const tile = document.createElement('canvas')
-  tile.width = img === undertowCover ? 512 : 256
-  tile.height = img === undertowCover ? 288 : 144
+  tile.width = img === undertowCover ? 512 : img === orreryCover ? 384 : 256
+  tile.height = img === undertowCover ? 288 : img === orreryCover ? 216 : 144
   tile.setAttribute('aria-hidden','true')
   img.after(tile)
   tiles[img.dataset.loop] = tile.getContext('2d')
@@ -306,9 +310,40 @@ function stopUndertow(){
   undertowFrameId = null
   undertowPreview.pause()
 }
+// Avoid another download and decoder on small screens until the tile is in
+// view. Keep the 24 fps clock separate from the 16 fps sheet.
+function paintOrrery(){
+  orreryFrameId=null
+  if(!orreryVisible || orreryPreview.paused || !scenes.open || motion.matches || document.hidden || stopped)return
+  if(orreryPreview.readyState>=2)tiles[8].drawImage(orreryPreview,0,0,384,216)
+  orreryFrameId=orreryPreview.requestVideoFrameCallback(paintOrrery)
+}
+function stopOrrery(){
+  if(orreryFrameId!=null)orreryPreview.cancelVideoFrameCallback(orreryFrameId)
+  orreryFrameId=null
+  orreryPreview.pause()
+}
+orreryPreview.onplaying=()=>{ if(orreryFrameId==null)paintOrrery() }
+orreryPreview.onerror=stopOrrery
+function syncOrrery(){
+  if(!orreryVisible || !scenes.open || toggleLoops.hidden || document.hidden || stopped || sheet.error){
+    stopOrrery()
+    return
+  }
+  if(!orreryPreview.src)orreryPreview.src='studies/orrery-loop.mp4?v=27010181'
+  orreryPreview.play().catch(stopOrrery)
+}
+new IntersectionObserver(([entry])=>{
+  orreryVisible=entry.isIntersecting
+  syncOrrery()
+}).observe(orreryCover.parentElement)
 function paintScenes(){
   if(sheet.paused || !scenes.open || motion.matches || document.hidden) return
   tiles.forEach((ctx,i) => {
+    if(i===8){
+      if((orreryFrameId==null || orreryPreview.readyState<2) && orreryCover.naturalWidth)ctx.drawImage(orreryCover,0,0,384,216)
+      return
+    }
     if(i===3){
       if((undertowFrameId==null || undertowPreview.readyState<2) && undertowCover.naturalWidth)ctx.drawImage(undertowCover,0,0,512,288)
       return
@@ -321,6 +356,7 @@ function paintScenes(){
 }
 function syncScenes(){
   toggleLoops.hidden = motion.matches || !sheet.requestVideoFrameCallback || !!sheet.error
+  syncOrrery()
   if(!scenes.open || toggleLoops.hidden || document.hidden || stopped){
     if(frameId != null) sheet.cancelVideoFrameCallback(frameId)
     sheet.pause()
@@ -334,7 +370,7 @@ function syncScenes(){
   if(!undertowPreview.src)undertowPreview.src='studies/undertow-loop.mp4?v=27010128'
   undertowPreview.play().catch(stopUndertow)
   ashPreview.play().catch(()=>{})
-  sheet.play().catch(()=>{stopAshfall();stopUndertow();scenes.classList.remove('animated')})
+  sheet.play().catch(()=>{stopAshfall();stopUndertow();stopOrrery();scenes.classList.remove('animated')})
 }
 ashPreview.onplaying=()=>{ if(ashFrameId==null)paintAshfall() }
 ashPreview.onerror=stopAshfall

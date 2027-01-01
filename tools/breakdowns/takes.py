@@ -109,28 +109,34 @@ gate('rings',vista=True,edits=[('vec3 reflected=sampleValue*sampleValue;','retur
 gate('wet',[10],frame='options.yaw=p;options.tap=tap',center='vec2(.5,.54)',lens='3.4')
 
 def solar(key, mask='true', layer='', extra=(),room=False, **opts):
-    edits=[('[...room,...instrument,...corona]', '[...room,...instrument'+layer+']')]
+    edits=[('[...instrument,...corona]', '[...instrument'+layer+']')]
     changes=list(extra)+[('orrery-instrument.js','color=vec4(film(linear),1.);','if('+mask+')discard; color=vec4(film(linear),1.);')]
     if not room:
-        changes.append(('orrery-observatory.js','outColor=vec4(film(color),1.);','outColor=vec4(.017,.021,.032,1.);gl_FragDepth=1.;'))
+        changes.append(('orrery-observatory.js','outColor=vec4(film(color),clamp(coc/16.,0.,1.));','outColor=vec4(.017,.021,.032,0.);'))
     if key not in ('gimbals','windows','mist','dust'):
         opts['frame']=opts.get('frame','')+';options.shot=t'
         if key in ('sparks','loops','halo'):
-            edits.append(('framing:[0,0,1,1]','framing:[0,0,.73,1]'))
+            edits.append(('framing:[0,-.019*(1-push),1-.23*(1-push),1]','framing:[0,0,.73,1]'))
     if key in ('loops','sparks','dust'):
         changes.append(('orrery-observatory.js','if(pass!==1&&pass!==4)gl.drawArraysInstanced','additive(gl);if(pass!==1&&pass!==4)gl.drawArraysInstanced'))
-    if key=='sparks':
+    if key=='gimbals':
+        edits.append(('const vertical=.713-.14*compact','const vertical=.86'))
+    if key in ('sparks','dust'):
         changes.append(('orrery-observatory.js','float size=.0011','float size=.003'))
     gallery('orrery',key,edits,changes=changes,**opts)
-solar('gimbals','part==5||part==6',frame='options.yaw=.7*p;options.amount=p',start=1)
+solar('gimbals','part==5||part==6||part==8',frame='options.inspect=true;options.yaw=.7*p;options.amount=p',start=1)
 solar('sun','part!=5',start=5.5)
-solar('transit','part!=5&&part!=6',start=5.5)
+solar('transit','part!=5&&part!=6&&part!=8',start=5.5)
 solar('halo',layer=',corona[0]',start=5.5,frame='options.tap=tap')
 solar('loops',layer=',corona[1]',start=5,frame='options.tap=tap')
-solar('sparks',layer=',corona[2]',start=5,extra=[('orrery-observatory.js','6,sparkCount+280','6,sparkCount')])
-solar('dust',layer=',corona[2]',extra=[('orrery-observatory.js','int i=gl_InstanceID;','int i=gl_InstanceID+144;'),('orrery-observatory.js','6,sparkCount+280','6,280'),('orrery-observatory.js','intensity=.21','intensity=2.1')])
-solar('mist',room=True,extra=[('orrery-observatory.js','color+=vec3(.009,.026,.035)*mist','color=vec3(.08,.25,.35)*mist'),('orrery-observatory.js','color+=vec3(.39,.085,.018)','color+=vec3(0.)')])
-solar('windows',room=True,extra=[('orrery-observatory.js','if(!before()&&pass!=4){','if(false){')])
+solar('sparks',layer=',corona[2]',start=5,extra=[('orrery-observatory.js','6,sparkCount+1100','6,sparkCount')])
+solar('dust',layer=',corona[2]',frame='options.inspect=true',extra=[('orrery-observatory.js','int i=gl_InstanceID;','int i=gl_InstanceID+144;'),('orrery-observatory.js','6,sparkCount+1100','6,1100'),('orrery-observatory.js','intensity=(.06','intensity=5.*(.06')])
+solar('mist',room=True,frame='options.inspect=true;options.steering=.1+.8*p',extra=[
+    ('orrery-observatory.js','color+=sky*.00029*t+aisle','color=2.4*aisle'),
+    ('orrery-observatory.js','color+=vec3(.21,.057,.009)','color+=vec3(0.)')])
+solar('windows',room=True,frame='options.inspect=true;options.yaw=-.22+.44*p',extra=[
+    ('orrery-observatory.js','float ao=smoothstep(.578,.91,r);','float ao=1.;'),
+    ('orrery-observatory.js','if(!before()&&pass!=4){','if(false){')])
 solar('glare','part!=5',start=5.5,extra=[('orrery.js','(1.-base)','vec3(1.)'),('orrery.js','sqrt(base+haze','sqrt(0.*base+7.*haze')])
 
 def car(key,start,layers='',fx=(),road=(),extra=(),body='.075*c',back=False,live=True,**opts):

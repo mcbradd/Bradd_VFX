@@ -786,7 +786,8 @@ export const notes = {
    "I timed the closest view to the moment the moon crosses the middle of the sun.",
    [
     "I use a 15-second orbit so the camera has time to approach and pull back in one loop. I subtract up to 0.8 radians from the orbital angle using the squared sine of half the cycle angle. That shifts the midpoint by about an eighth of a turn, slowing the approach and speeding the return, with the offset fading smoothly to zero at the seam.",
-    "At 7.5 seconds the camera comes closest and I aim along the moon’s adjusted position. I give the moon a radius of 0.07 units, about a quarter of the sun’s 0.285. Because it’s closer, the moon covers about 38% of the sun’s diameter at the crossing. That gives me a bold silhouette with hot surface still visible on every side."
+    "At 7.5 seconds the camera comes closest and I aim along the moon’s adjusted position. I give the moon a radius of 0.07 units, about a quarter of the sun’s 0.285. Because it’s closer, the moon covers about 38% of the sun’s diameter at the crossing. That gives me a bold silhouette with hot surface still visible on every side.",
+    "I curved eight pairs of gold leaves over the blue globe. As the centers line up, light runs from the spindle toward the outer band, picking out the rose from the stained glass in miniature."
    ],
    "orrery-optics.js"
   ],
@@ -839,6 +840,7 @@ export const notes = {
    "Watch the inner ring turn as the outer one tilts. Both sets of pivots stay seated.",
    [
     "I usually revolve each closed metal profile in 192 steps, just under two degrees per step. That keeps the bevel highlights smooth in close-up. I place the outer pivots 34 degrees from vertical so the diagonal breaks up the symmetry of the dial.",
+    "I sweep a narrow metal section along curved paths to build the openwork. Each pair of leaves meets at a point. As I turn the camera, you can see through the gap between them and catch a different reflection on each edge.",
     "I rotate the inner ring around its own pivots inside the outer ring’s moving frame. At 65% travel I give the rings similar swings of 0.52 and 0.46 radians so they rock together. At midcycle I add 0.34 radians of outer tilt and 0.96 of inner tilt. That lets the inner ring turn much farther while the outer ring frames it.",
     "I sweep the travel control here so you can see both rings go from rest to a wide swing."
    ],
@@ -847,21 +849,22 @@ export const notes = {
   [
    "windows",
    "Window light",
-   "I removed the instrument so you can see the cool shapes that pick out the brass.",
+   "Look for the sunburst in the glass, then follow the blue and amber light down the steps and across the oak.",
    [
-    "I draw the arch in wall coordinates with a radius of 0.68 meters. I put a vertical bar down the middle and repeat it 0.386 meters to either side. That leaves narrower panes at the edges for the curve to close over. Horizontal bars every 0.46 meters give the middle panes a slightly taller proportion.",
-    "Above the curve’s starting line I blend into spokes and a smaller arch. I soften the bars more as the camera moves closer, keeping the distant pattern from competing with the metal. I reflect the same pattern in the marble, strongest where you look across the floor at a shallow angle."
+    "I drew the leadwork once at 512 by 1,024 pixels. Twelve petals surround a sixteen-point sun. Repeating the rose at three sizes gives the long panes a rhythm that echoes the points on the dial.",
+    "I trace a line from each patch of floor back toward the window. Where that line crosses blue glass, the oak picks up blue light. The same drawing supplies the reflections on polished surfaces. I use a softer copy for the floor because the grain scatters the reflection.",
+    "I hid the instrument and the haze for this view. Watch the reflection slide as the camera moves while the colored light stays on the wood."
    ],
-   "orrery-observatory.js"
+   "orrery-glass.js"
   ],
   [
    "mist",
    "Window shafts",
-   "I turned up the blue haze to show the stripes inside the beam.",
+   "Watch the dark gaps between the shafts as I swing the window light across the room.",
    [
-    "I sample the air halfway through eight equal steps along each sightline. I stop at the nearest surface or nine units, whichever comes first. That puts the samples at most a little over a unit apart, enough to follow the broad beam. I keep a soft base under the finer stripes so a missed stripe won’t cut a hole in the light.",
-    "I use x + 0.58y and z + 0.46y to shift the beam about half a unit in each direction as it drops one unit. The stronger sideways drift gives it a clear diagonal.",
-    "I square a sine at five radians per unit to suggest window bars. That puts a bright stripe about every 0.63 units across the beam. I drift noise through the stripes on a closed path and weight each sample by step length so longer paths gather more light."
+    "I only sample the part of each sightline that crosses the beam. I split that distance into 24 steps and shift the first sample slightly from pixel to pixel. That breaks up the bands that evenly spaced slices can leave in mist.",
+    "At each step I look back through the stained glass. I also draw the mechanism from the direction of the light, keeping the nearest depth. The brass can then block a beam even when I hide the instrument from the main camera.",
+    "I weight the samples by the distance between them so a longer path through the haze collects more light. I raised the brightness by a factor of 2.4 here to reveal the faint shafts."
    ],
    "orrery-observatory.js"
   ],
@@ -870,8 +873,8 @@ export const notes = {
    "Dust in the light",
    "I brightened the dust to show how the specks wink in and out of the light.",
    [
-    "I scatter 280 grains through the room so a few stay in view even when the camera closes in. I offset their phases and move them on small closed paths. The 0.13-unit swing keeps each grain near its starting patch and brings it back with the instrument.",
-    "Dust catches the eye when it scatters light against a dark background. I center a broad band of light on the same sideways slope as the shaft, then pulse each grain twice per orbit. That gives me visible changes in brightness even when a grain barely moves. I multiply the intensity by ten here to make those faint specks easier to follow."
+    "I scatter 1,100 grains through the room so a few stay in view even when the camera closes in. I offset their phases and move them on small closed paths. The 0.13-unit swing keeps each grain near its starting patch and brings it back with the instrument.",
+    "A grain stands out when it crosses a shaft against a dark surface. I project each grain back toward the same window and brighten it near the rose. I also pulse its brightness twice per loop to suggest a turning flake. I enlarged the particles and multiplied their brightness by five for this view."
    ],
    "orrery-observatory.js"
   ],
@@ -880,9 +883,9 @@ export const notes = {
    "Lens glow",
    "I isolated the glow and multiplied it by seven so you can see its faint outer edge.",
    [
-    "I sample four positions within each pixel over 0.42 of a frame at 24 frames per second. That simulates a 17.5-millisecond exposure, enough to soften moving edges while keeping the transit sharp. I check depth at each instant so the moon can cover a different patch of sun in the full shot.",
-    "I keep only the light above 0.55 in each channel so darker surfaces stay clear. I average three-by-three neighborhoods at half, quarter and eighth resolution. Each reduction spreads the same small filter across more of the image.",
-    "I mix the quarter and eighth layers at 0.06 and 0.12 to favor the broad haze. In the full shot I tint the glow warm and reduce it as each channel approaches white to preserve detail."
+    "For this clip I sample four positions within each pixel over 0.42 of a frame at 24 frames per second. That simulates a 17.5-millisecond exposure, enough to soften moving edges while keeping the transit sharp. I check depth at each instant so the moon can cover a different patch of sun in the full shot.",
+    "I keep only the light above 0.49 in each channel so darker surfaces stay clear. I average three-by-three neighborhoods at half, quarter and eighth resolution. Each reduction spreads the same small filter across more of the image.",
+    "I mix the quarter and eighth layers at 0.105 and 0.19 to favor the broad haze. In the full shot I tint the glow warm and reduce it as each channel approaches white to preserve detail."
    ],
    "orrery.js"
   ]

@@ -1,6 +1,7 @@
 import {createSpace,createProgramBatch} from './space.js?v=12'
-import {instrument} from './orrery-instrument.js?v=27010101'
-import {room,corona} from './orrery-observatory.js?v=27010101'
+import {makeGlass} from './orrery-glass.js?v=27010181'
+import {instrument,shadow,prepare} from './orrery-instrument.js?v=27010181'
+import {room,corona} from './orrery-observatory.js?v=27010181'
 
 const vertex = `#version 300 es
 out vec2 uv;
@@ -10,7 +11,8 @@ void main(){
 }`
 const header = `#version 300 es
 precision highp float;
-uniform sampler2D image,nearGlow,farGlow;
+uniform sampler2D image,nearGlow,farGlow,background;
+uniform vec2 aperture;
 uniform float weight,frame;
 in vec2 uv;
 out vec4 color;
@@ -19,12 +21,22 @@ out vec4 color;
 // Resolve the display curve in linear light, then diffuse only the highlights.
 const accumulate = `
 void main(){
-  vec3 sampleColor=texture(image,uv).rgb;
+  // The entire free camera volume is inside the hall. Everything in the
+  // foreground layer is in front of it. Coverage goes in alpha. Additive
+  // sparks and light use zero alpha so the room still shows through them.
+  vec4 fg=texture(image,uv);
+  vec3 sampleColor=fg.rgb;
+  if(fg.a<.5){
+    float blur=textureLod(background,uv,0.).a*16.;
+    vec2 off=aperture*blur/vec2(textureSize(background,0));
+    sampleColor+=textureLod(background,uv+off,log2(max(1.,blur))).rgb;
+  }
   color=vec4(encode(sampleColor*sampleColor)*weight,1.);
 }`
 const bloom = `
 void main(){
-  vec2 stepUV=1./vec2(textureSize(image,0));
+  // Keep the diffusion radius in proportion to the frame at lower resolutions.
+  vec2 stepUV=clamp(frame/1080.,.46,1.35)/vec2(textureSize(image,0));
   vec3 sum=vec3(0.);
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
     vec3 s=decode(texture(image,uv+stepUV*vec2(x,y)).rgb);
@@ -35,20 +47,22 @@ void main(){
 const finish = `
 void main(){
   vec3 base=decode(texture(image,uv).rgb);
-  vec3 haze=.06*decode(texture(nearGlow,uv).rgb)+.12*decode(texture(farGlow,uv).rgb);
+  vec3 haze=.105*decode(texture(nearGlow,uv).rgb)+.19*decode(texture(farGlow,uv).rgb);
   vec3 value=sqrt(base+haze*vec3(1.,.86,.73)*(1.-base));
+  // A cool toe against a honey-coloured shoulder.
+  value=max(vec3(0.),value*vec3(1.055,1.038,1.025)-vec3(.032,.022,.012));
   vec2 point=uv-.5;
-  value*=1.-.16*dot(point,point);
+  value*=1.-.54*dot(point,point);
   vec2 seed=gl_FragCoord.xy+frame*vec2(2.,7.);
   float grain=fract(52.982*fract(dot(seed,vec2(.06711056,.00583715))))-.5;
-  color=vec4(value+grain*.014,1.);
+  color=vec4(value+grain*.007,1.);
 }`
 
 const grid=[[-.375,-.125],[.125,-.375],[-.125,.375],[.375,.125]]
 const pair=[[-.25,-.25],[.25,.25]]
 const wrap=t=>((t%15)+15)%15
 
-function camera(t,aspect,directed,yaw,pitch,compact){
+function camera(t,aspect,directed,yaw,pitch,compact,inspect){
   const phase=t*Math.PI*2/15
   const push=Math.sin(phase/2)**2
   const distance=4.5-2.95*push
@@ -57,14 +71,15 @@ function camera(t,aspect,directed,yaw,pitch,compact){
   const elevation=.026487*push+.23*Math.sin(phase)
   const lower=Math.asin(-1.25/radius)
   const tilt=Math.max(lower,Math.min(1.18,elevation+pitch))-elevation
-  if(directed)return {yaw,pitch:tilt,framing:[0,0,1,1]}
+  if(directed)return {yaw:yaw+.096*(1-push),pitch:tilt,framing:[0,-.019*(1-push),1-.23*(1-push),1]}
   const portrait=Math.max(0,Math.min(1,(1.44-aspect)/.58))
   // Reserve room for the header and controls on short, embedded canvases.
-  const x=(.135-.07*compact)*(1-portrait)
-  const y=.04+.14*portrait+compact*(.09-.11*portrait)
+  const x=(inspect?0:.14)*(1-portrait)
+  const y=.029+compact*.005+portrait*(.178-.046*compact)
   const fit=Math.min(1,aspect*1.12)
-  const span=Math.min(.85-.24*compact,aspect*(.94-2*x-.26*compact*portrait))
-  const scale=span*radius/(3.65*fit*(1+.09*push*push))
+  const vertical=.713-.14*compact
+  const span=Math.min(vertical+portrait*((inspect?.421:.38)-vertical),aspect*.908)
+  const scale=span*radius/(2.81*(1386/768)*fit*(1+.09*push*push))
   return {yaw,pitch:tilt,framing:[x,y-38/768*(1-push),scale,radius/distance]}
 }
 
@@ -79,19 +94,67 @@ export async function createOrrery(gl,field){
   const format=float?gl.RGBA16F:gl.RGBA8
   const exposure=target(1,format)
   const near=target(2,format),middle=target(4,format),far=target(8,format)
-  let jitter=grid[0]
-  const layers=[...room,...instrument,...corona].map((layer,index)=>({
+  // Cache the static room and light-space visibility at shutter open.
+  // Only the mechanism, plasma and airborne particles need subframes.
+  const hall=target(1,gl.RGBA8)
+
+  const map=target(1,gl.DEPTH_COMPONENT24)
+  const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
+  const side=mobile?768:1536
+  const clear=new Float32Array(4)
+  let jitter,first,glass,oversample
+  function lights(u){
+    if(u.glass){
+      gl.activeTexture(gl.TEXTURE4)
+      gl.bindTexture(gl.TEXTURE_2D,glass)
+      gl.uniform1i(u.glass,4)
+    }
+    if(u.eclipseMap){
+      gl.activeTexture(gl.TEXTURE5)
+      gl.bindTexture(gl.TEXTURE_2D,map.texture)
+      gl.uniform1i(u.eclipseMap,5)
+    }
+  }
+  const layers=[{
+    ...shadow,
+    draw(gl,small,pass,u){
+      if(!first||pass===1||pass===4)return
+      gl.bindFramebuffer(gl.FRAMEBUFFER,map.fbo)
+      gl.viewport(0,0,side,side)
+      gl.clear(gl.DEPTH_BUFFER_BIT)
+      gl.enable(gl.POLYGON_OFFSET_FILL)
+      gl.polygonOffset(2,3)
+      shadow.draw(gl,small,pass,u)
+      gl.disable(gl.POLYGON_OFFSET_FILL)
+    }
+  },{
+    ...room[0],
+    draw(gl,small,pass,u){
+      const {w,h}=hall
+      if(oversample)gl.uniform2f(u.resolution,w,h)
+      if(first){
+        gl.bindFramebuffer(gl.FRAMEBUFFER,hall.fbo)
+        gl.viewport(0,0,w,h)
+        lights(u)
+        room[0].draw(gl,small,pass,u)
+        gl.activeTexture(gl.TEXTURE6)
+        gl.bindTexture(gl.TEXTURE_2D,hall.texture)
+        gl.generateMipmap(gl.TEXTURE_2D)
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER,sample.fbo)
+      if(oversample)gl.viewport(0,0,w,h)
+      gl.clearBufferfv(gl.COLOR,0,clear)
+      gl.clear(gl.DEPTH_BUFFER_BIT)
+    }
+  },...[...instrument,...corona].map(layer=>({
     ...layer,
     draw(gl,small,pass,u){
-      if(index===0){
-        // The room covers every pixel. Each shutter sample owns its depth.
-        gl.bindFramebuffer(gl.FRAMEBUFFER,sample.fbo)
-        gl.clear(gl.DEPTH_BUFFER_BIT)
-      }
+      if(oversample&&u.resolution)gl.uniform2f(u.resolution,sample.w,sample.h)
       if(u.filmOffset)gl.uniform2fv(u.filmOffset,jitter)
+      lights(u)
       layer.draw(gl,small,pass,u)
     }
-  }))
+  }))]
   const render=createSpace(gl,field,layers,batch)
   // Eight-bit targets need display-space storage to preserve dark tones.
   const storage=float?`
@@ -104,18 +167,32 @@ export async function createOrrery(gl,field){
   const resolve=batch.add(vertex,header+storage+accumulate)
   const blur=batch.add(vertex,header+storage+bloom)
   const present=batch.add(vertex,header+storage+finish)
-  await batch.finish()
+  const linked=batch.finish()
+  // Overlap the one-time lathe and glazing work with shader linking.
+  prepare(gl)
+  glass=makeGlass(gl)
+  gl.bindTexture(gl.TEXTURE_2D,map.texture)
+  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,side,side)
+  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,map.fbo)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,map.texture,0)
+  gl.drawBuffers([gl.NONE])
+  gl.readBuffer(gl.NONE)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  await linked
 
   function resize(w,h){
     gl.activeTexture(gl.TEXTURE0)
-    for(const output of [sample,exposure,near,middle,far]){
+    for(const output of [hall,sample,exposure,near,middle,far]){
       const {divisor,texture,fbo}=output
       output.w=Math.ceil(w/divisor)
       output.h=Math.ceil(h/divisor)
       gl.bindTexture(gl.TEXTURE_2D,texture)
       gl.texImage2D(gl.TEXTURE_2D,0,output.format,output.w,output.h,0,gl.RGBA,
         output.format===gl.RGBA8?gl.UNSIGNED_BYTE:gl.HALF_FLOAT,null)
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,output===hall?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
       gl.bindFramebuffer(gl.FRAMEBUFFER,fbo)
@@ -131,35 +208,45 @@ export async function createOrrery(gl,field){
 
   function post({p,u},dest,source,weight=0){
     gl.bindFramebuffer(gl.FRAMEBUFFER,dest?.fbo??null)
-    gl.viewport(0,0,dest?.w??sample.w,dest?.h??sample.h)
+    gl.viewport(0,0,dest?.w??gl.drawingBufferWidth,dest?.h??gl.drawingBufferHeight)
     gl.useProgram(p)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D,source.texture)
     gl.uniform1i(u.image,0)
+    if(u.frame&&dest)gl.uniform1f(u.frame,sample.h)
+    if(u.background){
+      gl.uniform1i(u.background,6)
+      gl.uniform2fv(u.aperture,jitter)
+    }
     if(u.weight)gl.uniform1f(u.weight,weight)
     gl.drawArrays(gl.TRIANGLES,0,3)
   }
 
-  const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
   return (time,x,y,pass,energy,controls)=>{
     const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
-    if(sample.w!==w||sample.h!==h)resize(w,h)
     const {shot=-1,yaw=0,pitch=0,split=.5,tap}=controls
     const directed=shot>=0
     const height=gl.canvas.clientHeight
     const compact=height?Math.max(0,Math.min(1,(760-height)/190)):0
     const t=wrap(directed?shot:time)
     const {width=w,height:fullHeight=h}=controls.quality??{}
-    const offsets=mobile||width*fullHeight>2500000?pair:grid
+    // On small desktop views the thin inlay can vanish between pixel centres.
+    // Trade two geometry submissions for a 2x2 spatial resolve. Never enlarge
+    // an adaptively reduced drawing buffer, a phone or a large viewport.
+    oversample=!mobile&&width===w&&fullHeight===h&&w*h<=590000&&Math.max(w,h)<=2048
+    const factor=oversample?2:1
+    if(sample.w!==w*factor||sample.h!==h*factor)resize(w*factor,h*factor)
+    const offsets=oversample||mobile||width*fullHeight>2500000?pair:grid
     const count=offsets.length
     const edge=Math.max(0,Math.min(w,Math.ceil(split*w-.5)))
 
     function expose(mode,start,end){
       if(start===end)return
       for(let i=0;i<count;i++){
+        first=i===0
         const delta=((i+.5)/count-.5)*.42/24
         const seconds=wrap(t+delta)
-        const view=camera(seconds,w/h,directed,yaw,pitch,compact)
+        const view=camera(seconds,w/h,directed,yaw,pitch,compact,controls.inspect)
         jitter=offsets[i]
         render(seconds,x,y,mode,energy,{
           ...controls,...view,tap:tap&&{...tap,time:seconds-(time-tap.time+delta)}
@@ -171,7 +258,7 @@ export async function createOrrery(gl,field){
         post(resolve,exposure,sample,1/count)
       }
       gl.disable(gl.BLEND)
-      post(blur,near,exposure,.55)
+      post(blur,near,exposure,.49)
       post(blur,middle,near)
       post(blur,far,middle)
       gl.useProgram(present.p)
