@@ -526,15 +526,15 @@ async function startScene(signal) {
     if (signal.aborted) return
     const autoplay = loading.autoplay ?? !motion.matches
     if (loading.pass) state = updateView(state, {pass: loading.pass})
-    loading.finish?.()
+    const position = loading.finish?.()
     state.ready = true
-    seek(autoplay ? 0 : 8)
+    seek(position == null ? (autoplay ? 0 : 8) : Math.floor(position * edit.fps))
     if (signal.aborted) return
     canvas.style.visibility = ''
     delete loading.autoplay
     delete loading.pass
     status()
-    preview = !autoplay
+    preview = !autoplay && position == null
     refresh()
     if (autoplay) {
       if (document.hidden) resumeWhenVisible = true

@@ -7,7 +7,18 @@
   const play = controls.querySelector('[data-action=play]')
   const deferred = controls.querySelectorAll('input,button:not([data-action=play],[data-pass],[data-expand])')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const movie = document.createElement('video')
+  movie.loop = movie.playsInline = movie.muted = movie.defaultMuted = true
+  movie.className = 'cover'
+  movie.setAttribute('aria-hidden', 'true')
+  movie.hidden = true
+  movie.onplaying = () => { movie.hidden = false }
+  label.before(movie)
   function playback(enabled) {
+    if (enabled) {
+      if (!movie.hasAttribute('src')) movie.src = '../previews/' + root.dataset.film + '.mp4'
+      movie.play().catch(() => {})
+    } else movie.pause()
     loading.autoplay = enabled
     root.dataset.playing = enabled
     play.setAttribute('aria-label', enabled ? 'Pause' : 'Play')
@@ -34,7 +45,13 @@
     motion.removeEventListener('change', reduce)
     controls.removeEventListener('click', queue, true)
     for (const item of deferred) item.disabled = false
+    const position = movie.readyState >= 2 ? movie.currentTime : null
+    movie.pause()
+    movie.remove()
+    movie.removeAttribute('src')
+    movie.load()
     delete loading.finish
+    return position
   }
   let timer
   loading.stopTimer = () => clearTimeout(timer)

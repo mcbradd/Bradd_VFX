@@ -250,11 +250,13 @@ h1 {font-size:min(11.65vw,20vh);letter-spacing:-.021em;line-height:.92;margin:.0
 #poster {height:var(--frame);object-fit:cover;object-position:var(--focus) 43%}
 #film {opacity:0}
 #loadingFilm {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#studio:not(.cinema) #loadingFilm {object-fit:cover;object-position:var(--focus) 50%}
 #stage[data-loading-pass]::after {
   content:attr(data-loading-pass);position:absolute;inset:auto auto 10px 10px;
   color:white;background:#141416e6;padding:6px 10px;border-radius:4px;font-size:12px
 }
 .ready #film {opacity:1}
+.ready #loadingFilm + #film {transition:none}
 @media(prefers-reduced-motion:no-preference){.ready #film {transition:opacity .45s var(--ease)}}
 #previewStatus {
   position:absolute;z-index:3;top:34%;left:65%;transform:translate(-50%,-50%);
@@ -1164,7 +1166,7 @@ button.nativeMute {bottom:54px}
     </div>
   </dialog>
   <template id="dismiss"><button class="circle dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></template>
-  <script type="module" data-source="site.js?v=265668700248141">
+  <script type="module" data-source="site.js?v=95560978142802">
 const key = 'Bradd_VFX.muted'
 let preference = false
 export function isMuted() {
@@ -1497,15 +1499,28 @@ let pendingDraw=false, pendingSize=false, lastExposure=-1
 // The transport can run while the first 3D frame is compiling. The preview
 // is silent and disposable. Audio, camera and controls belong to the scene.
 let loadingFilm, loadingScene=false
-function showLoadingFilm(){
+function showLoadingFilm(directed){
   const v=loadingFilm=document.createElement('video')
   v.id='loadingFilm'
   v.setAttribute('aria-hidden','true')
   v.loop=v.playsInline=v.muted=v.defaultMuted=true
   v.onerror=()=>{if(v===loadingFilm)removeLoadingFilm()}
   canvas.before(v)
-  v.src='./ashfall/mobile.mp4?v=27010302'
-  v.play().catch(()=>{if(v===loadingFilm&&playing)removeLoadingFilm()})
+  const shot=directed&&(index===3||index===7)
+  v.src=directed&&index===0?'./ashfall/mobile.mp4?v=27010302':
+    './previews/'+names[index]+(shot?'-shot':'')+'.mp4'
+  v.onplaying=()=>{if(v===loadingFilm)previewChanged()}
+  // Let the compositor start the video before synchronous shader work.
+  // An unavailable movie must never prevent the renderer from starting.
+  v.started=Promise.race([
+    v.play().then(()=>new Promise(resolve=>{
+      if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(resolve)
+      else requestAnimationFrame(resolve)
+    })).catch(error=>{
+      if(v===loadingFilm&&playing&&error.name!=='AbortError')removeLoadingFilm()
+    }),
+    new Promise(resolve=>setTimeout(resolve,180))
+  ])
 }
 function removeLoadingFilm(){
   const v=loadingFilm
@@ -1703,6 +1718,17 @@ function syncPlay(){
   $('#toggle').setAttribute('aria-label',label)
   $('#toggle').title=label
   $('#toggle').hidden=fallback
+  if(!ready&&!fallback){
+    // The muted movie runs independently of module downloads and shader setup.
+    if(pass!==0)removeLoadingFilm()
+    else if(!playing)loadingFilm?.pause()
+    else if(!loadingFilm)showLoadingFilm(opening)
+    else if(loadingFilm.paused)loadingFilm.play().catch(()=>{})
+    if(opening){
+      roll.disabled=false
+      updateShot()
+    }
+  }
   if(cinema)updateShot()
   if(playing)wake()
 }
@@ -1724,6 +1750,7 @@ function selectPass(n){
 }
 function leaveOpening(){
   if(!opening)return
+  removeLoadingFilm()
   cancelPacket()
   opening=false
   studio.classList.remove('cinema','immersive')
@@ -1749,7 +1776,7 @@ function previewChanged(){
   const failed=!ready&&(state==='failed'||state==='slow')
   if(failed)previewStatus.querySelector('span').textContent=state==='slow'?'Still loading image…':'Image unavailable'
   if(!failed&&document.activeElement===retryImage)focusPreviewControl()
-  previewStatus.hidden=!failed
+  previewStatus.hidden=!failed||loadingFilm?.readyState>=2
   if(fallback)updateNotes()
 }
 document.addEventListener('previewchange',previewChanged)
@@ -1868,7 +1895,6 @@ async function show(i,update=true,launch=false,initialPass=0){
     opening=false
     $('#stage').dataset.loadingPass='Loading 3D…'
     startShot(!motion.matches&&!$('#vfx-gallery'),true)
-    if(playing)showLoadingFilm()
   }
   // Slow connections can still finish. Offer a restart without replacing
   // the current attempt or letting an old timer affect the next shot.
@@ -1877,6 +1903,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   },15000)
   try{
     const {createStage,warmDriver}=await import('./stage.js?v=275971817358570')
+    await loadingFilm?.started
     if(ticket!==token)return
     view.dataset.prepared=.28
     if(!stage){
@@ -1903,8 +1930,10 @@ async function show(i,update=true,launch=false,initialPass=0){
     syncPlay()
     $('#sequence').disabled=false
     $('#sequence').lastChild.textContent=soundtrack()||!shot.frames?'Play shot':'Play '+shot.frames/fps+'s shot'
-    if(opening){opening=false;startShot(!motion.matches&&!$('#vfx-gallery'),true)}
-    else if(!cinema)hintOrbit()
+    // Continue from the decoded preview frame, including an explicit pause.
+    const at=loadingFilm?.readyState>=2?loadingFilm.currentTime:0
+    if(opening){opening=false;startShot(playing&&!$('#vfx-gallery'),true,at)}
+    else if(!cinema){if(at)time=at;hintOrbit()}
     if(cinema&&playing){advanceShot();updateShot()}
     render()
     wake()
@@ -1982,7 +2011,7 @@ studio.addEventListener('viewerchange',()=>{
   else $('.labBody').before($('#divider'))
 })
 function updateShot(){
-  if(loadingFilm)syncPreview()
+  if(loadingFilm&&cinema)syncPreview()
   const frame=index===1?undertowFrame():Math.floor(time*fps+1e-8)
   if(seek.valueAsNumber!==frame)seek.value=frame
   const text=time.toFixed(2)+' s'
@@ -2064,8 +2093,8 @@ function setSound(on){
   sound.setAttribute('aria-label',on?'Mute sound':'Unmute')
   sound.title=on?'Mute shot':muted?'Enable sound':'Browser blocked autoplay. Play sound.'
 }
-// The directed desktop shot holds frame zero while the opening cue
-// starts. Use the shader link time for the verified packet, leaving
+// The directed shot holds the handoff frame while its audio starts.
+// Use the shader link time for the verified packet, leaving
 // AudioContext creation, permission and playback at the real handoff.
 let openingPacket
 function cancelPacket(){
@@ -2237,7 +2266,7 @@ sound.onclick=()=>{
   }
   updateShot()
 }
-function startShot(play,automatic=false){
+function startShot(play,automatic=false,at=0){
   if(!ready||!shots[index].frames)return
   if(!cinema){
     wasPlaying=playing
@@ -2258,8 +2287,8 @@ function startShot(play,automatic=false){
   sound.hidden=!soundtrack()
   if(!automatic)$('#roll').focus({preventScroll:true})
   resetControls()
-  elapsed=0
-  origin=clock()
+  elapsed=time=at
+  origin=clock()-elapsed
   resetTiming()
   playing=play
   if(soundtrack()){
@@ -2293,6 +2322,7 @@ function endShot(){
 }
 $('#sequence').onclick=$('#again').onclick=()=>startShot(true)
 $('#roll').onclick=()=>{
+  if(opening){playing=!playing;syncPlay();return}
   if(playing)return pauseShot()
   if(elapsed>=shotDuration())return startShot(true)
   origin=clock()-elapsed
@@ -2324,7 +2354,7 @@ motion.addEventListener('change',e=>{
 })
 $('#stillPasses').onclick=()=>inspect(true)
 document.addEventListener('breakdownopen',({detail})=>{
-  const resume=opening?!motion.matches:playing
+  const resume=playing
   const scene=index
   if(cinema)pauseShot()
   else {playing=false;syncPlay()}

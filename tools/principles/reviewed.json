@@ -6,7 +6,7 @@
     "tools/principles/scenes/arc.mjs": "f27d9f030e1a6afec487ecfbf5485aa42e81b09682e4bb696baf920644c22cbd"
   },
   "arm": {
-    "studies/ashfall/arm.js": "568baffde803cee98f631c6b3232a835b7233d16efc65dd91ce4952973f6ad91",
+    "studies/ashfall/arm.js": "de3c18fa6a112dd52f7bca18eb2f58b1bd0829e2c9519a32d9cff25efdd4c254",
     "studies/principles/arm.mjs": "51f1b41f7e354b5be4f0963ebe89879f327b4ca4b1ecce3f0ab0da71aed371b5",
     "tools/principles/scenes/arm.json": "12840ea5a0dadb23267e3b2f3e234627647f1492d7a4705cc55bd03d56bfcc61",
     "tools/principles/scenes/arm.mjs": "323d7ae9c52e216d2e22098cef84ad52a0923ae43b89cd34d57bf9dd47cd88c5"
@@ -193,7 +193,7 @@
     "tools/principles/scenes/still-water.mjs": "7223a02b0ab78af68e68370f2162e361ee25ea6bb523606da4fb77f3f9812e12"
   },
   "suit": {
-    "studies/ashfall/suit.html": "49d64a02098f5ddd707ecff6924f315725d3c06beee866ce01c3adc39c36e737",
+    "studies/ashfall/suit.html": "a05dcaae3b8634a7447d212fe536f3165d35879ad42e939cf88bf72c08535b84",
     "studies/principles/suit.mjs": "9b198b1234ee894f883bdf5fe2ddf8ea3004e0e3173bf3539f800a6289550db6",
     "tools/principles/scenes/suit.json": "8532450af98f4aff7d1e2a7ae82324424488deda07f72d808f1ceb8cb27ad8a5",
     "tools/principles/scenes/suit.mjs": "33d0115bd69b47a6904f2a97d42ca3a4ecf8dc256883e42388e93517894c48c0"

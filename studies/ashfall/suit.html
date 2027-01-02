@@ -114,6 +114,7 @@ input[type=range]{touch-action:none}
 </aside>
 </main>
 <footer class="scene-bar"><button id="play" disabled data-play aria-label="Play"></button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button type="button" data-camera aria-keyshortcuts="Home" disabled>Reset camera</button><button type="button" data-expand aria-label="Fullscreen"></button></footer>
+<script src="./preview.js"></script>
 <script type="module">
 import {scenePoint} from '../../scene-ui.js?v=1'
 import {suitFinish,addSuitFinish} from '../principles/suit.mjs?v=27010201'
@@ -322,10 +323,13 @@ try{
  addSuitFinish(api)
  frames=await fetch('./pose.json?v=1').then(r=>r.json())
  draw=await createPerformer(api,frames,true)
+ const previewFrame=status.finishPreview?.()
+ if(previewFrame)timeline.value=103+previewFrame
  status.hidden=true
  play.disabled=find('[data-camera]').disabled=false
  toggle(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
 }catch(error){
+ status.finishPreview?.()
  status.textContent='Unable to load the suit. Reload to try again.'
  console.error(error)
 }

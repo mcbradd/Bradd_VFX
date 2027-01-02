@@ -308,6 +308,8 @@ try{
    yaw=-1.07;pitch=-.17;$('#zoom').value=118
    seek(41)
  }
+ const previewFrame=$('#status').finishPreview?.()
+ if(previewFrame)seek(previewFrame)
  $('#status').hidden=true
  $('#play').disabled=$('[data-camera]').disabled=false
  if(!part&&!running&&!matchMedia('(prefers-reduced-motion: reduce)').matches)toggle()
@@ -316,4 +318,4 @@ try{
    scene.environment=pmrem.fromEquirectangular(map).texture
    scene.environmentIntensity=.43;map.dispose();pmrem.dispose();render()
  })
-}catch(e){$('#status').textContent='Arm failed to load. Reload to retry.';console.error(e)}
+}catch(e){$('#status').finishPreview?.();$('#status').textContent='Arm failed to load. Reload to retry.';console.error(e)}

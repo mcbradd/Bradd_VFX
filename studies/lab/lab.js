@@ -214,6 +214,15 @@ async function run(){
   worker?.terminate()
   throw error
  }
+ // Give a pending preview a chance to reach the compositor before creating
+ // the GL context. Never wait for a blocked or slow stream indefinitely.
+ if(active&&!preview.paused&&preview.readyState<2){
+  await new Promise(resolve=>{
+   const done=()=>{clearTimeout(timer);preview.removeEventListener('playing',done);resolve()}
+   const timer=setTimeout(done,150)
+   preview.addEventListener('playing',done)
+  })
+ }
  const [{T,V,scene,world,fx,mat},module]=value
  progress.value=1
  let renderer

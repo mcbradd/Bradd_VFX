@@ -22,7 +22,7 @@
   <link rel="preload" href="../realtime/data/last-orders/palette.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/foam.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/last-orders/tile.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=205218356321472">
+  <link rel="modulepreload" href="../realtime/player.js?v=169289703543643">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
 <link rel="stylesheet" href="../../scene-ui.css?v=1">
 <script type="module" src="../../scene-ui.js?v=1"></script>
@@ -150,7 +150,18 @@
       const play = controls.querySelector('[data-action=play]')
       const deferred = controls.querySelectorAll('input,button:not([data-action=play],[data-pass],[data-expand])')
       const motion = matchMedia('(prefers-reduced-motion: reduce)')
+      const movie = document.createElement('video')
+      movie.loop = movie.playsInline = movie.muted = movie.defaultMuted = true
+      movie.className = 'cover'
+      movie.setAttribute('aria-hidden', 'true')
+      movie.hidden = true
+      movie.onplaying = () => { movie.hidden = false }
+      label.before(movie)
       function playback(enabled) {
+        if (enabled) {
+          if (!movie.hasAttribute('src')) movie.src = '../previews/' + root.dataset.film + '.mp4'
+          movie.play().catch(() => {})
+        } else movie.pause()
         loading.autoplay = enabled
         root.dataset.playing = enabled
         play.setAttribute('aria-label', enabled ? 'Pause' : 'Play')
@@ -177,7 +188,13 @@
         motion.removeEventListener('change', reduce)
         controls.removeEventListener('click', queue, true)
         for (const item of deferred) item.disabled = false
+        const position = movie.readyState >= 2 ? movie.currentTime : null
+        movie.pause()
+        movie.remove()
+        movie.removeAttribute('src')
+        movie.load()
         delete loading.finish
+        return position
       }
       let timer
       loading.stopTimer = () => clearTimeout(timer)
@@ -190,7 +207,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=205218356321472').catch(() => {
+      import('../realtime/player.js?v=169289703543643').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

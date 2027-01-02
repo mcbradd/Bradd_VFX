@@ -46,7 +46,7 @@ def main():
         python("check-creation-guide", PUBLIC)
         python("check-viewer-home", PUBLIC, *(["--all"] if args.all else []))
         python("check-inspector-home", PUBLIC)
-        python("check-autoplay", PUBLIC)
+        python("check-autoplay", PUBLIC, "--previews")
         python("check-atelier-films", "--live")
         return
     if args.mode == "assets":

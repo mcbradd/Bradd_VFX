@@ -66,7 +66,45 @@ def center(surface):
     return image.crop((w//4, h//4, 3*w//4, 3*h//4))
 
 
-def check(browser, base, name, deny=False, mobile=False):
+def preview_request(name):
+    if name == "home":
+        return "**/rosso.r10*", ".screen video"
+    if name in LABS:
+        return "**/lab/common.js*", "#preview"
+    if name in FILMS:
+        return "**/realtime/player.js*", ".loading video"
+    if name in ("arm", "suit"):
+        return ("**/arm.glb*" if name == "arm" else "**/pose.json*"), "main video"
+    return "**/studies/stage.js*", "#loadingFilm"
+
+
+def check_preview(page, selector, held):
+    page.wait_for_selector(".sceneLamp[data-state=loading]")
+    movie = page.locator(selector)
+    page.wait_for_function("""selector => {
+        const v = document.querySelector(selector)
+        return v && !v.paused && v.currentTime > .05 && v.readyState >= 2
+    }""", arg=selector, timeout=15000)
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    assert held, "3D dependency was not held"
+    before = center(movie)
+    start = movie.evaluate("v => v.currentTime")
+    for _ in range(4):
+        page.wait_for_timeout(420)
+        after = center(movie)
+        diff = ImageChops.difference(before, after).convert("L")
+        if sum(diff.histogram()[3:]) > diff.width * diff.height * .0005:
+            break
+    else:
+        raise AssertionError("loading preview did not visibly change")
+    assert movie.evaluate("(v, t) => !v.paused && v.currentTime !== t", start)
+    assert page.is_visible(".sceneLamp[data-state=loading]")
+
+
+def check(browser, base, name, deny=False, mobile=False, previews=False):
     path, canvas, control, timeline = SCENES[name]
     page = browser.new_page(viewport=dict(width=390, height=844) if mobile else dict(width=1100, height=760),
                             is_mobile=mobile, has_touch=mobile, reduced_motion="no-preference")
@@ -76,8 +114,20 @@ def check(browser, base, name, deny=False, mobile=False):
     try:
         if deny:
             page.add_init_script(INTERRUPT if name in SHOTS else DENY)
+        held = []
+        preview = previews and not deny and name != "pilot"
+        if preview:
+            pattern, selector = preview_request(name)
+            page.route(pattern, lambda route: held.append(route))
         page.goto(base + path, wait_until="domcontentloaded")
+        if preview:
+            check_preview(page, selector, held)
+            for route in held:
+                route.continue_()
+            page.unroute(pattern)
         page.wait_for_selector("#play:enabled" if name == "pilot" else ".sceneLamp[data-state=live]")
+        if preview and name != "home":
+            page.locator(selector).wait_for(state="hidden")
         if deny:
             page.wait_for_function("window.denied", timeout=5000)
         button = page.locator(control)
@@ -118,6 +168,7 @@ if __name__ == "__main__":
     parser.add_argument("base")
     parser.add_argument("scenes", nargs="*")
     parser.add_argument("--mobile", action="store_true")
+    parser.add_argument("--previews", action="store_true", help="Hold 3D requests and verify moving previews")
     args = parser.parse_args()
     base = args.base.rstrip("/") + "/"
     failures = []
@@ -125,7 +176,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(channel="chrome")
         for scene in args.scenes or [*SCENES, "fire-blocked", "smoke-blocked", "redline-blocked"]:
             try:
-                check(browser, base, scene.removesuffix("-blocked"), scene.endswith("-blocked"), args.mobile)
+                check(browser, base, scene.removesuffix("-blocked"), scene.endswith("-blocked"), args.mobile, args.previews)
             except Exception as error:
                 failures.append(scene)
                 print("FAIL", scene, error, flush=True)
