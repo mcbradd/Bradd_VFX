@@ -1,0 +1,8 @@
+studies/?shot=redline|Redline|scene material water input|K08 K15 K03 N20 W16 X11|Keep road ripples aligned with airborne rain under the same lamps. Check the home preview handoff and restore the camera without resetting steering.
+studies/?shot=ashfall|Ashfall|scene model rig input|K08 K15 A01 C01 N07 F01|Inspect the glove against the hatch before impact. A free-view launch retimes the whole take, so camera reset must preserve its start frame and recoil.
+studies/?shot=undertow|Undertow|scene water nature input|K01 K08 K15 K02 W20 X12|Filter narrow ceiling highlights at the pixel scale. Compare the diver and reflected water at matching exposures while preserving the existing focus path.
+studies/#flux|Flux|scene input|K08 K15 K04 N19 L10|Check front-strand selection at both segment counts. A baked trail would lose the depth relationship that determines which ribbon receives a strike.
+studies/#monolith|Monolith|scene water nature input|K08 K15 W20 K10 K03|Orbit across the portal edge and inspect the cloth against the lake reflection. Preserve wind phase and the separate valley beyond the opening.
+studies/#eclipse|Eclipse|scene input|K08 K15 K03 W08 R12|Inspect the disc from a grazing angle. Keep the ray crossing and differential rotation tied to the same clock as the lensed image.
+studies/#bloom|Bloom|scene nature material input|K08 K15 W07 N20 K02|Watch the water cap distort petal ribs as the flower opens. Preserve canopy shadows and the changing overlap of stamens and petals.
+studies/#orrery|Orrery|scene model material input|K08 K15 K09 W08 K02 H04|Check the solar transit at closest approach and on return. Preserve the authored lens and the separate inspection orbit when resetting camera offsets.

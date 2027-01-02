@@ -1,0 +1,12 @@
+studies/lab/?study=water|Tide pools|scene material water input|K01 K03 W20 N06 K15|Compare breaker height, rain ripples and stone impacts against the same scanned ledge. Preserve the separate foam and moisture histories on backward seek.
+studies/lab/?study=smoke|Pressure|scene material film input|K01 K02 K12 N18 H04 K15|Hold the rupture to the 24 fps sound cues. Check the white steam and dark stack independently before changing the flash.
+studies/lab/?study=fire|Flash point|scene material input|K01 K03 K04 N19 K15|Compare the jet, wind and smolder against the steel rim. Preserve flame depth and the matching color of reflected light.
+studies/lab/?study=engine|Spool up|scene model material input|K01 K09 N06 Q05 L01 K15|Preserve four counter-rotating stages and the open shell. Inspect the blade highlight from hub to tip before reducing geometry.
+studies/lab/?study=silk|Mantle|scene rig material input|K01 K10 N11 X03 N20 K15|Keep the moving crown in contact with the fabric and compare hem drift under different weaves and wind.
+studies/lab/?study=walker|Surveyor|scene model rig world input|K01 K08 K10 K11 N19 A01 K15|Compare the dust against a planted foot at a repeatable gait phase. Preserve the load bars and seeded debris.
+studies/lab/?study=walker&view=rig|Surveyor · Rig|scene model rig input|K01 K08 A01 X04 K15|Keep the bone, pole and landing target overlays legible through stride changes and camera reset.
+studies/lab/?study=walker&view=route|Surveyor · Route view|scene world input|K01 K08 W02 W06 K11 K15|Track the blue path around the boulder from overhead. Keep the local route aligned with the terrain when returning to full view.
+studies/lab/?study=walker&view=pistons|Surveyor · Inspect pistons|scene rig model input|K01 K08 A01 X03 K15|Compare hydraulic extension against the pin distance. Reset must restore the full view and hide the readout.
+studies/lab/?study=meadow|Long grass|scene nature material input|K01 K03 W07 L06 N20 K15|Vary the thirteen posts without shifting wire anchors or consuming the grass seed. Check the same wind field across all render passes.
+studies/lab/?study=clock|Deadbeat|scene model input|K01 K09 Q10 Q12 H04 K15|Keep the quantized driver, signed wheel ratios and bearing bridges coupled to one timeline.
+studies/lab/?study=arc|Breakdown|scene material input|K01 K03 K04 N18 N19 K15|Keep the seeded discharge anchored between electrodes. Preserve depth and synchronized flashes on copper and ceramic.

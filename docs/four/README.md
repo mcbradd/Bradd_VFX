@@ -1,0 +1,33 @@
+# Production tools across Bradd VFX
+
+January 1, 2027 · Baseline [bdfdf71](https://github.com/mcbradd/Bradd_VFX/tree/bdfdf71) · [Live comparison](https://mcbradd.github.io/Bradd_VFX/studies/lab/tools.html) · [Decision grid](matrix.csv) · [Source register](links.md) · [Trial results](results.md)
+
+## What changes a decision
+
+A visitor should be able to turn a scene, compare the same exposure and return to the intended view without losing the moment. For a recorded film the corresponding test is continuity across a cut. For a project page it is the ability to read and compare evidence. The original 50 HTML files include recovery pages, the report template and redirects. The grid adds the comparison page and separate entries for distinct shot, study, selection and inspection URLs. Hash anchors within a single article, player frames, variants and arbitrary combinations of settings inherit that page’s decision unless listed separately.
+
+Read a grid cell with its row’s visual or interaction constraint and its column’s dossier below. Closest alternatives are marked separately from rejected tools with no corresponding task. A tool may be useful for production while being unsuitable as a shipped dependency. A source listing can share another listing’s implementation. In particular K13 repeats N07, Q08 repeats K01, X01 repeats Q06, X02 repeats M02 and X06 repeats N10. The register keeps these aliases so an original list can be checked without losing its order. References and source inspection establish feasibility only. Trial results take precedence over conditional wording in the original specifications.
+
+## Reader’s index
+
+- [Nagi’s 32 choices](https://x.com/nagi_aiwatch/status/2134587321706274983) span [art, geometry and motion](art.md), [levels, effects and paint](world.md), and [sound, dialogue and gameplay](sound.md). The proposed 2D route combines independently exported sheets, maps and cues. The 3D route separates scan cleanup from animation, with a final browser asset check. The author personally tested CurioMesh. A rock retained its shape but a multipart crane still had 154 problem areas after repair. This matters for hard surfaces on the turbine and rover.
+- [Kana’s 15 choices](https://x.com/kanaworks_ai/status/2138845191582908785) cover [rendering](light.md) and [interaction](interaction.md). In the ten-second split clip the foreground chime gives way to distinct planks and shallow turquoise water. Keep the camera fixed for comparison. Stage a shadow only when a plausible caster exists, vary built parts locally, carry moisture across joins in world space, and pull focus only when the shot has two subjects. The list is a set of suggestions. The footage does not prove every library was used.
+- [Dextune and Beyondthebox](character.md) cover face fitting and a claimed cross-engine exporter. Compare motion, opacity, emissive response and tone mapping separately. An export menu alone cannot verify parity.
+- [Che0dan, Axylusion and FumishingAI](poses.md) cover reference research, grasp constraints, painted characters and the distinct voice project. [Xuliuxyz](lyra.md) separates body fitting, skeleton creation, motion, fingers, materials and renderer inspection.
+- [Mugen Drift and Davydov](production.md) cover token claims, Blender workflows and seven art-direction examples. [Leo’s illustrated checklist](optimization.md) and [additional authoring tools](extras.md) separate geometric cost from transfer and playback.
+- [0xnicc0’s maps and worlds](maps.md) continue through [reconstruction and simulation](simulation.md). [Renproton’s design sources](design.md) cover 19 references. [0xqinshi’s animation list](motion.md) continues through [film delivery](film.md). The [quoted articles](articles.md) include a separate snow globe repository.
+
+## Page and scene decisions
+
+[Eight gallery shots](shots.md) · [Nine labs and their variants](labs.md) · [Film pairs](shorts.md) · [Work and project pages](editorial.md) · [Game, classroom and board configuration](apps.md) · [Application states](products.md) · [Terrain routes](terrain.md) · [Maps and entity selections](places.md).
+
+## Acceptance plan
+
+1. **Viewers.** Apply K08’s reset semantics using existing controls across eight gallery scenes, nine labs and two Ashfall inspectors. Keep focus local, leave sliders and modifier combinations alone and preserve time, intensity and comparison mode. Interactive films already support Home. Verify keyboard and a pointer or touch path with K15. Verify all scene destinations and the homepage Redline handoff after release.
+2. **Surface detail.** Filter the unresolved glints in Undertow using the existing K01 renderer. Compare matched ceiling views at two sizes. Vary the 13 Long grass posts deterministically with distinct grain coordinates and dimensions, keeping wire contact and draw count. Inspect at a fixed time and a second angle. Reject results that soften the light pattern or create gaps. Compare a separate N19 dust atlas against Surveyor’s existing contact-driven haze.
+3. **Asset and performance checks.** Test N07 on offline copies spanning the suit study, Salt Circuit, Atelier and terrain. Measure bytes, geometry, animation and metadata before considering replacement. Preserve original terrain LOD0, model-specific attributes and authored masters. Apply L01–L10 selectively. Only measure runtime where a valid comparison exists. Test Q20 against the four three-cut features. A frame count cannot establish audible quality.
+4. **Acting.** Inspect the Salt Circuit pilot at open, closed and reopened eyelid poses from two angles using D01. Compare A01, F01 and C01 against a constrained grasp and release. Keep observations separate from the rig’s original measurements.
+5. **Reading and teaching.** Apply R09 and R16 to the search interface and compare portrait and essay controls on narrow and desktop layouts. Add N32’s annotated timing example. Test N22’s attack contrast at equal peak with explicit user play and mute handling. No imported game artwork, music or dialogue. Expose the full comparison from the existing guide and preserve its original entry links.
+6. **Release.** Rebuild the inline gallery, check camera controls and publish scoped changes to main. Compare live HTML and assets with the intended revisions. Record browser sampling separately from asset identity checks. Revert any failed visual trial independently without removing its evidence.
+
+The [additional modeling references](nested.md) cover the repositories found through the desert example, including the cutaway project. See the [decision record](results.md) for completed trials and limits.

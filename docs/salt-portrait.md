@@ -17,6 +17,8 @@ The helmet midplane is at x = 0.009 in its local coordinates. The midpoint of th
 
 ## Orbit review
 
+[Compare the blink from the front and at 45°](four/portrait-results.md) for a short check of the eyelid contour, cheek clearance and visor reflection.
+
 Run these commands from the Pages root. PLAYER_URL points to the Salt Circuit film page. The Chrome checks use Playwright with D3D11. The optional review video uses FFmpeg. Keep the local source footage and review output outside the public site.
 
 1. Run `node tools/check-salt-helmet.mjs`. Reflect every equipment vertex, compare shell and lens mounts and project the fitted head against both surfaces together. The smallest sampled gaps are 57.36 mm toward the visor, 57.10 mm laterally, 48.18 mm above and 106.42 mm behind in assembly coordinates. These are axial measurements of the outer envelope. They do not certify padding clearance or physical safety.

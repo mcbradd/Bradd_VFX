@@ -8,7 +8,7 @@ This is an isolated movement test. Frame 0 of the supplied film guided the segme
 
 * Choose **Sleeve only** and **Edge loops**. Compare frame 54 at rest with 72, 90 and 106 at 45°, 90° and 120° of flexion. The 120° button jumps directly to the deepest bend. Use **Triangles** at the same pose to see the actual delivery diagonals. **Weights** mixes the colors assigned to the influencing joints.
 * Orbit behind the arm, switch to **Rigid parts** and compare frames 130 and 148. These combine 90° of flexion with opposite 65° forearm twists. Use **Glove only** for the assembled glove. Compare **Glove liner** and **Fitted hand** at the same pose to inspect the thumb saddle and finger webs.
-* Choose **Curl test**. The stationary orange cylinder provides a reference for finger joint travel on the test bench only. Step through frames 15–22 and watch the fingers open before the arm moves away. In the [window installation](ashfall-habitat.md), the near fingertips press the seal and the far fingers brace the glass.
+* Choose **Curl test**. The stationary orange cylinder provides a reference for finger joint travel on the test bench only. Step through frames 15–22 and watch the fingers open before the arm moves away. The [two-angle review](four/grip-results.md) shows when the fingertips clear the cylinder. In the [window installation](ashfall-habitat.md), the near fingertips press the seal and the far fingers brace the glass.
 * Drag to orbit, use the wheel or pinch to zoom and Shift-drag to pan. Reset restores the original pose, lighting, camera and surface. Open the Blender file to access each part. Reveal the rig in the Outliner and enable viewport overlays to inspect its bones.
 
 ## Construction and measurements

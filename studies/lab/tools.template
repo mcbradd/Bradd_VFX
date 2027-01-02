@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-suite="studies"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tools by scene · Bradd McBrearty</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="lab.css?v=rig4">
+<style>
+body{color:#f7f5f3;line-height:1.55}
+.wrap{width:min(1140px,90%);margin:auto;padding-bottom:12vh}
+.top,.trail,.meta,summary{display:flex;gap:1rem;align-items:center}
+.top{padding:22px 0;border-bottom:var(--rule);justify-content:space-between}
+.top a{color:white;font-weight:700}
+.top img{vertical-align:middle}
+a{color:#ff8379;text-underline-offset:.23em}
+a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:5%;align-items:end;margin:56px 0 34px}
+div.hero h1{display:block;padding:0;border:0;color:white;font:700 clamp(52px,7.5vw,100px)/.95 Barlow,sans-serif;text-transform:uppercase;letter-spacing:-.015em}
+p{margin:0 0 12px;color:#c5c5c9;max-width:83ch}
+.trail,.meta{flex-wrap:wrap;font-size:14px;gap:8px 20px}
+.trail{margin-top:20px}
+form{display:grid;grid-template-columns:1.3fr 1fr .75fr;gap:14px}
+label{display:grid;gap:7px;min-width:0;color:#c4c4c7;font-size:14px}
+input::placeholder{color:#adaeb4}input,select{box-sizing:border-box;width:100%;min-width:0;height:48px;border:1px solid #77777d;border-radius:5px;color:white;font:16px Manrope,sans-serif;background:#1b1d20;padding:0 12px}
+.context{display:flex;gap:22px;margin:24px 0 30px;border-left:3px solid #ff5d52;padding-left:18px;align-items:center}
+.context img{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:3px}
+.context p{margin:4px 0 0}
+#visit{font-size:19px;font-weight:700}
+.meta{justify-content:space-between;color:#c3c3cb;border-bottom:var(--rule);padding:0 0 12px}
+button{color:#ff8379;text-decoration:underline;text-underline-offset:4px;min-height:36px}
+details{border-bottom:var(--rule);scroll-margin:18px}
+summary{padding:18px 1px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font-size:22px;line-height:1}
+details[open] summary:after{content:'−'}
+summary b{overflow-wrap:anywhere;min-width:0;font-size:clamp(17px,2vw,21px);line-height:1.25}
+summary small{font:14px monospace;color:#b4b4b9}
+summary span{margin-left:auto;color:#bebec3;font-size:14px;text-align:right}
+summary .used{color:#96dbbe}
+.note{padding:0 4% 24px;line-height:1.75;overflow-wrap:anywhere}
+.note a{text-decoration:underline}
+.note strong{color:white}
+.note ul,.note ol{max-width:82ch}
+.note table{display:block;overflow:auto}
+pre{white-space:pre-wrap}
+[hidden]{display:none!important}
+@media(max-width:760px){
+.hero{display:block;margin:30px 0 24px}.hero h1{margin-bottom:16px}
+form{grid-template-columns:1fr 1fr;gap:10px}label:first-child{grid-column:1/-1}
+.context img{display:none}summary{display:grid;gap:4px 12px;grid-template-columns:auto 1fr auto}
+summary span{grid-area:2/2;margin:0;text-align:left}summary:after{grid-area:1/3/3/4}
+.note{padding-inline:0}.top{font-size:14px}.note code{white-space:normal}
+}
+</style></head>
+<body><div class="wrap">
+<div class="top"><a href="../../" aria-label="Home"><img src="../../bm.svg" width="43" height="26" alt="BM"></a><a href="guide.html">Field guide</a><a href="../../#scenes">VFX scenes</a></div>
+<div class="hero"><h1>Tools by scene</h1><div><p>See which techniques we used and which we ruled out. Open an entry for the evidence. Applying a method can mean using the tools already in the scene.</p>
+<div class="trail"><a href="https://github.com/mcbradd/Bradd_VFX/tree/main/docs/four">Full specification ↗</a><a href="https://github.com/mcbradd/Bradd_VFX/blob/main/docs/four/links.md">14 posts ↗</a><a download href="../../docs/four/matrix.csv">Download CSV</a></div></div></div>
+<form onsubmit="return false">
+<label>Scene or page<select id="page"></select></label>
+<label>Search tools<input type="search" id="query" placeholder="Try glTF"></label>
+<label>Decision<select id="decision"><option>All</option><option>Implemented</option><option>Rejected</option></select></label>
+</form>
+<div class="context"><img alt="" id="thumb" hidden><div><a id="visit"></a><p id="brief"></p><a id="context" style="font-size:14px">Read the page review ↗</a></div></div>
+<div class="meta"><output aria-live="polite" id="count"></output><button type="button" id="clear">Clear filters</button></div>
+<noscript>Use the full specification or download the CSV to browse without JavaScript.</noscript>
+<div id="rows"></div></div>
+<script>
+const {pages,tools,proof}=/* DATA */
+const el=id=>document.getElementById(id)
+const page=el('page'),query=el('query'),filter=el('decision'),rows=el('rows')
+const getState=()=>new URLSearchParams(location.search)
+for(const [url,[name]] of Object.entries(pages).sort((a,b)=>a[1][0].localeCompare(b[1][0])))page.add(new Option(name,url))
+function load(){
+ const state=getState()
+ page.value=Object.hasOwn(pages,state.get('page'))?state.get('page'):'studies/lab/?study=meadow'
+ query.value=state.get('q')||''
+ filter.value=state.get('decision')||'All'
+ if(!filter.value)filter.selectedIndex=0
+ render()
+}
+function render(){
+ const [name,brief,image,selected,context]=pages[page.value]
+ const decisions=Object.fromEntries(Object.keys(tools).map(k=>[k,selected[k]||[4,'']]))
+ el('context').href='https://github.com/mcbradd/Bradd_VFX/blob/main/docs/four/'+context+'.md'
+ const state=new URLSearchParams({page:page.value})
+ if(query.value)state.set('q',query.value)
+ if(filter.selectedIndex)state.set('decision',filter.value)
+ history.replaceState(null,'','?'+state)
+ el('visit').textContent=name+' ↗'
+ el('visit').href='../../'+page.value
+ el('brief').textContent=brief
+ el('thumb').hidden=!image
+ if(image)el('thumb').src=image
+ const terms=query.value.toLowerCase().trim().split(/\s+/)
+ const list=document.createDocumentFragment()
+ const named=id=>terms.every(t=>(id+' '+tools[id][0]).toLowerCase().includes(t))
+ const keys=Object.keys(tools).sort((a,b)=>named(b)-named(a)||decisions[a][0]-decisions[b][0]||tools[a][0].localeCompare(tools[b][0]))
+ for(const id of keys){
+   const [title,text,body]=tools[id], [rank,ref]=decisions[id]
+   if(filter.selectedIndex===1&&rank!==0||filter.selectedIndex===2&&rank===0)continue
+   if(!terms.every(t=>text.includes(t)))continue
+   const detail=document.createElement('details')
+   detail.innerHTML='<summary><small></small><b></b><span></span></summary>'
+   detail.querySelector('small').textContent=id
+   detail.querySelector('b').textContent=title
+   const caption=detail.querySelector('span')
+   const verdicts={gallery:'Camera reset',inspector:'Camera reset',lab:'Camera reset',routes:'Site check',grip:'Grip review',portrait:'Blink review',timber:'Timber detail',timing:'Timing lesson',reading:'Larger controls',filters:'Search controls',film:'Delivery check'}
+   caption.textContent=verdicts[ref]?'Applied · '+verdicts[ref]:rank===1?'Rejected after testing':rank===2?'Rejected · close fit':rank===3?'Rejected · related task':'Rejected · out of scope'
+   if(rank===0)caption.className='used'
+   detail.addEventListener('toggle',()=>{
+     if(!detail.open||detail.children.length>1)return
+     const note=document.createElement('div')
+     note.className='note'
+     if(!ref){
+       const rationale=document.createElement('p')
+       const why=['','','The closest alternative still has to meet this requirement.','The tool relates to this page, but adding it would duplicate work or require a different production process.','This page has no identified need for this tool.']
+       rationale.textContent=name+' · '+why[rank]+' '+brief
+       note.append(rationale)
+       const heading=document.createElement('strong')
+       heading.textContent='Portfolio assessment'
+       note.append(heading)
+     }
+     if(ref){
+       const link=document.createElement('a')
+       link.href='https://github.com/mcbradd/Bradd_VFX/blob/main/docs/four/'+ref+'-results.md'
+       link.textContent='Read the trial results ↗'
+       const verdict=document.createElement('p')
+       verdict.append(proof[ref]+' ',link)
+       note.append(verdict)
+       const heading=document.createElement('strong')
+       heading.textContent='Original proposal and source review'
+       note.append(heading)
+     }
+     note.insertAdjacentHTML('beforeend',body)
+     detail.append(note)
+   })
+   list.append(detail)
+ }
+ const n=list.children.length
+ el('count').textContent=n?n+' of '+keys.length+' entries':'No matches. Try another term or clear filters.'
+ rows.replaceChildren(list)
+}
+el('clear').onclick=()=>{filter.selectedIndex=0;query.value='';render();query.focus()}
+page.onchange=filter.onchange=query.oninput=render
+load()
+</script></body></html>

@@ -1,0 +1,9 @@
+./#scenes|Home · VFX scenes|links scene input|K15 Q20 Q11 R03|Check the 18 tile destinations and the restored scroll position. The shared preview sheet uses stable cell IDs and three individual takes. A carousel would hide the shot order.
+./#interactive|Home · Games & 3D|links input|K15 R14 Q04|Return from the classroom, board or card table to its focused tile. An animated grid adds delay to the three direct links.
+./#direction|Home · Art direction|links report|K15 R06 Q01|Keep the overview, five case studies and review distinct. A mood board would detach each example from its critique.
+./#tools|Home · Tools & pipelines|links report|K15 R16 Q04|Keep the Atelier, terrain and field guide destinations distinct. A decorative icon set would obscure the difference between workflows and searchable techniques.
+eskate/#race|BnB · Racing|scene input material|K15 Q08 X11 L05|Check Apex R, track lead, race selection and build action together. A shared baked finish would flatten the selectable parts.
+eskate/#dirt|BnB · Off-road|scene input material|K15 Q08 X11 L03|Check Ridge X, trail lead and dirt selection together. Keep the tread profile legible at the close inspection distance.
+eskate/#boards|BnB · Boards|links input material|K15 R09 L05 X11|Compare both specifications against the selected model. A single atlas cannot express all finish choices without retaining separate masks.
+eskate/#apparel|BnB · Apparel|links input|K15 R09 R16 Q03|The guest review links here to add apparel. Preserve price, option and bag quantity together. An animated product card could move the selection target.
+eskate/#crew|BnB · Crew|links|K15 R06 R14 Q14|The crew story connects track and apparel. Retain the waterfront illustration and the invitation to configure a build. Facial animation would alter the editorial evidence.

@@ -4,19 +4,23 @@
 <style>
 .guide{width:min(90%,960px);margin:6vh auto 10vh}
 .guide p{max-width:78ch}.guide a{color:#ff756d;text-decoration:underline;text-underline-offset:3px}
-.filters{display:flex;gap:12px;position:sticky;top:0;background:#0c0d0ef7;padding:15px 0;align-items:center}
-.filters input,select{color:inherit;background:#1b1d20;border:var(--rule);font:inherit;border-radius:5px;height:46px;padding:10px;cursor:auto}
+.filters{display:flex;flex-wrap:wrap;gap:12px;position:sticky;top:0;background:#0c0d0ef7;padding:15px 0;align-items:center}
+html[data-suite=studies] .guide .filters input{min-width:0;flex:1 1 110px}
+.filters input,.filters select{color:inherit;background:#1b1d20;border:1px solid #717177;font:inherit;border-radius:5px;height:46px;padding:10px;cursor:auto}
 #count{white-space:nowrap;color:#aaa;font-size:13px}
-details{border-bottom:var(--rule);scroll-margin-top:80px}details>div{padding:10px 4% 20px;overflow-wrap:anywhere;line-height:1.7;color:#b8b9bd}
-summary{padding:20px 0;display:flex;align-items:center;gap:16px;cursor:pointer;font-size:clamp(16px,2vw,22px)}
-summary span{font-size:12px;color:#aaa;margin-left:auto}summary:after{content:'+'}details[open] summary:after{content:'−'}summary::-webkit-details-marker{display:none}
+details{border-bottom:var(--rule);scroll-margin-top:var(--filter-height,80px)}details>div{padding:10px 4% 20px;overflow-wrap:anywhere;line-height:1.7;color:#b8b9bd}
+summary{padding:20px 0;display:flex;align-items:center;gap:16px;cursor:pointer;font-size:clamp(17px,2vw,21px)}
+summary b{min-width:0;overflow-wrap:anywhere}
+summary span{font-size:13px;color:#aaa;margin-left:auto}summary:after{content:'+'}details[open] summary:after{content:'−'}summary::-webkit-details-marker{display:none}
 summary small{font:14px monospace}
 strong{color:white}pre{white-space:pre-wrap}code{font-size:.92em}table{display:block;overflow:auto;font-size:14px}td,th{padding:8px;text-align:left;border-bottom:var(--rule)}
+td:first-child,th:first-child{min-width:11ch;overflow-wrap:normal}
+@media(max-width:280px){header .word{white-space:normal;line-height:1.15}}
 </style><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=36"></head><body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><div class="word">Bradd McBrearty</div><h1>Technical Art Direction</h1><nav aria-label="Scenes"><a href="../../#scenes">VFX scenes</a></nav></header>
 <div class="guide"><h2>Field guide</h2>
-<p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search by technique, tool or problem.</p>
+<p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search by technique, tool or problem. <a href="tools.html">Compare tools by scene</a></p>
 <div class="filters"><input type="search" placeholder="Search guide" aria-label="Search techniques"><select aria-label="Topic"><option>All</option><option>Tools</option><option>Worlds</option><option>Craft</option></select><output id="count" aria-live="polite"></output></div>
 <p id="empty" hidden>No techniques match these filters. <button type="button">Clear filters</button></p>
 <details id="post-01" data-kind="Craft"><summary><small>01</small><b>Restore detail from another frame</b><span>Craft</span></summary>
@@ -46,7 +50,8 @@ strong{color:white}pre{white-space:pre-wrap}code{font-size:.92em}table{display:b
 <p>The Blender bridge now uses the package name <code>mcp-for-blender</code>. It is a third-party integration. Start with an empty scratch scene, an object count and a camera check. Capture a clay view before changing lighting. Verify the bridge can return evidence of the actual scene. <a href="https://github.com/ahujasid/mcp-for-blender">MCP for Blender</a></p>
 <p>For single-image generation, inspect the back and contact surfaces. A plausible front cannot verify hidden geometry. TRELLIS documents Linux testing and at least 16 GB of NVIDIA GPU memory. TripoSR documents approximately 6 GB for its default single-image configuration. Treat reported inference time as specific to the stated environment. Separate the weight license and any output restrictions from the code license. <a href="https://github.com/microsoft/TRELLIS">TRELLIS</a> · <a href="https://github.com/VAST-AI-Research/TripoSR">TripoSR</a> · <a href="https://github.com/TencentARC/InstantMesh">InstantMesh</a> · <a href="https://github.com/Tencent-Hunyuan/Hunyuan3D-2">Hunyuan3D-2</a></p>
 <p>For a radiance-field or splat experiment, hold out several camera viewpoints. Inspect floaters, seams and disocclusions while turning. Measure the download, extraction and time to first draw separately. Inspect the result in the target viewer. <a href="https://github.com/graphdeco-inria/gaussian-splatting">Gaussian Splatting</a> · <a href="https://github.com/nerfstudio-project/nerfstudio">Nerfstudio</a> · <a href="https://github.com/nerfstudio-project/gsplat">gsplat</a> · <a href="https://github.com/playcanvas/supersplat">SuperSplat</a></p>
-<p>For a mesh preview, use a glTF viewer and a color chart to check texture interpretation. For a portrait driven by a reference video, compare expression and crop stability. For portable shader code, compile the exact target variant. <a href="https://github.com/google/model-viewer">model-viewer</a> · <a href="https://github.com/KlingAIResearch/LivePortrait">LivePortrait</a> · <a href="https://github.com/patriciogonzalezvivo/lygia">LYGIA</a></p></div></details>
+<p>For a mesh preview, use a glTF viewer and a color chart to check texture interpretation. For a portrait driven by a reference video, compare expression and crop stability. For portable shader code, compile the exact target variant. <a href="https://github.com/google/model-viewer">model-viewer</a> · <a href="https://github.com/KlingAIResearch/LivePortrait">LivePortrait</a> · <a href="https://github.com/patriciogonzalezvivo/lygia">LYGIA</a></p>
+<p><a id="hand-contact"></a></p></div></details>
 <details id="post-05" data-kind="Worlds"><summary><small>05</small><b>Make the brief measurable</b><span>Worlds</span></summary>
     <div><a href="https://x.com/maxt3chno/status/2137534040492085409">@maxt3chno ↗</a> · <a href="https://github.com/mcbradd/Bradd_VFX/blob/main/docs/field-worlds.md">Run the experiment ↗</a><p>Choose a single prop. Record its dimensions, the number of materials, the key light, the intended surface response and specific defects to avoid. For a game, separate look development, asset assembly, rules and polish. Save the brief between sessions so a fresh context can reproduce the target. The post’s two examples do not isolate individual changes or establish its estimate for missed optional instructions. <a href="https://x.com/maxt3chno/status/2137534040492085409">Post 5 · @maxt3chno</a></p>
 <p>Here the brief specified a 1.6 × 1 × 1.5 m shell, orange guards, three vent bars, a single area key and an illuminated strip. The script produced the beauty view and separate normal, diffuse color and direct diffuse EXRs. Inspect the normal pass for discontinuities and the diffuse color pass for painted shadows. Examine the direct diffuse pass for lighting direction. The three EXRs passed file signature and distinct-content checks. The procedural materials have no bitmap textures to contact-sheet. Add a single labeled sheet when bitmap assets enter production. <a href="https://docs.blender.org/manual/en/5.2/render/layers/passes.html">Blender render passes</a></p></div></details>
@@ -255,7 +260,11 @@ strong{color:white}pre{white-space:pre-wrap}code{font-size:.92em}table{display:b
 </tr>
 </tbody>
 </table>
-<p><strong>Trial.</strong> A 100 ms window accepted three, six and twelve early or late ticks at 30, 60 and 120 Hz. The next tick outside each boundary failed. A held input consumed at the first landing did not trigger another jump. A nominal 50 ms freeze rounded to 66.67 ms at 30 Hz and matched 50 ms at 60 and 120 Hz. Use a high-rate simulation or track fractional time when freeze duration matters. The fixture exercises timing and consumption, leaving player preference and the other interventions for playtesting.</p></div></details>
+<p><strong>Jump grace in Celeste.</strong> Ground contact refreshes a 100 ms timer. Each airborne update subtracts elapsed time. When the player jumps, the game consumes the buffered press and clears the timer. The local fixture below uses the same duration to test both sides of landing. <a href="https://github.com/NoelFB/Celeste/blob/1b0ce45c75e05649ae91b44a8bb6b196684e4352/Source/Player/Player.cs#L714-L720">Ground contact and countdown</a> · <a href="https://github.com/NoelFB/Celeste/blob/1b0ce45c75e05649ae91b44a8bb6b196684e4352/Source/Player/Player.cs#L1660-L1664">Jump consumption</a></p>
+<p><strong>Trial.</strong> A 100 ms window accepted three, six and twelve early or late ticks at 30, 60 and 120 Hz. The next tick outside each boundary failed. A held input consumed at the first landing did not trigger another jump. A nominal 50 ms freeze rounded to 66.67 ms at 30 Hz and matched 50 ms at 60 and 120 Hz. Use a high-rate simulation or track fractional time when freeze duration matters. The fixture exercises timing and consumption, leaving player preference and the other interventions for playtesting.</p>
+<p><strong>Listen for the attack.</strong> The first impact reaches full strength in 1 ms. The second takes 30 ms. Both use the same noise, peak level and tail. Listen for how the first hit cuts through sooner. <a href="../../docs/four/timing-results.md">Build notes</a></p>
+<p><audio id="impact-attack" aria-label="Impact attack comparison, sharp then soft" controls preload="none" src="impact-attack.wav" style="max-width:100%"></audio></p>
+<script type="module" src="impact-attack.js"></script></div></details>
 <details id="post-34" data-kind="Worlds"><summary><small>34</small><b>Solve perspective before compositing</b><span>Worlds</span></summary>
     <div><a href="https://x.com/rourke_heath/status/2137654362855850033">@rourke_heath ↗</a> · <a href="https://github.com/mcbradd/Bradd_VFX/blob/main/docs/field-worlds.md">Run the experiment ↗</a><p>For a location plate, gather overlapping views, a scale reference and stationary landmarks at different depths. Solve the camera and lens first. Place a reference object on the ground plane, check occlusion and shadow direction, and project landmarks back into the plate. For a filmed subject, inspect the matte at hair and feet. A generated video pass can alter details, so check the resulting geometry and motion against the source. The linked lead page provided the workflow title, a short description and navigation in the accessible HTML. Higgsfield documents HappyWan as a video model. <a href="https://lm.genhq.io/put-yourself-in-a-3d-scene?src=ig">Workflow page</a> · <a href="https://higgsfield.ai/blog/happy-wan-on-higgsfield">Higgsfield</a> · <a href="https://x.com/rourke_heath/status/2137654362855850033">Post 34 · @rourke_heath</a></p>
 <p>Eight synthetic points at two depths projected through a 460 px focal length. OpenCV solvePnP recovered the pose with a rounded 0.0000 px RMS reprojection error. Repeating the solve with 390 px focal length increased the residual to 1.4083 px. The points were noise-free and the test reused the fitting points for scoring. Check withheld landmarks and tracked points over time on real footage. This tests perspective sensitivity. The location reconstruction, subject extraction and generated output still require separate trials. <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV calibration</a></p></div></details>
@@ -295,14 +304,26 @@ function filter(){
  document.querySelector('output').textContent=n+' / '+all.length
  document.querySelector('#empty').hidden=n>0
 }
-function jump(){
- const d=document.getElementById(location.hash.slice(1))
- if(d?.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}
+const filters=document.querySelector('.filters')
+function measureFilters(){
+ document.documentElement.style.setProperty('--filter-height',filters.offsetHeight+'px')
 }
-document.querySelector('#empty button').onclick=()=>{
+measureFilters()
+new ResizeObserver(measureFilters).observe(filters)
+function clearFilters(){
  search.value=''
  topic.value='All'
  filter()
+}
+function jump(){
+ const d=document.getElementById(location.hash.slice(1))
+ if(d?.tagName!=='DETAILS')return
+ if(d.hidden)clearFilters()
+ d.open=true
+ d.scrollIntoView({block:'start'})
+}
+document.querySelector('#empty button').onclick=()=>{
+ clearFilters()
  search.focus()
 }
 search.oninput=topic.onchange=filter

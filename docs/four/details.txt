@@ -1,0 +1,9 @@
+studies/ashfall/arm.html#hand|Glove exterior|scene rig model|N10 A01 X13|The glove should curl around a known diameter. Keep the exterior selectable without changing the fitted hand.
+studies/ashfall/arm.html#liner|Glove liner|scene rig model|L01 L02 N07|Selecting the liner relies on contiguous vertex ranges. Index optimization could point the layer at another part.
+studies/ashfall/arm.html#fit|Fitted hand|scene rig model|X13 F01 L08|Preserve the shape correspondence with the liner and the fitting coordinates in GLB extras.
+studies/ashfall/suit.html#helmet|Suit · helmet|scene rig material|D01 K02 X11|Check glass against the shell under the head framing. A new face cannot address highlights on the visor.
+studies/ashfall/suit.html#gloves|Suit · gloves|scene rig|A01 X06 K08|Inspect cuff clearance in the full suit. A generic grasp preset has no window seam target.
+studies/ashfall/suit.html#window|Suit · window|scene rig|A01 C01 N10|Start at frame eight. Retain the left seal and right brace as separate constraints.
+studies/ashfall/suit.html#armor|Suit · armor|scene material|N21 X11 L04|Check the angled key on the plates. Replacing normal maps risks an inconsistent highlight at the seams.
+studies/lab/guide.html#post-33|Timing experiment|links input report|N22 N32 R09 R16|Compare the short onset and grace window with the existing fixture. Preserve the distinction between source behavior and a teaching example.
+studies/lab/tools.html|Tool comparison|links report input|K15 R09 R16|Expose the reason for each decision and keep all references reachable through a keyboard and narrow viewport.

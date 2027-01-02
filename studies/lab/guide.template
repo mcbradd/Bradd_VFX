@@ -4,19 +4,23 @@
 <style>
 .guide{width:min(90%,960px);margin:6vh auto 10vh}
 .guide p{max-width:78ch}.guide a{color:#ff756d;text-decoration:underline;text-underline-offset:3px}
-.filters{display:flex;gap:12px;position:sticky;top:0;background:#0c0d0ef7;padding:15px 0;align-items:center}
-.filters input,select{color:inherit;background:#1b1d20;border:var(--rule);font:inherit;border-radius:5px;height:46px;padding:10px;cursor:auto}
+.filters{display:flex;flex-wrap:wrap;gap:12px;position:sticky;top:0;background:#0c0d0ef7;padding:15px 0;align-items:center}
+html[data-suite=studies] .guide .filters input{min-width:0;flex:1 1 110px}
+.filters input,.filters select{color:inherit;background:#1b1d20;border:1px solid #717177;font:inherit;border-radius:5px;height:46px;padding:10px;cursor:auto}
 #count{white-space:nowrap;color:#aaa;font-size:13px}
-details{border-bottom:var(--rule);scroll-margin-top:80px}details>div{padding:10px 4% 20px;overflow-wrap:anywhere;line-height:1.7;color:#b8b9bd}
-summary{padding:20px 0;display:flex;align-items:center;gap:16px;cursor:pointer;font-size:clamp(16px,2vw,22px)}
-summary span{font-size:12px;color:#aaa;margin-left:auto}summary:after{content:'+'}details[open] summary:after{content:'−'}summary::-webkit-details-marker{display:none}
+details{border-bottom:var(--rule);scroll-margin-top:var(--filter-height,80px)}details>div{padding:10px 4% 20px;overflow-wrap:anywhere;line-height:1.7;color:#b8b9bd}
+summary{padding:20px 0;display:flex;align-items:center;gap:16px;cursor:pointer;font-size:clamp(17px,2vw,21px)}
+summary b{min-width:0;overflow-wrap:anywhere}
+summary span{font-size:13px;color:#aaa;margin-left:auto}summary:after{content:'+'}details[open] summary:after{content:'−'}summary::-webkit-details-marker{display:none}
 summary small{font:14px monospace}
 strong{color:white}pre{white-space:pre-wrap}code{font-size:.92em}table{display:block;overflow:auto;font-size:14px}td,th{padding:8px;text-align:left;border-bottom:var(--rule)}
+td:first-child,th:first-child{min-width:11ch;overflow-wrap:normal}
+@media(max-width:280px){header .word{white-space:normal;line-height:1.15}}
 </style><link rel="stylesheet" href="/Bradd_VFX/studio.css?v=36"></head><body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><div class="word">Bradd McBrearty</div><h1>Technical Art Direction</h1><nav aria-label="Scenes"><a href="../../#scenes">VFX scenes</a></nav></header>
 <div class="guide"><h2>Field guide</h2>
-<p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search by technique, tool or problem.</p>
+<p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search by technique, tool or problem. <a href="tools.html">Compare tools by scene</a></p>
 <div class="filters"><input type="search" placeholder="Search guide" aria-label="Search techniques"><select aria-label="Topic"><option>All</option><option>Tools</option><option>Worlds</option><option>Craft</option></select><output id="count" aria-live="polite"></output></div>
 <p id="empty" hidden>No techniques match these filters. <button type="button">Clear filters</button></p>
 <!-- studies -->
@@ -32,14 +36,26 @@ function filter(){
  document.querySelector('output').textContent=n+' / '+all.length
  document.querySelector('#empty').hidden=n>0
 }
-function jump(){
- const d=document.getElementById(location.hash.slice(1))
- if(d?.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}
+const filters=document.querySelector('.filters')
+function measureFilters(){
+ document.documentElement.style.setProperty('--filter-height',filters.offsetHeight+'px')
 }
-document.querySelector('#empty button').onclick=()=>{
+measureFilters()
+new ResizeObserver(measureFilters).observe(filters)
+function clearFilters(){
  search.value=''
  topic.value='All'
  filter()
+}
+function jump(){
+ const d=document.getElementById(location.hash.slice(1))
+ if(d?.tagName!=='DETAILS')return
+ if(d.hidden)clearFilters()
+ d.open=true
+ d.scrollIntoView({block:'start'})
+}
+document.querySelector('#empty button').onclick=()=>{
+ clearFilters()
  search.focus()
 }
 search.oninput=topic.onchange=filter

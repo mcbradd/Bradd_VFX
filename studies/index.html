@@ -2464,7 +2464,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])studio.addE
 function orbitKey(e){
   if(index!==7||!ready||e.isComposing||e.shiftKey||e.defaultPrevented)return
   const direct=cinema&&(e.target===document.body||e.target===view)
-  if(!direct&&(!e.target.closest('button,input[type="range"]')||!studio.contains(e.target)))return
+  if(!direct&&e.target!==view&&(!e.target.closest('button,input[type="range"]')||!studio.contains(e.target)))return
   if(cinema&&!direct&&!e.target.closest('#player,#exit,#comparison'))return
   if(!cinema&&(!inspecting()||!directing()))return
   switch(e.key){

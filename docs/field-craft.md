@@ -137,7 +137,14 @@ Start with the fixed simulation tick. Log press, release, ledge departure, landi
 | Impact | 3 briefly pauses motion. 13 trails the health bar. 18 layers a transient, body and tail. Keep UI and feedback clocks advancing when the simulation pauses. |
 | Learning | 16 attracts nearby pickups. 19 restarts close to the failed obstacle. 20 teaches safely, tests the skill and then varies a rule. Measure retry time and check that an unearned pickup cannot cross a wall. |
 
+**Jump grace in Celeste.** Ground contact refreshes a 100 ms timer. Each airborne update subtracts elapsed time. When the player jumps, the game consumes the buffered press and clears the timer. The local fixture below uses the same duration to test both sides of landing. [Ground contact and countdown](https://github.com/NoelFB/Celeste/blob/1b0ce45c75e05649ae91b44a8bb6b196684e4352/Source/Player/Player.cs#L714-L720) · [Jump consumption](https://github.com/NoelFB/Celeste/blob/1b0ce45c75e05649ae91b44a8bb6b196684e4352/Source/Player/Player.cs#L1660-L1664)
+
 **Trial.** A 100 ms window accepted three, six and twelve early or late ticks at 30, 60 and 120 Hz. The next tick outside each boundary failed. A held input consumed at the first landing did not trigger another jump. A nominal 50 ms freeze rounded to 66.67 ms at 30 Hz and matched 50 ms at 60 and 120 Hz. Use a high-rate simulation or track fractional time when freeze duration matters. The fixture exercises timing and consumption, leaving player preference and the other interventions for playtesting.
+
+**Listen for the attack.** The first impact reaches full strength in 1 ms. The second takes 30 ms. Both use the same noise, peak level and tail. Listen for how the first hit cuts through sooner. [Build notes](../docs/four/timing-results.md)
+
+<audio id="impact-attack" aria-label="Impact attack comparison, sharp then soft" controls preload="none" src="impact-attack.wav" style="max-width:100%"></audio>
+<script type="module" src="impact-attack.js"></script>
 
 <a id="post-35"></a>
 

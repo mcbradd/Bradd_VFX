@@ -1,0 +1,50 @@
+404.html|Missing page|links|R15 R17|Keep the recovery link usable when relative assets fail. A menu animation delays the only action.
+atelier/contour/|Contour · production|film face|N10 D01 Q14|Check the emerald against curled fingers and the old photograph. A portrait driver cannot maintain occlusion across these edited plates.
+atelier/forest-delivery/|Forest Delivery · production|film nature|F01 W07 Q13|Check strawberry scale and courier silhouette before and after rain. A flat puppet loses pack depth when it turns.
+atelier/|Local Atelier|links film|Q15 Q16 R06|The workflow cards separate still animation, setting and relighting. Keep downloadable instructions beside results without a second editing service.
+atelier/last-orders/|Last Orders · production|film water|F02 N25 W20|The call from the dock already lives in the cut and sound design. A dialogue engine would imply a choice the viewer cannot make.
+atelier/salt-circuit/|Salt Circuit · production|film model material|N07 N21 Q05|Relight the scout to inspect worn paint through rotation. Preserve existing material assignments and score sync across the reel.
+atelier/still-water/|Still Water · production|film nature water|W20 K03 Q20|Check the heron silhouette through lift and crossing in the encoded lake footage. A runtime ripple cannot recover depth behind a baked bird.
+classroom/|Room to Wonder|scene input world|K06 K07 K10 X10 N15|Preserve thumb movement and independent look through seat, walk and room views. Verify the globe remains legible across all three light settings.
+docs/perf-2027/|Scene performance · published|report|K14 Q12 W14|Compare recorded measurements with their device context. A live FPS overlay measures this report instead of its subjects.
+eskate/|BnB Eskate|scene input material|N21 K08 Q09|Preserve the selected finish from board inspection through comparison and the demo bag. Repainting a complete board would flatten the part choices.
+game/|Overlords & Outlaws|input play|N01 N03 N28 N30|Check the active seat, card detail and private hand at handoff. A continuous world or behavior tree would obscure discrete turn ownership.
+./|Home · Redline|links scene input|K01 K08 K15 R03|The orbiting preview must hand off to the same red car. Keep the main headings and Open scene visible while the renderer warms.
+portfolio/404.html|Portfolio recovery|links|R15 R17|Keep a short path back to project selection. Repeating the whole work gallery would inflate a recovery request.
+portfolio/about/|About|links|R08 R16 Q03|Retain the maker and director distinction in the type hierarchy. A new font download risks a reflow before the second heading.
+portfolio/contact/|Contact|links|R04 R17 R15|Preserve readable contact text and copyable targets. An icon alone makes addresses harder to check before opening a mail client.
+portfolio/|Art direction|links|R01 R07 Q04|The project order builds an argument about judgment. A mood board would hide the relationship between each choice and its evidence.
+portfolio/judging-ai-output/|Judging AI output|links face|D01 R06 H02|Compare the portrait examples at equal scale and retain the questions beside them. Fitting a replacement face would change the reviewed evidence.
+portfolio/projects/ai-art-direction-review/|Review loop|links report|Q01 Q04 H02|Keep constraints, critique and next decision together. A whiteboard export would make the review instructions less searchable.
+portfolio/projects/colorbreak/|ColorBreak|links report|R09 R16 Q12|Keep unknowns and numeric labels readable side by side. Animated values could suggest a calculation on this static case study.
+portfolio/projects/|Project directory|links|R14 R07 Q11|Keep all five cases discoverable by title. A carousel adds a hidden selection state to a small set.
+portfolio/projects/month-one/|Month One|links report|H01 H02 R09|Protect the insufficient-evidence verdict and its supporting brief. Model ranking claims do not establish evidence quality.
+portfolio/projects/overlords-and-outlaws/|Physical game case|links play|N01 Q01 N30|Inspect card faces and token counts as manufactured components. A digital RPG mockup would change the product being evaluated.
+portfolio/projects/phase-rs-ai-measurement/|Phase-RS|links report|H01 Q12 W14|Compare the measurement method with its stated limits. A moving chart implies precision beyond the static evidence.
+portfolio/work/|Production credits|links film|R03 R06 Q20|Preserve the credit attached to each clip, including The Rink and Magic Book Shop. A single recompressed reel would weaken attribution.
+studies/ashfall/arm.html|Ashfall · arm|scene model rig input|N07 K08 K15 N10 A01|Pause on a bent glove. Preserve named parts, skin indices and the contact cylinder when resetting the view or rewriting buffers.
+studies/ashfall/suit.html|Ashfall · pressure suit|scene model rig input|N09 N12 D01 X04|Switch between visor, armor and glove without losing the authored skeleton. Rebinding can invalidate the cached take.
+studies/ashfall/treatment.html|Ashfall · treatment|links rig|C01 V01 Q01|Retain the order of repair, impact and look up. Key poses communicate timing more clearly than adding another live viewport.
+studies/contour/|Contour · interactive|scene film rig material|N10 A01 K02|Rotate the hand and inspect the emerald seat against the finger. Keep reflections and contact readable in comparison passes.
+studies/field/|Borrowing time|input film|N03 Q20 K15|A repaired edge must register with the same pilot frame when scrubbing backward. Atlas trimming risks shifting the comparison divider.
+studies/films/|Style Exploration|links film|R03 R06 Q20|Each of five cards restores its own selection on return. Preserve the mapping from loop to interactive destination.
+studies/forest-delivery/|Forest Delivery · interactive|scene film rig nature|F01 C01 W07|Step through the handoff on the log. A stock walk cycle lacks the fruit transfer and would detach the planted feet.
+studies/|Scene router|links|K15 Q09 R13|The bare route returns to the home collection. Preserve hash and query precedence for direct shots before animating transitions.
+studies/lab/guide.html|VFX field guide|links report input|N22 N32 R09 R16 K15|Keep source anchors and the timing table readable on phones. Search must reveal a linked entry even after another filter was active.
+studies/lab/|Effect studies · default|scene water input|K15 W20|The default is Tide pools. Preserve variant controls and the route back to the full collection while rendering the first breaker.
+studies/last-orders/|Last Orders · interactive|scene film water|K02 K12 W20|Orbit the lantern and check the kitten under the awning. Extra bloom could erase the shadow that reveals the character.
+studies/salt-circuit/|Salt Circuit · interactive|scene film face rig material|D01 F01 K04|Check blink aperture and cheek clearance under the visor. Keep dust tied to wheel paths when the camera leaves the driver.
+studies/still-water/|Still Water · interactive|scene film water nature|W20 K04 C01|Follow the feet off the lake and inspect concentric wakes from below the default angle. A screen overlay would slide during orbit.
+terrain/gallery/|Component gallery|input report|R13 Q04 K15|Exercise controls in isolation. Maintain parity with the workbench components rather than replacing examples with unrelated widgets.
+terrain/|Terrain workbench|scene world model input|W02 W06 W14 K11|Preserve projected coordinates for stream, slope and aerial layers. A second globe would duplicate selection and reprojection.
+terrain/library/catalog.html|Entity catalog|report model|N06 N07 L01|Keep eight LOD records tied to their original exports. Decimation inside the catalog would invalidate the published triangle counts.
+terrain/library/|Entity inspector|scene model input material|K08 N07 K11|Rotate the asset and HDRI independently. A generic turntable must not merge lighting and object orientation or replace source LOD0.
+terrain/report/anza_borrego_01/|Anza-Borrego evidence|world report|W06 W14 L01|Retain EPSG 32611 attribution and 350 travel features. A generic continent generator cannot validate this drainage network.
+terrain/report/health.html|Pipeline health|report|K14 Q12|Keep build times attached to their runs. Browser frame times answer a different question.
+terrain/report/|Terrain evidence|report world|W14 K15 Q01|Preserve revision history and Perforce anchors across area changes. A spatial dashboard adds no missing revision metadata.
+terrain/report/measurements.html|Device measurements|report|K14 L01 H01|Keep GPU, browser and profile next to sampled times. Avoid claiming phone speed from desktop emulation.
+terrain/report/st_helens_01/|Mount St. Helens evidence|world report|W06 W14 N17|Keep 60 travel features in EPSG 32610. A terrain engine conversion would sever the connection to the original validation grid.
+terrain/report/technical-anza_borrego_01.html|Anza technical report|world report|W06 K14|Keep desktop and four-batch mobile budgets traceable to the Anza manifest. Rendering another tile changes the measurement environment.
+terrain/report/technical-st_helens_01.html|St. Helens technical report|world report|W06 K14|Read scatter and overdraw alongside the volcanic tile verdict. Do not transfer the desert profile figures.
+terrain/report/technical.html|Default technical report|world report|W14 K15|Preserve identical output with the Anza report and check the named alternative. A second chart path invites drift.
+tools/performance/report.html|Scene performance · template|report|K14 Q12|Keep the reporting template portable. Profiling its own table would pollute results copied into published reports.
