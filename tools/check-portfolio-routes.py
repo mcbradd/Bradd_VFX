@@ -133,6 +133,7 @@ def main():
     parser.add_argument('base', nargs='?', default='https://mcbradd.github.io/Bradd_VFX/')
     parser.add_argument('--before-tools-release', action='store_true',
                         help='Skip only the unpublished tools page for the baseline')
+    parser.add_argument('--write-report', action='store_true', help='Update the evidence file after a successful run')
     args = parser.parse_args()
     base = args.base.rstrip('/') + '/'
     with (DOCS / 'matrix.csv').open(encoding='utf-8-sig', newline='') as source:
@@ -159,7 +160,8 @@ On {date.today().isoformat()}, {len(paths)} matrix entries resolved against the 
 
 Run `python tools/check-portfolio-routes.py` from the Pages checkout. The optional `--before-tools-release` flag reproduces the baseline scope.
 """
-    (DOCS / 'routes-results.md').write_text(result, encoding='utf8')
+    if args.write_report:
+        (DOCS / 'routes-results.md').write_text(result, encoding='utf8')
     print(result)
 
 

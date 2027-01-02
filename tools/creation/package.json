@@ -1,0 +1,12 @@
+{
+  "name": "bradd-vfx-creation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline VFX research and asset checks",
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "jsfxr": "1.4.0"
+  }
+}

@@ -37,6 +37,10 @@ The grid has 105 rows and 174 source entries. The 18,270 intersections express s
 
 The study sampled desktop Chrome and emulated narrow or touch layouts. It establishes no physical handset performance, audio hardware quality, universal cross-engine equivalence or general frame-rate gain. The [source register](links.md) documents link depth and access limits. An upstream licensing note describes the reviewed revision, with bundled art, motion, trained weights and software considered separately.
 
+## Regular creation pipeline
+
+The [workflow](../../tools/creation/README.md) keeps the offline tools, asset guards, camera tests and film checks together. Use `python tools/creation.py check` before release and `python tools/creation.py live` after Pages updates. The expanded Home test passed across all 17 gallery and lab scenes in live Chrome. Both model inspectors also passed. The live comparison displayed all 174 entries and retained its scene and search query on reload at 320 and 1280 CSS pixels. The lesson respected a saved mute choice and paused on close.
+
 ## Reproduction
 
 Run the following from the Pages checkout with Python, Markdown, Beautiful Soup, requests, Playwright with Chrome, Pillow, NumPy and FFmpeg available. Inspect individual scripts for additional test options. The URL checks exercise the published site.

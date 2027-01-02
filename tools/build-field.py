@@ -1,5 +1,6 @@
 """Compile the source dossiers into the searchable public index. Requires Markdown."""
 from pathlib import Path
+import argparse
 import re,markdown
 root=Path(__file__).resolve().parents[1]
 lab=root/'studies/lab'
@@ -23,4 +24,12 @@ for i,line in enumerate((docs/'field-sources.txt').read_text().splitlines(),1):
     rows.append(f'''<details id="post-{i:02}" data-kind="{cat}"><summary><small>{i:02}</small><b>{title}</b><span>{cat}</span></summary>
     <div><a href="{url}">@{author} ↗</a> · <a href="https://github.com/mcbradd/Bradd_VFX/blob/main/docs/{doc}.md">Run the experiment ↗</a>{body}</div></details>''')
 assert len(rows)==39
-(lab/'guide.html').write_text((lab/'guide.template').read_text(encoding='utf8').replace('<!-- studies -->','\n'.join(rows)),encoding='utf8')
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--check',action='store_true')
+target=lab/'guide.html'
+html=(lab/'guide.template').read_text(encoding='utf8').replace('<!-- studies -->','\n'.join(rows))
+if parser.parse_args().check:
+    if target.read_text(encoding='utf8')!=html:
+        raise SystemExit('Refresh guide.html with python tools/build-field.py')
+else:
+    target.write_text(html,encoding='utf8')

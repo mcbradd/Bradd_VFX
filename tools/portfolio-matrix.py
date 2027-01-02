@@ -1,5 +1,7 @@
 """Build and validate the route-by-tool decision matrix from reviewed sources."""
 
+import argparse
+import io
 import csv
 import re
 from pathlib import Path
@@ -143,13 +145,31 @@ case(
     "Implemented · film check",
 )
 if __name__ == "__main__":
-    with (docs / "matrix.csv").open("w", newline="", encoding="utf-8-sig") as f:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify published outputs without rewriting them",
+    )
+    check = parser.parse_args().check
+
+    def output(path, text, encoding="utf8"):
+        if check:
+            if path.read_text(encoding=encoding) != text:
+                raise SystemExit(
+                    f"Stale {path.name}. Run python tools/portfolio-matrix.py"
+                )
+        else:
+            path.write_text(text, encoding=encoding, newline="\n")
+
+    with io.StringIO(newline="") as f:
         out = csv.writer(f, lineterminator="\n")
         out.writerow(
             ["Path", "Page", "Constraint"] + [k + " " + v[0] for k, v in tools.items()]
         )
         for u, (name, note, *_) in routes.items():
             out.writerow([u, name, note, *decisions(u).values()])
+        output(docs / "matrix.csv", f.getvalue(), "utf-8-sig")
     print(len(tools), "listings x", len(routes), "views =", len(tools) * len(routes))
 
 # Render only reviewed Markdown at build time. Browser needs no Markdown or CSV dependency.
@@ -279,6 +299,4 @@ if __name__ == "__main__":
         separators=(",", ":"),
     ).replace("<", r"\u003c")
     template = (lab / "tools.template").read_text(encoding="utf-8-sig")
-    (lab / "tools.html").write_text(
-        template.replace("/* DATA */", packet), encoding="utf8", newline="\n"
-    )
+    output(lab / "tools.html", template.replace("/* DATA */", packet))

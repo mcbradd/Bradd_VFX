@@ -1,0 +1,5 @@
+-r guide-requirements.txt
+playwright==1.60.0
+requests==2.34.2
+numpy==2.4.6
+Pillow==13.0.0
