@@ -4,6 +4,7 @@ import {scenePoint,sceneRect,trackRange} from '../scene-ui.js?v=1'
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 const studio=$('#studio'), canvas=$('#film')
+const view=$('#stage')
 const {shots,names,order}=galleryEntry
 const details=[
   {
@@ -361,6 +362,7 @@ function wake(){
 }
 function syncPlay(){
   for(const button of $$('[data-camera]'))button.disabled=!ready||loadingScene
+  view.tabIndex=ready&&!loadingScene?0:-1
   if(ready&&(yaw||pitch)){pendingSize=true;render()}
   $('#prompt').textContent=fallback?'Compare the available stills or retry 3D for live controls.'
     :playing?details[index].action:'Motion paused. Compare the passes or open Explore scene to edit this frame.'
@@ -1108,6 +1110,10 @@ studio.addEventListener('pointerdown',e=>{
   hideGesture()
   if(!e.isPrimary||e.button!==0||e.target.closest('a,button,input,.processing,.labLinks,.scene-bar,.expanded #lab'))return
   if(pass===3)return
+  if(view.tabIndex===0){
+    e.preventDefault()
+    view.focus({preventScroll:true})
+  }
   drag={id:e.pointerId,...scenePoint(e),yaw,pitch}
   studio.setPointerCapture(e.pointerId)
   move(e)
@@ -1139,7 +1145,7 @@ function endStroke(e){
 for(const type of ['pointerup','pointercancel','lostpointercapture'])studio.addEventListener(type,endStroke)
 function orbitKey(e){
   if(index!==7||!ready||e.isComposing||e.shiftKey||e.defaultPrevented)return
-  const direct=cinema&&e.target===document.body
+  const direct=cinema&&(e.target===document.body||e.target===view)
   if(!direct&&(!e.target.closest('button,input[type="range"]')||!studio.contains(e.target)))return
   if(cinema&&!direct&&!e.target.closest('#player,#exit,#comparison'))return
   if(!cinema&&(!inspecting()||!directing()))return
@@ -1160,6 +1166,15 @@ function orbitKey(e){
 }
 document.addEventListener('keydown',e=>{
   if($('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.key==='Home'&&!e.shiftKey&&!e.isComposing&&!e.defaultPrevented&&
+    (e.target===view||e.target.matches('[data-camera]'))){
+    const reset=$('[data-camera]:enabled')
+    if(reset){
+      e.preventDefault()
+      if(!e.repeat)reset.click()
+    }
+    return
+  }
   orbitKey(e)
   if(e.key==='Escape'){
     if(inspecting())inspect(false)

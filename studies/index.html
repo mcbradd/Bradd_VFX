@@ -928,7 +928,7 @@ button.nativeMute {bottom:54px}
           if(launch)studio.classList.add('cinema','immersive',galleryEntry.names[id])
         }
       </script>
-    <div id="stage">
+    <div id="stage" role="group" aria-label="Scene. Drag to orbit. Press Home to reset the camera." aria-keyshortcuts="Home" style="outline-offset:-4px">
       <script>
       document.getElementById('stage').append(galleryEntry.poster)
       </script>
@@ -995,7 +995,7 @@ button.nativeMute {bottom:54px}
       </nav>
       <div class="controls scene-bar">
         <button id="toggle" class="icon" aria-label="Pause motion" title="Pause motion"><svg><use href="#pause"/></svg></button>
-        <button type="button" data-camera disabled>Reset camera</button>
+        <button type="button" data-camera title="Reset camera (Home)" aria-keyshortcuts="Home" disabled>Reset camera</button>
         <button id="full" data-expand class="icon" title="Immersive view" aria-label="Immersive view"><svg><use href="#expand"/></svg></button>
       </div>
     </footer>
@@ -1089,7 +1089,7 @@ button.nativeMute {bottom:54px}
         <input type="range" id="seek" min="0" max="360" step="1" value="0" aria-label="Shot frame">
         <output id="counter" for="seek" aria-live="off">0.00 s</output>
         <button data-audio id="sound" aria-pressed="true" hidden>Sound on</button>
-        <button type="button" data-camera disabled>Reset camera</button>
+        <button type="button" data-camera title="Reset camera (Home)" aria-keyshortcuts="Home" disabled>Reset camera</button>
         <button id="again" data-replay>Replay</button>
         <button id="shotFull" data-expand aria-label="Fullscreen"></button>
       </div>
@@ -1322,6 +1322,7 @@ import {scenePoint,sceneRect,trackRange} from '../scene-ui.js?v=1'
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
 const studio=$('#studio'), canvas=$('#film')
+const view=$('#stage')
 const {shots,names,order}=galleryEntry
 const details=[
   {
@@ -1679,6 +1680,7 @@ function wake(){
 }
 function syncPlay(){
   for(const button of $$('[data-camera]'))button.disabled=!ready||loadingScene
+  view.tabIndex=ready&&!loadingScene?0:-1
   if(ready&&(yaw||pitch)){pendingSize=true;render()}
   $('#prompt').textContent=fallback?'Compare the available stills or retry 3D for live controls.'
     :playing?details[index].action:'Motion paused. Compare the passes or open Explore scene to edit this frame.'
@@ -2426,6 +2428,10 @@ studio.addEventListener('pointerdown',e=>{
   hideGesture()
   if(!e.isPrimary||e.button!==0||e.target.closest('a,button,input,.processing,.labLinks,.scene-bar,.expanded #lab'))return
   if(pass===3)return
+  if(view.tabIndex===0){
+    e.preventDefault()
+    view.focus({preventScroll:true})
+  }
   drag={id:e.pointerId,...scenePoint(e),yaw,pitch}
   studio.setPointerCapture(e.pointerId)
   move(e)
@@ -2457,7 +2463,7 @@ function endStroke(e){
 for(const type of ['pointerup','pointercancel','lostpointercapture'])studio.addEventListener(type,endStroke)
 function orbitKey(e){
   if(index!==7||!ready||e.isComposing||e.shiftKey||e.defaultPrevented)return
-  const direct=cinema&&e.target===document.body
+  const direct=cinema&&(e.target===document.body||e.target===view)
   if(!direct&&(!e.target.closest('button,input[type="range"]')||!studio.contains(e.target)))return
   if(cinema&&!direct&&!e.target.closest('#player,#exit,#comparison'))return
   if(!cinema&&(!inspecting()||!directing()))return
@@ -2478,6 +2484,15 @@ function orbitKey(e){
 }
 document.addEventListener('keydown',e=>{
   if($('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.key==='Home'&&!e.shiftKey&&!e.isComposing&&!e.defaultPrevented&&
+    (e.target===view||e.target.matches('[data-camera]'))){
+    const reset=$('[data-camera]:enabled')
+    if(reset){
+      e.preventDefault()
+      if(!e.repeat)reset.click()
+    }
+    return
+  }
   orbitKey(e)
   if(e.key==='Escape'){
     if(inspecting())inspect(false)

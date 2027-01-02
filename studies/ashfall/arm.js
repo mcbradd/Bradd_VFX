@@ -235,6 +235,11 @@ canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=e=>pointers.delete(e.pointerId)
 canvas.onwheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0013));render()}
 canvas.onkeydown=e=>{
+ if(e.key==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+   if(!e.repeat)$('[data-camera]').click()
+   e.preventDefault()
+   return
+ }
  if(e.key===' ')toggle()
  else if(e.key.startsWith('Arrow'))orbit(e.key==='ArrowRight'?.1:e.key==='ArrowLeft'?-.1:0,e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0)
  else if('+-='.includes(e.key)){zoomBy(e.key==='-'?.9:1.1);render()}

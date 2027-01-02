@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=27010101'):boiler?import('./boiler.js?v=27010101'):id==='water'?import('./water.js?v=27010101'):id==='fire'?import('./plume.js?v=27010101'):import('./machines.js?v=27010101')
+const load=walker?import('./surveyor.js?v=27010101'):boiler?import('./boiler.js?v=27010101'):id==='water'?import('./water.js?v=27010101'):id==='fire'?import('./plume.js?v=27010101'):import('./machines.js?v=27010102')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
@@ -291,6 +291,13 @@ async function run(){
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId)
  canvas.onwheel=e=>{if(e.ctrlKey||document.activeElement===canvas){e.preventDefault();scale(Math.exp(e.deltaY*.001))}}
  canvas.onkeydown=e=>{
+ if(e.key==='Home'){
+  const button=get('reset')
+  if(button.disabled||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return
+  e.preventDefault()
+  if(!e.repeat)button.click()
+  return
+ }
  const delta={ArrowUp:[0,12],ArrowDown:[0,-12],ArrowLeft:[12,0],ArrowRight:[-12,0]}[e.key]
  if(delta){e.preventDefault();orbit(...delta)}
  if(e.key==='+'||e.key==='-')scale(e.key==='+'?.9:1.1)

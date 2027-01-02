@@ -1,4 +1,4 @@
-import {T,V,pi,tau,rand,scene,fx,mesh,mat,box,rod,key,environment,prop,model,shader,finish} from './common.js'
+import {T,V,pi,tau,rand,scene,fx,mesh,mat,rod,key,environment,prop,model,shader,finish} from './common.js'
 import {steel} from './workshop.js?v=27010101'
 const {sin,cos}=Math
 
@@ -230,10 +230,28 @@ export async function meadow(){
  fx.add(blades)
  const wood=mat(0xe6c7a4,0,.88,{map:grain(true)})
  wood.map.repeat.set(1,.3)
+ // Give each post its own grain sample without advancing the grass seed.
+ let previous
  for(let i=0;i<13;i++){
-  const x=(i-6)*1.43,z=-3.95+.37*x,y=h(x,z)
-  box(.118,1.47,.128,wood,x,y+.7,z).rotation.z=.07*sin(i)
-  if(i>0)for(let j of [.7,1.19])rod(V(x-1.43,h(x-1.43,z-.529)+j,z-.529),V(x,y+j,z),.014,steel)
+  const x=(i-6)*1.43,z=-3.95+.37*x
+  const base=V(x,h(x,z),z)
+  const width=.118+.018*sin(i*2.37)
+  const height=1.63+.095*sin(i*1.83)
+  const timber=new T.BoxGeometry(width,height,.128)
+  const uv=timber.attributes.uv
+  const phase=(i*.61803398875)%1
+  for(let j=0;j<uv.count;j++)uv.setY(j,uv.getY(j)+phase*2.3)
+  // Bury the foot below the triangulated turf, including the steepest slope.
+  timber.translate(0,-.08,0)
+  const post=mesh(timber,wood,x,base.y+.7,z)
+  post.rotation.z=.07*sin(i)
+  if(previous){
+   for(const level of [.7,1.19]){
+    const offset=V(0,level,0)
+    rod(previous.clone().add(offset),base.clone().add(offset),.014,steel)
+   }
+  }
+  previous=base
  }
  return {sky,render,target:V(0,.91,0),distance:4.1,angle:.16,elev:.21,update(t,g,k){
   vars.phase.value=t*tau/18;vars.force.value=g;vars.weather.value=k

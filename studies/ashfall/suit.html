@@ -102,7 +102,7 @@ input[type=range]{touch-action:none}
 <main>
 <div><small>Ashfall</small><h1>Pressure suit</h1>
 <nav aria-label="Camera"><button data-view="full">Full suit</button><button data-view="head">Helmet</button><button data-view="armor">Armor</button><button data-view="hand">Gloves</button><button data-view="elbow">Elbow</button><button data-view="pack">Life support</button></nav></div>
-<div id="stage"><canvas tabindex="0" aria-label="Astronaut. Drag or use arrow keys to orbit. Pinch, scroll or use plus and minus to zoom."></canvas><div id="status" role="status">Loading suit…</div></div>
+<div id="stage"><canvas tabindex="0" aria-label="Astronaut. Drag or use arrow keys to orbit. Pinch, scroll or use plus and minus to zoom. Press Home to reset the camera."></canvas><div id="status" role="status">Loading suit…</div></div>
 <aside>
 <label>Surface</label>
 <section aria-label="Surface"><button data-pass="0">Final</button><button data-pass="1">Clay</button><button data-pass="4">Mesh</button><button data-pass="5">Creases</button><button data-pass="6">Weights</button></section>
@@ -113,7 +113,7 @@ input[type=range]{touch-action:none}
 <button id="reset">Reset all</button>
 </aside>
 </main>
-<footer class="scene-bar"><button id="play" disabled data-play aria-label="Play"></button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button type="button" data-camera disabled>Reset camera</button><button type="button" data-expand aria-label="Fullscreen"></button></footer>
+<footer class="scene-bar"><button id="play" disabled data-play aria-label="Play"></button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button type="button" data-camera aria-keyshortcuts="Home" disabled>Reset camera</button><button type="button" data-expand aria-label="Fullscreen"></button></footer>
 <script type="module">
 import {scenePoint} from '../../scene-ui.js?v=1'
 import {runtime} from './runtime.js?v=27010161'
@@ -293,6 +293,11 @@ canvas.addEventListener('wheel',e=>{
  magnify(Math.exp(-e.deltaY*.0015))
 },{passive:false})
 canvas.onkeydown=e=>{
+ if(e.key==='Home'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+   if(!e.repeat)find('[data-camera]').click()
+   e.preventDefault()
+   return
+ }
  const moves={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]}
  if(moves[e.key])orbit(...moves[e.key])
  else if(e.key==='+'||e.key==='=')magnify(1.1)
