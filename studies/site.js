@@ -681,7 +681,9 @@ function clock(){
   const output=audio.getOutputTimestamp?.()
   return output?.contextTime??Math.max(0,audio.currentTime-(audio.baseLatency||0)-(audio.outputLatency||0))
 }
+let stalledAt
 function stopSource(){
+  stalledAt=null
   audioTicket++
   holdFrame=false
   if(sound.hasAttribute('aria-busy'))setSound(audible)
@@ -706,13 +708,19 @@ function advanceShot(){
       media.play().catch(()=>{if(ticket===audioTicket)retrySound()})
       return
     }
-    playing=false
-    stopSource()
+    // Losing the audio device or decoder must not stop the camera.
+    retrySound()
     return
   }
   const duration=shotDuration()
   // Native media wraps its own clock. Web Audio and silent playback use an advancing clock.
-  elapsed=source&&source===media?clock():Math.max(elapsed,clock()-origin)
+  const next=source&&source===media?clock():Math.max(elapsed,clock()-origin)
+  // A buffering audio element can report playing while its clock is frozen.
+  if(source&&next===elapsed){
+    stalledAt??=performance.now()
+    if(performance.now()-stalledAt>600)retrySound()
+  }else stalledAt=null
+  elapsed=next
   if(elapsed>=duration){
     origin+=Math.floor(elapsed/duration)*duration
     elapsed%=duration
@@ -827,7 +835,7 @@ async function startSound(hold=false,automatic=false){
         try{audio=new Context()}
         catch{audio=null}
       }
-      if(audio)audio.onstatechange=()=>{if(source&&audio.state!=='running')pauseShot()}
+      if(audio)audio.onstatechange=()=>{if(source&&audio.state!=='running')retrySound()}
     }
     let ready
     if(audio){
@@ -874,7 +882,7 @@ async function startSound(hold=false,automatic=false){
     if(!playing)return startShot(true)
     holdFrame=false
     if(media){
-      if(media.paused)return pauseShot()
+      if(media.paused)return retrySound()
       if(media.muted)throw new Error('Media playback interrupted')
       if(Math.abs(media.currentTime-elapsed)>1/32000)media.currentTime=elapsed
       source=media
@@ -884,7 +892,6 @@ async function startSound(hold=false,automatic=false){
   }catch(error){
     if(mix===pending&&ticket===audioTicket){mixController?.abort();mix=null}
     if(ticket!==audioTicket)return
-    if(media?.paused&&error.name==='AbortError')return pauseShot()
     if(automatic&&error.name==='NotAllowedError'){
       stopSource()
       return setSound(false)
@@ -939,7 +946,7 @@ function startShot(play,automatic=false){
   if(soundtrack()){
     muted=isMuted()
     setSound(!muted)
-    if(play&&!muted)startSound(!automatic,automatic)
+    if(play&&!muted&&!document.hidden)startSound(!automatic,automatic)
     else cancelPacket()
   }
   sizeStage()
@@ -1045,10 +1052,18 @@ document.addEventListener('visibilitychange',()=>{
   resetTiming()
   if(document.hidden){
     if(tap?.scour){tap=null;pendingDraw=true;lastExposure=-1}
-    if(cinema)pauseShot()
-  }else wake()
+    // Suspend the soundtrack without converting a background load or
+    // tab switch into a user pause. Resume from the last presented frame.
+    if(cinema&&playing)stopSource()
+  }else{
+    if(cinema&&playing){
+      origin=clock()-elapsed
+      if(soundtrack()&&!muted){setSound(true);startSound(false,true)}
+    }
+    wake()
+  }
 })
-window.addEventListener('pagehide',()=>{if(cinema)pauseShot()})
+window.addEventListener('pagehide',()=>{if(cinema&&playing)stopSource()})
 window.addEventListener('pageshow',event=>{
   if(!event.persisted&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward')return
   if(!history.state?.fromFilms)return

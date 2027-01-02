@@ -98,5 +98,26 @@ with sync_playwright() as pw:
               el.textContent = el.dataset.preview
               document.querySelector('#reset').disabled = true
             }""")
+    # Reject the movie while WebGL is still pending. The scene must keep
+    # its play intent, and a deliberate pause during loading must still win.
+    page.emulate_media(reduced_motion="no-preference")
+    page.add_init_script("""
+        HTMLMediaElement.prototype.play = function() {
+            window.previewDenied = true
+            return Promise.reject(new DOMException('Blocked', 'NotAllowedError'))
+        }
+    """)
+    pending = []
+    page.route("**/lab/common.js*", lambda route: pending.append(route))
+    for scene in ["fire", "smoke"]:
+        page.goto(base + "studies/lab/?study=" + scene, wait_until="domcontentloaded")
+        page.wait_for_function("window.previewDenied")
+        assert page.get_attribute("#play", "aria-label") == "Pause", scene
+        page.click("#play")
+        assert page.get_attribute("#play", "aria-label") == "Play", scene
+        assert pending
+        for route in pending:
+            route.abort()
+        pending.clear()
     browser.close()
 print("Camera label, SVG controls and responsive layouts passed.")

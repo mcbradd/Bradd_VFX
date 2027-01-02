@@ -93,15 +93,15 @@ const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),er
 const preparation=(id==='water'&&warming)||boiler
  ?load.then(module=>module.prepare()).then(assets=>({assets}),error=>({error}))
  :null
-const track=boiler&&!capture?(await import('./boiler-player.js?v=27010140')).soundtrack(
- preview,()=>time,()=>active,()=>launched,()=>play(false)):null
+const track=boiler&&!capture?(await import('./boiler-player.js?v=137162602637559')).soundtrack(
+ preview,()=>time,()=>active,()=>launched):null
 const readout=document.querySelector('.counter')
 function showTime(){
  get('time').value=Math.round(time*100)
  readout.textContent=time.toFixed(2)+' s'
  get('time').setAttribute('aria-valuetext',time.toFixed(2)+' seconds')
 }
-let previewRequest=0,pendingSeek=null
+let pendingSeek=null
 // A short teaser may not contain the selected frame. Preserve the 3D
 // seek rather than replacing it with a clip-end clamp or loop restart.
 function previewTime(){
@@ -117,7 +117,6 @@ preview.ontimeupdate=()=>{
 function previewPlayback(){
  if(track)return track.play()
  if(launched)return
- const ticket=++previewRequest
  if(active){
    if(!preview.hasAttribute('src')){
     const small=id==='water'&&matchMedia('(max-width: 640px)').matches
@@ -126,10 +125,9 @@ function previewPlayback(){
     else preview.src=master
    }
    if(pendingSeek!==null&&!preview.readyState)preview.currentTime=pendingSeek
-   const src=preview.src
-   preview.play().catch(error=>{
-    if(ticket===previewRequest&&!launched&&preview.src===src&&error.name!=='AbortError')play(false)
-   })
+   // A blocked or missing preview leaves the poster visible. Only the
+   // transport, scrubber and breakdown may change the scene's play intent.
+   preview.play().catch(()=>{})
  }else preview.pause()
 }
 showTime()
@@ -195,7 +193,6 @@ get('time').oninput=e=>{
  if(track){
   track.play();track.seek(time);showTime()
  }else if(!launched){
-  previewRequest++
   preview.pause()
   preview.nativePreview?.()
   const offset=(time-start+duration)%duration

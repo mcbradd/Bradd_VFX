@@ -3,14 +3,14 @@ import {isMuted,rememberMute,muteBadge} from '../../sound.js'
 
 // Keep the very same media element across the handoff. Its audio never needs
 // to be restarted or lined up with another decoder. Muted 3D can shed video.
-export function soundtrack(video,position,playing,live,pause){
+export function soundtrack(video,position,playing,live){
  const button=document.createElement('button')
  button.type='button'
  button.id='sound'
  button.dataset.audio=''
  document.getElementById('reset').before(button)
  const badge=muteBadge(video.parentElement,()=>button.click())
- let request=0,media
+ let request=0,media,stalledAt
  function mute(value){
   video.muted=value
   badge.hidden=!value
@@ -21,6 +21,7 @@ export function soundtrack(video,position,playing,live,pause){
  }
  mute(isMuted())
  function play(resuming=false){
+  stalledAt=null
   const token=++request
   if(!playing()||document.hidden||(live()&&video.muted)){
    video.pause()
@@ -45,7 +46,7 @@ export function soundtrack(video,position,playing,live,pause){
     badge.hidden=true
     button.title='Soundtrack unavailable'
     button.setAttribute('aria-label',button.title)
-   }else pause()
+   }else mute(true)
   })
  }
  button.onclick=()=>{
@@ -66,6 +67,16 @@ export function soundtrack(video,position,playing,live,pause){
   },
   read(fallback){
    if(document.hidden)return position()
+   // A stalled decoder cannot drive the live renderer. Let the user
+   // retry sound at the current scene time without persisting a mute.
+   if(live()&&!video.muted&&video.currentTime===position()){
+    // Allow short decoder gaps while the preview track is detached.
+    stalledAt??=performance.now()
+    if(performance.now()-stalledAt>600){
+     mute(true)
+     video.pause()
+    }
+   }else stalledAt=null
    return video.muted||video.error?fallback:video.currentTime
   }
  }

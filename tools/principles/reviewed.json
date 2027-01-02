@@ -6,7 +6,7 @@
     "tools/principles/scenes/arc.mjs": "f27d9f030e1a6afec487ecfbf5485aa42e81b09682e4bb696baf920644c22cbd"
   },
   "arm": {
-    "studies/ashfall/arm.js": "0f6b6aad8b11eddf15b3993f976a13c7816fcdc251c217dcb2bba538472252fb",
+    "studies/ashfall/arm.js": "568baffde803cee98f631c6b3232a835b7233d16efc65dd91ce4952973f6ad91",
     "studies/principles/arm.mjs": "51f1b41f7e354b5be4f0963ebe89879f327b4ca4b1ecce3f0ab0da71aed371b5",
     "tools/principles/scenes/arm.json": "12840ea5a0dadb23267e3b2f3e234627647f1492d7a4705cc55bd03d56bfcc61",
     "tools/principles/scenes/arm.mjs": "323d7ae9c52e216d2e22098cef84ad52a0923ae43b89cd34d57bf9dd47cd88c5"
@@ -118,7 +118,7 @@
     "tools/principles/scenes/orrery.mjs": "f872acbce9f8d678c1431c691b739dcb8b98e851b0cad5219180b0d73b091ce6"
   },
   "pilot": {
-    "studies/field/pilot.js": "ae5f4aedeab60c2824a50e860007927940cb5904e04ac351ec78042fbf2e4629",
+    "studies/field/pilot.js": "5a22676c54af2987d2919dee571388dcf59b9b474435c6d5d21b5c17a3096ac3",
     "studies/principles/pilot.mjs": "691a99516c50525ec7c0c7e1cd4ca691487622498e6431b072ed3f229021b498",
     "tools/principles/scenes/pilot.json": "b9a3a86e4356f1465b62c32393db68ed296e27eb6ca9bb2952e931cb9d5d57a1",
     "tools/principles/scenes/pilot.mjs": "cb7c53a1d053ca4f65666f0d168f2d973cce6e902b66c2a23d49583a08f283b0"
@@ -193,7 +193,7 @@
     "tools/principles/scenes/still-water.mjs": "7223a02b0ab78af68e68370f2162e361ee25ea6bb523606da4fb77f3f9812e12"
   },
   "suit": {
-    "studies/ashfall/suit.html": "4f916468e030613f8b41dbceccc871d0c5c7309a0d60dd19a37a6537d282c1cb",
+    "studies/ashfall/suit.html": "49d64a02098f5ddd707ecff6924f315725d3c06beee866ce01c3adc39c36e737",
     "studies/principles/suit.mjs": "9b198b1234ee894f883bdf5fe2ddf8ea3004e0e3173bf3539f800a6289550db6",
     "tools/principles/scenes/suit.json": "8532450af98f4aff7d1e2a7ae82324424488deda07f72d808f1ceb8cb27ad8a5",
     "tools/principles/scenes/suit.mjs": "33d0115bd69b47a6904f2a97d42ca3a4ecf8dc256883e42388e93517894c48c0"

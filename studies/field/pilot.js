@@ -147,7 +147,10 @@ function track(surface, input) {
 }
 track(split.parentElement, split)
 track(seek.parentElement, seek)
-document.addEventListener('visibilitychange', () => { if (document.hidden) playback(false) })
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cancelAnimationFrame(request)
+  else if (playing) playback(true)
+})
 buttons.forEach((button,i) => button.onclick = () => {
   mode = i
   buttons.forEach(b => b.setAttribute('aria-pressed',String(b === button)))
@@ -215,7 +218,7 @@ async function boot() {
   extend()
   draw()
   play.disabled = seek.disabled = false
-  if (!document.hidden && !reduced.matches && !document.getElementById("vfx-gallery")) playback(true)
+  if (!reduced.matches && !document.getElementById("vfx-gallery")) playback(true)
   // Only contiguous frames are playable. Give the first eight the whole
   // image budget before requesting the three larger remaining atlases.
   const lead = opening ? loadRest() : Promise.resolve()

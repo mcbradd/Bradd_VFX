@@ -324,7 +324,7 @@ try{
  draw=await createPerformer(api,frames,true)
  status.hidden=true
  play.disabled=find('[data-camera]').disabled=false
- refresh()
+ toggle(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
 }catch(error){
  status.textContent='Unable to load the suit. Reload to try again.'
  console.error(error)

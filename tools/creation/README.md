@@ -28,7 +28,7 @@ Run commands from the Pages checkout. The local workstation already has Python, 
 | `python tools/creation.py check` | Check both guides, the CSV, generated noise sample, GLB layouts, inline gallery, camera regressions and four film kits without rewriting source. |
 | `python tools/creation.py prepare` | Repack the gallery and regenerate both guides and CSV, then run the checks. Review the diff before publishing. |
 | `python tools/creation.py assets` | Inspect the layouts and compare deduplication and pruning in a temporary directory. This samples the two Salt Circuit projects and terrain and preserves separate vertex buffers. |
-| `python tools/creation.py live` | Check Pages routes, search and mute behavior, homepage handoff, Redline, Deadbeat, both inspectors and the public Still Water sample. |
+| `python tools/creation.py live` | Check Pages routes, search and mute behavior, homepage handoff, Redline, Deadbeat, both inspectors and the public Still Water sample. Verify visible playback across the scene collection, including blocked previews. |
 | `python tools/creation.py live --all` | Expand camera checks to all eight gallery shots and nine effect studies. |
 | `python tools/creation.py guide` | Run the compact guide, WAV and GLB checks used by the [workflow](../../.github/workflows/creation.yml). |
 

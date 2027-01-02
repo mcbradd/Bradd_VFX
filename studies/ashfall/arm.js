@@ -310,6 +310,7 @@ try{
  }
  $('#status').hidden=true
  $('#play').disabled=$('[data-camera]').disabled=false
+ if(!part&&!running&&!matchMedia('(prefers-reduced-motion: reduce)').matches)toggle()
  new HDRLoader().load('../../terrain/assets/studio/softbox.hdr',map=>{
    const pmrem=new T.PMREMGenerator(renderer)
    scene.environment=pmrem.fromEquirectangular(map).texture
