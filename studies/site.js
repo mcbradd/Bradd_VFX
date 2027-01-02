@@ -182,7 +182,7 @@ function showLoadingFilm(){
   const v=loadingFilm=document.createElement('video')
   v.id='loadingFilm'
   v.setAttribute('aria-hidden','true')
-  v.playsInline=v.muted=v.defaultMuted=true
+  v.loop=v.playsInline=v.muted=v.defaultMuted=true
   v.onerror=()=>{if(v===loadingFilm)removeLoadingFilm()}
   canvas.before(v)
   v.src='./ashfall/mobile.mp4?v=27010302'
@@ -191,7 +191,9 @@ function showLoadingFilm(){
 function removeLoadingFilm(){
   const v=loadingFilm
   loadingFilm=null
-  if(!v)return
+  if(v)releaseFilm(v)
+}
+function releaseFilm(v){
   v.pause()
   v.remove()
   v.removeAttribute('src')
@@ -251,7 +253,14 @@ function drawStage(){
   })
   if(!studio.classList.contains('ready')){
     studio.classList.add('ready')
-    removeLoadingFilm()
+    // Keep the decoded frame behind the first painted canvas until
+    // compositing completes. A rapid switch may already own a new preview.
+    if(loadingFilm){
+      const presented=loadingFilm
+      presented.pause()
+      loadingFilm=null
+      requestAnimationFrame(()=>releaseFilm(presented))
+    }
     delete $('#stage').dataset.loadingPass
     if(index===0&&cinema)hintOrbit()
   }
@@ -448,6 +457,7 @@ function handleFallback(){
   studio.classList.add('inactive')
   if(directing())setLabMode(false,pass)
   studio.classList.remove('ready')
+  view.dataset.prepared=.08
   galleryEntry.select(index,pass,opening,stillCamera)
   $('.energy').hidden=true
   previewChanged()
@@ -499,6 +509,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   budget=index===0&&galleryEntry.handheld?380000:matchMedia('(pointer:coarse)').matches?1370000:2620000
   resetTiming()
   studio.classList.remove('ready')
+  view.dataset.prepared=.08
   studio.style.setProperty('--focus',shot.focus+'%')
   $('#shotName').textContent=$('#title').textContent=$('#breakTitle').textContent=shot.name
   $('#technique').textContent=shot.technique
@@ -548,6 +559,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   try{
     const {createStage,warmDriver}=await import('./stage.js?v=27010302')
     if(ticket!==token)return
+    view.dataset.prepared=.28
     if(!stage){
       const worker=index===3?await warmDriver():null
       try{
@@ -560,7 +572,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     // Don't leave expensive optional driver jobs queued behind a quick visit.
     // A direct shot can also combine its two startup passes during playback.
     const deferUpgrade=index===3&&!inspecting()
-    const onAssetsReady=()=>{if(ticket===token)preparePacket()}
+    const onAssetsReady=()=>{if(ticket===token){view.dataset.prepared=.74;preparePacket()}}
     if(!await stage.select(index,{deferUpgrade,onAssetsReady})||ticket!==token)return
     clearDelay()
     loadingScene=false
@@ -591,7 +603,7 @@ function updateNotes(){
   const status=galleryEntry.poster.dataset.state
   const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
   $('#credit').textContent=fallback?still:!ready
-    ?'3D Scene Loading'
+    ?'Loading 3D Scene'
     :directing()?directions[index][0]:index===0||index===1?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
 }
 function resetCamera(){

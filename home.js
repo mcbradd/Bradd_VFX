@@ -1,3 +1,4 @@
+import {isMuted, rememberMute, muteBadge} from './sound.js'
 import {scenePoint} from './scene-ui.js?v=1'
 import {warmDriver} from './studies/driver.js?v=1'
 const canvas=document.querySelector('#surface'),video=document.querySelector('video')
@@ -61,12 +62,57 @@ const progress=mode.querySelector('progress')
 function label(){
  play.setAttribute('aria-label',playing?'Pause animation':'Play animation')
  play.querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zm8 0h4v14h-4z':'M5 2l12 8-12 8z')
- if(live||failed)mode.textContent=live?(playing?'Live 3D':'Paused · 3D'):(playing?'Film preview':'Preview')
+ if(live||failed)mode.textContent=live?'Realtime 3D':(playing?'Film preview':'Preview')
 }
 function sceneTime(){
  if(resumeTime===null)return (1.5+video.currentTime)%15
  return (resumeTime+(resumeStart===null?0:(performance.now()-resumeStart)/1000))%15
 }
+// The preview starts 1.5 seconds into the same directed shot. Keep one
+// soundtrack across the switch and follow the picture during stalls.
+const mix=new Audio()
+mix.loop=true
+mix.preload='none'
+mix.src='./studies/redline.wav?v=2'
+let quiet=isMuted(),audioAttempt=0
+const controls=play.parentElement
+const unmute=muteBadge(controls,()=>chooseSound(false))
+const mute=document.createElement('button')
+mute.type='button'
+mute.className='homeMute'
+mute.setAttribute('aria-label','Mute sound')
+mute.title='Mute sound'
+mute.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>'
+mute.onclick=()=>chooseSound(true)
+controls.prepend(unmute,mute)
+function chooseSound(value){
+ quiet=value
+ rememberMute(value)
+ syncAudio()
+}
+function syncAudio(){
+ const request=++audioAttempt
+ unmute.hidden=!quiet
+ mute.hidden=quiet
+ if(quiet||!playing||suspended()||(!live&&video.paused)){
+  mix.pause()
+  return
+ }
+ const at=live?time:sceneTime()
+ mix.playbackRate=live?1:video.playbackRate
+ if(mix.paused||Math.abs(mix.currentTime-at)>.15)mix.currentTime=at
+ if(mix.paused)mix.play().catch(()=>{
+  if(request!==audioAttempt)return
+  quiet=true
+  syncAudio()
+ })
+}
+video.addEventListener('playing',()=>{if(!live)syncAudio()})
+video.addEventListener('waiting',()=>{if(!live)mix.pause()})
+video.addEventListener('ratechange',()=>{if(!live)syncAudio()})
+mix.addEventListener('timeupdate',()=>{
+ if(!quiet&&!mix.paused&&!mix.seeking&&Math.abs(mix.currentTime-(live?time:sceneTime()))>.18)syncAudio()
+})
 function sync(){
  document.querySelector('[data-camera]').disabled=!live
  if(live&&(yaw||pitch))dirty=true
@@ -86,7 +132,7 @@ function sync(){
    video.play().catch(()=>{
     if(request!==previewRequest||live||suspended())return
     if(resumeTime!==null)resumeTime=sceneTime()
-    resumeStart=null;blocked=true;playing=false;label()
+    resumeStart=null;blocked=true;playing=false;label();syncAudio()
    })
   }
  }else{
@@ -94,6 +140,7 @@ function sync(){
   if(live&&!suspended()&&(poseChanged||dirty))raf=requestAnimationFrame(frame)
  }
  label()
+ syncAudio()
 }
 function draw(){
  if(dirty){
@@ -160,7 +207,7 @@ function frame(now){
 }
 async function boot(){
  progress.removeAttribute('value')
- mode.replaceChildren("3D Scene Loading",progress)
+ mode.replaceChildren("Loading 3D Scene",progress)
  const ticket=++attempt
  let warming=ticket===1?warmDriver():null
  try{
@@ -202,12 +249,17 @@ async function boot(){
   video.pause();resumeTime=null;live=true;canvas.classList.add('active')
   // Pause alone lets an unseen video finish downloading. Keep complete
   // buffers for instant fallback, and reopen partial ones only on loss.
-  if(video.releaseStream||video.networkState===video.NETWORK_LOADING&&video.hasAttribute('src')){
-   video.releaseStream?.()
-   previewReleased=true
-   video.removeAttribute('src')
-   video.load()
-  }
+  // Let the first visible canvas frame composite before releasing the
+  // decoder. A context loss during that frame still owns the preview.
+  requestAnimationFrame(()=>{
+   if(ticket!==attempt||!live)return
+   if(video.releaseStream||video.networkState===video.NETWORK_LOADING&&video.hasAttribute('src')){
+    video.releaseStream?.()
+    previewReleased=true
+    video.removeAttribute('src')
+    video.load()
+   }
+  })
   performance.mark('redline-live')
   sync()
  }catch{if(ticket===attempt)fallback()}finally{warming?.then(worker=>worker.terminate())}
@@ -233,7 +285,7 @@ new IntersectionObserver(([entry])=>{
  sync()
 }).observe(canvas)
 
-window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
+window.addEventListener('pageshow',e=>{if(e.persisted){quiet=isMuted();sync()}})
 new ResizeObserver(()=>{
  dirty=true;scale=1;pacer.reset()
  if(live)requestPose()

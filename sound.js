@@ -22,6 +22,7 @@ export function muteBadge(parent, enable) {
 }
 
 export function bindVideo(video) {
+  video.loop = true
   const parent = video.parentElement
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative'
   const badge = muteBadge(parent, () => {
@@ -42,4 +43,4 @@ export function bindVideo(video) {
     rememberMute(!badge.hidden)
   })
 }
-document.querySelectorAll('video[src$="film.mp4"]').forEach(bindVideo)
+document.querySelectorAll('video[src$="film.mp4"],video[data-sound]').forEach(bindVideo)

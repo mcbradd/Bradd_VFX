@@ -78,6 +78,7 @@ function mark(group,target){
 let model,modelName='pixal',generation=0
 async function loadModel(){
  const token=++generation
+ $('model-space').dataset.scene='loading'
  $('status').textContent=' · Loading mesh…'
  $('launch').disabled=true
  try{
@@ -86,6 +87,7 @@ async function loadModel(){
    await model.load(modelName)
    if(token!==generation)return
    $('launch').hidden=$('fallback').hidden=true
+   $('model-space').dataset.scene='live'
    $('viewer').hidden=false
    $('status').textContent=' · Drag to orbit'
    $('wire').disabled=$('reset').disabled=false
@@ -93,6 +95,7 @@ async function loadModel(){
    if(token!==generation)return
    $('status').textContent=' · 3D unavailable. Try the GLB download.'
    $('fallback').hidden=false
+   delete $('model-space').dataset.scene
    $('viewer').hidden=true
    $('launch').hidden=false
    $('launch').textContent='Retry 3D'
@@ -134,6 +137,7 @@ function maps(){
 }
 async function material(){
  if(!$('maps').childElementCount)maps()
+ $('material').parentElement.dataset.scene='loading'
  started=true
  const key=coating
  $('mat-poster').src='media/'+key+'-rig.webp'
@@ -146,10 +150,13 @@ async function material(){
    if(key!==coating)return
    sphere.light(Number($('light').value))
    $('mat-poster').hidden=true
+   $('material').parentElement.dataset.scene='live'
    $('material').hidden=false
    $('light').disabled=false
    $('angle').textContent=$('light').value+'°'
  }catch{
+   if(key!==coating)return
+   delete $('material').parentElement.dataset.scene
    $('material').hidden=true
    $('mat-poster').hidden=false
    $('light').disabled=true

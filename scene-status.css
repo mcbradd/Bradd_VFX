@@ -1,0 +1,46 @@
+.sceneLamp {
+  position:absolute;z-index:6;top:10px;left:10px;pointer-events:none;
+  display:flex;align-items:center;gap:8px;isolation:isolate;overflow:hidden;
+  padding:7px 11px;border-radius:6px;background:#090a0bea;color:#fff;
+  box-shadow:0 0 0 1px #ffffff38;font:700 12px/16px system-ui,sans-serif;
+  letter-spacing:.01em;text-transform:none;white-space:nowrap
+}
+.sceneLamp[hidden]{display:none}
+.sceneLamp[data-state=live]::before {
+  content:"";width:9px;height:9px;border-radius:50%;background:#ff3939;
+  box-shadow:0 0 7px #ff242499;animation:cameraLight 1.3s step-end infinite
+}
+@keyframes cameraLight {65%{opacity:.32}}
+.sceneLamp[data-state=loading]::before {
+  content:"";position:absolute;inset:auto 0 0;height:4px;background:#ffda42;
+  transform-origin:left;transform:scaleX(var(--filled,.08));transition:transform .22s;
+  animation:loadScene 14s ease-out forwards
+}
+@keyframes loadScene {from{transform:scaleX(var(--filled,.08))}to{transform:scaleX(.96)}}
+@media(prefers-reduced-motion:reduce){
+  .sceneLamp::before{animation:none!important}
+}
+[data-viewer].expanded .sceneLamp {
+  position:fixed;left:max(10px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))
+}
+#studio:not(.cinema,.expanded) .sceneLamp {top:calc(var(--headroom) + 12px);left:auto;right:var(--edge)}
+[data-viewer=arm] .sceneLamp {left:50%;transform:translateX(-50%)}
+[data-viewer] button.muteBadge {left:10px;right:auto}
+[data-viewer].expanded button.muteBadge:not([hidden]) {left:var(--west);right:auto}
+[data-film]:not(.expanded) #stage button.muteBadge {position:absolute;left:10px;bottom:10px;right:auto;top:auto}
+#studio #stage[data-loading-pass]::after,#studio .sceneWait,#studio #credit+progress,
+#studio #loadingShot span,.status>b:has(+ #mode),#mode:has(progress),.active~.caption #mode,
+.show #status:has(progress),.loading:has(button[hidden]) [data-status] {display:none}
+[data-viewer=home] .orbit {border:0;padding:0}
+[data-viewer=home] .controls button.muteBadge:not([hidden]) {position:static;flex:none}
+[data-viewer=home] .controls .homeMute[hidden] {display:none}
+@media(max-width:640px){
+ [data-viewer=home] .controls button.muteBadge {font-size:0;gap:0;width:44px!important;padding:0}
+}
+.show #status::before {display:none!important}
+[data-viewer].expanded .sceneLamp {left:calc(var(--west) + 58px)}
+.wb-studio-preview {position:relative}
+.wb-introducing .wb-scene .wb-scene-frame > .sceneLamp {visibility:visible!important}
+[data-suite=terrain] .sceneLamp {left:50%;transform:translateX(-50%)}
+[data-suite=classroom] .scene-shell .sceneLamp {top:auto;bottom:76px;left:16px}
+[data-suite=game] #arena > .sceneLamp {left:50%;transform:translateX(-50%)}

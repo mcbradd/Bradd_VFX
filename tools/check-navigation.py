@@ -49,7 +49,7 @@ def go_home(page, touch):
     if args.browser == 'webkit':
         # Let the preview handoff finish before visiting the next page. WebKit
         # reports a cancelled in-flight model request as an access error.
-        page.wait_for_function("document.querySelector('#mode').textContent !== '3D Scene Loading'")
+        page.wait_for_function("document.querySelector('#mode').textContent !== 'Loading 3D Scene'")
 
 def fullscreen(page, selector):
     if not page.evaluate('document.fullscreenEnabled'):
@@ -69,7 +69,7 @@ def check(browser, w, h, touch):
 
     visit('')
     if args.browser == 'webkit':
-        page.wait_for_function("document.querySelector('#mode').textContent !== '3D Scene Loading'")
+        page.wait_for_function("document.querySelector('#mode').textContent !== 'Loading 3D Scene'")
     page.click('#projects a[href="#scenes"]')
     page.wait_for_selector('#scenes[open]')
     page.locator('#scenes .links').evaluate('list => list.scrollTop = list.scrollHeight')

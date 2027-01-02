@@ -37,7 +37,7 @@ def check(browser, base, reduced):
         events = page.evaluate("previewEvents")
         print("Preview events", events, flush=True)
         assert page.evaluate("document.querySelector('.screen video').paused")
-        assert page.inner_text("#mode") == ("Paused · 3D" if reduced else "Live 3D")
+        assert page.inner_text(".sceneLamp") == "Realtime 3D"
         assert page.get_attribute("#play", "aria-label") == ("Play animation" if reduced else "Pause animation")
         if reduced:
             assert not any(event[0] == "playing" for event in events)
@@ -82,7 +82,8 @@ def check(browser, base, reduced):
     try:
         visit_home()
         page.click("#play")
-        assert page.inner_text("#mode") == ("Live 3D" if reduced else "Paused · 3D")
+        assert page.inner_text(".sceneLamp") == "Realtime 3D"
+        assert page.get_attribute("#play", "aria-label") == ("Pause animation" if reduced else "Play animation")
         page.click("#play")
         open_shot("redline", "a.open")
         visit_home()

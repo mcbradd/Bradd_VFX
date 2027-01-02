@@ -885,7 +885,7 @@ dialog p + p {margin-top:14px}
   #studio.undertow #lab.live .labLinks button {min-height:32px}
 }
 button.muteBadge {
-  position:absolute;right:8px;bottom:8px;z-index:5;pointer-events:auto;
+  position:absolute;left:8px;bottom:8px;z-index:5;pointer-events:auto;
   display:inline-flex;align-items:center;justify-content:center;gap:5px;
   box-sizing:border-box;width:auto!important;height:38px;padding:0 10px;
   border:1px solid #ffffff52;border-radius:24px;background:#101114e6;color:white;
@@ -901,7 +901,7 @@ button.nativeMute {bottom:54px}
   </script>
 <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=36"><script defer src="/Bradd_VFX/navigation.js?v=2"></script><link rel="stylesheet" href="breakdown/launch.css"><script type="module" src="breakdown/launch.js?v=27010207"></script>
 <link rel="stylesheet" href="../scene-ui.css?v=1">
-<script type="module" src="../scene-ui.js?v=1"></script></head>
+<script type="module" src="../scene-ui.js?v=1"></script><link rel="stylesheet" href="../scene-status.css"><script type="module" src="../scene-status.js"></script></head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -967,7 +967,7 @@ button.nativeMute {bottom:54px}
       <div id="intro" aria-live="polite" aria-atomic="true">
         <p class="tag">Real-time VFX <button id="sequence" hidden><svg><use href="#start"/></svg>Play shot</button><button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button></p>
         <h1 id="title">Redline</h1>
-        <span class="sceneWait" role="status">3D Scene Loading<progress class="sceneBar" aria-label="3D Scene Loading"></progress></span>
+        <span class="sceneWait" role="status">Loading 3D Scene<progress class="sceneBar" aria-label="Loading 3D Scene"></progress></span>
         <p id="technique">Drift smoke &amp; wet reflections</p>
       </div>
       <div class="actions">
@@ -1064,7 +1064,7 @@ button.nativeMute {bottom:54px}
           </div>
         </div>
         <div class="notes">
-          <h3 id="credit" aria-live="polite"></h3><progress class="sceneBar" aria-label="3D Scene Loading"></progress>
+          <h3 id="credit" aria-live="polite"></h3><progress class="sceneBar" aria-label="Loading 3D Scene"></progress>
           <p id="description"></p>
           <p id="prompt"></p>
           <div class="labLinks">
@@ -1094,7 +1094,7 @@ button.nativeMute {bottom:54px}
         <button id="shotFull" data-expand aria-label="Fullscreen"></button>
       </div>
     </div>
-    <p id="loadingShot"><span role="status">3D Scene Loading<progress class="sceneBar" aria-label="3D Scene Loading"></progress></span> <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button></p>
+    <p id="loadingShot"><span role="status">Loading 3D Scene<progress class="sceneBar" aria-label="Loading 3D Scene"></progress></span> <button data-retry title="Reload this scene"><svg><use href="#reset"/></svg>Retry 3D</button></p>
     <button hidden id="exit" class="circle" aria-label="Leave immersive view"><svg><use href="#close"/></svg></button>
 
     <noscript>
@@ -1189,6 +1189,7 @@ export function muteBadge(parent, enable) {
 }
 
 export function bindVideo(video) {
+  video.loop = true
   const parent = video.parentElement
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative'
   const badge = muteBadge(parent, () => {
@@ -1209,7 +1210,7 @@ export function bindVideo(video) {
     rememberMute(!badge.hidden)
   })
 }
-document.querySelectorAll('video[src$="film.mp4"]').forEach(bindVideo)
+document.querySelectorAll('video[src$="film.mp4"],video[data-sound]').forEach(bindVideo)
 const loadWave=(()=>{
 const waveAssets={"ashfall":{"wav":"ashfall.wav?v=4","packet":"ashfall.wgp?v=624635f597c76e25b9b9fbae5918ef2c1a51305b79d629172bb80825db6e2387","bytes":1925602,"packedBytes":1117258,"header":270,"frames":481333,"order":2,"zig":1,"sha":"ccd30ef497dd41d0ebd26e108cdd529ba010171e5aabea9df8f439921dcc3c1d","packedSHA":"624635f597c76e25b9b9fbae5918ef2c1a51305b79d629172bb80825db6e2387"},"redline":{"wav":"redline.wav?v=2","packet":"redline.wgp?v=58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176","bytes":1925376,"packedBytes":1675686,"header":44,"frames":481333,"order":1,"zig":0,"sha":"7fdfc5de77dea066bfaec802f519f1b6dc11b7ce4ed2e0d32e082c8ed8441be8","packedSHA":"58978d7979b451c644d917026eed635495ef6c26fe9d64c49edf2a9140fad176"},"undertow":{"wav":"undertow.wav?v=1","packet":"undertow.wgp?v=8e300723f18bb642975e8ccbba608675c3e42b26ba196b9d6ff205074c72834f","bytes":1920044,"packedBytes":946928,"header":44,"frames":480000,"order":2,"zig":1,"sha":"6f9b4154ea158c6f75065bb46f514bb2428aa2f0438aab97a409d22b347e15d7","packedSHA":"8e300723f18bb642975e8ccbba608675c3e42b26ba196b9d6ff205074c72834f"}}
 
@@ -1500,7 +1501,7 @@ function showLoadingFilm(){
   const v=loadingFilm=document.createElement('video')
   v.id='loadingFilm'
   v.setAttribute('aria-hidden','true')
-  v.playsInline=v.muted=v.defaultMuted=true
+  v.loop=v.playsInline=v.muted=v.defaultMuted=true
   v.onerror=()=>{if(v===loadingFilm)removeLoadingFilm()}
   canvas.before(v)
   v.src='./ashfall/mobile.mp4?v=27010302'
@@ -1509,7 +1510,9 @@ function showLoadingFilm(){
 function removeLoadingFilm(){
   const v=loadingFilm
   loadingFilm=null
-  if(!v)return
+  if(v)releaseFilm(v)
+}
+function releaseFilm(v){
   v.pause()
   v.remove()
   v.removeAttribute('src')
@@ -1569,7 +1572,14 @@ function drawStage(){
   })
   if(!studio.classList.contains('ready')){
     studio.classList.add('ready')
-    removeLoadingFilm()
+    // Keep the decoded frame behind the first painted canvas until
+    // compositing completes. A rapid switch may already own a new preview.
+    if(loadingFilm){
+      const presented=loadingFilm
+      presented.pause()
+      loadingFilm=null
+      requestAnimationFrame(()=>releaseFilm(presented))
+    }
     delete $('#stage').dataset.loadingPass
     if(index===0&&cinema)hintOrbit()
   }
@@ -1766,6 +1776,7 @@ function handleFallback(){
   studio.classList.add('inactive')
   if(directing())setLabMode(false,pass)
   studio.classList.remove('ready')
+  view.dataset.prepared=.08
   galleryEntry.select(index,pass,opening,stillCamera)
   $('.energy').hidden=true
   previewChanged()
@@ -1817,6 +1828,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   budget=index===0&&galleryEntry.handheld?380000:matchMedia('(pointer:coarse)').matches?1370000:2620000
   resetTiming()
   studio.classList.remove('ready')
+  view.dataset.prepared=.08
   studio.style.setProperty('--focus',shot.focus+'%')
   $('#shotName').textContent=$('#title').textContent=$('#breakTitle').textContent=shot.name
   $('#technique').textContent=shot.technique
@@ -1866,6 +1878,7 @@ async function show(i,update=true,launch=false,initialPass=0){
   try{
     const {createStage,warmDriver}=await import('./stage.js?v=27010302')
     if(ticket!==token)return
+    view.dataset.prepared=.28
     if(!stage){
       const worker=index===3?await warmDriver():null
       try{
@@ -1878,7 +1891,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     // Don't leave expensive optional driver jobs queued behind a quick visit.
     // A direct shot can also combine its two startup passes during playback.
     const deferUpgrade=index===3&&!inspecting()
-    const onAssetsReady=()=>{if(ticket===token)preparePacket()}
+    const onAssetsReady=()=>{if(ticket===token){view.dataset.prepared=.74;preparePacket()}}
     if(!await stage.select(index,{deferUpgrade,onAssetsReady})||ticket!==token)return
     clearDelay()
     loadingScene=false
@@ -1909,7 +1922,7 @@ function updateNotes(){
   const status=galleryEntry.poster.dataset.state
   const still=status==='loaded'?'Still preview':status==='failed'?selected+' unavailable':'Loading image…'
   $('#credit').textContent=fallback?still:!ready
-    ?'3D Scene Loading'
+    ?'Loading 3D Scene'
     :directing()?directions[index][0]:index===0||index===1?'Realtime 3D · WebGL 2':'Procedural 3D · WebGL 2'
 }
 function resetCamera(){

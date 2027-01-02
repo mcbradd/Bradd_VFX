@@ -432,7 +432,7 @@ async function run(){
  progress.value=4
  canvas.classList.add('live')
  get('reset').disabled=false
- statusLabel.textContent='3D · Drag to orbit'
+ statusLabel.textContent='Drag to orbit'
  if(active&&!capture&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   // #screen is isolated. Dissolve the preview above the opaque WebGL
   // layer to keep 4K compositing off the moving canvas. Pointer events
