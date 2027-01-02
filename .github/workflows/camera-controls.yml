@@ -25,6 +25,8 @@ jobs:
             /sound.js
             /scene-ui.js
             /scene-ui.css
+            /scene-status.css
+            /scene-status.js
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:

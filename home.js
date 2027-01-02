@@ -73,7 +73,23 @@ function sceneTime(){
 const mix=new Audio()
 mix.loop=true
 mix.preload='none'
-mix.src='./studies/redline.wav?v=2'
+const soundtrack='./studies/redline.wav?v=2'
+mix.src=soundtrack
+// Without byte ranges a media seek can silently jump back to zero.
+// Reopen the cached WAV as a seekable local resource on those hosts.
+let localMix=false
+mix.addEventListener('canplay',async()=>{
+ if(localMix||mix.seekable.length&&mix.seekable.end(0)>0)return
+ localMix=true
+ try{
+  const response=await fetch(soundtrack,{cache:'force-cache'})
+  if(!response.ok)return
+  const blob=await response.blob()
+  audioAttempt++
+  mix.src=URL.createObjectURL(blob)
+  syncAudio()
+ }catch{/* Keep playing the original stream if the cache is unavailable. */}
+})
 let quiet=isMuted(),audioAttempt=0
 const controls=play.parentElement
 const unmute=muteBadge(controls,()=>chooseSound(false))
@@ -100,7 +116,9 @@ function syncAudio(){
  }
  const at=live?time:sceneTime()
  mix.playbackRate=live?1:video.playbackRate
- if(mix.paused||Math.abs(mix.currentTime-at)>.15)mix.currentTime=at
+ if(!mix.readyState||mix.seekable.length&&mix.seekable.end(0)>=at){
+  if(mix.paused||Math.abs(mix.currentTime-at)>.15)mix.currentTime=at
+ }
  if(mix.paused)mix.play().catch(()=>{
   if(request!==audioAttempt)return
   quiet=true
