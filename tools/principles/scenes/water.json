@@ -38,8 +38,10 @@
       ]
     },
     "detail": {
-      "intent": "At a common point the contact lace on water and stone uses the same world coordinates. The small eddies repeat at the 18-second seam and remain within 4 cm of their anchor.",
+      "intent": "At a common point the contact lace on water and stone uses the same world coordinates. The small eddies repeat at the 18-second seam and remain within 4 cm of their anchor. Wind waves close over the same loop without reproducing the old crossing pattern at its two translation vectors.",
       "checks": [
+        {"metric": "wind_repeat", "max": 0.36},
+        {"metric": "wind_seam", "max": 0.000001},
         {"metric": "eddy_distance", "min": 0.01, "max": 0.04},
         {"metric": "seam_error", "max": 0.000001},
         {"metric": "anchor_error", "max": 0}

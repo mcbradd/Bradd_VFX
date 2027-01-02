@@ -21,3 +21,7 @@ The columns give mean absolute RGB differences on a 0–255 scale. Revision comp
 For small changes, inspect crops or amplified difference images. At 6 s Pressure changed by at most 10 levels at the relief plume. Mantle changed by at most 17 levels along the fabric. The paired views establish visible changes at these samples. Deterministic numeric probes cover the underlying physical relationships.
 
 Run `python tools/principles/review-labs.py` from the checkout for a comparison against the published site. Pass `--base https://mcbradd.github.io/Bradd_VFX/` for a standalone live check or supply both `--base` and `--baseline` for a paired review. Append study IDs for a subset. Private captures default to the sibling Bradd_VFX_Audits principles/lab directory.
+
+## Tide pools wave and foam revision
+
+Compared the same 960 × 540 breakdown cameras at the start, poster and end of each take. In Moving surface the diagonal rows across the foreground give way to short ridges of different lengths. The light threads on the sand branch and separate, and the horizon reflections and glints no longer line up in repeated rows. Rain ripples highlights the signed drop slopes over a faint surface. Foam breaks into patches along the ledges as the water retreats. Checked the compressed clips, the 18-second preview and its small fallback. The spatial correlation probe covers the former pair of wave translations. It cannot judge foam or lighting. The desktop and touch layouts ran in Chrome on desktop GPU hardware.

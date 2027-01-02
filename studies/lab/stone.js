@@ -1,6 +1,6 @@
-import {filmNormals} from '../principles/water.mjs?v=49517878646060'
+import {filmNormals} from '../principles/water.mjs?v=14864515584337'
 import {T} from './common.js'
-import {contactHistory} from './wetness.js?v=253976785847880'
+import {contactHistory} from './wetness.js?v=158807704124471'
 
 // Warm mineral fraction, diffuse value, porosity, grain frequency.
 // Ordered by site in reef.json. The two scan donors each span several beds.
@@ -106,21 +106,24 @@ const stone=`
      // avoid a visible reset, including on the 18-second preview seam.
      float a=fract(clock/1.5),b=fract(a+.5);
      vec3 travel=up*(.155+.14*grade);
-     vec3 pa=rockP+travel*a,pb=rockP+travel*b;
+     // Deflect draining clumps around the actual mineral relief.
+     vec3 wash=rockP+.074*relief+.046*vec3(sin(dot(rockP,vec3(2.1,4.7,-3.2))),
+      cos(dot(rockP,vec3(-3.8,1.3,2.7))),sin(dot(rockP,vec3(1.6,-3.5,4.2))));
+     vec3 pa=wash+travel*a,pb=wash+travel*b;
      vec3 weights=face*face;
      vec3 drain=mix(froth3D(suds,pa*1.56,weights),froth3D(suds,pb*1.56,weights),abs(2.*a-1.));
      float speed=clamp(grade*.76+.36*drain.g,0.,1.)*2.;
      float falling=mix(mix(heights.r,heights.g,min(speed,1.)),heights.b,max(speed-1.,0.));
-     float patchiness=texture2D(suds,rockP.xz*.51+vec2(.21,-.18)*rockP.y).r;
+     float patchiness=texture2D(suds,mat2(.41,.23,-.23,.41)*wash.xz+vec2(.21,-.18)*wash.y).r;
      // A low-energy wash also leaves clumps where the face has just emerged.
      float drawdown=smoothstep(.0,.065,max(0.,line-waterY));
      float supply=clamp(.48+1.18*max(trail.a,shore.g)+.36*drawdown,0.,1.);
-     supply*=.44+.56*smoothstep(.22,.88,patchiness);
+     supply*=.28+.72*smoothstep(.19,.82,patchiness+.18*fissure+.12*cavity);
      float reach=max(waterY,falling)+supply*(.026+.106*rim.r+.135*drain.g);
      float residueEdge=1.-smoothstep(-.062,.014,rockP.y-reach+.025*(.5-drain.b));
      float seam=1.-smoothstep(.0,.052,abs(above));
      float beads=smoothstep(.42,1.04,.52*drain.r+.69*drain.g+.31*rim.g+.22*supply);
-     float holes=froth3D(suds,rockP*3.23,weights).r;
+     float holes=froth3D(suds,wash.zxy*2.93+rockP*.48,weights.zxy).r;
      beads*=.25+.75*smoothstep(.23,.8,holes);
      sudsMask=smoothstep(-.055,-.008,above)*max(seam*(.023+.48*rim.g)*(.32+.68*patchiness),residueEdge*beads*(.44+.45*supply));
      sudsMask*=max(.84*smoothstep(.0,.47,water.x),1.-smoothstep(.016,.066,above));

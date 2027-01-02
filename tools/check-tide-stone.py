@@ -65,7 +65,8 @@ with sync_playwright() as pw:
     assert probe(0,672,slab)[hit,0].mean()<10
     assert (probe(2,240,slab)[:,0]>80).sum()>1000
 
-    front = (721,375,48,30)
+    # Exposed right ledge in the 994 x 598 drawing buffer.
+    front = (908,543,48,30)
     before, crest, retreat = [probe(1,t,front) for t in (910,1140,1370)]
     renewed = (before[:,0]<10) & (crest[:,0]>160) & (crest[:,2]==0)
     assert renewed.sum()>12, renewed.sum()

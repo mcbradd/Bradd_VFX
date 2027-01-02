@@ -20,7 +20,9 @@ export function shower(mobile,field,uniforms){
   const births=[]
   for(let i=0;i<28600;i++){
    const x=(random()-.5)*10,z=(random()-.5)*10,t=random()*18
-   const rate=.76+.23*Math.sin(1.8*x+.73*z-t*2*Math.PI/3)
+   const phase=t*Math.PI/9
+   const rate=.76+.12*Math.sin(1.8*x+.73*z-6*phase)
+    +.09*Math.cos(1.33*z-.81*x-5*phase)+.07*Math.sin(3.4*x-2.23*z+8*phase)
    if(random()<rate)births.push([t,x,z,.17+.83*random()**2])
   }
   births.sort((a,b)=>a[0]-b[0])
@@ -51,7 +53,7 @@ export function shower(mobile,field,uniforms){
    float d=length(q);
    float phase=d-age*(.21+.107*weight);
    float decay=smoothstep(0.,.037,age)*(1.-smoothstep(.03,.4+.28*weight,age));
-   float packet=cos(phase*171.)*exp(-1900.*phase*phase);
+   float packet=cos(phase*mix(198.,143.,weight))*exp(-mix(2400.,1550.,weight)*phase*phase);
    vec2 slope=.41*weight*decay*packet*q/(d+.004);
    gl_FragColor=vec4(max(slope,vec2(0.)),max(-slope,vec2(0.)));
   }`,{transparent:true,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,blendEquation:T.AddEquation})

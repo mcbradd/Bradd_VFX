@@ -6,7 +6,7 @@ const get=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search)
 const row=entries.find(e=>e[0]!=='pilot'&&e[0]===params.get('study'))||entries[1]
 const [id,title,type,options,lead,action,notes,sources]=row
-const mediaVersion=key=>key==='pilot'?'?v=foam1':'?v=surface1'
+const mediaVersion=key=>key==='water'?'?v=swell2':key==='pilot'?'?v=foam1':'?v=surface1'
 const index=entries.indexOf(row)
 document.title=title+' · Effect studies · Bradd McBrearty'
 document.querySelector('h2').textContent=get('title').textContent=title
@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=148588766315396'):boiler?import('./boiler.js?v=59220193685491'):id==='water'?import('./water.js?v=111202354962556'):id==='fire'?import('./plume.js?v=59006246047597'):import('./machines.js?v=22540508218368')
+const load=walker?import('./surveyor.js?v=148588766315396'):boiler?import('./boiler.js?v=59220193685491'):id==='water'?import('./water.js?v=17531715315406'):id==='fire'?import('./plume.js?v=59006246047597'):import('./machines.js?v=22540508218368')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.
@@ -121,7 +121,7 @@ function previewPlayback(){
    if(!preview.hasAttribute('src')){
     const small=id==='water'&&matchMedia('(max-width: 640px)').matches
     const master=(small?'water-small':id)+'.mp4'+mediaVersion(id)
-    if(id==='water'&&!small&&pendingSeek===null)streamPreview(preview,master,'../../assets/water-53d764bb',18,'1f',25,18,previewPlayback)
+    if(id==='water'&&!small&&pendingSeek===null)streamPreview(preview,master,'../../assets/water-510a7d3a',18,'1f',25,18,previewPlayback)
     else preview.src=master
    }
    if(pendingSeek!==null&&!preview.readyState)preview.currentTime=pendingSeek

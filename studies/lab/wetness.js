@@ -1,4 +1,4 @@
-import {sprayCoverage} from '../principles/water.mjs?v=49517878646060'
+import {sprayCoverage} from '../principles/water.mjs?v=14864515584337'
 import {T,V} from './common.js'
 
 // One ring holds the last ten seconds of actual water levels, four 12 Hz
@@ -202,7 +202,7 @@ export const contactHistory=`
      if(outside>0.){
       vec2 clockGain=outerPhase[int(layer)];
       vec4 t=clockGain.x+vec4(0.,1.,2.,3.)*.029088821;
-      vec4 swell=.069*sin(2.3*p.z-11.*t+.6*p.x)+.036*sin(3.4*p.z-15.*t-1.2*p.x);
+      vec4 swell=offshore(bent(p.xz),t);
       levels=mix(levels,swell*clockGain.y,outside)*(1.-smoothstep(6.,16.,length(p.xz)));
      }
      vec4 reached=smoothstep(vec4(p.y-.012),vec4(p.y+.012),levels)*step(vec4(0.),age);

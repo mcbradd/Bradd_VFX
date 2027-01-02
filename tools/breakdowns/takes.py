@@ -273,7 +273,7 @@ for key,layer in [('swell','vec3(.21,.52,.74)*(.44+dot(n,normalize(vec3(.7,.18,.
  ('refract','bed*trans*2.'),('light','vec3(.16,.42,.57)*max(.0,caustic-.84)'),
  ('sand','vec3(.84,.47,.22)*cloud*2.'),('bubbles','vec3(.4,.84,.96)*voids*2.'),
  ('specular','vec3(3.1,2.65,2.13)*(nl*D*F*G*shadow)'),
- ('ripples','vec3(.19,.55,.88)*length(slope)*2.')]:
+ ('ripples','vec3(.19,.55,.88)*(length(rainSlope)*6.+.09*length(slope))')]:
     tide(key,'isolate();fx.children.forEach(o=>o.visible=o===fx.children.at(-1))',
          [('lab/water.js','gl_FragColor=vec4(mix(color,vec3(.53,.65,.72),smoothstep(10.,24.,clip.w)),1.);','gl_FragColor=vec4('+layer+',1.);')],
          variant=2 if key=='ripples' else 3 if key=='sand' else 0 if key in ('refract','swell') else 1,start=4.8)

@@ -1,4 +1,4 @@
-import {stoneHeight} from '../principles/water.mjs?v=49517878646060'
+import {stoneHeight} from '../principles/water.mjs?v=14864515584337'
 import {T,V,world,fx,tau} from './common.js'
 
 const gravity=9.81

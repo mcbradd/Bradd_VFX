@@ -1,7 +1,8 @@
 // One player for all three scene viewers. Only the selected take loads a movie.
-import {notes} from './notes.js?v=2701011417'
+import {notes} from './notes.js?v=swell2'
 const media=file=>{
   const url=new URL('./media/'+file,import.meta.url)
+  if(file.startsWith('water-'))url.searchParams.set('v','swell2')
   if(file.startsWith('ashfall-'))url.searchParams.set('v','2701011417')
   if(file.startsWith('orrery-'))url.searchParams.set('v','27010207')
   return url.href

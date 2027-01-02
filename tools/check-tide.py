@@ -11,9 +11,14 @@ with sync_playwright() as p:
   t.on('console',lambda m:errs.append(m.text[:500]) if m.type=='error' and 'favicon' not in m.text else None)
   t.goto(sys.argv[1]+'/studies/lab/?study=water')
   t.locator('#play').click()
-  t.wait_for_function("document.querySelector('video').currentTime>.08")
-  assert t.evaluate("Math.abs(document.querySelector('video').duration-18)<.05")
-  assert ('water-small.mp4' in t.locator('video').evaluate('v=>v.currentSrc'))==(w<640)
+  # Capture both values in the playback tick before the WebGL handoff
+  # can release the MediaSource and reset duration to NaN.
+  duration,src=t.wait_for_function("""()=>{
+   const v=document.querySelector('video')
+   return v.currentTime>.08 && [v.duration,v.currentSrc]
+  }""").json_value()
+  assert abs(duration-18)<.05
+  assert ('water-small.mp4' in src)==(w<640)
   t.locator('#play').click()
   t.wait_for_selector('#status:text("orbit")')
   print(w,t.evaluate("()=>{let gl=document.querySelector('canvas').getContext('webgl2');return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"),flush=True)

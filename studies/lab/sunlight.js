@@ -17,7 +17,13 @@ export function sunlight(mobile,field,uniforms){
   vec2 e=vec2(.045,0.);
   vec2 tilt=vec2(field(p-e).x-field(p+e).x,field(p-e.yx).x-field(p+e.yx).x)/.09;
   float t=clock*.34906585;
-  tilt+=gain*vec2(.045*sin(dot(p,vec2(23.,18.))-27.*t),.038*cos(dot(p,vec2(-15.,32.))+32.*t));
+  // Short refracting fronts follow the same bends as the surface.
+  vec2 q=bent(p);
+  tilt+=gain*(vec2(.019,.023)*sin(dot(q,vec2(17.2,20.7))-27.*t)
+             +vec2(-.017,.016)*sin(dot(q,vec2(-23.5,22.1))-31.*t+2.7)
+             +vec2(.007,.021)*sin(dot(q,vec2(11.6,34.2))-33.*t+1.3)
+             +vec2(.023,-.006)*sin(dot(q,vec2(30.7,-8.4))-29.*t+4.6)
+             +vec2(-.018,-.012)*sin(dot(q,vec2(-20.6,-13.7))-26.*t+3.9));
   vec3 ray=refract(-lightDir,normalize(vec3(tilt.x,1.,tilt.y)),.7502);
   start=p;
   end=p+ray.xz*max(0.,h+.72)/max(.28,-ray.y);

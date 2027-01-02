@@ -1,11 +1,11 @@
-import {contactLace,retreatFoam} from '../principles/water.mjs?v=49517878646060'
+import {contactLace,retreatFoam,windHeight,windHistory,windGLSL} from '../principles/water.mjs?v=14864515584337'
 import {surf} from './surf.js?v=stone1'
-import {shower} from './shower.js?v=idle39'
-import {shoreline,wetness} from './wetness.js?v=253976785847880'
-import {stoneMaterial,stonePalette} from './stone.js?v=249543444518310'
-import {sunlight} from './sunlight.js?v=prewarm1'
+import {shower} from './shower.js?v=176299164811177'
+import {shoreline,wetness} from './wetness.js?v=158807704124471'
+import {stoneMaterial,stonePalette} from './stone.js?v=260545603358648'
+import {sunlight} from './sunlight.js?v=154821597183446'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
-import {entry} from './entry.js?v=91394811150735'
+import {entry} from './entry.js?v=43228037791808'
 
 async function bottom(loader){
  const maps=await Promise.all(['base','normal','orm'].map(async tag=>{
@@ -256,7 +256,7 @@ async function tide(){
   const u=T.MathUtils.clamp(63.5+12.8*x,0,126.99),v=T.MathUtils.clamp(63.5+12.8*z,0,126.99)
   const j=2*((u|0)+128*(v|0)),lerp=T.MathUtils.lerp
   const h=lerp(lerp(frame[j],frame[j+2],u%1),lerp(frame[j+256],frame[j+258],u%1),v%1)
-  return level*((h-128)/450+.009*Math.sin(5*x+9*z-17*phase+Math.sin(4*x-3*phase))+.005*Math.sin(-13*x+7*z-23*phase))
+  return level*((h-128)/450+windHeight(x,z,phase))
  }
  function deposit(x,z,dx,dz,width,age,power){
   const u=63.5+12.8*(x+.24*age*dx),v=63.5+12.8*(z+.24*age*dz)
@@ -347,34 +347,21 @@ async function tide(){
   }
   return h
  }
- // Split sin(x+z) across the axes. A seek evaluates hundreds of rows
- // without paying for three trigonometric functions per texel.
- const wind=new Float32Array(128*4),rows=new Float32Array(128*4)
- for(let i=0;i<128;i++){
-  const z=(i-63.5)/12.8
-  rows.set([Math.cos(9*z),Math.sin(9*z),Math.cos(7*z),Math.sin(7*z)],4*i)
- }
+ const wind=windHistory()
  function record(t,g,events,bytes,offset){
   const f=t*12,i=Math.floor(f),w=f-i,phase=t*Math.PI/9
   const base=Math.round(f)%216*stride,aligned=Math.abs(f-Math.round(f))<1e-7
-  for(let j=0;j<128;j++){
-   const x=(j-63.5)/12.8,a=5*x-17*phase+Math.sin(4*x-3*phase),b=-13*x-23*phase
-   wind[4*j]=.009*Math.sin(a);wind[4*j+1]=.009*Math.cos(a)
-   wind[4*j+2]=.005*Math.sin(b);wind[4*j+3]=.005*Math.cos(b)
-  }
+  wind.set(phase)
   const strike=events.findIndex(e=>e.age>=0&&e.age<2)
   const overlap=strike>=0&&events[strike+1]?.age>=0
   const age=strike<0?0:events[strike].age*12,first=(strike*25+Math.floor(age))*16384
   const scale=g*255/2.56
-  for(let z=0,k=0;z<512;z+=4){
-   const a=rows[z],b=rows[z+1],c=rows[z+2],d=rows[z+3]
-   for(let x=0;x<512;x+=4,k++){
+  for(let k=0;k<16384;k++){
     let h=aligned?data[base+2*k]:sample(2*k,i,w)
     if(overlap)h=elevation(2*k,i,w,events)
     else if(strike>=0)h=T.MathUtils.clamp(h+T.MathUtils.lerp(pulses[first+k],pulses[first+k+16384],age%1),0,255)
-    const fine=a*wind[x]+b*wind[x+1]+c*wind[x+2]+d*wind[x+3]
+    const fine=wind.at(k)
     bytes[offset+4*k]=T.MathUtils.clamp(Math.round(scale*((h-128)/450+fine)+127.5),0,255)
-   }
   }
  }
  function contact(t,x,z,events){
@@ -385,7 +372,7 @@ async function tide(){
   const row=k=>T.MathUtils.lerp(at(k),at(k+2),u%1)
   const phase=t*Math.PI/9
   return (T.MathUtils.lerp(row(j),row(j+256),v%1)-128)/450
-   +.009*Math.sin(5*x+9*z-17*phase+Math.sin(4*x-3*phase))+.005*Math.sin(-13*x+7*z-23*phase)
+   +windHeight(x,z,phase)
  }
  return {map,residue,current,update,contact,record,deposit,liquid,column,surface}
 }
@@ -506,7 +493,7 @@ export async function prepare(){
  return {loader,assets}
 }
 
-const field=`
+const field=windGLSL+`
  uniform float clock,gain,kind,heading;
  uniform vec4 strike;
  uniform sampler2D tideMap;
@@ -514,10 +501,11 @@ const field=`
   float t=clock*.34906585;
   vec3 data=texture2D(tideMap,p*.1+.5).rgb;
   float blend=smoothstep(3.65,4.9,max(abs(p.x),abs(p.y)));
-  float sea=.069*sin(2.3*p.y-11.*t+.6*p.x)+.036*sin(3.4*p.y-15.*t-1.2*p.x);
+  vec2 qWind=bent(p);
+  float sea=offshore(qWind,t);
   float h=mix((data.r*255.+data.b-128.)/450.,sea,blend);
   float foam=data.g*(1.-blend);
-  h+=.009*sin(dot(p,vec2(5.,9.))-17.*t+sin(p.x*4.-t*3.))+.005*sin(dot(p,vec2(-13.,7.))-23.*t);
+  h+=windHeight(qWind,t);
   if(kind==3. && strike.z>=0. && strike.z<1.2 && distance(p,strike.xy)<1.7){
    float age=strike.z;
    vec2 axis=vec2(cos(heading),sin(heading));
@@ -773,12 +761,16 @@ export async function build(renderer,prepared,early){
   vec2 e=vec2(.045,0.);
   vec2 slope=vec2(field(p-e.xy).x-field(p+e.xy).x,field(p-e.yx).x-field(p+e.yx).x)/.09;
   vec2 drift=p+vec2(.09*sin(t*3.),.15*cos(t*4.))+.09*slope;
-  vec2 chop=vec2(noise(drift*9.),noise(drift*12.+32.))-.5;
-  slope+=gain*(.156*chop+.079*(vec2(noise(drift*39.),noise(drift*43.))-.5));
+  vec2 chop=vec2(noise(mat2(7.2,5.4,-5.4,7.2)*drift),noise(mat2(11.,-4.8,4.8,11.)*drift+32.))-.5;
+  vec2 flecks=vec2(noise(mat2(17.,35.,-35.,17.)*drift),noise(mat2(42.,9.,-9.,42.)*drift))-.5;
+  float footprint=max(length(dFdx(p)),length(dFdy(p)));
+  slope+=gain*(.156*chop+.079*flecks*(1.-smoothstep(.012,.045,footprint)));
+  vec2 rainSlope=vec2(0.);
   if(kind==2.){
    vec4 ripples=texture2D(rainMap,.5+.1*(p+.012*chop));
-   slope+=(ripples.rg-ripples.ba)*gain*(1.-smoothstep(4.4,5.,max(abs(p.x),abs(p.y))));
+   rainSlope=(ripples.rg-ripples.ba)*gain*(1.-smoothstep(4.4,5.,max(abs(p.x),abs(p.y))));
   }
+  slope+=rainSlope;
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
   vec3 v=normalize(cameraPosition-wp),r=reflect(-v,n);
   float z=texture2D(depthMap,uv).r;

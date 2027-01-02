@@ -1470,7 +1470,7 @@ export const notes = {
    [
     "I start with a 10-meter square and divide each side into 244 steps. That puts vertices about 4 cm apart around the pool. On mobile I use 174 steps, about 6 cm apart, to halve the triangle count. Past 4 meters from the center along either axis I stretch the grid to cover distant water.",
     "I sample the 18-second loop of wave heights at the same time as the spray so both move together. I read heights 4.5 cm on either side of each point for the tilt across two desktop cells.",
-    "I add moving noise at 9 and 12 cells per meter for chop about a hand’s width across. At 39 and 43 cells per meter the flecks are only about 2.5 cm across, smaller than the grid spacing. I tilt each pixel’s surface direction to catch them in the light."
+    "I bend ten short wave trains around the swell, each traveling at its own speed. I add moving noise at 9 and 12 cells per meter for chop about a hand’s width across. At 39 and 43 cells per meter the flecks are only about 2.5 cm across, smaller than the grid spacing. I tilt each pixel’s surface direction to catch them in the light."
    ],
    "lab/water.js"
   ],
@@ -1567,7 +1567,7 @@ export const notes = {
    "Sunlight on the sand",
    "I’ve isolated the bright threads where neighboring slopes bend sunlight onto the same patch of sand.",
    [
-    "I project sunlight through the waves onto a plane 72 cm below the mean waterline, just above the sand among the pebbles. I divide the 10-meter surface into 240 steps per side to follow changes in tilt about every 4 cm.",
+    "I bend five short ripples along the same curves as the surface so the light breaks into uneven strands. I project sunlight through the waves onto a plane 72 cm below the mean waterline, just above the sand among the pebbles. I divide the 10-meter surface into 240 steps per side to follow changes in tilt about every 4 cm.",
     "I draw the projected triangles into a square map 576 pixels across. That gives me a little over two pixels per step before the light bends. On mobile I use 128 steps and 288 pixels for similar coverage with fewer triangles.",
     "The same light landing on half the area shines twice as brightly. I add overlapping patches and give an unchanged patch a value of 0.22 to leave room for bright folds. I divide by that reference, then keep the multiplier between 0.28 and 3.7 to preserve shadow detail and tame flashes."
    ],
@@ -1608,10 +1608,10 @@ export const notes = {
   [
    "ripples",
    "Rain ripples",
-   "I’ve colored the combined surface tilt blue so you can see the rain rings cross the larger waves.",
+   "I’ve picked out the tilt from each raindrop in blue, leaving a faint trace of the waves underneath.",
    [
     "I give the ring the same time, position and weight as the falling drop. I start with 0.21 m/s and add 0.107 m/s times the weight. That’s an artistic cue for impact strength. The heaviest hits spread faster and last longer, reaching about 22 cm in radius as they fade out.",
-    "I use a cosine at 171 radians per meter to space repeating slopes about 3.7 cm apart. A bell curve with a coefficient of 1,900 per square meter cuts their strength to a third just 2.4 cm from the ring, keeping the band narrow.",
+    "I vary the spacing between crests from about 3.3 to 4.4 cm with drop size. I use a bell curve to keep the fine ripples close to each ring and let the heavier drops spread a little wider.",
     "I store positive and negative slopes in separate channel pairs so opposing tilts cancel when I subtract them. Across 10 meters the 1,280-pixel map gives nearly five samples per wave. On mobile I use 768 pixels for nearly three at lower cost."
    ],
    "lab/shower.js"
@@ -1644,7 +1644,7 @@ export const notes = {
    [
     "I fade the seam out over 5.2 cm from the waterline to keep a thin rim at contact. I track three drainage rates for the same wash. I blend from slow through medium to fast as the slope steepens, so clumps hang on longer above the water on ledges.",
     "I slide the pattern downhill along the rock, farther on steep faces where gravity pulls harder along the surface. I crossfade two copies on 1.5-second cycles, half a cycle apart. That gives each clump time to travel while the other copy hides the reset.",
-    "I cut holes with a finer texture. In the finished shot I tint the clumps pale and bring roughness toward 0.54 for a soft highlight. I reduce the glossy coat underneath because the bubbles scatter the light."
+    "I bend the wash around the grain of the stone and cut holes with a finer texture projected at a different angle. In the finished shot I tint the clumps pale and bring roughness toward 0.54 for a soft highlight. I reduce the glossy coat underneath because the bubbles scatter the light."
    ],
    "lab/stone.js"
   ]

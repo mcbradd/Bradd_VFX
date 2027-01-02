@@ -221,11 +221,11 @@
   },
   "water": {
     "studies/lab/entry.js": "dfd773cd0a55997ca278af60b67116af715d81753b72146703dd51e155f5d5bc",
-    "studies/lab/stone.js": "c4ccd08667036e67dab65ad526a366b420ef858921e6ecd0e03b13bfa9a09d32",
-    "studies/lab/water.js": "474b05c7c44627250b35e9344a04aad687bc0ae2d98c60a99e0a075906933fa6",
-    "studies/lab/wetness.js": "b5a3c4788e89ee5d514f1a6f402edcc3caad2dd62f5f98aa9d004436fa4e209c",
-    "studies/principles/water.mjs": "f823089d6c802973c3c51ac092c763f42e7a73421e1be18b2055fd124fa00835",
-    "tools/principles/scenes/water.json": "637e04d4aa246da4cc28dbe04aec7a714f4e476f94c49b9405bf8e2a54e9409d",
-    "tools/principles/scenes/water.mjs": "9e896720c30d18d8353fc7382ec74cdfb5d0df3056ff595e7cb879fd757116cb"
+    "studies/lab/stone.js": "fbfe88c97fa89ea5421da1d3c8733e2ee47704e3a0e08e33366136f7f9835270",
+    "studies/lab/water.js": "871c0997e444b7900c313d525b0c0ffe1a106e8d254d40265279fcb119a04448",
+    "studies/lab/wetness.js": "3f3a376c73ac1e100cc952f4d78e83c1a8dff0493be143da5940442423fd7bda",
+    "studies/principles/water.mjs": "9f4abba6e99c984bc92f1c682153e40f97fb6a52ccd5e06efb3c6008016864be",
+    "tools/principles/scenes/water.json": "44312cf7675f7876b2cfebaebfd39ecc660fe554502f4b6f310ef17f087d21a1",
+    "tools/principles/scenes/water.mjs": "5cc62ee0bbe8213d42f3856e2b8fe64eda02aa2256c6e7d5457e413d49cc3d7c"
   }
 }

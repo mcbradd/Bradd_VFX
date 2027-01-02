@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { strict as assert } from 'node:assert'
 import {
-  contactLace, filmNormals, laceOffset, mineralResponse, retreatFoam, sprayCoverage, stoneHeight
+  windHeight, windHistory, contactLace, filmNormals, laceOffset, mineralResponse, retreatFoam, sprayCoverage, stoneHeight
 } from '../../../studies/principles/water.mjs'
 
 const source = name => readFileSync(new URL('../../../studies/lab/' + name, import.meta.url), 'utf8')
@@ -54,10 +54,40 @@ function shorelineSamples() {
   }
 }
 
+// The original wave vectors (5,9) and (-13,7) advance by a full
+// turn along these two translations. Measure normalized correlation
+// across the pool at multiple phases, including the loop boundary.
+function windSamples() {
+  const history = windHistory()
+  let seam = 0, repeat = 0
+  for (const [dx,dz] of [[7,13],[-9,5]]) {
+    let aa = 0, ab = 0, bb = 0
+    for (const t of [0,.8,2.4,4.7,6.1]) {
+      history.set(t)
+      for (let i = 0; i < 16384; i += 13) {
+        const x = ((i%128)-63.5)/12.8, z = ((i>>7)-63.5)/12.8
+        const a = windHeight(x,z,t)
+        const b = windHeight(x+dx*Math.PI/76,z+dz*Math.PI/76,t)
+        assert.ok(Math.abs(history.at(i)-a) < 1e-7)
+        seam = Math.max(seam, Math.abs(a-windHeight(x,z,t+2*Math.PI)))
+        aa += a*a
+        ab += a*b
+        bb += b*b
+      }
+    }
+    assert.ok(aa > .05 && bb > .05)
+    repeat = Math.max(repeat, Math.abs(ab/Math.sqrt(aa*bb)))
+  }
+  return {wind_seam: seam, wind_repeat: repeat}
+}
+
 export function measure() {
   // Fail if a shader or its runtime call site loses the shared response.
   const samples = shorelineSamples()
   const surface = source('water.js')
+  assert.ok(surface.includes('h+=windHeight(qWind,t)'))
+  assert.ok(surface.includes('const fine=wind.at(k)'))
+  assert.ok(source('sunlight.js').includes('vec2 q=bent(p)'))
   const rock = source('stone.js')
   assert.match(surface, /flow\.update\(sea,events,level,shelf\)/)
   assert.match(surface, /packed\[o\+1\]=Math\.max\(packed\[o\+1\],Math\.round\(255\*retreat\)\)/)
@@ -119,6 +149,7 @@ export function measure() {
       seek_delta: Math.max(samples.difference, ...first.map((v, i) => Math.abs(v - afterSeek[i])))
     },
     detail: {
+      ...windSamples(),
       eddy_distance: Math.max(...weights),
       seam_error: Math.hypot(...eddy.map((v, i) => v - afterLoop[i])),
       anchor_error: Math.abs(eddy[0] - laceOffset(x, z, time)[0])

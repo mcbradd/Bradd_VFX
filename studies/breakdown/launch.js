@@ -8,7 +8,7 @@ document.addEventListener('click',async event=>{
   const old='VFX Breakdown'
   const timer=setTimeout(()=>label.textContent='Opening…',250)
   try{
-    const {openGallery}=await import('./gallery.js?v=27010207')
+    const {openGallery}=await import('./gallery.js?v=swell2')
     const detail={}
     document.dispatchEvent(new CustomEvent('breakdownopen',{detail}))
     try{

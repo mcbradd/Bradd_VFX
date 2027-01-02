@@ -206,7 +206,7 @@
 <dialog id="scenes" aria-labelledby="scenes-title"><div class="top"><h2 id="scenes-title">VFX scenes</h2><button id="loopToggle" hidden aria-label="Pause previews"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path class="pause" d="M4 3h6v18H4zM14 3h6v18h-6z"/><path class="resume" d="M5 2 22 12 5 22Z"/></svg></button><button aria-label="Close VFX scenes" autofocus><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div class="links">
 <a href="studies/?shot=redline"><img data-loop="0" loading="lazy" src="studies/redline-sm.webp?v=27010101" alt=""><div>Redline</div></a>
-<a href="studies/lab/?study=water"><img data-loop="1" loading="lazy" src="studies/lab/water.webp?v=surface1" alt=""><div>Tide pools</div></a>
+<a href="studies/lab/?study=water"><img data-loop="1" loading="lazy" src="studies/lab/water.webp?v=swell2" alt=""><div>Tide pools</div></a>
 <a href="studies/lab/?study=smoke"><img data-loop="10" loading="lazy" src="studies/lab/smoke.webp?v=surface1" alt=""><div>Pressure</div></a>
 <a href="studies/?shot=ashfall"><img data-loop="2" loading="lazy" src="studies/ashfall-sm.webp?v=27010302" alt=""><div>Ashfall</div></a>
 <a href="studies/lab/?study=walker"><img data-loop="14" loading="lazy" src="studies/lab/walker.webp?v=surface1" alt=""><div>Surveyor</div></a>
@@ -240,7 +240,7 @@
 <div class="links">
 <a href="atelier/"><img loading="lazy" src="p6.webp" alt=""><div>Local Atelier<small>ComfyUI workflows</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 <a href="terrain/"><img loading="lazy" src="p3.webp" alt=""><div>Terrain workbench<small>Maps & 3D asset library</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
-<a href="studies/lab/guide.html"><img loading="lazy" src="studies/lab/water.webp?v=surface1" alt=""><div>VFX field guide<small>39 searchable techniques</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
+<a href="studies/lab/guide.html"><img loading="lazy" src="studies/lab/water.webp?v=swell2" alt=""><div>VFX field guide<small>39 searchable techniques</small></div><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3M4 3h13v13"/></svg></a>
 </div></dialog>
 <script>
 const panels = [...document.querySelectorAll('dialog')]
@@ -365,7 +365,7 @@ function syncScenes(){
     scenes.classList.remove('animated')
     return
   }
-  if(!sheet.src) sheet.src='scene-loops.mp4?v=surface1'
+  if(!sheet.src) sheet.src='scene-loops.mp4?v=swell2'
   if(!ashPreview.src)ashPreview.src='studies/ashfall-loop.mp4?v=27010302'
   if(!undertowPreview.src)undertowPreview.src='studies/undertow-loop.mp4?v=27010128'
   undertowPreview.play().catch(stopUndertow)
