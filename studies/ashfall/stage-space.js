@@ -1,3 +1,5 @@
+import {ashfallResponse} from '../principles/ashfall.mjs?v=214513528378515'
+
 // Everything on the set is in metres. The hatch and the actor share the
 // same floor transform. Positive Y points down, the film lens along +Z.
 export const mix=(a,b,t)=>a+(b-a)*t
@@ -54,6 +56,7 @@ export function blocking(f){
 export function stageSpace(s){
   const {root,l,r}=blocking(s.frame)
   s.boots=[l[0],l[2],r[0],r[2]]
+  s.response=ashfallResponse(s.frame,l[1],r[1],s.energy)
   const time=s.cameraFrame??s.frame
   const travel=smooth(14,159,time)
   const sky=smooth(54,150,time)

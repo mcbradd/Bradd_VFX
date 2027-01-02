@@ -2,25 +2,16 @@
 export const optics = `
 uniform vec4 framing;
 uniform vec2 filmOffset,lensSample;
+uniform vec3 satelliteCenter,orbitStart,orbitTangent;
+uniform float solarPulse;
 
 float sceneTime(){return mod(time,15.);}
 float phase(){return TAU*sceneTime()/15.;}
-vec3 moonStart(){return vec3(.48,.28,.073);}
+vec3 moonStart(){return orbitStart;}
 float pushIn(){return sq(sin(.5*phase()));}
-vec3 moonTangent(){
-  vec3 across=normalize(vec3(-.28,.48,0.));
-  vec3 forward=normalize(cross(moonStart(),across));
-  return (.66144*across+.75*forward)*length(moonStart());
-}
-vec3 moonCenter(){
-  float angle=phase()-.8*pushIn();
-  return cos(angle)*moonStart()+sin(angle)*moonTangent();
-}
-float burst(){
-  float transit=exp(-sq((sceneTime()-7.5)/.69));
-  float pulse=smoothstep(0.,.12,strike.z)*exp(-sq((strike.z-.14)/.66));
-  return max(transit,pulse);
-}
+vec3 moonTangent(){return orbitTangent;}
+vec3 moonCenter(){return satelliteCenter;}
+float burst(){return solarPulse;}
 
 // A high approach and low return meet on the line of transit.
 vec3 cameraAxis(){

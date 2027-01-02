@@ -1,3 +1,4 @@
+import {wearGLSL} from '../../../principles/contour.mjs?v=36716682388577'
 import {cutEmerald} from './emerald.js'
 /** Crown, girdle and pavilion are independent closed optical and metal volumes. */
 export function makeSignet(ctx, parent, variant) {
@@ -27,6 +28,7 @@ export function makeSignet(ctx, parent, variant) {
         scratches=mix(scratches,.91,smoothstep(.6,3.,fwidth(st.y)*1700.));
         vec3 f=mix(vec3(.98,.68,.255),vec3(1.),pow(1.-clamp(abs(dot(n,v)),0.,1.),5.));
         vec3 color=(studio(d)*f*level+base)*(.91+.09*max(0.,n.y))*scratches*recess;
+        ${wearGLSL}
         gl_FragColor=vec4(max(vec3(0),color*dim),1.);
         #include <colorspace_fragment>
       }`

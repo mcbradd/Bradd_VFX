@@ -1,0 +1,42 @@
+{
+  "id": "terrain",
+  "principles": {
+    "water": {
+      "intent": "A moving glint follows stream coverage and the existing crest phase. Dry cells and still water have zero additional radiance.",
+      "checks": [
+        {"metric":"dry_glint","max":0},
+        {"metric":"still_glint","max":0},
+        {"metric":"crest_glint","min":0.06,"max":0.14}
+      ]
+    },
+    "contact": {
+      "reason": "The workbench contains geographic relief, static props and tracked vehicles. There are no character, grasp, planted foot or joint performances. Asset support is handled by the workbench placement solver."
+    },
+    "lighting": {
+      "intent": "Aerial perspective increases with eye distance in table meters and follows the locally lit slope. Limit the haze weight so relief remains legible.",
+      "checks": [
+        {"metric":"near_haze","max":0.025},
+        {"metric":"distance_gain","min":0.05},
+        {"metric":"far_haze","max":0.18},
+        {"metric":"sunward_gain","min":0.02}
+      ]
+    },
+    "effects": {
+      "intent": "The existing stream phase drives the secondary light response at the crest. A repeated phase restores the same glint. A receding crest produces no added light.",
+      "checks": [
+        {"metric":"trough_glint","max":0},
+        {"metric":"repeat_error","max":0.000001},
+        {"metric":"covered_gain","min":0.03}
+      ]
+    },
+    "detail": {
+      "intent": "Tile-local mineral variation follows slope and fades with projected pixel footprint. The signed albedo change must be stable across seams and bounded to 7 percent.",
+      "checks": [
+        {"metric":"peak_fraction","max":0.07},
+        {"metric":"variation","min":0.045},
+        {"metric":"coarse_fraction","max":0.00001},
+        {"metric":"seam_error","max":0.000001}
+      ]
+    }
+  }
+}

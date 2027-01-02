@@ -1,4 +1,5 @@
-import {vertexNormals,at,Carving,clamp,ink,lakeDepth,lerp,paper,spline} from './carving.js?v=27010201'
+import {ankle,flightAt,toe} from '../../../principles/still-water.mjs?v=42655044620201'
+import {vertexNormals,at,Carving,clamp,ink,lakeDepth,lerp,paper,spline} from './carving.js?v=79309111824797'
 
 function plume(b,a,m,c,width,color,kind=1,thickness=2) {
   b.tube([[...a,.15,.1],[...m,width,thickness],[...c,.06,.05]],color,kind,8,4)
@@ -47,7 +48,7 @@ function feet(b,top,knee,ankle,d,flight=false) {
   b.lens(knee[0]+.4,knee[1],d+4,.9,1.2,.5,paper)
   for(const [i,side] of [-1,0,1].entries()) {
     const [x,y]=ankle
-    const end=flight?[x-14+side*4,y+16+i*2]:[x+(i===0?-17:23+i*3),y+(i-1)*2.3]
+    const end=toe([x,y,d],i,flight).slice(0,2)
     b.tube([[x,y,d,3.1],[lerp(x,end[0],.56),lerp(y,end[1],.56),d+side*6,2],[...end,d+side*11,.44]],ink,8,12,2)
     if(flight) b.tube([[x,y,d+2.4,.8],[lerp(x,end[0],.56),lerp(y,end[1],.56),d+side*6+1.5,.7],[...end,d+side*11+1,.32]],paper,0,5)
   }
@@ -81,9 +82,9 @@ function folded(b,d,nod) {
 }
 function lakeHeron(b,eye) {
   const [x,y]=eye, nod=clamp((y-100)/180), d=lakeDepth(469.1)
-  for(const [i,[hip,knee,foot]] of [[[429,313],[404+nod*4,389],[416,468]],[[447,305],[431+nod*2,389],[453,468]]].entries()){
-    const z=d+(i?4:-4)
-    feet(b,hip,knee,foot,z)
+  for(const [i,[hip,knee]] of [[[429,313],[404+nod*4,389]],[[447,305],[431+nod*2,389]]].entries()){
+    const [x,y,z]=ankle(0,i)
+    feet(b,hip,knee,[x,y],z)
     b.tube([[hip[0]+4,hip[1]-14,z,8,8],[hip[0]-2,hip[1]+10,z,8,7],[hip[0]-7,hip[1]+32,z,2,2]],paper,1,12)
   }
   const shape=[
@@ -165,24 +166,17 @@ function wing(b,phase,index,d,moveX,moveY,shapeDx=0,shapeDy=0,last=0) {
   }
   b.tube(ribs,paper,1,12)
 }
-const flightPose=[
-  [80,617,184,351,454,378,459,0,0],[90,630,179,356,442,379,456,7,-6],
-  [96,643,169,369,438,393,445,15,-16],[100,651,171,383,432,403,443,20,-20],
-  [106,638,177,376,452,396,458,16,-8],[114,632,177,370,454,389,454,15,-3],
-  [120,640,177,368,451,395,452,19,-5],[128,652,175,381,446,400,449,24,-10],
-  [134,641,170,385,445,402,448,23,-14],[140,638,174,380,455,397,456,18,-5],
-  [149,635,179,379,453,395,455,17,-3],[152,639,177,383,451,404,455,21,-6],
-  [155,650,162,405,440,426,442,34,-20],[159,668,137,449,420,472,419,56,-49]
-]
 function flying(b,frame) {
-  const [ex,ey,ax,ay,bx,by,dx,dy]=at(flightPose,frame)
+  const pose=flightAt(frame)
+  const [ex,ey,,,,,dx,dy]=pose
   const d=lakeDepth(474), k=35*clamp(frame-158)
   const phase=frame<116?frame-80:frame<149?at([[116,0],[119,1.6],[120,2.5],[123,5.0],[126,10],[129,13],[132,16],[135,19],[138,22.7],[140,25],[145,32],[149,36]],frame)[0]:(frame-149)*1.25
   const last=clamp((frame-154)/5)**1.6
   wing(b,phase,1,d,frame>=149?dx-17:0,frame>=149?dy+4:0,frame>=116 && frame<=140?at([[116,10],[118,39],[120,61],[123,61],[126,22],[129,11],[135,0],[140,0]],frame)[0]:0,frame>=116&&frame<129?at([[116,0],[120,32],[124,19],[129,0]],frame)[0]:0,last)
-  for(const [i,[x,y]] of [[ax,ay],[bx,by]].entries()){
+  for(const i of [0,1]){
+    const [x,y,z]=ankle(1,i,pose)
     const hip=[451+dx+i*19,320+dy], knee=[417+dx+i*15+k*.06,372+dy*.9]
-    feet(b,hip,knee,[x,y],d+i*6-3,true)
+    feet(b,hip,knee,[x,y],z,true)
     b.tube([[hip[0]+10,hip[1]-22,d+i*5,13,14],[hip[0],hip[1],d+i*5,8,8],[hip[0]-13,hip[1]+20,d+i*5,1.3,1.8]],paper,1,12,2)
   }
   const keel=[[399+dx,330+dy,d,.3,.2],[431+dx,312+dy,d,11,12],[466+dx,288+dy,d,21,25],[500+dx,263+dy,d,28,35],[531+dx,252+dy,d,20.5,26],[553+dx,254+dy,d,16,19],[ex-34,ey+62,d,10,10],[ex-26,ey+47,d,8,9],[ex-31,ey+25,d,8.5,9],[ex-28,ey+8,d,8,9],[ex-15,ey,d,8.7,9]]

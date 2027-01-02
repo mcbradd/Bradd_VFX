@@ -1,0 +1,45 @@
+{
+  "id": "still-water",
+  "principles": {
+    "water": {
+      "intent": "Each toe release sends a carved ridge outward in lake-plane units. Compare its radius, pace and energy at two ages. The final crest fades to zero before the flock cut.",
+      "checks": [
+        {"metric": "radial_advance", "min": 15, "max": 28},
+        {"metric": "energy_loss", "min": 0.1, "max": 1},
+        {"metric": "expired_energy", "min": 0, "max": 0}
+      ]
+    },
+    "contact": {
+      "intent": "Project the lowest toe onto the lake using the same framing and toe geometry as the bird. Sample both planted feet, the trailing toe at the cut, and the last lift. World-space errors use lake-plane units.",
+      "checks": [
+        {"metric": "plant_drift", "min": 0, "max": 0.001},
+        {"metric": "tip_error", "min": 0, "max": 0.001},
+        {"metric": "plant_load", "min": 0.8, "max": 1},
+        {"metric": "airborne_load", "min": 0, "max": 0}
+      ]
+    },
+    "lighting": {
+      "intent": "The cut-paper surface and wake return share the rotating key. Compare the bright and shadow sides of a raised lip under opposite illumination. Bound the return as a fraction of exposed paper.",
+      "checks": [
+        {"metric": "key_contrast", "min": 0.16, "max": 0.55},
+        {"metric": "peak_return", "min": 0.25, "max": 0.75}
+      ]
+    },
+    "effects": {
+      "intent": "A foot leaving the lake releases a pulse at the last contact point. Ripple displacement and specular return use its energy. Inspect before impact, just after release, the distant flock cut and a backward seek.",
+      "checks": [
+        {"metric": "pre_release_energy", "min": 0, "max": 0},
+        {"metric": "release_energy", "min": 0.25, "max": 1},
+        {"metric": "cut_residue", "min": 0, "max": 0},
+        {"metric": "seek_delta", "min": 0, "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "Keep each print's chipped ridge profile and broken ink grain tied to its release identity. Compare grain phases between the two stationary feet and at multiple ages of one wake.",
+      "checks": [
+        {"metric": "grain_variation", "min": 0.05, "max": 1},
+        {"metric": "grain_drift", "min": 0, "max": 0}
+      ]
+    }
+  }
+}

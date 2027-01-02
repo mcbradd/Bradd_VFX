@@ -1,0 +1,99 @@
+{
+  "id": "forest-delivery",
+  "principles": {
+    "water": {
+      "intent": "Each raindrop reaches its sampled bark surface before spreading a wet patch. Measure landing error in scene units and retained wetness as a fraction after the splash.",
+      "checks": [
+        {
+          "metric": "landing_error",
+          "max": 0.000001
+        },
+        {
+          "metric": "residual_wetness",
+          "min": 0.15,
+          "max": 0.8
+        },
+        {
+          "metric": "dry_wetness",
+          "max": 0
+        }
+      ]
+    },
+    "contact": {
+      "intent": "The snail turns its feelers toward the approaching berry, maintaining the socket at the head and the original stalk length through the handoff. Measure distances in scene units.",
+      "checks": [
+        {
+          "metric": "root_error",
+          "max": 0.000001
+        },
+        {
+          "metric": "length_error",
+          "max": 0.000001
+        },
+        {
+          "metric": "tip_reach",
+          "min": 0.018,
+          "max": 0.075
+        },
+        {
+          "metric": "release_error",
+          "max": 0.000001
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "Wet bark catches the relightable key strongest on a facing ridge. Measure the wet specular contribution in linear light and the change at a turned key.",
+      "checks": [
+        {
+          "metric": "facing_gain",
+          "min": 0.06,
+          "max": 0.35
+        },
+        {
+          "metric": "turned_gain",
+          "max": 0.03
+        },
+        {
+          "metric": "dry_gain",
+          "max": 0
+        }
+      ]
+    },
+    "effects": {
+      "intent": "The same impact launches a spray and feeds a dark wet stain. Measure the secondary droplet height in scene units, the return and repeat-seek errors, and suppression at zero intensity.",
+      "checks": [
+        {
+          "metric": "spray_peak",
+          "min": 0.02,
+          "max": 0.09
+        },
+        {
+          "metric": "spray_end",
+          "max": 0.000001
+        },
+        {
+          "metric": "seek_error",
+          "max": 0.000001
+        },
+        {
+          "metric": "silent_spray",
+          "max": 0
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Vary splash radius and retention by stable bark position. Measure the range of wet radii in scene units and repeatability across different frames.",
+      "checks": [
+        {
+          "metric": "radius_spread",
+          "min": 0.02,
+          "max": 0.1
+        },
+        {
+          "metric": "radius_repeat_error",
+          "max": 0
+        }
+      ]
+    }
+  }
+}

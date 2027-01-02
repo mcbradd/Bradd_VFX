@@ -20,7 +20,8 @@ test('Flux skips shadows only where the diagonal contact multiplier is zero',()=
 test('Flux allocates glow levels only when needed and resizes on return',async()=>{
     const source=scene('flux').replace(/^import .+$/m,`
         const createProgramBatch=gl=>({add:()=>({p:{},u:{}}),finish:async()=>{gl.linked=true}})
-    `)
+    `).replace(/from '(.\/principles\/flux\.mjs[^']*)'/,(_,path)=>
+        "from '"+new URL('../../studies/'+path,import.meta.url).href+"'")
     const {createFlux}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))
     for(const hdr of [false,true]){
         const sizes=[]

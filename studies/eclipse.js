@@ -1,9 +1,11 @@
 import {createStudy} from './space.js?v=12'
+import {eclipseGas, eclipseState} from './principles/eclipse.mjs?v=13477089326271'
 
 // Trace a curved path through a hot, differentially rotating disc. This
 // stylized central force is a visual approximation, not a GR integrator.
 const fragment=`
 out vec4 pixel;
+${eclipseGas}
 vec3 stars(vec3 d,float frequency,float threshold){
  vec3 p=d*frequency;
  vec3 cell=floor(p);
@@ -57,6 +59,9 @@ vec3 disk(vec3 p,vec3 ray,float r,float order,out float opacity){
  fieldData.yz=mix(fieldData.yz,vec2(.5),smoothstep(vec2(.045,.013),vec2(.18,.072),vec2(footprint)));
  float turbulence=dot(fieldData,vec3(.47,.3,.23));
  float gas=mix(.12,1.53,smoothstep(.29,.77,turbulence));
+ // The narrowing hot region thickens the same gas that emits the light.
+ float knot=flareField(a,r,fieldData.x);
+ gas*=1.+.3*flareState.z*knot;
  float hot=smoothstep(.56,.74,turbulence);
  float inner=1.85;
  float density=smoothstep(inner,inner+.18,r)*(1.-smoothstep(2.93,7.8,r));
@@ -81,8 +86,7 @@ vec3 disk(vec3 p,vec3 ray,float r,float order,out float opacity){
  c+=mix(vec3(1.,.36,.061),vec3(.37,.56,1.),blue)*plume*(2.75+hot*3.);
  // A tapped flare shears into arcs on its way inward. Both images of the
  // disc sample the same pulse because it lives in the equatorial plane.
- float infall=exp(-sq((r-3.57+strike.z*1.22+.17*(fieldData.x-.5))*5.8));
- float flare=infall*(.47+hot+.28*sin(4.*a+strike.z*5.+r*2.5));
+ float flare=flareState.z*knot*(.64+hot+.21*fieldData.y);
  return (c+vec3(.26,.62,1.23)*flare*7.3)*heat*(1.+hot*.59)/(1.+order*.14);
 }
 void main(){
@@ -138,7 +142,16 @@ void main(){
      // Front-to-back integration through the diffuse halo.
      float tau=path*(.15*veil+1.48*body);
      float transmittance=exp(-.36*tau);
-     c+=tint*light*(.17+energy)*((1.-transmittance)/.36);
+     vec3 emission=tint*(.17+energy);
+     if(flareState.w>0.){
+       // The halo responds to the same source in the equatorial plane.
+       // This wider profile carries the pulse above the opaque disc.
+       float radius=rad-flareState.x;
+       float offset=atan(mid.z,mid.x)-flareState.y+2.6*radius;
+       float scattered=exp(-sq(radius*2.8)-1.4*(1.-cos(offset)));
+       emission+=vec3(.29,.62,1.)*flareState.w*scattered*(.28+energy)*2.;
+     }
+     c+=emission*light*((1.-transmittance)/.36);
      light*=transmittance;
    }
    if(old.y*p.y<0.){
@@ -183,4 +196,20 @@ void main(){
  }
  pixel=vec4(film(c*vignette),1.);
 }`
-export function createEclipse(gl,field){return createStudy(gl,field,[{fragment}])}
+export async function createEclipse(gl,field){
+ let flare
+ const render=await createStudy(gl,field,[{
+   fragment,
+   draw(gl,small,pass,uniforms){
+     gl.uniform4fv(uniforms.flareState,flare)
+     gl.drawArrays(gl.TRIANGLES,0,3)
+   }
+ }])
+ return (time,x,y,pass,energy,controls)=>{
+   const tap=controls.tap
+   const age=tap?time-tap.time:-1
+   // Use the launch coordinate once. Orbit changes the view of the knot.
+   flare=eclipseState(age,tap?(tap.x-.5)*2*Math.PI:0)
+   render(time,x,y,pass,energy,controls)
+ }
+}

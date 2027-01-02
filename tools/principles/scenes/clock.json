@@ -1,0 +1,67 @@
+{
+  "id": "clock",
+  "principles": {
+    "water": {
+      "reason": "The dry clock train has no liquid surface or fluid system."
+    },
+    "contact": {
+      "intent": "Keep adjacent pitch circles tangent and opposing teeth synchronized across all four branches of the assembled train. Measure center error in scene units and pitch phase error in cycles.",
+      "checks": [
+        {
+          "metric": "center_error",
+          "max": 1e-9
+        },
+        {
+          "metric": "pitch_error",
+          "max": 1e-9
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "The moving jewel settings catch the upper studio key as they turn. Limit their linear highlight and keep a distinguishable transition between lit and shaded arcs.",
+      "checks": [
+        {
+          "metric": "highlight_range",
+          "min": 0.12,
+          "max": 0.7
+        },
+        {
+          "metric": "peak_highlight",
+          "max": 0.8
+        }
+      ]
+    },
+    "effects": {
+      "intent": "Drive the whole train and highlights from the same sweep, stepped tick or reverse phase. Check the hold and release of a tick and the repeatability of seeking.",
+      "checks": [
+        {
+          "metric": "tick_drift",
+          "max": 1e-9
+        },
+        {
+          "metric": "tick_step",
+          "min": 0.06,
+          "max": 0.08
+        },
+        {
+          "metric": "seek_error",
+          "max": 1e-9
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Concentrate burnishing near the pitch line and use stable, wheel-local marks on the metal face. Measure the linear color difference between the polished band and the adjacent face.",
+      "checks": [
+        {
+          "metric": "polish_contrast",
+          "min": 0.06,
+          "max": 0.4
+        },
+        {
+          "metric": "finish_drift",
+          "max": 1e-9
+        }
+      ]
+    }
+  }
+}

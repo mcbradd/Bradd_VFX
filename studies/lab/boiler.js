@@ -1,11 +1,12 @@
 import {T,put,scene,environment} from './common.js'
-import {prepareAtmosphere} from './boiler-fx.js?v=pressure2027'
+import {floorWake,valveFilm,valveReturn} from '../principles/smoke.mjs?v=202382168195694'
+import {prepareAtmosphere} from './boiler-fx.js?v=247332825596079'
 import {optics} from './boiler-post.js?v=pressure10n'
 import {direction} from './boiler-camera.js?v=27010101'
-import {metals,ease} from './boiler-metal.js?v=27010101'
-import {instruments} from './boiler-dials.js?v=27010101'
-import {foundry} from './boiler-room.js?v=27010101'
-import {vessel} from './boiler-vessel.js?v=27010101'
+import {metals,ease} from './boiler-metal.js?v=144363431044728'
+import {instruments} from './boiler-dials.js?v=168095793761679'
+import {foundry} from './boiler-room.js?v=5896782054963'
+import {vessel} from './boiler-vessel.js?v=179198263892952'
 import {score} from './boiler-cues.js?v=8'
 
 // Three submits the links synchronously, then polls completion. Restore
@@ -102,6 +103,10 @@ export async function build(renderer,{m,mist,assets}=prepare()){
    lastPose=pose;lastGain=gain;lastVariant=variant
    state.fireCentre=hearth.position
    state.crossings=boiler.crossings
+   state.wake=floorWake(boiler.impacts[0],state)
+   state.secondWake=floorWake(boiler.impacts[1],state)
+   state.valveFilm=valveFilm(t,gain,variant)
+   state.valveReturn=valveReturn(state.valveFilm,heat)
    hearth.intensity=heat*(.34+.19*puff+crack*.86)*(1-.78*ease(0,.18,blast))
    returnFlash.intensity=variant===1?0:gain*75.3*pulse*ease(.009,.076,blast)
    flash.intensity=variant===1?0:gain*(crack*3.5+strain*3.2+250*pulse)

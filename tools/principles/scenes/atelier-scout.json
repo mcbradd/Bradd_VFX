@@ -1,0 +1,10 @@
+{
+  "id":"atelier-scout",
+  "principles":{
+    "water":{"reason":"The dry studio turntable presents two static reconstructions with no liquid or wet surface."},
+    "contact":{"intent":"Set the receiving plane from the lowest surveyed leg vertex in each mesh. The local support must stay fixed through orbit and under both reconstructions.","checks":[{"metric":"floor_error","max":0.000001},{"metric":"contact_at_support","min":0.98},{"metric":"contact_clearance","max":0.01},{"metric":"support_opacity","min":0.55}]},
+    "lighting":{"intent":"Project occlusion along the actual warm key direction, measured in model units per unit of height. The shadow should move away from the key and meet the support at zero elevation.","checks":[{"metric":"projection_error","max":0.000001},{"metric":"support_offset","max":0.000001},{"metric":"key_response","min":0.01}]},
+    "effects":{"intent":"Tie soft contact darkening to the same ground clearance that controls the projected silhouette. Disable the receiver in wireframe and below the floor.","checks":[{"metric":"wire_visibility","max":0},{"metric":"underside_visibility","max":0},{"metric":"upper_visibility","min":0.99}]},
+    "detail":{"intent":"Use repeatable mineral flecks in ground coordinates and preserve the sampled surface maps on the model. Ground breakup stays subordinate to the contact shadow.","checks":[{"metric":"grain_range","min":0.05,"max":0.22},{"metric":"repeat_error","max":0}]}
+  }
+}

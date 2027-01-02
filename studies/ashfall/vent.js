@@ -202,7 +202,7 @@ function populate(s,age,late) {
   const solids = [], fire = [], sparks = [], trails = [];
   const mouthX=late?-7:13;
   const mouthY=late?3:18;
-  const light = .54+.72*s.energy;
+  const light = s.response.ventLight;
   const origin=s.anchor.map((v,i)=>v+ventPoint[i]);
   const add = (batch, u,v,z, rx,ry,rz, a, c, opacity=1) => {
     const scale=.0128;

@@ -1,4 +1,4 @@
-import {createRally} from './rally/index.js?v=27010102'
+import {createRally} from './rally/index.js?v=52431777303705'
 export async function createShot(context) {
   return createRally(context,true)
 }

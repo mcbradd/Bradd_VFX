@@ -1,10 +1,11 @@
+import {panelDeposit, powderResponse} from '../../../../principles/salt-circuit.mjs?v=143483916336023'
 import {packedBuffer} from '../../../packed.js'
 import {finishes} from './workshop.js?v=27010101'
 import {surfaceGrain} from './grain.js?v=1'
-import {coat} from './finish.js?v=27010101'
+import {coat} from './finish.js?v=212748357360679'
 import {vehicle} from './vehicle.js?v=27010101'
 import {terrain,sky} from './desert.js?v=8'
-import {dust} from './dust.js?v=9'
+import {dust} from './dust.js?v=20925392399788'
 import {sprayCrust} from './crust.js?v=4'
 
 function sample(rows,frame,extend=false){
@@ -147,6 +148,8 @@ export async function createRally(context,far){
  uniforms.coatCorrection={value:pigment}
  uniforms.lacquer={value:lacquer}
  uniforms.surfaceGrain={value:grain}
+ uniforms.panelSalt={value:0}
+ uniforms.fineRelease={value:1}
  const m=finishes(T)
  for(const finish of [m.enamel,m.edge,m.fold]){
    finish.clearcoat=.48
@@ -237,6 +240,10 @@ export async function createRally(context,far){
    uniforms.shadowMatrix.value.multiplyMatrices(ortho.projectionMatrix,ortho.matrixWorldInverse)
    uniforms.phase.value=t;uniforms.lightAngle.value=angle
    uniforms.intensity.value=intensity
+   // Retain a short history of thrown powder on the rocker. The review
+   // slider scales its visibility without changing the physical history.
+   uniforms.panelSalt.value=far?0:panelDeposit(t,track)*Math.min(1,intensity)
+   uniforms.fineRelease.value=far?1:powderResponse(pos.z).release
    if(intensity>0&&edit!==powderFrame){powder.update(t);powderFrame=edit}
    crustSpray?.update(t,{pass})
    if(pass!==passName){

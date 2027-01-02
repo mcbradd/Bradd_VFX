@@ -1,0 +1,81 @@
+{
+  "id": "orrery",
+  "principles": {
+    "water": {
+      "reason": "The observatory contains dry metal, enamel, timber and glass. The window is solid glazing."
+    },
+    "contact": {
+      "intent": "The satellite stays in its offset orbit plane through both approaches. Measure radial and plane errors in instrument radii over a full cycle.",
+      "checks": [
+        {
+          "metric": "radius_error",
+          "max": 1e-06
+        },
+        {
+          "metric": "plane_error",
+          "max": 1e-06
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "Window rays, dust and colored illumination share a moving light direction. Measure the horizontal key sweep and projection mismatch across depths in instrument radii.",
+      "checks": [
+        {
+          "metric": "sweep",
+          "min": 0.43,
+          "max": 0.45
+        },
+        {
+          "metric": "ray_error",
+          "max": 1e-06
+        }
+      ]
+    },
+    "effects": {
+      "intent": "The transit and tap both drive a delayed spark pulse and an outward-moving flare. Measure latency, radial travel and the difference across the 15 second loop boundary.",
+      "checks": [
+        {
+          "metric": "spark_lag",
+          "min": 0.18,
+          "max": 0.25
+        },
+        {
+          "metric": "seam_error",
+          "max": 1e-06
+        },
+        {
+          "metric": "seek_error",
+          "max": 1e-07
+        },
+        {
+          "metric": "tap_lag",
+          "min": 0.18,
+          "max": 0.25
+        },
+        {
+          "metric": "front_travel",
+          "min": 0.2,
+          "max": 0.3
+        },
+        {
+          "metric": "reversal",
+          "max": 1e-07
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Fixed wear bands follow the dial in local coordinates. Measure variation in the turned finish and return error after one cycle.",
+      "checks": [
+        {
+          "metric": "wear_span",
+          "min": 0.05,
+          "max": 0.2
+        },
+        {
+          "metric": "wear_drift",
+          "max": 1e-07
+        }
+      ]
+    }
+  }
+}

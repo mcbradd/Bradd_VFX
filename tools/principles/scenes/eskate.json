@@ -1,0 +1,38 @@
+{
+  "id": "eskate",
+  "principles": {
+    "water": {"reason": "The Apex R and Ridge X are dry studio product inspections without a wet surface or water source."},
+    "contact": {
+      "intent": "The wheel lip seats against the rubber bead. Reduce reflected light only near the flange, on both sides of each axle. Check relative light loss at the seat and clear of the joint.",
+      "checks": [
+        {"metric": "seat_loss", "min": 0.15, "max": 0.34},
+        {"metric": "clear_loss", "max": 0.001},
+        {"metric": "mirror_error", "max": 0.000001}
+      ]
+    },
+    "lighting": {
+      "intent": "The directional rim light follows the scan strength. Keep the light visible during the scan and restore its original studio intensity on return.",
+      "checks": [
+        {"metric": "scan_rim_fraction", "min": 0.65, "max": 0.85},
+        {"metric": "rest_error", "max": 0.000001},
+        {"metric": "reduced_rim_error", "max": 0.000001}
+      ]
+    },
+    "effects": {
+      "intent": "The scan shell, wire and reduced rim light share one bounded signal. Check that the wire fades with shell power, that reverse sampling gives the same intensity and that reduced motion retains the solid view.",
+      "checks": [
+        {"metric": "wire_gain", "min": 0.22, "max": 0.24},
+        {"metric": "return_error", "max": 0.000001},
+        {"metric": "reduced_wire", "max": 0.000001}
+      ]
+    },
+    "detail": {
+      "intent": "The turned rim and rubber sidewall use a fine circumferential finish fixed to each axle. Restrict the roughness change to the material and preserve the selectable finish across views.",
+      "checks": [
+        {"metric": "roughness_span", "min": 0.035, "max": 0.12},
+        {"metric": "repeat_error", "max": 0.000001},
+        {"metric": "finish_error", "max": 0.000001}
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import {carveLandscape} from './landscape.js?v=27010201'
+import {carveLandscape} from './landscape.js?v=215478563762754'
 
 self.onmessage=({data:{branches,sedges,roof}})=>{
   const batches=carveLandscape(branches,sedges,roof)

@@ -1,5 +1,5 @@
-import {optics} from './orrery-optics.js?v=27010202'
-import {lighting,lightSpace} from './orrery-glass.js?v=27010181'
+import {optics} from './orrery-optics.js?v=13000632475179'
+import {lighting} from './orrery-glass.js?v=176414137911705'
 
 // All distances are in instrument radii. Intersect the shell, steps and
 // colonnade first. Only the visible surface needs a material evaluation.
@@ -453,10 +453,12 @@ export function sparkState(index,seconds){
   return {age,origin,launch,position,velocity}
 }
 
-const particles=optics+lightSpace+`
+const particles=optics+lighting+`
 out vec2 uv;
 out float intensity;
 out float tint;
+out vec3 scattered;
+uniform float sparkPulse;
 const float drag=${drag};
 const float lifetime=${sparkLife}.;
 const float gravity=${gravity};
@@ -467,8 +469,8 @@ void main(){
   uv=vec2(k==1||k>3,k==2||k==3||k==5)*2.-1.;
   float clock=phase();
   // The flash arrives first. Newly released sparks flare a beat later.
-  float pulse=max(exp(-sq((sceneTime()-7.71)/.53)),
-                  smoothstep(.05,.24,strike.z)*exp(-sq((strike.z-.32)/.57)));
+  float pulse=sparkPulse;
+  scattered=vec3(1.,.52,.16);
   float a=TAU*random(i,53);
   float h=random(i,71)*1.87-.94;
   float radial=sqrt(1.-h*h);
@@ -493,8 +495,13 @@ void main(){
     pos=vec3(5.*random(i,53)-2.5,3.*random(i,89)-1.12,5.*random(i,79)-3.7);
     pos+=.13*vec3(sin(clock+a),cos(clock+a),sin(clock-a))+.19*offset;
     velocity=vec3(0.);
-    vec2 q=(sunlightUV(pos)-vec2(.45,.36))*vec2(2.5,5.);
-    intensity=(.06+1.06*exp(-dot(q,q)))*(.38+.62*sq(sin(clock+a)));
+    // A mote crosses the same colored projection and shadow as the floor.
+    // The soft fill remains visible in the dark between adjacent panes.
+    vec3 pane=sunlight(pos,3.4)*transmission(pos,.002);
+    vec3 ray=normalize(vec3(-slope(),-1.));
+    float forward=sat(dot(ray,normalize(eye()-pos)));
+    scattered=vec3(.59,.83,.99)*.046+pane*(.78+.69*forward);
+    intensity=(.06+.75+.28*offset)*exp(-.034*length(eye()-pos));
     tint=0.;
     size*=1.29;
     intensity*=smoothstep(.12,.8,dot(eye()-pos,cameraAxis()));
@@ -512,14 +519,15 @@ const sparks= `
 in vec2 uv;
 in float intensity;
 in float tint;
+in vec3 scattered;
 out vec4 outColor;
 void main(){
   if(before())discard;
   float core=exp(-sq(uv.y*3.)-sq(uv.x*(3.-.94*tint)));
   float halo=exp(-dot(uv,uv)*2.9);
-  vec3 color=mix(vec3(.59,.83,.99),vec3(1.,.52,.16),tint);
+  vec3 color=scattered;
   float feather=1.-smoothstep(.61,1.,dot(uv,uv));
-  outColor=vec4(intensity*feather*(color*(core+.19*halo)+vec3(.35,.52,.48)*core*core),0.);
+  outColor=vec4(intensity*feather*(color*(core+.19*halo)+vec3(.35,.52,.48)*core*core*mix(color,vec3(1.),tint)),0.);
 }
 `
 
@@ -592,6 +600,7 @@ void main(){
 `
 
 const glow=optics+`
+uniform vec2 pressureWave;
 out vec4 outColor;
 void main(){
   if(before())discard;
@@ -604,6 +613,10 @@ void main(){
   gl_FragDepth=.5+.5*clip.z/clip.w;
   float d=max(0.,radius-.285);
   float power=(.45+.71*energy+burst()*.64)*(1.-smoothstep(.45,.83,radius));
+  // Scattered light follows the outward pressure front of the same flash
+  // that drives the sparks. Fade out before reaching the outer corona.
+  float wave=exp(-sq((d-pressureWave.x)/.046))*pressureWave.y;
+  power+=1.6*wave*(1.-smoothstep(.34,.51,d));
   // Sample the field along the limb in rotating object space. Fine rays
   // die away first, leaving a much softer outer scattering envelope.
   vec3 hot=vec3(.16,.046,.009)*exp(-d*15.)+vec3(.019,.007,.002)*exp(-d*4.);

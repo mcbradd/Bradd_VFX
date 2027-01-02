@@ -1,0 +1,47 @@
+{
+  "id": "last-orders",
+  "principles": {
+    "water": {
+      "intent": "The fish pulls a short wake behind its tail. Its crests and reflected light follow the swimming direction through both wide shots.",
+      "checks": [
+        {"metric": "tail_offset_error", "max": 0.000001},
+        {"metric": "wake_width", "min": 0.12, "max": 0.35}
+      ]
+    },
+    "contact": {
+      "intent": "The blue kitten turns toward the dock and settles onto the deck. Each diagonal pair plants in world space while the other pair steps. Check deck clearance, sliding and leg reach in scene units.",
+      "checks": [
+        {"metric": "planted_slide", "max": 0.000001},
+        {"metric": "deck_error", "max": 0.000001},
+        {"metric": "step_height", "min": 0.014, "max": 0.035},
+        {"metric": "max_reach", "max": 0.09}
+      ]
+    },
+    "lighting": {
+      "intent": "The lantern shades, local lights, reflected glints and wet timber respond to the same bounded flame pulse. The night pulse varies across the call and settles without blacking out.",
+      "checks": [
+        {"metric": "lowest_output", "min": 0.82},
+        {"metric": "highest_output", "max": 1.18},
+        {"metric": "pulse_span", "min": 0.10}
+      ]
+    },
+    "effects": {
+      "intent": "Rain streaks reach the splash at the same location. Rings and beads expand, then decay before the next impact. Reversing the clock reproduces the same phase and geometry.",
+      "checks": [
+        {"metric": "first_contact_error", "max": 0.000001},
+        {"metric": "peak_spray", "min": 0.08, "max": 0.10},
+        {"metric": "residual_spray", "max": 0},
+        {"metric": "seek_error", "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "The eighteen deck planks vary in width within their assigned pitch. The joints remain visible and never overlap, and the board profiles survive a backward seek.",
+      "checks": [
+        {"metric": "narrowest_joint", "min": 0.001},
+        {"metric": "widest_joint", "max": 0.007},
+        {"metric": "width_span", "min": 0.002},
+        {"metric": "width_drift", "max": 0}
+      ]
+    }
+  }
+}

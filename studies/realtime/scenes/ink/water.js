@@ -1,9 +1,15 @@
+import {lakeKey,lipReturn,markCount,marks} from '../../../principles/still-water.mjs?v=42655044620201'
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {Carving, at, clamp, lakeDepth, paper, random} from './carving.js?v=27010201'
+import {Carving, at, clamp, lakeDepth, paper, random} from './carving.js?v=79309111824797'
 
 export function lake(T) {
   const water=new Reflector(new T.PlaneGeometry(6100,5400),{textureWidth:960,textureHeight:544,multisample:0,
-    color:0xffffff,shader:{name:'Carved water',uniforms:{tDiffuse:{value:null},color:{value:null},textureMatrix:{value:null},phase:{value:0},shot:{value:0},pass:{value:0},light:{value:0},intensity:{value:1}},
+    color:0xffffff,shader:{name:'Carved water',uniforms:{
+      stamps:{value:Array.from({length:markCount},()=>new T.Vector4())},
+      grains:{value:new Float32Array(markCount)},key:{value:new T.Vector2()},
+      lip:{value:new T.Vector2(lipReturn(1,0),lipReturn(1,1)-lipReturn(1,0))},
+      tDiffuse:{value:null},color:{value:null},textureMatrix:{value:null},phase:{value:0},
+      shot:{value:0},pass:{value:0},light:{value:0},intensity:{value:1}},
     vertexShader:`
       uniform mat4 textureMatrix;
       varying vec4 reflected; varying vec3 world;
@@ -15,8 +21,40 @@ export function lake(T) {
     fragmentShader:`
       uniform sampler2D tDiffuse; uniform float phase,shot,pass,light,intensity;
       varying vec4 reflected; varying vec3 world;
+      uniform vec4 stamps[${markCount}];
+      uniform float grains[${markCount}];
+      uniform vec2 key,lip;
       float rnd(vec2 p){return fract(sin(dot(p,vec2(128.3,47.1)))*43758.54);}
       float smoothNoise(vec2 p){ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+1.),f.x),f.y);}
+      // Thin, broken cuts in the print follow the toe's last contact point.
+      // Sample the same ridge for reflection displacement and the paper lip.
+      vec3 disturbance(vec2 p){
+        vec3 response=vec3(0.);
+        for(int i=0;i<${markCount};i++){
+          vec4 stamp=stamps[i];
+          if(stamp.w<=0.)continue;
+          vec2 d=p-stamp.xy;
+          float r=length(d);
+          if(abs(r-stamp.z)>21.)continue;
+          vec2 outward=d/max(.01,r);
+          float grain=grains[i];
+          float tooth=smoothNoise(outward*7.+grain*17.);
+          float distance=r-stamp.z+(tooth-.5)*4.;
+          float cuts=smoothstep(.17,.49,tooth);
+          float width=2.4+1.7*tooth;
+          float ridge=1.-smoothstep(.6,width,abs(distance));
+          float gouge=1.-smoothstep(.6,width+1.5,abs(distance+4.2));
+          // A fainter outer cut trails the first exposed lip.
+          float outer=1.-smoothstep(.6,width+1.,abs(distance-9.));
+          ridge+=.5*outer;
+          gouge+=.5*(1.-smoothstep(.6,width+1.,abs(distance-6.)));
+          float glint=lip.x+lip.y*max(0.,dot(outward,key));
+          float energy=stamp.w*cuts;
+          float pressure=1.-smoothstep(0.,19.,abs(distance));
+          response+=vec3(pressure*(.5+tooth),glint*ridge,gouge)*energy;
+        }
+        return response;
+      }
       void main(){
         vec2 pt=vec2(world.x+480.,272.+.2279775*world.z);
         float x=pt.x,y=pt.y,range=max(0.,y-352.);
@@ -56,16 +94,21 @@ export function lake(T) {
         float grayBand=shot==1.?1.-smoothstep(88.,155.,abs(x-(633.-range*.33))):1.;
         vec3 bright=mix(white,vec3(.57,.55,.51),shot==1.?(1.-grayBand)*.90:0.);
         vec3 c=mix(bright,black,line);
+        vec3 wake=vec3(0.);
+        if(shot<1.5 && pt.x>195. && pt.x<575. && pt.y>433. && pt.y<512.)
+          wake=disturbance(world.xz);
         vec2 uv=reflected.xy/reflected.w;
         float shift=(smoothNoise(vec2(x*.009,band))-0.5)*.015;
-        vec3 mirror=texture2D(tDiffuse,uv+vec2(shift,.0016*wave)).rgb;
+        vec3 mirror=texture2D(tDiffuse,uv+vec2(shift,.0016*wave+.0031*wake.x)).rgb;
         float value=dot(mirror,vec3(.21,.72,.07));
         float hero=smoothstep(408.,438.,y)*(1.-smoothstep(.065,.22,value));
         c=mix(c,black,hero*(1.-breakwater)*.94);
         if(shot<1.5) {
           vec2 center=shot<.5?vec2(430.,475.):vec2(362.+15.*sin(phase*.73),475.);
           vec2 d=pt-center; float r=length(d/vec2(1.,.19));
-          float ripple=sin(r*(shot<.5?.168:.207)-phase*2.8+.7*sin(atan(d.y,d.x)*5.));
+          // A passing pressure ridge pushes the existing woodcut contours apart.
+          float ripple=sin(r*(shot<.5?.168:.207)-phase*2.8+.7*sin(atan(d.y,d.x)*5.)
+            -1.25*min(1.,wake.x));
           float clipped=r+(1.4*sin(d.x*.05)+sin(d.y*.6))*2.8;
           float mask=(1.-smoothstep(shot<.5?69.:100.,shot<.5?105.:174.,clipped));
           if(shot==1.) {
@@ -75,6 +118,8 @@ export function lake(T) {
           }
           else c=mix(c,black,mask*smoothstep(.64,.88,ripple)*.82);
         }
+        c=mix(c,black,min(.94,.95*wake.z));
+        c=mix(c,white,min(.86,wake.y));
         // Orthographic sight line in world space. Resolve the specular
         // return into the same carved lanes as the reflected silhouettes.
         vec3 view=normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z));
@@ -87,13 +132,25 @@ export function lake(T) {
         if(pass==1.) c=vec3(.55,.59,.57);
         if(pass==2.) c=mix(vec3(.30),vec3(.7),step(.95,fract(x/20.))+step(.95,fract(world.z/20.)));
         if(pass==3.) c=vec3(.06,.36,.77);
-        if(pass==4.) c=mix(vec3(.10),c,max(hero,line));
+        if(pass==4.) c=mix(vec3(.10),c,max(max(hero,line),min(1.,wake.y+wake.z)));
         if(pass==0. || pass==4.) {
           vec3 base=pass==4.?vec3(.10):vec3(.55,.59,.57)*(1.+.03*sin(light));
           c=clamp(mix(base,c,intensity),0.,1.);
         }
         gl_FragColor=vec4(c,1.);
       }`}})
+  // Reflector clones the input uniforms. Update the material's live copies.
+  const {stamps:{value:stamps},grains:{value:grains},key:{value:key}}=water.material.uniforms
+  water.updateMarks=(frame,shot,light)=>{
+    const active=marks(frame,shot)
+    key.set(...lakeKey(light))
+    for(let i=0;i<stamps.length;i++){
+      const mark=active[i]
+      if(!mark){stamps[i].w=0;continue}
+      stamps[i].set(mark.x,mark.z,mark.radius,mark.energy)
+      grains[i]=mark.grain
+    }
+  }
   water.rotation.x=-Math.PI/2
   water.position.z=3023
   // The reflection needs the original surfaces even when their visible ink

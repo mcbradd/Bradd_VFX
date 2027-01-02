@@ -1,0 +1,39 @@
+{
+  "id": "suit",
+  "principles": {
+    "water": {"reason": "The pressure suit is inspected in a dry studio against the window installation motion."},
+    "contact": {
+      "intent": "Track the near hand on the fixed seal and the far hand on the moving pane independently. Sample the actual hand and elbow anchors, the far release after frame 11 and the near release after frame 16.",
+      "checks": [
+        {"metric":"held_min","min":0.99,"max":1},
+        {"metric":"stagger","min":0.85,"max":1},
+        {"metric":"release_max","max":0},
+        {"metric":"elbow_span","min":0.15,"max":1}
+      ]
+    },
+    "lighting": {
+      "intent": "A warm seal return and cooler pane return follow the active fingertip groups. Key rotation changes the return. Inspect the elbow fold against the exposed shell under the same key.",
+      "checks": [
+        {"metric":"key_contrast","min":0.08,"max":0.45},
+        {"metric":"bounce_max","min":0.12,"max":0.45}
+      ]
+    },
+    "effects": {
+      "intent": "The pane seats over the first ten frames. The reflected light and rubber response fall off separately as each hand releases. Compare a paused grip, open hands and a backward seek.",
+      "checks": [
+        {"metric":"seating_mm","min":5.99,"max":6.01},
+        {"metric":"recovery","max":0},
+        {"metric":"seek_error","max":0}
+      ]
+    },
+    "detail": {
+      "intent": "Tighten the finish near loaded pads and reinforce the weave inside a compressed elbow. Keep grain phase in the rest pose and expose the unmodified diagnostic passes.",
+      "checks": [
+        {"metric":"roughness_drop","min":0.04,"max":0.24},
+        {"metric":"weave_gain","min":0.04,"max":0.3},
+        {"metric":"grain_drift","max":0},
+        {"metric":"reproject_error","max":0.00005}
+      ]
+    }
+  }
+}

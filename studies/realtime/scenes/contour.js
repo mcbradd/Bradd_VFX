@@ -1,5 +1,6 @@
+import {palmDepth, seatDepth, palmLight, contactGLSL} from '../../principles/contour.mjs?v=36716682388577'
 import {packedBuffer} from '../packed.js'
-import {makeSignet} from './contour/signet.js?v=27010101'
+import {makeSignet} from './contour/signet.js?v=176141005710149'
 import {createPalm,preparePalm} from './contour/palm.js?v=27010101'
 import {makePaper} from './contour/paper.js?v=27010101'
 import {makeRoom} from './contour/room.js?v=27010101'
@@ -168,6 +169,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
   }
   // Project the beam in world space onto the actual receiving triangles.
   // The same fragment and depth test run in Final and in isolated Effects.
+  const ringInverse={value:new T.Matrix4()},ringExposure={value:1}
   const beam={center:{value:new T.Vector3()},right:{value:new T.Vector3()},
     up:{value:new T.Vector3()},phase:{value:0},strength:{value:0},isolated}
   for(const receiver of [lava,hand]){
@@ -194,6 +196,11 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
           float ridge=.55+.29*sin(receiverP.x*.031+receiverP.z*.021);
           diffuseColor.rgb=rockColor*ridge*ao;
         `)
+      }
+      if(receiver===hand){
+        Object.assign(shader.uniforms,{ringInverse,ringExposure})
+        shader.fragmentShader='uniform mat4 ringInverse; uniform float ringExposure;\n'+
+          shader.fragmentShader.replace('#include <roughnessmap_fragment>',contactGLSL+'\n#include <roughnessmap_fragment>')
       }
       shader.fragmentShader=`varying vec3 receiverP;
         uniform vec3 center,right,up;
@@ -241,8 +248,6 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
   }
   const fixedRotation=stonePose.clone().multiply(viewingAngle(40))
   // Anchor the shank to the rising palm, leaving the closing fingers in front.
-  const palmDepth=[[80,-29],[85,-23],[90,-18],[95,-9],[100,4],[110,24],[120,79],
-    [126,127],[135,170],[137,174],[140,182],[145,187],[150,192],[159,190]]
   const lightsOff=new T.Color(0x000000)
   const directedEye=new T.Vector3(),normal=new T.Vector3(0,1.04,1).normalize()
   const radial=new T.Vector3(),rightAxis=new T.Vector3(),turn=new T.Quaternion(),tilt=new T.Quaternion()
@@ -275,7 +280,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
     }
     camera.updateMatrixWorld(true);camera.updateProjectionMatrix()
     const [u,v,,h,roll]=sample(shotTracks[shot],frame),ring=rings[shot]
-    let z=-31, yaw
+    let z=-31, yaw, exposure=1
     if(shot===0){
       z=12
       camera.quaternion.copy(fixedRotation).multiply(viewingAngle(frame).invert())
@@ -307,11 +312,14 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
       }
     }else if(shot===1){
       updateHand(frame)
-      z=sample(palmDepth,frame)[0]; yaw=-.03-(frame-80)*.002
+      z=seatDepth(frame,sample(palmDepth,frame)[0]); yaw=-.03-(frame-80)*.002
       beam.center.value.copy(at(u+42,v+79,-5))
       beam.right.value.set(1,0,0)
       beam.up.value.set(0,Math.cos(.48),-Math.sin(.48))
-      beam.strength.value=intensity*Math.max(0,1-(frame-85)/32)
+      const response=palmLight(frame,intensity)
+      beam.strength.value=response.beam
+      exposure=response.exposure
+      ringExposure.value=exposure*intensity
     }else{
       const support=paper.planePoint(u,v+h*.58,8);z=support.z;yaw=-.56
       directedEye.copy(camera.position)
@@ -334,7 +342,11 @@ export async function createFilm({THREE:T,renderer,assetURL,signal=new AbortCont
     }
     ring.body.scale.set(size*(shot===2?1.17:1),size,size)
     if(shot===2)paper.seat(ring.body,directedEye)
-    ring.dim(shot===1?Math.max(.12,1-(frame-86)/49):1)
+    if(shot===1){
+      ring.body.updateMatrixWorld()
+      ringInverse.value.copy(ring.body.matrixWorld).invert()
+    }
+    ring.dim(exposure)
     orbitTarget.copy(ring.body.position)
     const angle=light+(shot===0?-.63+(frame/79)*.69:-.7)
     sun.position.set(1000*Math.sin(angle),780,660*Math.cos(angle));sun.updateMatrixWorld()

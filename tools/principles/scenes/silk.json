@@ -1,0 +1,79 @@
+{
+  "id": "silk",
+  "principles": {
+    "water": {
+      "reason": "The dry cloth, polished brass support and steel stand have no liquid interface."
+    },
+    "contact": {
+      "intent": "The moving crown stays pressed to the support while the sheet releases into folds. Sample the full cloth against the sphere at the rise, fall and lateral swing.",
+      "checks": [
+        {
+          "metric": "penetration_m",
+          "max": 0.000001
+        },
+        {
+          "metric": "crown_error_m",
+          "max": 0.000001
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "Gold reflected by the support warms the contact zone. Grazing threads near the free hem catch the workshop light. Compare the contact and hem at each support height.",
+      "checks": [
+        {
+          "metric": "crown_fill",
+          "min": 0.06,
+          "max": 0.2
+        },
+        {
+          "metric": "hem_fill",
+          "max": 0.001
+        },
+        {
+          "metric": "grazing_gain",
+          "min": 0.02,
+          "max": 0.15
+        }
+      ]
+    },
+    "effects": {
+      "intent": "The wind moves the free hem as the support carries the crown. Compare a gust with a calm pose, return to the first frame and repeat after a full loop.",
+      "checks": [
+        {
+          "metric": "hem_shift_m",
+          "min": 0.1
+        },
+        {
+          "metric": "root_shift_m",
+          "max": 0.000001
+        },
+        {
+          "metric": "replay_error_m",
+          "max": 0.000001
+        },
+        {
+          "metric": "loop_error_m",
+          "max": 0.000001
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Woven borders follow the cloth in material coordinates. Linen has a rougher finish than satin. A pass or pose change must keep the initial weave registration.",
+      "checks": [
+        {
+          "metric": "uv_shift",
+          "max": 0.000001
+        },
+        {
+          "metric": "roughness_range",
+          "min": 0.3
+        },
+        {
+          "metric": "seam_width_m",
+          "min": 0.012,
+          "max": 0.055
+        }
+      ]
+    }
+  }
+}

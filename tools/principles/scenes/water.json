@@ -1,0 +1,49 @@
+{
+  "id": "water",
+  "principles": {
+    "water": {
+      "intent": "A receding wave carries broken foam off the shelf. Shore coverage follows the wave crest above the present surface and fades in deep water. Coverage is a fraction.",
+      "checks": [
+        {"metric": "shelf_cells", "min": 100, "max": 1600},
+        {"metric": "offshore_cells", "max": 0},
+        {"metric": "retreat_coverage", "min": 0.24, "max": 0.68},
+        {"metric": "rising_coverage", "max": 0},
+        {"metric": "deep_coverage", "max": 0},
+        {"metric": "dry_coverage", "max": 0}
+      ]
+    },
+    "contact": {
+      "intent": "At impact the lowest vertex of the oriented falling stone meets the instantaneous surface. The settled stone rests on the bed. Errors are in metres.",
+      "checks": [
+        {"metric": "entry_error", "max": 0.000001},
+        {"metric": "bed_error", "max": 0.000001},
+        {"metric": "approach_clearance", "min": 0.07, "max": 0.12}
+      ]
+    },
+    "lighting": {
+      "intent": "Use one sunlight direction for the mirror, wet stone and moving foam. The surface film softens the mineral normal in a filled fissure, and exposed grain retains more relief. Measure the fraction of the original normal retained.",
+      "checks": [
+        {"metric": "wet_normal_fraction", "min": 0.18, "max": 0.5},
+        {"metric": "dry_normal_fraction", "min": 0.95, "max": 1},
+        {"metric": "submerged_coat", "max": 0}
+      ]
+    },
+    "effects": {
+      "intent": "Spray deposited by real parcel collisions leaves a short-lived reflected film and a longer-lived dark pore mark. At the same elapsed time the history is independent of playback order. Coverage is a fraction.",
+      "checks": [
+        {"metric": "fresh_film", "min": 0.95, "max": 1},
+        {"metric": "dry_film", "max": 0},
+        {"metric": "pore_after_three_seconds", "min": 0.6, "max": 0.74},
+        {"metric": "seek_delta", "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "At a common point the contact lace on water and stone uses the same world coordinates. The small eddies repeat at the 18-second seam and remain within 4 cm of their anchor.",
+      "checks": [
+        {"metric": "eddy_distance", "min": 0.01, "max": 0.04},
+        {"metric": "seam_error", "max": 0.000001},
+        {"metric": "anchor_error", "max": 0}
+      ]
+    }
+  }
+}

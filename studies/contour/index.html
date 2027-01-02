@@ -17,16 +17,17 @@
   </script>
   <link rel="modulepreload" href="../realtime/vendor/compact/three.core.js">
   <link rel="modulepreload" href="../realtime/vendor/compact/three.module.js">
-  <link rel="modulepreload" href="../realtime/scenes/contour.js?v=27010101">
+  <link rel="modulepreload" href="../realtime/scenes/contour.js?v=73300802101514">
   <link rel="preload" href="../realtime/data/contour/articulated-hand.json" as="fetch" crossorigin>
   <link rel="preload" href="../realtime/data/contour/basalt.json" as="fetch" crossorigin>
-  <link rel="modulepreload" href="../realtime/player.js?v=27010201">
+  <link rel="modulepreload" href="../realtime/player.js?v=205218356321472">
   <link rel="stylesheet" href="/Bradd_VFX/studio.css?v=35">
 <link rel="stylesheet" href="../../scene-ui.css?v=1">
 <script type="module" src="../../scene-ui.js?v=1"></script>
-  <!-- Film dependencies -->
+<link rel="stylesheet" href="../../scene-status.css"><script type="module" src="../../scene-status.js"></script>  <!-- Film dependencies -->
+  <link rel="modulepreload" href="../principles/contour.mjs?v=36716682388577">
   <link rel="modulepreload" href="../realtime/packed.js">
-  <link rel="modulepreload" href="../realtime/scenes/contour/signet.js?v=27010101">
+  <link rel="modulepreload" href="../realtime/scenes/contour/signet.js?v=176141005710149">
   <link rel="modulepreload" href="../realtime/scenes/contour/palm.js?v=27010101">
   <link rel="modulepreload" href="../realtime/scenes/contour/paper.js?v=27010101">
   <link rel="modulepreload" href="../realtime/scenes/contour/room.js?v=27010101">
@@ -37,7 +38,7 @@
   <link rel="modulepreload" href="../realtime/compositor.js?v=2">
   <link rel="modulepreload" href="../realtime/scenes/contour/emerald.js">
   <!-- End film dependencies -->
-<link rel="stylesheet" href="../../scene-status.css"><script type="module" src="../../scene-status.js"></script></head>
+</head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -187,7 +188,7 @@
       }
       retry.onclick = () => location.reload()
       loading.startTimer()
-      import('../realtime/player.js?v=27010201').catch(() => {
+      import('../realtime/player.js?v=205218356321472').catch(() => {
         loading.stopTimer()
         loading.finish?.()
         controls.disabled = true

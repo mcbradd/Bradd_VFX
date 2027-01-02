@@ -1,3 +1,4 @@
+import {drapePose,shadeDrape,supportLamp} from '../principles/silk.mjs?v=228152951533955'
 import {T,V,world,fx,mesh,cyl,tau,mat,scene,put} from './common.js'
 import {brass,steel,black,bead} from './workshop.js?v=27010101'
 const {sin,cos}=Math
@@ -82,9 +83,11 @@ export function silk(){
  geo.setAttribute('normal',new T.BufferAttribute(new Float32Array(pos.count*3),3).setUsage(T.DynamicDrawUsage))
  const maps=[weave(false),weave(true)]
  const fabric=new T.MeshPhysicalMaterial({side:T.DoubleSide,sheen:1,map:maps[0],bumpMap:maps[0],anisotropy:.5})
+ const uniforms={supportCenter:{value:V()},goldBounce:{value:0},threadGlint:{value:0}}
+ fabric.onBeforeCompile=shader=>shadeDrape(shader,uniforms)
  const cloth=mesh(geo,fabric,0,0,0,fx)
  cloth.frustumCulled=false
- put(new T.PointLight(0xffefcd,7,5),1.6,2.75,-1.2,scene)
+ put(new T.PointLight(0xffefcd,7,5),...supportLamp,scene)
  const orb=bead(.78,brass,0,1,0,world)
  const post=cyl(.085,1,steel,0,.5,0)
  cyl(1.02,.085,black,0,.0425,0)
@@ -111,8 +114,10 @@ export function silk(){
   fabric.anisotropyRotation=k===1?Math.PI/2:0
   fabric.map=fabric.bumpMap=maps[k===2?1:0]
   fabric.bumpScale=k===2?.015:.007
-  const phase=t*tau/18,wind=g*(k===3?1.65:k===2?.56:1)
-  const y=1.62+.13*sin(phase*2-.7),x=.29*sin(phase*3)
+  const {phase,wind,x,y,fill,glint}=drapePose(t,g,k)
+  uniforms.supportCenter.value.set(x,y,0)
+  uniforms.goldBounce.value=fill
+  uniforms.threadGlint.value=glint
   orb.position.set(x,y,0)
   post.position.set(x,y*.5,0)
   post.scale.y=y

@@ -1,9 +1,10 @@
+import {lanternOutput, lanternPositions} from '../../principles/last-orders.mjs?v=136219920652157'
 import {buildFoam} from './quay/foam.js?v=3'
 import {finish} from './quay/finish.js'
 import {atelier} from './quay/model.js?v=27010201'
-import {buildBoat} from './quay/boat.js'
-import {buildWater,buildWeather} from './quay/weather.js?v=27010201'
-import {makeCat,poseCats} from './quay/cats.js'
+import {buildBoat} from './quay/boat.js?v=29906383027424'
+import {buildWater,buildWeather} from './quay/weather.js?v=80510513446170'
+import {makeCat,poseCats} from './quay/cats.js?v=71852329570947'
 
 // Surface finishes for the miniature, independent of the shot palette.
 const finishRoughness={hull:.38,deck:.72,dock:.82,crate:.85,timber:.76,counter:.39,
@@ -66,7 +67,8 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     A.batch(root)
     const cats=[makeCat(A,root,false,shot===2,shot===2)]
     if(shot)cats.push(makeCat(A,root,true,true,shot===2))
-    const weather=buildWeather(A,root,shot)
+    const weather=buildWeather(A,root,shot,water)
+    const pulse={value:1},emitters=lanternPositions(shot)
     const foam=shot<2?buildFoam(A,root,wakes[shot],shot===1):null
     const parts=[],finishes=new Map()
     root.traverse(o=>{
@@ -87,10 +89,14 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
           if(wet)m.roughness=kind==='roof'?.31:.39
           m.onBeforeCompile=shader=>{
             upstream(shader)
+            if(lantern||wet){
+              shader.uniforms.quayPulse=pulse
+              shader.fragmentShader='uniform float quayPulse;\n'+shader.fragmentShader
+            }
             if(lantern){
               shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
                 float opticalDepth=abs(dot(normalize(normal),normalize(vViewPosition)));
-                outgoingLight*=mix(vec3(.86,.36,.11),vec3(1.03,.82,.66),smoothstep(0.,.94,opticalDepth));
+                outgoingLight*=quayPulse*mix(vec3(.86,.36,.11),vec3(1.03,.82,.66),smoothstep(0.,.94,opticalDepth));
                 #include <opaque_fragment>
               `)
             }
@@ -108,7 +114,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
                 float F=.0204+.9796*pow(1.-clamp(dot(V,N),0.,1.),5.);
                 wet*=smoothstep(.12,.74,N.y);
                 vec3 sky=vec3(.19,.27,.52)*(.5+.5*N.y);
-                outgoingLight=mix(outgoingLight,mix(outgoingLight*.75,sky,F)+lampSpec*vec3(1.23,.49,.12),wet);
+                outgoingLight=mix(outgoingLight,mix(outgoingLight*.75,sky,F)+lampSpec*quayPulse*vec3(1.23,.49,.12),wet);
                 #include <opaque_fragment>
               `)
             }
@@ -141,7 +147,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     const effects=parts.filter(([o])=>['rain','foam','steam'].includes(o.userData.kind))
     const hidden=parts.filter(([o])=>['water','water-base','foam'].includes(o.userData.kind))
     const masks=parts.filter(([o])=>!effectKinds.has(o.userData.kind))
-    stages.push({root,cats,water,weather,foam,parts,drops,effects,hidden,masks,pass:null})
+    stages.push({root,cats,water,weather,foam,parts,drops,effects,hidden,masks,pulse,emitters,pass:null})
     root.visible=false
   }
   let current=-1, currentPass='final'
@@ -182,7 +188,13 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     hemi.groundColor.set(night?0x6c709a:close?0x8c97b2:0xc8c3be)
     fill.color.set(night?0x83b1ff:close?0xa9cbff:0xffefdf)
     fill.intensity=night?.61:close?.69:.57
-    lamps.forEach((l,i)=>l.intensity=(night?.82:close?.65:.19)*(i===2?(shot?2.05:1.35):1))
+    const t=local/16
+    stage.pulse.value=lanternOutput(shot,t)
+    stage.water.m.uniforms.lampPower.value=stage.pulse.value
+    lamps.forEach((l,i)=>{
+      if(i<2)l.position.set(...stage.emitters[i])
+      l.intensity=(night?.82:close?.65:.19)*(i===2?(shot?2.05:1.35):1)*stage.pulse.value
+    })
     shadowFloor.material.color.set(night?0x080d29:0x966963)
     shadowFloor.visible=pass==='final'&&!close
     const effects=pass==='effects'
@@ -196,7 +208,6 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
       }
       stage.pass=pass
     }
-    const t=local/16
     for(const [o] of stage.effects)o.visible=intensity>0
     if(stage.frame!==frame||stage.intensity!==intensity){
       stage.weather(t,intensity);stage.foam?.(frame,intensity)

@@ -1,0 +1,54 @@
+{
+  "id": "reel-forest-delivery",
+  "principles": {
+    "water": {
+      "intent": "At frames 100 and 120 measure changing luma along the wet fern edge over the courier, in mean absolute levels.",
+      "checks": [
+        {
+          "metric": "fern_motion",
+          "min": 3
+        }
+      ]
+    },
+    "contact": {
+      "intent": "The berry descends with the frog’s paw toward the recipient. Compare the vertical center of the red fruit at frames 180 and 220, in percentage points of frame height. At frame 180 measure the smaller color share of the paw and berry in the grip region, in percent.",
+      "checks": [
+        {
+          "metric": "berry_drop_pp",
+          "min": 3
+        },
+        {
+          "metric": "paw_and_fruit_percent",
+          "min": 12
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "Measure the change in ambient brightness behind the fern from rainy frame 120 to the warm handoff at frame 220, in luma levels.",
+      "checks": [
+        {
+          "metric": "shelter_to_sun",
+          "min": 50
+        }
+      ]
+    },
+    "effects": {
+      "intent": "The courier blinks under the shelter. Compare the luma change across the eye between frames 120 and 140 with the lower cheek, in levels.",
+      "checks": [
+        {
+          "metric": "blink_contrast",
+          "min": 3
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Retain the knitted texture across the courier’s torso at frame 40. Measure mean adjacent luma difference.",
+      "checks": [
+        {
+          "metric": "knit_edges",
+          "min": 2
+        }
+      ]
+    }
+  }
+}

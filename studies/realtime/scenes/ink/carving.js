@@ -1,4 +1,5 @@
-export const pitch = .23
+import {lakeTilt} from '../../../principles/still-water.mjs?v=42655044620201'
+export const pitch = lakeTilt
 export const lakeDepth = y => (y - 272) / Math.tan(pitch)
 export const ink = [12, 11, 10], paper = [242, 235, 218], grey = [107, 103, 96]
 export const lerp = (a, b, t) => a + (b - a) * t

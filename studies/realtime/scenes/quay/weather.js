@@ -1,4 +1,5 @@
-import {hullProfile} from './boat.js'
+import {deckHeight, lanternPositions, rainState, swimmingFish} from '../../../principles/last-orders.mjs?v=136219920652157'
+import {hullProfile} from './boat.js?v=29906383027424'
 const vert = `
 varying vec3 place;
 uniform mat4 mirror;
@@ -11,6 +12,10 @@ void main() {
 }`
 const frag = `
 uniform float clock, intensity;
+uniform vec4 swimmer;
+uniform float wakeWidth;
+uniform float lampPower;
+uniform vec3 lanterns[3];
 uniform bool isolated;
 uniform float shot;
 uniform float turn;
@@ -28,7 +33,8 @@ void main() {
   vec2 p=place.xz;float t=clock;
   vec2 v=vec2(p.x/1.27,p.y/2.20);
   float r=length(v),angle=atan(v.y,v.x);
-  vec2 toward=normalize(cameraPosition.xz);
+  // Keep wave phase in the boat's coordinates as the viewer orbits.
+  vec2 toward=vec2(0.,1.);
   vec2 across=vec2(toward.y,-toward.x);
   float along=dot(p,toward), transverse=dot(p,across);
   float chop=.9*sin(transverse*3.6+along*6.72+t*.74)+.57*cos(along*8.4-transverse*3.3);
@@ -60,6 +66,22 @@ void main() {
   vec3 base=isolated?sRGBTransferEOTF(vec4(10.,18.,35.,255.)/255.).rgb:mix(water,shadowWater,insideShadow*.91);
   vec3 eye=normalize(cameraPosition-place);
   vec3 n=normalize(vec3(.055*cos(p.x*8.+sin(p.y*3.)+t),1.,.12*rip));
+  if(shot<1.5){
+    // A V-shaped disturbance trails the fin. The diverging crests taper
+    // toward the tips, and their slopes also bend the reflected image.
+    vec2 rel=p-swimmer.xy;
+    vec2 axis=swimmer.zw;
+    float behind=-dot(rel,axis);
+    float side=dot(rel,vec2(axis.y,-axis.x));
+    float ridge=abs(side)-(.022+behind*wakeWidth);
+    float taper=smoothstep(-.07,.05,behind)*(1.-smoothstep(.24,.65,behind));
+    float crest=exp(-ridge*ridge*1700.)*taper;
+    float shift=(ridge-.048)*34.;
+    float echo=exp(-shift*shift)*taper;
+    vec2 flex=vec2(axis.y,-axis.x)*sign(side)*(.22*crest-.11*echo);
+    n=normalize(n+vec3(flex.x,0.,flex.y));
+    color+=froth*(.20*crest+.075*echo);
+  }
   vec2 uv=refl.xy/max(.01,refl.w)*.5+.5;
   if(mirrored>.5 && all(greaterThan(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))) {
     vec3 reflectColor=texture2D(reflection,clamp(uv+vec2(n.x*.019,n.z*.059),.001,.999)).rgb;
@@ -71,7 +93,7 @@ void main() {
     float stripe=0.;
     if(shot<1.5){
       for(int i=0;i<3;i++){
-        vec3 lamp=i==2?vec3(-.87,1.33,-.54):vec3(i==0?-.96:.97,1.65,.49);
+        vec3 lamp=lanterns[i];
         vec2 image=lamp.xz+eye.xz*lamp.y/max(.17,eye.y);
         float dx=length((p-image)*vec2(2.9,1.4));
         stripe=max(stripe,exp(-dx*dx*(i==2?.82:1.56)));
@@ -82,18 +104,24 @@ void main() {
     if(shot>1.5){
       // Bend the lantern image with overlapping wave fronts. Short crests
       // split into separate flecks as they travel through the light.
-      float x=transverse-dot(vec2(1.69,.41),across);
+      // Only the reflection footprint tracks the camera. Wave phase stays
+      // in world space so orbiting does not carry the crests with the lens.
+      vec2 right=normalize(vec2(viewMatrix[0][0],viewMatrix[2][0]));
+      // The sloping wave facets scatter the beam toward the open water.
+      // Preserve the close-up's painted lateral spread per unit lamp height.
+      float x=dot(p-lanterns[1].xz,right)-.29*lanterns[1].y;
+      float phaseX=p.x-lanterns[1].x;
       float swell=sin(along*6.1+t*.66)+.58*sin(along*13.7-t*.91);
-      float phase=along*35.+swell*1.62+1.17*sin(x*16.+along*7.+t*1.24)
-        +.61*sin(x*24.-along*11.+t*.91);
+      float phase=along*35.+swell*1.62+1.17*sin(phaseX*16.+along*7.+t*1.24)
+        +.61*sin(phaseX*24.-along*11.+t*.91);
       float edge=x-.075*swell-.043*sin(along*22.-t*1.35);
       float width=.151+.067*sin(along*9.-t*.83);
       float reach=1.-smoothstep(.54,1.24,abs(edge)/width);
-      float rough=sin(x*33.+along*24.+t)+.48*cos(x*47.-along*18.-t*.5);
+      float rough=sin(phaseX*33.+along*24.+t)+.48*cos(phaseX*47.-along*18.-t*.5);
       float crest=sin(phase)+.21*rough+.18*sin(along*17.+t*.61);
       spark=smoothstep(.54,.88,crest)*reach*smoothstep(-1.12,.05,rough+.74*swell);
     }
-    color=mix(color,vec3(1.,.68,.24),clamp(spark*1.8,0.,1.));
+    color=mix(color,vec3(1.,.68,.24),clamp(spark*1.8*lampPower,0.,1.));
   }
   color=mix(color,froth,frothMask*(shot<.5?.96:.80));
   gl_FragColor=vec4(max(vec3(0.),mix(base,color,intensity)),1.);
@@ -150,6 +178,8 @@ export function buildWater(A,root,shot,outlineXZ){
   const sdf=A.hullSdf??=hullTexture(A)
   const m=new T.ShaderMaterial({uniforms:{
     intensity:{value:1},isolated:{value:false},clock:{value:0},shot:{value:shot},turn:{value:0},mirrored:{value:0},
+    swimmer:{value:new T.Vector4()},wakeWidth:{value:.2},lampPower:{value:1},
+    lanterns:{value:lanternPositions(shot).slice(0,3).map(p=>new T.Vector3(...p))},
     mirror:{value:new T.Matrix4()},reflection:{value:null},hullSdf:{value:sdf},
     water:{value:new T.Color(close?'#074a82':night?'#155674':'#64c8c9')},
     shadowWater:{value:new T.Color(close?'#062755':night?'#083651':'#148ca1')},
@@ -161,7 +191,7 @@ export function buildWater(A,root,shot,outlineXZ){
   surface.castShadow=false
   return {m,surface}
 }
-export function buildWeather(A,root,shot) {
+export function buildWeather(A,root,shot,water) {
   const {T,group,vec,egg,rope,mesh,skin}=A
   const fx=group(root,'Weather')
   fx.userData.animated=true
@@ -229,11 +259,15 @@ export function buildWeather(A,root,shot) {
     [0,1,2,0,2,3,0,3,4,0,4,1,1,4,2,2,4,3],'#204959','fish',true)
   tail.material.side=T.DoubleSide
   A.batch(fish)
-  if(shot===0)return time=>{
-    const p=time/5
-    fish.position.set(-1.49-.37*Math.sin(p*Math.PI),.048,.77+p*1.23)
-    fish.scale.setScalar(1.18);fish.rotation.y=-2.05+p*2.57;fish.rotation.z=.08*Math.sin(time*4)
+  function swim(time){
+    const {x,z,yaw,scale,width,tailX,tailZ}=swimmingFish(shot,time)
+    fish.position.set(x,shot?.04:.048,z)
+    fish.scale.setScalar(scale)
+    fish.rotation.set(0,yaw,.08*Math.sin(time*4),'YXZ')
+    water.m.uniforms.swimmer.value.set(tailX,tailZ,Math.sin(yaw),Math.cos(yaw))
+    water.m.uniforms.wakeWidth.value=width
   }
+  if(shot===0)return swim
   // A deterministic impact schedule drives both falling streaks and the
   // expanding crown or ring at their landing surface.
   const count=146, splashCount=65
@@ -254,38 +288,37 @@ export function buildWeather(A,root,shot) {
   const drops=instances(g,dropM,count),rings=instances(ringG,splashM,splashCount)
   const splashes=instances(jetG,splashM,splashCount*3)
   const beads=instances(g,splashM,splashCount*3)
-  const q=new T.Quaternion(),o=new T.Object3D(),up=vec(0,1,0)
+  const o=new T.Object3D(),up=vec(0,1,0)
   const direction=vec(.18,1,.16).normalize()
   const records=Array.from({length:count},(_,i)=>{
     const dock=i>=31&&i<45
     const x=dock?-2.02+hash(i*5+1)*.69:(hash(i*5+1)-.5)*(i<31?2.0:4.7)
     const z=dock?-.87+hash(i*5+2)*.63:(hash(i*5+2)-.5)*(i<31?1.83:4.7)-(i<31?.51:0)
     const roof=Math.abs(x)<1.06 && Math.abs(z+.51)<1.03
-    const y=dock?.448+(x+2.08)*.37:roof?2.735-.64*Math.abs(z+.51): Math.abs(x)<1.02 && z>.42 && z<1.81?.61:.009
+    const deck=Math.abs(x)<1.02 && z>.42 && z<1.81
+    const y=dock?.402+(x+2.08)*.37+.0375*Math.hypot(1,.37):
+      roof?2.735-.64*Math.abs(z+.51):deck?deckHeight:.001
     return {x,z,y,roof,dock,period:.43+hash(i*5+3)*.35,offset:hash(i*5+4),len:.19+.48*hash(i*5+5)}
   })
   return (time,intensity)=>{
     dropM.opacity=.37*intensity
     splashM.opacity=.72*intensity
-    fish.position.set(-1.59-.09*Math.sin(time*1.7),.04,1.13+.17*Math.sin(time))
-    fish.rotation.y=-1.34+.26*Math.sin(time)
+    swim(time)
     for(let i=0;i<count;i++){
       const {x,z,y,roof,dock,period,offset,len}=records[i]
-      const phase=(time/period+offset)%1
-      const h=(1-phase)*3.6
-      o.position.set(x+.18*h,y+h+len*.5,z+.16*h)
+      const hit=rainState(time,period,offset,len)
+      o.position.set(x+hit.x,y+hit.y,z+hit.z)
       o.scale.set(.0095,len,.0095);o.quaternion.setFromUnitVectors(up,direction);o.updateMatrix()
       drops.setMatrixAt(i,o.matrix)
       if(i>=splashCount)continue
-      const age=phase*period
-      const r=age<.25?.014+.275*age:.00001
-      o.position.set(x,y+.006,z)
+      const {age,spray:ht}=hit
+      const r=Math.max(.00001,hit.ring)
+      o.position.set(x,y+.002,z)
       o.rotation.set(-Math.PI/2+(roof?(z>-.51?.56:-.56):0),0,dock?.35:0)
       o.scale.set(r,r,r*.55);o.updateMatrix();rings.setMatrixAt(i,o.matrix)
       for(let j=0;j<3;j++){
         const a=j*2.10+offset*4
-        const ht=age<.25?Math.max(0,age*1.45-5.8*age*age):0
-        o.position.set(x+Math.cos(a)*age*.12,y+.006,z-Math.sin(a)*age*.12)
+        o.position.set(x+Math.cos(a)*age*.12,y+.002,z-Math.sin(a)*age*.12)
         o.rotation.set(0,a,0);o.scale.set(ht*.88+.00001,ht*1.83+.00001,ht+.00001)
         o.updateMatrix();splashes.setMatrixAt(i*3+j,o.matrix)
         o.position.x+=Math.cos(a)*ht*.95;o.position.y+=ht*1.26;o.position.z-=Math.sin(a)*ht*.95

@@ -1,9 +1,10 @@
-import {pressureVertex,pressureFragment,detailVertex,detailFragment} from './fx-optics.js?v=27010128'
+import {scatterGLSL} from '../principles/undertow.mjs?v=4655207999041'
+import {pressureVertex,pressureFragment,detailVertex,detailFragment} from './fx-optics.js?v=168112661566179'
 import * as T from '../realtime/vendor/three.module.js'
 import {waterGLSL} from './water-light.js?v=27010128'
 import {shadows} from './lights.js?v=27010128'
 
-const context=waterGLSL+shadows+`
+const context=waterGLSL+shadows+scatterGLSL+`
 uniform sampler2D uDepth,uOpaque;
 uniform mat4 uInverse;
 uniform vec2 uSize,uNearFar;
@@ -77,7 +78,15 @@ void main(){
     // Keep the glass luminous, letting the volume feather out into the water.
     float irradiance=haze*((body*.74+halo*.43)*4.45/((z+.49)*(z+.49))+body*.59/((z+.093)*(z+.093)));
     irradiance*=1.+closeFocus*(.62*exp(-3.9*r2-32.*z)-.20*smoothstep(.065,.34,z));
-    float grain=.54+.83*seaDensity(point);
+    float grain=(.54+.83*seaDensity(point))*shoulderScatter(point);
+    // The lamp illuminates newly suspended silt just outside its throat.
+    // Weight the broad penumbra where entrained matter crosses the cone.
+    if(fxSilt.w>0.){
+      float turbulent=seaDensity((point-fxSilt.xyz)*4.);
+      float spill=fxSilt.w*smoothstep(.11,.48,z)*(1.-smoothstep(1.,2.9,z));
+      float skirt=exp(-.09*r2)*(1.-smoothstep(18.,36.,r2));
+      irradiance+=.49*spill*skirt*(.17+.86*turbulent)/(1.+z*z);
+    }
     float weight=span*mix(1.,3.*t*t,lean)/float(count);
     vec3 beer=seaTransmission(origin+x)*exp(-z*vec3(.065,.049,.042));
     total+=weight*beer*(irradiance*activeLight*grain);
@@ -98,15 +107,15 @@ function beam(root,uniforms){
 }
 export function lightEffects(fx,shared,{only:filter='all'}={}){
   const variable={value:0},time={value:0}
-  const uniforms={...shared,fxCloud:variable,fxFrame:time}
+  const uniforms={...shared,fxCloud:variable,fxFrame:time,fxSilt:{value:fx.water.silt}}
   const lamp=beam(fx.root,uniforms),bound=new Map(),mats=new Map()
   const roles={spray:'PRESSURE',wake:'RETURN_EDDY',aeration:'FOAM',fragments:'CHIP',
     charcoal:'SHARD',pale:'SHARD',amber:'SHARD',caps:'BELL',rafts:'BELL',pear:'BELL',buds:'BELL',beads:'DROP',
-    drift:'DRIFT',snow:'SNOW',shear:'SHEAR',front:'FRONT'}
-  const sequence=['RETURN_EDDY','PRESSURE','FOAM','DRIFT','CHIP','SHARD','SNOW','SHEAR','FRONT','BELL','DROP']
+    drift:'DRIFT',snow:'SNOW',shear:'SHEAR',cloud:'SILT',front:'FRONT'}
+  const sequence=['RETURN_EDDY','PRESSURE','FOAM','DRIFT','CHIP','SHARD','SNOW','SHEAR','SILT','FRONT','BELL','DROP']
   for(const [key,role] of Object.entries(roles)){
     const {mesh}=fx.fields[key]
-    const volume=role==='PRESSURE'||role==='RETURN_EDDY'
+    const volume=role==='PRESSURE'||role==='RETURN_EDDY'||role==='SILT'
     if(!mats.has(role))mats.set(role,new T.ShaderMaterial({
       uniforms,defines:{[role]:1},transparent:true,premultipliedAlpha:true,depthWrite:false,
       depthTest:!volume,side:volume?T.BackSide:T.FrontSide,

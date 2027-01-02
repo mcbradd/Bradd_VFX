@@ -1,3 +1,4 @@
+import {dischargeAt,terminal,stations,lightOffsets,windingFinish} from '../principles/arc.mjs?v=202298456995141'
 import {T,V,pi,scene,fx,put,mesh,mat,cyl,ring,rod} from './common.js'
 import {nickel,brass,bead} from './workshop.js?v=27010101'
 
@@ -96,7 +97,7 @@ function channel(seed,extra){
   split(a,b,levels,bend)
   return points
  }
- const left=V(-.77,2.05,0),right=V(.77,2.05,0)
+ const left=V(-terminal.tip,terminal.height,0),right=V(terminal.tip,terminal.height,0)
  const main=trace(left,right,5,.25)
  const paths=[{points:main,width:.16,power:1}]
  function fork(origin,sign,scale){
@@ -122,15 +123,20 @@ export function arc(){
  scene.traverse(o=>{if(o.isLight)o.intensity*=.18})
  const ceramic=new T.MeshPhysicalMaterial({color:0x285167,roughness:.48,clearcoat:.92,clearcoatRoughness:.155})
  const copper=mat(0xfaa684,1,.235),foot=mat(0x161922,0,.58)
+ const winding=Array.from({length:7},(_,turn)=>{
+  const finish=copper.clone()
+  finish.color.multiply(new T.Color(...windingFinish(turn)))
+  return finish
+ })
  for(const side of [-1,1]){
   const x=side*1.43
   cyl(.54,.21,foot,x,.11,0)
   cyl(.225,1.8,brass,x,1,0)
   for(let j=0;j<13;j++)cyl(.41-j*.008,.072,ceramic,x,.3+j*.106,0)
-  for(let j=0;j<7;j++)ring(.31,.028,copper,x,1.66+j*.058,0).rotation.x=pi/2
+  for(let j=0;j<7;j++)ring(.31,.028,winding[j],x,1.66+j*.058,0).rotation.x=pi/2
   bead(.31,nickel,x,2.05,0)
-  rod(V(x,2.05,0),V(side*.87,2.05,0),.078,copper)
-  bead(.105,nickel,side*.87,2.05,0)
+  rod(V(x,2.05,0),V(side*terminal.center,terminal.height,0),.078,copper)
+  bead(terminal.radius,nickel,side*terminal.center,terminal.height,0)
  }
  const lights=[-.63,0,.63].map(x=>put(new T.PointLight(0x6042ff,9,4),x,2,.13,fx))
  const arc=discharge()
@@ -143,44 +149,42 @@ export function arc(){
  const glow=new T.DataTexture(pixels,64,64)
  glow.magFilter=glow.minFilter=T.LinearFilter
  glow.needsUpdate=true
- const contacts=[-.765,.765].map(x=>{
+ const contacts=[-1,1].map(side=>{
   const material=new T.SpriteMaterial({alphaMap:glow,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
-  return put(new T.Sprite(material),x,2.05,0,fx)
+  return put(new T.Sprite(material),side*(terminal.center-terminal.radius),terminal.height,0,fx)
  })
  let frame=-1,paths
  return {target:V(0,1.54,0),distance:4.7,angle:-.29,elev:.12,update(t,g,k){
-  const clock=t*(k===1?1:5)%90
-  const step=Math.floor(clock),phase=clock-step
+  const {step,phase,power,lights:energy,contacts:halos,pulse}=dischargeAt(t,g,k)
   const id=step*4+k
   if(frame!==id){
    paths=channel(step+21,k===2?5:0)
    frame=id
   }
   const color=k===3?0xff5011:0x8153ff
-  const flash=.42+.58*Math.exp(-phase*5)
-  const power=flash*g
-  const center=paths[0].points[16]
-  lights[1].position.copy(center)
-  lights[1].position.z+=.2
-  for(const light of lights){
+  const leader=paths[0].points
+  lights.forEach((light,i)=>{
+   const point=leader[Math.round(stations[i]*(leader.length-1))]
+   light.position.copy(point)
+   light.position.z+=lightOffsets[i]
    light.color.setHex(color)
-   light.intensity=power*(light===lights[1]?19:10.5)
-  }
-  for(const contact of contacts){
+   light.intensity=energy[i]
+  })
+  contacts.forEach((contact,i)=>{
    contact.material.color.setHex(color)
-   contact.material.opacity=power
-   contact.scale.setScalar(.68*Math.sqrt(g))
-  }
+   contact.material.opacity=halos[i]
+   contact.scale.setScalar(.68*Math.sqrt(halos[i]))
+  })
   arc.start(color)
   for(const {points,width,power:brightness,fade,delay=0} of paths){
    const length=points.length-1
    const growth=fade?Math.min(1,phase*4+.45-delay):1
    for(let i=0;i<length*growth;i++){
     const taper=fade?1-i/length:1
-    const pulse=1+.55*Math.exp(-90*(i/length-phase)**2)
+    const wave=1+.55*pulse(i/length)
     const end=points[i+1]
     const tip=i+1>length*growth?points[i].clone().lerp(end,length*growth-i):end
-    arc.segment(points[i],tip,width*Math.sqrt(g*taper),power*brightness*taper*pulse)
+    arc.segment(points[i],tip,width*Math.sqrt(g*taper),power*brightness*taper*wave)
    }
   }
   arc.finish()

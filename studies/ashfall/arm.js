@@ -1,3 +1,4 @@
+import {armFinish,armMaterial,cylinder,padGaps,padRanges,placeGrip} from '../principles/arm.mjs?v=27010201'
 import {scenePoint} from '../../scene-ui.js?v=1'
 import * as T from '../realtime/vendor/three.module.js'
 import {GLTFLoader} from '../lab/vendor/GLTFLoader.js'
@@ -20,7 +21,7 @@ key.shadow.mapSize.set(2048,2048)
 key.shadow.normalBias=.001;key.shadow.bias=-.0001
 scene.add(key,rim,new T.HemisphereLight(0xdce6ff,0xb9a58a,.55))
 let state,actor,mixer,mesh,original,display,action,tex,plain
-const jamb=new T.Mesh(new T.CylinderGeometry(.0217,.0217,.128,64),
+const jamb=new T.Mesh(new T.CylinderGeometry(cylinder.radius,cylinder.radius,2*cylinder.halfLength,64),
  new T.MeshStandardMaterial({color:0xda8245,metalness:.38,roughness:.46}))
 jamb.visible=false
 jamb.castShadow=jamb.receiveShadow=true
@@ -28,6 +29,29 @@ scene.add(jamb)
 let yaw=.08,pitch=.12,mode='final',frame=0,running=false,start=0
 let target=new T.Vector3(),pan=new T.Vector3(),radius=.5,boxKey=''
 const V=()=>new T.Vector3()
+const gripAxis=V(),elbowCenter=V(),elbowInside=V(),gripKey=V()
+const response=new T.Vector4(),sample=V(),armDirection=V()
+const finishUniforms={
+ gripCenter:{value:jamb.position}, gripAxis:{value:gripAxis}, gripKey:{value:gripKey},
+ elbowCenter:{value:elbowCenter}, elbowInside:{value:elbowInside}, finishResponse:{value:response}
+}
+let pads,finishFrame,finishGrip
+function updateFinish(){
+ if(mesh.material!==tex)return
+ gripKey.copy(key.position).normalize()
+ if(frame===finishFrame&&jamb.visible===finishGrip)return
+ finishFrame=frame
+ finishGrip=jamb.visible
+ const fore=mesh.skeleton.getBoneByName('fore')
+ const angle=2*Math.acos(Math.min(1,Math.abs(fore.quaternion.w)))
+ const gaps=jamb.visible?padGaps(mesh,original,pads,jamb.position,gripAxis,sample):[]
+ const finish=armFinish(gaps,angle)
+ fore.getWorldPosition(elbowCenter)
+ mesh.skeleton.getBoneByName('upper').getWorldPosition(elbowInside).sub(elbowCenter).normalize()
+ mesh.skeleton.getBoneByName('hand').getWorldPosition(armDirection).sub(elbowCenter).normalize()
+ elbowInside.add(armDirection).normalize()
+ response.set(finish.bounce,finish.polish,finish.crease,finish.weave)
+}
 const colors={ceramic:0xbeb5a4,ivory:0xd7cbb6,red:0x963922,fabric:0x312f2c,leather:0x433832,edge:0x524d45,steel:0x948676,rubber:0x252321,graphite:0x3d3a35,stitch:0x71695c,slot:0x191715}
 const clay=new T.MeshStandardMaterial({color:0xbab9b3,roughness:.72})
 const lines=new T.MeshBasicMaterial({color:0xe3ded2})
@@ -143,7 +167,7 @@ function focus(){
  }
 }
 function render(){
- if(!mesh)return
+ if(!mesh||!display)return
  let w=canvas.clientWidth,h=canvas.clientHeight
  if(w<=0||h<=0)return
  const light=Number($('#light').value)
@@ -159,6 +183,7 @@ function render(){
  camera.position.setFromSphericalCoords(4,Math.PI/2-pitch,yaw).add(look)
  camera.lookAt(look)
  camera.updateProjectionMatrix()
+ updateFinish()
  renderer.render(scene,camera)
 }
 function seek(t){
@@ -258,6 +283,8 @@ try{
  actor=g.scene
  actor.traverse(o=>{if(o.isSkinnedMesh)mesh=o})
  original=mesh.geometry;tex=mesh.material;plain=!tex.map
+ pads=padRanges(state.parts)
+ tex.onBeforeCompile=shader=>armMaterial(shader,finishUniforms)
  if(plain)tex.vertexColors=true
  for(const t of [tex.map,tex.normalMap,tex.roughnessMap])if(t)t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
  mesh.castShadow=true;mesh.receiveShadow=true
@@ -266,12 +293,13 @@ try{
  mixer=new T.AnimationMixer(actor)
  action=mixer.clipAction(g.animations[0]);action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play()
  actor.updateMatrixWorld(true)
- setMaterial();boxKey='';seek(0)
+ seek(0)
  const palm=mesh.skeleton.getBoneByName('hand')
  // Fixed cylinder for the standalone finger curl calibration only.
  // Its axis spans -49 to +79 mm across the initial hand pose.
- jamb.position.copy(palm.localToWorld(new T.Vector3(.015,-.067,-.054)))
- jamb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(1,0,0).transformDirection(palm.matrixWorld))
+ placeGrip(palm,jamb.position,gripAxis)
+ jamb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),gripAxis)
+ setMaterial()
  // Start the fitting comparison in the same relaxed three-quarter pose.
  const part=location.hash.slice(1)
  if(gloveViews.includes(part)&&!$('#layer option[value="'+part+'"]').disabled){

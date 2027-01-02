@@ -1,0 +1,39 @@
+{
+  "id": "arm",
+  "principles": {
+    "water": {"reason": "The test bench contains a dry sleeve, armored glove and solid cylindrical grip."},
+    "contact": {
+      "intent": "Sample the five finger pads against the finite 21.7 mm radius test cylinder. Maintain the held grip and remove contact response on release. Check compression against the articulated elbow angle.",
+      "checks": [
+        {"metric":"held_min","min":0.95,"max":1},
+        {"metric":"release_max","max":0},
+        {"metric":"gap_min_mm","min":0.9},
+        {"metric":"gap_max_mm","max":1.85},
+        {"metric":"elbow_gain","min":0.85,"max":1}
+      ]
+    },
+    "lighting": {
+      "intent": "The grip returns warm light to nearby rubber. Compare the illuminated return before and after release. The bent sleeve receives less fill inside the crease than on the exposed side.",
+      "checks": [
+        {"metric":"bounce_gain","min":0.08,"max":0.3},
+        {"metric":"crease_darkening","min":0.08,"max":0.35}
+      ]
+    },
+    "effects": {
+      "intent": "A common grip response drives reflected light and the change in rubber finish. Measure a partial release, recovery and a reverse seek.",
+      "checks": [
+        {"metric":"release_fraction","min":0.15,"max":0.85},
+        {"metric":"recovery","max":0},
+        {"metric":"seek_error","max":0}
+      ]
+    },
+    "detail": {
+      "intent": "The pressure band follows the fixed cylinder surface. Compression smooths the rubber finish only at contact. Sleeve grain stays attached to the original textile coordinates.",
+      "checks": [
+        {"metric":"roughness_drop","min":0.04,"max":0.24},
+        {"metric":"outside_band","max":0},
+        {"metric":"grain_drift","max":0}
+      ]
+    }
+  }
+}

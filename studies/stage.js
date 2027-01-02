@@ -1,14 +1,14 @@
 export {warmDriver} from './driver.js?v=1'
 // All studies share one context. Only compile a scene on its first visit.
 const scenes=[
-  async()=> (await import('./ashfall.js?v=27010302')).createAshfall,
-  async()=> (await import('./undertow.js?v=27010128')).createUndertow,
-  async()=> (await import('./flux.js?v=27010161')).createFlux,
-  async()=> (await import('./redline.js?v=27010101')).createRedline,
-  async()=> (await import('./monolith.js?v=27010101')).createMonolith,
-  async()=> (await import('./eclipse.js?v=27010101')).createEclipse,
-  async()=> (await import('./bloom.js?v=27010101')).createBloom,
-  async()=> (await import('./orrery.js?v=27010207')).createOrrery
+  async()=> (await import('./ashfall.js?v=8899156005243')).createAshfall,
+  async()=> (await import('./undertow.js?v=232399079489430')).createUndertow,
+  async()=> (await import('./flux.js?v=111863223899519')).createFlux,
+  async()=> (await import('./redline.js?v=168932385598484')).createRedline,
+  async()=> (await import('./monolith.js?v=143556359238172')).createMonolith,
+  async()=> (await import('./eclipse.js?v=3874673188055')).createEclipse,
+  async()=> (await import('./bloom.js?v=9707759169619')).createBloom,
+  async()=> (await import('./orrery.js?v=155697458120742')).createOrrery
 ]
 
 export function loadScene(index,hasContext=false){

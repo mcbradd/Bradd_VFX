@@ -1,3 +1,4 @@
+import {deckHeight, lanternPositions, plankPitch, plankWidth} from '../../../principles/last-orders.mjs?v=136219920652157'
 /** The quay is one miniature boat. Bow, stern, bulwarks, deck and planks share a loft. */
 const profiles = [
   [-2.39, .413,1.16],[-2.18,.48,1.01],[-1.91,.67,.85],[-1.54,.92,.73],
@@ -20,7 +21,7 @@ export function buildBoat(A,root,shot) {
   const wall=c('#fff3db','#bba79a','#a4857a'), navy=c('#294978','#243251','#242640')
   const roof=c('#ed7871','#c35766','#c25b68'), roofDark=c('#a25050','#662f46','#702937')
   const counter=c('#eaa553','#efac64','#fbb55f')
-  const bottom=.075, deckY=.582
+  const bottom=.075, deckY=deckHeight
   function shell(outerLow,outerHigh,innerLow,innerHigh,color,heightLow,heightHigh,kind='hull'){
     const pts=[],tri=[],count=68
     for(let i=0;i<count;i++){
@@ -69,9 +70,9 @@ export function buildBoat(A,root,shot) {
   const core=skin(root,keel,keelTriangles,hull,'hull');core.material.side=T.DoubleSide
   const nPlanks=18
   for(let i=0;i<nPlanks;i++){
-    const x=(i-(nPlanks-1)/2)*.134
+    const x=(i-(nPlanks-1)/2)*plankPitch
     const points=[],faces=[]
-    const w=.065
+    const w=plankWidth(i)*.5
     for(let k=0;k<=64;k++){
       const referenceZ=-2.39+4.64*k/64
       const [breadth,bulwark]=hullProfile(referenceZ)
@@ -214,7 +215,7 @@ export function buildBoat(A,root,shot) {
       band.rotation.x=Math.PI/2
     }
   }
-  for(const [x,y,z] of [[close?-.977:-.958,close?1.672:1.655,close?.476:.493],[.97,1.65,.50],[-1.075,1.73,-1.433],[1.076,1.73,-1.433]])lantern(x,y,z)
+  for(const [x,y,z] of lanternPositions(shot))lantern(x,y,z)
   // Dishes include concave bowls with food inside and raised ceramic rims.
   function dish(x,y,z,r,bowl=false,food='noodles'){
     const h=bowl?r*.64:r*(close?.28:.19)

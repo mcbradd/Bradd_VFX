@@ -34,12 +34,13 @@ export function cloudVolume(T,scene,u,far,pending){
  Object.assign(u,{smokeField:{value:field},flowField:{value:turbul},volOrigin:{value:new T.Vector3()},
   volSize:{value:new T.Vector3(...ext)},viewDepth:{value:null},viewSize:{value:new T.Vector2(1280,720)},
   clipRange:{value:new T.Vector2(.085,3500)},cameraDir:{value:new T.Vector3()}})
+ u.fineRelease??={value:1}
  const mat=new T.ShaderMaterial({transparent:true,side:T.BackSide,depthTest:false,depthWrite:false,uniforms:u,
  vertexShader:`varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1);}`,
  fragmentShader:`varying vec3 wp;uniform highp sampler3D smokeField,flowField;
  uniform sampler2D viewDepth;uniform vec2 viewSize,clipRange;
  uniform vec3 volOrigin,volSize,cameraDir;uniform float phase,chase,lightAngle,intensity;uniform int mode;
- uniform mat4 toRig;
+ uniform mat4 toRig; uniform float fineRelease;
  float noise3(vec3 q){return textureLod(flowField,q/48.,0.).r;}
  float curl(vec3 p){
    vec3 warp=vec3(noise3(p*.91),noise3(p*.91+17.),noise3(p*.91-9.));
@@ -92,6 +93,9 @@ export function cloudVolume(T,scene,u,far,pending){
        // The low sun catches suspended fines even where the opaque
        // granular core has broken up. Retain a continuous, thin veil.
        if(chase>.5)den+=field.r*field.g*field.g*.46;
+       // Only the fine suspended fraction responds to the loose seam.
+       // The dense grit and its measured occlusion field stay in place.
+       den*=mix(1.,fineRelease,smoothstep(.12,.65,P.y)*field.g);
        if(den>.008){
          float aerial=clamp(field.g,0.,1.);
          float shadow=textureLod(smokeField,uv+sun*.18/volSize,0.).r*.66+

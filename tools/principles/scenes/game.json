@@ -1,0 +1,44 @@
+{
+  "id": "game",
+  "principles": {
+    "water": {
+      "reason": "The lacquered card table and dry parchment pieces have no liquid boundary or wetting event."
+    },
+    "contact": {
+      "intent": "Track a court card's footprint below its center and ease its shadow as the card rises during hover and combat. Measure opacity at rest and peak lift, offset in board units and the settled response.",
+      "checks": [
+        {"metric": "rest_opacity", "min": 0.24, "max": 0.4},
+        {"metric": "lift_opacity_ratio", "min": 0.2, "max": 0.6},
+        {"metric": "offset_error", "max": 0.000001},
+        {"metric": "return_error", "max": 0.000001}
+      ]
+    },
+    "lighting": {
+      "intent": "Reflect the active ring's color in the tabletop, attenuated by distance. Measure the peak linear contribution and residual contribution well beyond the ring.",
+      "checks": [
+        {"metric": "peak_linear", "min": 0.12, "max": 0.38},
+        {"metric": "far_linear", "max": 0.001},
+        {"metric": "idle_linear", "max": 0}
+      ]
+    },
+    "effects": {
+      "intent": "Use the actual ring's color, radial expansion and opacity to drive its reflection. Check growth, fade, removal and repeatability at the same phase.",
+      "checks": [
+        {"metric": "radius_growth", "min": 1.5},
+        {"metric": "fade_ratio", "min": 0.3, "max": 0.7},
+        {"metric": "repeat_error", "max": 0.000001},
+        {"metric": "color_error", "max": 0.000001}
+      ]
+    },
+    "detail": {
+      "intent": "Give the table's clear finish a stable, directional variation in roughness in the same UV space as the printed artwork. Measure the effective roughness span, its strongest grain direction and repeatability.",
+      "checks": [
+        {"metric": "roughness_min", "min": 0.47},
+        {"metric": "roughness_max", "max": 0.72},
+        {"metric": "roughness_span", "min": 0.09},
+        {"metric": "grain_ratio", "min": 1.8},
+        {"metric": "repeat_error", "max": 0}
+      ]
+    }
+  }
+}

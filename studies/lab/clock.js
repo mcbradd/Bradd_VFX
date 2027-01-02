@@ -1,7 +1,7 @@
+import {gearAt,wheels,pitchRadius,moduleSize,polish} from '../principles/clock.mjs?v=225952589138244'
 import {T,V,tau,pi,world,fx,put,mat,mesh,box,ring,scene} from './common.js'
 import {group,round,circle,bead} from './workshop.js?v=27010101'
 const {cos,sin,sqrt,atan,tan}=Math
-const moduleSize=.03
 const pressure=pi/9
 
 // Involute spur gears. The two flanks meet the pitch circle just shy of
@@ -105,20 +105,49 @@ export function escapement(){
  // The narrow counterbores read through the open spokes when the train turns.
  const train=[]
  const gears=new Map()
- function wheel(x,y,n,spokes,finish,phase,ratio){
-  const pitch=n*moduleSize/2
+ function wheel(spec,finish){
+  const {x,y,teeth:n,spokes}=spec
+  const pitch=pitchRadius(spec)
+  const face=finish.clone()
+  const reflection={value:0}
+  // Fine, concentric machining marks scatter the light across the turned face.
+  face.onBeforeCompile=shader=>{
+   shader.uniforms.wheelPitch={value:pitch}
+   shader.uniforms.settingLight=reflection
+   shader.vertexShader='varying vec3 wheelPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    wheelPoint=position;`)
+   shader.fragmentShader='varying vec3 wheelPoint; uniform float wheelPitch; uniform float settingLight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    float radius=length(wheelPoint.xy);
+    float worn=1.-smoothstep(0.,${polish.width},abs(radius-wheelPitch));
+    float grain=sin(radius*370.+sin(wheelPoint.x*9.)*.54);
+    float visibleGrain=1.-smoothstep(.8,2.8,fwidth(radius)*370.);
+    // A polished sector surrounds the jewel setting on each turning wheel.
+    float angle=wheelPoint.x/max(radius,.001);
+    float sector=smoothstep(.72,1.,angle);
+    float setting=sector*settingLight*smoothstep(.08,.18,radius);
+    float brush=1.-smoothstep(.02,.078,abs(radius-wheelPitch));
+    diffuseColor.rgb*=.89+.11*brush+worn*${polish.lift}+.035*grain*visibleGrain;
+    diffuseColor.rgb+=setting*vec3(.42,.26,.11);`)
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    #include <roughnessmap_fragment>
+    roughnessFactor*=1.-.20*brush-.14*sector*settingLight;`)
+  }
   const assembly=group(fx,x,y+1.8,0)
   const rotor=group(assembly,0,0,0)
   const profile=n+':'+spokes
   if(!gears.has(profile))gears.set(profile,relief(wheelShape(n,spokes),.091,.0018))
-  mesh(gears.get(profile),finish,0,0,-.0455,rotor)
+  mesh(gears.get(profile),face,0,0,-.0455,rotor)
   ring(pitch-.064,.008,finish,0,0,.046,rotor)
   ring(pitch-.081,.003,ink,0,0,.046,rotor)
   round(.11,.134,finish,0,0,0,rotor)
   round(.082,.155,ink,0,0,0,rotor)
   ring(.093,.008,gold,0,0,.067,rotor)
   round(.023,.009,ink,pitch-.063,0,.056,rotor)
-  bead(.014,jewel,pitch-.063,0,.061,rotor)
+  const setting=jewel.clone()
+  setting.emissive.setHex(0xff5a41)
+  bead(.014,setting,pitch-.063,0,.061,rotor)
   // One continuous arbor between a rear boss and the front jewel.
   round(.14,.018,ink,x,y,-.137,dial)
   ring(.126,.005,brass,x,y,-.126,dial)
@@ -148,22 +177,20 @@ export function escapement(){
   ring(.086,.008,gold,0,0,.061,bridge)
   round(.063,.022,ink,0,0,.066,bridge)
   bead(.047,jewel,0,0,.071,bridge)
-  train.push({rotor,assembly,bridge,phase,ratio})
+  train.push({rotor,assembly,bridge,setting,reflection})
  }
  // Tooth centers face gaps at the line of centers. Every branch inherits
  // the same pitch travel with opposite sign across each external mesh.
- wheel(-.48,.16,48,6,brass,0,1)
- wheel(.6,.16,24,4,silver,pi/24,-2)
- wheel(.6,.79,18,3,brass,pi/18,48/18)
- wheel(.6,-.56,24,5,copper,0,2)
- wheel(-.48,-.92,24,4,silver,pi/24,-2)
+ const finishes=[brass,silver,brass,copper,silver]
+ wheels.forEach((spec,i)=>wheel(spec,finishes[i]))
  return {target:V(0,1.83,0),distance:5.66,angle:-.29,elev:.12,update(t,g,k,elapsed=t){
-  const clock=k===1?Math.floor(elapsed*5)/5:elapsed
-  const phase=clock*tau/18*g*(k===2?-1:1)
-  train.forEach(({rotor,assembly,bridge,ratio,phase:offset},i)=>{
-   rotor.rotation.z=offset+phase*ratio
-   assembly.position.z=k===3?.34+i*.16:0
-   bridge.position.z=k===3?.52:.164
+  const pose=gearAt(elapsed,g,k)
+  train.forEach(({rotor,assembly,bridge,setting,reflection},i)=>{
+   rotor.rotation.z=pose[i].angle
+   assembly.position.z=pose[i].depth
+   bridge.position.z=pose[i].bridge
+   setting.emissiveIntensity=pose[i].highlight
+   reflection.value=pose[i].highlight
   })
  }}
 }

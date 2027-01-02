@@ -1,0 +1,37 @@
+{
+  "id": "pilot",
+  "principles": {
+    "water": {
+      "reason": "The pilot's rigid ear cup is photographed in a dry helmet close-up. The repair region contains no liquid, wake or wetting event."
+    },
+    "contact": {
+      "intent": "Retain the fasteners against the moving ear cup. The donor fit must remain rigid, correlate with the surrounding rim and improve the original disc error on every frame. The recorded crop provides image-space contact evidence.",
+      "checks": [
+        {"metric": "minimum_rim_correlation", "min": 0.99, "max": 1},
+        {"metric": "maximum_rigid_error", "max": 0.00001},
+        {"metric": "minimum_alignment_gain", "min": 0.4}
+      ]
+    },
+    "lighting": {
+      "intent": "Check the temporally borrowed highlight against the clean plate. Bound the largest absolute mean bias of any RGB channel inside the 46 px fault on every frame, in decoded 8-bit levels.",
+      "checks": [{"metric": "maximum_channel_bias", "max": 1.2}]
+    },
+    "effects": {
+      "intent": "Track the animated repair at the original 16 fps and the 32 fps midpoint cadence. Preserve the donor and rim flow fields through wrap, reverse seek and the end of an incomplete plate sequence.",
+      "checks": [
+        {"metric": "maximum_half_step_px", "max": 8},
+        {"metric": "timing_errors", "max": 0},
+        {"metric": "seek_errors", "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "Protect the screw edges and the outer seam. Check horizontal gradient energy inside the 44 px disc, the 46–62 px transition and unchanged pixels beyond it. Recompute source scores from the lossless plates.",
+      "checks": [
+        {"metric": "minimum_gradient_ratio", "min": 0.65},
+        {"metric": "maximum_seam_error", "max": 1.7},
+        {"metric": "outside_error", "max": 0},
+        {"metric": "maximum_score_mismatch", "max": 0.00051}
+      ]
+    }
+  }
+}

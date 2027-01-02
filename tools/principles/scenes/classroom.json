@@ -1,0 +1,37 @@
+{
+  "id": "classroom",
+  "principles": {
+    "water": {
+      "reason": "The classroom is a dry interior with glass windows, wooden floorboards and potted plants. No water interface or wetting event appears in the scene."
+    },
+    "contact": {
+      "reason": "The visitor is a first-person camera with collision limits. The classroom contains no visible animated character, articulated limbs or transferred props."
+    },
+    "lighting": {
+      "intent": "Use the same sun vector for shadows and dust exposure. A ray from the central window must reach a nearby mote while the sill and outer wall block rays below and outside its opening. Compare normalized direct-light fractions for day, golden hour and night.",
+      "checks": [
+        {"metric": "open_to_blocked_contrast", "min": 0.95, "max": 1},
+        {"metric": "low_sun_reach_gain_m", "min": 1.5, "max": 3},
+        {"metric": "night_fixture_gain", "min": 0.4, "max": 1}
+      ]
+    },
+    "effects": {
+      "intent": "Drive airborne dust from the selected room lights and bounded local drift. Compare opacity inside a sunbeam with the shadow below it, check every mote stays inside the room and repeat the same time after a lighting change.",
+      "checks": [
+        {"metric": "beam_opacity_gain", "min": 0.2, "max": 0.65},
+        {"metric": "peak_opacity", "min": 0.25, "max": 0.65},
+        {"metric": "minimum_wall_clearance_m", "min": 0.05},
+        {"metric": "repeat_error", "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "Derive grain, knots and abrasion from plank identity and surface coordinates. Retain dark seams, vary neighboring boards and restore the exact pattern after a second sample. Measure RGB bytes on the procedural canvas.",
+      "checks": [
+        {"metric": "grain_range", "min": 7, "max": 42},
+        {"metric": "neighbor_difference", "min": 3, "max": 32},
+        {"metric": "joint_contrast", "min": 12, "max": 55},
+        {"metric": "repeat_error", "max": 0}
+      ]
+    }
+  }
+}

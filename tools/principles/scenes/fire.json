@@ -1,0 +1,34 @@
+{
+  "id": "fire",
+  "principles": {
+    "water": {"reason": "The dry warehouse contains a steel burner, coal bed and concrete floor. The four modes study combustion in air."},
+    "contact": {"reason": "The hearth is stationary and the warehouse contains no actors, articulated rigs or moving supports."},
+    "lighting": {
+      "intent": "The volume, key light and reflected light use a common combustion pulse. The rim and fuel retain a slower response. Gas changes the color and the smolder releases less direct light.",
+      "checks": [
+        {"metric": "flame_to_smolder_ratio", "min": 8, "max": 18},
+        {"metric": "bounce_fraction", "min": 0.08, "max": 0.4},
+        {"metric": "rim_variation_ratio", "min": 0.12, "max": 0.8},
+        {"metric": "gas_blue_to_red", "min": 2}
+      ]
+    },
+    "effects": {
+      "intent": "Sparks emerge within the coal bed, rise with the same draft that bends the flame, and cool as they travel. The gas jet carries no solid fuel. The 18-second loop and backward seek must agree.",
+      "checks": [
+        {"metric": "wind_displacement_m", "min": 0.4, "max": 1.6},
+        {"metric": "max_birth_radius_m", "max": 0.43},
+        {"metric": "gas_spark_size", "max": 0},
+        {"metric": "loop_error", "max": 0.000001},
+        {"metric": "seek_error", "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "Heat varies between neighboring coal fragments from their own stable positions and soot coverage. The heated rim cools away from the burner. Distinguish localized red embers from the gas mode.",
+      "checks": [
+        {"metric": "coal_variation", "min": 0.08, "max": 2.5},
+        {"metric": "gas_coal_glow", "max": 0},
+        {"metric": "rim_falloff", "min": 0.6, "max": 1}
+      ]
+    }
+  }
+}

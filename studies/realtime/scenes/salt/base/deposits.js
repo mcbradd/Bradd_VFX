@@ -1,6 +1,6 @@
 // The shore survey is in world coordinates. Sample the rebuilt surface so
 // rocks and salt deposits stay seated when the camera turns around.
-export function deposits(stage){
+export function deposits(stage,contacts){
   const {T,groups,retain,scene}=stage
   const bank=groups.set.getObjectByName('tidal-bar')
   const dune=groups.set.getObjectByName('wind-cut-dunes')
@@ -46,13 +46,17 @@ export function deposits(stage){
   const rng=i=>{const x=Math.sin(57.8*i+19)*34847.23;return x-Math.floor(x)}
   // Shadow and mineral deposits are evaluated on the receiving geometry,
   // including the sloping pedestals and the narrow wet fringe.
-  const turn={value:0}
+  const turn={value:0},shoreOffset={value:0}
   for(const mesh of [bank,dune]){
     const m=mesh.material,old=m.onBeforeCompile
     m.onBeforeCompile=shader=>{
       old(shader)
       shader.uniforms.turn=turn
-      shader.fragmentShader='uniform float turn;\n'+shader.fragmentShader.replace(
+      if(mesh===bank){
+        shader.uniforms.shoreOffset=shoreOffset
+        shader.uniforms.boots={value:contacts}
+      }
+      shader.fragmentShader='uniform float turn;\n'+(mesh===bank?'uniform float shoreOffset; uniform vec3 boots[2];\n':'')+shader.fragmentShader.replace(
         '#include <roughnessmap_fragment>',`
         vec2 point=bankPoint.xz;
         vec2 light=vec2(cos(turn),-sin(turn));
@@ -71,7 +75,10 @@ export function deposits(stage){
           // Sand is smoother and warmer beyond the high-water line.
           float dry=smoothstep(5.,17.,edgeDistance);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.489,.26),.72*dry);
-          float crustLine=edgeDistance+.23*(fb(point*4.)-.5);
+          float crustLine=edgeDistance-shoreOffset+.23*(fb(point*4.)-.5);
+          // Only the damp margin reacts to the wind pulse. The dry
+          // mineral islands and clasts remain anchored to the survey.
+          float wetEdge=1.-smoothstep(.02,.31,abs(crustLine));
           float wash=smoothstep(.3,2.3,edgeDistance)*(1.-smoothstep(4.,9.,edgeDistance));
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.325,.197),wash*.78);
           float saltFoam=1.-smoothstep(.14,.40,crustLine);
@@ -80,6 +87,12 @@ export function deposits(stage){
           float chips=1.-smoothstep(.01,.15,abs(crustLine-.48));
           float saltMix=max(saltFoam,max(islands*.93,chips*.53));
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.80,.65),saltMix);
+          diffuseColor.rgb*=1.-.13*wetEdge;
+          for(int k=0;k<2;k++){
+            vec2 local=(point-boots[k].xy)/vec2(.12,.19);
+            float contact=exp(-1.7*dot(local,local));
+            diffuseColor.rgb*=1.-boots[k].z*contact;
+          }
           diffuseColor.rgb*=1.-.19*clamp(1.-edgeDistance/2.,0.,1.)*(1.-saltMix);
         `:`
           float west=(1.-smoothstep(-16.,-1.,point.x))*smoothstep(41.,66.,-point.y);
@@ -90,7 +103,8 @@ export function deposits(stage){
           diffuseColor.rgb*=mix(vec3(1.),vec3(.60,.57,.59)+vec3(.66,.63,.55)*slope,flankRidge*.82);
         `}
         diffuseColor.rgb*=mix(vec3(1.),vec3(.089,.125,.205),occlusion*.94);
-        #include <roughnessmap_fragment>`)
+        #include <roughnessmap_fragment>
+        ${mesh===bank?'roughnessFactor=mix(roughnessFactor,.52,.65*wetEdge);':''}`)
     }
     m.customProgramCacheKey=()=>mesh.name+'-salt-deposit'
   }
@@ -134,7 +148,11 @@ export function deposits(stage){
   batch.count=count
   scene.add(batch)
   retain(clasts,material,batch)
-  return pose=>{turn.value=pose.light;batch.visible=pose.pass==='final'}
+  return (pose,tide)=>{
+    turn.value=pose.light
+    shoreOffset.value=tide.shoreOffset*Math.min(1,pose.intensity)
+    batch.visible=pose.pass==='final'
+  }
 }
 
 // Both rebuilt meshes are double-sided indexed triangles in world space.

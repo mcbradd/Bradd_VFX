@@ -488,9 +488,16 @@ vec2 molten(float v,float width,vec2 q,float seam,float grit,float rough,float d
    hot*=1.-.26*smoothstep(.19,.38,width)*(1.-smoothstep(3.,4.6,q.y));
    return vec2(max(0.,hot),side);
 }
-float boot(vec2 r){
+float boot(vec2 r,float load){
  float spread=dot(r,r*vec2(53.,26.));
- return .72*exp(-spread)+.27*exp(-spread*.22);
+ // Only the broad penumbra follows a lifted sole.
+ return .72*load*exp(-spread)+.27*mix(.56,1.,load)*exp(-spread*.22);
+}
+float powderRidge(vec2 r,vec2 sole,float grit){
+ // The displaced rim hugs the sole. A coarse patch of ash breaks its edge.
+ float distance=length(r*vec2(1.31,.81));
+ float offset=distance-sole.y-.014*grit;
+ return sole.x*exp(-abs(offset)*67.);
 }
 void main(){
  if(part==4){
@@ -514,7 +521,7 @@ void main(){
 
  float footing=boxField(pad+vec2(1.13,1.155),vec2(1.76,1.105));
  float occlusion=.81*exp(-max(0.,footing)*4.1);
- occlusion=max(occlusion,boot(q-boots.xy)+boot(q-boots.zw));
+ occlusion=max(occlusion,boot(q-boots.xy,solePressure.x)+boot(q-boots.zw,solePressure.z));
  float shadowEdge=boxField(pad+vec2(1.26,1.71),vec2(1.82,1.6));
  occlusion=max(occlusion,.52*(1.-smoothstep(-.25,.87,shadowEdge)));
  float grit=fieldAt(p*36.)-.5;
@@ -1207,13 +1214,17 @@ void main(){
    float cover=smoothstep(.36,.723,bed)*smoothstep(.17,.77,top);
    cover*=1.-smoothstep(.004,.131,embers);
    cover*=smoothstep(.14,.44,river)*(1.-smoothstep(3.66,7.,distance));
-   cover*=1.-.88*min(1.,boot(q-boots.xy)+boot(q-boots.zw));
+   cover*=1.-.88*min(1.,boot(q-boots.xy,solePressure.x)+boot(q-boots.zw,solePressure.z));
+   float powderBand=powderRidge(q-boots.xy,solePressure.xy,grit)
+              +powderRidge(q-boots.zw,solePressure.zw,grit);
+   cover+=.41*powderBand*(1.-cover)*top*(1.-smoothstep(.02,.13,embers));
    // Short bright wind-facing crests, a cool matte lee, dark contact
    // under overhangs. The dark substrate shows at the scalloped edges.
    float edge=exp(-23.*abs(bed-.55));
    float sky=(.32+.32*lightOnBed+.21*top+.23*fine+.29*grit)*(1.-.59*min(1.,occlusion));
    vec3 dust=vec3(.557,.559,.579)*sky+vec3(.165,.076,.029)*lightOnBed;
    dust+=vec3(.22,.161,.112)*(edge+.42*skip)*(.46+.54*lightOnBed);
+   dust+=vec3(.114,.087,.054)*powderBand*(.45+.55*lightOnBed);
    c=mix(c,dust,cover*.96);
    // Loose powder scuds over exposed windrows before being stripped
    // away. The same oblique shear feeds the lower airborne streamers.

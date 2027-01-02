@@ -2,6 +2,10 @@
 
 Use the [scene comparison](https://mcbradd.github.io/Bradd_VFX/studies/lab/tools.html) before choosing a tool. Search by subject or choose the closest scene. [Production decisions](../../docs/four/results.md) separate techniques we used from packages we shipped. Keep the original source and make a separate export for experiments.
 
+## Five principles
+
+Start with the [production contract](../principles/README.md) and [scene examples](../principles/portfolio.md). Record surface response, support, lighting, linked effects and stable detail for every subject before editing. Run the local comparison for changed scenes and record reviewed bindings. Prepare before committing to refresh module URLs against HEAD. For already committed work run `python tools/principles/refresh-imports.py --base RELEASE_SHA` against the last release first. Keep the [route map](../principles/coverage.json) current. Guide, prepare and check run every numeric probe. Live also compares deployed renderer files.
+
 ## Working sequence
 
 1. Capture a fixed camera, viewport, seed, time and intensity before changing a shot. Identify the feature that must survive orbit and a backward seek. For a film choose one cut and its adjacent frames. For a page choose the smallest useful viewport.

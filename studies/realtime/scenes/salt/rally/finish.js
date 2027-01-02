@@ -1,3 +1,4 @@
+import {coatingGLSL} from '../../../../principles/salt-circuit.mjs?v=143483916336023'
 import {noiseGLSL} from './desert.js?v=8'
 
 /** Separate factory finishes share the same measured world-space occlusion volumes. */
@@ -13,7 +14,7 @@ export function coat(T,m,u,far){
    // per material and Three still keys physical settings such as clearcoat.
    const family=paint?'paint':glass?'glass':rubber&&name!=='tread'?'rubber':
      ['bead','lamp','tread'].includes(name)?name:trim?'trim':'plain'
-   mat.customProgramCacheKey=()=>['salt',family,cavity,(paint||name==='bead')&&far].join('-')
+   mat.customProgramCacheKey=()=>['salt',family,cavity,(paint||name==='bead')&&far].join('-')+(paint&&u.panelSalt?'-crystals':'')
    mat.onBeforeCompile=shader=>{
      Object.assign(shader.uniforms,u)
      shader.uniforms.pigmentRow={value:fieldIndex}
@@ -23,7 +24,8 @@ export function coat(T,m,u,far){
      vLocalNormal=normal; vPartBasis=mat3(modelViewMatrix);`)
      shader.fragmentShader=`varying vec3 vRallyWorld,vRallyLocal,vLocalNormal; varying mat3 vPartBasis;
        uniform mat4 shadowMatrix,toRig;
-       uniform float pigmentRow;
+       uniform float pigmentRow;${paint&&u.panelSalt?`
+       uniform float panelSalt; ${coatingGLSL}`:''}
        uniform sampler2D tireShadow,coatCorrection,surfaceGrain,lacquer;
        vec3 pigmentAt(vec3 P){
          vec3 q=clamp((P-vec3(-1.68,-.12,-2.9))/vec3(3.36,2.64,5.82),0.,1.);
@@ -104,7 +106,14 @@ export function coat(T,m,u,far){
          metalnessFactor=mix(metalnessFactor,.96,chip);
          roughnessFactor=clamp(roughnessFactor*.58+finish.b*.32,.18,.78);
          roughnessFactor*=.96+grain*.10;
-         diffuseColor.rgb*=.975+.045*grain;
+         diffuseColor.rgb*=.975+.045*grain;${u.panelSalt?`
+           // Salt remains in the pits of the chipped lacquer. Suppress
+           // specular response where crystals sit over the metal.
+           float crystals=coatingFraction(surface.y,finish.a,panelSalt);
+           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.65,.55,.43),crystals);
+           roughnessFactor=mix(roughnessFactor,.92,crystals);
+           metalnessFactor*=1.-crystals;
+         `:''}
          ${far?'diffuseColor.rgb*=vec3(1.35,1.16,1.08);':''}
        ` : ''}
        ${trim?`
@@ -115,7 +124,7 @@ export function coat(T,m,u,far){
      `)
      if(paint)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_fragment>',`
        #include <lights_physical_fragment>
-       material.clearcoat*=1.-chip;
+       material.clearcoat*=1.-chip;${u.panelSalt?'\n       material.clearcoat*=1.-crystals;':''}
        material.clearcoatRoughness=clamp(material.clearcoatRoughness+.16*wear+.26*chip,.18,.86);`)
      shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
        reflectedLight.directDiffuse*=1.-.88*sunBlock;

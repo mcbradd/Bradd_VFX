@@ -82,7 +82,7 @@ async function loadModel(){
  $('status').textContent=' · Loading mesh…'
  $('launch').disabled=true
  try{
-   const lib=await import('./js/view.js')
+   const lib=await import('./js/scout.js?v=1')
    model??=lib.model()
    await model.load(modelName)
    if(token!==generation)return
@@ -144,7 +144,7 @@ async function material(){
  $('mat-poster').alt=key+' finish on a sphere'
  $('mat-copy').textContent=descriptions[key]
  try{
-   const lib=await import('./js/view.js')
+   const lib=await import('./js/view.js?v=scout1')
    sphere??=lib.material()
    await sphere.load(key)
    if(key!==coating)return

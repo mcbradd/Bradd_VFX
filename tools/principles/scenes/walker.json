@@ -1,0 +1,40 @@
+{
+  "id": "walker",
+  "principles": {
+    "water": {"reason": "Surveyor crosses dry lunar regolith. Its granular surface responds to the treads through powder displacement and rolling grains."},
+    "contact": {
+      "intent": "Use the solved landing and its settled reaction in newtons. The three shoes share the foot's yaw, and a stationary anchor must retain its position in route metres across travel.",
+      "checks": [
+        {"metric": "anchor_drift_m", "min": 0, "max": 0.000001},
+        {"metric": "reaction_error_n", "min": 0, "max": 0.000001},
+        {"metric": "unloaded_response", "min": 0, "max": 0}
+      ]
+    },
+    "lighting": {
+      "intent": "The low sun illuminates suspended dust more strongly when the observer faces the light. Sample the exposed and opposing directions in linear light.",
+      "checks": [
+        {"metric": "sunward_gain", "min": 1.2, "max": 1.5},
+        {"metric": "opposed_gain", "min": 0.8, "max": 1}
+      ]
+    },
+    "effects": {
+      "intent": "Scale grain size, dust opacity and disturbed powder by the same contact force and skid. Compare light and heavy landings, then restore the same response after a seek.",
+      "checks": [
+        {"metric": "heavy_to_light", "min": 1.5, "max": 2.1},
+        {"metric": "skid_gain", "min": 1.1, "max": 1.5},
+        {"metric": "peak_opacity", "min": 0, "max": 0.28},
+        {"metric": "recovered_opacity", "min": 0, "max": 0},
+        {"metric": "seek_error", "min": 0, "max": 0.000001}
+      ]
+    },
+    "detail": {
+      "intent": "Leave a transient three-lobed compression mark in the terrain material, aligned to the actual shoe layout. Preserve the uncompressed gaps and clear the mark after the loose grains settle.",
+      "checks": [
+        {"metric": "shoe_weight", "min": 0.8, "max": 1},
+        {"metric": "gap_weight", "min": 0, "max": 0.01},
+        {"metric": "edge_weight", "min": 0, "max": 0},
+        {"metric": "expired_mark", "min": 0, "max": 0}
+      ]
+    }
+  }
+}

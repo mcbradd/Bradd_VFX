@@ -1,3 +1,4 @@
+import {fingerLoad} from '../principles/undertow.mjs?v=4655207999041'
 import {gesture} from './diver-pose.js?v=27010128'
 import * as T from '../realtime/vendor/three.module.js'
 import {V,X,Y,Z,rad,group,kit} from './diver-shape.js?v=27010128'
@@ -268,7 +269,7 @@ function openGlove(k,root){
    for(let i=0;i<4;i++){
      const {digit,rest}=fingers[i],q=digit.pp
      const t=f-.36*i
-     const curl=.18+.77*outward(t-2)+.12*Math.sin(t*Math.PI/30+i*.24)
+     const curl=.18+.77*outward(t-2)+.12*Math.sin(t*Math.PI/30+i*.24)+fingerLoad(f,i)
      for(let j=2;j<q.length;j++){
        const tilt=curl*(j-1)*.28-.19
        const y=rest[j].y-rest[j-1].y,z=rest[j].z-rest[j-1].z

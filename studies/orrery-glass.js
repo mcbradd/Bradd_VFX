@@ -127,9 +127,8 @@ export function makeGlass(gl){
 
 // Orthographic sunlight. Project every receiver back to the same pane at z=-5.25.
 export const lightSpace=`
-vec2 slope(){
-  return vec2(.57+.046*sin(phase())+.35*(steering-.5),-.37+.042*cos(phase()));
-}
+uniform vec2 windowSlope;
+vec2 slope(){return windowSlope;}
 vec2 lightXY(vec3 p){return p.xy-p.z*slope();}
 vec4 lightClip(vec3 p){return vec4(lightXY(p)/2.,p.z/2.,1.);}
 vec2 paneUV(vec2 xy){return vec2(.5,.5)+vec2(1.,-1.)*(xy-vec2(0.,1.12))/vec2(2.24,4.48);}

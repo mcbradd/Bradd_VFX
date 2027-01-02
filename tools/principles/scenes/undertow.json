@@ -1,0 +1,49 @@
+{
+  "id": "undertow",
+  "principles": {
+    "water": {
+      "intent": "At the passing pressure front, the shoulder silt accelerates along its measured flow, then coasts to a stop. Check the integrated displacement and recovery in metres.",
+      "checks": [
+        {"metric": "crest_travel_m", "min": 1.4, "max": 2.8},
+        {"metric": "settled_drift_m", "max": 0.00001},
+        {"metric": "reversal_error_m", "max": 0.00001}
+      ]
+    },
+    "contact": {
+      "intent": "The diver cups the free hand under load as the front reaches the shoulder. The working wrist and lens stay registered to the same torch. Check the glove mesh and grip in metres.",
+      "checks": [
+        {"metric": "finger_deflection_m", "min": 0.004, "max": 0.021},
+        {"metric": "knuckle_motion_m", "max": 0.000001},
+        {"metric": "wrist_error_m", "max": 0.000001},
+        {"metric": "lens_error_m", "max": 0.000001}
+      ]
+    },
+    "lighting": {
+      "intent": "Suspended matter scatters the diver's beam near the passing shoulder. Keep the local density increase bounded, with zero contribution after the front clears.",
+      "checks": [
+        {"metric": "crest_gain", "min": 1.12, "max": 1.36},
+        {"metric": "clear_gain", "min": 1, "max": 1},
+        {"metric": "far_gain", "min": 1, "max": 1.001}
+      ]
+    },
+    "effects": {
+      "intent": "The pressure wave carries trailing sediment behind each moving station. Probe the crest, recovery and a backward seek.",
+      "checks": [
+        {"metric": "active_grains", "min": 60, "max": 100},
+        {"metric": "recovered_grains", "max": 0},
+        {"metric": "seek_error", "max": 0.000001},
+        {"metric": "active_pockets", "min": 6, "max": 8},
+        {"metric": "recovered_pockets", "max": 0},
+        {"metric": "pocket_offset_m", "max": 0.15}
+      ]
+    },
+    "detail": {
+      "intent": "Vary the size and spread of the trailing sediment by stable station identity, preserving the association with the parent grain. Check variation and maximum separation.",
+      "checks": [
+        {"metric": "size_ratio", "min": 1.45, "max": 4.5},
+        {"metric": "maximum_offset_m", "max": 0.44},
+        {"metric": "minimum_offset_m", "min": 0.02}
+      ]
+    }
+  }
+}

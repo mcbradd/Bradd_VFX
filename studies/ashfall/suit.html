@@ -116,9 +116,10 @@ input[type=range]{touch-action:none}
 <footer class="scene-bar"><button id="play" disabled data-play aria-label="Play"></button><output id="count"></output><input type="range" id="timeline" aria-label="Frame" min="0" max="360" value="103"><button type="button" data-camera aria-keyshortcuts="Home" disabled>Reset camera</button><button type="button" data-expand aria-label="Fullscreen"></button></footer>
 <script type="module">
 import {scenePoint} from '../../scene-ui.js?v=1'
-import {runtime} from './runtime.js?v=27010161'
-import {createPerformer} from './performer.js?v=27010101'
-import {smooth} from './stage-space.js?v=64543'
+import {suitFinish,addSuitFinish} from '../principles/suit.mjs?v=27010201'
+import {runtime} from './runtime.js?v=154636644506037'
+import {createPerformer} from './performer.js?v=237285496434123'
+import {smooth} from './stage-space.js?v=251427195998311'
 const find=s=>document.querySelector(s)
 const canvas=find('canvas'),light=find('#light'),zoom=find('#zoom'),timeline=find('#timeline')
 const play=find('#play'),status=find('#status')
@@ -203,6 +204,7 @@ function render(now){
  if(view==='armor')s.magnification*=Math.min(1.082,.837/Math.min(.91,aspect))
  if(view==='full')s.distance*=1.05+.11*Math.abs(s.orbitBasis[5])
  s.lightAngle=Number(light.value)*Math.PI/180
+ s.finish=suitFinish(frame,draw.point,s.lightAngle)
  api.begin(s)
  gl.clearColor(0,0,0,0)
  gl.clear(gl.COLOR_BUFFER_BIT)
@@ -317,6 +319,7 @@ play.disabled=true
 try{
  const gl=canvas.getContext('webgl2',{antialias:true,alpha:true})
  api=runtime(gl,null,true)
+ addSuitFinish(api)
  frames=await fetch('./pose.json?v=1').then(r=>r.json())
  draw=await createPerformer(api,frames,true)
  status.hidden=true

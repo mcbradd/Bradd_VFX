@@ -1,0 +1,68 @@
+{
+  "id": "arc",
+  "principles": {
+    "water": {
+      "reason": "The discharge bridges dry ceramic and copper electrodes in air."
+    },
+    "contact": {
+      "intent": "Keep main and parallel conducting paths attached to both spherical terminals. Check the maximum penetration into the metal and the largest open gap in scene units.",
+      "checks": [
+        {
+          "metric": "terminal_gap",
+          "max": 1e-9
+        },
+        {
+          "metric": "terminal_depth",
+          "max": 0.008
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "Move the three reflected light sources with the current channel. Local light and contact halos must follow the same traveling pulse and decay with the flash.",
+      "checks": [
+        {
+          "metric": "pulse_contrast",
+          "min": 0.2,
+          "max": 1.5
+        },
+        {
+          "metric": "decay_ratio",
+          "max": 0.65
+        }
+      ]
+    },
+    "effects": {
+      "intent": "Carry the pulse from the left terminal to the right. The right contact peaks after the leader fires and retains a bounded afterglow. Backward seeking restores the same response.",
+      "checks": [
+        {
+          "metric": "arrival_phase",
+          "min": 0.65,
+          "max": 0.85
+        },
+        {
+          "metric": "residual",
+          "min": 0.05,
+          "max": 0.65
+        },
+        {
+          "metric": "seek_error",
+          "max": 1e-9
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Vary copper winding patina by stable turn number, preserving a brighter upper contact and visible contrast across the coil.",
+      "checks": [
+        {
+          "metric": "turn_contrast",
+          "min": 0.05,
+          "max": 0.35
+        },
+        {
+          "metric": "finish_drift",
+          "max": 1e-9
+        }
+      ]
+    }
+  }
+}

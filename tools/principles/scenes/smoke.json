@@ -1,0 +1,123 @@
+{
+  "id": "smoke",
+  "principles": {
+    "water": {
+      "intent": "The low shard and its neighboring fragment strike the condensate. Each impact sends a damped disturbance through the wet film. A separate patch of condensate forms below the forward valve and dries after shutoff. Distances are in metres and time is in seconds.",
+      "checks": [
+        {
+          "metric": "radius_after_200ms_m",
+          "min": 0.32,
+          "max": 0.52
+        },
+        {
+          "metric": "residual_energy_after_450ms",
+          "max": 0.12
+        },
+        {
+          "metric": "precontact_energy",
+          "max": 0
+        },
+        {
+          "metric": "valve_film_at_6s",
+          "min": 0.55,
+          "max": 1
+        },
+        {
+          "metric": "valve_film_at_13s",
+          "max": 0.2
+        },
+        {
+          "metric": "valve_film_before_open",
+          "max": 0
+        }
+      ]
+    },
+    "contact": {
+      "intent": "The thin shard uses the same ballistic first contact for the skid and the moving disturbance. The support point is on the floor and the deposited centre stays fixed while the shard slides.",
+      "checks": [
+        {
+          "metric": "landing_height_error_m",
+          "max": 1e-06
+        },
+        {
+          "metric": "landing_time_s",
+          "min": 0.62,
+          "max": 0.71
+        },
+        {
+          "metric": "skid_travel_m",
+          "min": 0.2,
+          "max": 1.3
+        },
+        {
+          "metric": "second_landing_s",
+          "min": 0.75,
+          "max": 0.8
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "The advancing wet crest redirects the furnace reflection and adds a weak warm return to nearby low smoke. The return follows the release pulse and the advancing ash screens it. The wet patch reflects warm hearth light into the underside of the forward vapor. The contribution attenuates behind the dense jet and disappears when the firebox is cold.",
+      "checks": [
+        {
+          "metric": "lit_return",
+          "min": 0.01,
+          "max": 0.3
+        },
+        {
+          "metric": "unlit_return",
+          "max": 0
+        },
+        {
+          "metric": "screened_fraction",
+          "max": 0.55
+        },
+        {
+          "metric": "steam_return",
+          "min": 0.04,
+          "max": 0.22
+        },
+        {
+          "metric": "cold_valve_return",
+          "max": 0
+        }
+      ]
+    },
+    "effects": {
+      "intent": "The rupture cue drives the shard and its wake. Evaluate from absolute release age so that seeking to the same frame restores the same state. Steam and firebox isolation may not start the wake.",
+      "checks": [
+        {
+          "metric": "repeat_error",
+          "max": 0
+        },
+        {
+          "metric": "isolated_energy",
+          "max": 0
+        },
+        {
+          "metric": "zero_gain_energy",
+          "max": 0
+        },
+        {
+          "metric": "dry_firebox_film",
+          "max": 0
+        }
+      ]
+    },
+    "detail": {
+      "intent": "The expanding front has a finite width. A weaker trailing ring breaks the specular return on the existing world-space stone grain. Measure the crest width and the relative return of the smaller ring.",
+      "checks": [
+        {
+          "metric": "crest_width_m",
+          "min": 0.025,
+          "max": 0.09
+        },
+        {
+          "metric": "trailing_strength",
+          "min": 0.15,
+          "max": 0.55
+        }
+      ]
+    }
+  }
+}

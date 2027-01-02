@@ -1,8 +1,9 @@
+import {bootContact} from '../../../../principles/salt-circuit.mjs?v=143483916336023'
 import {bindSuit} from './suit.js?v=3'
 import {interpolate} from './stage.js?v=27010102'
 
 // Local axes use metres, +Y up and -Z forward.
-export function walker(stage) {
+export function walker(stage,contacts) {
   const {T,scene,motion,register}=stage
   const joint=(parent,x=0,y=0,z=0)=>{
     const group=new T.Bone()
@@ -48,6 +49,7 @@ export function walker(stage) {
     lower.rotation.set(bend,0,0)
     end.rotation.set(-angle-bend,0,0)
   }
+  const anklePoint=new T.Vector3()
   return frame=>{
     const [,cx,top,bottom,left,right,lo,hi]=interpolate(motion.walker,frame)
     const depth=2060/(bottom+2-stage.surface.cy)
@@ -83,6 +85,11 @@ export function walker(stage) {
       swing(arm,forearm,hand,armSwing-.075,.26+.11*passing)
       arm.rotation.z=side*.061+T.MathUtils.clamp((((side<0?lo:hi)-cx)*depth/1030/scale-side*.18)*.45,-.09,.09)
       hand.rotation.z=-arm.rotation.z
+      // Recalculate from the posed skeleton for every seek, including the
+      // lateral weight transfer. The surface shader supplies the ground height.
+      shoe.getWorldPosition(anklePoint)
+      const shadow=bootContact(anklePoint.x,anklePoint.z,passing,hips.rotation.y,scale)
+      contacts[side>0?1:0].set(shadow.x,shadow.z,shadow.opacity)
     }
   }
 }

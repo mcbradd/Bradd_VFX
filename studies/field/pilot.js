@@ -1,4 +1,5 @@
 import {scenePoint,sceneRect} from '../../scene-ui.js?v=1'
+import {platePosition, exposure, frameMs, registration, inspectCrop, cropSize} from '../principles/pilot.mjs?v=1'
 const get = id => document.getElementById(id)
 const scene = get('scene').getContext('2d')
 const detail = get('detail').getContext('2d')
@@ -25,32 +26,56 @@ function draw() {
   get('frame').value = 'F ' + String(rows[n].frame).padStart(3,'0')
   get('score').textContent = (mode === 4 ? 0 : rows[n][keys[mode]]).toFixed(2)
   get('label').textContent = get('result').textContent = buttons[mode].textContent
+  if (panel.open) showFit(n)
 }
 
-function cropPositions(y) {
-  return [[544,y], [688,y], [544,y+144], [688,y+144], [320,y+83]]
+// Read the lossless crops on demand. Keep the comparison independent of the
+// split position and avoid the cost of reading back a playback canvas.
+const fits = new Map()
+const panel = get('registration')
+function showFit(n) {
+  if (!rows) return
+  if (!fits.has(n)) {
+    const {image,crops} = source(n)
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = cropSize
+    const scratch = canvas.getContext('2d',{willReadFrequently:true})
+    function read(index) {
+      scratch.drawImage(image,...crops[index],cropSize,cropSize,0,0,cropSize,cropSize)
+      return scratch.getImageData(0,0,cropSize,cropSize).data
+    }
+    const fit = registration(rows[n])
+    const result = inspectCrop(read(2),read(4))
+    fits.set(n, 'Frame ' + rows[n].frame + ' · Donor shift ' + fit.displacement.toFixed(2) +
+      ' px · Rim correlation ' + rows[n].ecc.toFixed(4) + ' · Seam error ' +
+      result.seam.toFixed(2) + ' · Peak channel bias ' + result.maximumBias.toFixed(2))
+  }
+  get('fit').textContent = fits.get(n)
+}
+panel.ontoggle = () => {
+  if (!panel.open || !rows) return
+  playback(false)
+  showFit(Number(seek.value))
 }
 
 function source(n) {
-  const image = n === 0 && opening ? opening : plates[n >> 3]
-  const y = (n % 8 - (opening && n > 0 && n < 8 ? 1 : 0)) * 352
-  return {image,y,crops: cropPositions(y)}
+  const {sheet,y,crops} = platePosition(n, Boolean(opening))
+  const image = n === 0 && opening ? opening : plates[sheet]
+  return {image,y,crops}
 }
 
 function tick(now) {
-  const elapsed = Math.max(0, Math.floor((now-start)*.016))
-  const next = elapsed % available
+  const {next,completedMs,adjacent} = exposure(now-start,available,moving)
   // Keep the loop clock local so newly decoded frames extend the current lap.
-  start += (elapsed - next) * 62.5
+  start += completedMs
   interpolate?.prime?.(next,mode,available)
   // Start on a prepared pair. An incomplete last plate has no right
   // neighbor and cannot yet use the full-loop wrap field.
-  const adjacent = next+1 < available || available === rows.length
   if (interpolate && !moving && adjacent && (!interpolate.ready || interpolate.ready(next,mode))) {
     moving = true
     if (available === rows.length) get('rate').textContent = '32 FPS'
   }
-  const middle = moving && adjacent && (now-start) >= (next+.5)*62.5
+  const middle = exposure(now-start,available,moving).middle
   if (next !== Number(seek.value) || Boolean(middle) !== midpoint) {
     seek.value = next
     if (middle) {
@@ -59,6 +84,7 @@ function tick(now) {
         midpoint = true
         get('frame').value = 'F ' + String(rows[next].frame).padStart(3,'0') + '½'
         get('score').textContent = '—'
+        if (panel.open) get('fit').textContent = 'Pause to inspect the aligned source frame.'
       } catch {
         interpolate.stop?.()
         interpolate = null
@@ -76,7 +102,7 @@ function playback(state) {
   play.setAttribute('aria-label',state ? 'Pause' : 'Play')
   if (!state && midpoint) draw()
   if (state) {
-    start = performance.now() - seek.value * 62.5
+    start = performance.now() - seek.value * frameMs
     request = requestAnimationFrame(tick)
   }
 }

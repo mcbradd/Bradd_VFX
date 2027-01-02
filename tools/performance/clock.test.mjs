@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {T,scene,fx,world} from '../../studies/lab/common.js'
 
 const lab=new URL('../../studies/lab/',import.meta.url)
-const original=execFileSync('git',['show','330b3d5:studies/lab/clock.js'],{encoding:'utf8'})
+const original=execFileSync('git',['show','74e6c74:studies/lab/clock.js'],{encoding:'utf8'})
 const reference=await import('data:text/javascript;base64,'+Buffer.from(
  original.replace(/from '([.][^']+)'/g,(_,path)=>"from '"+new URL(path,lab).href+"'")
 ).toString('base64'))

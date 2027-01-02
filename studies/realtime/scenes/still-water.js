@@ -1,7 +1,8 @@
-import {movingCast} from './ink/animals.js?v=27010201'
-import {finish,lakeDepth,pitch} from './ink/carving.js?v=27010201'
-import {landscape} from './ink/landscape.js?v=27010201'
-import {crests,lake,margin,mist} from './ink/water.js?v=27010201'
+import {framing} from '../../principles/still-water.mjs?v=42655044620201'
+import {movingCast} from './ink/animals.js?v=44788450295560'
+import {finish,lakeDepth,pitch} from './ink/carving.js?v=79309111824797'
+import {landscape} from './ink/landscape.js?v=215478563762754'
+import {crests,lake,margin,mist} from './ink/water.js?v=6000464692223'
 
 async function measurements(assetURL,signal) {
   const response=await fetch(assetURL('data/still-water/measurements.json'),{signal})
@@ -60,7 +61,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
   let mode='final'
   function update({frame:index,presentationFrame:frame=index,shot,light,pass,intensity=1}) {
     const time=frame/16
-    const zoom=[.96235,1.002,1][shot],tx=[15.16,-1.07,0][shot],ty=[11.07,-.43,0][shot]
+    const {zoom,tx,ty}=framing[shot]
     const ox=(480-tx)/zoom-480, oy=272-(272-ty)/zoom
     const forward=new T.Vector3(0,Math.sin(pitch),Math.cos(pitch))
     camera.position.set(ox,oy*Math.cos(pitch),-oy*Math.sin(pitch)).addScaledVector(forward,4200)
@@ -87,6 +88,7 @@ export async function createFilm({THREE:T,renderer,assetURL,signal}) {
     water.material.uniforms.intensity.value=intensity
     surface.wireframe=pass==='mesh';fog.material.wireframe=pass==='mesh'
     water.material.uniforms.phase.value=time;water.material.uniforms.shot.value=shot
+    water.updateMarks(frame,shot,light)
     border.material.uniforms.shot.value=shot
     mode=pass
   }

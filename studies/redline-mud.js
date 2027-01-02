@@ -1,5 +1,6 @@
 import {rainSurface} from './redline-rain.js?v=4'
-import {redlineMotion,redlineRig,axleToWorld} from './redline-motion.js?v=17'
+import {redlineMotion,redlineRig,redlineDynamics} from './redline-motion.js?v=17'
+import {contactMark,shoulderScale,treadWidth,patchDepth,stampGLSL} from './principles/redline.mjs?v=191950291448990'
 
 // One texel covers 13.7 mm. The full swept paths, including both tire
 // shoulders, fit inside this square with an untouched border.
@@ -8,7 +9,8 @@ vec2 sweepUV(vec2 bed){return (bed+vec2(7.,5.))/14.;}
 `
 export const sweepGLSL=sweepUV+`
 uniform highp sampler2D tireSweep;
-float cleared(vec2 bed){return textureLod(tireSweep,sweepUV(bed),0.).r;}
+vec2 tireField(vec2 bed){return textureLod(tireSweep,sweepUV(bed),0.).rg;}
+float cleared(vec2 bed){return tireField(bed).r;}
 `
 
 // A 240 Hz footprint moves at most 41 mm between samples in the fastest
@@ -16,20 +18,11 @@ float cleared(vec2 bed){return textureLod(tireSweep,sweepUV(bed),0.).r;}
 // This also covers sideways scrub when travel and heading disagree.
 const hz=240,seconds=15,side=1024
 function contacts(){
- const marks=new Float32Array((seconds*hz+1)*4*4)
- const {halfTrack,rearHalfTrack,halfBase}=redlineRig
+ const marks=new Float32Array((seconds*hz+1)*4*6)
  for(let tick=0;tick<=seconds*hz;tick++){
    const pose=redlineMotion(tick/hz)
-   for(let j=0;j<4;j++){
-     const lateral=(j%2===0?1:-1)*(j<2?halfTrack:rearHalfTrack)
-     const [x,,z]=axleToWorld(pose,[lateral,0,j<2?halfBase:-halfBase])
-     const angle=pose.yaw+(j<2?pose.wheelSteer[j]:0)
-     const i=(tick*4+j)*4
-     marks[i]=x
-     marks[i+1]=z
-     marks[i+2]=Math.cos(angle)
-     marks[i+3]=-Math.sin(angle)
-   }
+   const {tires}=redlineDynamics(tick/hz)
+   for(let j=0;j<4;j++)marks.set(contactMark(pose,tires[j],j,redlineRig),(tick*4+j)*6)
  }
  return marks
 }
@@ -38,22 +31,25 @@ const treadVertex=`#version 300 es
 precision highp float;
 layout(location=0) in vec2 corner;
 layout(location=1) in vec4 hub;
+layout(location=2) in vec2 state;
 out vec2 patchUV;
+flat out vec2 contactState;
 `+sweepUV+`
 void main(){
- float width=gl_InstanceID%4<2?.149:.165;
- vec2 p=hub.xy+mat2(hub.zw,vec2(-hub.w,hub.z))*(corner*vec2(width,.112));
- patchUV=corner;
+ float width=gl_InstanceID%4<2?${treadWidth[0]}:${treadWidth[1]};
+ patchUV=corner*vec2(${shoulderScale.join(',')});
+ vec2 p=hub.xy+mat2(hub.zw,vec2(-hub.w,hub.z))*(patchUV*vec2(width,${patchDepth}));
+ contactState=state;
  gl_Position=vec4(sweepUV(p)*2.-1.,0.,1.);
 }`
 const treadFragment=`#version 300 es
 precision highp float;
 in vec2 patchUV;
+flat in vec2 contactState;
 out vec4 pixel;
+${stampGLSL}
 void main(){
- vec2 d=patchUV*patchUV;
- float pressure=1.-smoothstep(.34,1.,dot(d,d));
- pixel=vec4(pressure,0.,0.,1.);
+ pixel=vec4(wetStamp(patchUV,contactState),0.,1.);
 }`
 
 // Cache the union of all footprints through the requested instant. MAX
@@ -72,13 +68,15 @@ export function createTireSweep(gl,batch){
    gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
    gl.bindBuffer(gl.ARRAY_BUFFER,stamps)
    gl.bufferData(gl.ARRAY_BUFFER,contacts(),gl.STATIC_DRAW)
-   gl.enableVertexAttribArray(1)
-   gl.vertexAttribDivisor(1,1)
+   for(const index of [1,2]){
+     gl.enableVertexAttribArray(index)
+     gl.vertexAttribDivisor(index,1)
+   }
    gl.bindVertexArray(null)
    gl.bindBuffer(gl.ARRAY_BUFFER,null)
    gl.activeTexture(gl.TEXTURE8)
    gl.bindTexture(gl.TEXTURE_2D,map)
-   gl.texStorage2D(gl.TEXTURE_2D,1,gl.R8,side,side)
+   gl.texStorage2D(gl.TEXTURE_2D,1,gl.RG8,side,side)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
    for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
      gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
@@ -102,7 +100,9 @@ export function createTireSweep(gl,batch){
    gl.useProgram(p)
    gl.bindVertexArray(vao)
    gl.bindBuffer(gl.ARRAY_BUFFER,stamps)
-   gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,(through+1)*4*16)
+   const offset=(through+1)*4*24
+   gl.vertexAttribPointer(1,4,gl.FLOAT,false,24,offset)
+   gl.vertexAttribPointer(2,2,gl.FLOAT,false,24,offset+16)
    gl.enable(gl.BLEND)
    gl.blendEquation(gl.MAX)
    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,(tick-through)*4)

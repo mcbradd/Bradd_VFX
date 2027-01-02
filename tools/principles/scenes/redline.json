@@ -1,0 +1,44 @@
+{
+  "id": "redline",
+  "principles": {
+    "water": {
+      "intent": "A tire displaces the shallow film and leaves a raised wet edge. Only a recently loaded, moving footprint can disturb the road. Measure the response after recovery and outside the swept support.",
+      "checks": [
+        {"metric": "loaded_film", "min": 0.45, "max": 1},
+        {"metric": "resting_film", "max": 0.001},
+        {"metric": "recovered_film", "max": 0.001},
+        {"metric": "outside_film", "max": 0.001}
+      ]
+    },
+    "contact": {
+      "intent": "The pressure patch follows the rigid axle at road level with independent front steering. Compare all four wheel centers in world metres and bound the difference between the contact frame and the steering angle.",
+      "checks": [
+        {"metric": "hub_error_m", "max": 0.00001},
+        {"metric": "steering_error_rad", "max": 0.00001},
+        {"metric": "loaded_front_rear_gap", "min": 0.3}
+      ]
+    },
+    "lighting": {
+      "intent": "Water pushed to the edge catches the existing linear headlamp and neon returns. The drained center scatters less. Compare the same incoming light at the shoulder and center and measure dry control gain.",
+      "checks": [
+        {"metric": "shoulder_to_center", "min": 1.2, "max": 2.5},
+        {"metric": "dry_gain_error", "max": 0.00001}
+      ]
+    },
+    "effects": {
+      "intent": "Use the same load, tread speed and lateral scrub to scale spray from each hub and the surface disturbance. Measure the spray response for strong and weak contact, and maximum response drift after reverse seek.",
+      "checks": [
+        {"metric": "spray_contrast", "min": 0.1},
+        {"metric": "seek_error", "max": 0.00001},
+        {"metric": "max_spray_gain", "max": 1.3}
+      ]
+    },
+    "detail": {
+      "intent": "The displaced film follows the aggregate at fixed road coordinates. Measure the change in shoulder return across two grain values and the maximum change in the underlying rounded rectangular tread footprint.",
+      "checks": [
+        {"metric": "grain_contrast", "min": 0.08},
+        {"metric": "pressure_error", "max": 0.00001}
+      ]
+    }
+  }
+}

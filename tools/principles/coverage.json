@@ -1,0 +1,593 @@
+{
+  "404.html": {
+    "subjects": [],
+    "reason": "Recovery offers a link home. Check the missing-page path and readable text."
+  },
+  "atelier/contour/": {
+    "subjects": [
+      "reel-contour"
+    ],
+    "reason": "Review the stone, hand and paper cuts for emerald continuity, closure and reflected light. Compare the completed edit and its three source takes."
+  },
+  "atelier/forest-delivery/": {
+    "subjects": [
+      "reel-forest-delivery"
+    ],
+    "reason": "Check the strawberry, carrier and wet surfaces through loading, rain and the handoff. Compare the completed edit and its three source takes."
+  },
+  "atelier/": {
+    "subjects": [
+      "reel-forest-delivery"
+    ],
+    "reason": "The workflow library embeds the Forest Delivery cut. Review the encoded example separately from its written instructions."
+  },
+  "atelier/last-orders/": {
+    "subjects": [
+      "reel-last-orders"
+    ],
+    "reason": "Inspect the closing dock, lantern and waiting customer across the three recorded takes. Compare the completed edit and its three source takes."
+  },
+  "atelier/salt-circuit/": {
+    "subjects": [
+      "reel-salt-circuit",
+      "atelier-scout"
+    ],
+    "reason": "Review the recorded pursuit, pilot and impact independently of the live Pixal and TRELLIS scout turntable and relightable material sphere."
+  },
+  "atelier/still-water/": {
+    "subjects": [
+      "reel-still-water"
+    ],
+    "reason": "Check the fisherman and heron silhouettes, takeoff and wake through the crossing. Compare the completed edit and its three source takes."
+  },
+  "classroom/": {
+    "subjects": [
+      "classroom"
+    ],
+    "reason": "Check day, golden hour and night from the same seat. Keep the globe, board and lights readable during discovery and movement."
+  },
+  "docs/perf-2027/": {
+    "subjects": [],
+    "reason": "Published performance figures describe previous test runs. Keep their device, scene and timing context."
+  },
+  "eskate/": {
+    "subjects": [
+      "eskate"
+    ],
+    "reason": "The configurator renders the selected board and its finishes. Keep the deck, motor, wheels and part targets aligned through inspection."
+  },
+  "game/": {
+    "subjects": [
+      "game"
+    ],
+    "reason": "Play and take a seat to load the 3D table. Inspect card placement, printed labels, attack feedback and private handoff with reduced motion enabled and disabled."
+  },
+  "./": {
+    "subjects": [
+      "redline"
+    ],
+    "reason": "The homepage video hands off to the live Redline camera. Match road contact, reflections and frame timing across the handoff."
+  },
+  "portfolio/404.html": {
+    "subjects": [],
+    "reason": "Recovery returns visitors to the project directory. Check the path from a missing case."
+  },
+  "portfolio/about/": {
+    "subjects": [],
+    "reason": "Biography and production credits use fixed artwork. Retain attribution and the crop around each subject."
+  },
+  "portfolio/contact/": {
+    "subjects": [],
+    "reason": "Contact details and copy controls require legible labels and intact addresses."
+  },
+  "portfolio/": {
+    "subjects": [],
+    "reason": "The editorial overview compares portrait crops and project decisions. Preserve the identity and alignment of each supplied image."
+  },
+  "portfolio/judging-ai-output/": {
+    "subjects": [],
+    "reason": "The essay uses supplied comparisons to explain visual judgment. Preserve the evidence and the reading order of each criterion."
+  },
+  "portfolio/projects/ai-art-direction-review/": {
+    "subjects": [],
+    "reason": "The review case uses a rubric and example images. Preserve the critique alongside its original evidence."
+  },
+  "portfolio/projects/colorbreak/": {
+    "subjects": [],
+    "reason": "The case illustrates screenshot uncertainty and price assumptions. Keep labels, source figures and unknowns visible."
+  },
+  "portfolio/projects/": {
+    "subjects": [],
+    "reason": "The five project cards are navigation. Keep filters and titles paired with the original examples."
+  },
+  "portfolio/projects/month-one/": {
+    "subjects": [],
+    "reason": "The brief and evidence support an insufficient-evidence decision. Preserve the cited examples."
+  },
+  "portfolio/projects/overlords-and-outlaws/": {
+    "subjects": [],
+    "reason": "Photographs and illustrated cards document the physical game. Preserve token counts and the portrait comparison."
+  },
+  "portfolio/projects/phase-rs-ai-measurement/": {
+    "subjects": [],
+    "reason": "The case describes experimental controls. Keep engine output and the measurement context together."
+  },
+  "portfolio/work/": {
+    "subjects": [],
+    "reason": "Eight credit entries link to external clips or show fixed artwork. Keep credit, crop and destination together."
+  },
+  "studies/ashfall/arm.html": {
+    "subjects": [
+      "arm"
+    ],
+    "reason": "Pause on a bent glove. Keep the contact cylinder and named parts aligned through orbit and pose changes."
+  },
+  "studies/ashfall/suit.html": {
+    "subjects": [
+      "suit"
+    ],
+    "reason": "Switch between visor, armor and glove without losing the authored skeleton."
+  },
+  "studies/ashfall/treatment.html": {
+    "subjects": [
+      "ashfall"
+    ],
+    "reason": "The fixed treatment illustrates repair, impact and recovery. Review the encoded cut and the four reference stills against the shot brief."
+  },
+  "studies/contour/": {
+    "subjects": [
+      "contour"
+    ],
+    "reason": "Rotate the hand to inspect emerald seating, finger clearance and moving highlights."
+  },
+  "studies/field/": {
+    "subjects": [
+      "pilot"
+    ],
+    "reason": "Compare the repaired crop with the source plate at the same frame. Check donor alignment and motion interpolation across the split."
+  },
+  "studies/films/": {
+    "subjects": [],
+    "reason": "The five selection cards link to separate film viewers. Keep the image, title, question and destination together."
+  },
+  "studies/forest-delivery/": {
+    "subjects": [
+      "forest-delivery"
+    ],
+    "reason": "Step across the log and check the fruit handoff against the planted courier and the wet surfaces."
+  },
+  "studies/": {
+    "subjects": [
+      "ashfall",
+      "undertow",
+      "flux",
+      "redline",
+      "monolith",
+      "eclipse",
+      "bloom",
+      "orrery"
+    ],
+    "reason": "The gallery routes named shots through one stage. A bare visit returns to the home scene collection."
+  },
+  "studies/lab/guide.html": {
+    "subjects": [],
+    "reason": "Search links and expandable technical notes describe source experiments. Keep the illustration and citation attached to each lesson."
+  },
+  "studies/lab/": {
+    "subjects": [
+      "water"
+    ],
+    "reason": "The lab opens Tide pools by default. Keep the first breaker, foam and wet stone tied to the selected phase."
+  },
+  "studies/last-orders/": {
+    "subjects": [
+      "last-orders"
+    ],
+    "reason": "Inspect the kitten under the awning as the lantern, water and moving reflections share a frame."
+  },
+  "studies/salt-circuit/": {
+    "subjects": [
+      "salt-circuit"
+    ],
+    "reason": "Keep the pursuit dust tied to wheel travel and inspect blink timing against the visor and helmet."
+  },
+  "studies/still-water/": {
+    "subjects": [
+      "still-water"
+    ],
+    "reason": "Follow the heron through lift and check where the wake separates from its feet."
+  },
+  "terrain/gallery/": {
+    "subjects": [],
+    "reason": "The component fixture draws synthetic projected relief on a 2D canvas. Preserve the illustrative height field, overlay registration and fixture warnings."
+  },
+  "terrain/": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Keep projected coordinates aligned for streams, slope and aerial layers. Compare the two places and preserve independent overlay controls."
+  },
+  "terrain/library/catalog.html": {
+    "subjects": [],
+    "reason": "The catalog presents fixed LOD images and authored geometry counts. Match each entity to its source record."
+  },
+  "terrain/library/": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Rotate the selected asset and the HDRI separately. Keep the source model, lighting and detail level under independent control."
+  },
+  "terrain/report/anza_borrego_01/": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Keep the 350 travel features aligned with the EPSG 32611 tile. Check the canyon evidence against its own scene."
+  },
+  "terrain/report/health.html": {
+    "subjects": [],
+    "reason": "The health table records pipeline runs and build times. Preserve run order and timing units."
+  },
+  "terrain/report/": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Check the revision and Perforce anchors when the area changes. Keep the evidence view tied to the correct workbench profile."
+  },
+  "terrain/report/measurements.html": {
+    "subjects": [],
+    "reason": "Device measurements identify the GPU, renderer and sampling conditions. Keep those labels with their recorded values."
+  },
+  "terrain/report/st_helens_01/": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Keep the 60 travel features aligned with the EPSG 32610 tile. Check the crater evidence against its own scene."
+  },
+  "terrain/report/technical-anza_borrego_01.html": {
+    "subjects": [],
+    "reason": "The static Anza technical report records mesh budgets, overdraw and validation results. Keep its area and profile paired with the original evidence."
+  },
+  "terrain/report/technical-st_helens_01.html": {
+    "subjects": [],
+    "reason": "The static St. Helens technical report records mesh budgets, overdraw and validation results. Keep its area and profile paired with the original evidence."
+  },
+  "terrain/report/technical.html": {
+    "subjects": [],
+    "reason": "The static Default technical report records mesh budgets, overdraw and validation results. Keep its area and profile paired with the original evidence."
+  },
+  "tools/performance/report.html": {
+    "subjects": [],
+    "reason": "The performance report template displays benchmark tables. Preserve the input figures, labels and units."
+  },
+  "studies/?shot=redline": {
+    "subjects": [
+      "redline"
+    ],
+    "reason": "Keep road ripples and airborne rain aligned under the same lamps. Check the homepage handoff and preserve steering during reset."
+  },
+  "studies/?shot=ashfall": {
+    "subjects": [
+      "ashfall"
+    ],
+    "reason": "Check the glove on the latch before impact. Free-view launch retimes the take and must preserve recoil."
+  },
+  "studies/?shot=undertow": {
+    "subjects": [
+      "undertow"
+    ],
+    "reason": "Inspect the diver and ceiling reflections at matching exposures. Track the contact of moving bodies with the surrounding water."
+  },
+  "studies/#flux": {
+    "subjects": [
+      "flux"
+    ],
+    "reason": "Check front-strand selection at both segment counts."
+  },
+  "studies/#monolith": {
+    "subjects": [
+      "monolith"
+    ],
+    "reason": "Orbit across the portal edge and inspect the cloth against the lake reflection."
+  },
+  "studies/#eclipse": {
+    "subjects": [
+      "eclipse"
+    ],
+    "reason": "Inspect the disc from a grazing angle. Keep differential rotation and ray crossing tied to the same clock as the lensed image."
+  },
+  "studies/#bloom": {
+    "subjects": [
+      "bloom"
+    ],
+    "reason": "Watch the water cap distort petal ribs as the flower opens."
+  },
+  "studies/#orrery": {
+    "subjects": [
+      "orrery"
+    ],
+    "reason": "Check the solar transit at closest approach and on return."
+  },
+  "studies/lab/?study=water": {
+    "subjects": [
+      "water"
+    ],
+    "reason": "Compare breaker height, rain ripples and impacts against the scanned ledge. Preserve separate foam and moisture histories on backward seek."
+  },
+  "studies/lab/?study=smoke": {
+    "subjects": [
+      "smoke"
+    ],
+    "reason": "Hold the rupture to the 24 fps cues. Compare steam, stack smoke and the flash against the same mechanical event."
+  },
+  "studies/lab/?study=fire": {
+    "subjects": [
+      "fire"
+    ],
+    "reason": "Compare jet, wind and smolder against the steel rim. Match the reflected light to the moving flame."
+  },
+  "studies/lab/?study=engine": {
+    "subjects": [
+      "engine"
+    ],
+    "reason": "Inspect blade highlights from hub to tip while the four stages counter-rotate inside the open shell."
+  },
+  "studies/lab/?study=silk": {
+    "subjects": [
+      "silk"
+    ],
+    "reason": "Keep the moving crown in contact with the fabric. Compare hem drift under different weaves and wind."
+  },
+  "studies/lab/?study=walker": {
+    "subjects": [
+      "walker"
+    ],
+    "reason": "Check the dust under a planted foot at a repeatable gait phase. Preserve the load bars and seeded debris."
+  },
+  "studies/lab/?study=walker&view=rig": {
+    "subjects": [
+      "walker"
+    ],
+    "reason": "Keep bone, pole and landing target overlays aligned through stride changes and camera reset."
+  },
+  "studies/lab/?study=walker&view=route": {
+    "subjects": [
+      "walker"
+    ],
+    "reason": "Track the blue path around the boulder from overhead. Keep the route aligned to the terrain when returning to full view."
+  },
+  "studies/lab/?study=walker&view=pistons": {
+    "subjects": [
+      "walker"
+    ],
+    "reason": "Compare hydraulic extension against pin distance. Keep the piston readout synchronized with the current pose."
+  },
+  "studies/lab/?study=meadow": {
+    "subjects": [
+      "meadow"
+    ],
+    "reason": "Check the variation of all thirteen posts and their wire anchors. Compare grass wind phase across render passes."
+  },
+  "studies/lab/?study=clock": {
+    "subjects": [
+      "clock"
+    ],
+    "reason": "Check quantized motion, signed wheel ratios and bearing bridge positions against the shared clock."
+  },
+  "studies/lab/?study=arc": {
+    "subjects": [
+      "arc"
+    ],
+    "reason": "Keep the seeded discharge anchored between the electrodes. Check depth and synchronized flashes on copper and ceramic."
+  },
+  "studies/films/#still-water": {
+    "subjects": [],
+    "reason": "Restore focus to the heron card and open the 15-second woodcut study. The fragment restores a card, and the linked player owns the scene checks."
+  },
+  "studies/films/#last-orders": {
+    "subjects": [],
+    "reason": "Restore focus to the lantern card with its 15-second duration. The fragment restores a card, and the linked player owns the scene checks."
+  },
+  "studies/films/#contour": {
+    "subjects": [],
+    "reason": "Restore the emerald card and its question about highlight depth. The fragment restores a card, and the linked player owns the scene checks."
+  },
+  "studies/films/#forest-delivery": {
+    "subjects": [],
+    "reason": "Keep the frog and forest question paired with the 15-second handoff. The fragment restores a card, and the linked player owns the scene checks."
+  },
+  "studies/films/#salt-circuit": {
+    "subjects": [],
+    "reason": "Restore the rover dust card with its 19-second label. The fragment restores a card, and the linked player owns the scene checks."
+  },
+  "./#scenes": {
+    "subjects": [
+      "ashfall",
+      "undertow",
+      "flux",
+      "redline",
+      "monolith",
+      "eclipse",
+      "bloom",
+      "orrery",
+      "pilot",
+      "water",
+      "smoke",
+      "fire",
+      "engine",
+      "silk",
+      "walker",
+      "meadow",
+      "clock",
+      "arc"
+    ],
+    "reason": "The collection shows eighteen previews. Match each tile and preview loop to its subject, including the three separately loaded loops and the pilot repair."
+  },
+  "./#interactive": {
+    "subjects": [
+      "redline"
+    ],
+    "reason": "Game, board and classroom cards link to their own viewers. Keep the underlying Redline preview and its playback state intact when the collection closes."
+  },
+  "./#direction": {
+    "subjects": [
+      "redline"
+    ],
+    "reason": "Project and critique cards link to editorial evidence. Keep the underlying Redline preview and its playback state intact when the collection closes."
+  },
+  "./#tools": {
+    "subjects": [
+      "redline"
+    ],
+    "reason": "Workflow, terrain and field guide links open separate destinations. Keep the underlying Redline preview and its playback state intact when the collection closes."
+  },
+  "eskate/#race": {
+    "subjects": [
+      "eskate"
+    ],
+    "reason": "Inspect the Apex R belt drive and slicks against its race preview and chosen finish."
+  },
+  "eskate/#dirt": {
+    "subjects": [
+      "eskate"
+    ],
+    "reason": "Inspect Ridge X gear clearance and knobby tires against the trail preview."
+  },
+  "eskate/#boards": {
+    "subjects": [
+      "eskate"
+    ],
+    "reason": "The product cards open the live configurator. Verify the part selection from both build actions."
+  },
+  "eskate/#apparel": {
+    "subjects": [
+      "eskate"
+    ],
+    "reason": "The apparel anchor scrolls the storefront. Check that the board configuration survives a return from the bag."
+  },
+  "eskate/#crew": {
+    "subjects": [
+      "eskate"
+    ],
+    "reason": "The crew anchor shows a fixed illustration. Check the return to the same board configuration."
+  },
+  "terrain/?aoi=anza_borrego_01&profile=integrated_laptop": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Keep the 350 travel features aligned to the canyon grid and preserve 19 fence placements."
+  },
+  "terrain/?aoi=st_helens_01&profile=integrated_laptop": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Use the volcanic tile’s own elevation range and 768 scatter candidates."
+  },
+  "terrain/library/?aoi=anza_borrego_01&profile=integrated_laptop&item=ent_canopy_shade_a": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Keep the source atlas and geometry paired. Compare fabric folds across the 2,582-triangle original and reduced models."
+  },
+  "terrain/library/?aoi=anza_borrego_01&profile=integrated_laptop&item=ent_fence_segment_a": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Check the open profile of the distant 399-triangle fence across all 19 field placements."
+  },
+  "terrain/library/?aoi=anza_borrego_01&profile=integrated_laptop&item=ent_generator_portable_a": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Check the revised portable generator finish and enclosure against the corresponding public record."
+  },
+  "terrain/library/?aoi=anza_borrego_01&profile=integrated_laptop&item=ent_mast_comms_a": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Check the narrow mast silhouette across all three levels, from 5,756 to 496 triangles."
+  },
+  "terrain/library/catalog.html#ent_scan_avocado_a": {
+    "subjects": [],
+    "reason": "The avocado is an inspection-only scan in the static catalog. Preserve its scale and silhouette across the displayed levels."
+  },
+  "terrain/library/?aoi=anza_borrego_01&profile=integrated_laptop&item=ent_tank_water_a": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Compare the enclosure and its 494-triangle distant mesh. The sealed tank is a solid prop with no exposed water surface."
+  },
+  "terrain/library/?aoi=anza_borrego_01&profile=integrated_laptop&item=ent_uas_quad_a": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Check the propeller silhouette and heading of the 500-triangle distant model against its flight path."
+  },
+  "terrain/library/?aoi=anza_borrego_01&profile=integrated_laptop&item=ent_vehicle_wheeled_a": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "Compare the 6,633-triangle original with the 488-triangle distant model. Keep wheel support aligned with the survey route."
+  },
+  "terrain/report/?aoi=anza_borrego_01&profile=integrated_laptop#asset-revision-history": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "The example restores revision 16 and reactivates two dependents. The evidence panel shares the workbench canvas and area selection."
+  },
+  "terrain/report/?aoi=anza_borrego_01&profile=integrated_laptop#perforce-workflow": {
+    "subjects": [
+      "terrain"
+    ],
+    "reason": "The pinned dependency and the branch head carry different bytes. The evidence panel shares the workbench canvas and area selection."
+  },
+  "studies/ashfall/arm.html#hand": {
+    "subjects": [
+      "arm"
+    ],
+    "reason": "Inspect the exterior curl against the fixed support diameter. Compare the same pose in the fitted layer."
+  },
+  "studies/ashfall/arm.html#liner": {
+    "subjects": [
+      "arm"
+    ],
+    "reason": "Check the liner against the glove exterior. Keep the liner vertex ranges aligned with its edge masks."
+  },
+  "studies/ashfall/arm.html#fit": {
+    "subjects": [
+      "arm"
+    ],
+    "reason": "Inspect the fitted fingers against the liner at the same pose. Preserve the vertex correspondence in the exported data."
+  },
+  "studies/ashfall/suit.html#helmet": {
+    "subjects": [
+      "suit"
+    ],
+    "reason": "Inspect visor highlights and shell clearance from the head view under a moving key."
+  },
+  "studies/ashfall/suit.html#gloves": {
+    "subjects": [
+      "suit"
+    ],
+    "reason": "Inspect cuff clearance and planted hands in the full suit as the astronaut reaches for the window."
+  },
+  "studies/ashfall/suit.html#window": {
+    "subjects": [
+      "suit"
+    ],
+    "reason": "Start at frame eight. Check the left hand against the seal and the right hand against the glass."
+  },
+  "studies/ashfall/suit.html#armor": {
+    "subjects": [
+      "suit"
+    ],
+    "reason": "Check brushed plate reflections under the angled key. Track highlights across seams at two camera angles."
+  },
+  "studies/lab/guide.html#post-33": {
+    "subjects": [],
+    "reason": "A user-triggered audio comparison teaches attack timing. Keep the two peaks matched, the sample silent until play and the mute preference intact."
+  },
+  "studies/lab/tools.html": {
+    "subjects": [],
+    "reason": "The comparison reads the decision matrix and fixed thumbnails. Preserve the selected scene, filter state and evidence links."
+  }
+}

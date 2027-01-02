@@ -1,0 +1,40 @@
+{
+  "id": "salt-circuit",
+  "principles": {
+    "water": {
+      "intent": "A wind-driven ripple moves the reflected surface and the tidal bar's wet edge together. Measure peak-to-peak shore excursion in metres and phase error after seeking back.",
+      "checks": [
+        {"metric": "shore_excursion_m", "min": 0.04, "max": 0.13},
+        {"metric": "seek_error", "max": 0}
+      ]
+    },
+    "contact": {
+      "intent": "The surveyor's boot shadows follow each ankle and soften as the foot lifts. Measure the loss of opacity across the stride and the maximum placement offset in metres.",
+      "checks": [
+        {"metric": "lift_fade", "min": 0.12, "max": 0.42},
+        {"metric": "ankle_offset_m", "max": 0.05}
+      ]
+    },
+    "lighting": {
+      "intent": "The brine catches a narrow highlight on the sunward side of the station. Measure the change in reflection strength between opposing light angles and the maximum added radiance.",
+      "checks": [
+        {"metric": "sunward_gain", "min": 0.04, "max": 0.18},
+        {"metric": "peak_radiance", "max": 0.18}
+      ]
+    },
+    "effects": {
+      "intent": "Suspended fines become denser as wheels cross loose salt. Measure the loaded-to-dry density multiplier along the recorded route and the fraction retained on the lower panels after a simulated return to dry ground.",
+      "checks": [
+        {"metric": "loaded_ratio", "min": 1.1, "max": 1.5},
+        {"metric": "retained_fraction", "min": 0.4, "max": 0.9}
+      ]
+    },
+    "detail": {
+      "intent": "The baked lacquer grain breaks up the salt deposit. Compare lower and upper panels and the difference between fine and coarse grains at the same height.",
+      "checks": [
+        {"metric": "height_contrast", "min": 0.08, "max": 0.32},
+        {"metric": "grain_contrast", "min": 0.03, "max": 0.2}
+      ]
+    }
+  }
+}

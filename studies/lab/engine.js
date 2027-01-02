@@ -1,3 +1,4 @@
+import {turbineAt,vaneFinish,guard,inlet,vaneCounts,tipRadius,intakeRadius,seal,shaftCenter,hubHalfLength,shaftHalfLength} from '../principles/engine.mjs?v=214192624402353'
 import {T,V,pi,tau,world,fx,mesh,mat,box,ring,rod,put} from './common.js'
 import {nickel,brass,steel,black,group,round,circle} from './workshop.js?v=27010101'
 const {sin,cos}=Math
@@ -6,6 +7,19 @@ const graphite=mat(0x8996a1,1,.365,{vertexColors:true})
 const enamel=new T.MeshPhysicalMaterial({color:0x193249,roughness:.42,clearcoat:.7,clearcoatRoughness:.23})
 const trim=mat(0xd78a2a,0,.4)
 const ivory=mat(0xe3e0d5,0,.37)
+
+// Polished tips catch grazing light where the blade runs closest to the lining.
+for(const finish of [titanium,graphite]){
+ finish.onBeforeCompile=shader=>{
+  shader.vertexShader='varying float bladeRadius;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   bladeRadius=length(position.xy);`)
+  shader.fragmentShader='varying float bladeRadius;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float guardBand=smoothstep(${guard.start},${guard.end},bladeRadius);
+   diffuseColor.rgb*=1.+${guard.lift}*guardBand;`)
+ }
+}
 
 function turn(parent,profile,m,start=0,length=tau){
  const geo=new T.LatheGeometry(profile.map(([r,z])=>new T.Vector2(r,z)),96,start,length)
@@ -19,7 +33,7 @@ function blade(front){
  const geo=new T.BufferGeometry(),xyz=[],colors=[]
  const rows=22,steps=36,edges=[],faces=[]
  for(let i=0;i<=rows;i++){
-  const v=i/rows,r=.37+1.01*v
+  const v=i/rows,r=.37+(tipRadius-.37)*v
   const sweep=.14*v-.31*v*v*v
   const chord=(.22+.21*v+.085*sin(pi*v))*(front?1:.83)
   const twist=.92-.53*v
@@ -66,7 +80,7 @@ function bolts(parent,r,z,count,size,m=nickel){
 
 function rotor(parent,i,z,geo){
  const stage=group(parent,0,0,z)
- const count=[22,28,32,26][i]
+ const count=vaneCounts[i]
  // Mirrored stages use titanium across the entire section, including the tip.
  const vanes=put(new T.InstancedMesh(geo,i%2?titanium:[titanium,graphite],count),0,0,0,stage)
  const roots=put(new T.InstancedMesh(new T.BoxGeometry(.082,.064,.17),steel,count),0,0,0,stage)
@@ -76,9 +90,10 @@ function rotor(parent,i,z,geo){
   transform.makeRotationZ(a)
   roots.setMatrixAt(j,transform.clone().setPosition(-.392*sin(a),.392*cos(a),0))
   vanes.setMatrixAt(j,transform)
+  vanes.setColorAt(j,new T.Color(...vaneFinish(i,j)))
  })
  if(i%2)vanes.scale.x=-1
- turn(stage,[[.27,-.115],[.38,-.115],[.407,-.085],[.407,.085],[.38,.115],[.27,.115]],nickel)
+ turn(stage,[[.27,-hubHalfLength],[.38,-hubHalfLength],[.407,-.085],[.407,.085],[.38,hubHalfLength],[.27,hubHalfLength]],nickel)
  for(const s of [-1,1]){
   ring(.36,.012,black,0,0,s*.114,stage)
   ring(.304,.018,brass,0,0,s*.117,stage)
@@ -122,9 +137,9 @@ export function engine(){
  const body=group(world,0,1.8,0),spin=group(fx,0,1.8,0)
  const halves=[shell(body,1),shell(body,-1)]
  const lip=group(body,0,0,0)
- turn(lip,[[1.414,.79],[1.49,.79],[1.546,.86],[1.563,.944],[1.554,.992],[1.526,1.024],[1.476,1.03],[1.435,1.002],[1.41,.94],[1.414,.79]],nickel)
+ turn(lip,[[1.414,.79],[1.49,.79],[1.546,.86],[1.563,.944],[1.554,.992],[1.526,1.024],[1.476,1.03],[1.435,1.002],[intakeRadius,.94],[1.414,.79]],nickel)
  ring(1.55,.015,steel,0,0,.901,lip)
- ring(1.405,.018,black,0,0,.83,lip)
+ ring(seal.radius,seal.thickness,black,0,0,.83,lip)
  bolts(lip,1.493,1.025,48,.018,steel)
  const front=blade(true),inner=blade(false)
  const stages=Array.from({length:4},(_,i)=>rotor(spin,i,.64-i*.48,i===0?front:inner))
@@ -139,7 +154,7 @@ export function engine(){
  }),black)
  const stripe=new T.CatmullRomCurve3(Array.from({length:90},(_,j)=>crown(j*pi/186,j*.091)))
  mesh(new T.TubeGeometry(stripe,90,.013,8),ivory,0,0,0,nose)
- const shaft=round(.246,2.04,steel,0,0,-.18,spin)
+ const shaft=round(.246,shaftHalfLength*2,steel,0,0,shaftCenter,spin)
  const rear=group(body,0,0,-1.33)
  round(.207,.13,black,0,0,-.11,rear)
  ring(.193,.012,nickel,0,0,-.18,rear)
@@ -164,21 +179,21 @@ export function engine(){
    for(const dz of [-.14,.14])round(.04,.054,nickel,1.06*s,-1.65,dz,support).rotation.x=0
   }
  }
+ // A fixed workshop reflection on the intake. Occlusion follows the passing vanes.
+ const spill=put(new T.PointLight(0xffd7ac,0,2.3),inlet.x,inlet.y,inlet.z,body)
  const target=V(0,1.8,0)
  let distance=5.9
  return {target,distance,angle:.52,elev:.15,update(t,g,k){
   const phase=t*tau/18
-  const open=k===3 ? .5-.5*cos(phase) : 0
-  const travel=k===2 ? .64 : 0
-  // Close the 18-second loop while retaining the selected initial speed.
-  const turns=(k===1?16:2)*g
-  const whole=Math.round(turns)
-  const rate=whole*phase+(turns-whole-(k===1?12*g:0))*sin(phase)
+  const state=turbineAt(t,g,k)
+  const {open,travel}=state
   stages.forEach((stage,i)=>{
-   stage.position.z=.64-.48*i+travel*(1.5-i)
-   stage.rotation.z=(i%2?1:-1)*rate
+   stage.position.z=state.stages[i].z
+   stage.rotation.z=state.stages[i].angle
   })
-  shaft.scale.y=1+travel*1.5
+  shaft.scale.y=state.shaftScale
+  spill.position.z=inlet.z+travel*1.5
+  spill.intensity=state.transmission*2.6
   lip.position.z=travel*1.5
   rear.position.z=-1.33-travel*1.5
   halves[0].visible=k!==2&&k!==3

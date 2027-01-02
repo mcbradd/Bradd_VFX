@@ -1,3 +1,4 @@
+import {deckHeight, kittenPose, kittenStep} from '../../../principles/last-orders.mjs?v=136219920652157'
 /** Faceted, jointed hand-painted cats. The face remains on the head through every turn. */
 export function makeCat(A, parent, orange, sitting, close) {
   const {T,group,mesh,skin,egg,rope,tint,batch}=A
@@ -123,29 +124,40 @@ export function poseCats(cats, shot, frame, azimuth) {
   }
   if(shot===0){
     blue.root.scale.setScalar(1.02)
-    pose(blue,.045,.584,1.29,-azimuth-1.41-.065*Math.sin(t*1.7),.57+.12*Math.sin(t*2))
+    pose(blue,.045,deckHeight-.002*blue.root.scale.y,1.29,-azimuth-1.41-.065*Math.sin(t*1.7),.57+.12*Math.sin(t*2))
   }else if(shot===1){
-    const prog=interpolate([[0,0],[20,.02],[39,.48],[62,1],[79,1]],local)
-    const turn=interpolate([[0,-1.34],[14,-1.43],[27,-2.6],[39,-3.17],[55,-2.33],[79,-2.28]],local)
-    pose(blue,.05+.07*prog,.584,1.31-.40*prog,turn,.05*Math.sin(t*2))
-    const sit=interpolate([[0,.04],[13,.28],[27,.90],[40,1],[79,1]],local)
-    blue.trunk.position.y=.161-.028*sit
+    const {x,z,yaw,sit}=kittenPose(local)
+    pose(blue,x,deckHeight-.002,z,yaw,.05*Math.sin(t*2))
+    const steps=blue.movingLegs.map(({foot,z})=>kittenStep(local,foot.position.x,z))
+    const weight=steps.reduce((sum,step)=>sum+step.lift,0)
+    blue.trunk.position.y=.161-.028*sit+.13*weight
     blue.trunk.rotation.x=-.72*sit
     blue.trunk.scale.y=.103+.021*sit
-    blue.head.position.set(0,.245+.068*sit,.120-.042*sit)
+    blue.head.position.set(0,.245+.068*sit+.09*weight,.120-.042*sit)
     blue.tail.position.set(0,.179-.119*sit,-.128+.034*sit)
     blue.tail.rotation.x-=sit*1.10
-    for(const {foot,z} of blue.movingLegs){
-      foot.scale.y=z<0?1-.44*sit:1+.27*sit
-      foot.position.z=z<0?.044*sit:-.018*sit
+    for(const [i,{foot,z}] of blue.movingLegs.entries()){
+      const x=foot.position.x, step=steps[i]
+      const hipZ=z+(z<0?.044:-.018)*sit
+      const hipHeight=.17*(z<0?1-.44*sit:1+.27*sit)
+      // Shear the shaft between a level sole and a fixed upper joint.
+      // Both cross sections remain horizontal throughout the weight transfer.
+      const dx=(x-step.x)/.168, dz=(hipZ-step.z)/.168
+      const scale=(hipHeight-.002-step.lift)/.168
+      foot.matrixAutoUpdate=false
+      foot.matrix.set(1,dx,0,step.x-.002*dx,
+        0,scale,0,.002+step.lift-.002*scale,
+        0,dz,1,step.z-z-.002*dz,
+        0,0,0,1)
+      foot.matrixWorldNeedsUpdate=true
     }
-    pose(ginger,-1.91,.565,-1.65,.30,.13*Math.sin(t))
+    pose(ginger,-1.91,.5615-.002*1.08,-1.65,.30,.13*Math.sin(t))
     ginger.root.scale.setScalar(1.08)
   }else {
     const tblue=interpolate([[0,-.51],[17,-.27],[34,.60],[49,.70],[58,.69],[68,.46],[79,.17]],local)
     const tginger=interpolate([[0,-.8],[18,-.81],[35,-1.46],[50,-1.52],[59,-1.45],[75,-1.35]],local)
-    pose(blue,.004,.583,1.178,-.50,tblue+.50)
-    pose(ginger,.221,.583,1.326,-.72,tginger+.72)
+    pose(blue,.004,deckHeight-.002*.993,1.178,-.50,tblue+.50)
+    pose(ginger,.221,deckHeight-.002*1.007,1.326,-.72,tginger+.72)
     blue.root.scale.setScalar(.993);ginger.root.scale.setScalar(1.007)
     const snuggle=interpolate([[0,0],[16,0],[36,1],[51,1],[65,.83],[79,.48]],local)
     blue.head.position.x=.036*snuggle

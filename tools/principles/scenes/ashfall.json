@@ -1,0 +1,46 @@
+{
+  "id": "ashfall",
+  "principles": {
+    "water": {
+      "reason": "The volcanic apron carries molten basalt, hot slag and dry ash. No liquid water, waterline or aqueous spray appears in the shot."
+    },
+    "contact": {
+      "intent": "Use the measured sole height above the apron to vary contact shadow and displaced powder. A planted boot takes full load. A stride apex clears the powder. Test the held stance, both strides and the second plant.",
+      "checks": [
+        {"metric": "plant_min", "min": 0.99, "max": 1},
+        {"metric": "lift_max", "min": 0, "max": 0.02},
+        {"metric": "support_min", "min": 0.99, "max": 1}
+      ]
+    },
+    "lighting": {
+      "intent": "Eruption light reaches the suit from the cone at both releases. The incident intensity follows each pulse through its peak and decay and scales with the effect control. Use a finite source for the impact and check relative irradiance at 0.2, 1.5 and 4 metres.",
+      "checks": [
+        {"metric": "pulse_min", "min": 0.95},
+        {"metric": "idle_max", "max": 0.02},
+        {"metric": "intensity_gain", "min": 0.25},
+        {"metric": "source_gain", "min": 0.5},
+        {"metric": "near_irradiance", "min": 2.5, "max": 4.5},
+        {"metric": "suit_irradiance", "min": 0.25, "max": 0.5},
+        {"metric": "far_irradiance", "min": 0, "max": 0.08}
+      ]
+    },
+    "effects": {
+      "intent": "The pane strike at frame 181 releases the same thermal impulse into the glass rim, soot and incandescent chips. The impulse recedes before the largest shard reaches the floor. Reverse seek must reproduce the strike.",
+      "checks": [
+        {"metric": "prestrike_heat", "max": 0},
+        {"metric": "peak_heat", "min": 0.95, "max": 1.01},
+        {"metric": "recovery_heat", "max": 0.05},
+        {"metric": "seek_error", "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "A compacted sole leaves a narrow displaced ridge of powder at the edge of its shadow. Its radius follows the load and the thickness varies by foot identity. Distances are in metres.",
+      "checks": [
+        {"metric": "ridge_radius_min", "min": 0.12},
+        {"metric": "ridge_radius_max", "max": 0.2},
+        {"metric": "ridge_variation", "min": 0.005},
+        {"metric": "ridge_repeat_error", "max": 0}
+      ]
+    }
+  }
+}

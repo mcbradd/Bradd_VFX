@@ -1,6 +1,7 @@
 // All clocks are absolute. Instance IDs address regular birth times in the
 // chassis history, so scrubbing neither moves deposits nor advances an RNG.
 import {rainField} from './redline-rain.js?v=4'
+import {filmActivity,sprayGLSL} from './principles/redline.mjs?v=191950291448990'
 import {redlineDynamics,redlineMotion} from './redline-motion.js?v=17'
 
 // The motion spline already supplies total rear heat. Split that source
@@ -15,16 +16,18 @@ const ductSamples=22,ductNow=ductSamples-2
 const ductState=new Float32Array((ductSamples+workTicks)*4)
 const treadSamples=8,treadNow=treadSamples-2
 const treadState=new Float32Array((treadSamples+workTicks)*4)
+const filmState=new Float32Array(treadState.length)
 const patchWatts=tire=>tire.fz*tire.slip-tire.fx*tire.scrub
 for(let tick=0;tick<=workTicks;tick++){
  const {tires,watts,fan}=redlineDynamics(tick/workHz)
  const {suspension}=redlineMotion(tick/workHz)
  ductState.set([fan?.flow||0,...suspension],(ductNow+tick)*4)
  treadState.set(tires.map(tire=>tire.tread),(treadNow+tick)*4)
+ filmState.set(tires.map(filmActivity),(treadNow+tick)*4)
  tireWork[workNow+tick]=(patchWatts(tires[2])-patchWatts(tires[3]))/(watts+2000)
 }
 tireWork[workNow+workTicks+1]=tireWork[workNow+workTicks]
-for(const [data,now] of [[ductState,ductNow],[treadState,treadNow]]){
+for(const [data,now] of [[ductState,ductNow],[treadState,treadNow],[filmState,treadNow]]){
  data.copyWithin(0,now*4,now*4+4)
  const end=(now+workTicks)*4
  data.copyWithin(end+4,end,end+4)
@@ -1125,7 +1128,13 @@ void main(){
 // The rain impacting the car follows the triangle contacts supplied by the
 // body mesh. Airborne rain has its own ground hit and secondary trajectory.
 // Tire spray is emitted from the history of all four rolling contact patches.
-const waterVertex=`
+const waterVertex=sprayGLSL+`
+uniform vec4 filmLoad[${treadSamples}];
+float contactActivity(float age,int wheel){
+ float t=max(0.,${treadNow}.+fract(shotTime*${workHz}.)-age*${workHz}.);
+ int j=min(int(t),${treadNow});
+ return mix(filmLoad[j][wheel],filmLoad[j+1][wheel],fract(t));
+}
 layout(location=0) in vec3 hit;
 layout(location=1) in vec3 hitNormal;
 uniform int source;
@@ -1189,9 +1198,11 @@ void main(){
    light*=smoothstep(.0,.024,age)*(.82+.18*drive)*(1.+2.093*jet);
    float shed=smoothstep(.004,.027,age)*(1.-smoothstep(.057,.158,age));
    light+=diffuser*brake*(.404+.845*b)*shed;
-   light*=sqrt(sat(rain/.65));
+   // Match each droplet to the loaded contact at birth, even on a seek.
+   float transfer=sprayGain(contactActivity(age,wheel),rain);
+   light*=sqrt(sat(rain/.65))*transfer;
    exposure=.009-.00758*diffuser;
-   width=.0044-.00182*diffuser;
+   width=(.0044-.00182*diffuser)*sqrt(transfer);
  }else{
    float phase=fract(time*(.83+.29*e)+a);
    float t=(phase-.79)/(.83+.29*e);
@@ -1319,6 +1330,7 @@ export function fxLayers(gl,scene,lighting,contact,car){
    const tick=m.directed?Math.min(workTicks,Math.max(0,Math.floor(m.shotTime*workHz))):0
    if(u['duct[0]'])gl.uniform4fv(u['duct[0]'],ductState.subarray(tick*4,(tick+ductSamples)*4))
    if(u['tread[0]'])gl.uniform4fv(u['tread[0]'],treadState.subarray(tick*4,(tick+treadSamples)*4))
+   if(u['filmLoad[0]'])gl.uniform4fv(u['filmLoad[0]'],filmState.subarray(tick*4,(tick+treadSamples)*4))
    return tick
  }
  function prepare(){

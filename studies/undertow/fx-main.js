@@ -1,3 +1,4 @@
+import {impulse,currentSpeed,sediment} from '../principles/undertow.mjs?v=4655207999041'
 import * as T from '../realtime/vendor/three.module.js'
 import {travel,dolly,drift} from './track.js?v=27010128'
 import {V,field,grain,seed,tau,wrap,torch,ease} from './fx-form.js?v=27010128'
@@ -50,7 +51,7 @@ export async function loadEffectsHistory(){
 }
 export function createEffects(){
   const root=new T.Group()
-  root.name='F1–F5 optical fields'
+  root.name='F1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“F5 optical fields'
   const fields={}
   const lamp=torch(root),breath=air(root,fields),blast=surge(root,fields)
   const water=displacement(root,fields,breath),ambient=snow(root,fields,water),all=Object.values(fields)
@@ -102,8 +103,9 @@ export function createEffects(){
 // Each tracer exists before the blade arrives and coasts on after it passes.
 function displacement(root,fields,breath){
   const suspended=fields.shear=field(root,'F5.shear.displacement',grain(),960,0x607779)
-  const edge=fields.front=field(root,'F5.front.silt',grain(),32,0x9baa9e)
-  const suspendedFront=waterFront(edge)
+  const edge=fields.front=field(root,'F5.front.silt',grain(),100,0x9baa9e)
+  const cloud=fields.cloud=field(root,'F5.front.plume',new T.SphereGeometry(1,8,6),8,0x658581)
+  const suspendedFront=waterFront(edge,cloud)
   const rnd=seed(18296),tracer=seed(301104),sheets=[],kernels=[]
   const axis=new V(),p=new V(),q=new V(),v=new V(),tangent=new V()
   const keys=['finA','finB','wingL','wingR','gillL','gillR']
@@ -186,8 +188,8 @@ function displacement(root,fields,breath){
     if(!enabled)return
     suspendedFront.bake(H)
     // Resolve the pressure crest once in the frame of the moving current.
-    // It leaves the intake at 52. The diver first feels the edge at 58–59
-    // and the denser shoulder at 63–65, followed by a slower decay.
+    // It leaves the intake at 52. The diver first feels the edge at 58ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“59
+    // and the denser shoulder at 63ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“65, followed by a slower decay.
     pulse.copy(H[52].mouth)
     pulse.x+=travel(52)-drift(52);pulse.z+=dolly(52)
     direction.copy(H[65].head)
@@ -312,17 +314,10 @@ function displacement(root,fields,breath){
     x.addScaledVector(direction,.72*reach)
     x.addScaledVector(delta,.064*reach)
   }
-  return {pose,bend,pressure,bake,sheets,impulse}
+  return {pose,bend,pressure,bake,sheets,impulse,silt:suspendedFront.silt}
 }
 
-// Integral of a finite pulse. The flow builds over four exposures, holds
-// briefly, then loses velocity. Parcels keep their displacement on release.
-function impulse(f){
-  const ramp=(t,d)=>t<=0?0:t>=d?t-.5*d:t*(t/d)**2*(1-.5*t/d)
-  return ramp(f-55.4,4.6)-ramp(f-64,12)
-}
-
-function waterFront(field){
+function waterFront(field,cloud){
   // A thin ribbon of silt already in the approaching water, separated in
   // depth before the impact. Offsets are in metres about the shoulder pass.
   // Station, height, depth, grain radius and fractional entrainment.
@@ -345,18 +340,24 @@ function waterFront(field){
     if(id===19)p.z+=1.45
     return {id,p,flow,size,spin,delay:-.64*p.z,drag:.0018+.004*rnd()}
   })
-  const origin=new V(),p=new V(),v=new V()
+  // Small, denser pockets gather in the lee of the shoulder and mask. Reuse
+  // their parent stations so the plume travels with the same finite current.
+  const pockets=new Set([0,1,3,4,6,8,10,11])
+  const origin=new V(),p=new V(),v=new V(),grain=new V()
+  const lateral=new V(),normal=new V(),up=new V(0,1,0)
+  const silt=new T.Vector4(0,0,0,0)
   function bake(H){
     const h=H[60]
     origin.lerpVectors(h.head,h.hips,.42).add(new V(-.245,-.03,.35))
     origin.x+=travel(60)-drift(60);origin.z+=dolly(60)
   }
   function pose(f,dx,dz){
+    silt.set(0,0,0,0)
     if(f<=42||f>=102)return
     for(const b of stations){
       const t=f-b.delay,age=f-60
       const s=impulse(t)-impulse(60-b.delay)
-      const speed=impulse(t+.5)-impulse(t-.5)
+      const speed=currentSpeed(t)
       const w=b.spin+.16*age
       p.copy(origin).add(b.p).addScaledVector(b.flow,s)
       p.x+=dx+.061*Math.sin(w)
@@ -366,8 +367,36 @@ function waterFront(field){
       if(fade<=0)continue
       v.copy(b.flow).normalize()
       const r=b.size*fade
-      field.set(b.id,p,r*(1.42+3.35*speed),r*.92,r*.81,0,-Math.atan2(v.z,v.x),Math.asin(v.y))
+      const yaw=-Math.atan2(v.z,v.x),pitch=Math.asin(v.y)
+      field.set(b.id,p,r*(1.42+3.35*speed),r*.92,r*.81,0,yaw,pitch)
+      if(speed<=1e-8)continue
+      // Keep the beam's localized scattering density registered to the
+      // moving grains. The shoulder passes through this parcel only once.
+      lateral.crossVectors(up,v).normalize()
+      normal.crossVectors(v,lateral)
+      const load=speed*fade
+      silt.x+=p.x*load
+      silt.y+=p.y*load
+      silt.z+=p.z*load
+      silt.w+=load
+      if(pockets.has(b.id)){
+        const radius=(.089+4.1*b.size)*load
+        grain.copy(p).addScaledVector(v,-.63*radius)
+        cloud.set(b.id,grain,2.1*radius,radius,.77*radius,b.spin+.08*age,yaw,pitch)
+      }
+      for(let j=0;j<3;j++){
+        const child=sediment(b,j,f,speed)
+        grain.copy(p).addScaledVector(lateral,child.x)
+          .addScaledVector(normal,child.y).addScaledVector(v,child.z)
+        const size=child.radius*fade
+        field.set(100+3*b.id+j,grain,size*(1.45+1.7*speed),size*.78,size*.65,0,yaw,pitch)
+      }
+    }
+    if(silt.w>0){
+      const amount=silt.w
+      silt.multiplyScalar(1/amount)
+      silt.w=amount/stations.length
     }
   }
-  return {pose,bake}
+  return {pose,bake,silt}
 }

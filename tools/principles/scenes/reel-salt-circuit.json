@@ -1,0 +1,54 @@
+{
+  "id": "reel-salt-circuit",
+  "principles": {
+    "water": {
+      "intent": "At frame 40 the station pool carries the reflected red figure below the standing figure. Measure the red pixel share under the shoreline in percent. Measure the horizontal displacement between the two red centroids in percentage points of frame width.",
+      "checks": [
+        {
+          "metric": "reflection_red_percent",
+          "min": 2
+        },
+        {
+          "metric": "reflection_alignment_pp",
+          "max": 1.2
+        }
+      ]
+    },
+    "contact": {
+      "intent": "Compare the pilot’s open and closed eyelid region at frames 96 and 120 against adjacent skin in mean absolute luma levels.",
+      "checks": [
+        {
+          "metric": "blink_contrast",
+          "min": 1
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "At frame 96 compare the sunlit visor highlight with the shaded helmet shell in luma levels.",
+      "checks": [
+        {
+          "metric": "visor_contrast",
+          "min": 25
+        }
+      ]
+    },
+    "effects": {
+      "intent": "The blue ground strike becomes an orange burst. Measure the increase in warm chroma, Cr minus Cb, around the impact at frames 216 and 240.",
+      "checks": [
+        {
+          "metric": "strike_warm_shift",
+          "min": 20
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Retain the chipped paint and scratches on the helmet crown at frame 96. Measure mean adjacent luma difference.",
+      "checks": [
+        {
+          "metric": "helmet_edges",
+          "min": 2
+        }
+      ]
+    }
+  }
+}

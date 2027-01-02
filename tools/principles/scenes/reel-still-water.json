@@ -1,0 +1,54 @@
+{
+  "id": "reel-still-water",
+  "principles": {
+    "water": {
+      "intent": "The heron’s wake contains alternating pale and dark marks. Measure mean vertical luma step across the concentric rings at frame 120.",
+      "checks": [
+        {
+          "metric": "wake_edges",
+          "min": 5
+        }
+      ]
+    },
+    "contact": {
+      "intent": "At frame 100 the trailing legs meet the lake above the wake. Check dark ink coverage at the foot and surface junction in percent. Check pale splash coverage around the toes at the same instant in percent.",
+      "checks": [
+        {
+          "metric": "foot_ink_percent",
+          "min": 5
+        },
+        {
+          "metric": "splash_paper_percent",
+          "min": 15
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "Preserve the pale sky against the dark tree silhouette at frame 40, in luma levels.",
+      "checks": [
+        {
+          "metric": "sky_contrast",
+          "min": 80
+        }
+      ]
+    },
+    "effects": {
+      "intent": "Compare wing movement at frames 100 and 120 against the stable sky above the hills, in mean absolute luma levels.",
+      "checks": [
+        {
+          "metric": "wing_motion_contrast",
+          "min": 15
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Preserve fine woodcut lines at the left bank at frame 40. Measure mean adjacent luma difference.",
+      "checks": [
+        {
+          "metric": "bank_edges",
+          "min": 5
+        }
+      ]
+    }
+  }
+}

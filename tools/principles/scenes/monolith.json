@@ -1,0 +1,44 @@
+{
+  "id": "monolith",
+  "principles": {
+    "water": {
+      "intent": "A strike sends a circular disturbance outward from the portal at 3.8 world units per second. The two planted boots disturb the surface at their own positions. The wave loses amplitude with age.",
+      "checks": [
+        {"metric": "front_speed", "min": 3.79, "max": 3.81},
+        {"metric": "delayed_response", "min": 0.15, "max": 0.9},
+        {"metric": "recovered_wave", "max": 0.0001}
+      ]
+    },
+    "contact": {
+      "intent": "Keep each ankle planted at the waterline. The torso pivots above the knees and the scarf follows the collar. Test both boots through a gust and bound head displacement in world units.",
+      "checks": [
+        {"metric": "plant_drift", "max": 0.000001},
+        {"metric": "collar_gap", "max": 0.000001},
+        {"metric": "head_travel", "min": 0.03, "max": 0.14}
+      ]
+    },
+    "lighting": {
+      "intent": "The portal feeds a common warm light field for the stone rim, coat and lake. A strike adds incident radiance and fades to the ambient level.",
+      "checks": [
+        {"metric": "lit_gain", "min": 0.8, "max": 1.2},
+        {"metric": "restoration_error", "max": 0.0001}
+      ]
+    },
+    "effects": {
+      "intent": "The leading pulse must reach the traveler before the secondary gust peaks. The scarf and water share the trigger. Repeating a timestamp after seeking yields identical controls.",
+      "checks": [
+        {"metric": "early_gust", "max": 0.0001},
+        {"metric": "gust_gain", "min": 0.08, "max": 0.4},
+        {"metric": "seek_error", "max": 0.000001}
+      ]
+    },
+    "detail": {
+      "intent": "The 33 rotating keystones have distinct oxidation, edge wear and dampness. Their material values stay stable across visits and remain bounded.",
+      "checks": [
+        {"metric": "oxide_range", "min": 0.22, "max": 0.59},
+        {"metric": "wear_range", "min": 0.15, "max": 0.52},
+        {"metric": "seed_error", "max": 0.000001}
+      ]
+    }
+  }
+}

@@ -2,15 +2,8 @@ name: Creation checks
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/creation.yml'
-      - 'docs/**'
-      - 'tools/**'
-      - '**/*.html'
-      - 'studies/lab/**'
-      - 'studies/ashfall/arm.glb'
-      - 'studies/realtime/data/salt-circuit/station/pilot/head.glb'
   pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,18 +19,44 @@ jobs:
           sparse-checkout: |
             /.github/workflows/creation.yml
             /tools/creation/
+            /tools/principles/
             /tools/*.py
             /docs/four/
             /docs/field-*.md
             /docs/field-sources.txt
             /docs/temporal-repair.md
             **/*.html
+            **/*.js
+            **/*.mjs
             /studies/lab/*.template
             /studies/lab/*.webp
             /studies/*-sm.webp
             /studies/lab/impact-attack.wav
+            /studies/lab/reef.json
+            /studies/lab/reef-delta.gz
+            /studies/lab/shore.png
+            /studies/field/pilot*.webp
+            /studies/field/pilot.json
+            /studies/field/pilot-motion.bin
             /studies/ashfall/arm.glb
+            /studies/ashfall/take.bin
+            /studies/undertow/fx-history.bin
+            /studies/realtime/data/contour/*.json
+            /studies/realtime/data/contour/*.bin
+            /studies/realtime/data/contour/*.bfx
+            /studies/realtime/data/forest-delivery/*/shot.json
+            /studies/realtime/data/forest-delivery/*/mesh.bin
+            /studies/realtime/data/forest-delivery/*/mesh.bfx
+            /studies/realtime/data/still-water/measurements.json
+            /studies/realtime/data/salt-circuit/rally/camera.json
+            /studies/realtime/data/salt-circuit/station/flats/motion.json
+            /studies/realtime/data/salt-circuit/station/flats/surface.json
+            /studies/realtime/data/salt-circuit/station/flats/surveyor/suit.bin
             /studies/realtime/data/salt-circuit/station/pilot/head.glb
+            /atelier/*/film.mp4
+            /atelier/salt-circuit/media/reel.mp4
+            /atelier/salt-circuit/media/pixal.glb
+            /atelier/salt-circuit/media/survey.glb
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -45,5 +64,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --prefix tools/creation --ignore-scripts --no-fund --no-audit
-      - run: python -m pip install -r tools/creation/guide-requirements.txt
+      - name: Install FFmpeg if absent
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - run: python -m pip install -r tools/creation/guide-requirements.txt Pillow==13.0.0
       - run: python tools/creation.py guide

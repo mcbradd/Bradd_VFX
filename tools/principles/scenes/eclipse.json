@@ -1,0 +1,31 @@
+{
+  "id": "eclipse",
+  "principles": {
+    "water": {"reason": "The accretion disc is ionized gas and its foreground is a vacuum."},
+    "contact": {"reason": "The scene contains a black hole, plasma and background stars with no character or articulated mechanism."},
+    "lighting": {
+      "intent": "A local hot knot raises the radiance of the disc and its diffuse halo together. The halo receives a bounded fraction of the peak intensity and the inactive sky receives zero.",
+      "checks": [
+        {"metric": "halo_fraction", "min": 0.25, "max": 0.6},
+        {"metric": "peak_emission", "min": 0.95, "max": 1},
+        {"metric": "inactive_light", "max": 0}
+      ]
+    },
+    "effects": {
+      "intent": "A tap initiates one inward spiral. The source moves toward the shadow in scene units, gains angular speed as the radius shrinks, then fades. Replaying an age reproduces its state.",
+      "checks": [
+        {"metric": "radial_travel", "min": 1.1, "max": 1.7},
+        {"metric": "inner_speed_ratio", "min": 1.3},
+        {"metric": "recovery", "max": 0},
+        {"metric": "seek_error", "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "The flare follows periodic azimuthal coordinates. A narrow hot leading edge and broader, cooler trailing arc remain distinguishable across the angular seam.",
+      "checks": [
+        {"metric": "wake_asymmetry", "min": 0.15},
+        {"metric": "seam_error", "max": 0.000001}
+      ]
+    }
+  }
+}

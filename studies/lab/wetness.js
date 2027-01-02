@@ -1,3 +1,4 @@
+import {sprayCoverage} from '../principles/water.mjs?v=49517878646060'
 import {T,V} from './common.js'
 
 // One ring holds the last ten seconds of actual water levels, four 12 Hz
@@ -70,7 +71,8 @@ function splashes(){
  function stamp({p,r,amount,time},now){
   const age=now-time
   if(age<0||age>=10)return
-  const wet=255*amount*(1-age/10),film=255*amount*Math.max(0,1-age/2.4)
+  const [pore,coat]=sprayCoverage(age,amount)
+  const wet=255*pore,film=255*coat
   const cx=(p.x+4)/spacing-.5,cz=(p.z+4)/spacing-.5,cy=(p.y-floorY)/spacing-.5
   const radius=r/spacing,inv=1/(radius*radius)
   // A short tail follows gravity. Keep its extent within the local face.

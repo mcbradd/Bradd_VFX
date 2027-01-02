@@ -3,7 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Borrowing time · VFX field guide · Bradd McBrearty</title>
 <link rel="preload" as="image" href="pilot-opening.webp" fetchpriority="high">
-<link rel="modulepreload" href="pilot.js?v=13">
+<link rel="modulepreload" href="pilot.js?v=14">
+<link rel="modulepreload" href="../principles/pilot.mjs?v=1">
 <link rel="modulepreload" href="../../scene-ui.js?v=1">
 <link rel="preload" as="fetch" href="pilot.json" crossorigin>
 <link rel="preload" as="fetch" href="pilot-motion.bin" crossorigin media="(prefers-reduced-motion: no-preference)">
@@ -995,7 +996,7 @@ body[data-viewer=arm]:not(.expanded) aside {gap:6px}
   body[data-viewer=suit]:not(.expanded) aside {max-height:100%;overflow-y:auto}
 }
   </style>
-<script type="module" src="pilot.js?v=13"></script>
+<script type="module" src="pilot.js?v=14"></script>
 <script type="module" src="../breakdown/launch.js?v=27010207"></script></head>
 <body>
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
@@ -1021,6 +1022,9 @@ body[data-viewer=arm]:not(.expanded) aside {gap:6px}
 <p>We warped the center of the ear cup in 32 frames, keeping a clean copy for scoring. A patch from five frames earlier put the metal back, but its screws jumped. Registering the rim before blending cut the average error by 72% over a direct paste.</p>
 <p>The source runs at 16 fps. During playback, ½ marks a motion-estimated frame between two originals. Pause or drag the timeline to inspect an original and its score.</p>
 <p>Drag across the enlargement to compare. Switch to Original to check the reflections. Even an accurate fit can bring back a highlight from the wrong instant.</p>
+<details id="registration"><summary>Inspect the aligned patch</summary>
+<p id="fit">Loading measurements…</p>
+<p>The shift measures how far the ear cup moved between the donor and the current frame. Correlation near 1 indicates a close rim match. Seam error averages the 46–62 px transition. Peak channel bias measures the largest mean red, green or blue shift inside the fault. Both use levels out of 255. Pause and scrub to compare frames 25 and 29.</p></details>
 <table><caption>Mean absolute channel error · 32 frames</caption>
 <tbody><tr><th>Injected fault</th><td>14.52</td></tr><tr><th>LaMa fill</th><td>10.15</td></tr><tr><th>Direct paste</th><td>7.05</td></tr><tr><th>Aligned paste</th><td>2.00</td></tr></tbody></table>
 <p>One rigid object, one shot, known mask. The score measures pixels inside the damaged disc. It cannot tell you whether a hand moves naturally or whether a cut feels seamless.</p>

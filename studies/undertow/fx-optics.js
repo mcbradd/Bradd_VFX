@@ -15,6 +15,8 @@ void main(){
     basis[3].xyz+=trail;
     vec3 breadth=vec3(1.36+.64*turb,2.62+1.56*turb,1.63);
     breadth*=1.+.86*smoothstep(19.,42.,-basis[3].z);
+  #elif defined(SILT)
+    vec3 breadth=vec3(2.25,1.95,1.63);
   #else
     // Broader, diffuse optical support interlocks neighbouring cells.
     float left=1.-smoothstep(-10.,-.7,basis[3].x);
@@ -94,7 +96,9 @@ void main(){
     width*=.91+.24*(1.-smoothstep(-3.7,.6,beamCenter.y));
     optical*=width*clamp(1.+1.74*variation,.36,1.48);
   #endif
-  #ifdef RETURN_EDDY
+  #ifdef SILT
+    optical=amount*range/float(steps)*lengthScale*fxSilt.w*.32;
+  #elif defined(RETURN_EDDY)
     optical*=.54;
   #elif defined(PRESSURE)
     optical*=.85;
@@ -122,6 +126,10 @@ void main(){
   vec3 surface=mix(vec3(.14,.25,.268),vec3(.77,.94,.94),lit)*day;
   #ifdef EXHALE
     surface=mix(vec3(.56,.72,.74),vec3(1.34,1.51,1.53),lit);
+  #endif
+  #ifdef SILT
+    // Thin, cool silt catches the window on the way past the shoulder.
+    surface*=.72+.28*shoulderScatter(hit);
   #endif
   surface*=.73+.27*aperture;
   surface+=vec3(.94,1.,.96)*flash*.62;
@@ -273,7 +281,13 @@ void main(){
     #elif defined(FRONT)
       // Local flow crosses the shoulder. Let the warm side face the window.
       float fleck=pow(satFX(dot(reflect(-V,n),uSeaSun)),9.);
-      col=mix(vec3(.46,.71,.70),vec3(1.28,1.11,.84),lit*lit)+1.42*fleck;
+      // The same suspended volume that scatters the beam also catches
+      // the window light. Evaluate the solar shadow at the moving grain.
+      float day=shadowSun(P,n);
+      float scatter=shoulderScatter(P)-1.;
+      col=mix(vec3(.46,.71,.70),vec3(1.28,1.11,.84),lit*lit);
+      col*=.56+.44*day;
+      col+=day*(1.42*fleck+scatter*vec3(.68,.91,.85));
       alpha=(.48+.20*lit)*(1.-smoothstep(.47,1.,length(local.xy)));
     #elif defined(SHEAR)
       // Turning sediment scatters obliquely. No air interface or rim.

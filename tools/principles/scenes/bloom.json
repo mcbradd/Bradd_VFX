@@ -1,0 +1,77 @@
+{
+  "id": "bloom",
+  "principles": {
+    "water": {
+      "intent": "A tap tilts pinned dew caps while a thin wetting front travels along the petal. Measure peak and residual cap slope, front travel in petal coordinates and residual film response after 3 seconds.",
+      "checks": [
+        {
+          "metric": "peak_slope",
+          "min": 0.14,
+          "max": 0.24
+        },
+        {
+          "metric": "rest_slope",
+          "max": 0.001
+        },
+        {
+          "metric": "film_travel",
+          "min": 0.4,
+          "max": 0.55
+        },
+        {
+          "metric": "film_rest",
+          "max": 0.001
+        }
+      ]
+    },
+    "contact": {
+      "reason": "The flower has no articulated actor or moving support. Its stamens share a procedural root with each pollen birth."
+    },
+    "lighting": {
+      "intent": "The swept key changes the projected glint on the water. Measure the angular span of the normalized light direction and its unit-length error.",
+      "checks": [
+        {
+          "metric": "key_span",
+          "min": 1.6,
+          "max": 1.8
+        },
+        {
+          "metric": "unit_error",
+          "max": 1e-06
+        }
+      ]
+    },
+    "effects": {
+      "intent": "A single tap transfers motion into petal flex, cap recoil and pollen. Measure initial recoil, delayed peak and reverse-seek error in the shared impulse.",
+      "checks": [
+        {
+          "metric": "onset",
+          "max": 1e-07
+        },
+        {
+          "metric": "time_to_peak",
+          "min": 0.05,
+          "max": 0.2
+        },
+        {
+          "metric": "seek_error",
+          "max": 1e-07
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Pin each micro-rib to petal coordinates. Measure phase variation among adjacent petals and repeat error after changing view.",
+      "checks": [
+        {
+          "metric": "phase_span",
+          "min": 1.5,
+          "max": 3.2
+        },
+        {
+          "metric": "phase_drift",
+          "max": 1e-07
+        }
+      ]
+    }
+  }
+}

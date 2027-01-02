@@ -21,6 +21,8 @@ uniform float seamHeight;
 uniform vec2 planes;
 uniform float t,age,quality;
 uniform vec4 drive; // low band, hiss, seam opening, flash
+uniform vec3 floorReturn;
+uniform float valveReturn;
 vec3 ro,rd,localRo,localRd;
 float farT,jitter;
 float sq(float x){return x*x;}
@@ -158,6 +160,13 @@ Layer jet(bool upper){
   float lit=exp(-.47*sat(1.-w.y)*core);
   float scatter=(.53+.26*forward)*(.685+.366*lit+.236*n.a+.117*g.a);
   vec3 light=mix(vec3(.377,.352,.388),vec3(.415,.336,.296),.16+.495*u)*scatter;
+  // Warm light returning from the wet stone below the forward jet
+  // catches its underside. The bright core screens the upper lip.
+  if(!upper&&valveReturn>0.){
+   float underside=smoothstep(-.42,.85,-w.y)*smoothstep(.04,.34,u);
+   float transmission=exp(-.74*core-.42*u);
+   light+=vec3(1.,.37,.094)*valveReturn*underside*transmission;
+  }
   sampleGas(gas,light*(upper?1.04:.818+.211*u-.037*early-.073*tail),density*stepSize*controls.x,dist);
  }
  return gas;
@@ -1049,6 +1058,13 @@ Layer rupture(){
   color*=mix(vec3(1.),vec3(.844,.99,.88)*(.74+.29*carve+.12*n.a),late);
   color+=vec3(1.,.49,.117)*.091*coals*late*sat(1.3-.62*abs(q.x));
   color+=vec3(1.,.351,.128)*max(0.,crown+crust)*ageWindows19.w*(4.51-2.3*late);
+  // Low ash sees the warm return from the disturbed wet film.
+  // The raised lip and dense core screen the opposite side.
+  if(floorReturn.z>0.){
+   vec2 fromImpact=p.xz-floorReturn.xy;
+   float reflected=exp(-.81*dot(fromImpact,fromImpact)-2.54*p.y*p.y);
+   color+=vec3(1.,.414,.183)*floorReturn.z*reflected*exp(-.78*column);
+  }
   // The near rolls scatter light from the cavity beneath the lifted
   // drum. Leave the upper edge cool as the gas sweeps past the crack.
   float bounce=exp(-sq((p.y-1.42)*1.31)-sq((abs(q.x)-.76)*1.46));
@@ -1410,7 +1426,7 @@ export function prepareAtmosphere(){
  varying vec2 st;
  void main(){
   st=uv;gl_Position=vec4(position.xy,0.,1.);
- }`,volume,{previousLayer:null,previousDepth:null,flow:null,surface:null,lens:null,eye:null,vesselInverse,frontVent,flue,seamHeight,quality:0,planes:new T.Vector2(),controls:V(),drive:new T.Vector4(),t:0,age:-1},
+ }`,volume,{previousLayer:null,previousDepth:null,flow:null,surface:null,lens:null,eye:null,vesselInverse,frontVent,flue,seamHeight,quality:0,planes:new T.Vector2(),controls:V(),drive:new T.Vector4(),floorReturn:V(),valveReturn:0,t:0,age:-1},
  {depthFunc:T.AlwaysDepth,blending:T.NoBlending})
  const u=mat.uniforms,embers=cinders(gas)
  // Compile two smaller ray marchers. The extra pass is needed only
@@ -1457,7 +1473,9 @@ export function prepareAtmosphere(){
    try{return renderer.compileAsync(gas,ortho)}
    finally{quad.material=mat}
   },
-  update({t,gain,variant,blast:age,heat,low,air,crack,pulse,puff}){
+  update({t,gain,variant,blast:age,heat,low,air,crack,pulse,puff,wake,valveReturn}){
+   u.floorReturn.value.set(wake.x,wake.z,wake.light)
+   u.valveReturn.value=valveReturn
    embers(t,gain,age,heat,puff)
    u.drive.value.set(low,air,crack,pulse)
    u.t.value=t

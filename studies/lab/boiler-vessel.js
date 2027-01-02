@@ -1,5 +1,6 @@
 import {T,V,tau,mesh,fx,rand} from './common.js'
-import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=27010101'
+import {floorImpact,slideDistance} from '../principles/smoke.mjs?v=202382168195694'
+import {pivot,turn,flange,shaft,stem,bar,rivet,nut,bead,extrude,pipe,batch,ease,geometry} from './boiler-metal.js?v=144363431044728'
 import {poseVessel,vesselMatrix,flue,frontVent,seamHeight,releasePose,flight,contact} from './boiler-motion.js?v=pressure10n'
 const {PI,cos,sin}=Math
 const up=g=>{g.rotation.x=-PI/2;return g}
@@ -857,13 +858,14 @@ function debris(m){
   const initial=new T.Quaternion(...orientation).normalize()
   const rate=omega.length(),axis=omega.normalize()
   const launch=flight(origin,v,skid?0:.33*r,2*r)
-  const hit=(v.y+Math.sqrt(v.y*v.y+19.62*origin.y))/9.81
-  return {origin,v,r,delay,move(obj,t){
+  const impact=floorImpact(origin,v,delay,skid?0:.33*r)
+  return {origin,v,r,delay,impact,move(obj,t){
    let travel=launch(obj,t)
-   if(skid&&t>=hit){
+   if(skid&&t>=impact.flight){
     // The thin low shard lands flat. Absorb the normal impulse and
     // integrate the remaining tangential slip with exponential drag.
-    const slip=.88*(1-Math.exp(-3.2*(t-hit)))/3.2
+    const hit=impact.flight
+    const slip=slideDistance(t-hit)
     obj.position.copy(origin).addScaledVector(v,hit+slip)
     obj.position.y=0
     travel=hit+.23*slip
@@ -923,7 +925,7 @@ function debris(m){
   }
   chips.instanceMatrix.needsUpdate=strips.instanceMatrix.needsUpdate=true
  }
- return {update,crossings}
+ return {update,crossings,impacts:[hero[3].impact,hero[1].impact]}
 }
 export function vessel(m){
  const rig=pivot(),root=pivot(0,1.61,0,rig)
@@ -940,7 +942,7 @@ export function vessel(m){
  batch(base)
  batch(root)
  let staticShadow=true
- return {crossings:shards.crossings,get staticShadow(){return staticShadow},update(t,heat,blast,strain){
+ return {impacts:shards.impacts,crossings:shards.crossings,get staticShadow(){return staticShadow},update(t,heat,blast,strain){
   staticShadow=t<=9.85
   stack(poseVessel(rig,t,blast,strain))
   warm(t,heat)

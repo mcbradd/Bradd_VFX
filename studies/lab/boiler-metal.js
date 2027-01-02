@@ -36,6 +36,8 @@ export function metals(){
  }
  const furnace={value:0},stress={value:0},wave={value:0},veil={value:0}
  const grate={value:new T.Vector3()}
+ const wake={value:new T.Vector4()},wakeShape={value:new T.Vector3()}
+ const secondWake={value:new T.Vector4()},valveFilm={value:0}
  const returnLight={value:0},spill={value:0},rearTear={value:new T.Vector3()}
  stone.roughness=.69;stone.normalScale.setScalar(1.46)
  iron.normalScale.setScalar(.42)
@@ -151,7 +153,9 @@ export function metals(){
    #include <begin_vertex>
    floorPoint=(modelMatrix*vec4(transformed,1.)).xyz;`)
   s.uniforms.rearTear=rearTear;s.uniforms.furnace=furnace;s.uniforms.wave=wave;s.uniforms.veil=veil;s.uniforms.grate=grate;s.uniforms.stress=stress
-  s.fragmentShader='varying vec3 floorPoint;uniform float furnace,wave,stress,veil;uniform vec3 grate,rearTear;\n'+s.fragmentShader
+  s.uniforms.wake=wake;s.uniforms.wakeShape=wakeShape
+  s.uniforms.secondWake=secondWake;s.uniforms.valveFilm=valveFilm
+  s.fragmentShader='varying vec3 floorPoint;uniform float furnace,wave,stress,veil;uniform vec3 grate,rearTear;uniform vec4 wake,secondWake;uniform vec3 wakeShape;uniform float valveFilm;\n'+s.fragmentShader
    .replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    // Dark, smoother tracks along the base and in the spill below the grate.
@@ -160,9 +164,17 @@ export function metals(){
    float drip=length((floorPoint.xz-vec2(-.08,2.54))*vec2(1.35,.68));
    float pool=1.-smoothstep(1.,4.5,abs(floorPoint.x));
    float wet=.24+.76*smoothstep(.043,.58,1.-grit+.27*exp(-tracks*4.)+.26*exp(-drip)+.24*pool);
+   // Water collects below the forward jet. The runnel spreads away
+   // from the outlet, following the low tracks between the stones.
+   vec2 underJet=floorPoint.xz-vec2(-.35,3.34);
+   float stream=exp(-4.6*underJet.x*underJet.x-1.13*underJet.y*underJet.y);
+   float deposit=valveFilm*stream*smoothstep(.13,.73,1.-grit);
+   wet=mix(wet,1.,.58*deposit);
    float gritBank=smoothstep(.74,1.63,floorPoint.x)*(1.-smoothstep(1.,2.57,floorPoint.z));
    roughnessFactor=mix(roughnessFactor,.213+.219*gritBank,.87*wet);
-   diffuseColor.rgb*=1.-.34*wet;`)
+   roughnessFactor*=1.-.27*deposit;
+   diffuseColor.rgb*=1.-.34*wet;
+   diffuseColor.rgb*=1.-.14*deposit;`)
    .replace('#include <opaque_fragment>',`
    vec3 viewDir=normalize(cameraPosition-floorPoint);
    // Tangent-scale ripples break up the reflected image at grazing angles.
@@ -172,7 +184,23 @@ export function metals(){
    // patch of concrete immediately beneath it.
    float shade=smoothstep(2.32,4.68,floorPoint.x);
    outgoingLight*=1.-.99*min(stress,1.)*(1.-shade)*smoothstep(.0,1.7,2.2-floorPoint.z);
-   vec3 reflected=reflect(-viewDir,normalize(vec3(gritN.x*.247,1.,gritN.y*.247)));
+   // A low shard lands in the condensate. The contact stays in world
+   // space while the fragment slides on. Only the wet facets tip.
+   vec2 slope=gritN.xy*.247;
+   if(wake.w>0.||secondWake.w>0.)for(int i=0;i<2;i++){
+    vec4 source=i==0?wake:secondWake;
+    if(source.w<=0.)continue;
+    vec2 radial=floorPoint.xz-source.xy;
+    float range=length(radial);
+    float phase=(range-source.z)/(i==0?wakeShape.x:wakeShape.z);
+    float width=max(1.,fwidth(phase));
+    float crest=exp(-phase*phase/width);
+    float hollow=exp(-.56*(phase+1.6)*(phase+1.6)/width);
+    float trail=exp(-.74*(phase+3.6)*(phase+3.6)/width);
+    float response=(crest-hollow*.74+trail*wakeShape.y)*source.w*wet;
+    slope+=.19*response*radial/max(range,.001);
+   }
+   vec3 reflected=reflect(-viewDir,normalize(vec3(slope.x,1.,slope.y)));
    vec3 lobe=grate-floorPoint;
    float glint=max(dot(reflected,normalize(lobe)),0.);
    float fresnel=.04+.96*pow(1.-clamp(viewDir.y,0.,1.),5.);
@@ -404,7 +432,11 @@ export function metals(){
     #include <opaque_fragment>`)
  }
  return {ready,stone,iron,plate,dial,shell,bankIron,rearTear,
-  update({t,heat,puff,pulse,crack,strain,fireCentre,gain,variant,blast}){
+  update({t,heat,puff,pulse,crack,strain,fireCentre,gain,variant,blast,wake:impact,secondWake:second,valveFilm:film}){
+   wake.value.set(impact.x,impact.z,impact.radius,impact.energy)
+   wakeShape.value.set(impact.width,impact.trailing,second.width)
+   secondWake.value.set(second.x,second.z,second.radius,second.energy)
+   valveFilm.value=film
    spill.value=variant===1?0:gain*ease(.69,2.03,t)*(1-.65*ease(4.2,7.3,t))
    grate.value.copy(fireCentre)
    hatchReturn.value.set(

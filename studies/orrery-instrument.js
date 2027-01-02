@@ -1,5 +1,5 @@
-import {lightSpace,lighting} from './orrery-glass.js?v=27010181'
-import {optics} from './orrery-optics.js?v=27010202'
+import {lightSpace,lighting} from './orrery-glass.js?v=176414137911705'
+import {optics} from './orrery-optics.js?v=13000632475179'
 
 // Closed, turned profiles in the local XY plane. Each corner is a real
 // change in slope so the narrow bevels catch light independently.
@@ -600,6 +600,12 @@ vec3 jewel(vec3 N,vec3 G,vec3 V,vec3 light,float nv){
         +light*fresnel+vec3(.93,.96,1.)*sheen(reflect(-V,N),upper,.004)*2.8;
 }
 
+uniform float wearProfile[32];
+float polishedTrack(float radius){
+  float t=clamp((radius-.85)*31./.16,0.,31.);
+  int i=min(int(t),30);
+  return mix(wearProfile[i],wearProfile[i+1],t-float(i));
+}
 vec3 metalSurface(vec3 N,vec3 V){
   float radius=length(world);
   float radial=length(local.xy);
@@ -614,7 +620,8 @@ vec3 metalSurface(vec3 N,vec3 V){
   float track=min(abs(r-.879),abs(r-.959));
   float wet=1.-smoothstep(.004,.055,track);
   float paint=0.,oil=0.,rough=.215;
-  float wear=patina+.17*scars+.18*wet;
+  float polish=part==0 ? polishedTrack(radial)*face : 0.;
+  float wear=patina+.17*scars+.18*wet+polish;
   vec3 brass=vec3(.78,.472,.163);
   vec3 gilt=vec3(1.,.693,.304);
   vec3 base=brass;
@@ -662,6 +669,7 @@ vec3 metalSurface(vec3 N,vec3 V){
   metal*=1.-oxidation;
   rough=clamp(rough+.067*(grain-.46)+oxidation*.36+.022*turned,.065,.63);
   // Fine hammer marks and concentric turning, fixed to the moving parts.
+  rough=max(.065,rough-polish*(.42+.58*metal));
   float filigree=1.-smoothstep(.012,.056,abs(radial-.94));
   if(part==8)rough=max(rough,.32);
   else if(material==1)rough+=.066*(1.-filigree);

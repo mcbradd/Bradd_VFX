@@ -1,0 +1,48 @@
+{
+  "id": "reel-contour",
+  "principles": {
+    "water": {
+      "reason": "The ring passes from dry volcanic stone to a palm and a paper photograph. There is no water surface or wetting event."
+    },
+    "contact": {
+      "intent": "The fingers close over the emerald. Compare the green pixel share in the grip at frames 100 and 140, in percentage points. Measure the drop in luma as the grip casts a shadow between frames 100 and 120.",
+      "checks": [
+        {
+          "metric": "emerald_occlusion_pp",
+          "min": 4
+        },
+        {
+          "metric": "closing_shadow",
+          "min": 12
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "Measure the side light separating the gold setting from the black studio at frame 40 in luma levels.",
+      "checks": [
+        {
+          "metric": "setting_contrast",
+          "min": 40
+        }
+      ]
+    },
+    "effects": {
+      "intent": "Check green spill immediately below the gem on the palm against adjacent skin at frame 100, in Cb minus Cr levels.",
+      "checks": [
+        {
+          "metric": "palm_glint_contrast",
+          "min": 10
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Retain fine edges in the pitted rock below the ring at frame 40. Measure mean adjacent luma difference in levels.",
+      "checks": [
+        {
+          "metric": "stone_edges",
+          "min": 5
+        }
+      ]
+    }
+  }
+}

@@ -7,9 +7,12 @@ const id=process.argv[2]
 assert.ok(['engine','silk'].includes(id))
 const path='studies/lab/'+id+'.js'
 const url=new URL('../../'+path,import.meta.url)
-const original=execFileSync('git',['show','330b3d5:'+path],{encoding:'utf8'})
+async function revision(commit){
+ const original=execFileSync('git',['show',commit+':'+path],{encoding:'utf8'})
  .replaceAll(/from '([.][/][^']+)'/g,(_,file)=>"from '"+new URL(file,url)+"'")
-const reference=await import('data:text/javascript;base64,'+Buffer.from(original).toString('base64'))
+ return import('data:text/javascript;base64,'+Buffer.from(original).toString('base64'))
+}
+const reference=await revision('74e6c74')
 const candidate=await import(url.href)
 const samples=[[0,0],[2.4,1],[9,.5],[17.99,1.5],[18,1]]
 const digest=array=>createHash('sha256').update(array).digest('hex')
@@ -89,6 +92,10 @@ for(const [index,frame] of before.frames.entries()){
 }
 assert.ok(maximumError<=1,'matrix deviation exceeded one millionth')
 console.log('Maximum matrix error in millionths',maximumError)
-if(id==='engine')assert.ok(after.draws<before.draws)
+if(id==='engine'){
+ const unbatched=run(await revision('330b3d5'))
+ assert.ok(after.draws<unbatched.draws)
+ assert.ok(after.draws<=before.draws)
+}
 console.log(id,'matched',after.frames.length,'frames. Draw groups',before.draws,'to',after.draws,
  'geometry objects',before.geometries,'to',after.geometries)

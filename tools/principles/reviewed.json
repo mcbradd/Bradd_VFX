@@ -1,0 +1,231 @@
+{
+  "arc": {
+    "studies/lab/arc.js": "f247b95c9cce020ac8928962ea8f46e343991af917ef9aa246ceca90872571bf",
+    "studies/principles/arc.mjs": "8c8013167e65e80101f212de31de88622917f083e9b4b07e80f3c7ed844433b2",
+    "tools/principles/scenes/arc.json": "0d8334ddc00b052fd486ff84b80b69fd423bc490fbd5a300b84f08abb89a627c",
+    "tools/principles/scenes/arc.mjs": "f27d9f030e1a6afec487ecfbf5485aa42e81b09682e4bb696baf920644c22cbd"
+  },
+  "arm": {
+    "studies/ashfall/arm.js": "0f6b6aad8b11eddf15b3993f976a13c7816fcdc251c217dcb2bba538472252fb",
+    "studies/principles/arm.mjs": "51f1b41f7e354b5be4f0963ebe89879f327b4ca4b1ecce3f0ab0da71aed371b5",
+    "tools/principles/scenes/arm.json": "12840ea5a0dadb23267e3b2f3e234627647f1492d7a4705cc55bd03d56bfcc61",
+    "tools/principles/scenes/arm.mjs": "323d7ae9c52e216d2e22098cef84ad52a0923ae43b89cd34d57bf9dd47cd88c5"
+  },
+  "ashfall": {
+    "studies/ashfall/stage-space.js": "db1b4c0db644e788b7d38eb5111aa3e731915e59388c50ca0ee8ed986a41cdea",
+    "studies/principles/ashfall.mjs": "535a5c823c3a79206a835fdebdc4d4c6b1fb2930b11017da9b9695f00e13e513",
+    "tools/principles/scenes/ashfall.json": "d82f8a47db81465016bac2214f7046870274eed33d71d38318c21fb710c40f3b",
+    "tools/principles/scenes/ashfall.mjs": "2f4f1b81758b434f312391a7b99e52c783f5020e290e4fc78d86130f628079b0"
+  },
+  "atelier-scout": {
+    "atelier/salt-circuit/js/scout.js": "38d66b3ec523c62b049479ce4a78b648589cb58f04aa1677d09d1e355131ee25",
+    "studies/principles/atelier-scout.mjs": "e8b43c3290495c3b7e2d86a680eb1091c8e5045aadc956e915ce4702ed57e7bf",
+    "tools/principles/scenes/atelier-scout.json": "28a1e5171ded55679f6a6b3c4ab6fa1f384b89c4fb4e457f9d4bedfc993e1488",
+    "tools/principles/scenes/atelier-scout.mjs": "622e4b5f22bd4ce00b31042a6dcd86c2500a8de9150cca7f58261fe4f180559b"
+  },
+  "bloom": {
+    "studies/bloom.js": "1ab62fc25c4b1d8ce029be81f09c13fbf772c1df324d6eb17676780acf6a619b",
+    "studies/principles/bloom.mjs": "0c43556d8785421e554aaa2bee42b376069827b686874249b4d6e830817df980",
+    "tools/principles/scenes/bloom.json": "321c53b9fa17513cc24415e8af5ff96c7f9665cda417fb61ddfcfc2c4ee27606",
+    "tools/principles/scenes/bloom.mjs": "75f50c92582c198f99989b6608c0436f79b2a03adee3cad2746bb6332349a09f"
+  },
+  "classroom": {
+    "assets/classroom-DSikdHUF.js": "e8d55e40c28563f6f80d549ca418d04cd69f91b63cc96d150ad32fb846795073",
+    "studies/principles/classroom.mjs": "58bf721f221277097a70ffe4f10bb5b5bd3a396455cf50559cd1066806eebb58",
+    "tools/principles/scenes/classroom.json": "e5d67a27ff3c28a7c14ae4f9fe73d6a3a2abc597aa367a8434c9605e0e0e58f4",
+    "tools/principles/scenes/classroom.mjs": "d6ac98d87aca2a469b7b45cdf7cdacfa72f97ec310e7348dd20f2a328fe073b4"
+  },
+  "clock": {
+    "studies/lab/clock.js": "1b99c5b123ce30e6d80131ec4bbc57776d34f263fa92001541ccd52d7b9338c9",
+    "studies/principles/clock.mjs": "347d54aefc263ec5cc98a853b9cc0175e4cb8b15facdaf0934a92646c5472059",
+    "tools/principles/scenes/clock.json": "5ce45c8233aaebfd6afa72f033da195f5bf880c956012695645380dd289be990",
+    "tools/principles/scenes/clock.mjs": "fb53543448f3b142bf84b5d722dd49ad17be0bb28259295a7623a968982d7b0f"
+  },
+  "contour": {
+    "studies/principles/contour.mjs": "831fea80096d1a9e9c5c56713d3c54512bb2b2966255f07e4af7202cf7dcc3fc",
+    "studies/realtime/scenes/contour.js": "4dabec3e102cff041887fafb327b99749bc2fd50799719f9d583ca45909f6eeb",
+    "studies/realtime/scenes/contour/signet.js": "0a4aeee010ae0c0e8f47596e37b5e12566b227e7bd9a14e88ecb7cfa942f4cbe",
+    "tools/principles/scenes/contour.json": "5ddf0b1e2237bcc72c58bf51dfbf870363e7d566aeece265dc484e5523957966",
+    "tools/principles/scenes/contour.mjs": "dd3b2b02e1ca5b4636f185c587d25d1a253d98cc7cc06f5553b59a868fd9922e"
+  },
+  "eclipse": {
+    "studies/eclipse.js": "525f0266a99c44238ddf4601997f27c0fe212e16c21d6becb4c85cd29eb0e2a3",
+    "studies/principles/eclipse.mjs": "f1dc9814871b4eea1a122e523d73b868c417c159506a9c71e6e9017a15501313",
+    "tools/principles/scenes/eclipse.json": "0fbc03fda8e673ad21e979591b3f9dad0376ec1a65f2c9e78dc0c063a8db3b6a",
+    "tools/principles/scenes/eclipse.mjs": "86a6448531d95b979b30a20970211d62c486ca0ff8dcd8df9ca240b6c99eb21c"
+  },
+  "engine": {
+    "studies/lab/engine.js": "02c12462e2d3ff649711c3ccac211b150e25eaa9ab03a4771f2f37933c745586",
+    "studies/principles/engine.mjs": "58f43a2fdc4924d9f4c884c3a159b9e5beb2f7c047c79b5447585cb99232104b",
+    "tools/principles/scenes/engine.json": "5d1883a07ac8e0882bcd249564f316d0a21a648fcb26b193a22afe7fb4c7b27a",
+    "tools/principles/scenes/engine.mjs": "9c2d7e967f61ee2c652122038121055798f206a05f8170aeec6d35327c2289b8"
+  },
+  "eskate": {
+    "eskate/assets/viewer-CQMkxYcr.js": "fe4ad88184514d56de1b40c931ae61d41d005ae4f7e1a01491b85f71e318f09c",
+    "studies/principles/eskate.mjs": "1f4e682087ef5e3d352b57fa1097f82edeca3dbf7eeae5631caae705623dead4",
+    "tools/principles/scenes/eskate.json": "b5d748cc7dd6bb993d58350b47612aa8f45a0194d51057010e05006b3374c82c",
+    "tools/principles/scenes/eskate.mjs": "e2d443a552c877256018eadc3c8dd444df978f13a7ecf7625bdd8a637c123eb9"
+  },
+  "fire": {
+    "studies/lab/plume.js": "bd7082ccb184f1f506a76ed13ab5ce324f98c17801bc0761eeb16785cc5d4b8d",
+    "studies/principles/fire.mjs": "5527fbc9ec32932b9d974b497a5ccbb1fcedffc004eed61f75f405cb0d282060",
+    "tools/principles/scenes/fire.json": "6cd5a5555ccfe6b7627d1bbb1d9fcd028200d76c151cdc43c78688488e33b105",
+    "tools/principles/scenes/fire.mjs": "455671c547f94dd830214d7effd3ea6a94ca1c8ec202b2ed0f2d413a97710ecf"
+  },
+  "flux": {
+    "studies/flux.js": "4872686da95f2db7d0313408943ed6fc818946724d810eeb2d478d26fd47c6f5",
+    "studies/principles/flux.mjs": "55c7922a2b9c52c35ff5731955328ce9ecad958ee301afc27ffe785c2f0eb49d",
+    "tools/principles/scenes/flux.json": "4488f61650986f6df0a074f9e659dabe735bdd3ec7850b6860c561fa15ce0899",
+    "tools/principles/scenes/flux.mjs": "6b8ba955efb28442a760afe20c2b2101cf906cd12fd5b4b77022ec4669a7fe80"
+  },
+  "forest-delivery": {
+    "studies/principles/forest-delivery.mjs": "c37b3e4559e674fcc9ac9ed3928538ca7f3b3d0b0b357283cd8f0cefb7a2e1cd",
+    "studies/realtime/scenes/forest-delivery.js": "46cc178b70fa5e8527b715c1eeddfee3a58320d8a58b0a32e8417c3972f56efd",
+    "tools/principles/scenes/forest-delivery.json": "3fcf4ec07bcd9a5f3299f7838e355d3e7b844ef2fd1ed05d087e161bbd42e9c5",
+    "tools/principles/scenes/forest-delivery.mjs": "dbb36cc375ccc3980e818eec869d33ce326d70fa43a88e7e3646cf05a2c95c7b"
+  },
+  "game": {
+    "game/battlefield-light.js": "9b9e6c1bb3ecb7108288091271c9b12a4aca962f85b37337f678e63c964f7404",
+    "studies/principles/game.mjs": "d055ef253520ffa0bebd059c5cef58de3266cdb3c003dd9f19d5752ab15da672",
+    "tools/principles/scenes/game.json": "00580ff0e8de7a6c5b711b51206bd51c12aabdb14cc9a5ca7aa68bc8103ca544",
+    "tools/principles/scenes/game.mjs": "b6d6d134d8adbfab1595078993446bcd405cdbcce08c5bcfdf5c1f146b91ac0f"
+  },
+  "last-orders": {
+    "studies/principles/last-orders.mjs": "d0b06a3733e425f6766b6d67846cdd59de61266b43ac5d54166f9886dbe56afb",
+    "studies/realtime/scenes/last-orders.js": "9726a82e8665c783d27a7a9a550530f2a87d5583c75fead0cd024ffca6bbc565",
+    "studies/realtime/scenes/quay/boat.js": "1bb7cd2ce885f4198b2ecf94b08156dde4c487047eefc70f15a69e190db0ccaa",
+    "studies/realtime/scenes/quay/cats.js": "ed950f4b86ebe5efeb64a0183ebbea6e883389812e81264868f6d15bbdf923dc",
+    "studies/realtime/scenes/quay/weather.js": "c6afcba6849c7f79805f7d11e1e5e98ac214c2b3d47fa0fffcfa4a158ee4bd70",
+    "tools/principles/scenes/last-orders.json": "fa430b21586bee636a0874cd859d126ecda13c662c4bcae3e0a7b7ea1190f0ff",
+    "tools/principles/scenes/last-orders.mjs": "2d9c8ea7630783860b4c812075a66989a300d8f330b86efd81b7c98eab5c47bf"
+  },
+  "meadow": {
+    "studies/lab/meadow.js": "b9d9741ced07074d9825cc81ba7334e3d23d6228ffbd8d45920b37cc64e8c54e",
+    "studies/principles/meadow.mjs": "122781c8cafa659995c538f1345899d663abbac564878d4c3e2b311ecc10a778",
+    "tools/principles/scenes/meadow.json": "67432dc6b6ff56dfb7f37711039fe399e3d254caf83ecce0bacd070251c7056b",
+    "tools/principles/scenes/meadow.mjs": "1bf3c704a1c5d6d098a563bffc0884df1ad22e962d626e00b98c5dee793fff17"
+  },
+  "monolith": {
+    "studies/monolith.js": "d159390bb45864873dc932d8157d689b47bec160f22eb1a765d39c18c3862e06",
+    "studies/principles/monolith.mjs": "23acc526c4840b108338fd7d1051a10daac493b363f4feafcfefa2fbcf89f0a7",
+    "tools/principles/scenes/monolith.json": "706c3eaf56e7bb4f0cc28a60152e6bd0b2ce709141c161514d4ba6ce9cf3ac92",
+    "tools/principles/scenes/monolith.mjs": "a7d5d5b2b25d7e785bd15db6bd9a61165356f9457b8d31daa340168f409ab7dc"
+  },
+  "orrery": {
+    "studies/orrery.js": "ee3dc3b013834d5a7e3436eec529b90f79076540f732eeb27527362632957dc8",
+    "studies/principles/orrery.mjs": "bd6ef7cc40ac24ee45e59268e750106e7eca0f23e80243b6f802393a81edc802",
+    "tools/principles/scenes/orrery.json": "68a227dd5a4f1af818239d22f3f4da3e8e1237111f86fb2e31f98dfa6796a5db",
+    "tools/principles/scenes/orrery.mjs": "f872acbce9f8d678c1431c691b739dcb8b98e851b0cad5219180b0d73b091ce6"
+  },
+  "pilot": {
+    "studies/field/pilot.js": "ae5f4aedeab60c2824a50e860007927940cb5904e04ac351ec78042fbf2e4629",
+    "studies/principles/pilot.mjs": "691a99516c50525ec7c0c7e1cd4ca691487622498e6431b072ed3f229021b498",
+    "tools/principles/scenes/pilot.json": "b9a3a86e4356f1465b62c32393db68ed296e27eb6ca9bb2952e931cb9d5d57a1",
+    "tools/principles/scenes/pilot.mjs": "cb7c53a1d053ca4f65666f0d168f2d973cce6e902b66c2a23d49583a08f283b0"
+  },
+  "redline": {
+    "studies/principles/redline.mjs": "58c5d98daa6609343f106cb5b598123671420066ee149a0d3000e744d44c88e8",
+    "studies/redline-fx.js": "f02c74b0007277de274acbed9262ff8914e4ed8a871111da699b45076a935185",
+    "studies/redline-mud.js": "d0a3649a99125490ae79cf73144685b59813ec54eb53adad9e093832ad2129cc",
+    "studies/redline.js": "2dcde3d98a6ed0cda035648fedc6047f68ba90766046770dd5d537e89fd0a1e6",
+    "tools/principles/scenes/redline.json": "542e15cf17ec2b2f2f92bd82bc733ce1651a70d3c5674ba1f92eec2c5ee63c0f",
+    "tools/principles/scenes/redline.mjs": "a5100a6e0a26d00ee6ea3ed8b50f5b9f59d6efd981a6a2f9b6c76e5516808a91"
+  },
+  "reel-contour": {
+    "atelier/contour/film.mp4": "cb0f1d050f2887b625cec50e6d4c76f03d6b62b5d49c372014423a67fadc0f12",
+    "tools/principles/reels.mjs": "7d41985cb2fb44f3d4daebe6d63a2e3664953a7200fdfed10ac98decd2e716fa",
+    "tools/principles/scenes/reel-contour.json": "238abe85e32986b687c85d1585827091acf0ebe3d36f688d28b8025bead27023",
+    "tools/principles/scenes/reel-contour.mjs": "503837773788b06b3f80e8cbafb7a9c68f05c3386d63662931a28e246f7b65d3"
+  },
+  "reel-forest-delivery": {
+    "atelier/forest-delivery/film.mp4": "528083401544145bcdbdff099aa8bbddee5af23d8971bd4cb7d87e86b92538ee",
+    "tools/principles/reels.mjs": "7d41985cb2fb44f3d4daebe6d63a2e3664953a7200fdfed10ac98decd2e716fa",
+    "tools/principles/scenes/reel-forest-delivery.json": "02d70abad5e3d174883694214eeb8a994b4342888894138efa68c9ab85bc042e",
+    "tools/principles/scenes/reel-forest-delivery.mjs": "7cc1427041baaa08cf1652f7673778c0e805a98bc0485a573368969e2a68555b"
+  },
+  "reel-last-orders": {
+    "atelier/last-orders/film.mp4": "b4e4e289c46e4c96443308b81bb4ec8c63f2499bfedd72112db38f8dc4d8e246",
+    "tools/principles/reels.mjs": "7d41985cb2fb44f3d4daebe6d63a2e3664953a7200fdfed10ac98decd2e716fa",
+    "tools/principles/scenes/reel-last-orders.json": "9ed46f13c370d137b6c9fd393fb3cb0268a24fe9ac3444f09059b07d0551b58a",
+    "tools/principles/scenes/reel-last-orders.mjs": "d35ced49148b839229ee3111e3aa07ed97d45ae4d697fbaed5493f3be0f6b042"
+  },
+  "reel-salt-circuit": {
+    "atelier/salt-circuit/media/reel.mp4": "d992ae1a1a9a797bdce91805b5bcbc1bbe6b4badcad8018b751586dc438a752f",
+    "tools/principles/reels.mjs": "7d41985cb2fb44f3d4daebe6d63a2e3664953a7200fdfed10ac98decd2e716fa",
+    "tools/principles/scenes/reel-salt-circuit.json": "5747a58c2f79fff36d88c8b50662ec59d3b903fe9bed8554f9aa366095d5a24c",
+    "tools/principles/scenes/reel-salt-circuit.mjs": "f061fc0f169a3029748ec2f5b08733e8f66b8f1cd027c5a9dccb4935f32124c5"
+  },
+  "reel-still-water": {
+    "atelier/still-water/film.mp4": "9ce288847a0c350b2c000d1042914b7b5f96bed51824cbd6ec10c388cf3375a6",
+    "tools/principles/reels.mjs": "7d41985cb2fb44f3d4daebe6d63a2e3664953a7200fdfed10ac98decd2e716fa",
+    "tools/principles/scenes/reel-still-water.json": "07e3a689f74123d2b44b522c559f559204f0b23259667b668c770908bee1bbc6",
+    "tools/principles/scenes/reel-still-water.mjs": "16a350c489305ae9e256408b672915ccfba9ebe95f4f6869de7255b81c3c63c2"
+  },
+  "salt-circuit": {
+    "studies/principles/salt-circuit.mjs": "0c61f2002f7899baec62f8152afb8d6042ec52672f43a0c5a63f76b593071e6b",
+    "studies/realtime/scenes/salt/base/surveyor.js": "2a90ebcac8d4743805e63adb5bdc8e445f3ecbcd7490d242f6f24c51d73cd37d",
+    "studies/realtime/scenes/salt/rally/finish.js": "665d70cc936762f4008c5fbb250f3d452ece9525c7b818c0a154014c560b98ac",
+    "studies/realtime/scenes/salt/rally/index.js": "fedd2873580a697ed744025ef38f7d93a6baa57d1509a0bfd099552552f77af9",
+    "studies/realtime/scenes/salt/station.js": "cc9f0f53d4f9f6ab81cbf8236dee127254d226961254994ccec220e10de221dc",
+    "tools/principles/scenes/salt-circuit.json": "b7097ca48e2b0f64f1930a83217390c36c165f5d76cde68a8eb9e65ff703b01d",
+    "tools/principles/scenes/salt-circuit.mjs": "3b2be83e87bf21eafe7da251c0676227d008a509359489ff60b33924cbc62810"
+  },
+  "silk": {
+    "studies/lab/silk.js": "df6946ed479d450c5fca52271d959c94b01adbdcfa01e7bcf3d03a890129bf32",
+    "studies/principles/silk.mjs": "f26123cb4beef6177a3c39e53fef34e229506e3070700f84a56af88ffd0aa7f0",
+    "tools/principles/scenes/silk.json": "6ac06cb3acbd06930a7c0530e0636c8041aa43a8d7cff81dfcfefd7d5b3a0da4",
+    "tools/principles/scenes/silk.mjs": "b855a825333d03bf1b3a91abe13c0a54c763fc496ec6f5183f957ec719d59696"
+  },
+  "smoke": {
+    "studies/lab/boiler-vessel.js": "ce82b6844c56241803979ea99743e9f469d4793f8a9c0ecf7cfa84d98644838d",
+    "studies/lab/boiler.js": "59b8d789d658679ffe8f0590fcfcfe904fc097b66c9bc2c27c0e96f625302c88",
+    "studies/principles/smoke.mjs": "45b60a7cc81d520d12fe3a8415fd5c8e2cf3c5bbcf50a6a4193dd3ae888de3f1",
+    "tools/principles/scenes/smoke.json": "6acd1897be7c6fe27c95f851d23679913e7d6814129a2051a8caf03a3b098ceb",
+    "tools/principles/scenes/smoke.mjs": "0bf602371ae432c2ab18dce178a5bc536a6ff2174924f3129a56bc98b1a68d55"
+  },
+  "still-water": {
+    "studies/principles/still-water.mjs": "10c373d7a92ba9da490a5066925b1e63fe6185def749a4a6aa6cd4d962550943",
+    "studies/realtime/scenes/ink/animals.js": "f41c13dc2936fb27b94fd648360f4fa32c45a5dff7681595976338a26d30167b",
+    "studies/realtime/scenes/ink/carving.js": "5ae4c977089ecd052df9b207271c637c578df73793c8af38c1888f13bf80f584",
+    "studies/realtime/scenes/ink/water.js": "f1f10591191526a2ddf23e8337b67f05161491c6d43b1e1b3d0a900cce0759a9",
+    "studies/realtime/scenes/still-water.js": "32c6552c60804cf635bacd5ce66e024a43a5240fcd961a1b0418d9c3fa60a961",
+    "tools/principles/scenes/still-water.json": "2eb56c52d41198e604d6a9e35daf52c127e97bca3c9231b58ad824b369fc20bf",
+    "tools/principles/scenes/still-water.mjs": "7223a02b0ab78af68e68370f2162e361ee25ea6bb523606da4fb77f3f9812e12"
+  },
+  "suit": {
+    "studies/ashfall/suit.html": "4f916468e030613f8b41dbceccc871d0c5c7309a0d60dd19a37a6537d282c1cb",
+    "studies/principles/suit.mjs": "9b198b1234ee894f883bdf5fe2ddf8ea3004e0e3173bf3539f800a6289550db6",
+    "tools/principles/scenes/suit.json": "8532450af98f4aff7d1e2a7ae82324424488deda07f72d808f1ceb8cb27ad8a5",
+    "tools/principles/scenes/suit.mjs": "33d0115bd69b47a6904f2a97d42ca3a4ecf8dc256883e42388e93517894c48c0"
+  },
+  "terrain": {
+    "studies/principles/terrain.mjs": "b96199f852e5241508bab904f81ba595f1f44eb6f1e2a7cc895eef1f6c1b84ee",
+    "terrain/relief.mjs": "f0ab82b0f5ccf3f1155c1e70ec37342c7a330d7b188c6e289ed932b2bf8bfebb",
+    "tools/principles/scenes/terrain.json": "564a2a37f570fb28bbcb82af066d12452047fea5d6b4dd6bfc14595b8e4b604a",
+    "tools/principles/scenes/terrain.mjs": "c7dd31831f7d390662398342baa4266c0cb4ead6818ad04463298f64176753c5"
+  },
+  "undertow": {
+    "studies/principles/undertow.mjs": "bb4842c8d7e490f14cc617675d2a3f734d3d10c20df3e6f60f2c648fd0593e93",
+    "studies/undertow/diver.js": "3f11bfcbea858c8117ee146fa11a716a20b4d5989a7b1b712611cc868018cd27",
+    "studies/undertow/fx-light.js": "1f4179b22829b8cc863b70d51e594fe6e5fab4bdb98eec226b052dfa4dcbf4f6",
+    "studies/undertow/fx-main.js": "be5c8b617359288228a549753e8688f1dfe2cee04ff720663b4abf8a0b3569e6",
+    "tools/principles/scenes/undertow.json": "3acd86ae42279b51bb591128a73016261c6c59a42222a2d3ceab30be70c1a872",
+    "tools/principles/scenes/undertow.mjs": "31659e14a0694e77cbb2fff5b9b86495eee0800ecf934d8f57584d21ffe6482f"
+  },
+  "walker": {
+    "studies/lab/surveyor-dust.js": "0e1c7635bce04ac30b155143d4956ad978b0b19fcf08a2aa15f6c8cff8bef6a4",
+    "studies/lab/surveyor.js": "d7d6f07ed6a5a86c0cca5892f92e0793fce64807d050bc26002ab67211032c94",
+    "studies/principles/walker.mjs": "e80f48c5dc9d1dc4e50e53233640161666f110a5da10338dcbe95c7b5fd0e05a",
+    "tools/principles/scenes/walker.json": "1a341c4ad2e7c0ce038e8bc68c0117c6f70f91261086d8d5849b7df461633770",
+    "tools/principles/scenes/walker.mjs": "9e253e2deff75a3901ba8b1464c7b71485a61c693a8333f11a330e3288395a63"
+  },
+  "water": {
+    "studies/lab/entry.js": "dfd773cd0a55997ca278af60b67116af715d81753b72146703dd51e155f5d5bc",
+    "studies/lab/stone.js": "c4ccd08667036e67dab65ad526a366b420ef858921e6ecd0e03b13bfa9a09d32",
+    "studies/lab/water.js": "474b05c7c44627250b35e9344a04aad687bc0ae2d98c60a99e0a075906933fa6",
+    "studies/lab/wetness.js": "b5a3c4788e89ee5d514f1a6f402edcc3caad2dd62f5f98aa9d004436fa4e209c",
+    "studies/principles/water.mjs": "f823089d6c802973c3c51ac092c763f42e7a73421e1be18b2055fd124fa00835",
+    "tools/principles/scenes/water.json": "637e04d4aa246da4cc28dbe04aec7a714f4e476f94c49b9405bf8e2a54e9409d",
+    "tools/principles/scenes/water.mjs": "9e896720c30d18d8353fc7382ec74cdfb5d0df3056ff595e7cb879fd757116cb"
+  }
+}

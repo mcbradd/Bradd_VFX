@@ -1,5 +1,6 @@
+import {filmNormals} from '../principles/water.mjs?v=49517878646060'
 import {T} from './common.js'
-import {contactHistory} from './wetness.js?v=1'
+import {contactHistory} from './wetness.js?v=253976785847880'
 
 // Warm mineral fraction, diffuse value, porosity, grain frequency.
 // Ordered by site in reef.json. The two scan donors each span several beds.
@@ -158,7 +159,11 @@ export function stoneMaterial(source,field,lace,uniforms){
    .replace('#include <clearcoat_normal_fragment_maps>',`
     vec3 bump=mat3(viewMatrix)*relief;
     normal=normalize(normal+bump-normal*dot(normal,bump));
-    clearcoatNormal=normalize(mix(normal,nonPerturbedNormal,.35+.35*pool));
+    // The free film levels fine grain first. Keep the underlying
+    // mineral normal for the rough substrate and the last damp patch.
+    float grainRetention=mix(${filmNormals[0].toFixed(3)},mix(${filmNormals[1].toFixed(3)},${filmNormals[2].toFixed(3)},pore),coat);
+    clearcoatNormal=normalize(mix(nonPerturbedNormal,normal,grainRetention));
+    clearcoatNormal=normalize(mix(clearcoatNormal,nonPerturbedNormal,.24*pool*coat));
    `)
    .replace('#include <lights_physical_fragment>',layers)
  }

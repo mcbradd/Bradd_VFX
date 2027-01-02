@@ -315,17 +315,21 @@ vec3 strikeHeat(vec3 base,vec3 n,vec3 reflection){
  vec3 point=world-anchor;
  vec3 q=point+vec3(1.28,1.597,.94);
  vec3 p=vec3(dot(q,vec3(.31,0.,.951))+.176,q.y,dot(q,vec3(.951,0.,-.31)));
- if(p.z<-.012||abs(p.x)>.41||abs(p.y)>.71)return base;
+ if(p.z<-.012||abs(p.x)>.73||abs(p.y)>.92)return base;
  vec3 normal=vec3(dot(n,vec3(.31,0.,.951)),n.y,dot(n,vec3(.951,0.,-.31)));
  vec3 ray=vec3(dot(reflection,vec3(.31,0.,.951)),reflection.y,
                dot(reflection,vec3(.951,0.,-.31)));
- float exposure=1.-smoothstep(.26,.41,abs(p.x));
- float pulse=exp(-.29*since)*exp(-7.*length(p.xy));
+ // The torn opening exposes a broad incandescent face. The closest
+ // bevels catch the direct light while the dust returns a softer fringe.
  vec3 toRock=vec3(0.,.016*since,.18)-p;
  vec3 light=normalize(toRock);
- float bounce=.22+.78*max(0.,dot(normal,light));
+ float bounce=.24+.76*max(0.,dot(normal,light));
  float highlight=pow(max(0.,dot(ray,light)),8.);
- base+=vec3(1.48,.365,.048)*pulse*(bounce+.64*highlight)*exposure;
+ float d2=dot(toRock,toRock);
+ float flux=.39*incidentImpact(d2);
+ float rim=1.-smoothstep(.42,.73,length(p.xy));
+ vec3 tint=vec3(1.,.38,.102);
+ base+=tint*flux*rim*(bounce+.56*highlight)*(.64+.36*grain(point*82.));
 
  return runoffLight(base,point,n,reflection,.62+.46*grain(point*82.));
 }
@@ -522,6 +526,10 @@ void main(){
      float cleft=fracture*(.46+.74*tilt);
      rgb+=vec3(.44,.38,.35)*powderReturn;
      rgb+=vec3(1.,.91,.8)*(.68*lit)*(cleft*(.81+spec)+powderReturn*(.81+1.4*spec));
+     // Heat escapes through the torn lip first. The dusty outer face
+     // retains a cooler reflection after the direct flash has gone.
+     float fractureReturn=fractureHeat*chippedRim*(.24+.76*spec);
+     rgb+=vec3(.94,.27,.054)*fractureReturn*(.48+.52*tilt);
      rgb+=vec3(.35,.28,.22)*chippedRim*splinterLight;
      float glint=pow(max(0.,dot(r,normalize(vec3(.8,-.32,-.5)))),4.);
      float scatter=hash(vec3(floor(uv*vec2(.95,.77)),6.));

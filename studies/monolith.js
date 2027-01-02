@@ -1,7 +1,21 @@
 import {createStudy} from './space.js?v=12'
 import {grid,inputs,createSurfaces} from './geometry.js?v=2'
+import {applyMonolith,landmarks,monolithMaterials,sampleMonolith} from './principles/monolith.mjs?v=193064936074345'
 
-const world=`
+const world=landmarks+`
+uniform vec4 waveState;
+uniform vec3 fabricState;
+uniform mat3 bodyRotation;
+float wind(){return fabricState.x;}
+float pulse(){return waveState.z;}
+// Lake normals and the gust bending nearby rain share the radial envelope.
+float pressureAt(float radius){
+  return exp(-sq(2.*(radius-waveState.x)))*waveState.y;
+}
+vec3 upperBody(vec3 p){
+  return bodyPivot()+bodyRotation*(p-bodyPivot());
+}
+
 vec2 center(){return mix(vec2(.709,.463),vec2(.544,.626),tall());}
 float lens(){return mix(1.398,1.56,tall());}
 vec3 target(){return vec3(0.,1.62,0.);}
@@ -25,8 +39,6 @@ vec4 project(vec3 p){
  float d=-v.z;
  return vec4((center()*2.-1.)*d+2.*lens()*v.xy/frame(),d*1.001-.11,d);
 }
-float wind(){return (.32+steering*1.1)*(.83+.24*sin(time*1.16)+.13*cos(time*2.64));}
-float pulse(){return exp(-strike.z*2.6);}
 float flash(){
  float k=mod(time+2.,11.8);
  return .64*exp(-sq((k-.39)*12.))+.36*exp(-sq((k-.74)*25.))+.56*pulse();
@@ -42,7 +54,6 @@ vec3 local(vec3 p){
  p.yz=turn(-.095*cos(.75*time)+.07*pointer.y)*p.yz;
  return p;
 }
-vec3 traveler(){return vec3(-1.04,0.,1.63);}
 vec3 sunlight(){return normalize(vec3(.56,.83,-.76));}
 // One clock and impact point for each falling drop and its expanding ring.
 vec3 rainHit(vec2 cell){
@@ -228,12 +239,28 @@ vec3 lake(vec3 p,vec3 ray,vec2 st){
  float age=hit.z;
  vec2 q=fract(cell)-hit.xy;
  float splash=sin((length(q)-age*.38)*124.)*exp(-sq((length(q)-age*.344)*24.))*(1.-age);
- float wave=sin(44.*r-3.3*time)*exp(-1.47*r);
- float front=length(p.xz)-strike.z*3.8;
- float pulseWave=sin(26.*front)*exp(-sq(2.*front)-strike.z*1.12);
+ // Each submerged ankle has its own meniscus. A wave reaches the feet
+ // before it lifts the scarf. Both cameras use the same world coordinates.
+ vec2 bootSlope=vec2(0.);
+ float contact=0.;
+ float wake=0.;
+ if(r<1.9){
+   for(int i=0;i<2;i++){
+     vec2 foot=d-boot(i).xz;
+     float radius=length(foot);
+     float phase=radius*34.-time*2.54+float(i)*.62;
+     float bend=sin(phase)*exp(-radius*2.84);
+     bootSlope+=.025*bend*foot/(radius+.012);
+     contact+=exp(-sq(radius*17.));
+     wake+=exp(-sq((radius-.07)*24.));
+   }
+ }
+ float front=length(p.xz)-waveState.x;
+ float crest=pressureAt(length(p.xz));
+ float pulseWave=sin(26.*front)*crest;
  vec3 w=p*vec3(2.7,1.,9.)-vec3(.29*time,.13*time,.52*time);
  vec2 slope=vec2(cloud(w.zxy*1.3+11.)-.5,cloud(w)-.5)*vec2(.072,.142);
- slope+=.036*splash*q/(length(q)+.01)+.047*wave*d/(r+.01)+.073*pulseWave*p.xz/(length(p.xz)+.01);
+ slope+=.036*splash*q/(length(q)+.01)+bootSlope+.073*pulseWave*p.xz/(length(p.xz)+.01);
  vec3 normal=normalize(vec3(slope.x,1.,slope.y));
  vec2 tilt=vec2(dot(basis()[0].xz,slope),dot(basis()[2].xz,slope));
  vec2 uv=st+tilt*vec2(.118,-.326)*min(1.,10./dist);
@@ -243,11 +270,17 @@ vec3 lake(vec3 p,vec3 ray,vec2 st){
  float fresnel=.0204+.9796*pow(1.-sat(dot(-ray,normal)),5.);
  vec3 surface=mix(vec3(.006,.023,.032),reflected,fresnel);
  vec3 toward=pivot()-p;
- float pool=exp(-.49*length(p.xz))*(.57+energy+.82*pulse());
+ float pool=exp(-.49*length(p.xz))*fabricState.y;
  float glint=sat(dot(normal,normalize(normalize(toward)-ray)));
  surface+=vec3(1.,.499,.083)*pool*(.14+.86*pow(glint,64.));
  surface+=vec3(.34,.61,1.)*(flash()*.043+abs(splash)*.044);
- surface*=.35+.65*smoothstep(.11,.48,r);
+ // A broken, grazing highlight follows the real wave front. Its warm
+ // reflection fades into cool sky return as the disturbance spreads.
+ float sheen=pow(glint,18.);
+ surface+=vec3(.74,.39,.08)*crest*(.09+.77*sheen)*(.63+.37*abs(pulseWave));
+ float shadow=exp(-sq((d.x+.04)*3.8)-sq((d.y-.13)*2.2));
+ surface*=1.-.39*shadow-.24*min(contact,1.);
+ surface+=vec3(.24,.15,.063)*wake*pool*(.28+.72*sheen);
  return mix(surface,vec3(.039,.082,.119),1.-smoothstep(.0,.041,-ray.y));
 }
 void main(){
@@ -289,7 +322,9 @@ void main(){
 const relic=world+grid+`
 vec3 place(vec3 p){
  if(kind<=2)return pivot()+tilt(p);
- if(kind>=3&&kind<=8)return traveler()+p;
+ if(kind==7)return traveler()+p;
+ if(kind==6)return traveler()+scarfRoot+bodyRotation*(p-collar());
+ if(kind>=3&&kind<=8)return traveler()+upperBody(p);
  return p;
 }
 vec3 surface(vec2 st){
@@ -328,15 +363,16 @@ vec3 surface(vec2 st){
    return vec3(r*cos(a)+billow*(.55+.32*wave),y,r*sin(a)+billow*.27);
  }
  if(kind==4)return vec3(.158*u*cos(a),.984-.087*u,.158*u*sin(a));
- if(kind==5)return vec3(0.,.849,0.)+spherePoint*vec3(.074,.101,.071);
+ if(kind==5)return headCenter()+spherePoint*vec3(.074,.101,.071);
  if(kind==6){
-   float dy=.121*sin(u*8.-time*3.7)+.042*sin(u*19.-time*5.);
+   float dy=.121*sin(u*8.-time*3.7)+.042*sin(u*19.-time*5.)+.16*waveState.w;
    float trailing=u*(.46+.38*wind())+.04*u*sin(7.*u-3.*time);
-   return vec3(trailing,.791-u*.245+u*dy+(v-.5)*(.078+.074*u),.09+.118*u*sin(9.*u-time*3.)+.084*sin(v*3.14159)*u);
+   return collar()+vec3(trailing,-u*.245+u*dy+(v-.5)*(.078+.074*u),
+                        .118*u*sin(9.*u-time*3.)+.084*sin(v*3.14159)*u);
  }
  if(kind==7){
    float side=id==0.?1.:-1.;
-   return segment(vec3(side*.057,0.,.04),vec3(side*.041,.29,0.),spherePoint*vec3(.041,.044,1.1));
+   return segment(boot(int(id)),vec3(side*.041,.29,0.),spherePoint*vec3(.041,.044,1.1));
  }
  if(kind==8){
    float side=id==0.?1.:-1.;
@@ -373,17 +409,27 @@ vec3 surface(vec2 st){
  return vec3(cos(a0)*r,0.,sin(a0)*r)+stone*vec3(w,height,w);
 }`
 const rock=world+inputs+`
+uniform vec4 keystoneWear[33];
 out vec4 pixel;
 void main(){
  vec3 V=normalize(camera()-pos),N=normalize(norm);
  if(dot(N,V)<0.)N=-N;
  float light=sat(dot(N,sunlight()));
  float edgeLight=pow(1.-sat(dot(N,V)),2.);
- float grain=mix(n(raw*118.),.5,smoothstep(.004,.019,max(length(dFdx(raw)),length(dFdy(raw)))));
- float strata=cloud(raw*32.);
+ // Undo the ring's rotation before sampling the rock. The same fissure
+ // stays under the same inlay throughout the shot and in its reflection.
+ vec3 materialPoint=raw;
+ if(part==0){
+   float phase=id*TAU/33.+time*.022;
+   materialPoint.xy=turn(phase)*raw.xy-vec2(0.,1.583);
+ }
+ float grain=mix(n(materialPoint*118.),.5,smoothstep(.004,.019,max(length(dFdx(materialPoint)),length(dFdy(materialPoint)))));
+ float strata=cloud(materialPoint*32.);
  vec3 c;
  if(part<3||part==10){
-   float oxide=cloud(raw*7.8);
+   vec4 aging=vec4(1.);
+   if(part==0)aging=keystoneWear[int(id)];
+   float oxide=sat(cloud(materialPoint*7.8)*aging.x);
    float fissure=exp(-sq((strata-.46)*74.));
    vec3 base=mix(vec3(.005,.011,.024),vec3(.119,.169,.184),oxide*oxide);
    base*=.2+.91*strata+.24*grain-.2*fissure;
@@ -392,6 +438,11 @@ void main(){
    float inner=sat(dot(normalize(pivot()-pos),N));
    // The splash line develops a smoother, darker film than dry stone.
    float wet=1.-smoothstep(.025,.31,pos.y+.09*(grain-.5));
+   if(part==0){
+     // Water follows the local low points in each stone's rough surface.
+     float run=cloud(vec3(42.*materialPoint.x,4.*materialPoint.y,13.*materialPoint.z+aging.w*6.));
+     wet=max(wet,.48*aging.z*smoothstep(.54,.78,run)*(.35+.65*oxide));
+   }
    float glaze=pow(sat(dot(reflect(-V,N),sunlight())),mix(13.,75.,wet));
    base*=1.-.43*wet;
    c=base*(.54+light*1.03+flash()*.95)+vec3(.081,.163,.226)*(edgeLight*light+glaze*(.47+flash()));
@@ -409,7 +460,8 @@ void main(){
        float x=abs(fract((angle+time*.022-1.570796)*33./TAU+.5)-.5);
        float y=abs(r-1.604);
        float cut=min(abs(y-.111),abs(y+.21*x-.067));
-       float inlay=1.-smoothstep(.001,.014,cut);
+       float loss=smoothstep(.62,.82,grain)*smoothstep(.47,.73,oxide)*aging.y;
+       float inlay=(1.-smoothstep(.001,.014,cut))*(1.-.74*loss);
        c*=1.-.79*(1.-smoothstep(.006,.022,cut));
        vec3 R=reflect(-V,N);
        float sky=.15+.62*sat(.5+.5*R.y)+glaze*(1.+flash());
@@ -439,11 +491,16 @@ void main(){
    float back=sat(dot(N,normalize(pivot()-pos)));
    if(part==6&&abs(uv.y-.5)>.406)robe=vec3(1.27,.59,.024);
    float falloff=1./(1.+.25*dot(pivot()-pos,pivot()-pos));
-   vec3 spill=vec3(1.,.69,.31)*falloff*(.6+energy+pulse());
+   vec3 spill=vec3(1.,.69,.31)*falloff*fabricState.y;
    vec3 fill=vec3(.24,.39,.62)*(.47+light+flash());
    c=robe*(fill+spill*(.18+1.32*back))*(.89+.22*grain);
    if(part==3||part==6)c+=edgeLight*(fill*.27+spill*.79)*vec3(1.,.55,.25);
    if(part==3&&abs(uv.x-.949)<.009)c+=vec3(.417,.142,.012);
+   if(part==3||part==6){
+     vec2 weave=uv*vec2(64.,96.);
+     float visibility=1.-smoothstep(.25,.65,max(fwidth(weave.x),fwidth(weave.y)));
+     c*=1.+.093*visibility*sin(TAU*weave.x)*sin(TAU*weave.y);
+   }
    if(part==4)c*=.64+.41*cos(247.*uv.y);
  }
  if(before())c=vec3(.47,.53,.61)*(.15+.78*light+.18*edgeLight);
@@ -464,7 +521,9 @@ void main(){
  // Start at the right edge to retain the original diagonal and winding.
  uv=vec2(gl_VertexID<2?1.:-1.,float(gl_VertexID%2));
  float y=h+uv.y*(.076+.158*seed);
- vec3 p=vec3(landing.x-y*wind()*.23,y,landing.y);
+ float radius=length(landing);
+ vec3 p=vec3(landing.x-y*fabricState.z*.23,y,landing.y);
+ p.xz+=landing*(.14*y*pressureAt(radius)/(radius+.01));
  float dist=length(camera()-p);
  float opacity=smoothstep(.89,3.2,dist)*(1.-smoothstep(9.,18.,dist));
  float width=max(.003,dist*.83/(resolution.y*lens()));
@@ -481,21 +540,35 @@ void main(){
  pixel=vec4(tint*(1.-uv.x*uv.x)*(1.-uv.y),0.);
 }`
 
-export function createMonolith(gl,field){
+export async function createMonolith(gl,field){
  const surfaces=createSurfaces(gl)
- return createStudy(gl,field,[
-  {fragment:vista,reflect:true,draw(gl){gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.ALWAYS);gl.drawArrays(gl.TRIANGLES,0,3)}},
+ const materials=monolithMaterials()
+ let state
+ const draw=await createStudy(gl,field,[
+  {fragment:vista,reflect:true,draw(gl,small,pass,u){
+    applyMonolith(gl,u,state,materials)
+    gl.enable(gl.DEPTH_TEST)
+    gl.depthFunc(gl.ALWAYS)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+  }},
   {vertex:relic,fragment:rock,reflect:true,draw(gl,small,pass,u){
+    applyMonolith(gl,u,state,materials)
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LESS)
     surfaces(u,pass,[[0,15,23,33],[1,16,94],[2,6,9,82],[3,24,67],[4,6,34],[5,9,14],[6,33,6],[7,6,12,2],[8,7,12,2],[9,5,2,small?192:361],[10,7,9,172],[11,26,1,25]])
   }},
-  {vertex:shower,fragment:droplet,draw(gl,small,pass){
+  {vertex:shower,fragment:droplet,draw(gl,small,pass,u){
     if(pass===1||pass===4)return
+    applyMonolith(gl,u,state,materials)
     gl.depthMask(false)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,41*41)
   }}
  ])
+ return (time,x,y,pass,energy,controls={})=>{
+   const {steering,tap}=controls
+   state=sampleMonolith({time,steering,energy,age:tap?time-tap.time:10})
+   return draw(time,x,y,pass,energy,controls)
+ }
 }

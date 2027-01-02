@@ -20,7 +20,7 @@ td:first-child,th:first-child{min-width:11ch;overflow-wrap:normal}
 <a class="bm-home" href="/Bradd_VFX/" aria-label="Home — Bradd McBrearty" title="Home · Main navigation"><img src="/Bradd_VFX/bm.svg" width="40" height="22" alt="BM"></a>
 <header><div class="word">Bradd McBrearty</div><h1>Technical Art Direction</h1><nav aria-label="Scenes"><a href="../../#scenes">VFX scenes</a></nav></header>
 <div class="guide"><h2>Field guide</h2>
-<p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search by technique, tool or problem. <a href="tools.html">Compare tools by scene</a></p>
+<p>Explore 39 production ideas through small experiments. Each entry pairs the original post with practical checks, results and limits. Search by technique, tool or problem. <a href="tools.html">Compare tools by scene</a> · <a href="https://github.com/mcbradd/Bradd_VFX/blob/main/tools/principles/portfolio.md">Five principles in practice</a></p>
 <div class="filters"><input type="search" placeholder="Search guide" aria-label="Search techniques"><select aria-label="Topic"><option>All</option><option>Tools</option><option>Worlds</option><option>Craft</option></select><output id="count" aria-live="polite"></output></div>
 <p id="empty" hidden>No techniques match these filters. <button type="button">Clear filters</button></p>
 <!-- studies -->

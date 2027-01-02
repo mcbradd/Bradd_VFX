@@ -1,0 +1,74 @@
+{
+  "id": "meadow",
+  "principles": {
+    "water": {
+      "reason": "The hillside has dry turf, rock and timber. Ripples are a radial wind pattern through the grass."
+    },
+    "contact": {
+      "intent": "Wind bends each blade from the tip while its planted root stays at the same world position. The wire runs meet all thirteen fence posts.",
+      "checks": [
+        {
+          "metric": "root_shift_m",
+          "max": 1e-8
+        },
+        {
+          "metric": "wire_clearance_m",
+          "min": 0.004
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "The light-facing normal follows the curved blade. Compare the tilt in still air against the same blade during a gale, in radians.",
+      "checks": [
+        {
+          "metric": "normal_tilt_rad",
+          "min": 0.15,
+          "max": 1.6
+        },
+        {
+          "metric": "normal_error",
+          "max": 0.00001
+        }
+      ]
+    },
+    "effects": {
+      "intent": "The wind front travels across the meadow. Gale displaces a tip farther than breeze. Still air holds the plant, and rewinding restores the previous displacement.",
+      "checks": [
+        {
+          "metric": "gale_breeze_ratio",
+          "min": 1.5
+        },
+        {
+          "metric": "still_air_m",
+          "max": 1e-8
+        },
+        {
+          "metric": "replay_error_m",
+          "max": 1e-8
+        },
+        {
+          "metric": "loop_error_m",
+          "max": 1e-7
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Timber dimensions and grain coordinates vary by post. Dry tips follow stable root positions and keep the same color response on rewind.",
+      "checks": [
+        {
+          "metric": "grain_offsets",
+          "min": 13,
+          "max": 13
+        },
+        {
+          "metric": "tip_variation",
+          "min": 0.2
+        },
+        {
+          "metric": "variation_error",
+          "max": 1e-8
+        }
+      ]
+    }
+  }
+}

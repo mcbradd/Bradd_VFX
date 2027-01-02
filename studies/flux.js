@@ -1,4 +1,5 @@
 import {createProgramBatch} from './space.js?v=12'
+import {fluxGlass, fluxState, fluxWave} from './principles/flux.mjs?v=41563211788355'
 
 // Flux. A closed space curve carries a twisting bundle of glass-like filaments.
 // All geometry comes from the vertex and instance indices. No model or textures.
@@ -12,7 +13,7 @@ out vec3 light;
 out vec2 lattice;
 out vec3 facing;
 out vec2 ribbon;
-uniform vec2 impulse;
+${fluxWave}
 const float TAU = 6.283185307;
 const float SIDES = ${sides}.;
 float noise1(float p) {
@@ -38,7 +39,7 @@ void main() {
     float lag = 0.;
     // Re-evaluate the actual moving curve at eight times along each ribbon.
     if (dust) {
-        lag = age*(.01+.34*trail)*(.075+hero*1.18)*(.43+.94*r);
+        lag = age*(.01+trailWidth*trail)*(.075+hero*1.18)*(.43+.94*r);
         phase -= lag;
         u += phase*(.33+.15*k);
     }
@@ -56,10 +57,9 @@ void main() {
     float width = (.57 + .21*cos(motion+.5)+.08*sin(u+phase*.47)) * (.77+.36*energy);
     float dist=abs(fract(u/TAU-impulse.x+.5)-.5);
     // Sample both traveling wave fronts at the age of this section of trail.
-    float elapsed=impulse.y-lag/.544;
-    float ripple=(dist-elapsed*.265)*56.;
-    float impact=elapsed<0.?0.:exp(-ripple*ripple);
-    float wake=elapsed<0.?0.:exp(-abs(ripple+1.35)*.43)*(1.-smoothstep(-1.,.5,ripple));
+    vec2 response=travellingPulse(dist,lag/.544);
+    float impact=response.x;
+    float wake=response.y;
     width*=1.+.27*impact-.13*wake;
     // A fluted glass core with three twisting crests. Keep the angular
     // parameter monotonic so the seams never fold through the surface.
@@ -132,7 +132,11 @@ void main() {
             light = ink * stripe * (.63+2.64*rim+.86*pulse) * (.5+.5*energy);
         }
     }
-    light+=vec3(.08,.75,.63)*(impact+.18*wake)*(dust?1.-age:mesh?1.:.036);
+    // The body transmits the strike. Loose strands catch a fraction of its
+    // light and sparks carry the response forward as their tails dim.
+    float illumination=impact+wakeGain*wake;
+    float transmission=dust?1.-age:mesh?1.:strandGain;
+    light+=vec3(.08,.75,.63)*illumination*transmission;
     light *= (.32+1.04*distanceFade)*(.63+.71*pulse);
 }`;
 
@@ -143,6 +147,7 @@ in vec2 lattice;
 in vec3 facing;
 in vec2 ribbon;
 uniform highp int mode, segments, layer;
+${fluxGlass}
 out vec4 pixel;
 void main() {
     if(mode==1){
@@ -167,9 +172,7 @@ void main() {
         // The grooves use periodic surface coordinates, so reflected light
         // travels across the grain during an orbit. Filter subpixel crests.
         float u=lattice.x*6.283185307;
-        float grain=ribbon.x*23.+1.24*sin(u*4.-ribbon.y)+2.*sin(ribbon.x*3.+u);
-        float line=pow(.5+.5*cos(grain),6.);
-        float groove=mix(line,.225,smoothstep(.5,2.8,fwidth(grain)));
+        float groove=glassGroove(u,ribbon.x);
         // Glass/air interface. Only the transmitted fraction reveals the
         // colored core. The source strips remain cool across a pink pulse.
         float nv=clamp(abs(normalize(facing).z),0.,1.);
@@ -340,7 +343,7 @@ export async function createFlux(gl) {
             const pw=Math.min(w,128),ph=Math.min(h,128);
             gl.viewport(0,0,pw,ph);
             gl.uniform1i(knot.mode,1);
-            gl.uniform2f(knot.impulse,0.,10.);
+            gl.uniform4fv(knot.impulse,fluxState(-1,0));
             gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(segments+1)*2,sides);
             samples??=hdr?new Float32Array(128*128*4):new Uint8Array(128*128*4);
             gl.readPixels(0,0,pw,ph,gl.RGBA,hdr?gl.FLOAT:gl.UNSIGNED_BYTE,samples);
@@ -361,7 +364,7 @@ export async function createFlux(gl) {
         }
         lastTap=tap;
         gl.uniform1i(knot.mode,pass===4?2:0);
-        gl.uniform2f(knot.impulse,origin,Math.min(9,time-strike));
+        gl.uniform4fv(knot.impulse,fluxState(tap?time-strike:-1,origin));
         if(pass!==2)gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(segments+1)*2,sides);
         gl.depthMask(false);
         gl.enable(gl.BLEND);

@@ -86,7 +86,7 @@ let launched=false
 let laps=0,variant=0,pass=0,time=boiler?(active?0:6.5):2.4,gain=1
 // Discover the selected scene and renderer while the soundtrack loads.
 const warming=id==='water'?warmDriver():null
-const load=walker?import('./surveyor.js?v=27010101'):boiler?import('./boiler.js?v=27010101'):id==='water'?import('./water.js?v=27010101'):id==='fire'?import('./plume.js?v=27010101'):import('./machines.js?v=27010102')
+const load=walker?import('./surveyor.js?v=148588766315396'):boiler?import('./boiler.js?v=59220193685491'):id==='water'?import('./water.js?v=111202354962556'):id==='fire'?import('./plume.js?v=59006246047597'):import('./machines.js?v=22540508218368')
 const startup=Promise.all([import('./common.js'),load]).then(value=>({value}),error=>({error}))
 // Request data while the driver starts. Observe failures immediately even
 // if WebGL fails and the preview remains the only playable version.

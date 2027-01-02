@@ -18,6 +18,7 @@ jobs:
             studies/realtime/vendor/compact
             /studies/breakdown/launch.css
             /studies/breakdown/launch.js
+            studies/principles
             studies/lab
             studies/*.js
             studies/*.woff2

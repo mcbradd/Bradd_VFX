@@ -1,7 +1,8 @@
+import {orreryState,orbit,dialWear} from './principles/orrery.mjs?v=237378971950110'
 import {createSpace,createProgramBatch} from './space.js?v=12'
-import {makeGlass} from './orrery-glass.js?v=27010181'
-import {instrument,shadow,prepare} from './orrery-instrument.js?v=27010207'
-import {room,corona} from './orrery-observatory.js?v=27010205'
+import {makeGlass} from './orrery-glass.js?v=176414137911705'
+import {instrument,shadow,prepare} from './orrery-instrument.js?v=60499897532223'
+import {room,corona} from './orrery-observatory.js?v=46459346247372'
 
 const vertex = `#version 300 es
 out vec2 uv;
@@ -158,7 +159,16 @@ export async function createOrrery(gl,field){
   const side=mobile?768:1536
   const clear=new Float32Array(4)
   let jitter,lens,first,glass,oversample
+  let state
   function lights(u){
+    if(u.satelliteCenter)gl.uniform3fv(u.satelliteCenter,state.center)
+    if(u.orbitStart)gl.uniform3fv(u.orbitStart,orbit.start)
+    if(u.orbitTangent)gl.uniform3fv(u.orbitTangent,orbit.tangent)
+    if(u.windowSlope)gl.uniform2fv(u.windowSlope,state.slope)
+    if(u.solarPulse)gl.uniform1f(u.solarPulse,state.flare)
+    if(u.sparkPulse)gl.uniform1f(u.sparkPulse,state.sparks)
+    if(u.pressureWave)gl.uniform2fv(u.pressureWave,state.wave)
+    if(u['wearProfile[0]'])gl.uniform1fv(u['wearProfile[0]'],dialWear)
     if(u.glass){
       gl.activeTexture(gl.TEXTURE4)
       gl.bindTexture(gl.TEXTURE_2D,glass)
@@ -179,6 +189,7 @@ export async function createOrrery(gl,field){
       gl.clear(gl.DEPTH_BUFFER_BIT)
       gl.enable(gl.POLYGON_OFFSET_FILL)
       gl.polygonOffset(2,3)
+      lights(u)
       shadow.draw(gl,small,pass,u)
       gl.disable(gl.POLYGON_OFFSET_FILL)
     }
@@ -312,13 +323,15 @@ export async function createOrrery(gl,field){
         first=i===0
         const delta=((i+.5)/count-.5)*.42/24
         const seconds=wrap(t+delta)
+        const age=tap?time-tap.time+delta:10
+        state=orreryState(seconds,controls.steering??.5,age)
         const view=camera(seconds,w/h,directed,yaw,pitch,compact,controls.inspect)
         jitter=offsets[i]
         // Bound defocus at interactive sample counts. Two taps cannot
         // resolve a broad circle of confusion without a doubled edge.
         lens=count===16?pupil[i]:count===4?grid[(i+1)%4]:[0,0]
         render(seconds,x,y,mode,energy,{
-          ...controls,...view,tap:tap&&{...tap,time:seconds-(time-tap.time+delta)}
+          ...controls,...view,tap:tap&&{...tap,time:seconds-age}
         })
         if(i){
           gl.enable(gl.BLEND)

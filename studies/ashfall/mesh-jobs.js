@@ -20,7 +20,7 @@ export function beginMeshes(gl,field){
    })
  }
  try{
-   worker=new Worker(new URL('./mesh-worker.js?v=27010211',import.meta.url),{type:'module'})
+   worker=new Worker(new URL('./mesh-worker.js?v=78543146486905',import.meta.url),{type:'module'})
    gl.canvas.addEventListener('webglcontextlost',stop)
    timer=setTimeout(stop,5000)
    worker.onmessage=({data})=>{

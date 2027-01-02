@@ -1,9 +1,11 @@
+import {bloomState} from './principles/bloom.mjs?v=168147075374946'
 import {parameterGrid,createSurfaces} from './geometry.js?v=2'
 import {createStudy} from './space.js?v=12'
 
 // A flower grown in object coordinates. Every petal, stamen, seed and leaf
 // has a parameterized surface. Geometry stays independent of the camera.
 const garden=`
+uniform vec3 bloomKey;
 out vec4 pixel;
 void main(){
  if(before()||pass==4){pixel=vec4(film(vec3(.03,.04,.05)),1.);return;}
@@ -11,7 +13,7 @@ void main(){
  vec2 uv=gl_FragCoord.xy/resolution;
  vec2 p=(uv-anchor())*frame();
  vec2 q=p+vec2(orbit.x,-orbit.y)*.043;
- vec2 lightDir=vec2(cos(steering*TAU-2.),sin(steering*TAU-2.));
+ vec2 lightDir=normalize(bloomKey.xy);
  float beams=cloud(vec3(q.x*4.+q.y*2.,q.y*.87,time*.084));
  float light=exp(-length(p-lightDir*.36)*2.);
  vec3 c=mix(vec3(.0007,.002,.006),vec3(.019,.136,.135),light*beams);
@@ -45,7 +47,8 @@ vec4 project(vec3 p){
 }
 `
 const lighting=`
-vec3 sun(){return normalize(vec3(cos(steering*TAU-2.),sin(steering*TAU-2.),.61));}
+uniform vec3 bloomKey;
+vec3 sun(){return bloomKey;}
 vec3 lightView(vec3 p){
  vec3 z=sun(),x=normalize(vec3(z.y,-z.x,0.));
  return vec3(dot(p,x),dot(p,cross(z,x)),-dot(p,z))/2.5;
@@ -66,7 +69,8 @@ vec3 stamen(float id,float u,float t,float age){
 const vertex=camera+lighting+filament+parameterGrid+`
 out vec2 param;
 out vec3 normal,world,bary,tangent;
-flat out float seed,layer;
+flat out float seed,layer,grainPhase;
+uniform float ribPhase[56];
 flat out int material;
 
 vec3 surface(vec2 uv,float id,float rnd,float tier){
@@ -108,6 +112,7 @@ void main(){
  float id=float(gl_InstanceID);
  seed=hash(id+191.);
  material=kind;
+ grainPhase=kind==0||kind==4?ribPhase[min(gl_InstanceID,55)]:0.;
  layer=kind==0?id/56.:kind==4?0.:kind==3?id/92.:id/143.;
  param=gridPoint(bary);
  vec3 p=surface(param,id,seed,layer);
@@ -127,7 +132,9 @@ void main(){
 const fragment=lighting+`
 in vec2 param;
 in vec3 normal,world,bary,tangent;
-flat in float seed,layer;
+flat in float seed,layer,grainPhase;
+uniform float recoil;
+uniform vec2 waterFront;
 flat in int material;
 uniform highp sampler2DShadow canopy;
 out vec4 pixel;
@@ -170,6 +177,10 @@ void main(){
    float rib=v*(.42+.58*sin(u*2.1))+.034*sin(7.*u+v*8.+seed*13.);
    float veins=pow(.5+.5*cos(rib*58.),5.)+.45*pow(.5+.5*cos(rib*174.),6.);
    float grain=n(vec3(u*156.,v*36.,seed*33.));
+   // Fine striae follow the rib across the changing silhouette. Suppress
+   // the unresolved bands on the far side rather than letting them crawl.
+   float stroke=86.*rib+grainPhase+.55*sin(13.*u+grainPhase);
+   float striae=sin(stroke)*(1.-smoothstep(.7,3.1,fwidth(stroke)));
    float edge=pow(abs(v),7.)+.66*pow(u,14.);
    vec3 base=mix(vec3(.106,.001,.035),vec3(.84,.012,.112),sat(.1+u*.75+.44*layer+.08*seed));
    base=mix(base,vec3(1.,.294,.047),smoothstep(.32,1.2,layer+.27*u+.09*seed));
@@ -182,6 +193,7 @@ void main(){
    float transmitted=lit*(.19+scatter*1.34+edge*.48)*exp(-thickness);
    c=base*occlusion*(vec3(.163,.116,.206)+lit*diffuse*vec3(.89,.93,.78)+transmitted*vec3(1.,.56,.31));
    c*=.8+.21*grain+.31*veins;
+   c*=1.+.14*striae;
    c+=base*(.05+.28*lit)*(edge+.53*exp(-abs(v)*54.));
    vec3 rim=material==4?vec3(.25,.51,.21):mix(vec3(.74,.136,.05),vec3(1.,.72,.35),u);
    c+=rim*(lit+.26)*(.16*pow(abs(v),29.)+.185*pow(u,9.)+.039*veins*u);
@@ -191,6 +203,15 @@ void main(){
    c=mix(c,skyLight*(.19+.81*lit),cuticle*(material==4?.74:.43));
    c+=vec3(.97,.91,.8)*spec*(material==4?.32:.12)*(.47+u)*(1.-.31*veins);
    if(material==0)c+=vec3(1.,.133,.012)*layer*layer*.065*energy;
+   // The tap sends a damped shear through the cuticle. A thin optical film
+   // travels along the veins, changing the reflected sky and key together.
+   float moisture=smoothstep(.42,.85,n(vec3(u*6.,v*2.6,seed*24.)));
+   float wake=exp(-sq((u-waterFront.x+.05*striae)/.18))*waterFront.y;
+   float filmWeight=(.12+.33*moisture)*(.25+.75*lit)*(.26+.74*u);
+   vec3 filmNormal=normalize(N+tangent*(recoil*(.35+.65*u)+.044*striae));
+   float sheen=pow(sat(dot(filmNormal,normalize(L+V))),12.);
+   vec3 sheenColor=mix(skyLight,vec3(.97,.79,.64),sheen);
+   c+=filmWeight*(.23+.77*wake)*(sheenColor*(.26+1.6*sheen)+.22*rim);
    // A sparse layer of dew. Reconstruct each cap in the tangent plane,
    // with a reflected key light and a small caustic on the far edge.
    vec2 cell=vec2(u*11.,v*3.2);
@@ -202,16 +223,22 @@ void main(){
    float d=length(unit);
    if(wet>.81&&d<1.&&u>.25){
      vec3 T=normalize(tangent),B=normalize(cross(normal,T));
-     vec3 cap=normalize(N*sqrt(1.-d*d)+T*unit.x+B*unit.y);
+     // The water stays pinned to its cell. The local tilt decays to zero
+     // at the rim so motion cannot carry the bead off the petal.
+     float dome=sqrt(max(0.,1.-d*d));
+     float tilt=(recoil+.035*sin(time*1.9+grainPhase))*(.46+.54*u);
+     vec2 slope=unit+vec2(tilt,.32*tilt*sin(grainPhase))*(1.-d*d);
+     vec3 cap=normalize(N*dome+T*slope.x+B*slope.y);
      float gleam=pow(sat(dot(cap,normalize(V+L))),78.);
-     float caustic=exp(-sq(length(unit+vec2(dot(L,T),dot(L,B))*.71)*3.6));
+     float caustic=exp(-sq(length(slope+vec2(dot(L,T),dot(L,B))*.71)*3.6));
      // Looking through a water cap displaces the underlying petal ribs.
      vec3 ray=refract(-V,cap,.75019);
      float offset=.034*radius*dot(ray,B)/max(.3,abs(dot(ray,N)));
      float focused=pow(.5+.5*cos((rib+offset)*58.),5.);
+     float meniscus=smoothstep(.72,.96,d)*(1.-smoothstep(.96,1.,d));
      float waterF=.0204+.9796*pow(1.-sat(dot(cap,V)),5.);
      vec3 sky=mix(vec3(.03,.012,.024),vec3(.67,.79,.93),sat(reflect(-V,cap).y));
-     c=mix(c*(.53+.38*d)*(1.+.28*(focused-veins)),sky,waterF)
+     c=mix(c*(.53+.38*d)*(1.+.28*(focused-veins))*(1.-.18*meniscus),sky,waterF)
        +vec3(.99,.95,.91)*(gleam*4.6+1.24*caustic+.13*pow(d,7.))*(.19+.81*lit);
    }
  }else{
@@ -273,11 +300,15 @@ export async function createBloom(gl,field){
  gl.bindTexture(gl.TEXTURE_2D,null)
  gl.activeTexture(gl.TEXTURE0)
  let firstPollen=0
- let lastShadow,pose
+ let lastShadow,pose,state
  const render=await createStudy(gl,field,[
-  {fragment:garden},
+  {fragment:garden,draw(gl,small,pass,u){
+    gl.uniform3fv(u.bloomKey,state.light)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+  }},
   {vertex:'#define SHADOW_PASS\n'+vertex,fragment:'void main(){}',draw(gl,small,pass,u){
     if(pass===1||pass===4||lastShadow?.every((value,i)=>value===pose[i]))return
+    gl.uniform3fv(u.bloomKey,state.light)
     gl.bindFramebuffer(gl.FRAMEBUFFER,shadow)
     gl.viewport(0,0,1024,1024)
     gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -294,6 +325,10 @@ export async function createBloom(gl,field){
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D,depth)
     gl.uniform1i(u.canopy,2)
+    gl.uniform3fv(u.bloomKey,state.light)
+    gl.uniform1f(u.recoil,state.recoil)
+    gl.uniform2fv(u.waterFront,state.film)
+    gl.uniform1fv(u['ribPhase[0]'],state.ribs)
     flower(u,pass,parts)
     gl.bindTexture(gl.TEXTURE_2D,null)
     gl.activeTexture(gl.TEXTURE1)
@@ -312,7 +347,9 @@ export async function createBloom(gl,field){
    const tap=controls.tap
    // Only the inputs to surface(), view() and lightView() affect the depth map.
    const {yaw=0,pitch=0,amount=.65,steering=.5}=controls
-   pose=[time,x,y,yaw,pitch,amount,steering,tap?time-tap.time:10]
+   const age=tap?time-tap.time:10
+   state=bloomState(steering,age)
+   pose=[time,x,y,yaw,pitch,amount,steering,age]
    firstPollen=!tap||time-tap.time>2.58?164:0
    render(time,x,y,pass,energy,controls)
  }

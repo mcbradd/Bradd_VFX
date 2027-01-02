@@ -402,7 +402,7 @@ void main() {
   vec3 soot=vec3(.031,.016,.011)+noise.r*vec3(.044,.023,.016);
   vec3 fines=vec3(.84,.61,.45)*(.69+.43*coarse.b+.15*noise.g);
   // Light the briefly exposed dust from the still incandescent rock.
-  float scatter=(exp(-.17*max(0.,time-181.))+.86*exp(-.181*abs(time-204.)))*exp(-.89*max(0.,clearance-1.));
+  float scatter=(fractureHeat+.86*exp(-.181*abs(time-204.)))*exp(-.89*max(0.,clearance-1.));
   vec3 dust=mix(soot,fines,material.g);
   dust+=vec3(.46,.19,.048)*scatter*(.36+clouds);
   pixel=vec4(dust,1.-transmittance);
@@ -740,7 +740,7 @@ function fillInstances(f, s) {
     const v = point[1]+Math.sin(angle)*(.163+speed*age)+.5*gravity*(age/24)**2;
     const z = point[2]+dz*age;
     const ember = i%4===0;
-    const glow=charge*(1-age/life);
+    const glow=charge*(1-age/life)*(.32+.68*s.response.heat);
     const color = ember ? [glow,.29*glow,.047] : [.19,.095,.061];
     geometry.push([u,v,z,size,1,.58,1.5,angleOffset+age*.23,...color,1]);
   }
@@ -782,7 +782,7 @@ function fillInstances(f, s) {
       const x=point[0]+distance*Math.cos(phi);
       const y=point[1]+distance*Math.sin(phi)+.5*gravity*(age/24)**2;
       if(y>s.anchor[1]-.005||age>42)continue;
-      const heat=charge*burn*Math.exp(-.19*age);
+      const heat=charge*burn*s.response.heat;
       geometry.push([x,y,point[2]+age*zSpeed,size,1.4,.53,.81,offset+age*.37,
         .13+heat,.069+.28*heat,.042+.056*heat,1]);
     }

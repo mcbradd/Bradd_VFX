@@ -1,0 +1,54 @@
+{
+  "id": "reel-last-orders",
+  "principles": {
+    "water": {
+      "intent": "At frames 180 and 220 measure the change in reflected lantern light on the water beyond the rail in mean absolute luma levels.",
+      "checks": [
+        {
+          "metric": "water_motion",
+          "min": 8
+        }
+      ]
+    },
+    "contact": {
+      "intent": "The orange kitten and blue cat share the deck under the awning. Measure the smaller of their color shares in the two seated silhouettes at frame 180, in percent. Check the two colors at the face junction as the cats lean together at frame 220.",
+      "checks": [
+        {
+          "metric": "seated_pair_percent",
+          "min": 8
+        },
+        {
+          "metric": "paired_faces_percent",
+          "min": 10
+        }
+      ]
+    },
+    "lighting": {
+      "intent": "At frame 180 check lantern brightness against the unlit blue water across the counter in luma levels.",
+      "checks": [
+        {
+          "metric": "lantern_contrast",
+          "min": 80
+        }
+      ]
+    },
+    "effects": {
+      "intent": "Compare the rain crossing the unlit sky in frames 100 and 120 by mean absolute luma difference.",
+      "checks": [
+        {
+          "metric": "rain_motion",
+          "min": 1
+        }
+      ]
+    },
+    "detail": {
+      "intent": "Retain the timber grain and board seams on the deck beside the cats at frame 180. Measure mean adjacent luma difference.",
+      "checks": [
+        {
+          "metric": "deck_edges",
+          "min": 2
+        }
+      ]
+    }
+  }
+}

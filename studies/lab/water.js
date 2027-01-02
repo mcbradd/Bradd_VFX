@@ -1,10 +1,11 @@
+import {contactLace,retreatFoam} from '../principles/water.mjs?v=49517878646060'
 import {surf} from './surf.js?v=stone1'
 import {shower} from './shower.js?v=idle39'
-import {shoreline,wetness} from './wetness.js?v=restore9'
-import {stoneMaterial,stonePalette} from './stone.js?v=27010101'
+import {shoreline,wetness} from './wetness.js?v=253976785847880'
+import {stoneMaterial,stonePalette} from './stone.js?v=249543444518310'
 import {sunlight} from './sunlight.js?v=prewarm1'
 import {T,V,rand,world,scene,fx,mesh,model,prop,environment,key,shader,finish,mat} from './common.js'
-import {entry} from './entry.js?v=6'
+import {entry} from './entry.js?v=91394811150735'
 
 async function bottom(loader){
  const maps=await Promise.all(['base','normal','orm'].map(async tag=>{
@@ -269,7 +270,7 @@ async function tide(){
     packed[k]=Math.max(packed[k],h);liquid[l]=Math.max(liquid[l],h)
    }
  }
- function update(t,events,gain){
+ function update(t,events,gain,shelf){
   level=gain;phase=t*Math.PI/9
   const f=t*12,i=Math.floor(f),a=i%216*stride,b=(i+1)%216*stride,w=f-i
   const prior=(i+215)%216*stride,later=(i+2)%216*stride
@@ -324,8 +325,12 @@ async function tide(){
     mid=Math.max(mid,past-midFall[k-1])
     fast=Math.max(fast,past-fastFall[k-1])
    }
+   // The red channel of the shore atlas holds the surveyed upper surface.
+   // Use its height to confine the wash to actual ledges, independent of orbit.
+   const retreat=shelf?retreatFoam((h-128)*gain/450,(peak-128)*gain/450,shelf[o]*2/255-.8,gain):0
+   packed[o+1]=Math.max(packed[o+1],Math.round(255*retreat))
    wash[o]=slow;wash[o+1]=mid;wash[o+2]=fast
-   wash[o+3]=Math.min(255,air+.65*(peak-h))
+   wash[o+3]=Math.min(255,Math.max(air,255*retreat)+.65*(peak-h))
    packed[o+3]=high
   }
   residue.needsUpdate=map.needsUpdate=true
@@ -573,6 +578,12 @@ export function prewarm(renderer){
 export async function build(renderer,prepared,early){
  const {loader,assets}=prepared??await prepare()
  const [,a,b,flow,reef,coast,spume,chip,bed,grain]=assets
+ // Downsample the baked shoreline once at the solver's texel centers.
+ const atlas=document.createElement('canvas')
+ atlas.width=atlas.height=128
+ const raster=atlas.getContext('2d',{willReadFrequently:true})
+ raster.drawImage(coast.image,0,0,128,128)
+ const shelf=raster.getImageData(0,0,128,128).data
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.anisotropy=4
  coast.flipY=false
@@ -664,12 +675,7 @@ export async function build(renderer,prepared,early){
  if(mobile)sun.shadow.mapSize.set(1024,1024)
  const shore=shoreline(),stoneUniforms={}
  // Same islands on the two materials, independent of the viewing direction.
- const lace=`
- vec3 contactLace(sampler2D bubbles,vec3 p,float t){
-  vec2 st=p.xz+vec2(.58,-.73)*p.y;
-  vec2 eddy=.024*vec2(sin(13.*st.y+t*2.094395),cos(17.*st.x-t*2.792527));
-  return texture2D(bubbles,(st+eddy)*1.52).rgb;
- }`
+ const lace=contactLace
  // Keep all transforms identical to the bathymetry. Instance attributes
  // select mineral balance, brightness, porosity and grain size per outcrop.
  const placements=new Map([[a,[]],[b,[]]])
@@ -841,11 +847,15 @@ export async function build(renderer,prepared,early){
   vec3 detail=mix(texture2D(spume,(q+offset.zw)*.72).rgb,texture2D(spume,(q+offset.xy)*.72+.4).rgb,blend);
   float energy=field(p).y*(kind==1.?1.6:1.25);
   vec3 rim=contactLace(spume,wp,clock);
-  float contact=1.-smoothstep(.003,.045+.14*rim.r,gap);
+  float shelfDepth=wp.y-(terrain.r*2.-.8);
+  float contact=(1.-smoothstep(.003,.045+.14*rim.r,max(0.,shelfDepth)))*step(.001,gain);
   // As the wet line retreats, carry the last patches out onto the surface.
   float lastWash=(texture2D(tideMap,.5+p*.1).a*255.-128.)*gain/450.;
   float returnFlow=smoothstep(.008,.13,lastWash-wp.y);
+  // Thin islands break up along the retreating edge. Foam from a
+  // breaker remains in the advected field even when the shelf is deep.
   float cover=energy+contact*(.016+.29*rim.g+.11*rim.b+returnFlow*.38*detail.r);
+  cover*=smoothstep(0.,.06,gain);
   float threads=smoothstep(.46,.86,detail.r+.19*chop.x);
   float film=smoothstep(.12,.78,cover*(.52+1.26*threads)+.24*detail.g);
   float froth=film*(.28+.84*detail.g+.23*threads)+detail.b*min(1.,cover*2.);
@@ -957,7 +967,7 @@ export async function build(renderer,prepared,early){
   const {sea,level,events}=state(elapsed)
   invalidateSimulation()
   wet.update(elapsed,g,k,state)
-  flow.update(sea,events,level)
+  flow.update(sea,events,level,shelf)
   rollers.update(sea,elapsed,level,events)
   impact(t,events,g)
   spray(sea,level)

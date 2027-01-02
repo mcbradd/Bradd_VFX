@@ -1,3 +1,4 @@
+import {bladeShape,bladeLighting,postDetails,windState} from '../principles/meadow.mjs?v=63437040580324'
 import {T,V,pi,tau,rand,scene,fx,mesh,mat,rod,key,environment,prop,model,shader,finish} from './common.js'
 import {steel} from './workshop.js?v=27010101'
 const {sin,cos}=Math
@@ -119,31 +120,19 @@ export async function meadow(){
   Object.assign(s.uniforms,vars)
   s.vertexShader='uniform float phase,force,weather;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   vec3 root=instanceMatrix[3].xyz;
-   float wave=0.;
-   if(weather==3.){
-    wave=.25+1.32*sin(length(root.xz)*3.2-phase*11.);
-   }else if(weather!=1.){
-    float offset=dot(root.xz,vec2(1.52,.64));
-    float gust=sin(offset-phase*6.+.65*sin(root.z*1.1+phase*2.));
-    float flutter=.17*sin(root.z*3.1+root.x*2.9-phase*13.);
-    wave=weather==2.?1.7+.59*gust+flutter:.54+.47*gust+flutter;
-   }
-   float bend=position.y*position.y*force*wave;
-   vec3 windOffset=vec3(.43,-.1*abs(bend),.16)*bend*length(instanceMatrix[1].xyz);
-   transformed+=transpose(mat3(instanceMatrix))*windOffset/
-     vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
+   ${bladeShape}
   `)
  }
  grass.onBeforeCompile=s=>{
   wind(s)
-  s.vertexShader='varying float leaf,vLeafX; varying vec3 lightRay;\n'+s.vertexShader.replace('#include <project_vertex>',`
+  s.vertexShader='varying float leaf,vLeafX,dryTip; varying vec3 lightRay;\n'+s.vertexShader.replace('#include <project_vertex>',`
    #include <project_vertex>
+   ${bladeLighting}
    leaf=position.y;
    vLeafX=uv.x-.5;
    lightRay=normalize(mat3(viewMatrix)*vec3(-5.,4.,-6.));
   `)
-  s.fragmentShader='varying float leaf,vLeafX; varying vec3 lightRay;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.fragmentShader='varying float leaf,vLeafX,dryTip; varying vec3 lightRay;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 viewDir=normalize(vViewPosition);
    // The far side admits more light through the thin edges and tips.
    float incidence=clamp(-dot(normal,lightRay),0.,1.);
@@ -152,6 +141,9 @@ export async function meadow(){
    float transmission=thin*incidence*(.44+1.42*forward);
    float edge=pow(1.-abs(dot(normal,viewDir)),3.);
    outgoingLight+=diffuseColor.rgb*vec3(1.,.91,.55)*(.12+transmission)+vec3(.055,.061,.034)*edge*thin;
+   // Sun-bleached tips follow local soil conditions and remain attached to the leaf.
+   float cured=smoothstep(.82-.24*dryTip,1.,leaf)*dryTip;
+   outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.27,1.04,.69)+vec3(.04,.022,.005),cured);
    float rib=1.-smoothstep(.01,.12,abs(vLeafX));
    outgoingLight*=mix(.11,1.03,smoothstep(.0,1.,leaf))*(1.+.14*rib);
    #include <opaque_fragment>
@@ -235,16 +227,14 @@ export async function meadow(){
  for(let i=0;i<13;i++){
   const x=(i-6)*1.43,z=-3.95+.37*x
   const base=V(x,h(x,z),z)
-  const width=.118+.018*sin(i*2.37)
-  const height=1.63+.095*sin(i*1.83)
+  const {width,height,phase,lean}=postDetails(i)
   const timber=new T.BoxGeometry(width,height,.128)
   const uv=timber.attributes.uv
-  const phase=(i*.61803398875)%1
   for(let j=0;j<uv.count;j++)uv.setY(j,uv.getY(j)+phase*2.3)
   // Bury the foot below the triangulated turf, including the steepest slope.
   timber.translate(0,-.08,0)
   const post=mesh(timber,wood,x,base.y+.7,z)
-  post.rotation.z=.07*sin(i)
+  post.rotation.z=lean
   if(previous){
    for(const level of [.7,1.19]){
     const offset=V(0,level,0)
@@ -254,6 +244,7 @@ export async function meadow(){
   previous=base
  }
  return {sky,render,target:V(0,.91,0),distance:4.1,angle:.16,elev:.21,update(t,g,k){
-  vars.phase.value=t*tau/18;vars.force.value=g;vars.weather.value=k
+  const state=windState(t,g,k)
+  vars.phase.value=state.phase;vars.force.value=state.force;vars.weather.value=state.weather
  }}
 }

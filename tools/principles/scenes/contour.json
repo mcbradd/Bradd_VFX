@@ -1,0 +1,38 @@
+{
+  "id": "contour",
+  "principles": {
+    "water": {"reason": "The three cuts show dry basalt, a hand and a wedding print on walnut."},
+    "contact": {
+      "intent": "Seat the rear of the band against the rising hand through both transitions. Measure peak nearest-vertex clearance to the analytic band envelope in registration units over frames 80–159 and preserve the projected center.",
+      "checks": [
+        {"metric": "peak_clearance", "min": 0, "max": 5.2},
+        {"metric": "clearance_reduction", "min": 0.8},
+        {"metric": "projection_error", "max": 0.000001}
+      ]
+    },
+    "lighting": {
+      "intent": "Occlude the hand under the shank and carry warm reflected gold light into the surrounding skin. Check the contact attenuation and its falloff in ring coordinates.",
+      "checks": [
+        {"metric": "contact_visibility", "min": 0.55, "max": 0.8},
+        {"metric": "distant_visibility", "min": 0.995, "max": 1},
+        {"metric": "bounce_ratio", "min": 0.01, "max": 0.09}
+      ]
+    },
+    "effects": {
+      "intent": "The emerald and its projected green light share the same occlusion envelope as the fingers close. The beam repeats on reverse seek and vanishes at zero effect intensity.",
+      "checks": [
+        {"metric": "beam_peak", "min": 0.95, "max": 1},
+        {"metric": "beam_closed", "max": 0.001},
+        {"metric": "beam_muted", "max": 0},
+        {"metric": "seek_error", "max": 0}
+      ]
+    },
+    "detail": {
+      "intent": "Keep the worn finish in metal coordinates. Polished edges retain more specular energy than the recessed engraving, with continuous grain at the shank seam.",
+      "checks": [
+        {"metric": "wear_contrast", "min": 0.08, "max": 0.25},
+        {"metric": "seam_error", "max": 0.000001}
+      ]
+    }
+  }
+}

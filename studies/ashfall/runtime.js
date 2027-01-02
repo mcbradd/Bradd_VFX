@@ -10,7 +10,9 @@ uniform float frame,energy,wind,flow,tapAge,yaw,pitch,pivot,split;
 uniform int pass;
 uniform vec4 lavaLoads[2];
 uniform vec3 anchor, focus;
-uniform vec4 boots;
+uniform vec4 boots,solePressure;
+uniform float coneRadiance,fractureHeat;
+uniform vec2 impactLight;
 uniform float inspect, distanceToTarget;
 float inspection(){return inspect;}
 // Geological coordinates are relative to the survey point above the apron.
@@ -58,6 +60,10 @@ vec4 project(vec3 point){
 }
 `
 const fragment=`
+// The hot face subtends a finite solid angle at close range.
+float incidentImpact(float distanceSquared){
+ return impactLight.x/(impactLight.y+distanceSquared);
+}
 // Contact shadows and reflected light follow the same two bodies as the mesh.
 vec3 runoffLight(vec3 base,vec3 p,vec3 n,vec3 reflection,float textureWeight){
  for(int i=0;i<2;i++){
@@ -225,6 +231,10 @@ export function runtime(gl,field,inspector=false){
    if(!u){
      verify(p)
      u=Object.fromEntries(['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split','pass','resolution','focus','anchor','boots','distanceToTarget','inspect'].map(k=>[k,gl.getUniformLocation(p,k)]))
+     u.solePressure=gl.getUniformLocation(p,'solePressure')
+     u.coneRadiance=gl.getUniformLocation(p,'coneRadiance')
+     u.fractureHeat=gl.getUniformLocation(p,'fractureHeat')
+     u.impactLight=gl.getUniformLocation(p,'impactLight')
      u.lavaLoads=gl.getUniformLocation(p,'lavaLoads[0]')
      if(inspector){
        u.orbitBasis=gl.getUniformLocation(p,'orbitBasis')
@@ -249,6 +259,12 @@ export function runtime(gl,field,inspector=false){
    gl.uniform3fv(u.focus,s.focus)
    gl.uniform3fv(u.anchor,s.anchor)
    gl.uniform4fv(u.boots,s.boots)
+   if(s.response){
+     if(u.solePressure!==null)gl.uniform4fv(u.solePressure,s.response.soles)
+     if(u.coneRadiance!==null)gl.uniform1f(u.coneRadiance,s.response.eruption)
+     if(u.fractureHeat!==null)gl.uniform1f(u.fractureHeat,s.response.heat)
+     if(u.impactLight!==null)gl.uniform2fv(u.impactLight,s.response.impactLight)
+   }
    gl.uniform1f(u.distanceToTarget,s.distance)
    gl.uniform1f(u.inspect,s.inspect)
    for(const k of ['frame','energy','wind','flow','tapAge','yaw','pitch','pivot','split'])

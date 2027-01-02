@@ -1,9 +1,10 @@
 import {T,V,world,fx,scene,environment,key,put,shader,finish} from './common.js'
-import {buildLegs,gaitClock} from './surveyor-legs.js?v=27010101'
-import {buildRigView} from './surveyor-rig.js?v=rig10'
+import {buildLegs,gaitClock} from './surveyor-legs.js?v=116702553983641'
+import {buildRigView} from './surveyor-rig.js?v=82255968789559'
 import {buildBody} from './surveyor-body.js?v=27010101'
-import {lunarSurface} from './surveyor-dust.js?v=lunar1'
-import {buildGround} from './surveyor-ground.js?v=terrain27'
+import {sunlight} from '../principles/walker.mjs?v=16381571050607'
+import {lunarSurface} from './surveyor-dust.js?v=43303531395579'
+import {buildGround} from './surveyor-ground.js?v=159296488540150'
 
 // All sky features live in direction space so orbiting cannot slide the horizon.
 function skyDome(){
@@ -191,8 +192,8 @@ export async function build(settings){
   o.material.color.multiply(new T.Color(.75,.72,.68))
  })
  const skeleton=buildRigView(walk,body)
- const debris=lunarSurface(rig,floor,ground.height,walk,settings)
- const sun=key(0xfff2e2,4.58,[-8,6.4,-1.2],6)
+ const sun=key(0xfff2e2,4.58,sunlight,6)
+ const debris=lunarSurface(rig,floor,ground.height,walk,settings,ground.sand,sun.position)
  sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches?1536:3072)
  sun.shadow.bias=-.000045;sun.shadow.normalBias=.003;sun.shadow.radius=1.35
  scene.add(new T.HemisphereLight(0xc3d7ff,0xffcc9d,.38))

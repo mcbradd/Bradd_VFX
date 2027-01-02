@@ -1,3 +1,4 @@
+import {stoneHeight} from '../principles/water.mjs?v=49517878646060'
 import {T,V,world,fx,tau} from './common.js'
 
 const gravity=9.81
@@ -162,8 +163,7 @@ export function entry(a,b,events=[]){
     if(!pivot.visible)continue
     // Free fall above the surface. Drag quickly damps translation and spin below it.
     const travel=age<0?age:.13*(1-Math.exp(-age/.13))
-    const height=age<0?y+contact-fall*age-.5*gravity*age*age:
-     Math.max(-.8+settled,y+contact-fall*age/(1+3.1*age))
+    const height=stoneHeight(age,y,contact,settled,fall,gravity)
     pivot.position.set(x+dx*travel,height,z+dz*travel)
     pivot.quaternion.copy(orientation).multiply(rotation.setFromAxisAngle(axis,spin*travel))
    }

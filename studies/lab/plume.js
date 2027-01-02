@@ -1,4 +1,5 @@
 import {T,V,rand,scene,world,fx,put,mesh,mat,box,cyl,ring,rod,key,model,prop,environment,prepareSurface,shader,finish} from './common.js'
+import {burner,coalHeat,rimHeat,spark} from '../principles/fire.mjs?v=253340343403103'
 
 // A tiled 3D lattice keeps all octaves continuous as the camera orbits.
 function lattice(){
@@ -17,6 +18,7 @@ precision highp sampler3D;
 uniform sampler3D grid;
 uniform mat4 projectionMatrix;
 uniform float clock,gain,kind;
+uniform vec3 combustion; // pulse, stored heat and lateral draft
 varying vec3 wp;
 float noise(vec3 p){return texture(grid,p/64.).r;}
 float fb(vec3 p){
@@ -41,12 +43,11 @@ float field(vec3 p){
  float phase=t*.34906585;
  float jet=kind==1.?1.:0.;
  float coal=kind==3.?1.:0.;
- float rise=1.+.13*sin(phase*19.)+.082*sin(phase*31.);
+ float rise=combustion.x;
  float y=h/(rise*sqrt(gain));
  // Even the brightest possible noise cannot lift the tip above these bounds.
  if(gain>=.3 && gain<=1.7 && y>(jet>.5 || coal>.5 ? 1.3 : 1.9))return 0.;
- float wind=kind==2.?1.:0.;
- vec2 axis=vec2(.09*sin(phase*14.-y*4.)+wind*(.78+.12*sin(phase*9.-y*3.)),.08*cos(phase*11.-y*3.));
+ vec2 axis=vec2(.09*sin(phase*14.-y*4.)+combustion.z*(1.+.154*sin(phase*9.-y*3.)),.08*cos(phase*11.-y*3.));
  vec2 x=p.xz-axis*h;
  float r=length(x);
  // Bound all three edge functions after applying the wind displacement.
@@ -131,7 +132,14 @@ void main(){
     light=mix(vec3(.007,.068,.71),vec3(.09,.82,2.95),heat);
     light+=vec3(.16,1.62,2.74)*blue*(1.-smoothstep(.45,.7,y));
   }
-  if(kind==3.)light=mix(vec3(.18,.045,.016),vec3(.12,.135,.158),smoothstep(.055,.38,p.y));
+  if(kind==3.){
+    // Heat returning from the coal bed lights the underside of the smoke.
+    float warm=combustion.y*exp(-4.4*p.y-2.4*dot(p.xz,p.xz));
+    light=vec3(.12,.135,.158)+warm*vec3(.31,.046,.009);
+  }else{
+    // Small changes in the brighter core travel with the source pulse.
+    light*=mix(1.,combustion.x,.22);
+  }
   float alpha=1.-exp(-d*stepSize*(kind==3.?12.:51.)*edge);
   if(sum.a<.035)depth=start+(float(i)+offset)*stepSize;
   #else
@@ -237,7 +245,22 @@ export async function build(fire){
  for(let i=0;i<3;i++)rod(V(-12,1+i*.47,-4.35),V(12,1+i*.47,-4.35),.16,steel)
  }
  const radius=fire?.52:.215
- cyl(radius,.86,steel,0,.43,0)
+ const shell=fire?steel.clone():steel
+ const rim=fire?silver.clone():silver
+ const shellHeat={value:0}
+ if(fire){
+  // The heated upper band follows the real shell height and the rust map.
+  shell.onBeforeCompile=s=>{
+   s.uniforms.shellHeat=shellHeat
+   s.fragmentShader='uniform float shellHeat;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
+    #include <emissivemap_fragment>
+    float hotBand=exp(-15.*max(0.,.86-vMapUv.y*.86));
+    float oxide=texture2D(roughnessMap,vRoughnessMapUv).g;
+    totalEmissiveRadiance+=vec3(1.,.19,.025)*shellHeat*hotBand*(.42+.58*oxide);
+   `)
+  }
+ }
+ cyl(radius,.86,shell,0,.43,0)
  for(let y of [.04,.18,.68,.85])cyl(radius+.034,.045,iron,0,y,0)
  const bed=mat(0x090603)
  cyl(radius-.02,.026,bed,0,.87,0)
@@ -247,13 +270,14 @@ export async function build(fire){
  }
  const coals=[]
  if(fire){
-  ring(.505,.029,silver,0,.89,0).rotation.x=Math.PI/2
+  ring(.505,.029,rim,0,.89,0).rotation.x=Math.PI/2
   ring(.45,.022,iron,0,.878,0).rotation.x=Math.PI/2
-  for(let i=0;i<7;i++)coals.push(mat(0x100805,.05,.89,{emissive:0xff3004}))
+  const fuel=mat(0x100805,.05,.89,{emissive:0xff3004})
   const coal=new T.DodecahedronGeometry(1,0)
   for(let i=0;i<110;i++){
    const a=i*2.4,r=.409*Math.sqrt(i/110)
-   const lump=mesh(coal,coals[i%7],cos(a)*r,.886,sin(a)*r)
+   const lump=mesh(coal,fuel.clone(),cos(a)*r,.886,sin(a)*r)
+   coals.push(lump)
    lump.scale.set(.048+rand()*.025,.012+rand()*.022,.051+rand()*.026)
    lump.rotation.y=rand()*6
   }
@@ -298,7 +322,7 @@ export async function build(fire){
   lamp.shadow.autoUpdate=false
  }
  const bounce=fire?put(new T.PointLight(0xff812e,0,2.75),0,.47,0,fx):null
- const m=shader(vertex,fragment,{clock:0,kind:0,gain:1,grid:lattice()},{defines:fire?{FIRE:1}:{},transparent:true,depthWrite:false,side:T.BackSide})
+ const m=shader(vertex,fragment,{clock:0,kind:0,gain:1,grid:lattice(),combustion:V(1,1,0)},{defines:fire?{FIRE:1}:{},transparent:true,depthWrite:false,side:T.BackSide})
  const plume=mesh(new T.BoxGeometry(3.5,3.55,3.5),m,0,2.665,0,fx)
  plume.castShadow=false;plume.receiveShadow=false
  let previous=-1
@@ -324,33 +348,33 @@ export async function build(fire){
  update(t,g,k){
  m.uniforms.clock.value=t;m.uniforms.gain.value=g;m.uniforms.kind.value=k
  if(fire){
-   const cycle=t*Math.PI/9
-   const pulse=1+.13*sin(cycle*19)+.082*sin(cycle*31)
+   const state=burner(t,g,k)
+   m.uniforms.combustion.value.set(state.pulse,state.stored,state.wind)
    if(previous!==k){
     lamp.position.set(k===2?.46:0,k===3?1.02:1.47,0)
     lamp.shadow.needsUpdate=true
     previous=k
    }
-   lamp.color.setHex(k===1?0x448fff:0xff9034)
-   lamp.intensity=g*(k===3?1.8:k===1?12:24)*pulse
+   lamp.color.setHex(state.color)
+   lamp.intensity=state.key
    bounce.color.setHex(k===1?0x3263ff:0xff7e31)
-   bounce.intensity=g*pulse*(k===3?.56:k===1?1.55:3.05)
+   bounce.intensity=state.bounce
+   rim.emissive.setHex(state.gas?0x3263ff:0xff4108)
+   rim.emissiveIntensity=rimHeat(state,0)
+   shellHeat.value=state.gas?0:rimHeat(state,0)
    bed.emissive.setHex(k===1?0x0034bf:0xff3705)
-   bed.emissiveIntensity=g*pulse*(k===3?1.64:.34)
-   for(let i=0;i<coals.length;i++){
-    coals[i].emissiveIntensity=k===1?0:g*pulse*(.015+.04*i)*(.6+.4*sin(cycle*(i+4)+i))*(k===3?3.4:1)
+   bed.emissiveIntensity=g*state.stored*(k===3?1.15:.24)
+   for(const lump of coals){
+    lump.material.emissiveIntensity=coalHeat(state,lump.position.x,lump.position.z)
    }
    sparks.visible=k!==1
    if(!sparks.visible)return
    for(let i=0;i<sparkCount;i++){
     const u=(t*(7+i%7)/18+i*.618034)%1
-    const phase=i*2.4+u*.72
-    const height=u*(1.04+.39*sin(i*11.82)+.19*g)*(k===3?.19:1)
-    const radius=.265+.14*cos(i*2.65)+u*.23
-    fleck.position.set(cos(phase)*radius+(k===2?.78:.09)*height,.9+height,sin(phase)*radius)
-    const size=(1.-u)*(.003+.004*sin(i*2.48)**2)*g*Math.min(1,u*27)
+    const {x,z,height,size,tilt}=spark(state,i,u)
+    fleck.position.set(x,.9+height,z)
     fleck.scale.set(size,size*(2.2+3.*u),size)
-    fleck.rotation.z=k===2?-.55:-.1
+    fleck.rotation.z=tilt
     fleck.updateMatrix();sparks.setMatrixAt(i,fleck.matrix)
    }
    sparks.instanceMatrix.needsUpdate=true

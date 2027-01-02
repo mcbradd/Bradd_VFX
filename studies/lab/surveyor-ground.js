@@ -440,5 +440,5 @@ export async function buildGround(parent,settings,prepare=false) {
   const [map,normalMap]=await maps
   map.colorSpace=T.SRGBColorSpace
   for(const material of [sand,rock])Object.assign(material,{map,normalMap})
-  return {height,update}
+  return {height,update,sand}
 }

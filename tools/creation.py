@@ -41,6 +41,7 @@ def main():
     if args.all and args.mode != "live":
         parser.error("--all applies to live only")
     if args.mode == "live":
+        python("principles/check", "--live")
         python("check-portfolio-routes", PUBLIC)
         python("check-creation-guide", PUBLIC)
         python("check-viewer-home", PUBLIC, *(["--all"] if args.all else []))
@@ -54,9 +55,10 @@ def main():
         )
         return
     if args.mode == "prepare":
-        python("pack-gallery")
+        python("principles/refresh-imports", "--base", "HEAD")
         python("build-field")
         python("portfolio-matrix")
+    python("principles/check")
     python("build-field", "--check")
     python("portfolio-matrix", "--check")
     run("node", "tools/creation/impact.cjs", "--check")

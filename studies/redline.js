@@ -1,10 +1,11 @@
 import {nightMap,nightGLSL} from './redline-light.js?v=3'
-import {createTireSweep,mudLayer,runoffGLSL} from './redline-mud.js?v=3'
+import {filmGLSL} from './principles/redline.mjs?v=191950291448990'
+import {createTireSweep,mudLayer,runoffGLSL} from './redline-mud.js?v=216438700405764'
 import {rainSurface} from './redline-rain.js?v=4'
 import {createSpace,createProgramBatch} from './space.js?v=15'
 import {redlinePlayback, redlineRig, motionGLSL, installMotion} from './redline-motion.js?v=17'
 import {carLayer, prepareCar, roofContacts} from './redline-car.js?v=27010101'
-import {fxLayers} from './redline-fx.js?v=26'
+import {fxLayers} from './redline-fx.js?v=98376577055732'
 import {createExposure} from './redline-post.js?v=1239'
 
 // World coordinates are metres. The garage and the motorway are deliberately
@@ -508,7 +509,7 @@ vec3 garageColor(vec3 p,vec3 dir){
 }
 `
 
-const road=rainSurface+runoffGLSL+`
+const road=rainSurface+runoffGLSL+filmGLSL+`
 // Invert the display curve used by the shared RGBA8 mirror before modulating
 // by the water layer. Solve the positive branch of the quadratic in film().
 vec3 unfilm(vec3 rgb){
@@ -643,6 +644,16 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  gritLight=mix(1.08,gritLight,.26+.67*rough);
  micro*=gritLight;
  vec2 bump=vec2(.0045*(grit+ripple*.43),.0186*roughness+.024*(damp-.5));
+ // The pressure trace stays fixed on the apron. The raised edge loses
+ // its extra gloss as runoff fills the contact patch behind the tires.
+ vec2 returnFilm=vec2(1.,0.);
+ vec2 contactField=range<23.?tireField(p.xz):vec2(0.);
+ if(directed==1&&amount>0.&&range<19.){
+   returnFilm=tireSurface(contactField,shotTime,amount,grain);
+   returnFilm=mix(returnFilm,vec2(1.,0.),smoothstep(10.,19.,range));
+   bump+=returnFilm.y*vec2(.006*grit,.024*(grain+.55*ripple));
+   micro*=returnFilm.x;
+ }
  float a=max(.01,-dir.y);
  float gloss=smoothstep(0.,.6,rim);
  float spread=.006+min(.032,.28*a);
@@ -747,7 +758,7 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  // Leave the broad, broken return from bare aggregate underneath.
  float waterF=.02037+.97963*pow(1.-sat(abs(dir.y)),5.);
  liquid*=mix(1.,.66+.68*waterF,sat(.28+pool));
- c+=wetNeon(eyePos,dir,roughness,wetSpot)*liquid*transmission;
+ c+=wetNeon(eyePos,dir,roughness,wetSpot)*liquid*transmission*returnFilm.x;
  // Rough facets collect the broad reflection of the painted sill.
  // Intersect a ray with its plane, then fade at the wheel openings.
  vec3 viewRay=transpose(axleBasis())*dir;
@@ -802,7 +813,7 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
  float sideWash=exp(-sq((abs(local.x)-1.94)/1.14)-sq((local.z+.16)/3.1));
  float brakeWash=sideWash*axial*lowLight*brake;
  float sparkle=clamp(.77+1.87*spreadBand+1.36*grain+1.77*ripple,.013,2.9);
- c+=vec3(.425,.043,.069)*brakeWash*mix(sparkle,1.,.13)*(1.-smoothstep(.016,.24,c.r));
+ c+=vec3(.425,.043,.069)*brakeWash*mix(sparkle,1.,.13)*(1.-smoothstep(.016,.24,c.r))*returnFilm.x;
  c+=wetBridge(eyePos,dir,micro);
  // The elevated service light is above the view. The reflected ray
  // intersects its station at a different height on each road facet.
@@ -903,7 +914,7 @@ vec3 roadColor(sampler2D wet,vec3 p,vec3 eyePos,vec3 dir,vec2 uv){
    float clay=smoothstep(.76,1.09,deposit);
    float clods=smoothstep(.62,.83,chunks+.28*grain)*smoothstep(.56,.90,deposit);
    float cut=max(grooves,.78*drag*slit(track,.125,.05));
-   float wipe=cleared(bed);
+   float wipe=contactField.r;
    float soil=.73*max(clay,clods)*(1.-.47*cut)*(1.-smoothstep(13.,23.,range));
    // A narrow damp edge follows the pressure falloff at each shoulder.
    float rim=4.*wipe*(1.-wipe);

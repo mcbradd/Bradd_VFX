@@ -12,7 +12,8 @@ for(let i=0;i<3;i++){
 // Probe in the same tilted and yawed local frame as the visible tread pads.
 function sole(leg,pose,height){
  const rotation=leg.foot.quaternion.setFromUnitVectors(up,pose.normal)
- leg.foot.rotateY(pi/2-leg.angle+pose.yaw)
+ pose.treadYaw=pi/2-leg.angle+pose.yaw
+ leg.foot.rotateY(pose.treadYaw)
  let y=height(pose.foot.x,pose.foot.z)
  for(const point of tread){
   offset.copy(point).applyQuaternion(rotation)
@@ -101,7 +102,8 @@ export function support(legs,poses,body,terrain,gait,settings){
  const {grip=.65,mass=840,bias=0}=settings
  const revision=terrain.footholdRevision?.()
  const weight=mass*1.62
- const phase=cycle%1
+ // Opening frames can reconstruct a landing before cycle zero.
+ const phase=cycle-Math.floor(cycle)
  const transfer=smooth(Math.min(1,(phase%.5)/(stance-.5)))
  const even=phase<.5?transfer:1-transfer
  let comX=bias*.92,comZ=.09

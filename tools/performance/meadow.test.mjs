@@ -44,7 +44,8 @@ async function run(source){
   `))
  const {T,scene,fx,rand}=await import(common)
  const workshop=moduleURL(read('workshop.js').replace('./common.js',common))
- const {meadow}=await import(moduleURL(source.replace('./common.js',common).replace('./workshop.js',workshop)))
+ const {meadow}=await import(moduleURL(source.replace('./common.js',common).replace(/\.\/workshop\.js(?:\?v=\w+)?/,workshop)
+  .replace('../principles/meadow.mjs',new URL('../principles/meadow.mjs',base).href)))
  const demo=await meadow()
  const [blades]=fx.children
  assert.equal(blades.count,56000)
@@ -84,6 +85,14 @@ async function run(source){
 }
 
 const reference=await run(original)
+// The varied timber has its own approved geometry and post anchors.
+const timber=await run(execFileSync('git',['show','d8bc8cf:studies/lab/meadow.js'],{encoding:'utf8'}))
+for(const key of ['geometry','transforms']){
+ const fenceParts=13+24
+ // The world group precedes the effects group containing the grass.
+ const start=reference.data[key].length-fenceParts-(key==='geometry'?1:2)
+ reference.data[key].splice(start,fenceParts,...timber.data[key].slice(start,start+fenceParts))
+}
 const candidate=await run(read('meadow.js'))
 assert.deepEqual(candidate.data,reference.data)
 assert.deepEqual(candidate.calls,[['autumn_field',.68,.58,2.3],'rock_09','ready'])

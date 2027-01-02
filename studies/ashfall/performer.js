@@ -392,14 +392,39 @@ void main(){
    // to the vent pulses, including the one after the final bow.
    vec3 ridge=normalize(vec3(.55,-.16,.91));
    vec3 cone=vec3(5.845,-2.77,10.6)-p;
-   float pressure=exp(-.071*abs(frame-127.))*smoothstep(110.,116.,frame)
-       +exp(-.085*abs(frame-344.))*smoothstep(330.,334.,frame);
+   float pressure=coneRadiance;
+   vec3 coneDirection=normalize(cone);
+   // A broad source illuminates the side of the suit exposed to the vent.
+   // A narrower return sits on the hard shell and dies in the dusty seams.
+   float coneFace=max(0.,dot(n,coneDirection));
+   float coneGlint=pow(max(0.,dot(reflectRay,coneDirection)),6.);
+   float shellReturn=coneGlint*(.14+.86*(1.-rough));
+   // Illuminated dust spreads a soft return around the hard edge.
+   float halo=pow(1.-facing,1.65)*smoothstep(-.46,.66,dot(N,coneDirection));
+   lit+=vec3(1.,.36,.105)*pressure*(.55+.45*visibility)*ao*
+        (1.28*coneFace*(diffuse+.056)+.81*shellReturn+.23*halo);
    float horizon=pow(max(0.,dot(n,ridge)),1.36);
    float trimKey=pow(1.-facing,2.3)*(.31+.69*shade)*ao;
    float lightMask=trimKey*(1.-.68*cloth)*(.29+.71*high);
    lit+=vec3(.97,.47,.16)*lightMask*(4.4*horizon+.71*sun);
+   // The bright lip rolls across the hard shell as the cone erupts.
+   float lipReturn=pow(max(0.,dot(reflectRay,normalize(cone))),12.);
+   lit+=vec3(.76,.31,.077)*pressure*lipReturn*visibility*(.18+.82*high)*(1.-rough);
    lit+=vec3(1.,.32,.047)*pressure*
      (brdf(n,eye,normalize(cone),diffuse,f0,rough)*scatter*1.31+.89*lightMask*horizon);
+   if(fractureHeat>0.){
+     // The moving core lights the operator from the side of the pane.
+     // The finite source area caps the return on the nearest fingers.
+     vec3 toward=clastCenter-p;
+     float d2=dot(toward,toward);
+     vec3 ray=toward*inversesqrt(max(.0001,d2));
+     float flux=incidentImpact(d2);
+     float facingLight=max(0.,dot(n,ray));
+     float edgeLight=pow(max(0.,dot(reflectRay,ray)),8.);
+     float returnLight=(.42+.58*visibility)*ao;
+     lit+=vec3(1.,.315,.072)*flux*returnLight*
+          (2.05*(diffuse+.052)*facingLight+.71*edgeLight*(1.-rough));
+   }
    // Broad sky through the dust gives the pale laminate some separation
    // from the graphite fabric and the dark seals between the plates.
    lit+=vec3(.185,.148,.12)*diffuse*scatter*(.49+.51*up)*polish*contact;
@@ -534,6 +559,13 @@ void main(){
      glass+=amber*(vec3(.36,.124,.017)*(.26+.78*sky+.65*sunline)+
          vec3(.59,.256,.056)*hatch*(.6+.4*sky)+vec3(1.,.82,.35)*tube+
          vec3(.87,.27,.021)*pow(sunline,3.)*(1.-block));
+     // The visor reflects the extended veiled source through the ash.
+     // The tight clast reflection below carries the hot core itself.
+     vec3 reflectedSource=normalize(clastCenter-(world-anchor));
+     float arcReturn=pow(max(0.,dot(reflectRay,reflectedSource)),9.);
+     glass+=vec3(.72,.26,.061)*impactLight.x*arcReturn*(.46+.54*arc);
+     glass+=vec3(.33,.15,.048)*coneRadiance*
+            pow(max(0.,dot(reflectRay,normalize(vec3(5.845,-2.77,10.6)-(world-anchor)))),7.);
      // The curved smoked glass only returns the clast when the reflected
      // ray actually crosses its angular extent. The core occludes the
      // hotter rim. Discard the reflection when the shell comes apart.

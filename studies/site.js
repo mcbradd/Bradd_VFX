@@ -557,7 +557,7 @@ async function show(i,update=true,launch=false,initialPass=0){
     if(ticket===token&&(!ready||loadingScene))studio.classList.add('delayed')
   },15000)
   try{
-    const {createStage,warmDriver}=await import('./stage.js?v=27010302')
+    const {createStage,warmDriver}=await import('./stage.js?v=275971817358570')
     if(ticket!==token)return
     view.dataset.prepared=.28
     if(!stage){
